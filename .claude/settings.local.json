@@ -20,7 +20,17 @@
       "Bash(git commit *)",
       "Bash(npm uninstall *)",
       "Bash(npx vitest *)",
-      "Bash(node test/gradient.js)"
+      "Bash(node test/gradient.js)",
+      "Bash(node test/array-value.js)",
+      "Bash(node test/branch-name.js)",
+      "Bash(node test/transform-units.js)",
+      "Bash(node test/insert-binding.js)",
+      "Bash(node test/slot-move.js)",
+      "Bash(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/fluid.js)",
+      "Bash(node test/frontmatter-move.js)",
+      "Skill(syncup)",
+      "Bash(xargs -I{} basename {} .js)",
+      "Bash(xargs -I{} basename {} .test.ts)"
     ]
   }
 }
