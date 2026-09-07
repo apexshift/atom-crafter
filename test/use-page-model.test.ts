@@ -51,9 +51,12 @@ function renderHook<T>(hook: () => T) {
 
 function mount(insertables: Insertable[] = []) {
   const persistPage = vi.fn(async () => {});
+  const persistSource = vi.fn(async () => {});
   const showToast = vi.fn();
-  const view = renderHook(() => usePageModel({ insertables, showToast, persistPage }));
-  return { ...view, persistPage, showToast };
+  const view = renderHook(() =>
+    usePageModel({ insertables, showToast, persistPage, persistSource })
+  );
+  return { ...view, persistPage, persistSource, showToast };
 }
 
 describe('usePageModel — setProp', () => {
@@ -608,6 +611,144 @@ describe('usePageModel — persistPage on redo', () => {
     expect(persistPage).toHaveBeenCalledTimes(1);
     const redone = persistPage.mock.calls[0]?.[1] as PageModel;
     expect(redone.nodes[0].props).toEqual({ id: str('hero') });
+    unmount();
+  });
+});
+
+describe('usePageModel — flushSave', () => {
+  test('persists the dirty model without waiting for the typing debounce', async () => {
+    const { result, persistPage, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    expect(persistPage).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.flushSave();
+    });
+    expect(persistPage).toHaveBeenCalledTimes(1);
+    expect(persistPage).toHaveBeenCalledWith(
+      PAGE_PATH,
+      expect.objectContaining({
+        nodes: [expect.objectContaining({ id: 'h', props: { id: str('hero') } })],
+      })
+    );
+    unmount();
+  });
+});
+
+describe('usePageModel — dropPageHistory', () => {
+  test('drops model snapshots and keeps command entries', async () => {
+    const { result, unmount } = mount();
+    const undo = vi.fn();
+    const redo = vi.fn();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+      result.current.pushCommand({ label: 'css', undo, redo });
+    });
+    expect(result.current.canUndo()).toBe(true);
+    act(() => {
+      result.current.dropPageHistory();
+    });
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    unmount();
+  });
+});
+
+describe('usePageModel — applyMutation', () => {
+  test('applies a caller-provided model result and marks the page dirty', () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.applyMutation((model: PageModel) => ({
+        model: {
+          ...model,
+          nodes: [...model.nodes, element('p', 'p')],
+        },
+      }));
+    });
+    expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['h', 'p']);
+    expect(result.current.pageState?.dirty).toBe(true);
+    unmount();
+  });
+});
+
+describe('usePageModel — canUndo / canRedo', () => {
+  test('canUndo is true after a mutation and canRedo is true after undo', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    expect(result.current.canUndo()).toBe(false);
+    expect(result.current.canRedo()).toBe(false);
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    expect(result.current.canUndo()).toBe(true);
+    expect(result.current.canRedo()).toBe(false);
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.canUndo()).toBe(false);
+    expect(result.current.canRedo()).toBe(true);
+    unmount();
+  });
+});
+
+describe('usePageModel — duplicateNode selection', () => {
+  test('selects the inserted clone', () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('a', 'div'), element('b', 'div')])));
+      result.current.setSelectedId('a');
+    });
+    act(() => {
+      result.current.duplicateNode('a');
+    });
+    expect(result.current.selectedId).not.toBe('a');
+    expect(result.current.selectedId).toBe(result.current.pageState?.model?.nodes[1].id);
+    unmount();
+  });
+});
+
+describe('usePageModel — setSource', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('writes raw source and persistSource after the typing debounce', async () => {
+    const { result, persistSource, unmount } = mount();
+    act(() => {
+      result.current.setPageState({
+        editable: false,
+        path: PAGE_PATH,
+        source: '<h1>Old</h1>',
+      });
+    });
+    act(() => {
+      result.current.setSource('<h1>New</h1>');
+    });
+    expect(result.current.pageState?.source).toBe('<h1>New</h1>');
+    expect(result.current.pageState?.dirty).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(persistSource).toHaveBeenCalledTimes(1);
+    expect(persistSource).toHaveBeenCalledWith(PAGE_PATH, '<h1>New</h1>');
     unmount();
   });
 });
