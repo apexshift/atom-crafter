@@ -59,62 +59,21 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
   });
 
   describe('what may go when the markup goes', () => {
-    test('a const nothing reads any more is offered up', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name).sort();
-      expect(dead).toContain('label');
-    });
-    test('and so is the one that only fed it', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name).sort();
-      expect(dead).toContain('year');
-    });
-    test('one the markup still reads is kept', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
-      expect(dead).not.toContain('jobs');
-    });
-    test('an export is never touched', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
-      expect(dead).not.toContain('prerender');
-    });
-    test('and neither are imports — that is another rule', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
-      expect(dead).not.toContain('hero');
-    });
-    test('a const nothing reads, but nothing feeds either', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
-      expect(dead).toContain('posts');
-    });
+    const cardModel = {
+      extraFrontmatter: FRONTMATTER,
+      nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
+    };
+    const cardDead = unusedDeclarations(cardModel).map((d: any) => d.name).sort();
+
+    test('a const nothing reads any more is offered up', () => expect(cardDead).toContain('label'));
+    test('and so is the one that only fed it', () => expect(cardDead).toContain('year'));
+    test('one the markup still reads is kept', () => expect(cardDead).not.toContain('jobs'));
+    test('an export is never touched', () => expect(cardDead).not.toContain('prerender'));
+    test('and neither are imports — that is another rule', () => expect(cardDead).not.toContain('hero'));
+    test('a const nothing reads, but nothing feeds either', () => expect(cardDead).toContain('posts'));
 
     describe('withoutDeclarations', () => {
-      const model = {
-        extraFrontmatter: FRONTMATTER,
-        nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
-      };
-      const dead = unusedDeclarations(model);
-      const left = withoutDeclarations(model.extraFrontmatter, dead.map((d: any) => d.name));
+      const left = withoutDeclarations(cardModel.extraFrontmatter, cardDead);
 
       test('what is left still has the live one', () => expect(left).toMatch(/const jobs =/));
       test('and has lost the dead ones', () => expect(left).not.toMatch(/const year|const label/));

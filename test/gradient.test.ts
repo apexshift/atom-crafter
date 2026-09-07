@@ -83,17 +83,12 @@ describe('gradient — keeping colours when the kind changes', () => {
   });
 
   describe('the editor must be able to read what it writes', () => {
-    test('a gradient the editor writes can be read back', () => {
-      const written = switchKind('linear-gradient(45deg, red 0%, blue 100%)', 'radial')!;
-      expect(parseGradient(written)).toBeTruthy();
-    });
-    test('with both stops', () => {
-      const written = switchKind('linear-gradient(45deg, red 0%, blue 100%)', 'radial')!;
-      expect(parseGradient(written)?.stops.length).toBe(2);
-    });
+    const written = switchKind('linear-gradient(45deg, red 0%, blue 100%)', 'radial')!;
+    const reparsed = parseGradient(written)!;
+
+    test('a gradient the editor writes can be read back', () => expect(reparsed).toBeTruthy());
+    test('with both stops', () => expect(reparsed?.stops.length).toBe(2));
     test('and no stop mistaken for geometry', () => {
-      const written = switchKind('linear-gradient(45deg, red 0%, blue 100%)', 'radial')!;
-      const reparsed = parseGradient(written)!;
       expect(reparsed.shape).toBeFalsy();
       expect(reparsed.size).toBeFalsy();
     });
