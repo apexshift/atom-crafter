@@ -11,11 +11,6 @@ import { defaultSelectorTokens, tokensToSelector } from '../src/style-panel/lib/
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('style-target — layout, component instance, no canvas', () => {
   beforeAll(() => {
     (window as any).avb = {};
@@ -45,18 +40,18 @@ describe('style-target — layout, component instance, no canvas', () => {
       scan as any,
       answer({ tag: 'html', id: null, classes: ['theme-dark'], attributes: { lang: 'en' } }) as any
     );
-    check('the header reads the rendered tag', rootSnapshot.tag === 'html', rootSnapshot.tag);
+    expect(rootSnapshot.tag === 'html', ['the header reads the rendered tag', rootSnapshot.tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const seen = await target.view.snapshot(target.rootKey);
-    check('and so does the matcher', seen?.tag === 'html', JSON.stringify(seen?.tag));
-    check('a type selector targets it', await matches(target, 'html'));
-    check(':root targets it', await matches(target, ':root'));
-    check('tag and class together target it', await matches(target, 'html.theme-dark'));
-    check('the class alone still does', await matches(target, '.theme-dark'));
-    check('an attribute selector still does', await matches(target, '[class*="theme-"]'));
+    expect(seen?.tag === 'html', ['and so does the matcher', JSON.stringify(seen?.tag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(await matches(target, 'html'), 'a type selector targets it').toBe(true);
+    expect(await matches(target, ':root'), ':root targets it').toBe(true);
+    expect(await matches(target, 'html.theme-dark'), 'tag and class together target it').toBe(true);
+    expect(await matches(target, '.theme-dark'), 'the class alone still does').toBe(true);
+    expect(await matches(target, '[class*="theme-"]'), 'an attribute selector still does').toBe(true);
     const both = await matchSelectorList(':root, [class*="theme-"]', target);
-    check('every selector in a group is judged', both.every((r) => r.matched), JSON.stringify(both));
-    check('and a tag it does not have does not', !(await matches(target, 'body')));
-    check(':root does not match a nested element', !(await matches(target, 'body :root')));
+    expect(both.every((r) => r.matched), ['every selector in a group is judged', JSON.stringify(both)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(await matches(target, 'body')), 'and a tag it does not have does not').toBe(true);
+    expect(!(await matches(target, 'body :root')), ':root does not match a nested element').toBe(true);
   });
 
   test('a component instance matches by what it renders', async () => {
@@ -67,17 +62,17 @@ describe('style-target — layout, component instance, no canvas', () => {
       sectionScan as any,
       answer({ tag: 'section', id: null, classes: ['section'], attributes: {} }) as any
     );
-    check('a component instance matches by what it renders', await matches(target, 'section.section'));
-    check('and by the tag alone', await matches(target, 'section'));
-    check('but not by another tag', !(await matches(target, 'div')));
+    expect(await matches(target, 'section.section'), 'a component instance matches by what it renders').toBe(true);
+    expect(await matches(target, 'section'), 'and by the tag alone').toBe(true);
+    expect(!(await matches(target, 'div')), 'but not by another tag').toBe(true);
   });
 
   test('with no canvas the source is all there is', async () => {
     const { target } = await resolveTarget(node, scan as any, null);
     const seen = await target.view.snapshot(target.rootKey);
-    check('with no answer the snapshot is the source one', seen?.tag == null, JSON.stringify(seen?.tag));
-    check('an unverifiable tag selector does not match', !(await matches(target, 'html')));
-    check('the classes it does know still match', await matches(target, '.theme-dark'));
+    expect(seen?.tag == null, ['with no answer the snapshot is the source one', JSON.stringify(seen?.tag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(await matches(target, 'html')), 'an unverifiable tag selector does not match').toBe(true);
+    expect(await matches(target, '.theme-dark'), 'the classes it does know still match').toBe(true);
   });
 
   test('the panel hears about undo', async () => {
@@ -85,21 +80,21 @@ describe('style-target — layout, component instance, no canvas', () => {
     let notified = 0;
     const off = onHostChange(() => { notified += 1; });
     const before = getHost().historyTick;
-    check('the host carries a history tick', typeof before === 'number', typeof before);
+    expect(typeof before === 'number', ['the host carries a history tick', typeof before].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     setHost({ historyTick: before + 1 });
-    check('it reads back at once', getHost().historyTick === before + 1, `${getHost().historyTick}`);
-    check('without calling anyone mid-render', notified === 0, `${notified} notifications`);
+    expect(getHost().historyTick === before + 1, ['it reads back at once', `${getHost().historyTick}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(notified === 0, ['without calling anyone mid-render', `${notified} notifications`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await settle();
-    check('moving it notifies', notified === 1, `${notified} notifications`);
+    expect(notified === 1, ['moving it notifies', `${notified} notifications`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const after = notified;
     setHost({ historyTick: before + 1 });
     await settle();
-    check('setting the same value again says nothing', notified === after, `${notified} vs ${after}, tick=${getHost().historyTick}`);
+    expect(notified === after, ['setting the same value again says nothing', `${notified} vs ${after}, tick=${getHost().historyTick}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const beforeOff = notified;
     off();
     setHost({ historyTick: before + 2 });
     await settle();
-    check('and nothing after unsubscribing', notified === beforeOff, `${notified} vs ${beforeOff}`);
+    expect(notified === beforeOff, ['and nothing after unsubscribing', `${notified} vs ${beforeOff}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what a newly selected element is styled through', () => {
@@ -109,31 +104,20 @@ describe('style-target — layout, component instance, no canvas', () => {
     const target = (tokens: any[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
 
     const lumos = [tag('div'), cls('layout'), cls('card'), cls('theme-dark'), cls('flex-grow'), cls('theme-brand')];
-    check(
-      'an element with five classes is styled through the first',
-      target(lumos) === '.layout',
-      target(lumos)
-    );
-    check('one class is that class', target([tag('div'), cls('hero')]) === '.hero', target([tag('div'), cls('hero')]));
-    check(
-      'a combo is never the default — it takes picking one',
-      !target(lumos).includes('.card'),
-      target(lumos)
-    );
+    expect(target(lumos) === '.layout', ['an element with five classes is styled through the first', target(lumos)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(target([tag('div'), cls('hero')]) === '.hero', ['one class is that class', target([tag('div'), cls('hero')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!target(lumos).includes('.card'), ['a combo is never the default — it takes picking one', target(lumos)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const dataOnly = [tag('section'), attr('data-theme'), attr('data-variant')];
-    check('no classes falls to the last data attribute', target(dataOnly) === '[data-variant]', target(dataOnly));
-    check('and then to the tag', target([tag('section')]) === 'section', target([tag('section')]));
-    check('nothing at all targets nothing', target([]) === '', JSON.stringify(target([])));
+    expect(target(dataOnly) === '[data-variant]', ['no classes falls to the last data attribute', target(dataOnly)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(target([tag('section')]) === 'section', ['and then to the tag', target([tag('section')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(target([]) === '', ['nothing at all targets nothing', JSON.stringify(target([]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const noTag = [cls('card_component'), cls('is-featured')];
-    check('a tagless element still targets its first class', target(noTag) === '.card_component', target(noTag));
+    expect(target(noTag) === '.card_component', ['a tagless element still targets its first class', target(noTag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const editor = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'EmbedEditor.tsx'), 'utf8');
-    check('the panel defaults through it', /const next = defaultSelectorTokens\(tokens\)/.test(editor));
-    check(
-      'and the upgrade still searches every class',
-      /const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(editor)
-    );
+    expect(/const next = defaultSelectorTokens\(tokens\)/.test(editor), 'the panel defaults through it').toBe(true);
+    expect(/const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(editor), 'and the upgrade still searches every class').toBe(true);
   });
 });

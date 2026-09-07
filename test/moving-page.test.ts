@@ -9,10 +9,6 @@ import { hoverIsSelection } from '../src/outlineBoxes.js';
 import { designHash, loadPreload } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 describe('moving-page — an outline on a page that moves', () => {
@@ -69,24 +65,16 @@ describe('moving-page — an outline on a page that moves', () => {
 
   test('both copies are places', () => {
     const drawn = lastRects();
-    check('the strip and its copy are two boxes', drawn.length === 2, JSON.stringify(drawn));
-    check(
-      'in the order they are across the page',
-      drawn.map((r: any) => r.x).join(',') === '300,1500',
-      JSON.stringify(drawn.map((r: any) => r.x))
-    );
+    expect(drawn.length === 2, ['the strip and its copy are two boxes', JSON.stringify(drawn)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(drawn.map((r: any) => r.x).join(',') === '300,1500', ['in the order they are across the page', JSON.stringify(drawn.map((r: any) => r.x))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const clickOn = (name: string) => {
       const el = document.querySelector(`[data-box="${name}"]`)!;
       sent.length = 0;
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       return sent.filter((m) => m.type === 'avb:click-node').pop();
     };
-    check('clicking the first copy says the first', clickOn('icon-one')?.occurrence === 0, JSON.stringify(clickOn('icon-one')));
-    check(
-      'clicking the copy in the second panel says the second',
-      clickOn('icon-two')?.occurrence === 1,
-      JSON.stringify(clickOn('icon-two'))
-    );
+    expect(clickOn('icon-one')?.occurrence === 0, ['clicking the first copy says the first', JSON.stringify(clickOn('icon-one'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(clickOn('icon-two')?.occurrence === 1, ['clicking the copy in the second panel says the second', JSON.stringify(clickOn('icon-two'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('and the boxes follow the strip', async () => {
@@ -102,24 +90,16 @@ describe('moving-page — an outline on a page that moves', () => {
     travel(-240);
     await wait(400);
     const after = lastRects();
-    check(
-      'the box goes where the strip went',
-      after[0]?.x === before[0]?.x - 240,
-      `${JSON.stringify(before[0])} → ${JSON.stringify(after[0])}`
-    );
-    check(
-      'and so does the copy of it',
-      after[1]?.x === before[1]?.x - 240,
-      `${JSON.stringify(before[1])} → ${JSON.stringify(after[1])}`
-    );
-    check('both of them, still', after.length === 2, JSON.stringify(after));
+    expect(after[0]?.x === before[0]?.x - 240, ['the box goes where the strip went', `${JSON.stringify(before[0])} → ${JSON.stringify(after[0])}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after[1]?.x === before[1]?.x - 240, ['and so does the copy of it', `${JSON.stringify(before[1])} → ${JSON.stringify(after[1])}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after.length === 2, ['both of them, still', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     travel(-360);
     await wait(400);
     const later = lastRects();
-    check('a strip that keeps going keeps being followed', later[0]?.x === after[0]?.x - 360, JSON.stringify(later[0]));
+    expect(later[0]?.x === after[0]?.x - 360, ['a strip that keeps going keeps being followed', JSON.stringify(later[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('and nothing is written to the page to do it', mutations === 0, `${mutations} mutations`);
+    expect(mutations === 0, ['and nothing is written to the page to do it', `${mutations} mutations`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     watcher.disconnect();
   });
 
@@ -127,42 +107,16 @@ describe('moving-page — an outline on a page that moves', () => {
     await wait(500);
     const before = sent.length;
     await wait(500);
-    check(
-      'a page that is not moving reports nothing',
-      sent.length === before,
-      `${sent.length - before} messages with nothing happening`
-    );
+    expect(sent.length === before, ['a page that is not moving reports nothing', `${sent.length - before} messages with nothing happening`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what "the node" means in the navigator', () => {
     const pane = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.jsx'), 'utf8');
-    check(
-      'a selection from anywhere but the canvas means the node',
-      /setSelOcc\(null\)/.test(pane) && /React\.useState\(null\)/.test(pane.slice(pane.indexOf('const [selOcc'), pane.indexOf('const [selOcc') + 80)),
-      'a navigator selection still means the first copy'
-    );
-    check(
-      'and a click still means the copy that was clicked',
-      /setSelOcc\(d\.occurrence \|\| 0\)/.test(pane),
-      'a canvas click no longer picks an instance'
-    );
-    check(
-      'which the outline draws as every place',
-      /o\.occ == null \? onePerPlace\(all\)/.test(pane),
-      'a selection with no occurrence draws one box'
-    );
-    check(
-      'the panels read the first copy when the selection means all of them',
-      /selOcc \?\? 0/.test(pane),
-      'the spacing box and the class list have no instance to read'
-    );
-    check(
-      'a hover on any copy of an all-copies selection is already outlined',
-      hoverIsSelection({ path: '0.1.1', occ: 1 }, { path: '0.1.1', occ: null })
-    );
-    check(
-      'while a hover on another copy of ONE selected copy still draws',
-      !hoverIsSelection({ path: '0.1.1', occ: 1 }, { path: '0.1.1', occ: 0 })
-    );
+    expect(/setSelOcc\(null\)/.test(pane) && /React\.useState\(null\)/.test(pane.slice(pane.indexOf('const [selOcc'), pane.indexOf('const [selOcc') + 80)), ['a selection from anywhere but the canvas means the node', 'a navigator selection still means the first copy'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/setSelOcc\(d\.occurrence \|\| 0\)/.test(pane), ['and a click still means the copy that was clicked', 'a canvas click no longer picks an instance'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/o\.occ == null \? onePerPlace\(all\)/.test(pane), ['which the outline draws as every place', 'a selection with no occurrence draws one box'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/selOcc \?\? 0/.test(pane), ['the panels read the first copy when the selection means all of them', 'the spacing box and the class list have no instance to read'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hoverIsSelection({ path: '0.1.1', occ: 1 }, { path: '0.1.1', occ: null }), 'a hover on any copy of an all-copies selection is already outlined').toBe(true);
+    expect(!hoverIsSelection({ path: '0.1.1', occ: 1 }, { path: '0.1.1', occ: 0 }), 'while a hover on another copy of ONE selected copy still draws').toBe(true);
   });
 });

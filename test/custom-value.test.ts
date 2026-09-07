@@ -5,11 +5,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { CustomValue, isLong, doesNotFit, withBinding } from '../src/ui/CustomValueEditor.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('custom-value — deciding when a value has outgrown its field', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -30,43 +25,43 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
 
   describe('counting characters, for when nothing can be measured', () => {
     test('a short value is not long', () => {
-      check('a short value is not long', isLong('10px') === false);
+      expect(isLong('10px') === false, 'a short value is not long').toBe(true);
     });
     test('a normal one is not either', () => {
-      check('a normal one is not either', isLong('calc(100% - 20px)') === false);
+      expect(isLong('calc(100% - 20px)') === false, 'a normal one is not either').toBe(true);
     });
     test('a long expression is', () => {
-      check('a long expression is', isLong('clamp(1rem, calc(2vw + 1rem), 3.5rem) + more') === true);
+      expect(isLong('clamp(1rem, calc(2vw + 1rem), 3.5rem) + more') === true, 'a long expression is').toBe(true);
     });
     test('anything with a line break is', () => {
-      check('anything with a line break is', isLong('a\nb') === true);
+      expect(isLong('a\nb') === true, 'anything with a line break is').toBe(true);
     });
     test('an empty value is not', () => {
-      check('an empty value is not', isLong('') === false);
+      expect(isLong('') === false, 'an empty value is not').toBe(true);
     });
     test('and neither is undefined', () => {
-      check('and neither is undefined', isLong(undefined) === false);
+      expect(isLong(undefined) === false, 'and neither is undefined').toBe(true);
     });
   });
 
   describe('measuring, which is the real test', () => {
     test('a value drawn wider than its field does not fit', () => {
-      check('a value drawn wider than its field does not fit', doesNotFit(fieldWith(100, 240), 'short'), 'measured overflow missed');
+      expect(doesNotFit(fieldWith(100, 240), 'short'), ['a value drawn wider than its field does not fit', 'measured overflow missed'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('one that fits, fits', () => {
-      check('one that fits, fits', !doesNotFit(fieldWith(240, 240), 'short'));
+      expect(!doesNotFit(fieldWith(240, 240), 'short'), 'one that fits, fits').toBe(true);
     });
     test('a hair over is still a fit', () => {
-      check('a hair over is still a fit', !doesNotFit(fieldWith(240, 241), 'short'));
+      expect(!doesNotFit(fieldWith(240, 241), 'short'), 'a hair over is still a fit').toBe(true);
     });
     test('two pixels over is not', () => {
-      check('two pixels over is not', doesNotFit(fieldWith(240, 242), 'short'));
+      expect(doesNotFit(fieldWith(240, 242), 'short'), 'two pixels over is not').toBe(true);
     });
     test('an unlaid-out field falls back to counting', () => {
-      check('an unlaid-out field falls back to counting', doesNotFit(fieldWith(0, 0), 'x'.repeat(40)));
+      expect(doesNotFit(fieldWith(0, 0), 'x'.repeat(40)), 'an unlaid-out field falls back to counting').toBe(true);
     });
     test('and still says short values fit', () => {
-      check('and still says short values fit', !doesNotFit(fieldWith(0, 0), '10px'));
+      expect(!doesNotFit(fieldWith(0, 0), '10px'), 'and still says short values fit').toBe(true);
     });
     test('the visible editor is the one measured', () => {
       const both = fieldWith(240, 240);
@@ -75,37 +70,25 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
       Object.defineProperty(rich, 'clientWidth', { value: 100 });
       Object.defineProperty(rich, 'scrollWidth', { value: 300 });
       both.insertBefore(rich, both.firstChild);
-      check('the visible editor is the one measured', doesNotFit(both, 'short'), 'measured the hidden input instead');
+      expect(doesNotFit(both, 'short'), ['the visible editor is the one measured', 'measured the hidden input instead'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('a bare input is found as well', () => {
-      check('a bare input is found as well', doesNotFit(fieldWith(100, 300, 'u-input'), 'short'));
+      expect(doesNotFit(fieldWith(100, 300, 'u-input'), 'short'), 'a bare input is found as well').toBe(true);
     });
     test('a container with no field falls back', () => {
-      check('a container with no field falls back', doesNotFit(document.createElement('div'), 'x'.repeat(40)));
+      expect(doesNotFit(document.createElement('div'), 'x'.repeat(40)), 'a container with no field falls back').toBe(true);
     });
   });
 
   describe('picking a variable inside an expression', () => {
     test('a variable swap keeps the calc around it', () => {
-      check(
-        'a variable swap keeps the calc around it',
-        withBinding('calc(var(--a) + 10px)', 'var(--b)') === 'calc(var(--b) + 10px)',
-        withBinding('calc(var(--a) + 10px)', 'var(--b)')
-      );
+      expect(withBinding('calc(var(--a) + 10px)', 'var(--b)') === 'calc(var(--b) + 10px)', ['a variable swap keeps the calc around it', withBinding('calc(var(--a) + 10px)', 'var(--b)')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('a value with no variable becomes the binding', () => {
-      check(
-        'a value with no variable becomes the binding',
-        withBinding('10px', 'var(--b)') === 'var(--b)',
-        withBinding('10px', 'var(--b)')
-      );
+      expect(withBinding('10px', 'var(--b)') === 'var(--b)', ['a value with no variable becomes the binding', withBinding('10px', 'var(--b)')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('only the first reference is replaced', () => {
-      check(
-        'only the first reference is replaced',
-        withBinding('calc(var(--a) + var(--c))', 'var(--b)') === 'calc(var(--b) + var(--c))',
-        withBinding('calc(var(--a) + var(--c))', 'var(--b)')
-      );
+      expect(withBinding('calc(var(--a) + var(--c))', 'var(--b)') === 'calc(var(--b) + var(--c))', ['only the first reference is replaced', withBinding('calc(var(--a) + var(--c))', 'var(--b)')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -131,10 +114,10 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
       await settle();
 
       const rich = document.querySelector('.embed-editor_varconnect-editor');
-      check('the box edits through the rich field', !!rich);
+      expect(!!rich, 'the box edits through the rich field').toBe(true);
       if (rich) {
         const chip = rich.querySelector('[data-chip]');
-        check('the variable draws as a chip', !!chip, rich.innerHTML.slice(0, 120));
+        expect(!!chip, ['the variable draws as a chip', rich.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await act(async () => {
           (rich as HTMLElement).focus();
           const findParen = (n: Node): Text | null => {
@@ -151,20 +134,12 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
           rich.dispatchEvent(new Event('input', { bubbles: true }));
         });
         await settle();
-        check(
-          'every keystroke reaches the value behind the field',
-          (document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value === 'calc(2rem + var(--nav-height))',
-          (document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value
-        );
+        expect((document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value === 'calc(2rem + var(--nav-height))', ['every keystroke reaches the value behind the field', (document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await act(async () => {
           document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         });
         await settle();
-        check(
-          'closing it saves what the rich field holds',
-          saved[0] === 'calc(2rem + var(--nav-height))',
-          JSON.stringify(saved)
-        );
+        expect(saved[0] === 'calc(2rem + var(--nav-height))', ['closing it saves what the rich field holds', JSON.stringify(saved)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
 
       await act(async () => { root.unmount(); });

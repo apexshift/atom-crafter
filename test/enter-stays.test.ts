@@ -6,11 +6,6 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import SizeSection from '../src/style-panel/SizeSection.tsx';
 import { commitInPlace } from '../src/style-panel/lib/commit-in-place.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('enter-stays — type, Enter, arrow, Enter', () => {
   let rootEl: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
@@ -65,7 +60,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
   };
 
   test('the Max W field is there', () => {
-    check('the Max W field is there', field != null);
+    expect(field != null, 'the Max W field is there').toBe(true);
   });
 
   test('Enter commits and leaves the field focused', async () => {
@@ -73,32 +68,32 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     await type('20rem');
     await press('Enter');
 
-    check('Enter commits the value', committed.includes('max-width=20rem'), committed.join(','));
-    check('and leaves the field focused', document.activeElement === field, String(document.activeElement?.tagName));
-    check('with the value still in it', field!.value === '20rem', field!.value);
-    check('and the caret where it was', field!.selectionStart === '20rem'.length, `${field!.selectionStart}`);
+    expect(committed.includes('max-width=20rem'), ['Enter commits the value', committed.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(document.activeElement === field, ['and leaves the field focused', String(document.activeElement?.tagName)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field!.value === '20rem', ['with the value still in it', field!.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field!.selectionStart === '20rem'.length, ['and the caret where it was', `${field!.selectionStart}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('arrow keys step the value after Enter', async () => {
     await press('ArrowUp');
-    check('an arrow key then steps the value', field!.value === '21rem', field!.value);
+    expect(field!.value === '21rem', ['an arrow key then steps the value', field!.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await press('ArrowDown', { shiftKey: true });
-    check('shift snaps to the nearest ten', field!.value === '20rem', field!.value);
+    expect(field!.value === '20rem', ['shift snaps to the nearest ten', field!.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await press('ArrowUp', { altKey: true });
-    check('option nudges a rem by one pixel', field!.value === '20.0625rem', field!.value);
+    expect(field!.value === '20.0625rem', ['option nudges a rem by one pixel', field!.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('Enter commits what arrows made, and keeps focus', async () => {
     const before = committed.length;
     await press('Enter');
-    check('Enter commits what the arrows made of it', committed.length === before + 1 && committed[committed.length - 1] === 'max-width=20.0625rem', committed[committed.length - 1]);
-    check('and still does not throw the field away', document.activeElement === field);
+    expect(committed.length === before + 1 && committed[committed.length - 1] === 'max-width=20.0625rem', ['Enter commits what the arrows made of it', committed[committed.length - 1]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(document.activeElement === field, 'and still does not throw the field away').toBe(true);
   });
 
   test('blurring commits and leaves the field', async () => {
     await act(async () => { field!.blur(); });
-    check('blurring commits as it always did', committed[committed.length - 1] === 'max-width=20.0625rem', committed[committed.length - 1]);
-    check('and leaves the field', document.activeElement !== field, String(document.activeElement?.tagName));
+    expect(committed[committed.length - 1] === 'max-width=20.0625rem', ['blurring commits as it always did', committed[committed.length - 1]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(document.activeElement !== field, ['and leaves the field', String(document.activeElement?.tagName)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('commitInPlace handles a field with no caret', () => {
@@ -107,7 +102,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     document.body.appendChild(odd);
     let threw = false;
     try { commitInPlace(odd); } catch { threw = true; }
-    check('a field with no caret is handled', !threw);
+    expect(!threw, 'a field with no caret is handled').toBe(true);
     odd.remove();
   });
 });

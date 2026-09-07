@@ -23,11 +23,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 // Enough of Web Audio to build one note and see where it went.
 function fakeAudio() {
   const played: number[] = [];
@@ -100,44 +95,40 @@ afterAll(() => {
 describe('sound — muted synth, silent by default', () => {
   describe('off until asked for', () => {
     test('silent by default', () => {
-      check('silent by default', soundEnabled() === false);
+      expect(soundEnabled() === false, 'silent by default').toBe(true);
       for (const f of [0, 0.2, 0.4, 0.6, 0.8, 1]) dragNote(f);
-      check('a drag makes no sound while it is off', audio.played.length === 0, String(audio.played.length));
-      check(
-        'and builds no audio at all — no context, no nodes',
-        audio.nodes.oscillators === 0 && audio.nodes.filters === 0,
-        JSON.stringify(audio.nodes)
-      );
+      expect(audio.played.length === 0, ['a drag makes no sound while it is off', String(audio.played.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.nodes.oscillators === 0 && audio.nodes.filters === 0, ['and builds no audio at all — no context, no nodes', JSON.stringify(audio.nodes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
   describe('pitch', () => {
     test('dragging right raises the pitch', () => {
       const across = [0, 0.25, 0.5, 0.75, 1].map(noteHzFor);
-      check('dragging right raises the pitch', across.every((hz, i) => i === 0 || hz > across[i - 1]), JSON.stringify(across));
-      check('and dragging left lowers it', noteHzFor(0.2) < noteHzFor(0.8));
-      check('the left end is the root', Math.round(noteHzFor(0)) === 196, String(noteHzFor(0)));
-      check('the right end is two octaves up', Math.round(noteHzFor(1)) === 784, String(noteHzFor(1)));
-      check('outside the track is clamped, not extrapolated', noteHzFor(-3) === noteHzFor(0) && noteHzFor(9) === noteHzFor(1));
+      expect(across.every((hz, i) => i === 0 || hz > across[i - 1]), ['dragging right raises the pitch', JSON.stringify(across)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(noteHzFor(0.2) < noteHzFor(0.8), 'and dragging left lowers it').toBe(true);
+      expect(Math.round(noteHzFor(0)) === 196, ['the left end is the root', String(noteHzFor(0))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(Math.round(noteHzFor(1)) === 784, ['the right end is two octaves up', String(noteHzFor(1))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(noteHzFor(-3) === noteHzFor(0) && noteHzFor(9) === noteHzFor(1), 'outside the track is clamped, not extrapolated').toBe(true);
     });
 
     test('no two steps are a semitone apart', () => {
       const steps = Array.from({ length: 11 }, (_, i) => noteHzFor(i / 10));
       const ratios = steps.slice(1).map((hz, i) => hz / steps[i]);
-      check('no two steps are a semitone apart', ratios.every((r) => r > 1.09), JSON.stringify(ratios.map((r) => r.toFixed(3))));
+      expect(ratios.every((r) => r > 1.09), ['no two steps are a semitone apart', JSON.stringify(ratios.map((r) => r.toFixed(3)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
   describe('on', () => {
     test('the setting turns it on', () => {
       setSoundEnabled(true);
-      check('the setting turns it on', soundEnabled() === true);
+      expect(soundEnabled() === true, 'the setting turns it on').toBe(true);
     });
 
     test('the first move sounds', () => {
       dragNote(0);
-      check('the first move sounds', audio.played.length === 1, JSON.stringify(audio.played));
-      check('at the pitch for where it is', audio.played[0] === noteHzFor(0), JSON.stringify(audio.played));
+      expect(audio.played.length === 1, ['the first move sounds', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.played[0] === noteHzFor(0), ['at the pitch for where it is', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('moving within a step does not sound again', async () => {
@@ -146,7 +137,7 @@ describe('sound — muted synth, silent by default', () => {
         await new Promise((r) => setTimeout(r, 40));
         dragNote(0.01 * i);
       }
-      check('moving within a step does not sound again', audio.played.length === before, `${audio.played.length - before} extra notes`);
+      expect(audio.played.length === before, ['moving within a step does not sound again', `${audio.played.length - before} extra notes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('crossing a step sounds it', async () => {
@@ -155,12 +146,8 @@ describe('sound — muted synth, silent by default', () => {
       dragNote(1);
       await new Promise((r) => setTimeout(r, 40));
       dragNote(0.5);
-      check('crossing a step sounds it', audio.played.length === before + 2, JSON.stringify(audio.played));
-      check(
-        'and coming back down is lower than what it left',
-        audio.played[audio.played.length - 1] < audio.played[audio.played.length - 2],
-        JSON.stringify(audio.played.slice(-2))
-      );
+      expect(audio.played.length === before + 2, ['crossing a step sounds it', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.played[audio.played.length - 1] < audio.played[audio.played.length - 2], ['and coming back down is lower than what it left', JSON.stringify(audio.played.slice(-2))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -168,12 +155,12 @@ describe('sound — muted synth, silent by default', () => {
     test('muted vs struck', () => {
       const low = noteToneFor(1);
       const high = noteToneFor(0);
-      check('the bottom is muted and the top is not', low.cutoff < high.cutoff, `${low.cutoff} vs ${high.cutoff}`);
-      check('and quieter with it', low.gain < high.gain, `${low.gain} vs ${high.gain}`);
-      check('with a softer attack', low.attack > high.attack, `${low.attack} vs ${high.attack}`);
-      check('and a longer, rounder tail', low.decay > high.decay, `${low.decay} vs ${high.decay}`);
-      check('the middle is between the two', noteToneFor(0.5).cutoff > low.cutoff && noteToneFor(0.5).cutoff < high.cutoff);
-      check('a control with no meaningful height sounds like the middle', noteToneFor(undefined).cutoff === noteToneFor(0.5).cutoff);
+      expect(low.cutoff < high.cutoff, ['the bottom is muted and the top is not', `${low.cutoff} vs ${high.cutoff}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(low.gain < high.gain, ['and quieter with it', `${low.gain} vs ${high.gain}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(low.attack > high.attack, ['with a softer attack', `${low.attack} vs ${high.attack}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(low.decay > high.decay, ['and a longer, rounder tail', `${low.decay} vs ${high.decay}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(noteToneFor(0.5).cutoff > low.cutoff && noteToneFor(0.5).cutoff < high.cutoff, 'the middle is between the two').toBe(true);
+      expect(noteToneFor(undefined).cutoff === noteToneFor(0.5).cutoff, 'a control with no meaningful height sounds like the middle').toBe(true);
     });
 
     test('moving straight up opens the filter', async () => {
@@ -183,10 +170,10 @@ describe('sound — muted synth, silent by default', () => {
       await new Promise((r) => setTimeout(r, 40));
       dragNote(0.5, 0);
       const [muted, struck] = audio.tones.slice(-2);
-      check('moving up without moving across still sounds', audio.played.slice(-2)[0] === audio.played.slice(-1)[0], JSON.stringify(audio.played.slice(-2)));
-      check('and opens the filter as it goes', muted.cutoff < struck.cutoff, `${muted.cutoff} vs ${struck.cutoff}`);
-      check('and hits harder', muted.gain < struck.gain, `${muted.gain} vs ${struck.gain}`);
-      check('on the one waveform', muted.wave === 'sawtooth' && struck.wave === 'sawtooth', `${muted.wave} / ${struck.wave}`);
+      expect(audio.played.slice(-2)[0] === audio.played.slice(-1)[0], ['moving up without moving across still sounds', JSON.stringify(audio.played.slice(-2))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(muted.cutoff < struck.cutoff, ['and opens the filter as it goes', `${muted.cutoff} vs ${struck.cutoff}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(muted.gain < struck.gain, ['and hits harder', `${muted.gain} vs ${struck.gain}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(muted.wave === 'sawtooth' && struck.wave === 'sawtooth', ['on the one waveform', `${muted.wave} / ${struck.wave}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('mute never shuts below the note', async () => {
@@ -194,15 +181,15 @@ describe('sound — muted synth, silent by default', () => {
       await new Promise((r) => setTimeout(r, 40));
       dragNote(1, 1);
       const topMuted = audio.tones[audio.tones.length - 1];
-      check('the highest note still speaks at the most muted end', topMuted.cutoff > noteHzFor(1), `${topMuted.cutoff} for a ${noteHzFor(1)}Hz note`);
-      check('the mute never shuts below the note', audio.tones.every((t, i) => t.cutoff > audio.played[i]), JSON.stringify(audio.tones.map((t, i) => [audio.played[i], t.cutoff])));
+      expect(topMuted.cutoff > noteHzFor(1), ['the highest note still speaks at the most muted end', `${topMuted.cutoff} for a ${noteHzFor(1)}Hz note`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.tones.every((t, i) => t.cutoff > audio.played[i]), ['the mute never shuts below the note', JSON.stringify(audio.tones.map((t, i) => [audio.played[i], t.cutoff]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
   describe('graph', () => {
     test('a filter and oscillator per note', () => {
-      check('a filter per note — it is what the vertical moves', audio.nodes.filters === audio.played.length, `${audio.nodes.filters} for ${audio.played.length}`);
-      check('a note per oscillator', audio.nodes.oscillators === audio.played.length, `${audio.nodes.oscillators} for ${audio.played.length}`);
+      expect(audio.nodes.filters === audio.played.length, ['a filter per note — it is what the vertical moves', `${audio.nodes.filters} for ${audio.played.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.nodes.oscillators === audio.played.length, ['a note per oscillator', `${audio.nodes.oscillators} for ${audio.played.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -212,7 +199,7 @@ describe('sound — muted synth, silent by default', () => {
       const quiet = audio.played.length;
       await new Promise((r) => setTimeout(r, 40));
       dragNote(0.9);
-      check('switching it off stops it', audio.played.length === quiet, JSON.stringify(audio.played.slice(quiet)));
+      expect(audio.played.length === quiet, ['switching it off stops it', JSON.stringify(audio.played.slice(quiet))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a new drag sounds its first step', async () => {
@@ -223,7 +210,7 @@ describe('sound — muted synth, silent by default', () => {
       endDragNotes();
       await new Promise((r) => setTimeout(r, 40));
       dragNote(0.5);
-      check('a new drag sounds its first step', audio.played.length === atRest + 1);
+      expect(audio.played.length === atRest + 1, 'a new drag sounds its first step').toBe(true);
     });
   });
 
@@ -232,20 +219,20 @@ describe('sound — muted synth, silent by default', () => {
       endDragNotes();
       const beforeTap = audio.played.length;
       clickNote();
-      check('a button press sounds', audio.played.length === beforeTap + 1);
+      expect(audio.played.length === beforeTap + 1, 'a button press sounds').toBe(true);
       const tap = audio.tones[audio.tones.length - 1];
-      check('darkly', tap.cutoff < noteToneFor(0.5).cutoff, `${tap.cutoff} vs ${noteToneFor(0.5).cutoff}`);
-      check('and at the same pitch every time', audio.played[audio.played.length - 1] < noteHzFor(0), String(audio.played[audio.played.length - 1]));
+      expect(tap.cutoff < noteToneFor(0.5).cutoff, ['darkly', `${tap.cutoff} vs ${noteToneFor(0.5).cutoff}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(audio.played[audio.played.length - 1] < noteHzFor(0), ['and at the same pitch every time', String(audio.played[audio.played.length - 1])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       clickNote();
       clickNote();
-      check('every press, with no step to cross first', audio.played.length === beforeTap + 3, String(audio.played.length - beforeTap));
+      expect(audio.played.length === beforeTap + 3, ['every press, with no step to cross first', String(audio.played.length - beforeTap)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('silent when the setting is off', () => {
       setSoundEnabled(false);
       const quietTaps = audio.played.length;
       clickNote();
-      check('and silent when the setting is off', audio.played.length === quietTaps);
+      expect(audio.played.length === quietTaps, 'and silent when the setting is off').toBe(true);
       setSoundEnabled(true);
     });
   });
@@ -285,9 +272,9 @@ describe('sound — muted synth, silent by default', () => {
         });
 
       await press('in-panel');
-      check('a button in the panel reaches the handler', heard === 1, String(heard));
+      expect(heard === 1, ['a button in the panel reaches the handler', String(heard)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await press('in-portal');
-      check('and so does one in a popover portaled out of it', heard === 2, `${heard} — React would have to bubble the portal to its own tree`);
+      expect(heard === 2, ['and so does one in a popover portaled out of it', `${heard} — React would have to bubble the portal to its own tree`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => { root.unmount(); });
       rootEl.remove();
@@ -299,11 +286,11 @@ describe('sound — muted synth, silent by default', () => {
     test('each row down is deeper than the one above', () => {
       const menu = 9;
       const down = Array.from({ length: menu }, (_, i) => rowHzFor(i, menu));
-      check('each row down the list is deeper than the one above', down.every((hz, i) => i === 0 || hz < down[i - 1]), JSON.stringify(down.map(Math.round)));
-      check('the first row is the top of the scale', Math.round(down[0]) === Math.round(noteHzFor(1)), String(down[0]));
-      check('and the last is the bottom of it', Math.round(down[menu - 1]) === Math.round(noteHzFor(0)), String(down[menu - 1]));
-      check('a list of one sounds its top note', Math.round(rowHzFor(0, 1)) === Math.round(noteHzFor(1)), String(rowHzFor(0, 1)));
-      check('a row past the end is the last row', rowHzFor(99, menu) === down[menu - 1] && rowHzFor(-4, menu) === down[0]);
+      expect(down.every((hz, i) => i === 0 || hz < down[i - 1]), ['each row down the list is deeper than the one above', JSON.stringify(down.map(Math.round))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(Math.round(down[0]) === Math.round(noteHzFor(1)), ['the first row is the top of the scale', String(down[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(Math.round(down[menu - 1]) === Math.round(noteHzFor(0)), ['and the last is the bottom of it', String(down[menu - 1])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(Math.round(rowHzFor(0, 1)) === Math.round(noteHzFor(1)), ['a list of one sounds its top note', String(rowHzFor(0, 1))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(rowHzFor(99, menu) === down[menu - 1] && rowHzFor(-4, menu) === down[0], 'a row past the end is the last row').toBe(true);
     });
 
     test('moving onto a row sounds it', async () => {
@@ -312,16 +299,16 @@ describe('sound — muted synth, silent by default', () => {
       const menu = 9;
       const beforeRows = audio.played.length;
       hoverNote(2, menu);
-      check('moving onto a row sounds it', audio.played.length === beforeRows + 1);
-      check('at that row\'s pitch', audio.played[audio.played.length - 1] === rowHzFor(2, menu));
+      expect(audio.played.length === beforeRows + 1, 'moving onto a row sounds it').toBe(true);
+      expect(audio.played[audio.played.length - 1] === rowHzFor(2, menu), 'at that row\'s pitch').toBe(true);
       await new Promise((r) => setTimeout(r, 40));
       hoverNote(2, menu);
-      check('and staying on it says nothing more', audio.played.length === beforeRows + 1, `${audio.played.length - beforeRows} notes for one row`);
+      expect(audio.played.length === beforeRows + 1, ['and staying on it says nothing more', `${audio.played.length - beforeRows} notes for one row`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await new Promise((r) => setTimeout(r, 40));
       hoverNote(5, menu);
-      check('moving further down goes deeper', audio.played[audio.played.length - 1] < audio.played[audio.played.length - 2], JSON.stringify(audio.played.slice(-2)));
+      expect(audio.played[audio.played.length - 1] < audio.played[audio.played.length - 2], ['moving further down goes deeper', JSON.stringify(audio.played.slice(-2))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const rowTone = audio.tones[audio.tones.length - 1];
-      check('a row is played lighter than a drag', rowTone.gain < noteToneFor(0).gain, `${rowTone.gain}`);
+      expect(rowTone.gain < noteToneFor(0).gain, ['a row is played lighter than a drag', `${rowTone.gain}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('rows are silent when the setting is off', async () => {
@@ -329,7 +316,7 @@ describe('sound — muted synth, silent by default', () => {
       const quietRows = audio.played.length;
       await new Promise((r) => setTimeout(r, 40));
       hoverNote(0, 9);
-      check('and rows are silent when the setting is off', audio.played.length === quietRows);
+      expect(audio.played.length === quietRows, 'and rows are silent when the setting is off').toBe(true);
       setSoundEnabled(true);
     });
   });
@@ -371,7 +358,7 @@ describe('sound — muted synth, silent by default', () => {
       await act(async () => {});
 
       const rowEls = [...rootEl.querySelectorAll('[role="option"]')];
-      check('the menu opens with its rows', rowEls.length === options.length, String(rowEls.length));
+      expect(rowEls.length === options.length, ['the menu opens with its rows', String(rowEls.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const beforeHover = audio.played.length;
       await act(async () => {
@@ -379,8 +366,8 @@ describe('sound — muted synth, silent by default', () => {
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 90)); });
 
-      check('a row hovered once sounds once', audio.played.length === beforeHover + 1, JSON.stringify(audio.played.slice(beforeHover)));
-      check('and not again when the panel re-renders under it', !(audio.played[beforeHover + 1] === audio.played[beforeHover]), JSON.stringify(audio.played.slice(beforeHover)));
+      expect(audio.played.length === beforeHover + 1, ['a row hovered once sounds once', JSON.stringify(audio.played.slice(beforeHover))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!(audio.played[beforeHover + 1] === audio.played[beforeHover]), ['and not again when the panel re-renders under it', JSON.stringify(audio.played.slice(beforeHover))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => { root.unmount(); });
       rootEl.remove();
@@ -390,36 +377,36 @@ describe('sound — muted synth, silent by default', () => {
   describe('wiring', () => {
     test('the colour drag plays the note', () => {
       const picker = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'components', 'ColorPicker.tsx'), 'utf8');
-      check('the colour drag plays the note', /if \(live\) dragNote\(fx, tall \? fy : undefined\)/.test(picker));
-      check('and releasing ends the run', /endDragNotes\(\)/.test(picker));
-      check('the square is the one that hears its vertical', /const dragSB = useDrag\(.*, true\)/.test(picker) && !/const dragHue = useDrag\(.*, true\)/.test(picker) && !/const dragAlpha = useDrag\(.*, true\)/.test(picker));
+      expect(/if \(live\) dragNote\(fx, tall \? fy : undefined\)/.test(picker), 'the colour drag plays the note').toBe(true);
+      expect(/endDragNotes\(\)/.test(picker), 'and releasing ends the run').toBe(true);
+      expect(/const dragSB = useDrag\(.*, true\)/.test(picker) && !/const dragHue = useDrag\(.*, true\)/.test(picker) && !/const dragAlpha = useDrag\(.*, true\)/.test(picker), 'the square is the one that hears its vertical').toBe(true);
     });
 
     test('the setting is a menu item', () => {
       const main = fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8');
-      check('the setting is a menu item', /label: 'Interface Sounds'/.test(main));
-      check('a checkbox, so it reads as a toggle', /type: 'checkbox'/.test(main));
-      check('off unless it has been turned on', /SETTINGS_DEFAULTS = \{ sound: false \}/.test(main));
-      check('and remembered across launches', /writeSettings\(\)/.test(main) && /settings:get/.test(main));
+      expect(/label: 'Interface Sounds'/.test(main), 'the setting is a menu item').toBe(true);
+      expect(/type: 'checkbox'/.test(main), 'a checkbox, so it reads as a toggle').toBe(true);
+      expect(/SETTINGS_DEFAULTS = \{ sound: false \}/.test(main), 'off unless it has been turned on').toBe(true);
+      expect(/writeSettings\(\)/.test(main) && /settings:get/.test(main), 'and remembered across launches').toBe(true);
     });
 
     test('the menu sounds its highlight', () => {
       const select = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'components', 'Select.tsx'), 'utf8');
-      check('the menu sounds its highlight', /hoverNote\(activeIndex, displayed\.length\)/.test(select));
-      check('from the highlight itself, so arrowing sounds like hovering', /\[open, activeIndex, displayed\]/.test(select));
-      check('but not for the row it opens on', /if \(!placedRef\.current\) \{\s*placedRef\.current = true\s*return\s*\}/.test(select), 'the highlight the menu opens with should not sound');
+      expect(/hoverNote\(activeIndex, displayed\.length\)/.test(select), 'the menu sounds its highlight').toBe(true);
+      expect(/\[open, activeIndex, displayed\]/.test(select), 'from the highlight itself, so arrowing sounds like hovering').toBe(true);
+      expect(/if \(!placedRef\.current\) \{\s*placedRef\.current = true\s*return\s*\}/.test(select), ['but not for the row it opens on', 'the highlight the menu opens with should not sound'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('style panel taps on button press', () => {
       const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.jsx'), 'utf8');
-      check('the style panel taps on a button press', /closest\('button'\)/.test(panel) && /clickNote\(\)/.test(panel));
-      check('but not on a disabled one', /!button\.disabled/.test(panel));
+      expect(/closest\('button'\)/.test(panel) && /clickNote\(\)/.test(panel), 'the style panel taps on a button press').toBe(true);
+      expect(/!button\.disabled/.test(panel), 'but not on a disabled one').toBe(true);
     });
 
     test('the app reads and follows the sound setting', () => {
       const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
-      check('the app reads it on load', /window\.avb\.settings\?\.\(\)/.test(app));
-      check('and follows the menu after that', /onMenu\('sound'/.test(app));
+      expect(/window\.avb\.settings\?\.\(\)/.test(app), 'the app reads it on load').toBe(true);
+      expect(/onMenu\('sound'/.test(app), 'and follows the menu after that').toBe(true);
     });
   });
 });

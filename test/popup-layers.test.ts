@@ -21,11 +21,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('popup-layers — ownership, chains, wiring', () => {
   describe('pure logic — the registry', () => {
     let popover: HTMLDivElement;
@@ -58,7 +53,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
       const offPicker = registerPopupLayer(picker, dot);
       const offColour = registerPopupLayer(colour, swatch);
 
-      check('a press in the variable picker is a press in the popover it opened from', inOwnedPopup(document.getElementById('option'), popover));
+      expect(inOwnedPopup(document.getElementById('option'), popover), 'a press in the variable picker is a press in the popover it opened from').toBe(true);
 
       const nested = document.createElement('div');
       document.body.appendChild(nested);
@@ -66,13 +61,13 @@ describe('popup-layers — ownership, chains, wiring', () => {
       inner.textContent = 'inner';
       nested.appendChild(inner);
       const offNested = registerPopupLayer(nested, document.getElementById('hex'));
-      check('a popup opened from inside another still belongs to the popover', inOwnedPopup(inner, popover));
+      expect(inOwnedPopup(inner, popover), 'a popup opened from inside another still belongs to the popover').toBe(true);
       offNested();
 
       offPicker();
       offColour();
-      check('a closed popup stops counting', !inOwnedPopup(document.getElementById('option'), popover));
-      check('and stops being owned', !hasOwnedPopup(popover));
+      expect(!inOwnedPopup(document.getElementById('option'), popover), 'a closed popup stops counting').toBe(true);
+      expect(!hasOwnedPopup(popover), 'and stops being owned').toBe(true);
       nested.remove();
     });
   });
@@ -85,7 +80,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
       };
       for (const [file, what] of Object.entries(files)) {
         const src = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', file), 'utf8');
-        check(`${what} asks before closing on a press`, /inOwnedPopup\(/.test(src), file);
+        expect(/inOwnedPopup\(/.test(src), [`${what} asks before closing on a press`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });
 
@@ -96,7 +91,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
       };
       for (const [file, what] of Object.entries(pickers)) {
         const src = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', file), 'utf8');
-        check(`${what} says where it was opened from`, /registerPopupLayer\(/.test(src), file);
+        expect(/registerPopupLayer\(/.test(src), [`${what} says where it was opened from`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });
   });
@@ -159,23 +154,23 @@ describe('popup-layers — ownership, chains, wiring', () => {
     };
 
     test('the spacing editor opens', () => {
-      check('the spacing editor opens', !!popover());
+      expect(!!popover(), 'the spacing editor opens').toBe(true);
     });
 
     test('pressing the variable dot keeps the editor open', async () => {
       await act(async () => { press(popover()!.querySelector('.embed-editor_varconnect-dot')!); });
       await settle();
-      check('the dot opens the variable picker', !!document.querySelector('.embed-editor_varpicker'));
-      check('and the editor it opened from stays open', closes === 0, `${closes} closes`);
+      expect(!!document.querySelector('.embed-editor_varpicker'), 'the dot opens the variable picker').toBe(true);
+      expect(closes === 0, ['and the editor it opened from stays open', `${closes} closes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('choosing a variable writes it', async () => {
       const row = [...document.querySelectorAll('button')].find((b) => /site-margin/.test(b.textContent || ''));
-      check('the picker lists a variable', !!row);
+      expect(!!row, 'the picker lists a variable').toBe(true);
       if (row) {
         await act(async () => { press(row); });
         await settle();
-        check('choosing one writes it', writes.length === 1, JSON.stringify(writes));
+        expect(writes.length === 1, ['choosing one writes it', JSON.stringify(writes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });
 
@@ -187,8 +182,8 @@ describe('popup-layers — ownership, chains, wiring', () => {
           rich.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }));
         });
         await settle();
-        check('= opens the big value editor', !!document.querySelector('.var-custom'));
-        check('which does not close the editor under it', closes === 0, `${closes} closes`);
+        expect(!!document.querySelector('.var-custom'), '= opens the big value editor').toBe(true);
+        expect(closes === 0, ['which does not close the editor under it', `${closes} closes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });
   });

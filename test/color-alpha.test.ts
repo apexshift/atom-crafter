@@ -10,11 +10,6 @@ import { fileURLToPath } from 'url';
 import ColorPicker from '../src/style-panel/components/ColorPicker.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const SIZE = 240;
 
 describe('color-alpha — the first drag on a colour nobody has set yet', () => {
@@ -73,16 +68,16 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
   test('a drag on an unset colour comes out visible', async () => {
     const root = await open('');
     await dragOn('.u-color-sb', 0.8, 0.3);
-    check('a drag on an unset colour comes out visible', alphaOf(last()) === 1, last());
-    check('and picks the colour that was dragged to', /^rgb/.test(last()) && !/, 0\)$/.test(last()), last());
-    check('a colour with nothing to follow is written as rgb()', /^rgba?\(/.test(last()), last());
+    expect(alphaOf(last()) === 1, ['a drag on an unset colour comes out visible', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/^rgb/.test(last()) && !/, 0\)$/.test(last()), ['and picks the colour that was dragged to', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/^rgba?\(/.test(last()), ['a colour with nothing to follow is written as rgb()', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('so does a drag on the hue bar', async () => {
     const root = await open('');
     await dragOn('.u-color-slider', 0.5);
-    check('so does a drag on the hue bar', alphaOf(last()) === 1, last());
+    expect(alphaOf(last()) === 1, ['so does a drag on the hue bar', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
@@ -90,46 +85,46 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     const root = await open('');
     await dragOn('.u-color-alpha', 0.4);
     const chosen = alphaOf(last());
-    check('dragging the alpha bar sets the alpha it was dragged to', chosen > 0.3 && chosen < 0.5, last());
+    expect(chosen > 0.3 && chosen < 0.5, ['dragging the alpha bar sets the alpha it was dragged to', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await dragOn('.u-color-sb', 0.2, 0.2);
-    check('and a later drag keeps it', Math.abs(alphaOf(last()) - chosen) < 0.02, last());
+    expect(Math.abs(alphaOf(last()) - chosen) < 0.02, ['and a later drag keeps it', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('including when what was chosen is nothing', async () => {
     const root = await open('');
     await dragOn('.u-color-alpha', 0);
-    check('including when what was chosen is nothing', alphaOf(last()) === 0, last());
+    expect(alphaOf(last()) === 0, ['including when what was chosen is nothing', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await dragOn('.u-color-sb', 0.6, 0.4);
-    check('which a hue drag then leaves alone', alphaOf(last()) === 0, last());
+    expect(alphaOf(last()) === 0, ['which a hue drag then leaves alone', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('an existing alpha is never touched', async () => {
     const root = await open('rgba(255, 0, 0, 0.5)');
     await dragOn('.u-color-sb', 0.5, 0.5);
-    check('an existing alpha is never touched', Math.abs(alphaOf(last()) - 0.5) < 0.02, last());
+    expect(Math.abs(alphaOf(last()) - 0.5) < 0.02, ['an existing alpha is never touched', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('an opaque colour stays opaque', async () => {
     const root = await open('#3366ff');
     await dragOn('.u-color-sb', 0.5, 0.5);
-    check('an opaque colour stays opaque', alphaOf(last()) === 1, last());
+    expect(alphaOf(last()) === 1, ['an opaque colour stays opaque', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('an explicit transparent lifts the same way', async () => {
     const root = await open('transparent');
     await dragOn('.u-color-sb', 0.5, 0.5);
-    check('an explicit `transparent` lifts the same way', alphaOf(last()) === 1, last());
+    expect(alphaOf(last()) === 1, ['an explicit `transparent` lifts the same way', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('and opens showing no opacity, not opaque black', async () => {
     const root = await open('transparent');
     const hexShown = (document.querySelector('.u-color-field-input') as HTMLInputElement | null)?.value;
-    check('and opens showing no opacity, not opaque black', hexShown === '#00000000', String(hexShown));
+    expect(hexShown === '#00000000', ['and opens showing no opacity, not opaque black', String(hexShown)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
@@ -149,31 +144,27 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
       [...document.querySelectorAll('.u-color-mode.is-channel span')].map((s) => s.textContent).join('');
     const hexOn = () => !!document.querySelector('.u-color-mode.is-hex.is-on');
 
-    check('a colour written as rgb() opens on RGB', letters() === 'RGB' && !hexOn(), letters());
+    expect(letters() === 'RGB' && !hexOn(), ['a colour written as rgb() opens on RGB', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await pressHex();
-    check('the HEX button writes a hex value', /^#[0-9a-f]{6,8}$/i.test(last()), last());
-    check('and lights', hexOn());
-    check(
-      'while the numbers, which are still R/G/B, say what they are',
-      letters() === 'RGB',
-      letters()
-    );
+    expect(/^#[0-9a-f]{6,8}$/i.test(last()), ['the HEX button writes a hex value', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hexOn(), 'and lights').toBe(true);
+    expect(letters() === 'RGB', ['while the numbers, which are still R/G/B, say what they are', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await cycle();
-    check('the pill comes back to the notation its letters show', /^rgba?\(/.test(last()), last());
-    check('with hex no longer lit', !hexOn());
-    check('and the letters unchanged', letters() === 'RGB', letters());
+    expect(/^rgba?\(/.test(last()), ['the pill comes back to the notation its letters show', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!hexOn(), 'with hex no longer lit').toBe(true);
+    expect(letters() === 'RGB', ['and the letters unchanged', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await cycle();
-    check('switching to HSL writes hsl()', /^hsl\(/.test(last()), last());
-    check('and keeps the colour it was', /^hsla?\(\s*0[,\s]/.test(last()), last());
-    check('with the columns following', letters() === 'HSL' && !hexOn(), letters());
+    expect(/^hsl\(/.test(last()), ['switching to HSL writes hsl()', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/^hsla?\(\s*0[,\s]/.test(last()), ['and keeps the colour it was', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(letters() === 'HSL' && !hexOn(), ['with the columns following', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await cycle();
-    check('and back to rgb() — two states, not three', /^rgba?\(/.test(last()) && letters() === 'RGB', last());
+    expect(/^rgba?\(/.test(last()) && letters() === 'RGB', ['and back to rgb() — two states, not three', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await cycle();
     await pressHex();
-    check('HEX from HSL still writes hex', /^#[0-9a-f]{6,8}$/i.test(last()), last());
-    check('and leaves the fields as they were', letters() === 'HSL', letters());
+    expect(/^#[0-9a-f]{6,8}$/i.test(last()), ['HEX from HSL still writes hex', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(letters() === 'HSL', ['and leaves the fields as they were', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await cycle();
-    check('so the pill returns to hsl(), which is what it shows', /^hsl\(/.test(last()), last());
+    expect(/^hsl\(/.test(last()), ['so the pill returns to hsl(), which is what it shows', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
@@ -182,14 +173,14 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     const letters = () =>
       [...document.querySelectorAll('.u-color-mode.is-channel span')].map((s) => s.textContent).join('');
     const hexOn = () => !!document.querySelector('.u-color-mode.is-hex.is-on');
-    check('an hsl value opens on HSL', letters() === 'HSL', letters());
+    expect(letters() === 'HSL', ['an hsl value opens on HSL', letters()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
     host.remove();
 
     root = await open('#3366ff');
-    check('and a hex value opens on HEX', hexOn(), 'hex not marked');
+    expect(hexOn(), ['and a hex value opens on HEX', 'hex not marked'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await dragOn('.u-color-sb', 0.5, 0.5);
-    check('so a drag on it stays hex', /^#[0-9a-f]{6,8}$/i.test(last()), last());
+    expect(/^#[0-9a-f]{6,8}$/i.test(last()), ['so a drag on it stays hex', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
@@ -203,7 +194,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
       });
     };
     await cycle();
-    check('an unset colour is left unset', emitted.length === 0, JSON.stringify(emitted));
+    expect(emitted.length === 0, ['an unset colour is left unset', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
@@ -218,48 +209,29 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
       await act(async () => {});
     };
     await cycle();
-    check('a colour with alpha writes hsla()', /^hsla\(/.test(last()), last());
-    check('carrying the alpha it had', /0\.5\s*\)$/.test(last()), last());
+    expect(/^hsla\(/.test(last()), ['a colour with alpha writes hsla()', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/0\.5\s*\)$/.test(last()), ['carrying the alpha it had', last()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('a committed write is not converted on its way out', () => {
     const editor = fs.readFileSync(path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'), 'utf8');
     const setPropAt = editor.indexOf('const setProp = (prop: string');
-    check(
-      'a committed write is not converted on its way out',
-      !/hslaToRgba/.test(editor.slice(setPropAt, setPropAt + 700)),
-      'setProp still normalizes hsl away'
-    );
+    expect(!/hslaToRgba/.test(editor.slice(setPropAt, setPropAt + 700)), ['a committed write is not converted on its way out', 'setProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const liveAt = editor.indexOf('const liveSetProp = (prop: string');
-    check(
-      'nor is a live one',
-      !/value = hslaToRgba/.test(editor.slice(liveAt, liveAt + 700)),
-      'liveSetProp still normalizes hsl away'
-    );
-    check(
-      'but a native write still is, where the API demands it',
-      /const nativeSetOrFallback[\s\S]{0,200}hslaToRgba/.test(editor)
-    );
+    expect(!/value = hslaToRgba/.test(editor.slice(liveAt, liveAt + 700)), ['nor is a live one', 'liveSetProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/const nativeSetOrFallback[\s\S]{0,200}hslaToRgba/.test(editor), 'but a native write still is, where the API demands it').toBe(true);
   });
 
   test('the hex field has room and the app paints no hover over it', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'style-panel', 'utilities.css'), 'utf8');
     const wide = css.slice(css.indexOf('.u-color-field.is-wide .u-color-field-input'));
-    check(
-      'the hex field has room at the edge its text starts from',
-      /padding-inline: var\(--space-4\)/.test(wide.slice(0, wide.indexOf('}'))),
-      wide.slice(0, wide.indexOf('}'))
-    );
+    expect(/padding-inline: var\(--space-4\)/.test(wide.slice(0, wide.indexOf('}'))), ['the hex field has room at the edge its text starts from', wide.slice(0, wide.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles.css'), 'utf8');
     const unscoped = app
       .split('\n')
       .filter((line) => /^\s*(input|select|textarea):hover[^{]*\{/.test(line))
       .filter((line) => !line.includes('style-panel-host'));
-    check(
-      'and the app paints no hover over the panel it does not dress',
-      unscoped.length === 0,
-      unscoped.join(' | ')
-    );
+    expect(unscoped.length === 0, ['and the app paints no hover over the panel it does not dress', unscoped.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

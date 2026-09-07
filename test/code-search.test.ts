@@ -9,11 +9,6 @@ import postcss from 'postcss';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('code-search — find, inside a code block', () => {
   const searchSrc = read('node_modules/@codemirror/search/dist/index.js');
   const panelSrc = searchSrc.slice(
@@ -64,13 +59,9 @@ describe('code-search — find, inside a code block', () => {
   });
 
   test('the panel is still built out of named controls we style', () => {
-    check('the panel is still built out of named controls', controlNames.length >= 8, controlNames.join(', '));
+    expect(controlNames.length >= 8, ['the panel is still built out of named controls', controlNames.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const missing = controlNames.filter((name) => !(name in MIRROR));
-    check(
-      'and every one of them is a control this styling knows about',
-      missing.length === 0,
-      `unstyled: ${missing.join(', ')}`
-    );
+    expect(missing.length === 0, ['and every one of them is a control this styling knows about', `unstyled: ${missing.join(', ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('our stylesheet lands on the real panel DOM', () => {
@@ -83,8 +74,8 @@ describe('code-search — find, inside a code block', () => {
       (inContainer ? narrowRules : panelRules).push(rule);
     });
 
-    check('the panel has styling of its own', panelRules.length > 10, `${panelRules.length} rules`);
-    check('including a compact form for narrow editors', narrowRules.length > 0, `${narrowRules.length} rules`);
+    expect(panelRules.length > 10, ['the panel has styling of its own', `${panelRules.length} rules`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(narrowRules.length > 0, ['including a compact form for narrow editors', `${narrowRules.length} rules`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const queryableForm = (selector: string) =>
       selector
@@ -99,7 +90,7 @@ describe('code-search — find, inside a code block', () => {
         if (!hit) dead.push(selector);
       }
     }
-    check('and no rule is written against a panel that no longer exists', dead.length === 0, dead.join('\n    '));
+    expect(dead.length === 0, ['and no rule is written against a panel that no longer exists', dead.join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const covered = (el: Element) =>
       [...panelRules, ...narrowRules].some((rule) =>
@@ -122,28 +113,16 @@ describe('code-search — find, inside a code block', () => {
       ['the whole-word toggle', '.cm-search label:has([name=word])'],
     ] as [string, string][]) {
       const el = q(sel);
-      check(`${what} is styled`, !!el && covered(el!), sel);
+      expect(!!el && covered(el!), [`${what} is styled`, sel].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const brRule = panelRules.find((rule) => /\bbr\b/.test(rule.selector));
-    check(
-      'the row break is given a row to break',
-      !!brRule && /flex-basis:\s*100%/.test(brRule.toString()),
-      brRule?.toString()
-    );
+    expect(!!brRule && /flex-basis:\s*100%/.test(brRule.toString()), ['the row break is given a row to break', brRule?.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const fieldRules = panelRules.filter((rule) => /input(\.cm-textfield|\[name=search\])/.test(rule.selector));
     const shorthand = fieldRules.filter((rule) => rule.some((decl: any) => decl.prop === 'background'));
-    check(
-      'nothing paints over the query field with the background shorthand',
-      shorthand.length === 0,
-      shorthand.map((r: any) => r.selector).join(', ')
-    );
-    check(
-      'and the field carries a magnifier',
-      fieldRules.some((rule) => rule.some((decl: any) => decl.prop === 'background-image' && /svg/.test(decl.value))),
-      fieldRules.map((r: any) => r.selector).join(', ')
-    );
+    expect(shorthand.length === 0, ['nothing paints over the query field with the background shorthand', shorthand.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fieldRules.some((rule) => rule.some((decl: any) => decl.prop === 'background-image' && /svg/.test(decl.value))), ['and the field carries a magnifier', fieldRules.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('find opens at the top and match colours live in the editor theme', () => {
@@ -158,31 +137,19 @@ describe('code-search — find, inside a code block', () => {
       ['the app editor', 'src/ui/CodeEditor.jsx'],
       ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
     ] as [string, string][]) {
-      check(`${what} opens find at the top`, /search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), file);
+      expect(/search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), [`${what} opens find at the top`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check(
-      'and the top panel is the one the divider goes under',
-      panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())),
-      'a panel at the top needs its line below it, not above'
-    );
+    expect(panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())), ['and the top panel is the one the divider goes under', 'a panel at the top needs its line below it, not above'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.jsx'],
       ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
     ] as [string, string][]) {
       const src = read(file);
-      check(`${what} themes its search matches`, /'\.cm-searchMatch'/.test(src), file);
-      check(`${what} marks the current match apart`, /cm-searchMatch-selected/.test(src), file);
+      expect(/'\.cm-searchMatch'/.test(src), [`${what} themes its search matches`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/cm-searchMatch-selected/.test(src), [`${what} marks the current match apart`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     const appTheme = read('src/ui/CodeEditor.jsx');
-    check(
-      'and the current match is a ring, not another wash over the selection',
-      /cm-searchMatch-selected[\s\S]{0,220}outline:/.test(appTheme),
-      'two translucent fills over each other came out a muddy third colour'
-    );
-    check(
-      'the search-match colours are not left to a stylesheet, where they would tie',
-      !/\.cm-searchMatch/.test(read('src/styles.css')),
-      'styles.css sets .cm-searchMatch — a base theme ties with it'
-    );
+    expect(/cm-searchMatch-selected[\s\S]{0,220}outline:/.test(appTheme), ['and the current match is a ring, not another wash over the selection', 'two translucent fills over each other came out a muddy third colour'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/\.cm-searchMatch/.test(read('src/styles.css')), ['the search-match colours are not left to a stylesheet, where they would tie', 'styles.css sets .cm-searchMatch — a base theme ties with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -7,10 +7,6 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = path.join('electron', 'astroParser.js');
 
@@ -22,7 +18,7 @@ function closureOf(rel: string, seen = new Set<string>()) {
     let next = path.join(path.dirname(rel), m[1]);
     if (!fs.existsSync(path.join(ROOT, next))) next += '.js';
     if (!fs.existsSync(path.join(ROOT, next))) {
-      check(`the require ${JSON.stringify(m[1])} in ${rel} resolves`, false, 'nothing on disk answers to it');
+      expect(false, [`the require ${JSON.stringify(m[1])} in ${rel} resolves`, 'nothing on disk answers to it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       continue;
     }
     closureOf(next, seen);
@@ -49,14 +45,10 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
   const files = [...closureOf(ENTRY)];
 
   test('the parser and everything it pulls in is unpacked', () => {
-    check('the parser is what the generated config requires', /astroParser\.js/.test(fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8')));
-    check('and it pulls in more than itself', files.length > 1, files.join(', '));
+    expect(/astroParser\.js/.test(fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
+    expect(files.length > 1, ['and it pulls in more than itself', files.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const rel of files) {
-      check(
-        `${rel} is unpacked, so plain Node can read it`,
-        patterns.some((p) => covers(p, rel)),
-        `no asarUnpack pattern covers it — ${patterns.join(' , ')}`
-      );
+      expect(patterns.some((p) => covers(p, rel)), [`${rel} is unpacked, so plain Node can read it`, `no asarUnpack pattern covers it — ${patterns.join(' , ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -78,7 +70,7 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
       } catch (err: any) {
         error = String(err.stderr || err.message).split('\n').find((l: string) => /Error/.test(l)) || 'it threw';
       }
-      check('the unpacked copy loads on its own', !error, error);
+      expect(!error, ['the unpacked copy loads on its own', error].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

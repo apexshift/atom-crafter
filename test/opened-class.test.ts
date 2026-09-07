@@ -4,11 +4,6 @@
 
 import fs from 'fs';
 import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
 
 const BODY = `
@@ -71,43 +66,43 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
 
   describe('canvas frame', () => {
     test('says so on <html>', () => {
-      check('the canvas frame says so on <html>', canvas.doc.documentElement.classList.contains('stacki-designer'), canvas.doc.documentElement.className);
-      check('and does not also claim to be the preview', !canvas.doc.documentElement.classList.contains('stacki-preview'));
-      check('from the moment the script runs', canvas.markedOnLoad.includes('stacki-designer'), JSON.stringify(canvas.markedOnLoad));
+      expect(canvas.doc.documentElement.classList.contains('stacki-designer'), ['the canvas frame says so on <html>', canvas.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!canvas.doc.documentElement.classList.contains('stacki-preview'), 'and does not also claim to be the preview').toBe(true);
+      expect(canvas.markedOnLoad.includes('stacki-designer'), ['from the moment the script runs', JSON.stringify(canvas.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('marks the opened copy', () => {
       canvas.track('0.1', 1);
-      check('the copy that was opened is marked', canvas.opened().join() === 'two', canvas.opened().join());
+      expect(canvas.opened().join() === 'two', ['the copy that was opened is marked', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       canvas.track('0.1', 0);
-      check('opening another copy moves the mark', canvas.opened().join() === 'one', canvas.opened().join());
+      expect(canvas.opened().join() === 'one', ['opening another copy moves the mark', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       canvas.track('0.1', 2);
-      check('and the last one is reachable too', canvas.opened().join() === 'three', canvas.opened().join());
+      expect(canvas.opened().join() === 'three', ['and the last one is reachable too', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a component with two roots marks both', () => {
       canvas.track('0.3', 0);
-      check('a component with two roots marks both', canvas.opened().join() === 'head,body', canvas.opened().join());
+      expect(canvas.opened().join() === 'head,body', ['a component with two roots marks both', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a conditional root addressed by attribute', () => {
       canvas.track('0.5.0', 0);
-      check('an instance addressed by attribute is marked', canvas.opened().join() === 'first', canvas.opened().join());
+      expect(canvas.opened().join() === 'first', ['an instance addressed by attribute is marked', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       canvas.track('0.5.1', 0);
-      check('and its neighbour is a different one', canvas.opened().join() === 'second', canvas.opened().join());
+      expect(canvas.opened().join() === 'second', ['and its neighbour is a different one', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a conditional root inside a loop marks the copy', () => {
       canvas.track('0.6.0', 1);
-      check('a conditional root inside a loop marks the copy that was opened', canvas.opened().join() === 'b', canvas.opened().join());
+      expect(canvas.opened().join() === 'b', ['a conditional root inside a loop marks the copy that was opened', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       canvas.track('0.6.0', 2);
-      check('and the next copy along', canvas.opened().join() === 'c', canvas.opened().join());
-      check('one copy at a time', canvas.opened().length === 1, canvas.opened().join());
+      expect(canvas.opened().join() === 'c', ['and the next copy along', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(canvas.opened().length === 1, ['one copy at a time', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the script in a component is not marked', () => {
       canvas.track('0.4', 0);
-      check('the script in a component is not marked', canvas.opened().join() === 'widget', canvas.opened().join());
+      expect(canvas.opened().join() === 'widget', ['the script in a component is not marked', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('painting the same instance again writes nothing', () => {
@@ -117,12 +112,12 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
       canvas.track('0.1', 1);
       const wrote = watch.takeRecords();
       watch.disconnect();
-      check('painting the same instance again writes nothing', wrote.length === 0, `${wrote.length} class writes`);
+      expect(wrote.length === 0, ['painting the same instance again writes nothing', `${wrote.length} class writes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('backing out takes the mark off', () => {
       canvas.track('', 0);
-      check('backing out takes the mark off', canvas.opened().length === 0, canvas.opened().join());
+      expect(canvas.opened().length === 0, ['backing out takes the mark off', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('reported classes exclude the stacki-opened class', () => {
@@ -132,10 +127,10 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
         const list = (rects?.classes || {})[p];
         return list ? list.flat() : [];
       };
-      check('the marked element still reports its own class', classesFor('0.1').includes('card'), JSON.stringify(classesFor('0.1')));
-      check('and not the one the canvas put there', !classesFor('0.1').includes('stacki-opened'), JSON.stringify(classesFor('0.1')));
+      expect(classesFor('0.1').includes('card'), ['the marked element still reports its own class', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!classesFor('0.1').includes('stacki-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const nodeClasses = canvas.sent.filter((m: any) => m.type === 'avb:node-classes').pop();
-      check('nor in the classes the navigator reads', !JSON.stringify(nodeClasses?.classes || {}).includes('stacki-'), JSON.stringify(nodeClasses?.classes || {}));
+      expect(!JSON.stringify(nodeClasses?.classes || {}).includes('stacki-'), ['nor in the classes the navigator reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -150,27 +145,27 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
     });
 
     test('says preview on <html>', () => {
-      check('the preview frame says so on <html>', preview.doc.documentElement.classList.contains('stacki-preview'), preview.doc.documentElement.className);
-      check('and not that it is the designer', !preview.doc.documentElement.classList.contains('stacki-designer'), preview.doc.documentElement.className);
-      check('as immediately as the canvas does', preview.markedOnLoad.includes('stacki-preview'), JSON.stringify(preview.markedOnLoad));
-      check('nothing is opened in a frame that is only being browsed', preview.doc.querySelectorAll('.stacki-opened').length === 0);
+      expect(preview.doc.documentElement.classList.contains('stacki-preview'), ['the preview frame says so on <html>', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!preview.doc.documentElement.classList.contains('stacki-designer'), ['and not that it is the designer', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(preview.markedOnLoad.includes('stacki-preview'), ['as immediately as the canvas does', JSON.stringify(preview.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(preview.doc.querySelectorAll('.stacki-opened').length === 0, 'nothing is opened in a frame that is only being browsed').toBe(true);
     });
   });
 
   describe('source checks', () => {
     test('classes named in one place and filtered', () => {
       const source = fs.readFileSync(PRELOAD, 'utf8');
-      check('the classes the canvas adds are named in one place', /const STACKI_CLASSES = new Set\(\[/.test(source), 'a second list of them will drift from the first');
+      expect(/const STACKI_CLASSES = new Set\(\[/.test(source), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const raw = source.split('\n').filter((l) => /\[\.\.\.\w+\.classList\]/.test(l));
-      check('and every reported class list is filtered through it', raw.length === 1 && /ownClasses/.test(raw[0]), raw.join('\n    '));
+      expect(raw.length === 1 && /ownClasses/.test(raw[0]), ['and every reported class list is filtered through it', raw.join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('marked instance uses the same narrowing logic', () => {
       const source = fs.readFileSync(PRELOAD, 'utf8');
       const roots = source.slice(source.indexOf('const openedRoots'), source.indexOf('let openedEls'));
-      check('the marked instance is the one the rest of the canvas narrows to', /focusRoots\(\)/.test(roots), 'openedRoots works the instance out for itself');
+      expect(/focusRoots\(\)/.test(roots), ['the marked instance is the one the rest of the canvas narrows to', 'openedRoots works the instance out for itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const focus = source.slice(source.indexOf('const focusRoots'), source.indexOf('const inFocus'));
-      check('an instance with no marker pair counts copies the way the click does', /taggedPlaces\(focusPath\)/.test(focus) && /places\[focusOcc\]/.test(focus), focus);
+      expect(/taggedPlaces\(focusPath\)/.test(focus) && /places\[focusOcc\]/.test(focus), ['an instance with no marker pair counts copies the way the click does', focus].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 });

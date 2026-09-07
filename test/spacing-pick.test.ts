@@ -14,11 +14,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('spacing-pick — the pick lands in the field', () => {
   let rootEl: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
@@ -71,13 +66,13 @@ describe('spacing-pick — the pick lands in the field', () => {
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
   test('the popover has its field and starts empty', () => {
-    check('the popover has its field', !!field(), rootEl.innerHTML.slice(0, 200));
-    check('and it starts empty, with nothing set', field()?.value === '', JSON.stringify(field()?.value));
+    expect(!!field(), ['the popover has its field', rootEl.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field()?.value === '', ['and it starts empty, with nothing set', JSON.stringify(field()?.value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('picking a variable writes it and shows it in the field', async () => {
     const dot = rootEl.querySelector('.embed-editor_varconnect-dot');
-    check('the field offers a variable picker', !!dot, rootEl.innerHTML.slice(0, 300));
+    expect(!!dot, ['the field offers a variable picker', rootEl.innerHTML.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       dot!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
@@ -86,16 +81,16 @@ describe('spacing-pick — the pick lands in the field', () => {
     await settle();
 
     const row = [...document.querySelectorAll('.embed-editor_varpicker-item')][0];
-    check('the picker lists the variable', !!row, document.body.innerHTML.slice(-300));
+    expect(!!row, ['the picker lists the variable', document.body.innerHTML.slice(-300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { row.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     await settle();
 
-    check('picking it writes the property', committed.some(([p, v]) => p === 'padding-top' && v === 'var(--site-margin)'), JSON.stringify(committed));
-    check('and the field shows it', field()?.value === 'var(--site-margin)', `the field holds ${JSON.stringify(field()?.value)} — the pick landed on the element but not in the field`);
+    expect(committed.some(([p, v]) => p === 'padding-top' && v === 'var(--site-margin)'), ['picking it writes the property', JSON.stringify(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field()?.value === 'var(--site-margin)', ['and the field shows it', `the field holds ${JSON.stringify(field()?.value)} — the pick landed on the element but not in the field`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const shown = rootEl.querySelector('.embed-editor_varconnect-editor')?.textContent ?? '';
-    check('and it is legible in the visible editor', shown.includes('site-margin'), JSON.stringify(shown));
+    expect(shown.includes('site-margin'), ['and it is legible in the visible editor', JSON.stringify(shown)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('closing after a pick writes nothing further', async () => {
@@ -104,7 +99,7 @@ describe('spacing-pick — the pick lands in the field', () => {
       document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     });
     await settle();
-    check('closing after a pick writes nothing further', committed.length === before, JSON.stringify(committed));
-    check('and clears nothing', cleared.length === 0, JSON.stringify(cleared));
+    expect(committed.length === before, ['closing after a pick writes nothing further', JSON.stringify(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cleared.length === 0, ['and clears nothing', JSON.stringify(cleared)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

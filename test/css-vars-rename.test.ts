@@ -16,10 +16,6 @@ const { renameVariables, setSectionTitle, removeSection, addSection, moveHeading
   moveHeading: (dir: string, opts: any) => any;
   readVariables: (dir: string) => any;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const FILES = {
   'src/styles/base.css': `:root {
   --max-width-small: 50rem;
@@ -89,47 +85,47 @@ describe('css-vars-rename — names, groups, headings', () => {
     });
 
     test('the rename reports success', () => {
-      check('the rename reports success', out.ok === true, JSON.stringify(out));
+      expect(out.ok === true, ['the rename reports success', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('and says how much it touched', () => {
-      check('and says how much it touched', out.files === 6 && out.occurrences === 10, JSON.stringify(out));
+      expect(out.files === 6 && out.occurrences === 10, ['and says how much it touched', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the declaration is renamed', () => {
-      check('the declaration is renamed', base.includes('--max-width-wide: calc('), base);
+      expect(base.includes('--max-width-wide: calc('), ['the declaration is renamed', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('and so is the one in the other mode', () => {
-      check('and so is the one in the other mode', /\.theme-dark \{\n  --max-width-wide: 70rem;/.test(base), base);
+      expect(/\.theme-dark \{\n  --max-width-wide: 70rem;/.test(base), ['and so is the one in the other mode', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('its siblings are left alone', () => {
-      check('its siblings are left alone', base.includes('--max-width-small: 50rem') && base.includes('--max-width-full: 100%'), base);
+      expect(base.includes('--max-width-small: 50rem') && base.includes('--max-width-full: 100%'), ['its siblings are left alone', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('every reference follows it', () => {
-      check('every reference follows it', !layout.includes('--max-width-main'), layout);
+      expect(!layout.includes('--max-width-main'), ['every reference follows it', layout].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('including one inside a function', () => {
-      check('including one inside a function', layout.includes('min(var(--max-width-wide), 100%)'), layout);
+      expect(layout.includes('min(var(--max-width-wide), 100%)'), ['including one inside a function', layout].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a reference with a fallback keeps the fallback', () => {
-      check('a reference with a fallback keeps the fallback', layout.includes('var(--max-width-small, 40rem)'), layout);
+      expect(layout.includes('var(--max-width-small, 40rem)'), ['a reference with a fallback keeps the fallback', layout].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a comment that names it is renamed too', () => {
-      check('a comment that names it is renamed too', layout.includes('/* --max-width-wide is the one'), layout);
+      expect(layout.includes('/* --max-width-wide is the one'), ['a comment that names it is renamed too', layout].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test("a component's own <style> follows too", () => {
-      check("a component's own <style> follows too", card.includes('var(--max-width-wide)'), card);
+      expect(card.includes('var(--max-width-wide)'), ["a component's own <style> follows too", card].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('and so does a style attribute in its markup', () => {
-      check('and so does a style attribute in its markup', card.includes('style="--max-width-wide: 30rem"'), card);
+      expect(card.includes('style="--max-width-wide: 30rem"'), ['and so does a style attribute in its markup', card].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -142,23 +138,23 @@ describe('css-vars-rename — names, groups, headings', () => {
     });
 
     test('a config at the project root follows', () => {
-      check('a config at the project root follows', read(dir, 'tailwind.config.js').includes('var(--max-width-wide)'), read(dir, 'tailwind.config.js'));
+      expect(read(dir, 'tailwind.config.js').includes('var(--max-width-wide)'), ['a config at the project root follows', read(dir, 'tailwind.config.js')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('so does a TypeScript module', () => {
-      check('so does a TypeScript module', read(dir, 'src/lib/theme.ts').includes('var(--max-width-wide)'), read(dir, 'src/lib/theme.ts'));
+      expect(read(dir, 'src/lib/theme.ts').includes('var(--max-width-wide)'), ['so does a TypeScript module', read(dir, 'src/lib/theme.ts')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('and a stylesheet in a folder of its own', () => {
-      check('and a stylesheet in a folder of its own', read(dir, 'app/legacy/old.css').includes('var(--max-width-wide)'), read(dir, 'app/legacy/old.css'));
+      expect(read(dir, 'app/legacy/old.css').includes('var(--max-width-wide)'), ['and a stylesheet in a folder of its own', read(dir, 'app/legacy/old.css')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a dependency is left alone', () => {
-      check('a dependency is left alone', read(dir, 'node_modules/some-dep/dep.css').includes('var(--max-width-main)'));
+      expect(read(dir, 'node_modules/some-dep/dep.css').includes('var(--max-width-main)'), 'a dependency is left alone').toBe(true);
     });
 
     test('and so is build output', () => {
-      check('and so is build output', read(dir, 'dist/build.css').includes('var(--max-width-main)'));
+      expect(read(dir, 'dist/build.css').includes('var(--max-width-main)'), 'and so is build output').toBe(true);
     });
   });
 
@@ -167,9 +163,9 @@ describe('css-vars-rename — names, groups, headings', () => {
       const dir = project();
       const out = renameVariables(dir, { renames: [{ from: '--max-width', to: '--measure' }] });
       const base = read(dir, 'src/styles/base.css');
-      check('a shorter name does not eat the longer ones', out.ok && base.includes('--measure: 60rem'), base);
-      check('which keep their own names', base.includes('--max-width-small') && base.includes('--max-width-main'), base);
-      check('and their references', read(dir, 'src/styles/layout.css').includes('var(--max-width-main)'));
+      expect(out.ok && base.includes('--measure: 60rem'), ['a shorter name does not eat the longer ones', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(base.includes('--max-width-small') && base.includes('--max-width-main'), ['which keep their own names', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(read(dir, 'src/styles/layout.css').includes('var(--max-width-main)'), 'and their references').toBe(true);
     });
   });
 
@@ -185,10 +181,10 @@ describe('css-vars-rename — names, groups, headings', () => {
       });
       const base = read(dir, 'src/styles/base.css');
       const layout = read(dir, 'src/styles/layout.css');
-      check('the group renames as one', out.ok === true, JSON.stringify(out));
-      check('each member takes the new prefix', /--container-small:/.test(base) && /--container-main:/.test(base) && /--container-full:/.test(base), base);
-      check('the name that only looked like a member stays', base.includes('--max-width: 60rem'), base);
-      check('and the references moved with them', layout.includes('var(--container-main)') && layout.includes('var(--container-full)'), layout);
+      expect(out.ok === true, ['the group renames as one', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/--container-small:/.test(base) && /--container-main:/.test(base) && /--container-full:/.test(base), ['each member takes the new prefix', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(base.includes('--max-width: 60rem'), ['the name that only looked like a member stays', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(layout.includes('var(--container-main)') && layout.includes('var(--container-full)'), ['and the references moved with them', layout].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -202,8 +198,8 @@ describe('css-vars-rename — names, groups, headings', () => {
         ],
       });
       const base = read(dir, 'src/styles/base.css');
-      check('a swap is allowed', out.ok === true, JSON.stringify(out));
-      check('and both names survive it', base.includes('--max-width-full: 50rem') && base.includes('--max-width-small: 100%'), base);
+      expect(out.ok === true, ['a swap is allowed', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(base.includes('--max-width-full: 50rem') && base.includes('--max-width-small: 100%'), ['and both names survive it', base].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -211,14 +207,14 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('a name already in use is refused', () => {
       const dir = project();
       const taken = renameVariables(dir, { renames: [{ from: '--max-width-small', to: '--radius-main' }] });
-      check('a name already in use is refused', taken.ok === false && /already exists/.test(taken.error), JSON.stringify(taken));
-      check('and nothing is written', read(dir, 'src/styles/base.css').includes('--max-width-small: 50rem'));
+      expect(taken.ok === false && /already exists/.test(taken.error), ['a name already in use is refused', JSON.stringify(taken)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(read(dir, 'src/styles/base.css').includes('--max-width-small: 50rem'), 'and nothing is written').toBe(true);
 
       const empty = renameVariables(dir, { renames: [{ from: '--max-width-small', to: '--' }] });
-      check('a name that is not a name is refused', empty.ok === false, JSON.stringify(empty));
+      expect(empty.ok === false, ['a name that is not a name is refused', JSON.stringify(empty)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const spaced = renameVariables(dir, { renames: [{ from: '--max-width-small', to: '--two words' }] });
-      check('and so is one with a space in it', spaced.ok === false, JSON.stringify(spaced));
-      check('the error says what was wrong with it', /cannot be a variable name/.test(spaced.error || ''), spaced.error);
+      expect(spaced.ok === false, ['and so is one with a space in it', JSON.stringify(spaced)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/cannot be a variable name/.test(spaced.error || ''), ['the error says what was wrong with it', spaced.error].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const clash = renameVariables(dir, {
         renames: [
@@ -226,8 +222,8 @@ describe('css-vars-rename — names, groups, headings', () => {
           { from: '--max-width-main', to: '--size' },
         ],
       });
-      check('two renames onto one name are refused', clash.ok === false && /both be called/.test(clash.error), JSON.stringify(clash));
-      check('and that batch writes nothing either', read(dir, 'src/styles/base.css').includes('--max-width-main: calc('));
+      expect(clash.ok === false && /both be called/.test(clash.error), ['two renames onto one name are refused', JSON.stringify(clash)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(read(dir, 'src/styles/base.css').includes('--max-width-main: calc('), 'and that batch writes nothing either').toBe(true);
     });
   });
 
@@ -249,7 +245,7 @@ describe('css-vars-rename — names, groups, headings', () => {
         readVariables(dir).files[0].groups[0].blocks.find((b: any) => b.title === title);
 
       const swatches = blockFor('Swatches');
-      check('the heading knows where it is written', typeof swatches.titleStart === 'number', JSON.stringify(swatches.titleStart));
+      expect(typeof swatches.titleStart === 'number', ['the heading knows where it is written', JSON.stringify(swatches.titleStart)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const out = setSectionTitle(dir, {
         file: 'src/styles/tokens.css',
@@ -259,11 +255,11 @@ describe('css-vars-rename — names, groups, headings', () => {
         title: 'Palette',
       });
       const css = read(dir, 'src/styles/tokens.css');
-      check('renaming it rewrites the comment', out.ok && css.includes('/* Palette */'), css);
-      check('and leaves the comment a comment', css.includes('/* Palette */\n  --light-100'), css);
-      check('the variables under it are untouched', css.includes('--light-100: #ffffff'), css);
-      check('and the other heading is left alone', css.includes('/* Radius */'), css);
-      check('the panel reads the new heading back', !!blockFor('Palette'), readVariables(dir).files[0].groups[0].blocks.map((b: any) => b.title).join('|'));
+      expect(out.ok && css.includes('/* Palette */'), ['renaming it rewrites the comment', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('/* Palette */\n  --light-100'), ['and leaves the comment a comment', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('--light-100: #ffffff'), ['the variables under it are untouched', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('/* Radius */'), ['and the other heading is left alone', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!blockFor('Palette'), ['the panel reads the new heading back', readVariables(dir).files[0].groups[0].blocks.map((b: any) => b.title).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const radius = blockFor('Radius');
       const broken = setSectionTitle(dir, {
@@ -273,9 +269,9 @@ describe('css-vars-rename — names, groups, headings', () => {
         expect: 'Radius',
         title: 'Radius */ .evil {',
       });
-      check('a heading that would close the comment is refused', broken.ok === false, JSON.stringify(broken));
-      check('an empty heading is refused too', setSectionTitle(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Radius', title: '   ' }).ok === false);
-      check('and the file still says Radius', read(dir, 'src/styles/tokens.css').includes('/* Radius */'));
+      expect(broken.ok === false, ['a heading that would close the comment is refused', JSON.stringify(broken)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(setSectionTitle(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Radius', title: '   ' }).ok === false, 'an empty heading is refused too').toBe(true);
+      expect(read(dir, 'src/styles/tokens.css').includes('/* Radius */'), 'and the file still says Radius').toBe(true);
 
       const stale = setSectionTitle(dir, {
         file: 'src/styles/tokens.css',
@@ -284,7 +280,7 @@ describe('css-vars-rename — names, groups, headings', () => {
         expect: 'Something else',
         title: 'Corners',
       });
-      check('a heading that moved under us is refused', stale.ok === false && stale.stale === true, JSON.stringify(stale));
+      expect(stale.ok === false && stale.stale === true, ['a heading that moved under us is refused', JSON.stringify(stale)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -308,11 +304,11 @@ describe('css-vars-rename — names, groups, headings', () => {
       const radius = blockFor(dir, 'Radius');
       const out = removeSection(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Radius' });
       const css = read(dir, 'src/styles/tokens.css');
-      check('deleting a heading takes the comment', out.ok && !css.includes('/* Radius */'), css);
-      check('and the line it was on', !/^[ \t]+$/m.test(css), JSON.stringify(css));
-      check('its variables stay where they were', css.includes('--radius-small: 0.5rem') && css.includes('--radius-round: 100vw'), css);
-      check('and join the group above', titles(dir).join('|') === 'Swatches', titles(dir).join('|'));
-      check('the other heading is untouched', css.includes('/* Swatches */'), css);
+      expect(out.ok && !css.includes('/* Radius */'), ['deleting a heading takes the comment', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!/^[ \t]+$/m.test(css), ['and the line it was on', JSON.stringify(css)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('--radius-small: 0.5rem') && css.includes('--radius-round: 100vw'), ['its variables stay where they were', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(titles(dir).join('|') === 'Swatches', ['and join the group above', titles(dir).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('/* Swatches */'), ['the other heading is untouched', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the first heading can go too', () => {
@@ -320,20 +316,20 @@ describe('css-vars-rename — names, groups, headings', () => {
       const swatches = blockFor(dir, 'Swatches');
       removeSection(dir, { file: 'src/styles/tokens.css', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches' });
       const after = titles(dir);
-      check('the first heading can go too', after[0] == null && after[1] === 'Radius', JSON.stringify(after));
-      check('and nothing else moves', read(dir, 'src/styles/tokens.css').includes('--light-100: #ffffff'), read(dir, 'src/styles/tokens.css'));
+      expect(after[0] == null && after[1] === 'Radius', ['the first heading can go too', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(read(dir, 'src/styles/tokens.css').includes('--light-100: #ffffff'), ['and nothing else moves', read(dir, 'src/styles/tokens.css')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('duplicating writes a second heading', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const out = addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: 'Radius copy', before: '--radius-round' });
       const css = read(dir, 'src/styles/tokens.css');
-      check('duplicating writes a second heading', out.ok && css.includes('/* Radius copy */'), css);
-      check('above the variable it was given', /\/\* Radius copy \*\/\n\s*--radius-round/.test(css), css);
-      check('indented like the line under it', /\n  \/\* Radius copy \*\//.test(css), JSON.stringify(css.slice(css.indexOf('Radius copy') - 8, css.indexOf('Radius copy') + 4)));
-      check('and the sheet reads it as a group of its own', titles(dir).join('|') === 'Swatches|Radius|Radius copy', titles(dir).join('|'));
-      check('with the variable under it', blockFor(dir, 'Radius copy').rows.map((r: any) => r.name).join() === '--radius-round', JSON.stringify(blockFor(dir, 'Radius copy').rows.map((r: any) => r.name)));
-      check('and the rest left in the first', blockFor(dir, 'Radius').rows.map((r: any) => r.name).join() === '--radius-small,--radius-main', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: any) => r.name)));
+      expect(out.ok && css.includes('/* Radius copy */'), ['duplicating writes a second heading', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/\/\* Radius copy \*\/\n\s*--radius-round/.test(css), ['above the variable it was given', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/\n  \/\* Radius copy \*\//.test(css), ['indented like the line under it', JSON.stringify(css.slice(css.indexOf('Radius copy') - 8, css.indexOf('Radius copy') + 4))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(titles(dir).join('|') === 'Swatches|Radius|Radius copy', ['and the sheet reads it as a group of its own', titles(dir).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(blockFor(dir, 'Radius copy').rows.map((r: any) => r.name).join() === '--radius-round', ['with the variable under it', JSON.stringify(blockFor(dir, 'Radius copy').rows.map((r: any) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(blockFor(dir, 'Radius').rows.map((r: any) => r.name).join() === '--radius-small,--radius-main', ['and the rest left in the first', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: any) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('an empty heading can be written above another', () => {
@@ -341,15 +337,15 @@ describe('css-vars-rename — names, groups, headings', () => {
       const radius = blockFor(dir, 'Radius');
       const out = addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: 'Radius copy', at: radius.titleStart });
       const css = read(dir, 'src/styles/tokens.css');
-      check('an empty heading can be written above another', out.ok === true, JSON.stringify(out));
-      check('and lands on the line above it', /\/\* Radius copy \*\/\n\s*\/\* Radius \*\//.test(css), css);
-      check('indented to match', /\n  \/\* Radius copy \*\//.test(css), JSON.stringify(css));
+      expect(out.ok === true, ['an empty heading can be written above another', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/\/\* Radius copy \*\/\n\s*\/\* Radius \*\//.test(css), ['and lands on the line above it', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/\n  \/\* Radius copy \*\//.test(css), ['indented to match', JSON.stringify(css)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const after = readVariables(dir).files[0].groups[0].blocks;
-      check('the sheet shows it in order', after.map((b: any) => b.title).join('|') === 'Swatches|Radius copy|Radius', after.map((b: any) => b.title).join('|'));
+      expect(after.map((b: any) => b.title).join('|') === 'Swatches|Radius copy|Radius', ['the sheet shows it in order', after.map((b: any) => b.title).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const made = after.find((b: any) => b.title === 'Radius copy');
-      check('with nothing in it', made?.rows.length === 0, made ? JSON.stringify(made.rows.length) : 'no such group');
-      check('and the group it came from keeps all of its own', after.find((b: any) => b.title === 'Radius')?.rows.length === 3, JSON.stringify(after.find((b: any) => b.title === 'Radius')?.rows.map((r: any) => r.name)));
+      expect(made?.rows.length === 0, ['with nothing in it', made ? JSON.stringify(made.rows.length) : 'no such group'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(after.find((b: any) => b.title === 'Radius')?.rows.length === 3, ['and the group it came from keeps all of its own', JSON.stringify(after.find((b: any) => b.title === 'Radius')?.rows.map((r: any) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a heading can be moved on its own', () => {
@@ -364,12 +360,12 @@ describe('css-vars-rename — names, groups, headings', () => {
         before: '--dark-900',
       });
       const css = read(dir, 'src/styles/tokens.css');
-      check('a heading can be moved on its own', out.ok === true, JSON.stringify(out));
-      check('to sit above the variable it was dropped on', /\/\* Radius \*\/\n\s*--dark-900/.test(css), css);
-      check('and every variable stays where it was', /--light-100:[^\n]*\n\s*--dark-900/.test(css.replace(/\/\* Radius \*\/\n\s*/, '')), css);
-      check('so the ones below it are now its own', blockFor(dir, 'Radius').rows.map((r: any) => r.name).join() === '--dark-900,--radius-small,--radius-main,--radius-round', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: any) => r.name)));
-      check('and the group above it keeps the rest', blockFor(dir, 'Swatches').rows.map((r: any) => r.name).join() === '--light-100', JSON.stringify(blockFor(dir, 'Swatches').rows.map((r: any) => r.name)));
-      check('the comment itself is unchanged', (css.match(/\/\* Radius \*\//g) || []).length === 1, css);
+      expect(out.ok === true, ['a heading can be moved on its own', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/\/\* Radius \*\/\n\s*--dark-900/.test(css), ['to sit above the variable it was dropped on', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/--light-100:[^\n]*\n\s*--dark-900/.test(css.replace(/\/\* Radius \*\/\n\s*/, '')), ['and every variable stays where it was', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(blockFor(dir, 'Radius').rows.map((r: any) => r.name).join() === '--dark-900,--radius-small,--radius-main,--radius-round', ['so the ones below it are now its own', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: any) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(blockFor(dir, 'Swatches').rows.map((r: any) => r.name).join() === '--light-100', ['and the group above it keeps the rest', JSON.stringify(blockFor(dir, 'Swatches').rows.map((r: any) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((css.match(/\/\* Radius \*\//g) || []).length === 1, ['the comment itself is unchanged', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a heading can be moved to the end', () => {
@@ -377,24 +373,24 @@ describe('css-vars-rename — names, groups, headings', () => {
       const swatches = blockFor(dir, 'Swatches');
       const out = moveHeading(dir, { file: 'src/styles/tokens.css', selector: ':root', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches', before: null });
       const css = read(dir, 'src/styles/tokens.css');
-      check('a heading can be moved to the end', out.ok === true, JSON.stringify(out));
-      check('landing after the last variable', /--radius-round: 100vw;\n\s*\/\* Swatches \*\//.test(css), css);
-      check('where it heads nothing', blockFor(dir, 'Swatches').rows.length === 0, JSON.stringify(blockFor(dir, 'Swatches').rows.length));
-      check('and what it used to head is now the untitled run', readVariables(dir).files[0].groups[0].blocks[0].title == null, JSON.stringify(readVariables(dir).files[0].groups[0].blocks.map((b: any) => b.title)));
+      expect(out.ok === true, ['a heading can be moved to the end', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/--radius-round: 100vw;\n\s*\/\* Swatches \*\//.test(css), ['landing after the last variable', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(blockFor(dir, 'Swatches').rows.length === 0, ['where it heads nothing', JSON.stringify(blockFor(dir, 'Swatches').rows.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(readVariables(dir).files[0].groups[0].blocks[0].title == null, ['and what it used to head is now the untitled run', JSON.stringify(readVariables(dir).files[0].groups[0].blocks.map((b: any) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const stale = moveHeading(dir, { file: 'src/styles/tokens.css', selector: ':root', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches', before: '--radius-main' });
-      check('a heading that moved under us is refused', stale.ok === false && stale.stale === true, JSON.stringify(stale));
+      expect(stale.ok === false && stale.stale === true, ['a heading that moved under us is refused', JSON.stringify(stale)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a heading that would close its own comment is refused', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
-      check('a heading that would close its own comment is refused', addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: 'a */ b', before: '--radius-main' }).ok === false);
-      check('an empty one is refused', addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: '  ', before: '--radius-main' }).ok === false);
-      check('and a rule that is not there is refused', addSection(dir, { file: 'src/styles/tokens.css', selector: '.gone', title: 'x', before: null }).ok === false);
+      expect(addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: 'a */ b', before: '--radius-main' }).ok === false, 'a heading that would close its own comment is refused').toBe(true);
+      expect(addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: '  ', before: '--radius-main' }).ok === false, 'an empty one is refused').toBe(true);
+      expect(addSection(dir, { file: 'src/styles/tokens.css', selector: '.gone', title: 'x', before: null }).ok === false, 'and a rule that is not there is refused').toBe(true);
       const radius = blockFor(dir, 'Radius');
       const stale = removeSection(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Something else' });
-      check('deleting a heading that moved under us is refused', stale.ok === false && stale.stale === true, JSON.stringify(stale));
-      check('and the file is whole', read(dir, 'src/styles/tokens.css') === SHEET, read(dir, 'src/styles/tokens.css'));
+      expect(stale.ok === false && stale.stale === true, ['deleting a heading that moved under us is refused', JSON.stringify(stale)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(read(dir, 'src/styles/tokens.css') === SHEET, ['and the file is whole', read(dir, 'src/styles/tokens.css')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -402,11 +398,11 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('renaming a name to itself does nothing', () => {
       const dir = project();
       const same = renameVariables(dir, { renames: [{ from: '--max-width-main', to: '--max-width-main' }] });
-      check('renaming a name to itself does nothing', same.ok === true && same.files === 0, JSON.stringify(same));
+      expect(same.ok === true && same.files === 0, ['renaming a name to itself does nothing', JSON.stringify(same)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const none = renameVariables(dir, { renames: [] });
-      check('and an empty batch is not an error', none.ok === true, JSON.stringify(none));
+      expect(none.ok === true, ['and an empty batch is not an error', JSON.stringify(none)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const missing = renameVariables(dir, { renames: [{ from: '--not-here', to: '--nor-here' }] });
-      check('a name nothing declares touches nothing', missing.ok === true && missing.occurrences === 0, JSON.stringify(missing));
+      expect(missing.ok === true && missing.occurrences === 0, ['a name nothing declares touches nothing', JSON.stringify(missing)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 });

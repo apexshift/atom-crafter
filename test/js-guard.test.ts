@@ -7,11 +7,6 @@ import { act } from 'react';
 import { BindField } from '../src/panels/PropsPanel.jsx';
 import { checkStatement } from '../src/jsCheck.js';
 import { EditorView } from '@codemirror/view';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -22,26 +17,26 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
 
   test('the checker', () => {
     const ok = (code: string) => checkStatement(code).ok;
-    check('a plain declaration passes', ok('const media = "x";'));
-    check('a ternary passes', ok('const media = a === "card" ? ["card"] : [a];'));
-    check('a template literal passes', ok('const media = `--_o: ${o}`;'));
-    check('top-level await passes', ok('const rows = await load();'), JSON.stringify(checkStatement('const rows = await load();')));
-    check('an annotated declaration passes', ok('const media: string = "x";'), JSON.stringify(checkStatement('const media: string = "x";')));
-    check('a generic passes', ok('const rows: Array<string> = [];'), JSON.stringify(checkStatement('const rows: Array<string> = [];')));
-    check('an interface-typed const passes', ok('const p: Props["media"] = undefined;'), JSON.stringify(checkStatement('const p: Props["media"] = undefined;')));
-    check('an empty statement passes', ok(''));
+    expect(ok('const media = "x";'), 'a plain declaration passes').toBe(true);
+    expect(ok('const media = a === "card" ? ["card"] : [a];'), 'a ternary passes').toBe(true);
+    expect(ok('const media = `--_o: ${o}`;'), 'a template literal passes').toBe(true);
+    expect(ok('const rows = await load();'), ['top-level await passes', JSON.stringify(checkStatement('const rows = await load();'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(ok('const media: string = "x";'), ['an annotated declaration passes', JSON.stringify(checkStatement('const media: string = "x";'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(ok('const rows: Array<string> = [];'), ['a generic passes', JSON.stringify(checkStatement('const rows: Array<string> = [];'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(ok('const p: Props["media"] = undefined;'), ['an interface-typed const passes', JSON.stringify(checkStatement('const p: Props["media"] = undefined;'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(ok(''), 'an empty statement passes').toBe(true);
 
-    check('a stray token fails', !ok('const media = "x" ;; ='));
-    check('an unfinished statement fails', !ok('const media = '));
-    check('an unclosed brace fails', !ok('const media = {'));
-    check('an unclosed string fails', !ok('const media = "x'), JSON.stringify(checkStatement('const media = "x')));
+    expect(!ok('const media = "x" ;; ='), 'a stray token fails').toBe(true);
+    expect(!ok('const media = '), 'an unfinished statement fails').toBe(true);
+    expect(!ok('const media = {'), 'an unclosed brace fails').toBe(true);
+    expect(!ok('const media = "x'), ['an unclosed string fails', JSON.stringify(checkStatement('const media = "x'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const stray = checkStatement('const media = "x" ;; =');
-    check('a stray token is named', stray.message.includes('='), stray.message);
+    expect(stray.message.includes('='), ['a stray token is named', stray.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const short = checkStatement('const media = ');
-    check('an unfinished statement says so', /unfinished|stops early/i.test(short.message), short.message);
+    expect(/unfinished|stops early/i.test(short.message), ['an unfinished statement says so', short.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const line = checkStatement('const a = 1;\nconst b = ;; =');
-    check('and a multi-line mistake says which line', /line 2/.test(line.message), line.message);
+    expect(/line 2/.test(line.message), ['and a multi-line mistake says which line', line.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the editor', async () => {
@@ -67,13 +62,13 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     });
 
     const chip = host.querySelector('.expr-chip');
-    check('the binding drew a chip', !!chip, host.innerHTML.slice(0, 160));
+    expect(!!chip, ['the binding drew a chip', host.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { chip!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
     const editRow = [...document.querySelectorAll('.bind-menu .dp-foot')].find((r) => r.textContent?.includes('Edit media'));
-    check('the menu offers to edit it', !!editRow, [...document.querySelectorAll('.bind-menu .dp-foot')].map((r) => r.textContent).join(' | '));
+    expect(!!editRow, ['the menu offers to edit it', [...document.querySelectorAll('.bind-menu .dp-foot')].map((r) => r.textContent).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { editRow!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     const box = document.querySelector('.var-src');
-    check('the source editor opens', !!box);
+    expect(!!box, 'the source editor opens').toBe(true);
 
     const cm = () => box!.querySelector('.expr-input');
     const view = () => { const el = cm(); return el ? EditorView.findFromDOM(el as HTMLElement) : null; };
@@ -93,26 +88,26 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     const isRed = () => !!cm()?.classList.contains('invalid');
     const message = () => box?.querySelector('.var-src-error')?.textContent?.trim() ?? '';
 
-    check('typing is possible at all', await type('const media = "half'), 'no CodeMirror view to type into');
+    expect(await type('const media = "half'), ['typing is possible at all', 'no CodeMirror view to type into'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('typing writes nothing to the file', writes.length === 0, JSON.stringify(writes));
-    check('and nothing is marked yet', !isRed(), 'red before it was ever committed');
+    expect(writes.length === 0, ['typing writes nothing to the file', JSON.stringify(writes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!isRed(), ['and nothing is marked yet', 'red before it was ever committed'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await leaveField();
-    check('leaving a broken statement writes nothing', writes.length === 0, JSON.stringify(writes));
-    check('the field goes red', isRed(), cm()?.className);
-    check('and says what to fix', message().length > 0, JSON.stringify(message()));
-    check('the editor stays open to be fixed', !!document.querySelector('.var-src'), 'it closed, taking the message with it');
+    expect(writes.length === 0, ['leaving a broken statement writes nothing', JSON.stringify(writes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(isRed(), ['the field goes red', cm()?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(message().length > 0, ['and says what to fix', JSON.stringify(message())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!document.querySelector('.var-src'), ['the editor stays open to be fixed', 'it closed, taking the message with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await type('const media = "half";');
-    check('fixing it clears the mark', !isRed(), cm()?.className);
-    check('and the message goes', message() === '', JSON.stringify(message()));
-    check('but still nothing is written until the field is left', writes.length === 0, JSON.stringify(writes));
+    expect(!isRed(), ['fixing it clears the mark', cm()?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(message() === '', ['and the message goes', JSON.stringify(message())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(writes.length === 0, ['but still nothing is written until the field is left', JSON.stringify(writes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await leaveField();
-    check('leaving a good statement writes it', writes.length === 1, JSON.stringify(writes));
-    check('with the statement in it', writes[0]?.includes('const media = "half";'), JSON.stringify(writes[0]));
-    check('and the editor closes', !document.querySelector('.var-src'), 'still open after a clean commit');
+    expect(writes.length === 1, ['leaving a good statement writes it', JSON.stringify(writes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(writes[0]?.includes('const media = "half";'), ['with the statement in it', JSON.stringify(writes[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!document.querySelector('.var-src'), ['and the editor closes', 'still open after a clean commit'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
     host.remove();

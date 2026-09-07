@@ -6,11 +6,6 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('section-dot — orange vs blue, right edge, closed only', () => {
@@ -57,54 +52,50 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     };
 
     await select('n1');
-    check('the panel mounts with its sections', !!sectionNamed('Flex/Grid Child'), [...panel.querySelectorAll('.embed-editor_section-title')].map((t) => t.textContent).join(' | '));
-    check('and Flex/Grid Child starts collapsed', collapsed('Flex/Grid Child'), 'it is open, so the collapsed case is not being tested');
+    expect(!!sectionNamed('Flex/Grid Child'), ['the panel mounts with its sections', [...panel.querySelectorAll('.embed-editor_section-title')].map((t) => t.textContent).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(collapsed('Flex/Grid Child'), ['and Flex/Grid Child starts collapsed', 'it is open, so the collapsed case is not being tested'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a section your own selector styles is blue', dotOf('Flex/Grid Child') === 'blue', dotOf('Flex/Grid Child'));
+    expect(dotOf('Flex/Grid Child') === 'blue', ['a section your own selector styles is blue', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const toggle = sectionNamed('Flex/Grid Child')!.querySelector('.embed-editor_section-toggle')!;
     await act(async () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(120);
     });
-    check('and the section really opens', !collapsed('Flex/Grid Child'));
-    check('opening it puts the dot away', dotOf('Flex/Grid Child') === 'none', dotOf('Flex/Grid Child'));
+    expect(!collapsed('Flex/Grid Child'), 'and the section really opens').toBe(true);
+    expect(dotOf('Flex/Grid Child') === 'none', ['opening it puts the dot away', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(120);
     });
-    check('closing it brings the dot back', dotOf('Flex/Grid Child') === 'blue', dotOf('Flex/Grid Child'));
+    expect(dotOf('Flex/Grid Child') === 'blue', ['closing it brings the dot back', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const header = sectionNamed('Flex/Grid Child')!.querySelector('.embed-editor_section-header')!;
     const kids = [...header.children];
     const dotAt = kids.findIndex((el) => el.classList.contains('embed-editor_section-dot'));
     const chevronAt = kids.findIndex((el) => el.classList.contains('embed-editor_section-chevron-btn'));
     const titleAt = kids.findIndex((el) => el.classList.contains('embed-editor_section-toggle'));
-    check('the dot sits after the label', dotAt > titleAt, `dot ${dotAt}, label ${titleAt}`);
-    check('and immediately before the chevron', chevronAt === dotAt + 1, `dot ${dotAt}, chevron ${chevronAt}`);
+    expect(dotAt > titleAt, ['the dot sits after the label', `dot ${dotAt}, label ${titleAt}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chevronAt === dotAt + 1, ['and immediately before the chevron', `dot ${dotAt}, chevron ${chevronAt}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await select('n2');
-    check('a section styled only from elsewhere is orange', dotOf('Flex/Grid Child') === 'orange', dotOf('Flex/Grid Child'));
+    expect(dotOf('Flex/Grid Child') === 'orange', ['a section styled only from elsewhere is orange', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const openIt = sectionNamed('Flex/Grid Child')!.querySelector('.embed-editor_section-toggle')!;
     await act(async () => {
       openIt.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(150);
     });
     const body = sectionNamed('Flex/Grid Child')?.textContent ?? '';
-    check('because the section is not empty for it', body.length > 'Flex/Grid Child'.length, body.slice(0, 120));
+    expect(body.length > 'Flex/Grid Child'.length, ['because the section is not empty for it', body.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       openIt.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(120);
     });
 
     const empties = ['Backgrounds', 'Effects', 'Borders'];
-    check(
-      'the empty sections are on screen to be checked',
-      empties.every((l) => !!sectionNamed(l)),
-      [...panel.querySelectorAll('.embed-editor_section-title')].map((t) => t.textContent!.trim()).join(' | ')
-    );
+    expect(empties.every((l) => !!sectionNamed(l)), ['the empty sections are on screen to be checked', [...panel.querySelectorAll('.embed-editor_section-title')].map((t) => t.textContent!.trim()).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const bare = empties.map((l) => [l, dotOf(l)]).filter(([, d]) => d !== 'none');
-    check('a section nothing styles has no dot', bare.length === 0, JSON.stringify(bare));
+    expect(bare.length === 0, ['a section nothing styles has no dot', JSON.stringify(bare)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
     panel.remove();

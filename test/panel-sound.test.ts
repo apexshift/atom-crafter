@@ -13,11 +13,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 function fakeAudio() {
   const played: number[] = [];
   const param = () => ({
@@ -109,7 +104,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     const m = await mount(true);
     await m.open();
     await m.down();
-    check('a menu in a panel is silent while the setting is off', audio.played.length === 0, String(audio.played.length));
+    expect(audio.played.length === 0, ['a menu in a panel is silent while the setting is off', String(audio.played.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -118,13 +113,13 @@ describe('panel-sound — which panels answer with a sound', () => {
     audio.played.length = 0;
     const m = await mount(true);
     await m.open();
-    check('the menu opened', m.rows().length === 3, String(m.rows().length));
-    check('opening it says nothing', audio.played.length === 0, JSON.stringify(audio.played));
+    expect(m.rows().length === 3, ['the menu opened', String(m.rows().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(audio.played.length === 0, ['opening it says nothing', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.down();
-    check('moving the highlight sounds a note', audio.played.length === 1, JSON.stringify(audio.played));
+    expect(audio.played.length === 1, ['moving the highlight sounds a note', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.down();
-    check('and the next row another', audio.played.length === 2, JSON.stringify(audio.played));
-    check('deeper down the list, deeper the note', audio.played[1] < audio.played[0], JSON.stringify(audio.played));
+    expect(audio.played.length === 2, ['and the next row another', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(audio.played[1] < audio.played[0], ['deeper down the list, deeper the note', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -134,7 +129,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     await m.open();
     await m.down();
     await m.down();
-    check('a dropdown outside the panels stays quiet', audio.played.length === 0, JSON.stringify(audio.played));
+    expect(audio.played.length === 0, ['a dropdown outside the panels stays quiet', JSON.stringify(audio.played)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -143,20 +138,20 @@ describe('panel-sound — which panels answer with a sound', () => {
 
     test('the settings panel taps and is a sound scope', () => {
       const props = read('src', 'panels', 'PropsPanel.jsx');
-      check('the settings panel taps on a button press', /closest\('button'\)/.test(props) && /clickNote\(\)/.test(props));
-      check('but not on a disabled one', /!button\.disabled/.test(props));
-      check('and it is a sound scope', /<SoundHere>/.test(props), 'its dropdowns would be silent');
+      expect(/closest\('button'\)/.test(props) && /clickNote\(\)/.test(props), 'the settings panel taps on a button press').toBe(true);
+      expect(/!button\.disabled/.test(props), 'but not on a disabled one').toBe(true);
+      expect(/<SoundHere>/.test(props), ['and it is a sound scope', 'its dropdowns would be silent'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the style panel is a sound scope', () => {
       const style = read('src', 'panels', 'StylePanel.jsx');
-      check('so is the style panel', /<SoundHere>/.test(style));
+      expect(/<SoundHere>/.test(style), 'so is the style panel').toBe(true);
     });
 
     test('nothing else is a sound scope', () => {
       const scopes = ['App.jsx', 'panels/PagesPanel.jsx', 'panels/TerminalDock.jsx', 'panels/WelcomeScreen.jsx']
         .filter((f) => /<SoundHere>/.test(read('src', ...f.split('/'))));
-      check('and nothing else is', scopes.length === 0, scopes.join(', '));
+      expect(scopes.length === 0, ['and nothing else is', scopes.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 });

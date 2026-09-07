@@ -7,12 +7,7 @@ import { act } from 'react';
 import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '../src/style-panel/lib/css.ts';
 import { buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { setHost } from '../src/style-panel/lib/host.js';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+import { setHost } from '../src/style-panel/lib/host.js';const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 
 const SHEET = `.card {
   color: red;
@@ -40,47 +35,31 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     };
 
     const region = regionOf(SHEET);
-    check(
-      'a query written twice is counted twice',
-      countAtRuleQuery(region, '@media (prefers-reduced-motion: reduce)') === 2,
-      String(countAtRuleQuery(region, '@media (prefers-reduced-motion: reduce)'))
-    );
+    expect(countAtRuleQuery(region, '@media (prefers-reduced-motion: reduce)') === 2, ['a query written twice is counted twice', String(countAtRuleQuery(region, '@media (prefers-reduced-motion: reduce)'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const n = renameAtRuleQuery(region, '@media (prefers-reduced-motion: reduce)', '@media (prefers-reduced-motion: no-preference)');
     const out = region.root.toString();
-    check('both blocks are renamed in one pass', n === 2, `${n} renamed`);
-    check(
-      'including the one nested inside a rule',
-      !/: reduce\)/.test(out),
-      out
-    );
-    check('and the new condition is what got written', (out.match(/no-preference/g) || []).length === 2, out);
-    check('the rules inside are untouched', /transition: none/.test(out) && /animation: none/.test(out), out);
-    check('an unrelated query is left alone', /@container \(width > 40em\)/.test(out), out);
-    check(
-      "and so is everybody else's formatting",
-      /\.card \{\n  color: red;\n\}/.test(out),
-      JSON.stringify(out.slice(0, 40))
-    );
+    expect(n === 2, ['both blocks are renamed in one pass', `${n} renamed`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/: reduce\)/.test(out), ['including the one nested inside a rule', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((out.match(/no-preference/g) || []).length === 2, ['and the new condition is what got written', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/transition: none/.test(out) && /animation: none/.test(out), ['the rules inside are untouched', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/@container \(width > 40em\)/.test(out), ['an unrelated query is left alone', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/\.card \{\n  color: red;\n\}/.test(out), ["and so is everybody else's formatting", JSON.stringify(out.slice(0, 40))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const spaced = regionOf('@media (width>=64rem){.a{color:red}}\n@MEDIA (width >= 64rem) { .b { color: blue } }\n');
     const m = renameAtRuleQuery(spaced, '@media (width >= 64rem)', '@media (width >= 48rem)');
-    check('whitespace and case in the at-name do not hide a match', m === 2, `${m} renamed`);
-    check('both come out with the new condition', (spaced.root.toString().match(/48rem/g) || []).length === 2, spaced.root.toString());
+    expect(m === 2, ['whitespace and case in the at-name do not hide a match', `${m} renamed`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((spaced.root.toString().match(/48rem/g) || []).length === 2, ['both come out with the new condition', spaced.root.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const kind = regionOf('@media (width > 30em) { .a { color: red } }');
     renameAtRuleQuery(kind, '@media (width > 30em)', '@container card (width > 30em)');
-    check(
-      'and can be changed into a container query',
-      /@container card \(width > 30em\)/.test(kind.root.toString()),
-      kind.root.toString()
-    );
+    expect(/@container card \(width > 30em\)/.test(kind.root.toString()), ['and can be changed into a container query', kind.root.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const miss = regionOf('@media (width > 30em) { .a { color: red } }');
-    check('a query that is not there renames nothing', renameAtRuleQuery(miss, '@media print', '@media screen') === 0);
-    check('and the file is left exactly as it was', miss.root.toString() === '@media (width > 30em) { .a { color: red } }', miss.root.toString());
+    expect(renameAtRuleQuery(miss, '@media print', '@media screen') === 0, 'a query that is not there renames nothing').toBe(true);
+    expect(miss.root.toString() === '@media (width > 30em) { .a { color: red } }', ['and the file is left exactly as it was', miss.root.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a query has to start with @', splitQuery('width < 40em') === null);
-    check('and is split into the parts postcss holds', JSON.stringify(splitQuery('@media (width < 40em)')) === '{"name":"media","params":"(width < 40em)"}', JSON.stringify(splitQuery('@media (width < 40em)')));
+    expect(splitQuery('width < 40em') === null, 'a query has to start with @').toBe(true);
+    expect(JSON.stringify(splitQuery('@media (width < 40em)')) === '{"name":"media","params":"(width < 40em)"}', ['and is split into the parts postcss holds', JSON.stringify(splitQuery('@media (width < 40em)'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('where each query sits in the list', () => {
@@ -89,19 +68,11 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     const own = new Set(['@container (width > 40em)', '@media (width > 90em)']);
     const labels = buildStyleContexts(keys, null, null, styled, own).map((c) => c.label);
     const idx = (re: RegExp) => labels.findIndex((l) => re.test(l));
-    check('Base leads the list', labels[0] === 'Base', labels.join(' | '));
-    check(
-      "the component's own queries come first",
-      idx(/width > 40em/) < idx(/prefers-contrast/) && idx(/width > 90em/) < idx(/prefers-contrast/),
-      labels.join(' | ')
-    );
-    check(
-      'and among its own, the order the file has them is kept',
-      idx(/width > 40em/) < idx(/width > 90em/),
-      labels.join(' | ')
-    );
+    expect(labels[0] === 'Base', ['Base leads the list', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(idx(/width > 40em/) < idx(/prefers-contrast/) && idx(/width > 90em/) < idx(/prefers-contrast/), ["the component's own queries come first", labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(idx(/width > 40em/) < idx(/width > 90em/), ['and among its own, the order the file has them is kept', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const plain = buildStyleContexts(keys, null, null, styled, new Set()).map((c) => c.label);
-    check('with no component queries at all, order is left alone', plain.join('|') === ['Base', '@media (prefers-contrast: more)', '@container (width > 40em)', '@media (width > 90em)'].join('|'), plain.join(' | '));
+    expect(plain.join('|') === ['Base', '@media (prefers-contrast: more)', '@container (width > 40em)', '@media (width > 90em)'].join('|'), ['with no component queries at all, order is left alone', plain.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the dropdown, and editing one', async () => {
@@ -145,78 +116,38 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     await openList();
     const options = rowText();
     const has = (re: RegExp) => options.some((o) => re.test(o));
-    check('the dropdown opens', options.length > 0, `${options.length} options`);
-    check('Base is offered', has(/^Base/), options.join(' | '));
-    check(
-      "a query the file uses is offered, though this element has nothing in it",
-      has(/prefers-reduced-motion/),
-      options.join(' | ')
-    );
-    check('and so is a container query', has(/width > 40em|container/), options.join(' | '));
-    check('adding a new one is still offered', has(/Add query/i), options.join(' | '));
-    check('a query from another stylesheet is offered as well', has(/width > 90em/), options.join(' | '));
+    expect(options.length > 0, ['the dropdown opens', `${options.length} options`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(has(/^Base/), ['Base is offered', options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(has(/prefers-reduced-motion/), ["a query the file uses is offered, though this element has nothing in it", options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(has(/width > 40em|container/), ['and so is a container query', options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(has(/Add query/i), ['adding a new one is still offered', options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(has(/width > 90em/), ['a query from another stylesheet is offered as well', options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const rowAt = (re: RegExp) => options.findIndex((o) => re.test(o));
-    check(
-      "this file's queries come before another file's",
-      rowAt(/width > 40em/) < rowAt(/width > 90em/) && rowAt(/prefers-reduced-motion/) < rowAt(/width > 90em/),
-      options.join(' | ')
-    );
-    check('and Base still leads', rowAt(/^Base/) === 0, options.join(' | '));
+    expect(rowAt(/width > 40em/) < rowAt(/width > 90em/) && rowAt(/prefers-reduced-motion/) < rowAt(/width > 90em/), ["this file's queries come before another file's", options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowAt(/^Base/) === 0, ['and Base still leads', options.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const rowFor = (re: RegExp) => rows().find((o) => re.test(o.textContent || ''));
     const pencil = (row: Element | undefined) => row?.querySelector('.u-select-action');
-    check('Base has nothing to rename', !pencil(rowFor(/^\s*Base/)), 'Base offered an edit control');
+    expect(!pencil(rowFor(/^\s*Base/)), ['Base has nothing to rename', 'Base offered an edit control'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const motionRow = rowFor(/prefers-reduced-motion/);
-    check('a query the file holds offers an edit control', !!pencil(motionRow), rowText().join(' | '));
+    expect(!!pencil(motionRow), ['a query the file holds offers an edit control', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { pencil(motionRow)?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     await wait(80);
-    check('pressing it closes the list', rows().length === 0, `${rows().length} options still shown`);
-    check(
-      'and does not switch the panel into that query',
-      /Base/.test(host.querySelector('.embed-editor_context-select')?.textContent || ''),
-      host.querySelector('.embed-editor_context-select')?.textContent || ''
-    );
+    expect(rows().length === 0, ['pressing it closes the list', `${rows().length} options still shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/Base/.test(host.querySelector('.embed-editor_context-select')?.textContent || ''), ['and does not switch the panel into that query', host.querySelector('.embed-editor_context-select')?.textContent || ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const field = host.querySelector('[aria-label="Query"]') as HTMLInputElement | null;
-    check('a field opens holding the query', field?.value === '@media (prefers-reduced-motion: reduce)', field?.value);
+    expect(field?.value === '@media (prefers-reduced-motion: reduce)', ['a field opens holding the query', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const suggested = () => [...host.querySelectorAll('.embed-editor_suggest-item')].map((b) => (b.textContent || '').trim());
-    check(
-      'with the whole query typed, the list still offers the others',
-      suggested().length > 3,
-      suggested().join(' | ')
-    );
-    check(
-      "including the file's other query",
-      suggested().some((s) => /width > 40em/.test(s)),
-      suggested().join(' | ')
-    );
-    check(
-      'and common ones it does not use yet',
-      suggested().some((s) => /prefers-color-scheme/.test(s)),
-      suggested().join(' | ')
-    );
+    expect(suggested().length > 3, ['with the whole query typed, the list still offers the others', suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(suggested().some((s) => /width > 40em/.test(s)), ["including the file's other query", suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(suggested().some((s) => /prefers-color-scheme/.test(s)), ['and common ones it does not use yet', suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const at = (re: RegExp) => suggested().findIndex((s) => re.test(s));
-    check(
-      'a container query outranks a preference query',
-      at(/width > 40em/) < at(/prefers-reduced-motion/),
-      suggested().join(' | ')
-    );
-    check(
-      'and a width query outranks hover',
-      at(/min-width|width [<>]/) < at(/hover: hover/),
-      suggested().join(' | ')
-    );
-    check(
-      "the file's own queries still come before the suggested ones",
-      at(/width > 40em/) < at(/width < 50em/),
-      suggested().join(' | ')
-    );
-    check(
-      'saying how much a rename touches',
-      /2 blocks/.test(host.querySelector('.embed-editor_add-query-count')?.textContent || ''),
-      host.querySelector('.embed-editor_add-query-count')?.textContent || ''
-    );
+    expect(at(/width > 40em/) < at(/prefers-reduced-motion/), ['a container query outranks a preference query', suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at(/min-width|width [<>]/) < at(/hover: hover/), ['and a width query outranks hover', suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at(/width > 40em/) < at(/width < 50em/), ["the file's own queries still come before the suggested ones", suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/2 blocks/.test(host.querySelector('.embed-editor_add-query-count')?.textContent || ''), ['saying how much a rename touches', host.querySelector('.embed-editor_add-query-count')?.textContent || ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const setValue = (el: HTMLInputElement, value: string) => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -228,20 +159,16 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     });
     await wait(40);
     const rename = [...host.querySelectorAll('button')].find((b) => /^Rename$/.test((b.textContent || '').trim()));
-    check('the rename button is there', !!rename, host.textContent?.slice(0, 200));
+    expect(!!rename, ['the rename button is there', host.textContent?.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { rename?.click(); });
     await wait(400);
 
-    check('the file is written once', writes.length === 1, `${writes.length} writes`);
+    expect(writes.length === 1, ['the file is written once', `${writes.length} writes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const written = writes[writes.length - 1] || '';
-    check(
-      'every block that spelled the old query now spells the new one',
-      (written.match(/no-preference\) and \(width > 20em\)/g) || []).length === 2,
-      written
-    );
-    check('and none of them still says the old one', !/: reduce\)/.test(written), written);
-    check('the rules inside came through unchanged', /transition: none/.test(written) && /animation: none/.test(written), written);
-    check('the other query is left alone', /@container \(width > 40em\)/.test(written), written);
+    expect((written.match(/no-preference\) and \(width > 20em\)/g) || []).length === 2, ['every block that spelled the old query now spells the new one', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/: reduce\)/.test(written), ['and none of them still says the old one', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/transition: none/.test(written) && /animation: none/.test(written), ['the rules inside came through unchanged', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/@container \(width > 40em\)/.test(written), ['the other query is left alone', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { reactRoot.unmount(); });
     host.remove();

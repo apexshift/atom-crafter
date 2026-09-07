@@ -5,12 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
-import Dropdown from '../src/ui/Dropdown.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import Dropdown from '../src/ui/Dropdown.jsx';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ids = [
   '2025/editorial-calendar-notes',
@@ -45,19 +40,19 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       });
 
     await render(ids);
-    check('the trigger reads as a generated route', !!find('.dd-trigger.collection'));
-    check('and carries a page glyph', !!find('.dd-trigger .dd-icon svg'));
-    check('showing the current entry', /editorial-calendar-notes/.test(find('.dd-label')?.textContent || ''));
+    expect(!!find('.dd-trigger.collection'), 'the trigger reads as a generated route').toBe(true);
+    expect(!!find('.dd-trigger .dd-icon svg'), 'and carries a page glyph').toBe(true);
+    expect(/editorial-calendar-notes/.test(find('.dd-label')?.textContent || ''), 'showing the current entry').toBe(true);
 
     await act(async () => {
       (find('.dd-trigger') as HTMLElement).click();
       await settle(20);
     });
-    check('the popup opens', !!find('.dd-popup'));
-    check('purple carries into the list', !!find('.dd-popup.collection'));
-    check('every option has a glyph', all('.dd-option .dd-icon svg').length === ids.length, `${all('.dd-option .dd-icon svg').length}`);
-    check('the current one is ticked', !!find('.dd-option.selected .dd-check svg'));
-    check('the list has a filter box', !!find('.dd-search'));
+    expect(!!find('.dd-popup'), 'the popup opens').toBe(true);
+    expect(!!find('.dd-popup.collection'), 'purple carries into the list').toBe(true);
+    expect(all('.dd-option .dd-icon svg').length === ids.length, ['every option has a glyph', `${all('.dd-option .dd-icon svg').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!find('.dd-option.selected .dd-check svg'), 'the current one is ticked').toBe(true);
+    expect(!!find('.dd-search'), 'the list has a filter box').toBe(true);
 
     await act(async () => {
       const input = find('.dd-search') as HTMLInputElement;
@@ -66,26 +61,23 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await settle(20);
     });
-    check('the filter narrows the list', all('.dd-option').length === 3, `${all('.dd-option').length} shown`);
-    check(
-      'to the options that match',
-      all('.dd-option').every((node) => /spring/.test(node.textContent || ''))
-    );
+    expect(all('.dd-option').length === 3, ['the filter narrows the list', `${all('.dd-option').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.dd-option').every((node) => /spring/.test(node.textContent || '')), 'to the options that match').toBe(true);
 
     await act(async () => {
       find('.dd-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await settle(20);
     });
-    check('Enter picks from the filtered list', picked === 2, `picked index ${picked}`);
-    check('and the popup closes', !find('.dd-popup'));
+    expect(picked === 2, ['Enter picks from the filtered list', `picked index ${picked}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!find('.dd-popup'), 'and the popup closes').toBe(true);
 
     await render(ids.slice(0, 3));
     await act(async () => {
       (find('.dd-trigger') as HTMLElement).click();
       await settle(20);
     });
-    check('a short list has one too', !!find('.dd-search'));
-    check('and still has its glyphs', all('.dd-option .dd-icon svg').length === 3);
+    expect(!!find('.dd-search'), 'a short list has one too').toBe(true);
+    expect(all('.dd-option .dd-icon svg').length === 3, 'and still has its glyphs').toBe(true);
 
     await act(async () => reactRoot.unmount());
     host.remove();
@@ -127,18 +119,14 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       });
 
     await hover('play');
-    check('hovering an option applies it, so the canvas can show it', applied.join() === 'play', applied.join());
+    expect(applied.join() === 'play', ['hovering an option applies it, so the canvas can show it', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       option('play')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
-    check(
-      'and picking the option you hovered does not ask for it again',
-      applied.join() === 'play',
-      applied.join()
-    );
-    check('the popup closes on the pick', !find('.dd-popup'), 'still open');
+    expect(applied.join() === 'play', ['and picking the option you hovered does not ask for it again', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!find('.dd-popup'), ['the popup closes on the pick', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       (find('.dd-trigger') as HTMLElement).click();
@@ -148,7 +136,7 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       option('pause')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
-    check('a pick nobody hovered is applied', applied.join() === 'play,pause', applied.join());
+    expect(applied.join() === 'play,pause', ['a pick nobody hovered is applied', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => root2.unmount());
     host.remove();
   });

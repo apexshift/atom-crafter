@@ -6,11 +6,6 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import GapControl from '../src/style-panel/GapControl.js';
 import { setHost } from '../src/style-panel/lib/host.js';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('gap-hover — pointing at the gap field lights the gaps', () => {
   test('hover through the code editor, hover + focus', async () => {
     (window as any).avb = {};
@@ -48,11 +43,11 @@ describe('gap-hover — pointing at the gap field lights the gaps', () => {
     await act(async () => { root.render(React.createElement(GapControl as any, props)); });
 
     const field = document.querySelector('input.embed-editor_size-input') as HTMLInputElement | null;
-    check('the gap field is there', field != null);
-    check('and it reads the value that is set', field?.value === '2rem', field?.value);
+    expect(field != null, 'the gap field is there').toBe(true);
+    expect(field?.value === '2rem', ['and it reads the value that is set', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const wrap = field?.closest('.embed-editor_varconnect');
-    check('the field wears the code editor', wrap != null && wrap.className.includes('is-token'), wrap?.className);
+    expect(wrap != null && wrap.className.includes('is-token'), ['the field wears the code editor', wrap?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const point = async (type: string, node: Element, related: EventTarget | null) => {
       await act(async () => {
@@ -62,21 +57,21 @@ describe('gap-hover — pointing at the gap field lights the gaps', () => {
     const editor = wrap?.querySelector('[contenteditable]') ?? wrap!;
 
     await point('mouseover', editor, document.body);
-    check('pointing at it asks for the bands', hover != null, JSON.stringify(hover));
-    check('on both axes, since one field owns both', hover?.sides?.join(',') === 'row,column', JSON.stringify(hover?.sides));
-    check('labelled with the value it holds', hover?.labels?.row === '2rem', JSON.stringify(hover?.labels));
-    check('and named as a gap, not a padding', hover?.kind === 'gap', hover?.kind);
+    expect(hover != null, ['pointing at it asks for the bands', JSON.stringify(hover)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hover?.sides?.join(',') === 'row,column', ['on both axes, since one field owns both', JSON.stringify(hover?.sides)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hover?.labels?.row === '2rem', ['labelled with the value it holds', JSON.stringify(hover?.labels)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hover?.kind === 'gap', ['and named as a gap, not a padding', hover?.kind].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await point('mouseout', editor, document.body);
-    check('taking the pointer away takes them down', hover === null, JSON.stringify(hover));
+    expect(hover === null, ['taking the pointer away takes them down', JSON.stringify(hover)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await point('mouseover', editor, document.body);
     await act(async () => { field!.focus(); });
-    check('clicking in while hovering keeps them up', hover != null);
+    expect(hover != null, 'clicking in while hovering keeps them up').toBe(true);
     await point('mouseout', editor, document.body);
-    check('and the pointer leaving does not take them from the caret', hover != null, JSON.stringify(hover));
+    expect(hover != null, ['and the pointer leaving does not take them from the caret', JSON.stringify(hover)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { field!.blur(); });
-    check('only letting go of both does', hover === null, JSON.stringify(hover));
+    expect(hover === null, ['only letting go of both does', JSON.stringify(hover)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await point('mouseover', editor, document.body);
     await act(async () => {
@@ -84,7 +79,7 @@ describe('gap-hover — pointing at the gap field lights the gaps', () => {
       setter.call(field, '3rem');
       field!.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    check('typing relabels them as it goes', hover?.labels?.row === '3rem', JSON.stringify(hover?.labels));
+    expect(hover?.labels?.row === '3rem', ['typing relabels them as it goes', JSON.stringify(hover?.labels)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     root.unmount();
     host.remove();

@@ -12,10 +12,6 @@ import AssetsPanel from '../src/panels/AssetsPanel.jsx';
 import { ConfirmHost } from '../src/ui/ConfirmDialog.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
 
 describe('asset-delete — the ⋯ on a tile', () => {
@@ -54,7 +50,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
   const rows = () => [...document.querySelectorAll('.more-menu-item')].map((b) => b.textContent!.trim());
   const press = async (el: Element | null | undefined, what = 'something to press') => {
     if (!el) {
-      check(`there is ${what}`, false);
+      expect(false, `there is ${what}`).toBe(true);
       return false;
     }
     await act(async () => {
@@ -101,15 +97,15 @@ describe('asset-delete — the ⋯ on a tile', () => {
   });
 
   test('the tile has one, and only one thing in it', async () => {
-    check('the assets are on screen', tiles().length === 2, String(tiles().length));
-    check('every tile has a menu button', tiles().every((t) => t.querySelector('.asset-tile-menu')));
-    check('which says what it is for', /photo\.jpg/.test(menuButton(0)?.getAttribute('aria-label') || ''), menuButton(0)?.getAttribute('aria-label') ?? undefined);
-    check('and nothing is open yet', rows().length === 0, rows().join());
+    expect(tiles().length === 2, ['the assets are on screen', String(tiles().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tiles().every((t) => t.querySelector('.asset-tile-menu')), 'every tile has a menu button').toBe(true);
+    expect(/photo\.jpg/.test(menuButton(0)?.getAttribute('aria-label') || ''), ['which says what it is for', menuButton(0)?.getAttribute('aria-label') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows().length === 0, ['and nothing is open yet', rows().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await press(menuButton(0), 'a menu button on the first tile');
-    check('pressing it opens a menu', rows().length > 0, container.innerHTML.slice(0, 160));
-    check('with Delete in it', rows().includes('Delete'), rows().join());
-    check('and nothing else', rows().length === 1, rows().join());
+    expect(rows().length > 0, ['pressing it opens a menu', container.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows().includes('Delete'), ['with Delete in it', rows().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows().length === 1, ['and nothing else', rows().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('it asks before it does it', async () => {
@@ -126,31 +122,31 @@ describe('asset-delete — the ⋯ on a tile', () => {
 
     const deleteRow = () => [...document.querySelectorAll('.more-menu-item')].find((b) => b.textContent!.trim() === 'Delete');
     await press(deleteRow(), 'a Delete row');
-    check('choosing Delete asks first', !!dialog(), document.body.innerHTML.slice(-200));
-    check('and has not deleted anything yet', deleted.length === 0, deleted.join());
+    expect(!!dialog(), ['choosing Delete asks first', document.body.innerHTML.slice(-200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(deleted.length === 0, ['and has not deleted anything yet', deleted.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const said = await answer('cancel');
-    check('the dialog can be answered', said, [...document.querySelectorAll('button')].map((b) => b.textContent).join('|'));
-    check('saying no deletes nothing', deleted.length === 0, deleted.join());
+    expect(said, ['the dialog can be answered', [...document.querySelectorAll('button')].map((b) => b.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(deleted.length === 0, ['saying no deletes nothing', deleted.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await press(menuButton(0), 'the menu button again');
     await press(deleteRow(), 'the Delete row again');
     await answer('delete');
-    check('saying yes deletes the file it was opened on', deleted.join() === 'public/photo.jpg', deleted.join());
+    expect(deleted.join() === 'public/photo.jpg', ['saying yes deletes the file it was opened on', deleted.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('and never while an asset is being picked', async () => {
     await render({ pick: { mediaKind: 'image', current: 'public/photo.jpg', onPick: () => {} } });
-    check('picking hides the menus', tiles().every((t) => !t.querySelector('.asset-tile-menu')), container.innerHTML.slice(0, 200));
+    expect(tiles().every((t) => !t.querySelector('.asset-tile-menu')), ['picking hides the menus', container.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the file goes somewhere it can be got back from', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
     const handler = main.slice(main.indexOf("ipcMain.handle('assets:delete'"), main.indexOf('// Text assets (css/js'));
-    check('deleting sends the file to the bin', /shell\.trashItem\(abs\)/.test(handler), handler.slice(0, 300));
-    check('never unlinks it outright', !/unlinkSync|rmSync/.test(handler), handler.slice(0, 300));
-    check('and only inside the asset roots', /assetAbs\(projectPath, rel\)/.test(handler), handler.slice(0, 200));
+    expect(/shell\.trashItem\(abs\)/.test(handler), ['deleting sends the file to the bin', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/unlinkSync|rmSync/.test(handler), ['never unlinks it outright', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/assetAbs\(projectPath, rel\)/.test(handler), ['and only inside the asset roots', handler.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'AssetsPanel.jsx'), 'utf8');
-    check('the dialog says where it went', /moves to your Bin/.test(panel), 'the confirm does not say what happens');
+    expect(/moves to your Bin/.test(panel), ['the dialog says where it went', 'the confirm does not say what happens'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

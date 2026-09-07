@@ -5,11 +5,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { BindField } from '../src/panels/PropsPanel.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const FRONTMATTER = 'const media = "(min-width: 40em)";\nconst spare = 1;\n';
 const IMPORTS = "import theme from '../lib/theme.js';\n";
 
@@ -51,7 +46,7 @@ describe('chip-edit — per chip, in the menu', () => {
       [...document.querySelectorAll('.bind-menu .dp-foot')].map((r) => r.textContent?.trim() ?? '');
     const clickRow = async (match: string) => {
       const row = [...document.querySelectorAll('.bind-menu .dp-foot')].find((r) => r.textContent?.includes(match));
-      check(`the menu offers "${match}"`, !!row, `rows were ${JSON.stringify(menuRows())}`);
+      expect(!!row, [`the menu offers "${match}"`, `rows were ${JSON.stringify(menuRows())}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (!row) return false;
       await act(async () => { row.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
       return true;
@@ -65,34 +60,34 @@ describe('chip-edit — per chip, in the menu', () => {
 
   test('two chips in one field — each opens its own answer', async () => {
     const m = await mount({ type: 'expr', value: '`${media} ${theme}`' });
-    check('both bindings draw as chips', m.chips().length === 2, `${m.chips().length} chips: ${m.host.textContent}`);
-    check('the field has no pencil beside it', !m.host.querySelector('.attr-asset-toggle'), m.host.innerHTML.slice(0, 200));
+    expect(m.chips().length === 2, ['both bindings draw as chips', `${m.chips().length} chips: ${m.host.textContent}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!m.host.querySelector('.attr-asset-toggle'), ['the field has no pencil beside it', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.press(m.chips()[0]);
-    check('pressing a chip opens the menu', m.menuOpen(), 'no menu');
-    check('and the menu offers to edit THAT chip', m.menuRows().some((t) => t === 'Edit media'), JSON.stringify(m.menuRows()));
+    expect(m.menuOpen(), ['pressing a chip opens the menu', 'no menu'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.menuRows().some((t) => t === 'Edit media'), ['and the menu offers to edit THAT chip', JSON.stringify(m.menuRows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.press(m.chips()[1]);
-    check('the second chip gets its own answer', m.menuRows().some((t) => t === 'Open where theme is defined'), JSON.stringify(m.menuRows()));
-    check('and not the first chip\'s', !m.menuRows().some((t) => t.includes('media')), JSON.stringify(m.menuRows()));
+    expect(m.menuRows().some((t) => t === 'Open where theme is defined'), ['the second chip gets its own answer', JSON.stringify(m.menuRows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!m.menuRows().some((t) => t.includes('media')), ['and not the first chip\'s', JSON.stringify(m.menuRows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.clickRow('Open where theme');
-    check('choosing it opens that symbol', m.opened.join(',') === 'theme', JSON.stringify(m.opened));
-    check('and closes the menu', !m.menuOpen(), 'menu still open');
+    expect(m.opened.join(',') === 'theme', ['choosing it opens that symbol', JSON.stringify(m.opened)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!m.menuOpen(), ['and closes the menu', 'menu still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.press(m.chips()[0]);
     await m.clickRow('Edit media');
-    check('editing a local const opens it in place', !!document.querySelector('.var-src'), 'no inline editor');
-    check('and does not open a file', m.opened.join(',') === 'theme', JSON.stringify(m.opened));
+    expect(!!document.querySelector('.var-src'), ['editing a local const opens it in place', 'no inline editor'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.opened.join(',') === 'theme', ['and does not open a file', JSON.stringify(m.opened)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('nothing to edit — no edit row offered', async () => {
     const m = await mount({ type: 'expr', value: '`${nowhere}`' });
     await m.press(m.chips()[0]);
-    check('an unfindable binding still opens the menu', m.menuOpen());
-    check('but offers no edit row', !m.menuRows().some((t) => t.startsWith('Edit') || t.startsWith('Open where')), JSON.stringify(m.menuRows()));
-    check('while still offering the rest of it', m.menuRows().some((t) => t.includes('Write an expression')), JSON.stringify(m.menuRows()));
+    expect(m.menuOpen(), 'an unfindable binding still opens the menu').toBe(true);
+    expect(!m.menuRows().some((t) => t.startsWith('Edit') || t.startsWith('Open where')), ['but offers no edit row', JSON.stringify(m.menuRows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.menuRows().some((t) => t.includes('Write an expression')), ['while still offering the rest of it', JSON.stringify(m.menuRows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 });

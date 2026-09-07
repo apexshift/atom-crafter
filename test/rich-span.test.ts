@@ -5,11 +5,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import RichContent from '../src/ui/RichContent.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('rich-span — wrapping words in a span from the formatting bubble', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -31,14 +26,14 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
     });
 
     const field = host.querySelector('[contenteditable]') as HTMLElement | null;
-    check('the field renders', !!field, host.innerHTML.slice(0, 160));
-    check('with the text in it', field?.textContent === START[0].value, JSON.stringify(field?.textContent));
+    expect(!!field, ['the field renders', host.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field?.textContent === START[0].value, ['with the text in it', JSON.stringify(field?.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const selectTail = async () => {
       field!.normalize();
       const textNode = [...field!.childNodes].find((n) => n.nodeType === 3 && n.textContent?.includes('through the noise'));
       if (!textNode) {
-        check('the words are selectable at the top level', false, field!.innerHTML);
+        expect(false, ['the words are selectable at the top level', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         return false;
       }
       const at = textNode.textContent!.indexOf('through the noise');
@@ -68,53 +63,49 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
     {
       const buttons = [...host.querySelectorAll('.rich-bubble button')];
       const emoji = buttons.filter((b) => /\p{Extended_Pictographic}/u.test(b.textContent || ''));
-      check(
-        'no button in the bubble is an emoji',
-        emoji.length === 0,
-        emoji.map((b) => `${b.getAttribute('title')}: ${b.textContent}`).join(', ')
-      );
+      expect(emoji.length === 0, ['no button in the bubble is an emoji', emoji.map((b) => `${b.getAttribute('title')}: ${b.textContent}`).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const link = bubbleBtn('Link');
-      check('the link button is there', !!link, buttons.map((b) => b.getAttribute('title')).join(', '));
-      check('and it is drawn, not typed', !!link?.querySelector('svg'), link?.innerHTML);
+      expect(!!link, ['the link button is there', buttons.map((b) => b.getAttribute('title')).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!link?.querySelector('svg'), ['and it is drawn, not typed', link?.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const spanBtn = bubbleBtn('Wrap in a span');
-    check('the bubble offers a span', !!spanBtn, [...host.querySelectorAll('.rich-bubble button')].map((b) => b.getAttribute('title')).join(' | ') || 'no bubble');
+    expect(!!spanBtn, ['the bubble offers a span', [...host.querySelectorAll('.rich-bubble button')].map((b) => b.getAttribute('title')).join(' | ') || 'no bubble'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const titles = [...host.querySelectorAll('.rich-bubble button')].map((b) => b.getAttribute('title'));
-    check('beside the existing tools', ['Bold', 'Italic', 'Code'].every((t) => titles.includes(t)), JSON.stringify(titles));
+    expect(['Bold', 'Italic', 'Code'].every((t) => titles.includes(t)), ['beside the existing tools', JSON.stringify(titles)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     if (spanBtn) {
       await press(spanBtn);
       const el = field!.querySelector('span:not(.expr-chip)');
-      check('pressing it wraps the selection', !!el, field!.innerHTML);
-      check('around exactly the words chosen', el?.textContent === 'through the noise', JSON.stringify(el?.textContent));
-      check('and with nothing on it — an empty span is the useful result', !!el && el.attributes.length === 0, el?.outerHTML);
+      expect(!!el, ['pressing it wraps the selection', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(el?.textContent === 'through the noise', ['around exactly the words chosen', JSON.stringify(el?.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!el && el.attributes.length === 0, ['and with nothing on it — an empty span is the useful result', el?.outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const spans = (emitted || []).filter((n: any) => n.kind === 'element' && n.name === 'span');
-      check('the change reaches the model', spans.length === 1, JSON.stringify(emitted));
-      check('carrying the words', spans[0]?.children?.[0]?.value === 'through the noise', JSON.stringify(spans[0]));
-      check('and the text before it is untouched', (emitted || [])[0]?.value === 'Human-centric strategies to cut ', JSON.stringify((emitted || [])[0]));
+      expect(spans.length === 1, ['the change reaches the model', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(spans[0]?.children?.[0]?.value === 'through the noise', ['carrying the words', JSON.stringify(spans[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((emitted || [])[0]?.value === 'Human-centric strategies to cut ', ['and the text before it is untouched', JSON.stringify((emitted || [])[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const again = bubbleBtn('Wrap in a span');
-      check('the button is still there to press again', !!again);
+      expect(!!again, 'the button is still there to press again').toBe(true);
       if (again) {
         await press(again);
-        check('pressing it again unwraps', !field!.querySelector('span:not(.expr-chip)'), field!.innerHTML);
-        check('and the words survive', field!.textContent === START[0].value, JSON.stringify(field!.textContent));
+        expect(!field!.querySelector('span:not(.expr-chip)'), ['pressing it again unwraps', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(field!.textContent === START[0].value, ['and the words survive', JSON.stringify(field!.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         const after = (emitted || []).filter((n: any) => n.kind === 'element' && n.name === 'span');
-        check('with no span left in the model', after.length === 0, JSON.stringify(emitted));
+        expect(after.length === 0, ['with no span left in the model', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
 
     await selectTail();
     const codeBtn = bubbleBtn('Code');
-    check('Code is still wired', !!codeBtn);
+    expect(!!codeBtn, 'Code is still wired').toBe(true);
     if (codeBtn) {
       await press(codeBtn);
-      check('Code still wraps', field!.querySelector('code')?.textContent === 'through the noise', field!.innerHTML);
+      expect(field!.querySelector('code')?.textContent === 'through the noise', ['Code still wraps', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await press(bubbleBtn('Code')!);
-      check('and now unwraps instead of nesting', !field!.querySelector('code'), field!.innerHTML);
-      check('leaving the text whole', field!.textContent === START[0].value, JSON.stringify(field!.textContent));
+      expect(!field!.querySelector('code'), ['and now unwraps instead of nesting', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(field!.textContent === START[0].value, ['leaving the text whole', JSON.stringify(field!.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     await selectTail();
@@ -128,8 +119,8 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
         fire();
         fire();
       });
-      check('two presses in one tick still leave no code', field!.querySelectorAll('code').length === 0, field!.innerHTML);
-      check('and the words still whole', field!.textContent === START[0].value, JSON.stringify(field!.textContent));
+      expect(field!.querySelectorAll('code').length === 0, ['two presses in one tick still leave no code', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(field!.textContent === START[0].value, ['and the words still whole', JSON.stringify(field!.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     await act(async () => { root.unmount(); });

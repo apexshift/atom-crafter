@@ -8,11 +8,6 @@ import { rankInsertItems } from '../src/insertRank.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const comp = (name: string, folder: string) => ({ type: 'component', name, label: name, sub: folder, cat: 'components' });
 const tag = (t: string) => ({ type: 'element', tag: t, label: `<${t}>`, search: t, cat: 'elements' });
 const ITEMS = [
@@ -39,79 +34,63 @@ const names = (q: string) => rankInsertItems(ITEMS, q).map((i: { label: string }
 describe('insert-search — words, and where they land', () => {
   test("a project's own things come first", () => {
     const list = names('form');
-    check('typing a word finds the component first', list[0] === 'Form', list.join(' | '));
+    expect(list[0] === 'Form', ['typing a word finds the component first', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const firstTag = list.findIndex((l) => l.startsWith('<') && l !== '<Image>');
     const lastComp = list.reduce((at, l, i) => (l.startsWith('<') && l !== '<Image>' ? at : i), -1);
-    check(
-      'and no element sits above a component',
-      firstTag === -1 || firstTag > lastComp,
-      list.join(' | ')
-    );
-    check('the tag is still offered', list.includes('<form>'), list.join(' | '));
+    expect(firstTag === -1 || firstTag > lastComp, ['and no element sits above a component', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(list.includes('<form>'), ['the tag is still offered', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a finished word is a word', () => {
     const still = names('form');
-    check('while it is being typed, a beginning is enough', still.includes('FormattedDate'), still.join(' | '));
+    expect(still.includes('FormattedDate'), ['while it is being typed, a beginning is enough', still.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const done = names('form ');
-    check('a space finishes it', !done.includes('FormattedDate'), done.join(' | '));
-    check('and what IS called form stays', done.includes('Form') && done.includes('<form>'), done.join(' | '));
-    check(
-      'along with everything in the folder called Form',
-      ['Choice', 'Fieldset', 'Input', 'Select', 'Textarea'].every((n) => done.includes(n)),
-      done.join(' | ')
-    );
-    check('but nothing from another folder', !done.includes('Card'), done.join(' | '));
+    expect(!done.includes('FormattedDate'), ['a space finishes it', done.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(done.includes('Form') && done.includes('<form>'), ['and what IS called form stays', done.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(['Choice', 'Fieldset', 'Input', 'Select', 'Textarea'].every((n) => done.includes(n)), ['along with everything in the folder called Form', done.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!done.includes('Card'), ['but nothing from another folder', done.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a word finished by the next word', () => {
     const list = names('form input');
-    check('two words find the one thing they both land on', list[0] === 'Input', list.join(' | '));
-    check('and not the other folders’ inputs', !list.includes('<input>'), list.join(' | '));
-    check('nor the component whose name merely starts that way', !list.includes('FormattedDate'), list.join(' | '));
-    check('nothing else creeps in', list.length === 1, list.join(' | '));
+    expect(list[0] === 'Input', ['two words find the one thing they both land on', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!list.includes('<input>'), ['and not the other folders’ inputs', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!list.includes('FormattedDate'), ['nor the component whose name merely starts that way', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(list.length === 1, ['nothing else creeps in', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the same for another of them', () => {
     const list = names('form select');
-    check('the same for another of them', list.join(' | ') === 'Select', list.join(' | '));
+    expect(list.join(' | ') === 'Select', ['the same for another of them', list.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('said the other way round it is the same thing', () => {
-    check('said the other way round it is the same thing', names('input form')[0] === 'Input', names('input form').join(' | '));
+    expect(names('input form')[0] === 'Input', ['said the other way round it is the same thing', names('input form').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the pieces of a name', () => {
-    check('a camelCase name can be found by its second word', names('date').includes('FormattedDate'), names('date').join(' | '));
-    check('and by its first', names('formatted').includes('FormattedDate'), names('formatted').join(' | '));
-    check(
-      'a name with a colon in it reads as it is written',
-      names('astro:assets').includes('<Image>'),
-      names('astro:assets').join(' | ')
-    );
-    check('or by the word after it', names('assets').includes('<Image>'), names('assets').join(' | '));
+    expect(names('date').includes('FormattedDate'), ['a camelCase name can be found by its second word', names('date').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names('formatted').includes('FormattedDate'), ['and by its first', names('formatted').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names('astro:assets').includes('<Image>'), ['a name with a colon in it reads as it is written', names('astro:assets').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names('assets').includes('<Image>'), ['or by the word after it', names('assets').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what must not change', () => {
-    check('an empty query is the list itself', rankInsertItems(ITEMS, '').length === ITEMS.length);
-    check('and keeps its order', rankInsertItems(ITEMS, '')[0].label === 'Form');
-    check('spaces alone are an empty query', rankInsertItems(ITEMS, '   ').length === ITEMS.length);
-    check('a word nothing answers to finds nothing', names('zzz').length === 0, names('zzz').join(' | '));
-    check('the odds and ends are still findable', names('loop').includes('Loop'), names('loop').join(' | '));
+    expect(rankInsertItems(ITEMS, '').length === ITEMS.length, 'an empty query is the list itself').toBe(true);
+    expect(rankInsertItems(ITEMS, '')[0].label === 'Form', 'and keeps its order').toBe(true);
+    expect(rankInsertItems(ITEMS, '   ').length === ITEMS.length, 'spaces alone are an empty query').toBe(true);
+    expect(names('zzz').length === 0, ['a word nothing answers to finds nothing', names('zzz').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names('loop').includes('Loop'), ['the odds and ends are still findable', names('loop').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const text = names('text');
-    check('an element is offered before the odds and ends', text.includes('<textarea>') && text.includes('Text'), text.join(' | '));
-    check('in that order', text.indexOf('<textarea>') < text.indexOf('Text'), text.join(' | '));
-    check('and both below the components', text.indexOf('Textarea') < text.indexOf('<textarea>'), text.join(' | '));
+    expect(text.includes('<textarea>') && text.includes('Text'), ['an element is offered before the odds and ends', text.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(text.indexOf('<textarea>') < text.indexOf('Text'), ['in that order', text.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(text.indexOf('Textarea') < text.indexOf('<textarea>'), ['and both below the components', text.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the palette asks for this', () => {
     const palette = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'InsertSearch.jsx'), 'utf8');
-    check('the palette ranks through it', /rankInsertItems\(items, query\)/.test(palette), 'the palette scores its own way again');
-    check(
-      'and hands it the query untrimmed, because the space means something',
-      !/query\.trim\(\)/.test(palette),
-      'a trimmed query cannot tell a finished word from an unfinished one'
-    );
+    expect(/rankInsertItems\(items, query\)/.test(palette), ['the palette ranks through it', 'the palette scores its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/query\.trim\(\)/.test(palette), ['and hands it the query untrimmed, because the space means something', 'a trimmed query cannot tell a finished word from an unfinished one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

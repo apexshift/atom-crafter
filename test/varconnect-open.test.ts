@@ -14,11 +14,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import VariableConnect from '../src/style-panel/VariableConnect.tsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('varconnect-open — which press opens what, on a style-panel field', () => {
   const setOverflow = (root: Element, over: boolean) => {
     for (const el of root.querySelectorAll('input, .embed-editor_varconnect-editor')) {
@@ -63,18 +58,14 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     const { host, done } = await mount('calc(2rem + )');
     setOverflow(host, true);
     const dot = host.querySelector('.embed-editor_varconnect-dot');
-    check('the dot is there to press', !!dot);
+    expect(!!dot, 'the dot is there to press').toBe(true);
     await act(async () => { clickIt(dot!); });
-    check('pressing the dot does not open the value editor', !bigOpen(), 'the big editor swallowed the dot press');
+    expect(!bigOpen(), ['pressing the dot does not open the value editor', 'the big editor swallowed the dot press'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const glyph = dot!.querySelector('svg *') || dot!.querySelector('svg');
-    check('the dot has a glyph inside it', !!glyph);
+    expect(!!glyph, 'the dot has a glyph inside it').toBe(true);
     await act(async () => { clickIt(glyph!); });
-    check(
-      'pressing the glyph inside the dot does not open it either',
-      !bigOpen(),
-      'a press on the icon inside the dot was taken as a press on the field'
-    );
+    expect(!bigOpen(), ['pressing the glyph inside the dot does not open it either', 'a press on the icon inside the dot was taken as a press on the field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await done();
   });
 
@@ -83,7 +74,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     setOverflow(host, true);
     const field = host.querySelector('.embed-editor_varconnect-editor') || host.querySelector('input');
     await act(async () => { press(field!); });
-    check('pressing an overflowing field opens the value editor', bigOpen());
+    expect(bigOpen(), 'pressing an overflowing field opens the value editor').toBe(true);
     await done();
   });
 
@@ -92,7 +83,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     setOverflow(host, false);
     const field = host.querySelector('.embed-editor_varconnect-editor') || host.querySelector('input');
     await act(async () => { press(field!); });
-    check('a value that fits is edited in place', !bigOpen());
+    expect(!bigOpen(), 'a value that fits is edited in place').toBe(true);
     await done();
   });
 
@@ -103,7 +94,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     await act(async () => {
       field!.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }));
     });
-    check('= opens the value editor even when the value fits', bigOpen());
+    expect(bigOpen(), '= opens the value editor even when the value fits').toBe(true);
     await done();
   });
 
@@ -112,12 +103,12 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     setOverflow(host, true);
     const field = host.querySelector('.embed-editor_varconnect-editor') || host.querySelector('input');
     await act(async () => { press(field!); });
-    check('the big editor is open to start with', bigOpen());
+    expect(bigOpen(), 'the big editor is open to start with').toBe(true);
 
     const outside = document.createElement('div');
     document.body.appendChild(outside);
     await act(async () => { press(outside); });
-    check('a press truly outside still closes it', !bigOpen());
+    expect(!bigOpen(), 'a press truly outside still closes it').toBe(true);
     outside.remove();
     await done();
   });
@@ -127,7 +118,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     setOverflow(host, true);
     const field = host.querySelector('.embed-editor_varconnect-editor') || host.querySelector('input');
     await act(async () => { press(field!); });
-    check('the big editor opened', bigOpen());
+    expect(bigOpen(), 'the big editor opened').toBe(true);
 
     const picker = document.createElement('div');
     picker.className = 'embed-editor_varpicker';
@@ -135,11 +126,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     picker.appendChild(row);
     document.body.appendChild(picker);
     await act(async () => { press(row); });
-    check(
-      'pressing a variable in the picker leaves the editor open',
-      bigOpen(),
-      'the editor closed on its own picker — the pick would be thrown away'
-    );
+    expect(bigOpen(), ['pressing a variable in the picker leaves the editor open', 'the editor closed on its own picker — the pick would be thrown away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     picker.remove();
     await done();
   });
@@ -158,11 +145,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     const dot = host.querySelector('.embed-editor_varconnect-dot')!;
     input.focus();
     await act(async () => { press(dot); });
-    check(
-      'the press on the dot does not move focus off the field',
-      document.activeElement === input,
-      `focus went to ${(document.activeElement as HTMLElement | null)?.className}`
-    );
+    expect(document.activeElement === input, ['the press on the dot does not move focus off the field', `focus went to ${(document.activeElement as HTMLElement | null)?.className}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       dot.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
@@ -170,19 +153,15 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     });
 
     const picker = document.querySelector('.embed-editor_varpicker');
-    check('the picker opened', !!picker);
+    expect(!!picker, 'the picker opened').toBe(true);
 
     const option = picker && picker.querySelector('.embed-editor_varpicker-item');
-    check('the picker has a variable to press', !!option, picker ? picker.innerHTML.slice(0, 200) : 'no picker');
+    expect(!!option, ['the picker has a variable to press', picker ? picker.innerHTML.slice(0, 200) : 'no picker'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (option) {
       await act(async () => { clickIt(option); });
-      check('picking wrote a value', picked.length === 1, JSON.stringify(picked));
-      check(
-        'the variable landed where the caret was',
-        picked[0] === 'calc(2rem + var(--brand)10px)',
-        JSON.stringify(picked[0])
-      );
-      check('and the expression survived', String(picked[0]).startsWith('calc('), JSON.stringify(picked[0]));
+      expect(picked.length === 1, ['picking wrote a value', JSON.stringify(picked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(picked[0] === 'calc(2rem + var(--brand)10px)', ['the variable landed where the caret was', JSON.stringify(picked[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(String(picked[0]).startsWith('calc('), ['and the expression survived', JSON.stringify(picked[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await done();
   });
@@ -192,24 +171,24 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     setOverflow(host, true);
     const field = host.querySelector('.embed-editor_varconnect-editor') || host.querySelector('input');
     await act(async () => { press(field!); });
-    check('the big editor opened on the long value', bigOpen());
+    expect(bigOpen(), 'the big editor opened on the long value').toBe(true);
 
     const box = document.querySelector('.var-custom');
     const inner = box && box.querySelector('.embed-editor_varconnect-dot');
-    check('the big editor has its own dot', !!inner, box ? 'no dot in the box' : 'no box');
+    expect(!!inner, ['the big editor has its own dot', box ? 'no dot in the box' : 'no box'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     if (inner) {
       await act(async () => { clickIt(inner); });
       const picker = document.querySelector('.embed-editor_varpicker');
-      check('its picker opens', !!picker);
+      expect(!!picker, 'its picker opens').toBe(true);
       const option = picker && picker.querySelector('.embed-editor_varpicker-item');
-      check('with a variable in it', !!option);
+      expect(!!option, 'with a variable in it').toBe(true);
       if (option) {
         await act(async () => { clickIt(option); });
         const shown = box!.querySelector('.embed-editor_varconnect-editor');
         const text = shown ? shown.textContent : '';
-        check('the expression is not wiped', text!.includes('calc('), JSON.stringify(text));
-        check('and the variable arrived', /brand/.test(text || ''), JSON.stringify(text));
+        expect(text!.includes('calc('), ['the expression is not wiped', JSON.stringify(text)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(/brand/.test(text || ''), ['and the variable arrived', JSON.stringify(text)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
     await done();
@@ -218,7 +197,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
   test('the field is ahead of the prop', async () => {
     const { host, picked, done } = await mount('70rem', { code: true });
     const rich = host.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
-    check('the rich field is the one on screen', !!rich);
+    expect(!!rich, 'the rich field is the one on screen').toBe(true);
 
     rich!.textContent = 'calc(2rem + )';
     await act(async () => {
@@ -228,21 +207,13 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     const dot = host.querySelector('.embed-editor_varconnect-dot');
     await act(async () => { clickIt(dot!); });
     const option = document.querySelector('.embed-editor_varpicker .embed-editor_varpicker-item');
-    check('the picker opened over the edited field', !!option);
+    expect(!!option, 'the picker opened over the edited field').toBe(true);
     if (option) {
       await act(async () => { clickIt(option); });
-      check('a value was written', picked.length === 1, JSON.stringify(picked));
-      check(
-        'the typed expression is not wiped',
-        String(picked[0]).includes('calc('),
-        JSON.stringify(picked[0])
-      );
-      check('and the variable is in the result', String(picked[0]).includes('var(--brand)'), JSON.stringify(picked[0]));
-      check(
-        'the fallback appends rather than wiping',
-        picked[0] === 'calc(2rem + )var(--brand)',
-        JSON.stringify(picked[0])
-      );
+      expect(picked.length === 1, ['a value was written', JSON.stringify(picked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(String(picked[0]).includes('calc('), ['the typed expression is not wiped', JSON.stringify(picked[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(String(picked[0]).includes('var(--brand)'), ['and the variable is in the result', JSON.stringify(picked[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(picked[0] === 'calc(2rem + )var(--brand)', ['the fallback appends rather than wiping', JSON.stringify(picked[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await done();
   });
@@ -251,13 +222,13 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     const { host, picked, done } = await mount('calc(2rem + 100px + 4vw + 12rem)', { code: true });
     setOverflow(host, true);
     await act(async () => { clickIt(host.querySelector('.embed-editor_varconnect-dot')!); });
-    check('the picker opens from the dot', !!document.querySelector('.embed-editor_varpicker'));
+    expect(!!document.querySelector('.embed-editor_varpicker'), 'the picker opens from the dot').toBe(true);
     const row = [...document.querySelectorAll('button')].find((b) => /brand/.test(b.textContent || ''));
-    check('it lists a variable', !!row);
+    expect(!!row, 'it lists a variable').toBe(true);
     if (row) {
       await act(async () => { clickIt(row); });
-      check('choosing one applies it', picked.length === 1, JSON.stringify(picked));
-      check('and does not open the big editor instead', !bigOpen(), 'the value editor swallowed the pick');
+      expect(picked.length === 1, ['choosing one applies it', JSON.stringify(picked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!bigOpen(), ['and does not open the big editor instead', 'the value editor swallowed the pick'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await done();
   });
@@ -265,7 +236,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
   test('where a picked variable lands', async () => {
     const { host, picked, done } = await mount('calc(2rem + )', { code: true });
     const field = host.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
-    check('the value edits in the rich field', !!field);
+    expect(!!field, 'the value edits in the rich field').toBe(true);
     const findParen = (n: Node): Text | null => {
       if (n.nodeType === 3 && n.textContent?.includes(')')) return n as Text;
       for (const c of n.childNodes) {
@@ -295,14 +266,10 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
       clickIt(host.querySelector('.embed-editor_varconnect-dot')!);
     });
     const row = [...document.querySelectorAll('button')].find((b) => /brand/.test(b.textContent || ''));
-    check('the picker lists a variable to choose', !!row);
+    expect(!!row, 'the picker lists a variable to choose').toBe(true);
     if (row) {
       await act(async () => { clickIt(row); });
-      check(
-        'the variable goes in at the caret, not on the end',
-        picked[0] === 'calc(2rem + var(--brand))',
-        JSON.stringify(picked)
-      );
+      expect(picked[0] === 'calc(2rem + var(--brand))', ['the variable goes in at the caret, not on the end', JSON.stringify(picked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await done();
   });

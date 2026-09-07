@@ -9,10 +9,6 @@ const { parsePage, serializePageMarked } = require('../electron/astroParser.js')
   parsePage: (src: string) => { editable: boolean; model: any };
   serializePageMarked: (model: any) => string;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? `\n${detail}` : ''}`).toBe(true);
-
 function indented(text: string) {
   return text
     .trimEnd()
@@ -59,22 +55,18 @@ describe('markers — compile gate for the marked source the dev server serves',
       }
     }
     compilers = found;
-    check(
-      'an Astro compiler is installed',
-      compilers.length > 0,
-      'no Astro compiler installed — this gate cannot run.\n  npm i -D @astrojs/compiler-rs @astrojs/compiler'
-    );
+    expect(compilers.length > 0, ['an Astro compiler is installed', 'no Astro compiler installed — this gate cannot run.\n  npm i -D @astrojs/compiler-rs @astrojs/compiler'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('inline run tags land on the words and keep the spaces', () => {
     const source = '---\n---\n<nav>\n  <a href="/docs">Docs</a>\n  <span>/</span>\n  <span>Here</span>\n</nav>\n';
     const parsed = parsePage(source);
-    check('inline run tags', parsed.editable, '    page did not parse');
+    expect(parsed.editable, ['inline run tags', '    page did not parse'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const marked = serializePageMarked(parsed.model);
     for (const path of ['0.0', '0.2', '0.4']) {
-      check(`inline run tags for ${path}`, marked.includes(`data-avb-p="${path}"`), indented(marked));
+      expect(marked.includes(`data-avb-p="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('the run keeps its spacing', />Docs<\/a> <span[^>]*>\/<\/span> <span/.test(marked), indented(marked));
+    expect(/>Docs<\/a> <span[^>]*>\/<\/span> <span/.test(marked), ['the run keeps its spacing', indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test.each(Object.entries(CASES))('%s compiles and keeps its markers', async (label, source) => {
@@ -87,13 +79,9 @@ describe('markers — compile gate for the marked source the dev server serves',
       const errors = (result.diagnostics || []).filter(
         (d: any) => d.severity === 'error' || d.severity === 1
       );
-      check(`${label} compiles under ${compiler.label}`, errors.length === 0, errors[0]?.text + '\n' + indented(marked));
+      expect(errors.length === 0, [`${label} compiles under ${compiler.label}`, errors[0]?.text + '\n' + indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const lost = [...expected].filter((m) => !result.code.includes(m));
-      check(
-        `${label} keeps markers under ${compiler.label}`,
-        lost.length === 0,
-        `${lost.length} marker${lost.length === 1 ? '' : 's'} dropped\n      ${lost.join(' ')}\n${indented(marked)}`
-      );
+      expect(lost.length === 0, [`${label} keeps markers under ${compiler.label}`, `${lost.length} marker${lost.length === 1 ? '' : 's'} dropped\n      ${lost.join(' ')}\n${indented(marked)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 });

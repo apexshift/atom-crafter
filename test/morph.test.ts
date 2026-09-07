@@ -8,11 +8,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 // Lift the patching functions from morphClient.js without running the full script.
 const morphSource = fs.readFileSync(path.join(ROOT, 'electron', 'morphClient.js'), 'utf8');
 
@@ -68,11 +63,11 @@ describe('morph — patching a page whose own JS marks things', () => {
     const live = tree(LIVE_TABS(['One', 'Two', 'Three'], 0));
     const was = [...live.querySelectorAll('button')];
     const threw = patch(live, prev, next);
-    check('a tablist the page has marked up does not defeat the patch', threw === null, threw ?? undefined);
+    expect(threw === null, ['a tablist the page has marked up does not defeat the patch', threw ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const now = [...live.querySelectorAll('button')];
-    check('the same three buttons are still there', now.length === 3 && now.every((b, i) => b === was[i]));
-    check('the open tab is still open', live.querySelectorAll('.is-active').length === 1 && now[0].classList.contains('is-active'), [...now].map((b) => b.className).join(' / '));
-    check('and each one kept its id', now.map((b) => b.id).join() === 'tab-0,tab-1,tab-2', now.map((b) => b.id).join());
+    expect(now.length === 3 && now.every((b, i) => b === was[i]), 'the same three buttons are still there').toBe(true);
+    expect(live.querySelectorAll('.is-active').length === 1 && now[0].classList.contains('is-active'), ['the open tab is still open', [...now].map((b) => b.className).join(' / ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(now.map((b) => b.id).join() === 'tab-0,tab-1,tab-2', ['and each one kept its id', now.map((b) => b.id).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an edit lands on the tab it was made to', () => {
@@ -80,9 +75,9 @@ describe('morph — patching a page whose own JS marks things', () => {
     const next = tree(TABS(['One', 'Renamed', 'Three']));
     const live = tree(LIVE_TABS(['One', 'Two', 'Three'], 0));
     const threw = patch(live, prev, next);
-    check('the edit can be applied at all', threw === null, threw ?? undefined);
+    expect(threw === null, ['the edit can be applied at all', threw ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const text = [...live.querySelectorAll('button')].map((b) => b.textContent);
-    check('an edit lands on the tab it was made to', text.join() === 'One,Renamed,Three', text.join());
+    expect(text.join() === 'One,Renamed,Three', ['an edit lands on the tab it was made to', text.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every tab marked is fine too', () => {
@@ -92,28 +87,28 @@ describe('morph — patching a page whose own JS marks things', () => {
       '\n  ' + ['One', 'Two', 'Three'].map((l) => `<button class="tabs_link is-seen" type="button">${l}</button>`).join('\n  ') + '\n'
     );
     const threw = patch(live, prev, next);
-    check('a class on every sibling is fine too', threw === null, threw ?? undefined);
-    check('and the edit still lands last', [...live.querySelectorAll('button')].map((b) => b.textContent).join() === 'One,Two,Changed', [...live.querySelectorAll('button')].map((b) => b.textContent).join());
+    expect(threw === null, ['a class on every sibling is fine too', threw ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect([...live.querySelectorAll('button')].map((b) => b.textContent).join() === 'One,Two,Changed', ['and the edit still lands last', [...live.querySelectorAll('button')].map((b) => b.textContent).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an inserted sibling does not stop the patch', () => {
     const prev = tree('<div class="real">a</div>');
     const next = tree('<div class="real">b</div>');
     const live = tree('<div class="injected">ad</div><div class="real">a</div>');
-    check('an inserted sibling does not stop the patch', patch(live, prev, next) === null);
+    expect(patch(live, prev, next) === null, 'an inserted sibling does not stop the patch').toBe(true);
     const divs = [...live.querySelectorAll('div')];
-    check('an inserted element is stepped over, not patched', divs[0].textContent === 'ad', divs[0].outerHTML);
-    check("and the server's own element is the one that changes", divs[1].textContent === 'b', divs[1].outerHTML);
+    expect(divs[0].textContent === 'ad', ['an inserted element is stepped over, not patched', divs[0].outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(divs[1].textContent === 'b', ["and the server's own element is the one that changes", divs[1].outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a classless server node does not match a classed live one', () => {
     const prev = tree('<span>a</span>');
     const next = tree('<span>b</span>');
     const live = tree('<span class="tooltip">tip</span><span>a</span>');
-    check('an inserted span does not stop it either', patch(live, prev, next) === null);
+    expect(patch(live, prev, next) === null, 'an inserted span does not stop it either').toBe(true);
     const spans = [...live.querySelectorAll('span')];
-    check('a classless server node does not match a classed live one', spans[0].textContent === 'tip', spans[0].outerHTML);
-    check('it matches the classless one', spans[1].textContent === 'b', spans[1].outerHTML);
+    expect(spans[0].textContent === 'tip', ['a classless server node does not match a classed live one', spans[0].outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(spans[1].textContent === 'b', ['it matches the classless one', spans[1].outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a class the client removed does not force a reload', () => {
@@ -121,25 +116,25 @@ describe('morph — patching a page whose own JS marks things', () => {
     const next = tree('<p class="note">b</p>');
     const live = tree('<p class="">a</p>');
     const threw = patch(live, prev, next);
-    check('a class the client removed does not force a reload', threw === null, threw ?? undefined);
-    check('the node is still patched', live.querySelector('p')!.textContent === 'b', live.innerHTML);
+    expect(threw === null, ['a class the client removed does not force a reload', threw ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(live.querySelector('p')!.textContent === 'b', ['the node is still patched', live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an id wins over a same-class sibling', () => {
     const prev = tree('<div id="keep" class="a">x</div>');
     const next = tree('<div id="keep" class="a">y</div>');
     const live = tree('<div class="a">decoy</div><div id="keep" class="a b">x</div>');
-    check('a decoy does not stop the patch', patch(live, prev, next) === null);
-    check('an id wins over a same-class sibling', live.querySelector('#keep')!.textContent === 'y', live.innerHTML);
-    check('and the decoy is untouched', live.firstElementChild!.textContent === 'decoy', live.innerHTML);
+    expect(patch(live, prev, next) === null, 'a decoy does not stop the patch').toBe(true);
+    expect(live.querySelector('#keep')!.textContent === 'y', ['an id wins over a same-class sibling', live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(live.firstElementChild!.textContent === 'decoy', ['and the decoy is untouched', live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('findLive: a live node that kept the server class matches', () => {
     const server = tree('<button class="tabs_link">x</button>').firstElementChild!;
     const live = tree('<button class="tabs_link is-active" id="tab-0">x</button>').firstElementChild!;
-    check('a live node that kept the server class matches', findLive(live, server) === live);
+    expect(findLive(live, server) === live, 'a live node that kept the server class matches').toBe(true);
     const other = tree('<button class="something-else">x</button>').firstElementChild!;
-    check('one that never had it is only a last resort', findLive(other, server) === other, 'nothing else to match, so the same-tag fallback stands');
+    expect(findLive(other, server) === other, ['one that never had it is only a last resort', 'nothing else to match, so the same-tag fallback stands'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   describe('stylesheets are not scripts', () => {
@@ -155,37 +150,37 @@ describe('morph — patching a page whose own JS marks things', () => {
     beforeAll(() => { helpers = makeScriptHelpers(document); });
 
     test('isStyleModule recognises style modules', () => {
-      check('an Astro style module is recognised', helpers.isStyleModule('/src/components/Card.astro?astro&type=style&index=0&lang.css'));
-      check('and so is a plain stylesheet import', helpers.isStyleModule('/src/styles/global.css'));
-      check('a component script is not one', !helpers.isStyleModule('/src/components/Nav.astro?astro&type=script&index=0&lang.ts'));
-      check('and neither is the module runtime', !helpers.isStyleModule('/@vite/client'));
+      expect(helpers.isStyleModule('/src/components/Card.astro?astro&type=style&index=0&lang.css'), 'an Astro style module is recognised').toBe(true);
+      expect(helpers.isStyleModule('/src/styles/global.css'), 'and so is a plain stylesheet import').toBe(true);
+      expect(!helpers.isStyleModule('/src/components/Nav.astro?astro&type=script&index=0&lang.ts'), 'a component script is not one').toBe(true);
+      expect(!helpers.isStyleModule('/@vite/client'), 'and neither is the module runtime').toBe(true);
     });
 
     test('stylesheets do not force reload', () => {
       const before = head(style('Card') + script('Nav'));
       const withIcon = head(style('Card') + style('Icon') + script('Nav'));
-      check('a stylesheet appearing does not force a reload', helpers.scriptSignature(before) === helpers.scriptSignature(withIcon), `${JSON.stringify(helpers.scriptSignature(before))} vs ${JSON.stringify(helpers.scriptSignature(withIcon))}`);
+      expect(helpers.scriptSignature(before) === helpers.scriptSignature(withIcon), ['a stylesheet appearing does not force a reload', `${JSON.stringify(helpers.scriptSignature(before))} vs ${JSON.stringify(helpers.scriptSignature(withIcon))}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const withoutCard = head(style('Icon') + script('Nav'));
-      check('nor one disappearing', helpers.scriptSignature(before) === helpers.scriptSignature(withoutCard));
+      expect(helpers.scriptSignature(before) === helpers.scriptSignature(withoutCard), 'nor one disappearing').toBe(true);
     });
 
     test('a script appearing is something to run, not to reload for', () => {
       const before = head(style('Card') + script('Nav'));
       const withFooter = head(style('Card') + script('Nav') + script('Footer'));
       const added = helpers.addedScripts(before, withFooter);
-      check('a script appearing is something to run, not to reload for', Array.isArray(added), JSON.stringify(added));
-      check('and it is the one that appeared', (added as any[])?.length === 1 && /Footer/.test((added as any[])[0].src), JSON.stringify(added));
-      check('a rendering asking for nothing new adds nothing', (helpers.addedScripts(before, head(style('Card') + style('Icon') + script('Nav'))) as any[])?.length === 0);
+      expect(Array.isArray(added), ['a script appearing is something to run, not to reload for', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((added as any[])?.length === 1 && /Footer/.test((added as any[])[0].src), ['and it is the one that appeared', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((helpers.addedScripts(before, head(style('Card') + style('Icon') + script('Nav'))) as any[])?.length === 0, 'a rendering asking for nothing new adds nothing').toBe(true);
     });
 
     test('changed and removed scripts force reload', () => {
       const before = head(style('Card') + script('Nav'));
       const changed = head(style('Card') + '<script type="module">console.log(1)</script>');
-      check('a script whose code changed still reloads', helpers.addedScripts(before, changed) === null);
+      expect(helpers.addedScripts(before, changed) === null, 'a script whose code changed still reloads').toBe(true);
       const withoutNav = head(style('Card'));
-      check('and so does one that went away', helpers.addedScripts(before, withoutNav) === null);
+      expect(helpers.addedScripts(before, withoutNav) === null, 'and so does one that went away').toBe(true);
       const withInline = head(style('Card') + script('Nav') + '<script>console.log(2)</script>');
-      check('an inline arrival reloads too', helpers.addedScripts(before, withInline) === null);
+      expect(helpers.addedScripts(before, withInline) === null, 'an inline arrival reloads too').toBe(true);
     });
 
     test('loadStyles adds a new style module without duplication', () => {
@@ -194,11 +189,11 @@ describe('morph — patching a page whose own JS marks things', () => {
       const wanted = '/src/components/Icon.astro?astro&type=style&index=0&lang.css';
       helpers.loadStyles(withIcon);
       const loaded = () => [...live.querySelectorAll('script[src]')].map((n) => n.getAttribute('src'));
-      check('a stylesheet the page has just started using is loaded', loaded().includes(wanted), loaded().join('|'));
+      expect(loaded().includes(wanted), ['a stylesheet the page has just started using is loaded', loaded().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const count = loaded().length;
       helpers.loadStyles(withIcon);
-      check('and not loaded twice', loaded().length === count, `${loaded().length} vs ${count}`);
-      check('a real script is never loaded this way', !loaded().some((src) => /type=script/.test(src ?? '')), loaded().join('|'));
+      expect(loaded().length === count, ['and not loaded twice', `${loaded().length} vs ${count}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!loaded().some((src) => /type=script/.test(src ?? '')), ['a real script is never loaded this way', loaded().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('runScripts puts the module in the page without duplication', () => {
@@ -207,9 +202,9 @@ describe('morph — patching a page whose own JS marks things', () => {
       const added = helpers.addedScripts(before, withFooter);
       const ran = () => [...document.querySelectorAll('script[src*="Footer"]')];
       helpers.runScripts(Array.isArray(added) ? added : []);
-      check('the module the variant needs is put in the page', ran().length === 1, `${ran().length} tags`);
+      expect(ran().length === 1, ['the module the variant needs is put in the page', `${ran().length} tags`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       helpers.runScripts(Array.isArray(added) ? added : []);
-      check('and not put there twice', ran().length === 1, `${ran().length} tags`);
+      expect(ran().length === 1, ['and not put there twice', `${ran().length} tags`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 });

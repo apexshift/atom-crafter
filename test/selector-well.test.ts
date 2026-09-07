@@ -12,11 +12,6 @@ import { setHost } from '../src/style-panel/lib/host.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('selector-well — spinner while the scan is running', () => {
   test('the well markup, cold open, late stylesheets, next element', async () => {
     const CHIPS = [
@@ -47,21 +42,21 @@ describe('selector-well — spinner while the scan is running', () => {
     const chips = () => document.querySelectorAll('.embed-editor_selector-chip').length;
 
     await show({ loading: true });
-    check('an empty well says it is still counting', spinner() != null);
-    check('and says so in words, for a screen reader', /finding/i.test(spinner()?.textContent || ''), spinner()?.textContent ?? undefined);
-    check('with no chips beside it', chips() === 0, `${chips()} chips`);
+    expect(spinner() != null, 'an empty well says it is still counting').toBe(true);
+    expect(/finding/i.test(spinner()?.textContent || ''), ['and says so in words, for a screen reader', spinner()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chips() === 0, ['with no chips beside it', `${chips()} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await show({ loading: true, selectors: CHIPS });
-    check('chips that have arrived show without a spinner', spinner() == null && chips() === 2, `${chips()} chips`);
+    expect(spinner() == null && chips() === 2, ['chips that have arrived show without a spinner', `${chips()} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await show({ loading: false, selectors: [] });
-    check('a finished scan with no selectors shows an empty well', spinner() == null && chips() === 0);
+    expect(spinner() == null && chips() === 0, 'a finished scan with no selectors shows an empty well').toBe(true);
 
     await show({ loading: false, selectors: CHIPS });
-    check('and a finished one with selectors shows them', spinner() == null && chips() === 2, `${chips()} chips`);
+    expect(spinner() == null && chips() === 2, ['and a finished one with selectors shows them', `${chips()} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await show({ loading: false, selectors: [{ key: 'g', text: ':focus-visible' }] });
-    check('a folded-away global leaves the well quiet', spinner() == null && chips() === 0, `${chips()} chips`);
+    expect(spinner() == null && chips() === 0, ['a folded-away global leaves the well quiet', `${chips()} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => reactRoot.unmount());
     host.remove();
@@ -100,29 +95,29 @@ describe('selector-well — spinner while the scan is running', () => {
     const panelSpinner = () => panel.querySelector('.embed-editor_selector-loading');
 
     await wait(200);
-    check('the panel mounts', panel.querySelector('.embed-editor_selector-well') != null);
-    check('a project with no stylesheets to read settles empty', panelChips().length === 0, `${panelChips().length} chips`);
-    check('and does not pretend to be waiting', panelSpinner() == null);
+    expect(panel.querySelector('.embed-editor_selector-well') != null, 'the panel mounts').toBe(true);
+    expect(panelChips().length === 0, ['a project with no stylesheets to read settles empty', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() == null, 'and does not pretend to be waiting').toBe(true);
 
     setHost({ files: [SHEET] });
     await wait(60);
-    check('the well waits on stylesheets it has just been offered', panelSpinner() != null);
-    check('with nothing in it yet', panelChips().length === 0, `${panelChips().length} chips`);
+    expect(panelSpinner() != null, 'the well waits on stylesheets it has just been offered').toBe(true);
+    expect(panelChips().length === 0, ['with nothing in it yet', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await wait(READ_MS + 400);
-    check('the rule in the late stylesheet reaches the well', panelChips().length === 1, panelChips().map((c) => c.textContent).join(','));
-    check('as the selector that stylesheet holds', panelChips()[0]?.textContent === 'section', panelChips()[0]?.textContent ?? undefined);
-    check('and the spinner goes with it', panelSpinner() == null);
+    expect(panelChips().length === 1, ['the rule in the late stylesheet reaches the well', panelChips().map((c) => c.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelChips()[0]?.textContent === 'section', ['as the selector that stylesheet holds', panelChips()[0]?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() == null, 'and the spinner goes with it').toBe(true);
 
     setCanvasFrame({ postMessage() {} });
     setHost({ selectedId: 'n2' });
     await wait(120);
-    check('picking another element empties the well', panelChips().length === 0, `${panelChips().length} chips`);
-    check('and it spins while the canvas is asked', panelSpinner() != null);
+    expect(panelChips().length === 0, ['picking another element empties the well', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() != null, 'and it spins while the canvas is asked').toBe(true);
 
     await wait(2000);
-    check('the well fills once the answer (or its absence) lands', panelChips().length === 1, panelChips().map((c) => c.textContent).join(','));
-    check('and stops spinning', panelSpinner() == null);
+    expect(panelChips().length === 1, ['the well fills once the answer (or its absence) lands', panelChips().map((c) => c.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() == null, 'and stops spinning').toBe(true);
 
     {
       const css = fs.readFileSync(
@@ -130,27 +125,16 @@ describe('selector-well — spinner while the scan is running', () => {
         'utf8'
       );
       const chipHeight = /--embed-editor_chip-h:/.test(css);
-      check('a chip row has one stated height', chipHeight);
+      expect(chipHeight, 'a chip row has one stated height').toBe(true);
       const loading = css.slice(css.indexOf('.embed-editor_selector-loading {'));
-      check(
-        'the spinner row is exactly that tall',
-        /min-height: var\(--embed-editor_chip-h\)/.test(loading.slice(0, loading.indexOf('}'))),
-        loading.slice(0, loading.indexOf('}'))
-      );
+      expect(/min-height: var\(--embed-editor_chip-h\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const src = fs.readFileSync(
         path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'),
         'utf8'
       );
       const check_ = src.slice(src.indexOf('embed-editor_globals-check'));
-      check(
-        'the globals checkbox is not conditional on having any',
-        !/\{globals\.length \? \(/.test(src),
-        'it still renders only when there are globals'
-      );
-      check(
-        'it disables itself instead when there are none',
-        /disabled=\{busy \|\| !globals\.length\}/.test(check_)
-      );
+      expect(!/\{globals\.length \? \(/.test(src), ['the globals checkbox is not conditional on having any', 'it still renders only when there are globals'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/disabled=\{busy \|\| !globals\.length\}/.test(check_), 'it disables itself instead when there are none').toBe(true);
     }
 
     panelRoot.unmount();

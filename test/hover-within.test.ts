@@ -2,12 +2,7 @@
 // A node answers for the space it is in, not the space above it.
 // Ported from test/hover-within.js
 
-import { designHash, loadPreload, stubRects } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+import { designHash, loadPreload, stubRects } from './loadPreload.ts';const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-within — what lights up contains the pointer', () => {
   let sent: any[];
@@ -61,15 +56,15 @@ describe('hover-within — what lights up contains the pointer', () => {
   };
 
   test('the gap above a component is not the component', () => {
-    check('the gap above a component is not the component', pointAt('word', 290)?.path === '0', JSON.stringify(pointAt('word', 290)));
+    expect(pointAt('word', 290)?.path === '0', ['the gap above a component is not the component', JSON.stringify(pointAt('word', 290))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('pointing at the component is the component', () => {
-    check('pointing at the component is the component', pointAt('word', 400)?.path === '0.1', JSON.stringify(pointAt('word', 400)));
+    expect(pointAt('word', 400)?.path === '0.1', ['pointing at the component is the component', JSON.stringify(pointAt('word', 400))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test("and its neighbour keeps its own space", () => {
-    check('and its neighbour keeps its own', pointAt('eyebrow', 30)?.path === '0.0', JSON.stringify(pointAt('eyebrow', 30)));
+    expect(pointAt('eyebrow', 30)?.path === '0.0', ['and its neighbour keeps its own', JSON.stringify(pointAt('eyebrow', 30))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a click in the gap selects what a hover showed', () => {
@@ -77,7 +72,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 290 }));
     const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
-    check('and a click in that gap selects what a hover showed', msg?.path === '0', JSON.stringify(msg));
+    expect(msg?.path === '0', ['and a click in that gap selects what a hover showed', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a click with nowhere to be still resolves', () => {
@@ -85,6 +80,6 @@ describe('hover-within — what lights up contains the pointer', () => {
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
-    check('a click with nowhere to be still resolves', msg?.path === '0.1', JSON.stringify(msg));
+    expect(msg?.path === '0.1', ['a click with nowhere to be still resolves', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -13,10 +13,6 @@ const { createStarter, STARTERS } = require('../electron/starter.js') as {
   createStarter: (options: any) => Promise<any>;
   STARTERS: Record<string, { create: string }>;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const git = (cwd: string, args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
 
@@ -77,46 +73,34 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
   });
 
   test('the starter this app ships with', () => {
-    check('Lumos is a starter', !!STARTERS.lumos);
-    check(
-      'started with the framework\'s own scaffolder',
-      STARTERS.lumos.create === 'lumos@latest',
-      STARTERS.lumos.create
-    );
+    expect(!!STARTERS.lumos, 'Lumos is a starter').toBe(true);
+    expect(STARTERS.lumos.create === 'lumos@latest', ['started with the framework\'s own scaffolder', STARTERS.lumos.create].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a site', () => {
-    check('the site lands in the folder it was named for', result.projectPath === dir, result.projectPath);
-    check('with the starter in it', fs.existsSync(path.join(dir, 'src', 'pages', 'index.astro')));
-    check('and its config', fs.existsSync(path.join(dir, 'astro.config.mjs')));
+    expect(result.projectPath === dir, ['the site lands in the folder it was named for', result.projectPath].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'src', 'pages', 'index.astro')), 'with the starter in it').toBe(true);
+    expect(fs.existsSync(path.join(dir, 'astro.config.mjs')), 'and its config').toBe(true);
 
-    check(
-      'it runs npm create lumos@latest, in the chosen folder, under the chosen name',
-      calls()[0] === 'create lumos@latest my-site --yes -- --no-install',
-      calls()[0]
-    );
-    check('the log says what it ran', log.join('').includes('> npm create lumos@latest my-site'), log.join(''));
-    check('and shows what it said', log.join('').includes('Ready.'), log.join(''));
+    expect(calls()[0] === 'create lumos@latest my-site --yes -- --no-install', ['it runs npm create lumos@latest, in the chosen folder, under the chosen name', calls()[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(log.join('').includes('> npm create lumos@latest my-site'), ['the log says what it ran', log.join('')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(log.join('').includes('Ready.'), ['and shows what it said', log.join('')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
-    check('the package takes the site name', pkg.name === 'my-site', pkg.name);
-    check('and keeps everything else', pkg.dependencies?.astro === '^7.1.4');
+    expect(pkg.name === 'my-site', ['the package takes the site name', pkg.name].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pkg.dependencies?.astro === '^7.1.4', 'and keeps everything else').toBe(true);
 
-    check('it is a git repository', fs.existsSync(path.join(dir, '.git')));
+    expect(fs.existsSync(path.join(dir, '.git')), 'it is a git repository').toBe(true);
     const commits = git(dir, ['rev-list', '--count', 'HEAD']).trim();
-    check('starting at one commit', commits === '1', `${commits} commits`);
-    check(
-      'named after what it started from',
-      /Start my-site from Lumos/.test(git(dir, ['log', '-1', '--pretty=%s'])),
-      git(dir, ['log', '-1', '--pretty=%s']).trim()
-    );
+    expect(commits === '1', ['starting at one commit', `${commits} commits`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/Start my-site from Lumos/.test(git(dir, ['log', '-1', '--pretty=%s'])), ['named after what it started from', git(dir, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     let remotes = '';
     try {
       remotes = git(dir, ['remote']).trim();
     } catch {
       remotes = '';
     }
-    check('and no remote pointing at the starter', remotes === '', remotes);
+    expect(remotes === '', ['and no remote pointing at the starter', remotes].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what it refuses', async () => {
@@ -128,31 +112,13 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
         return err.message;
       }
     };
-    check('a folder that exists is refused', !!(await refuses({ name: 'my-site' })));
-    check(
-      'and says so plainly',
-      /already exists/.test(await refuses({ name: 'my-site' })),
-      await refuses({ name: 'my-site' })
-    );
-    check('an empty name is refused', /Give the site a name/.test(await refuses({ name: '  ' })));
-    check(
-      'a name that is not a folder name is refused',
-      /letters, numbers/.test(await refuses({ name: 'my site/../etc' })),
-      await refuses({ name: 'my site/../etc' })
-    );
-    check(
-      'a starter nobody has heard of is refused',
-      /not a starter/.test(await refuses({ starter: 'nope', name: 'x' }))
-    );
-    check(
-      'and so is a folder that is not there',
-      /Choose where/.test(await refuses({ parentPath: path.join(root, 'nowhere'), name: 'x' }))
-    );
-    check(
-      'a refused name never reaches the command line',
-      calls().length === 1,
-      calls().join(' | ')
-    );
+    expect(!!(await refuses({ name: 'my-site' })), 'a folder that exists is refused').toBe(true);
+    expect(/already exists/.test(await refuses({ name: 'my-site' })), ['and says so plainly', await refuses({ name: 'my-site' })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/Give the site a name/.test(await refuses({ name: '  ' })), 'an empty name is refused').toBe(true);
+    expect(/letters, numbers/.test(await refuses({ name: 'my site/../etc' })), ['a name that is not a folder name is refused', await refuses({ name: 'my site/../etc' })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/not a starter/.test(await refuses({ starter: 'nope', name: 'x' })), 'a starter nobody has heard of is refused').toBe(true);
+    expect(/Choose where/.test(await refuses({ parentPath: path.join(root, 'nowhere'), name: 'x' })), 'and so is a folder that is not there').toBe(true);
+    expect(calls().length === 1, ['a refused name never reaches the command line', calls().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a scaffolder that fails is a site that was not made, said out loud', async () => {
@@ -163,8 +129,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     } catch (err: any) {
       message = err.message;
     }
-    check('a scaffolder that fails fails the site', !!message, 'it returned as though it worked');
-    check('with what it printed', /E404 not found/.test(message), message);
+    expect(!!message, ['a scaffolder that fails fails the site', 'it returned as though it worked'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/E404 not found/.test(message), ['with what it printed', message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a scaffolder with no npm behind it says so in the terms the user can act on', async () => {
@@ -174,11 +140,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     } catch (err: any) {
       message = err.message;
     }
-    check(
-      'a missing npm is said in terms of what to install',
-      /npm could not be found\. Install Node\.js/.test(message),
-      message
-    );
+    expect(/npm could not be found\. Install Node\.js/.test(message), ['a missing npm is said in terms of what to install', message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test("a scaffolder that starts a history of its own keeps it", async () => {
@@ -194,23 +156,13 @@ g('-c', 'user.email=t@t', '-c', 'user.name=T', 'commit', '-m', 'Initial commit f
 `
     );
     const own = await createStarter({ npm: withGit, parentPath: parent, name: 'has-history' });
-    check(
-      "the scaffolder's own first commit is left alone",
-      /Initial commit from the scaffolder/.test(git(own.projectPath, ['log', '-1', '--pretty=%s'])),
-      git(own.projectPath, ['log', '-1', '--pretty=%s']).trim()
-    );
-    check(
-      'and is still the only one',
-      git(own.projectPath, ['rev-list', '--count', 'HEAD']).trim() === '1'
-    );
+    expect(/Initial commit from the scaffolder/.test(git(own.projectPath, ['log', '-1', '--pretty=%s'])), ["the scaffolder's own first commit is left alone", git(own.projectPath, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(git(own.projectPath, ['rev-list', '--count', 'HEAD']).trim() === '1', 'and is still the only one').toBe(true);
   });
 
   test('a second site from the same starter is a second site, not a conflict', async () => {
     const second = await createStarter({ npm, parentPath: parent, name: 'another-site' });
-    check('a second site is made alongside the first', fs.existsSync(second.projectPath));
-    check(
-      'with its own name',
-      JSON.parse(fs.readFileSync(path.join(second.projectPath, 'package.json'), 'utf8')).name === 'another-site'
-    );
+    expect(fs.existsSync(second.projectPath), 'a second site is made alongside the first').toBe(true);
+    expect(JSON.parse(fs.readFileSync(path.join(second.projectPath, 'package.json'), 'utf8')).name === 'another-site', 'with its own name').toBe(true);
   });
 });

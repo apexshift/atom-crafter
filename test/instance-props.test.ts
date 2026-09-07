@@ -10,11 +10,6 @@ import { dataTree } from '../src/dataSuggest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const ENTRY = {
   id: 'bloomcraft',
   collection: 'portfolio',
@@ -33,51 +28,27 @@ const got = (props: Record<string, unknown>, ctx: typeof PAGE = PAGE) => resolve
 
 describe('instance-props — resolved, refused, offered', () => {
   test('what it can answer', () => {
-    check(
-      'a path into the data resolves to the data',
-      got({ heading: expr('project.data.title') })?.heading === 'BloomCraft',
-      JSON.stringify(got({ heading: expr('project.data.title') }))
-    );
-    check(
-      'a template literal comes out as the string it builds',
-      got({ href: expr('`/portfolio/${project.id}`') })?.href === '/portfolio/bloomcraft',
-      JSON.stringify(got({ href: expr('`/portfolio/${project.id}`') }))
-    );
-    check('a written string is its own answer', got({ variant: text('cover') })?.variant === 'cover');
-    check('an attribute with no value means true', got({ render: { type: 'bare' } })?.render === true);
-    check('a number stays a number', got({ cols: expr('3') })?.cols === 3, JSON.stringify(got({ cols: expr('3') })));
-    check('and a boolean a boolean', got({ overlap: expr('true') })?.overlap === true);
-    check(
-      'a value reached the careful way is the same value',
-      got({ heading: expr('project?.data.title') })?.heading === 'BloomCraft',
-      JSON.stringify(got({ heading: expr('project?.data.title') }))
-    );
-    check(
-      'a frontmatter constant resolves too',
-      got({ site: expr('SITE') })?.site === 'Remarkable',
-      JSON.stringify(got({ site: expr('SITE') }))
-    );
+    expect(got({ heading: expr('project.data.title') })?.heading === 'BloomCraft', ['a path into the data resolves to the data', JSON.stringify(got({ heading: expr('project.data.title') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(got({ href: expr('`/portfolio/${project.id}`') })?.href === '/portfolio/bloomcraft', ['a template literal comes out as the string it builds', JSON.stringify(got({ href: expr('`/portfolio/${project.id}`') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(got({ variant: text('cover') })?.variant === 'cover', 'a written string is its own answer').toBe(true);
+    expect(got({ render: { type: 'bare' } })?.render === true, 'an attribute with no value means true').toBe(true);
+    expect(got({ cols: expr('3') })?.cols === 3, ['a number stays a number', JSON.stringify(got({ cols: expr('3') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(got({ overlap: expr('true') })?.overlap === true, 'and a boolean a boolean').toBe(true);
+    expect(got({ heading: expr('project?.data.title') })?.heading === 'BloomCraft', ['a value reached the careful way is the same value', JSON.stringify(got({ heading: expr('project?.data.title') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(got({ site: expr('SITE') })?.site === 'Remarkable', ['a frontmatter constant resolves too', JSON.stringify(got({ site: expr('SITE') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what it refuses to answer', () => {
     const unsure = (props: Record<string, unknown>, why: string) =>
-      check(why, got(props) === null || !(Object.keys(props)[0] in (got(props) || {})), JSON.stringify(got(props)));
+      expect(got(props) === null || !(Object.keys(props)[0] in (got(props) || {})), [why, JSON.stringify(got(props))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     unsure({ meta: expr('formatDate(project.data.date)') }, 'a call is not worked out');
     unsure({ heading: expr('mystery.title') }, 'nor is a name the page never had');
     unsure({ href: expr('`/x/${mystery.id}`') }, 'one unknown piece leaves the whole string unsaid');
     unsure({ tag: expr('null') }, 'and null says nothing at all');
-    check(
-      'a spread contributes nothing rather than everything',
-      got({ '...rest': expr('card') }) === null || !('...rest' in (got({ '...rest': expr('card') }) || {})),
-      JSON.stringify(got({ '...rest': expr('card') }))
-    );
-    check(
-      'an instance with nothing knowable answers null, not an empty object',
-      got({ meta: expr('helper()') }) === null,
-      JSON.stringify(got({ meta: expr('helper()') }))
-    );
-    check('and so does a node with no props at all', resolveInstanceProps({ kind: 'component' }, PAGE) === null);
-    check('the class attribute is left alone', got({ class: text('card') }) === null, JSON.stringify(got({ class: text('card') })));
+    expect(got({ '...rest': expr('card') }) === null || !('...rest' in (got({ '...rest': expr('card') }) || {})), ['a spread contributes nothing rather than everything', JSON.stringify(got({ '...rest': expr('card') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(got({ meta: expr('helper()') }) === null, ['an instance with nothing knowable answers null, not an empty object', JSON.stringify(got({ meta: expr('helper()') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(resolveInstanceProps({ kind: 'component' }, PAGE) === null, 'and so does a node with no props at all').toBe(true);
+    expect(got({ class: text('card') }) === null, ['the class attribute is left alone', JSON.stringify(got({ class: text('card') }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the picker does with it', () => {
@@ -96,14 +67,10 @@ describe('instance-props — resolved, refused, offered', () => {
       );
     const before = rows(null);
     const after = rows(got({ heading: expr('project.data.title'), href: expr('`/portfolio/${project.id}`') }));
-    check('without an instance the props say what they are', before.heading === 'string', JSON.stringify(before));
-    check('with one they say what they hold', after.heading === '"BloomCraft"', JSON.stringify(after));
-    check('every one of them it could work out', after.href === '"/portfolio/bloomcraft"', JSON.stringify(after));
-    check(
-      'and the ones it could not still say what they are',
-      after.meta === 'string',
-      JSON.stringify(after)
-    );
+    expect(before.heading === 'string', ['without an instance the props say what they are', JSON.stringify(before)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after.heading === '"BloomCraft"', ['with one they say what they hold', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after.href === '"/portfolio/bloomcraft"', ['every one of them it could work out', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after.meta === 'string', ['and the ones it could not still say what they are', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('against the real project, if it is on this machine', () => {
@@ -127,11 +94,7 @@ describe('instance-props — resolved, refused, offered', () => {
         collectionSamples: { portfolio: ENTRY },
       })
     );
-    check('the real page has cards to read', found.length > 0, `${found.length}`);
-    check(
-      'and the one in the loop knows its heading and its link',
-      resolved.some((r: any) => r?.heading === 'BloomCraft' && r?.href === '/portfolio/bloomcraft'),
-      JSON.stringify(resolved)
-    );
+    expect(found.length > 0, ['the real page has cards to read', `${found.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(resolved.some((r: any) => r?.heading === 'BloomCraft' && r?.href === '/portfolio/bloomcraft'), ['and the one in the loop knows its heading and its link', JSON.stringify(resolved)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -28,10 +28,6 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const history = require('../electron/gitHistory.js') as any;
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd, maxBuffer: 1 << 24 }, (err, stdout, stderr) => {
@@ -79,17 +75,17 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     const r = await history.log(git, { projectPath: dir });
     // git exits 128 here. An editor that surfaced that would greet every new
     // project with an error where its history should be.
-    check('a repo with no commits has an empty history', Array.isArray(r.commits), JSON.stringify(r));
-    check('and it is empty rather than failing', r.commits.length === 0, JSON.stringify(r));
-    check('and it reports the end of the list', r.atEnd === true);
+    expect(Array.isArray(r.commits), ['a repo with no commits has an empty history', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(r.commits.length === 0, ['and it is empty rather than failing', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(r.atEnd === true, 'and it reports the end of the list').toBe(true);
 
     // Nothing committed, but files on disk — the file picker must still see
     // them, because at this point they are the entire project.
     write(dir, 'src/pages/index.astro', 'hello\n');
     const st = await history.status(git, { projectPath: dir });
-    check('untracked files show before the first commit', st.length === 1, JSON.stringify(st));
-    check('and read as added, not as git’s "??"', st[0].status === 'A', JSON.stringify(st[0]));
-    check('and are flagged untracked', st[0].untracked === true, JSON.stringify(st[0]));
+    expect(st.length === 1, ['untracked files show before the first commit', JSON.stringify(st)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(st[0].status === 'A', ['and read as added, not as git’s "??"', JSON.stringify(st[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(st[0].untracked === true, ['and are flagged untracked', JSON.stringify(st[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an ordinary history', async () => {
@@ -100,24 +96,24 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     await commit(dir, 'about page');
 
     const { commits } = await history.log(git, { projectPath: dir });
-    check('the log comes back newest first', commits[0].subject === 'about page', commits[0]?.subject);
-    check('with both commits', commits.length === 2, String(commits.length));
-    check('the author is carried', commits[0].author === 'Tim Ricks', commits[0].author);
-    check('the date parses', !Number.isNaN(Date.parse(commits[0].when)), commits[0].when);
-    check('the short hash is a prefix of the full one', commits[0].hash.startsWith(commits[0].shortHash));
-    check('an ordinary commit is not a merge', commits[0].isMerge === false);
-    check('the branch it is on is carried as a ref', commits[0].refs.join(',').includes('main'), commits[0].refs.join(','));
-    check('the root commit has no parents', commits[1].parents.length === 0, JSON.stringify(commits[1].parents));
+    expect(commits[0].subject === 'about page', ['the log comes back newest first', commits[0]?.subject].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits.length === 2, ['with both commits', String(commits.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits[0].author === 'Tim Ricks', ['the author is carried', commits[0].author].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!Number.isNaN(Date.parse(commits[0].when)), ['the date parses', commits[0].when].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits[0].hash.startsWith(commits[0].shortHash), 'the short hash is a prefix of the full one').toBe(true);
+    expect(commits[0].isMerge === false, 'an ordinary commit is not a merge').toBe(true);
+    expect(commits[0].refs.join(',').includes('main'), ['the branch it is on is carried as a ref', commits[0].refs.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits[1].parents.length === 0, ['the root commit has no parents', JSON.stringify(commits[1].parents)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const files = await history.commitFiles(git, { projectPath: dir, ref: commits[0].hash });
-    check('a commit lists what it changed', files.length === 1, JSON.stringify(files));
-    check('with the path', files[0].path === 'src/pages/about.astro', JSON.stringify(files[0]));
-    check('and the letter for a new file', files[0].status === 'A', JSON.stringify(files[0]));
+    expect(files.length === 1, ['a commit lists what it changed', JSON.stringify(files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files[0].path === 'src/pages/about.astro', ['with the path', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files[0].status === 'A', ['and the letter for a new file', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // The root commit: no parent to diff against, and git handles it, but only
     // if the flags do not assume there is one.
     const rootFiles = await history.commitFiles(git, { projectPath: dir, ref: commits[1].hash });
-    check('the very first commit lists its files too', rootFiles.length === 1, JSON.stringify(rootFiles));
+    expect(rootFiles.length === 1, ['the very first commit lists its files too', JSON.stringify(rootFiles)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a subject line that fights the parser', async () => {
@@ -128,12 +124,8 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     // after it — the author becomes part of the message, silently.
     await commit(dir, 'fix\tthe "quoted" thing | and > that');
     const { commits } = await history.log(git, { projectPath: dir });
-    check(
-      'a subject with tabs and quotes survives intact',
-      commits[0].subject === 'fix\tthe "quoted" thing | and > that',
-      JSON.stringify(commits[0].subject)
-    );
-    check('and the fields after it are not shifted', commits[0].author === 'Tim Ricks', commits[0].author);
+    expect(commits[0].subject === 'fix\tthe "quoted" thing | and > that', ['a subject with tabs and quotes survives intact', JSON.stringify(commits[0].subject)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits[0].author === 'Tim Ricks', ['and the fields after it are not shifted', commits[0].author].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('merge commits: the case that fails silently', async () => {
@@ -150,8 +142,8 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
 
     const { commits } = await history.log(git, { projectPath: dir });
     const merge = commits.find((c: any) => c.isMerge);
-    check('a merge commit is in the log', !!merge, commits.map((c: any) => c.subject).join(' | '));
-    check('and is marked as a merge', merge && merge.parents.length === 2, JSON.stringify(merge?.parents));
+    expect(!!merge, ['a merge commit is in the log', commits.map((c: any) => c.subject).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(merge && merge.parents.length === 2, ['and is marked as a merge', JSON.stringify(merge?.parents)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // The whole point of this file. Bare `git show --name-status` returns an
     // empty string here, and every merge in the panel would read as a commit
@@ -163,25 +155,13 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     // following the second parent, so every commit made on a branch vanishes
     // from the timeline the moment that branch is merged. The merge stays,
     // sitting there as though nothing came with it.
-    check(
-      'commits made on the merged branch are still listed',
-      commits.some((c: any) => c.subject === 'feature page'),
-      commits.map((c: any) => c.subject).join(' | ')
-    );
-    check(
-      'along with the ones made on this branch',
-      commits.some((c: any) => c.subject === 'main page'),
-      commits.map((c: any) => c.subject).join(' | ')
-    );
-    check('so the whole history is there', commits.length === 4, String(commits.length));
+    expect(commits.some((c: any) => c.subject === 'feature page'), ['commits made on the merged branch are still listed', commits.map((c: any) => c.subject).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits.some((c: any) => c.subject === 'main page'), ['along with the ones made on this branch', commits.map((c: any) => c.subject).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(commits.length === 4, ['so the whole history is there', String(commits.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const files = await history.commitFiles(git, { projectPath: dir, ref: merge.hash });
-    check('a merge reports the files it brought in', files.length > 0, JSON.stringify(files));
-    check(
-      'namely the branch’s work',
-      files.some((f: any) => f.path === 'src/pages/feature.astro'),
-      JSON.stringify(files)
-    );
+    expect(files.length > 0, ['a merge reports the files it brought in', JSON.stringify(files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files.some((f: any) => f.path === 'src/pages/feature.astro'), ['namely the branch’s work', JSON.stringify(files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('renames', async () => {
@@ -192,10 +172,10 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     const ref = await commit(dir, 'renamed');
 
     const files = await history.commitFiles(git, { projectPath: dir, ref });
-    check('a rename is one entry, not a delete and an add', files.length === 1, JSON.stringify(files));
-    check('marked as a rename', files[0].status === 'R', JSON.stringify(files[0]));
-    check('with the new path', files[0].path === 'src/pages/contact.astro', JSON.stringify(files[0]));
-    check('and where it came from', files[0].from === 'src/pages/about.astro', JSON.stringify(files[0]));
+    expect(files.length === 1, ['a rename is one entry, not a delete and an add', JSON.stringify(files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files[0].status === 'R', ['marked as a rename', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files[0].path === 'src/pages/contact.astro', ['with the new path', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files[0].from === 'src/pages/about.astro', ['and where it came from', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the working tree right now', async () => {
@@ -211,15 +191,15 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
 
     const st = await history.status(git, { projectPath: dir });
     const by = Object.fromEntries(st.map((f: any) => [f.path, f])) as Record<string, any>;
-    check('an edited file is listed', !!by['edit.txt'], JSON.stringify(st));
-    check('a deleted file is listed', by['gone.txt']?.status === 'D', JSON.stringify(by['gone.txt']));
-    check('a new file is listed', by['new.txt']?.status === 'A', JSON.stringify(by['new.txt']));
-    check('an untouched file is not listed', !by['keep.txt'], JSON.stringify(st));
+    expect(!!by['edit.txt'], ['an edited file is listed', JSON.stringify(st)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(by['gone.txt']?.status === 'D', ['a deleted file is listed', JSON.stringify(by['gone.txt'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(by['new.txt']?.status === 'A', ['a new file is listed', JSON.stringify(by['new.txt'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!by['keep.txt'], ['an untouched file is not listed', JSON.stringify(st)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Worktree-only changes have a leading space in the porcelain code. If the
     // line were trimmed before slicing, the path would lose its first
     // character and every unstaged file would come back misnamed.
-    check('the path of an unstaged edit is intact', by['edit.txt']?.path === 'edit.txt', JSON.stringify(by['edit.txt']));
-    check('and it is not marked staged', by['edit.txt']?.staged === false, JSON.stringify(by['edit.txt']));
+    expect(by['edit.txt']?.path === 'edit.txt', ['the path of an unstaged edit is intact', JSON.stringify(by['edit.txt'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(by['edit.txt']?.staged === false, ['and it is not marked staged', JSON.stringify(by['edit.txt'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a file as it was', async () => {
@@ -230,11 +210,11 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     await commit(dir, 'second');
 
     const then = await history.fileAt(git, { projectPath: dir, ref: first, path: 'src/pages/index.astro' });
-    check('a file can be read as it was', then.trim() === 'the old words', JSON.stringify(then));
+    expect(then.trim() === 'the old words', ['a file can be read as it was', JSON.stringify(then)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // "It did not exist yet" is a real answer to the question, and the panel
     // wants to say so rather than show a failure.
     const missing = await history.fileAt(git, { projectPath: dir, ref: first, path: 'src/pages/later.astro' });
-    check('a file that did not exist yet reads as null', missing === null, JSON.stringify(missing));
+    expect(missing === null, ['a file that did not exist yet reads as null', JSON.stringify(missing)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('paging', async () => {
@@ -244,20 +224,16 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
       await commit(dir, `commit ${i}`);
     }
     const first = await history.log(git, { projectPath: dir, limit: 3 });
-    check('a page holds the limit', first.commits.length === 3, String(first.commits.length));
-    check('and knows it is not the end', first.atEnd === false);
-    check('newest first', first.commits[0].subject === 'commit 6', first.commits[0].subject);
+    expect(first.commits.length === 3, ['a page holds the limit', String(first.commits.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(first.atEnd === false, 'and knows it is not the end').toBe(true);
+    expect(first.commits[0].subject === 'commit 6', ['newest first', first.commits[0].subject].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const second = await history.log(git, { projectPath: dir, limit: 3, skip: 3 });
-    check('the next page continues', second.commits[0].subject === 'commit 3', second.commits[0].subject);
-    check(
-      'and does not repeat the first page',
-      !second.commits.some((c: any) => first.commits.some((f: any) => f.hash === c.hash)),
-      second.commits.map((c: any) => c.subject).join(',')
-    );
+    expect(second.commits[0].subject === 'commit 3', ['the next page continues', second.commits[0].subject].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!second.commits.some((c: any) => first.commits.some((f: any) => f.hash === c.hash)), ['and does not repeat the first page', second.commits.map((c: any) => c.subject).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const last = await history.log(git, { projectPath: dir, limit: 3, skip: 6 });
-    check('the final short page is the end', last.atEnd === true, JSON.stringify(last.commits.length));
+    expect(last.atEnd === true, ['the final short page is the end', JSON.stringify(last.commits.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('worktrees', async () => {
@@ -266,25 +242,22 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     await commit(dir, 'first');
 
     const one = await history.worktrees(git, { projectPath: dir });
-    check('the main checkout is a worktree', one.length === 1, JSON.stringify(one));
-    check('on its branch', one[0].branch === 'main', JSON.stringify(one[0]));
-    check('and not detached', one[0].detached === false, JSON.stringify(one[0]));
+    expect(one.length === 1, ['the main checkout is a worktree', JSON.stringify(one)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(one[0].branch === 'main', ['on its branch', JSON.stringify(one[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(one[0].detached === false, ['and not detached', JSON.stringify(one[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const extra = path.join(dir, '..', `${path.basename(dir)}-wt`);
     await sh(dir, 'worktree', 'add', '-q', '--detach', extra, 'HEAD');
     dirs.push(extra);
     const two = await history.worktrees(git, { projectPath: dir });
-    check('an added worktree shows up', two.length === 2, JSON.stringify(two));
+    expect(two.length === 2, ['an added worktree shows up', JSON.stringify(two)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const det = two.find((w: any) => w.path !== one[0].path);
     // A detached worktree is exactly what commit preview creates, so this is
     // the shape the panel will actually be rendering.
-    check('a detached one is marked detached', det?.detached === true, JSON.stringify(det));
-    check('and has no branch', det?.branch === null, JSON.stringify(det));
+    expect(det?.detached === true, ['a detached one is marked detached', JSON.stringify(det)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(det?.branch === null, ['and has no branch', JSON.stringify(det)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await sh(dir, 'worktree', 'remove', '--force', extra);
-    check(
-      'and it is gone once removed',
-      (await history.worktrees(git, { projectPath: dir })).length === 1
-    );
+    expect((await history.worktrees(git, { projectPath: dir })).length === 1, 'and it is gone once removed').toBe(true);
   });
 
   test('a page of commits with their files, in one call', async () => {
@@ -304,64 +277,52 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
 
     const { commits } = await history.log(git, { projectPath: dir, withFiles: true });
     const top = commits[0];
-    check('a commit carries its files', top.files?.length === 2, JSON.stringify(top.files));
-    check(
-      'both of them',
-      top.files.map((f: any) => f.path).sort().join(',') === 'src/pages/index.astro,src/pages/two.astro',
-      JSON.stringify(top.files)
-    );
-    check('an edit reads as modified', top.files.find((f: any) => f.path === 'src/pages/index.astro').status === 'M');
+    expect(top.files?.length === 2, ['a commit carries its files', JSON.stringify(top.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(top.files.map((f: any) => f.path).sort().join(',') === 'src/pages/index.astro,src/pages/two.astro', ['both of them', JSON.stringify(top.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(top.files.find((f: any) => f.path === 'src/pages/index.astro').status === 'M', 'an edit reads as modified').toBe(true);
 
     // The same merge trap, on the path the panel actually uses. A page drawn
     // from this call would show every merge as touching nothing.
     const merge = commits.find((c: any) => c.isMerge);
-    check('a merge in a page carries its files too', merge?.files?.length > 0, JSON.stringify(merge?.files));
+    expect(merge?.files?.length > 0, ['a merge in a page carries its files too', JSON.stringify(merge?.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // The same trap on the paged call the panel actually uses.
-    check(
-      'and the merged branch’s own commit is in the page',
-      commits.some((c: any) => c.subject === 'feature page'),
-      commits.map((c: any) => c.subject).join(' | ')
-    );
+    expect(commits.some((c: any) => c.subject === 'feature page'), ['and the merged branch’s own commit is in the page', commits.map((c: any) => c.subject).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // The record separator leads each record so a file list lands with the
     // commit it belongs to. If it trailed, every file list would attach to the
     // NEXT commit — every row wrong, none of them empty, nothing to notice.
     const first = commits.find((c: any) => c.subject === 'first');
-    check(
-      'files land on the right commit',
-      first.files.length === 1 && first.files[0].path === 'src/pages/index.astro',
-      JSON.stringify(first.files)
-    );
+    expect(first.files.length === 1 && first.files[0].path === 'src/pages/index.astro', ['files land on the right commit', JSON.stringify(first.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // Without the flag there is no files key at all, rather than an empty
     // array that would read as "this commit changed nothing".
     const plain = await history.log(git, { projectPath: dir });
-    check('files are absent unless asked for', plain.commits[0].files === undefined, JSON.stringify(plain.commits[0].files));
+    expect(plain.commits[0].files === undefined, ['files are absent unless asked for', JSON.stringify(plain.commits[0].files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('saying what a file is', () => {
     const d = (p: string) => history.describeFile(p);
-    check('the index page is Home', d('src/pages/index.astro').label === 'Home', d('src/pages/index.astro').label);
-    check('a page is its route, in words', d('src/pages/about.astro').label === 'About', d('src/pages/about.astro').label);
-    check('dashes become spaces', d('src/pages/about-us.astro').label === 'About us', d('src/pages/about-us.astro').label);
+    expect(d('src/pages/index.astro').label === 'Home', ['the index page is Home', d('src/pages/index.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(d('src/pages/about.astro').label === 'About', ['a page is its route, in words', d('src/pages/about.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(d('src/pages/about-us.astro').label === 'About us', ['dashes become spaces', d('src/pages/about-us.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // A folder's index is that folder's page, not a page called "index".
-    check('a folder index is the folder', d('src/pages/blog/index.astro').label === 'Blog', d('src/pages/blog/index.astro').label);
-    check('a component is its name', d('src/components/Card.astro').label === 'Card', d('src/components/Card.astro').label);
-    check('and is marked a component', d('src/components/Card.astro').kind === 'component');
-    check('a layout is marked a layout', d('src/layouts/Base.astro').kind === 'layout');
-    check('something in public is an asset', d('public/logo.svg').kind === 'asset');
-    check('a stylesheet is a style', d('src/styles.css').kind === 'style');
-    check('package.json is config', d('package.json').kind === 'config');
+    expect(d('src/pages/blog/index.astro').label === 'Blog', ['a folder index is the folder', d('src/pages/blog/index.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(d('src/components/Card.astro').label === 'Card', ['a component is its name', d('src/components/Card.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(d('src/components/Card.astro').kind === 'component', 'and is marked a component').toBe(true);
+    expect(d('src/layouts/Base.astro').kind === 'layout', 'a layout is marked a layout').toBe(true);
+    expect(d('public/logo.svg').kind === 'asset', 'something in public is an asset').toBe(true);
+    expect(d('src/styles.css').kind === 'style', 'a stylesheet is a style').toBe(true);
+    expect(d('package.json').kind === 'config', 'package.json is config').toBe(true);
     // A path this knows nothing about keeps its own name. Guessing a label for
     // it would be worse than saying the path.
-    check('an unknown path keeps its path', d('scripts/deploy.sh').label === 'scripts/deploy.sh', d('scripts/deploy.sh').label);
-    check('and no invented kind', d('scripts/deploy.sh').kind === 'file');
+    expect(d('scripts/deploy.sh').label === 'scripts/deploy.sh', ['an unknown path keeps its path', d('scripts/deploy.sh').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(d('scripts/deploy.sh').kind === 'file', 'and no invented kind').toBe(true);
     // Windows separators reach this from a checkout made there.
-    check('backslashes are understood', d('src\\pages\\index.astro').label === 'Home', d('src\\pages\\index.astro').label);
+    expect(d('src\\pages\\index.astro').label === 'Home', ['backslashes are understood', d('src\\pages\\index.astro').label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const described = history.describeFiles([{ status: 'R', path: 'src/pages/contact.astro', from: 'src/pages/about.astro' }]);
-    check('describing a list keeps the status', described[0].status === 'R', JSON.stringify(described[0]));
-    check('and keeps where a rename came from', described[0].from === 'src/pages/about.astro', JSON.stringify(described[0]));
-    check('and labels it', described[0].label === 'Contact', JSON.stringify(described[0]));
+    expect(described[0].status === 'R', ['describing a list keeps the status', JSON.stringify(described[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(described[0].from === 'src/pages/about.astro', ['and keeps where a rename came from', JSON.stringify(described[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(described[0].label === 'Contact', ['and labels it', JSON.stringify(described[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

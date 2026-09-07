@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Project thumbnails: what gets photographed, and when it goes stale.
 //
-// Ported from test/thumbs.js. Electron BrowserWindow is mocked so this runs
-// under `vitest run` in Node. Pixel-colour checks still need a real capture
-// and stay skipped until ticket #6 (`electron test/thumbs.js`).
+// Electron BrowserWindow is mocked so this runs under `vitest run` in Node.
+// Pixel-colour checks still need a real capture and stay skipped.
 
 import fs from 'fs';
 import os from 'os';
@@ -84,10 +83,6 @@ const thumbs = require('../electron/thumbs.js') as {
   thumbPathFor: (userData: string, projectDir: string) => string;
 };
 Module.prototype.require = realRequire;
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const HERO = { r: 220, g: 40, b: 60 };
 const BELOW = { r: 20, g: 120, b: 220 };
 
@@ -142,30 +137,27 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
     async () => {
       executeCalls.length = 0;
       const result = await thumbs.capture(userData, projectDir, url);
-      check('the capture succeeds', result.ok === true, result.error);
-      check(
-        'capture should put the page back at the top before photographing it',
-        executeCalls.some((code) => /scrollTo\(\s*0\s*,\s*0\s*\)/.test(code))
-      );
+      expect(result.ok === true, ['the capture succeeds', result.error].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(executeCalls.some((code) => /scrollTo\(\s*0\s*,\s*0\s*\)/.test(code)), 'capture should put the page back at the top before photographing it').toBe(true);
     },
     20000
   );
 
   test('a file is written', () => {
-    check('a file is written', fs.existsSync(file));
+    expect(fs.existsSync(file), 'a file is written').toBe(true);
   });
 
-  // requires Electron BrowserWindow capture; still covered by `electron test/thumbs.js` until ticket #6
+  // requires a real Electron BrowserWindow capture
   test.skip('it is the width thumbnails are stored at', () => {});
 
-  // requires Electron BrowserWindow capture; still covered by `electron test/thumbs.js` until ticket #6
+  // requires a real Electron BrowserWindow capture
   test.skip('the top of the picture is the top of the page', () => {});
 
-  // requires Electron BrowserWindow capture; still covered by `electron test/thumbs.js` until ticket #6
+  // requires a real Electron BrowserWindow capture
   test.skip('and the frame is one screen of it', () => {});
 
   test('a fresh capture is not stale', () => {
-    check('a fresh capture is not stale', thumbs.isStale(userData, projectDir) === false);
+    expect(thumbs.isStale(userData, projectDir) === false, 'a fresh capture is not stale').toBe(true);
   });
 
   test(
@@ -173,7 +165,7 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
     async () => {
       await new Promise((r) => setTimeout(r, 1100));
       fs.writeFileSync(path.join(projectDir, 'src', 'pages', 'about.astro'), '<h1>About</h1>\n');
-      check('a page added outside the app makes it stale', thumbs.isStale(userData, projectDir) === true);
+      expect(thumbs.isStale(userData, projectDir) === true, 'a page added outside the app makes it stale').toBe(true);
     },
     5000
   );
@@ -182,7 +174,7 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
     'and taking it again clears that',
     async () => {
       await thumbs.capture(userData, projectDir, url);
-      check('and taking it again clears that', thumbs.isStale(userData, projectDir) === false);
+      expect(thumbs.isStale(userData, projectDir) === false, 'and taking it again clears that').toBe(true);
     },
     20000
   );
@@ -191,20 +183,20 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
     const modules = path.join(projectDir, 'node_modules', 'left-pad');
     fs.mkdirSync(modules, { recursive: true });
     fs.writeFileSync(path.join(modules, 'index.js'), 'module.exports = 1;\n');
-    check('installing a package does not', thumbs.isStale(userData, projectDir) === false);
+    expect(thumbs.isStale(userData, projectDir) === false, 'installing a package does not').toBe(true);
   });
 
   test('an unreachable site fails quietly', async () => {
     const dead = await thumbs.capture(userData, projectDir, 'http://127.0.0.1:45999/');
-    check('an unreachable site fails quietly', dead.ok === false && typeof dead.error === 'string');
+    expect(dead.ok === false && typeof dead.error === 'string', 'an unreachable site fails quietly').toBe(true);
   });
 
   test('and keeps the picture it had', () => {
-    check('and keeps the picture it had', fs.existsSync(file));
+    expect(fs.existsSync(file), 'and keeps the picture it had').toBe(true);
   });
 
   test('removing a project takes its picture with it', () => {
     thumbs.forget(userData, projectDir);
-    check('removing a project takes its picture with it', !fs.existsSync(file));
+    expect(!fs.existsSync(file), 'removing a project takes its picture with it').toBe(true);
   });
 });

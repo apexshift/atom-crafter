@@ -8,10 +8,6 @@ const require = createRequire(import.meta.url);
 const { parsePropSchema } = require('../electron/astroParser.js') as {
   parsePropSchema: (src: string) => Map<string, any> | any[];
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const schemaFor = (doc: string) =>
   parsePropSchema(
     `---\ninterface Props {\n  /** ${doc} */\n  thing?: string;\n}\nconst { thing } = Astro.props;\n---\n<div>{thing}</div>\n`
@@ -26,8 +22,8 @@ const field = (doc: string) => {
 describe('doc-defaults — what a doc comment is allowed to promise a field', () => {
   test('a single value becomes the default', () => {
     const plain = field('Output format. Defaults to `webp`.');
-    check('a single value becomes the default', plain.default === 'webp', JSON.stringify(plain));
-    check('a single value claims no hint', !plain.hint, JSON.stringify(plain));
+    expect(plain.default === 'webp', ['a single value becomes the default', JSON.stringify(plain)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!plain.hint, ['a single value claims no hint', JSON.stringify(plain)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('two values claim no default, whatever joins them', () => {
@@ -39,19 +35,19 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ['plain or', 'Which way. Defaults to `Next`, or `Previous`.'],
     ] as [string, string][]) {
       const f = field(doc);
-      check(`two values claim no default — ${label}`, f.default === undefined, JSON.stringify(f));
-      check(`two values leave a hint — ${label}`, !!f.hint, JSON.stringify(f));
+      expect(f.default === undefined, [`two values claim no default — ${label}`, JSON.stringify(f)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!f.hint, [`two values leave a hint — ${label}`, JSON.stringify(f)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('unbackticked prose still reads as conditional', () => {
     const prose = field('Output format. Defaults to webp or svg for SVG sources.');
-    check('unbackticked prose still reads as conditional', prose.default === undefined, JSON.stringify(prose));
+    expect(prose.default === undefined, ['unbackticked prose still reads as conditional', JSON.stringify(prose)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a decimal is one value', () => {
     const decimal = field('How far. Defaults to `1.5`.');
-    check('a decimal is one value', decimal.default === 1.5 || decimal.default === '1.5', JSON.stringify(decimal));
+    expect(decimal.default === 1.5 || decimal.default === '1.5', ['a decimal is one value', JSON.stringify(decimal)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a union prop claims no default of its own; each branch has one', () => {
@@ -78,15 +74,15 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
     const labelField = unionList.find((f: any) => f.name === 'label') || {};
     const table = (labelField.unions || []).find((u: any) => u.names.includes('label'));
 
-    check('the field claims no default of its own', labelField.default === undefined, JSON.stringify(labelField.default));
-    check('the union is reported', !!table, JSON.stringify(labelField.unions));
+    expect(labelField.default === undefined, ['the field claims no default of its own', JSON.stringify(labelField.default)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!table, ['the union is reported', JSON.stringify(labelField.unions)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const byVariant: Record<string, unknown> = {};
     for (const b of table.branches) {
       const pinned = (b.pins.variant || [])[0];
       if (pinned) byVariant[pinned] = b.defaults?.label;
     }
-    check('play branch falls back to Play', byVariant.play === 'Play', JSON.stringify(byVariant));
-    check('close branch falls back to Close', byVariant.close === 'Close', JSON.stringify(byVariant));
+    expect(byVariant.play === 'Play', ['play branch falls back to Play', JSON.stringify(byVariant)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(byVariant.close === 'Close', ['close branch falls back to Close', JSON.stringify(byVariant)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a named condition becomes a rule the panel can weigh', () => {
@@ -113,16 +109,16 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
     };
 
     const named = ruleFor('What it says. Defaults to `Next`, or `Previous` when direction is `back`.');
-    check('a named condition becomes a rule', !!named, JSON.stringify(named));
-    check('the rule reads its prop', named.prop === 'direction', JSON.stringify(named));
-    check('the rule reads the value it turns on', named.is === 'back', JSON.stringify(named));
-    check('the rule reads both answers', named.then === 'Previous' && named.otherwise === 'Next', JSON.stringify(named));
+    expect(!!named, ['a named condition becomes a rule', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(named.prop === 'direction', ['the rule reads its prop', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(named.is === 'back', ['the rule reads the value it turns on', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(named.then === 'Previous' && named.otherwise === 'Next', ['the rule reads both answers', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const bare = ruleFor('What it says. Defaults to `Play`, or `Pause` when pressed.');
-    check('a bare boolean condition reads as true', bare && bare.prop === 'pressed' && bare.is === 'true', JSON.stringify(bare));
+    expect(bare && bare.prop === 'pressed' && bare.is === 'true', ['a bare boolean condition reads as true', JSON.stringify(bare)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const vague = ruleFor('What it says. Defaults to `Next`, or `Previous` for the other way.');
-    check('an unnamed condition stays a hint', !vague, JSON.stringify(vague));
+    expect(!vague, ['an unnamed condition stays a hint', JSON.stringify(vague)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the tip keeps what every branch says', () => {
@@ -146,11 +142,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const sharedLabel = [...(shared as Map<string, any>).values()].find((f: any) => f.name === 'label') || {};
-    check(
-      'the tip keeps what every branch says',
-      sharedLabel.doc === 'What it says.',
-      JSON.stringify(sharedLabel.doc)
-    );
+    expect(sharedLabel.doc === 'What it says.', ['the tip keeps what every branch says', JSON.stringify(sharedLabel.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a prop declared once keeps its whole doc', () => {
@@ -167,11 +159,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const only = [...(single as Map<string, any>).values()].find((f: any) => f.name === 'format') || {};
-    check(
-      'a prop declared once keeps its whole doc',
-      only.doc === 'Output format. Defaults to `webp`.',
-      JSON.stringify(only.doc)
-    );
+    expect(only.doc === 'Output format. Defaults to `webp`.', ['a prop declared once keeps its whole doc', JSON.stringify(only.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a branch can pin a narrower option list than the prop as a whole', () => {
@@ -192,9 +180,9 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
     const pinFor = (v: string) =>
       (emTable?.branches || []).find((b: any) => (b.pins.variant || []).includes(v))?.pins?.emphasis;
 
-    check('every value is still offered by the prop', (emphasis.options || []).length === 3, JSON.stringify(emphasis.options));
-    check('an alias behind a branch still pins it', !!pinFor('close'), JSON.stringify(pinFor('close')));
-    check('the narrow branch drops link', pinFor('close') && !pinFor('close').includes('link'), JSON.stringify(pinFor('close')));
-    check('the wide branch keeps link', (pinFor('main') || []).includes('link'), JSON.stringify(pinFor('main')));
+    expect((emphasis.options || []).length === 3, ['every value is still offered by the prop', JSON.stringify(emphasis.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!pinFor('close'), ['an alias behind a branch still pins it', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pinFor('close') && !pinFor('close').includes('link'), ['the narrow branch drops link', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((pinFor('main') || []).includes('link'), ['the wide branch keeps link', JSON.stringify(pinFor('main'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -3,10 +3,6 @@
 // Ported from test/file-browser.js
 
 import { fuzzyScore, search, buildTree } from '../src/ui/FileBrowser.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const f = (p: string, status: string | null = null) => ({ path: p, status });
 const project = [
   f('src/pages/index.astro', 'M'),
@@ -22,57 +18,49 @@ const paths = (list: { path: string }[]) => list.map((x) => x.path);
 
 describe('file-browser — finding a file, and seeing where it lives', () => {
   test('searching', () => {
-    check('an empty query matches nothing', search(project, '').length === 0);
-    check('and whitespace is the same', search(project, '   ').length === 0);
+    expect(search(project, '').length === 0, 'an empty query matches nothing').toBe(true);
+    expect(search(project, '   ').length === 0, 'and whitespace is the same').toBe(true);
 
     const spi = paths(search(project, 'spi'));
-    check('letters spread across a path still match', spi.includes('src/pages/index.astro'), JSON.stringify(spi));
+    expect(spi.includes('src/pages/index.astro'), ['letters spread across a path still match', JSON.stringify(spi)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const card = paths(search(project, 'card'));
-    check('a filename search finds it', card[0] === 'src/components/Card.astro', JSON.stringify(card));
-    check('matching is case-insensitive', paths(search(project, 'CARD'))[0] === 'src/components/Card.astro');
+    expect(card[0] === 'src/components/Card.astro', ['a filename search finds it', JSON.stringify(card)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(paths(search(project, 'CARD'))[0] === 'src/components/Card.astro', 'matching is case-insensitive').toBe(true);
 
     const css = paths(search(project, 'css'));
-    check('an extension finds files of that type', css.includes('src/styles/main.css'), JSON.stringify(css));
+    expect(css.includes('src/styles/main.css'), ['an extension finds files of that type', JSON.stringify(css)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a query with a letter too many matches nothing', search(project, 'cardz').length === 0);
-    check('and one that is simply absent', search(project, 'zzz').length === 0);
+    expect(search(project, 'cardz').length === 0, 'a query with a letter too many matches nothing').toBe(true);
+    expect(search(project, 'zzz').length === 0, 'and one that is simply absent').toBe(true);
 
-    check(
-      'an exact name outranks an incidental match',
-      paths(search(project, 'index'))[0].endsWith('index.astro'),
-      JSON.stringify(paths(search(project, 'index')))
-    );
-    check(
-      'the shallower of two matches comes first',
-      paths(search(project, 'index'))[0] === 'src/pages/index.astro',
-      JSON.stringify(paths(search(project, 'index')))
-    );
+    expect(paths(search(project, 'index'))[0].endsWith('index.astro'), ['an exact name outranks an incidental match', JSON.stringify(paths(search(project, 'index')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(paths(search(project, 'index'))[0] === 'src/pages/index.astro', ['the shallower of two matches comes first', JSON.stringify(paths(search(project, 'index')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a non-match scores below zero', fuzzyScore('zzz', 'src/pages/index.astro') < 0);
-    check('a match scores above it', fuzzyScore('index', 'src/pages/index.astro') > 0);
+    expect(fuzzyScore('zzz', 'src/pages/index.astro') < 0, 'a non-match scores below zero').toBe(true);
+    expect(fuzzyScore('index', 'src/pages/index.astro') > 0, 'a match scores above it').toBe(true);
     const many = Array.from({ length: 500 }, (_, i) => f(`src/pages/page${i}.astro`));
-    check('results are capped', search(many, 'page').length <= 60, String(search(many, 'page').length));
+    expect(search(many, 'page').length <= 60, ['results are capped', String(search(many, 'page').length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the tree', () => {
     const tree = buildTree(project);
-    check('top-level folders are found', [...tree.dirs.keys()].join(',') === 'public,src', [...tree.dirs.keys()].join(','));
-    check('a loose file stays at the top', tree.files.map((x: { name: string }) => x.name).join(',') === 'package.json');
-    check('folders nest', [...tree.dirs.get('src').dirs.keys()].join(',') === 'components,pages,styles');
-    check('a folder inside a folder', tree.dirs.get('src').dirs.get('pages').dirs.has('blog'));
+    expect([...tree.dirs.keys()].join(',') === 'public,src', ['top-level folders are found', [...tree.dirs.keys()].join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tree.files.map((x: { name: string }) => x.name).join(',') === 'package.json', 'a loose file stays at the top').toBe(true);
+    expect([...tree.dirs.get('src').dirs.keys()].join(',') === 'components,pages,styles', 'folders nest').toBe(true);
+    expect(tree.dirs.get('src').dirs.get('pages').dirs.has('blog'), 'a folder inside a folder').toBe(true);
 
     const countFiles = (node: any): number =>
       node.files.length + [...node.dirs.values()].reduce((n: number, d: any) => n + countFiles(d), 0);
-    check('no file is lost', countFiles(tree) === project.length, `${countFiles(tree)} of ${project.length}`);
+    expect(countFiles(tree) === project.length, ['no file is lost', `${countFiles(tree)} of ${project.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const pagesFiles = tree.dirs.get('src').dirs.get('pages').files.map((x: { name: string }) => x.name);
-    check('files are in name order', pagesFiles.join(',') === 'about.astro,index.astro', pagesFiles.join(','));
+    expect(pagesFiles.join(',') === 'about.astro,index.astro', ['files are in name order', pagesFiles.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const idx = tree.dirs.get('src').dirs.get('pages').files.find((x: { name: string }) => x.name === 'index.astro');
-    check('status is carried onto the row', idx.status === 'M', JSON.stringify(idx));
-    check('and the full path with it', idx.path === 'src/pages/index.astro', idx.path);
+    expect(idx.status === 'M', ['status is carried onto the row', JSON.stringify(idx)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(idx.path === 'src/pages/index.astro', ['and the full path with it', idx.path].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('an empty project builds an empty tree', countFiles(buildTree([])) === 0);
+    expect(countFiles(buildTree([])) === 0, 'an empty project builds an empty tree').toBe(true);
   });
 });

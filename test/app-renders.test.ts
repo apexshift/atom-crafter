@@ -32,10 +32,6 @@ import App from '../src/App.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.join(__dirname, '..', 'src');
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-
 const NATIVE_CALL = /(?<![.\w])(?:window\.)?(confirm|alert)\s*\(/g;
 
 function walkSource(dir: string, files: string[] = []) {
@@ -113,23 +109,15 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
       console.error = realError;
     }
 
-    check('the app renders without throwing', !threw, threw ? ((threw as Error).stack || String(threw)) : undefined);
+    expect(!threw, ['the app renders without throwing', threw ? ((threw as Error).stack || String(threw)) : undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const tdz = errors.find((e) => /before initialization/.test(e));
-    check(
-      'no hook reads something declared later in the component',
-      !tdz,
-      tdz && `${tdz.split('\n').slice(0, 3).join('\n    ')}\n    → move that hook below the declaration it names`
-    );
+    expect(!tdz, ['no hook reads something declared later in the component', tdz && `${tdz.split('\n').slice(0, 3).join('\n    ')}\n    → move that hook below the declaration it names`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const other = errors.filter((e) => !/before initialization/.test(e) && /Error|Warning: Failed/.test(e));
-    check(
-      'nothing else was reported during render',
-      other.length === 0,
-      other.slice(0, 2).map((e) => e.split('\n')[0]).join('\n    ')
-    );
+    expect(other.length === 0, ['nothing else was reported during render', other.slice(0, 2).map((e) => e.split('\n')[0]).join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('something was actually rendered', container.innerHTML.length > 0);
+    expect(container.innerHTML.length > 0, 'something was actually rendered').toBe(true);
   });
 
   test('no native confirm() or alert() survives in the app', () => {
@@ -146,10 +134,6 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
         native.push(hit);
       }
     }
-    check(
-      'no native confirm() or alert() survives in the app',
-      native.length === 0,
-      native.length ? `found ${native.length}: ${[...new Set(native)].join(', ')}` : ''
-    );
+    expect(native.length === 0, ['no native confirm() or alert() survives in the app', native.length ? `found ${native.length}: ${[...new Set(native)].join(', ')}` : ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

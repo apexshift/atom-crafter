@@ -7,10 +7,6 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { rankInsertItems } from '../src/insertRank.js';
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const listAstroFiles = (dir: string) => {
@@ -69,12 +65,12 @@ describe('component-folders — components in folders, and folders in folders', 
   });
 
   test('the scan', () => {
-    check('every component is found, however deep', components.length === 5, String(components.length));
-    check('one at the root has no folder', folderOf('Card') === '', JSON.stringify(folderOf('Card')));
-    check('one a folder down says so', folderOf('Fieldset') === 'Form', folderOf('Fieldset'));
-    check('two down says both', folderOf('Input') === 'Form/Fields', folderOf('Input'));
-    check('three down says all three', folderOf('Combobox') === 'Form/Fields/Advanced', folderOf('Combobox'));
-    check('and a layout reads from src', folderOf('Landing') === 'layouts/marketing', folderOf('Landing'));
+    expect(components.length === 5, ['every component is found, however deep', String(components.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(folderOf('Card') === '', ['one at the root has no folder', JSON.stringify(folderOf('Card'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(folderOf('Fieldset') === 'Form', ['one a folder down says so', folderOf('Fieldset')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(folderOf('Input') === 'Form/Fields', ['two down says both', folderOf('Input')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(folderOf('Combobox') === 'Form/Fields/Advanced', ['three down says all three', folderOf('Combobox')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(folderOf('Landing') === 'layouts/marketing', ['and a layout reads from src', folderOf('Landing')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test("the panel's grouping", () => {
@@ -88,57 +84,25 @@ describe('component-folders — components in folders, and folders in folders', 
       return [...byFolder.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
     };
     const headings = groupsOf(components).map(([f]) => f);
-    check('the root comes first', headings[0] === '', JSON.stringify(headings));
-    check(
-      'and each folder is its own group, named by its path',
-      headings.join(' | ') === ' | Form | Form/Fields | Form/Fields/Advanced | Form/Layout',
-      headings.join(' | ')
-    );
+    expect(headings[0] === '', ['the root comes first', JSON.stringify(headings)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(headings.join(' | ') === ' | Form | Form/Fields | Form/Fields/Advanced | Form/Layout', ['and each folder is its own group, named by its path', headings.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('searching by where it lives', () => {
     const found = (q: string) => rankInsertItems(components, q).map((c: { name: string }) => c.name);
 
-    check('a component is found by its name', found('combobox').join() === 'Combobox', found('combobox').join());
-    check('by the folder it is in', found('advanced').join() === 'Combobox', found('advanced').join());
-    check(
-      'a folder further up the path, while it is being typed',
-      found('fields').sort().join() === 'Combobox,Fieldset,Input',
-      found('fields').join()
-    );
-    check(
-      'and once the word is finished, only what is in it',
-      found('fields ').sort().join() === 'Combobox,Input',
-      found('fields ').join()
-    );
-    check(
-      'and by the top of it',
-      found('form').sort().join() === 'Combobox,Fieldset,Input,Row',
-      found('form').join()
-    );
-    check('folder then name names one of them', found('form input').join() === 'Input', found('form input').join());
-    check(
-      'and so does a folder inside a folder',
-      found('fields advanced').join() === 'Combobox',
-      found('fields advanced').join()
-    );
-    check(
-      'every segment of the path can be said',
-      found('form fields advanced combobox').join() === 'Combobox',
-      found('form fields advanced combobox').join()
-    );
-    check('a folder that is not on the path finds nothing', found('layout input').length === 0, found('layout input').join());
+    expect(found('combobox').join() === 'Combobox', ['a component is found by its name', found('combobox').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('advanced').join() === 'Combobox', ['by the folder it is in', found('advanced').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('fields').sort().join() === 'Combobox,Fieldset,Input', ['a folder further up the path, while it is being typed', found('fields').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('fields ').sort().join() === 'Combobox,Input', ['and once the word is finished, only what is in it', found('fields ').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('form').sort().join() === 'Combobox,Fieldset,Input,Row', ['and by the top of it', found('form').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('form input').join() === 'Input', ['folder then name names one of them', found('form input').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('fields advanced').join() === 'Combobox', ['and so does a folder inside a folder', found('fields advanced').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('form fields advanced combobox').join() === 'Combobox', ['every segment of the path can be said', found('form fields advanced combobox').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(found('layout input').length === 0, ['a folder that is not on the path finds nothing', found('layout input').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PalettePanel.jsx'), 'utf8');
-    check(
-      'the components panel searches by that rule too',
-      /rankInsertItems\(components, query\)/.test(panel),
-      'the panel has its own idea of what matches'
-    );
-    check(
-      'and still groups what comes back by folder',
-      /const key = c\.folder \|\| '';/.test(panel),
-      'the grouping went with it'
-    );
+    expect(/rankInsertItems\(components, query\)/.test(panel), ['the components panel searches by that rule too', 'the panel has its own idea of what matches'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/const key = c\.folder \|\| '';/.test(panel), ['and still groups what comes back by folder', 'the grouping went with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

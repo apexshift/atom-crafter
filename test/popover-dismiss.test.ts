@@ -4,12 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import LayerPopover from '../src/style-panel/LayerPopover.js';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import LayerPopover from '../src/style-panel/LayerPopover.js';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('popover-dismiss — the press that closes a popover', () => {
   let container: HTMLDivElement;
@@ -77,11 +72,11 @@ describe('popover-dismiss — the press that closes a popover', () => {
 
   test('pressing a control outside closes the editor and does not also press it', async () => {
     await open();
-    check('the editor is open', !!document.querySelector('#inside'), 'no popover');
+    expect(!!document.querySelector('#inside'), ['the editor is open', 'no popover'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     pressed.length = 0;
     await pressAndClick(events);
-    check('pressing a control outside closes the editor', closes === 1, `${closes} closes`);
-    check('and does not also press that control', pressed.length === 0, `pressed: ${pressed.join(', ')}`);
+    expect(closes === 1, ['pressing a control outside closes the editor', `${closes} closes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pressed.length === 0, ['and does not also press that control', `pressed: ${pressed.join(', ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the press after that presses the control', async () => {
@@ -89,7 +84,7 @@ describe('popover-dismiss — the press that closes a popover', () => {
     await pressAndClick(events);
     pressed.length = 0;
     await pressAndClick(events);
-    check('the press after that presses the control', pressed.join(',') === 'events', pressed.join(','));
+    expect(pressed.join(',') === 'events', ['the press after that presses the control', pressed.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('pressing the row it belongs to reaches the row', async () => {
@@ -97,7 +92,7 @@ describe('popover-dismiss — the press that closes a popover', () => {
     closes = 0;
     pressed.length = 0;
     await pressAndClick(row);
-    check('pressing the row it belongs to reaches the row', pressed.join(',') === 'row', pressed.join(','));
+    expect(pressed.join(',') === 'row', ['pressing the row it belongs to reaches the row', pressed.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a press inside the editor leaves it open', async () => {
@@ -108,7 +103,7 @@ describe('popover-dismiss — the press that closes a popover', () => {
       inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       await settle(0);
     });
-    check('a press inside the editor leaves it open', closes === 0, `${closes} closes`);
+    expect(closes === 0, ['a press inside the editor leaves it open', `${closes} closes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a press with no click does not swallow a later one', async () => {
@@ -123,10 +118,6 @@ describe('popover-dismiss — the press that closes a popover', () => {
       events.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       await settle(0);
     });
-    check(
-      'a press with no click does not swallow a later one',
-      pressed.join(',') === 'events',
-      `pressed: ${pressed.join(', ')}`
-    );
+    expect(pressed.join(',') === 'events', ['a press with no click does not swallow a later one', `pressed: ${pressed.join(', ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

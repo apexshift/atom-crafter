@@ -20,12 +20,7 @@ import ContentView from '../src/panels/ContentView.jsx';
 const require = createRequire(fileURLToPath(import.meta.url));
 const { readContentConfig, validateEntry, stopAllServices } = require('../electron/contentConfig.js');
 const { listEntries, writeEntry, countEntries, coveredPaths } = require('../electron/contentEntries.js');
-const frontmatter = require('../electron/formats/frontmatter.js');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const frontmatter = require('../electron/formats/frontmatter.js');const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
@@ -108,23 +103,15 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
 
   test('blog: entries, fields, and typing', async () => {
     await mount('blog');
-    check('blog: entries are listed', all('.cms-item').length === 7, `${all('.cms-item').length} shown`);
-    check('blog: the first entry opens', !!find('.cms-detail-title')?.textContent);
-    check('blog: required fields are drawn', !!labelled('Title'));
-    check('blog: a reference field is a picker', !!labelled('Author')?.querySelector('select'));
-    check(
-      'blog: the picker offers real entries',
-      [...(labelled('Author')?.querySelectorAll('option') || [])].some((o) => /Avery Chen/.test(o.textContent || '')),
-      labelled('Author')?.textContent ?? undefined
-    );
-    check('blog: tags are chips', (labelled('Tags')?.querySelectorAll('.content-chip') || []).length > 0);
-    check('blog: the body is editable', !!find('textarea') && /Body/.test(text() || ''));
-    check('blog: a bounded field says so', /3–120 characters/.test(labelled('Title')?.textContent || ''));
-    check(
-      'blog: an absent optional field is offered, not drawn',
-      all('.content-add-field').length > 0,
-      'every optional field was drawn as an empty box'
-    );
+    expect(all('.cms-item').length === 7, ['blog: entries are listed', `${all('.cms-item').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!find('.cms-detail-title')?.textContent, 'blog: the first entry opens').toBe(true);
+    expect(!!labelled('Title'), 'blog: required fields are drawn').toBe(true);
+    expect(!!labelled('Author')?.querySelector('select'), 'blog: a reference field is a picker').toBe(true);
+    expect([...(labelled('Author')?.querySelectorAll('option') || [])].some((o) => /Avery Chen/.test(o.textContent || '')), ['blog: the picker offers real entries', labelled('Author')?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((labelled('Tags')?.querySelectorAll('.content-chip') || []).length > 0, 'blog: tags are chips').toBe(true);
+    expect(!!find('textarea') && /Body/.test(text() || ''), 'blog: the body is editable').toBe(true);
+    expect(/3–120 characters/.test(labelled('Title')?.textContent || ''), 'blog: a bounded field says so').toBe(true);
+    expect(all('.content-add-field').length > 0, ['blog: an absent optional field is offered, not drawn', 'every optional field was drawn as an empty box'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
       const entry = listEntries(root, collectionNamed('blog')).entries[0];
@@ -137,12 +124,9 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
         await settle(700);
       });
       const after = fs.readFileSync(path.join(root, entry.file), 'utf8');
-      check('blog: typing saves', frontmatter.parseData(after).title === 'A title typed into the editor');
-      check(
-        'blog: and touches one line',
-        before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1
-      );
-      check('blog: the body is untouched', frontmatter.parse(before).body === frontmatter.parse(after).body);
+      expect(frontmatter.parseData(after).title === 'A title typed into the editor', 'blog: typing saves').toBe(true);
+      expect(before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1, 'blog: and touches one line').toBe(true);
+      expect(frontmatter.parse(before).body === frontmatter.parse(after).body, 'blog: the body is untouched').toBe(true);
     }
 
     {
@@ -153,54 +137,39 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
         input.dispatchEvent(new Event('input', { bubbles: true }));
         await settle(700);
       });
-      check(
-        'blog: too short is flagged',
-        /At least 3 characters|Too small/.test(labelled('Title')!.textContent || ''),
-        labelled('Title')?.textContent ?? undefined
-      );
+      expect(/At least 3 characters|Too small/.test(labelled('Title')!.textContent || ''), ['blog: too short is flagged', labelled('Title')?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('landingPages: a union of blocks', async () => {
     await mount('landingPages');
-    check('landingPages: entries listed', all('.cms-item').length === 3);
-    check('landingPages: blocks are a repeater', all('.cms-repeat-row').length > 1);
-    check(
-      'landingPages: each block says which kind it is',
-      /Hero|Features|Cta/i.test(all('.cms-repeat-row')[0]?.textContent || ''),
-      all('.cms-repeat-row')[0]?.textContent ?? undefined
-    );
+    expect(all('.cms-item').length === 3, 'landingPages: entries listed').toBe(true);
+    expect(all('.cms-repeat-row').length > 1, 'landingPages: blocks are a repeater').toBe(true);
+    expect(/Hero|Features|Cta/i.test(all('.cms-repeat-row')[0]?.textContent || ''), ['landingPages: each block says which kind it is', all('.cms-repeat-row')[0]?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('siteSettings: an entry-level union', async () => {
     await mount('siteSettings');
-    check('siteSettings: the kind is a switcher', !!find('.content-union-head select'));
-    check(
-      'siteSettings: with every kind offered',
-      (find('.content-union-head select')?.querySelectorAll('option') || []).length === 5
-    );
+    expect(!!find('.content-union-head select'), 'siteSettings: the kind is a switcher').toBe(true);
+    expect((find('.content-union-head select')?.querySelectorAll('option') || []).length === 5, 'siteSettings: with every kind offered').toBe(true);
   });
 
   test('releases: read-only collections', async () => {
     await mount('releases');
-    check('releases: nothing to edit', all('.cms-item').length === 0);
-    check('releases: and it says why', /rebuilt from scratch|read-only|built by a loader/i.test(text() || ''));
+    expect(all('.cms-item').length === 0, 'releases: nothing to edit').toBe(true);
+    expect(/rebuilt from scratch|read-only|built by a loader/i.test(text() || ''), 'releases: and it says why').toBe(true);
   });
 
   test('faqs: a parser-shaped collection', async () => {
     await mount('faqs');
-    check('faqs: entries are flattened out of their groups', all('.cms-item').length === 8);
-    check('faqs: the parser is declared', /parsed by a function/i.test(text() || ''));
-    check(
-      'faqs: a field the parser invented is marked',
-      /from the parser/i.test(text() || ''),
-      'category fields were shown as if they were editable'
-    );
+    expect(all('.cms-item').length === 8, 'faqs: entries are flattened out of their groups').toBe(true);
+    expect(/parsed by a function/i.test(text() || ''), 'faqs: the parser is declared').toBe(true);
+    expect(/from the parser/i.test(text() || ''), ['faqs: a field the parser invented is marked', 'category fields were shown as if they were editable'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('legal: no schema at all', async () => {
     await mount('legal');
-    check('legal: frontmatter is still editable', all('.cms-field').length > 0);
-    check('legal: it says what it is', /Frontmatter/.test(text() || ''));
+    expect(all('.cms-field').length > 0, 'legal: frontmatter is still editable').toBe(true);
+    expect(/Frontmatter/.test(text() || ''), 'legal: it says what it is').toBe(true);
   });
 });

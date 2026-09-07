@@ -17,10 +17,6 @@ const { readContentConfig, stopAllServices, validateEntry } = require('../electr
 const { listEntries } = require('../electron/contentEntries.js') as {
   listEntries: (root: string, collection: any) => any;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
@@ -81,16 +77,16 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
       const shape = collectionFields(collection.schema);
 
       if (collection.freeform) {
-        check(`${collection.name}: freeform`, shape.freeform === true);
+        expect(shape.freeform === true, `${collection.name}: freeform`).toBe(true);
         continue;
       }
 
       const fields = shape.union ? shape.union.members.flatMap((m: any) => m.fields) : shape.fields;
-      check(`${collection.name}: has fields`, fields.length > 0);
+      expect(fields.length > 0, `${collection.name}: has fields`).toBe(true);
       for (const field of fields) {
         controls.add(field.control);
-        check(`${collection.name}.${field.key}: has a control`, field.control !== 'unknown', field.control);
-        check(`${collection.name}.${field.key}: has a label`, !!field.label);
+        expect(field.control !== 'unknown', [`${collection.name}.${field.key}: has a control`, field.control].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(!!field.label, `${collection.name}.${field.key}: has a label`).toBe(true);
       }
 
       for (const entry of listed.entries) {
@@ -104,16 +100,12 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
         } else {
           for (const field of shape.fields) walk(field, entry.data[field.key], field.key, report);
         }
-        check(
-          `${collection.name}/${entry.id}: valid content reads as valid`,
-          complaints.length === 0,
-          complaints.slice(0, 3).join('\n    ')
-        );
+        expect(complaints.length === 0, [`${collection.name}/${entry.id}: valid content reads as valid`, complaints.slice(0, 3).join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
 
     for (const control of ['text', 'longtext', 'number', 'boolean', 'enum', 'date', 'image', 'reference', 'references', 'tags', 'object', 'list', 'union', 'record', 'url']) {
-      check(`the ${control} control is used by this project`, controls.has(control), [...controls].join(', '));
+      expect(controls.has(control), [`the ${control} control is used by this project`, [...controls].join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -122,11 +114,8 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
       const listed = listEntries(source, collection);
       if (listed.readOnly || !listed.entries.length) continue;
       const entry = listed.entries[0];
-      check(`${collection.name}: an untouched entry produces no edits`, editsBetween(entry.data, entry.data).length === 0);
-      check(
-        `${collection.name}: a copy produces no edits either`,
-        editsBetween(entry.data, JSON.parse(JSON.stringify(entry.data))).length === 0
-      );
+      expect(editsBetween(entry.data, entry.data).length === 0, `${collection.name}: an untouched entry produces no edits`).toBe(true);
+      expect(editsBetween(entry.data, JSON.parse(JSON.stringify(entry.data))).length === 0, `${collection.name}: a copy produces no edits either`).toBe(true);
     }
   });
 
@@ -134,9 +123,9 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
     const blog = config.collections.find((c: any) => c.name === 'blog');
     const entry = listEntries(source, blog).entries[0];
     const result = await validateEntry(source, { collection: 'blog', data: entry.data });
-    check('a real entry parses against its real schema', (result.issues || []).length === 0, JSON.stringify(result.issues));
+    expect((result.issues || []).length === 0, ['a real entry parses against its real schema', JSON.stringify(result.issues)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const broken = await validateEntry(source, { collection: 'blog', data: { ...entry.data, category: 'nope' } });
-    check('and a broken one does not', (broken.issues || []).some((i: any) => i.path[0] === 'category'));
+    expect((broken.issues || []).some((i: any) => i.path[0] === 'category'), 'and a broken one does not').toBe(true);
   });
 
   test('the rules no single field can check, landing on the field they belong to', async () => {
@@ -145,37 +134,26 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
       collection: 'jobs',
       data: { ...jobs.data, closesAt: '2020-01-01' },
     });
-    check(
-      'a closing date before the posting date is caught',
-      (closes.issues || []).some((i: any) => i.path.join('.') === 'closesAt'),
-      JSON.stringify(closes.issues)
-    );
+    expect((closes.issues || []).some((i: any) => i.path.join('.') === 'closesAt'), ['a closing date before the posting date is caught', JSON.stringify(closes.issues)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const salary = await validateEntry(source, {
       collection: 'jobs',
       data: { ...jobs.data, salary: { ...jobs.data.salary, max: jobs.data.salary.min - 10 } },
     });
-    check(
-      'a maximum salary below the minimum is caught, on salary.max',
-      (salary.issues || []).some((i: any) => i.path.join('.') === 'salary.max'),
-      JSON.stringify(salary.issues)
-    );
-    check(
-      'and the message is the project\'s own words',
-      (salary.issues || [])[0]?.message?.length > 10 && !/zod/i.test((salary.issues || [])[0]?.message || '')
-    );
+    expect((salary.issues || []).some((i: any) => i.path.join('.') === 'salary.max'), ['a maximum salary below the minimum is caught, on salary.max', JSON.stringify(salary.issues)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((salary.issues || [])[0]?.message?.length > 10 && !/zod/i.test((salary.issues || [])[0]?.message || ''), 'and the message is the project\'s own words').toBe(true);
   });
 
   test('a hint is what the user reads instead of the schema', () => {
     const settings = config.collections.find((c: any) => c.name === 'siteSettings');
     const brand = collectionFields(settings.schema).union.members[0];
     const theme = brand.fields.find((f: any) => f.key === 'themeColor');
-    check('a regex becomes a sentence', /hex colour/.test(hintFor(theme) || ''), hintFor(theme));
+    expect(/hex colour/.test(hintFor(theme) || ''), ['a regex becomes a sentence', hintFor(theme)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const field = describeField({ type: 'string', pattern: '^[a-z0-9-]+$' }, 'slug', {});
-    check('and an unknown one still says something', /lowercase/.test(hintFor(field) || ''), hintFor(field));
+    expect(/lowercase/.test(hintFor(field) || ''), ['and an unknown one still says something', hintFor(field)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const products = config.collections.find((c: any) => c.name === 'products');
     const sku = collectionFields(products.schema)
       .fields.find((f: any) => f.key === 'variants')
       .item.fields.find((f: any) => f.key === 'sku');
-    check('a sku pattern reads as an example', /BCN-STD/.test(hintFor(sku) || ''), hintFor(sku));
+    expect(/BCN-STD/.test(hintFor(sku) || ''), ['a sku pattern reads as an example', hintFor(sku)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

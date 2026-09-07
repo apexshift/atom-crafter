@@ -14,16 +14,12 @@ const { parsePage, serializePage } = require('../electron/astroParser.js') as {
   parsePage: (src: string) => { model: any };
   serializePage: (model: any) => string;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const page = (body: string) => `---\nconst SITE_NAME = "Remarkable";\n---\n${body}\n`;
 
 describe('html-text — characters in the panel, spelling in the file', () => {
   test('reading entities as characters', () => {
     const reads = (raw: string, want: string) =>
-      check(`${raw} reads as ${JSON.stringify(want)}`, decodeEntities(raw) === want, JSON.stringify(decodeEntities(raw)));
+      expect(decodeEntities(raw) === want, [`${raw} reads as ${JSON.stringify(want)}`, JSON.stringify(decodeEntities(raw))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     reads('&copy;', '©');
     reads('&#160;', ' ');
     reads('&#xA9;', '©');
@@ -40,31 +36,23 @@ describe('html-text — characters in the panel, spelling in the file', () => {
 
   test('writing characters back as file-safe spelling', () => {
     const writes = (chars: string, want: string) =>
-      check(`${JSON.stringify(chars)} writes as ${want}`, encodeText(chars) === want, JSON.stringify(encodeText(chars)));
+      expect(encodeText(chars) === want, [`${JSON.stringify(chars)} writes as ${want}`, JSON.stringify(encodeText(chars))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     writes('a & b', 'a &amp; b');
     writes('a < b', 'a &lt; b');
     writes('a > b', 'a &gt; b');
     writes('x y', 'x&#160;y');
     writes('© 2026', '© 2026');
     writes('Let’s go', 'Let’s go');
-    check('and what is written reads back as what it was', decodeEntities(encodeText('a & b < c')) === 'a & b < c');
+    expect(decodeEntities(encodeText('a & b < c')) === 'a & b < c', 'and what is written reads back as what it was').toBe(true);
   });
 
   test('through a page: decoded in the model, spelling kept in the file', () => {
     const FOOTER = page('<p class="footer_copyright">&copy;<span>2026</span>&#160;{SITE_NAME}</p>');
     const parsed = parsePage(FOOTER);
     const kids = parsed.model.nodes[0].children;
-    check(
-      'the copyright sign is a copyright sign',
-      kids[0]?.value === '©',
-      JSON.stringify(kids.map((k: any) => k.value))
-    );
-    check(
-      'and the hard space is a space',
-      kids[2]?.value === ' ',
-      JSON.stringify(kids.map((k: any) => k.value))
-    );
-    check('an untouched page is written back exactly', serializePage(parsePage(FOOTER).model) === FOOTER);
+    expect(kids[0]?.value === '©', ['the copyright sign is a copyright sign', JSON.stringify(kids.map((k: any) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(kids[2]?.value === ' ', ['and the hard space is a space', JSON.stringify(kids.map((k: any) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(serializePage(parsePage(FOOTER).model) === FOOTER, 'an untouched page is written back exactly').toBe(true);
     for (const body of [
       '<p>&copy;&#160;{SITE_NAME}</p>',
       '<p>Let&rsquo;s create the remarkable</p>',
@@ -72,7 +60,7 @@ describe('html-text — characters in the panel, spelling in the file', () => {
       '<p>a &amp; b</p>',
       '<p>plain words</p>',
     ]) {
-      check(`and so is ${JSON.stringify(body.slice(0, 34))}`, serializePage(parsePage(page(body)).model) === page(body));
+      expect(serializePage(parsePage(page(body)).model) === page(body), `and so is ${JSON.stringify(body.slice(0, 34))}`).toBe(true);
     }
   });
 
@@ -83,19 +71,15 @@ describe('html-text — characters in the panel, spelling in the file', () => {
     delete text.source;
     delete model.nodes[0].source;
     const out = serializePage(model);
-    check('an edit writes the characters', /© 2026 Remarkable/.test(out), out);
-    check('with the ampersand made safe', /&amp; Co/.test(out), out);
-    check(
-      'and it reads back as what was typed',
-      parsePage(out).model.nodes[0].children[0].value === '© 2026 Remarkable & Co',
-      JSON.stringify(parsePage(out).model.nodes[0].children[0].value)
-    );
+    expect(/© 2026 Remarkable/.test(out), ['an edit writes the characters', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/&amp; Co/.test(out), ['with the ampersand made safe', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parsePage(out).model.nodes[0].children[0].value === '© 2026 Remarkable & Co', ['and it reads back as what was typed', JSON.stringify(parsePage(out).model.nodes[0].children[0].value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a wrapped run with an entity keeps its lines', () => {
     const wrapped = page('<p class="lead">\n  Let&rsquo;s create\n  the remarkable\n</p>');
     const out = serializePage(parsePage(wrapped).model);
-    check('a wrapped run with an entity keeps its lines', out === wrapped, JSON.stringify(out));
+    expect(out === wrapped, ['a wrapped run with an entity keeps its lines', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the real footer file, when present, shows characters not entities', () => {
@@ -111,12 +95,8 @@ describe('html-text — characters in the panel, spelling in the file', () => {
       }
     };
     walk(model.nodes);
-    check('the real footer shows characters, not entities', !values.some((v) => /&[#a-z]/i.test(v)), JSON.stringify(values.filter((v) => /&[#a-z]/i.test(v))));
-    check(
-      'and the copyright row is the sign itself',
-      values.some((v) => v.trim() === '©'),
-      JSON.stringify(values)
-    );
-    check('while the file is left as it was', serializePage(parsePage(src).model) === src);
+    expect(!values.some((v) => /&[#a-z]/i.test(v)), ['the real footer shows characters, not entities', JSON.stringify(values.filter((v) => /&[#a-z]/i.test(v)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(values.some((v) => v.trim() === '©'), ['and the copyright row is the sign itself', JSON.stringify(values)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(serializePage(parsePage(src).model) === src, 'while the file is left as it was').toBe(true);
   });
 });

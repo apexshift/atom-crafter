@@ -12,12 +12,7 @@ import { fileURLToPath } from 'url';
 import VariablesPanel from '../src/panels/VariablesPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const cssVars = require('../electron/cssVars.js');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const cssVars = require('../electron/cssVars.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('vars-panel — stylesheets, and what is in them', () => {
   test('opening a stylesheet opens its first group', async () => {
@@ -58,61 +53,37 @@ describe('vars-panel — stylesheets, and what is in them', () => {
       });
 
     await render();
-    check('stylesheets are listed', names().join('|') === 'motion.css|other.css|tokens.css', names().join('|'));
-    check(
-      'with what each one holds',
-      all('.cms-collection-count').map((n) => n.textContent).join('|') === '2 variables|2 variables|4 variables',
-      all('.cms-collection-count').map((n) => n.textContent).join('|')
-    );
-    check('and nothing is open yet', selected === null);
+    expect(names().join('|') === 'motion.css|other.css|tokens.css', ['stylesheets are listed', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.cms-collection-count').map((n) => n.textContent).join('|') === '2 variables|2 variables|4 variables', ['with what each one holds', all('.cms-collection-count').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(selected === null, 'and nothing is open yet').toBe(true);
 
     await act(async () => {
       (all('.cms-collection')[0] as HTMLElement).click();
       await settle(30);
     });
-    check('a one-group stylesheet opens straight away', selected?.file.endsWith('motion.css'), JSON.stringify(selected));
-    check('and the list stays where it was', names().join('|') === 'motion.css|other.css|tokens.css', names().join('|'));
-    check(
-      'with that stylesheet marked as the open one',
-      all('.cms-collection.on').length === 1 &&
-        all('.cms-collection.on')[0].textContent!.includes('motion.css'),
-      all('.cms-collection').map((n) => n.className).join('|')
-    );
-    check(
-      'and no chevron promising more inside it',
-      !all('.cms-collection')[0].querySelector('.cms-collection-chevron'),
-      'it still points further in'
-    );
+    expect(selected?.file.endsWith('motion.css'), ['a one-group stylesheet opens straight away', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names().join('|') === 'motion.css|other.css|tokens.css', ['and the list stays where it was', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.cms-collection.on').length === 1 &&
+        all('.cms-collection.on')[0].textContent!.includes('motion.css'), ['with that stylesheet marked as the open one', all('.cms-collection').map((n) => n.className).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!all('.cms-collection')[0].querySelector('.cms-collection-chevron'), ['and no chevron promising more inside it', 'it still points further in'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       (all('.cms-collection')[2] as HTMLElement).click();
       await settle(30);
     });
-    check('opening a stylesheet selects its first group', !!selected, JSON.stringify(selected));
-    check('which is the first one', selected?.index === 0 && selected.file.endsWith('tokens.css'), JSON.stringify(selected));
+    expect(!!selected, ['opening a stylesheet selects its first group', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(selected?.index === 0 && selected.file.endsWith('tokens.css'), ['which is the first one', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('and the groups inside are listed', names().join('|') === ':root|Light', names().join('|'));
-    check(
-      'the open one is marked',
-      all('.cms-collection.on').length === 1 && all('.cms-collection.on')[0].textContent!.includes(':root'),
-      all('.cms-collection').map((n) => n.className).join('|')
-    );
-    check(
-      'a group of modes says how many',
-      all('.cms-collection-count').map((n) => n.textContent).join('|') === '2 variables|2 modes',
-      all('.cms-collection-count').map((n) => n.textContent).join('|')
-    );
+    expect(names().join('|') === ':root|Light', ['and the groups inside are listed', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.cms-collection.on').length === 1 && all('.cms-collection.on')[0].textContent!.includes(':root'), ['the open one is marked', all('.cms-collection').map((n) => n.className).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.cms-collection-count').map((n) => n.textContent).join('|') === '2 variables|2 modes', ['a group of modes says how many', all('.cms-collection-count').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       host.querySelector('.cms-crumb button')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(30);
     });
-    check('backing out closes the sheet', selected === null);
-    check(
-      'and shows the stylesheets again',
-      names().join('|') === 'motion.css|other.css|tokens.css',
-      names().join('|')
-    );
+    expect(selected === null, 'backing out closes the sheet').toBe(true);
+    expect(names().join('|') === 'motion.css|other.css|tokens.css', ['and shows the stylesheets again', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => reactRoot.unmount());
     host.remove();

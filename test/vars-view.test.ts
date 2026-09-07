@@ -12,12 +12,7 @@ import { fileURLToPath } from 'url';
 import VariablesView from '../src/panels/VariablesView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const cssVars = require('../electron/cssVars.js');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const cssVars = require('../electron/cssVars.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const STYLESHEET = `/* ==========================================================================
    Tokens
@@ -107,7 +102,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     return find('.vars-name .vars-rename-input') as HTMLInputElement | null;
   };
   const typeInto = async (input: HTMLInputElement | null, text: string, key = 'Enter') => {
-    if (!input) { check(`there is a field to type "${text}" into`, false); return; }
+    if (!input) { expect(false, `there is a field to type "${text}" into`).toBe(true); return; }
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(input, text);
@@ -163,15 +158,11 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   });
 
   test('the :root group: a comment section and a family table', () => {
-    check('the sheet renders', !!find('.vars-table'), container.innerHTML.slice(0, 200));
-    check('a comment becomes a heading', texts('.vars-section').includes('Swatches'), texts('.vars-section').join());
-    check('swatch names are rows', rowNames().includes('light-100'), rowNames().join('|'));
-    check('a colour gets a swatch', all('.u-color-swatch').length >= 3, `${all('.u-color-swatch').length}`);
-    check(
-      'the swatch is the colour it resolves to',
-      all('.u-color-swatch-fill').some((n) => /255, 255, 255|#ffffff/.test(n.getAttribute('style') || '')),
-      all('.u-color-swatch-fill').map((n) => n.getAttribute('style')).join(' | ')
-    );
+    expect(!!find('.vars-table'), ['the sheet renders', container.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(texts('.vars-section').includes('Swatches'), ['a comment becomes a heading', texts('.vars-section').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowNames().includes('light-100'), ['swatch names are rows', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.u-color-swatch').length >= 3, ['a colour gets a swatch', `${all('.u-color-swatch').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.u-color-swatch-fill').some((n) => /255, 255, 255|#ffffff/.test(n.getAttribute('style') || '')), ['the swatch is the colour it resolves to', all('.u-color-swatch-fill').map((n) => n.getAttribute('style')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const swatchFor = (name: string) => {
       const named = all('.vars-fixed .vars-name-text').find((n) => n.textContent === name);
@@ -185,49 +176,19 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     };
     const fill = swatchFor('tint-100');
     const painted = fill?.getAttribute('style') || '';
-    check('a colour written as a mix gets a swatch', !!fill, rowNames().join('|'));
-    check(
-      'and the swatch is the mix, not a chequerboard',
-      /color-mix\(/.test(painted) && !/transparent/.test(painted),
-      painted
-    );
-    check(
-      'with the variable it mixes already substituted',
-      /#c6fb50|198,\s*251,\s*80/i.test(painted),
-      painted
-    );
+    expect(!!fill, ['a colour written as a mix gets a swatch', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/color-mix\(/.test(painted) && !/transparent/.test(painted), ['and the swatch is the mix, not a chequerboard', painted].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/#c6fb50|198,\s*251,\s*80/i.test(painted), ['with the variable it mixes already substituted', painted].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check(
-      'the swatch is beside the field, not inside it',
-      all('.var-cell').every((cell) => !cell.querySelector('input .u-color-swatch'))
-    );
-    check(
-      'a value is a field, not a button',
-      all('input.var-input').length > 0 && all('.var-token').length === 0,
-      `${all('input.var-input').length} fields`
-    );
-    check(
-      'a colour row carries the colour glyph',
-      all('.vars-name svg title').some((n) => n.textContent === 'Colour'),
-      all('.vars-name svg title').map((n) => n.textContent).join('|')
-    );
-    check(
-      'a unitless number carries the number glyph',
-      all('.vars-name svg title').some((n) => n.textContent === 'Number'),
-      all('.vars-name svg title').map((n) => n.textContent).join('|')
-    );
+    expect(all('.var-cell').every((cell) => !cell.querySelector('input .u-color-swatch')), 'the swatch is beside the field, not inside it').toBe(true);
+    expect(all('input.var-input').length > 0 && all('.var-token').length === 0, ['a value is a field, not a button', `${all('input.var-input').length} fields`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.vars-name svg title').some((n) => n.textContent === 'Colour'), ['a colour row carries the colour glyph', all('.vars-name svg title').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.vars-name svg title').some((n) => n.textContent === 'Number'), ['a unitless number carries the number glyph', all('.vars-name svg title').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const headingTable = all('.vars-table').find((t) => t.textContent!.includes('Heading styles'));
-    check('a family becomes a table', !!headingTable);
-    check(
-      'with a column per heading',
-      !!(headingTable && /h1/.test(headingTable.textContent!) && /h2/.test(headingTable.textContent!))
-    );
-    check(
-      'and the shared properties as rows',
-      !!(headingTable && ['value', 'line-height', 'margin-top'].every((r) => headingTable.textContent!.includes(r))),
-      headingTable?.textContent ?? undefined
-    );
+    expect(!!headingTable, 'a family becomes a table').toBe(true);
+    expect(!!(headingTable && /h1/.test(headingTable.textContent!) && /h2/.test(headingTable.textContent!)), 'with a column per heading').toBe(true);
+    expect(!!(headingTable && ['value', 'line-height', 'margin-top'].every((r) => headingTable.textContent!.includes(r))), ['and the shared properties as rows', headingTable?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('fluid values a reader cannot enlarge', async () => {
@@ -241,56 +202,44 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     };
 
     const steep = badgeFor('too-steep');
-    check('a scale steeper than 2.5x is flagged', !!steep, 'no badge');
-    check('as an error', !!steep?.classList.contains('is-error'), steep?.className);
-    check(
-      'saying what is wrong, in the words the rule uses',
-      /does not reach 2x of its original size at a 500% zoom/i.test(steep?.getAttribute('aria-label') || ''),
-      steep?.getAttribute('aria-label') ?? undefined
-    );
+    expect(!!steep, ['a scale steeper than 2.5x is flagged', 'no badge'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!steep?.classList.contains('is-error'), ['as an error', steep?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/does not reach 2x of its original size at a 500% zoom/i.test(steep?.getAttribute('aria-label') || ''), ['saying what is wrong, in the words the rule uses', steep?.getAttribute('aria-label') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       steep!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       await settle(20);
     });
     const tip = document.querySelector('body > .fluid-tip');
-    check('and showing it outside the scroller', !!tip, 'the message is inside the column');
-    check(
-      'with the whole message in it',
-      /reduce difference between max and min variable size/i.test(tip?.textContent || ''),
-      tip?.textContent ?? undefined
-    );
-    check('and a way to read why', /read why/i.test(tip?.textContent || ''));
+    expect(!!tip, ['and showing it outside the scroller', 'the message is inside the column'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/reduce difference between max and min variable size/i.test(tip?.textContent || ''), ['with the whole message in it', tip?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/read why/i.test(tip?.textContent || ''), 'and a way to read why').toBe(true);
     await act(async () => {
       steep!.dispatchEvent(
         new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })
       );
       await settle(20);
     });
-    check('it goes away again', !document.querySelector('body > .fluid-tip'));
-    check('and linking to why', !!steep?.getAttribute('href')?.includes('smashingmagazine.com'), steep?.getAttribute('href') ?? undefined);
+    expect(!document.querySelector('body > .fluid-tip'), 'it goes away again').toBe(true);
+    expect(!!steep?.getAttribute('href')?.includes('smashingmagazine.com'), ['and linking to why', steep?.getAttribute('href') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const flat = badgeFor('no-rem');
-    check('a value with no rem part is flagged', !!flat);
-    check('as a warning', !!flat?.classList.contains('is-warning'), flat?.className);
-    check(
-      'with its own words',
-      /shrinks when increasing zoom/i.test(flat?.getAttribute('aria-label') || ''),
-      flat?.getAttribute('aria-label') ?? undefined
-    );
-    check('shown on focus too, not only hover', typeof (flat as any)?.onfocus !== 'undefined');
-    check('and reachable from the keyboard', flat?.getAttribute('tabindex') === '0');
+    expect(!!flat, 'a value with no rem part is flagged').toBe(true);
+    expect(!!flat?.classList.contains('is-warning'), ['as a warning', flat?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/shrinks when increasing zoom/i.test(flat?.getAttribute('aria-label') || ''), ['with its own words', flat?.getAttribute('aria-label') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(typeof (flat as any)?.onfocus !== 'undefined', 'shown on focus too, not only hover').toBe(true);
+    expect(flat?.getAttribute('tabindex') === '0', 'and reachable from the keyboard').toBe(true);
 
-    check('a value that passes gets nothing', !badgeFor('fine'));
-    check('and neither does a plain value', !badgeFor('light-100'));
+    expect(!badgeFor('fine'), 'a value that passes gets nothing').toBe(true);
+    expect(!badgeFor('light-100'), 'and neither does a plain value').toBe(true);
 
     const table = all('.vars-fixed .vars-name-text')
       .find((n) => n.textContent === 'too-steep')!
       .closest('.vars-table')!;
     const minInput = [...table.querySelectorAll('input.var-input')].find((n) => (n as HTMLInputElement).value === '16') as HTMLInputElement | undefined;
-    check('the value it depends on is in the same table', !!minInput, 'no field holding the minimum');
+    expect(!!minInput, ['the value it depends on is in the same table', 'no field holding the minimum'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const rich = minInput!.closest('.var-cell')!.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
-    check('the field being typed into is the rich one', !!rich, 'no editor over the input');
+    expect(!!rich, ['the field being typed into is the rich one', 'no editor over the input'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const before = fs.readFileSync(file, 'utf8');
     const type = async (text: string) =>
@@ -301,60 +250,48 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       });
 
     await type('40');
-    check('raising it clears the error as it is typed', !badgeFor('too-steep'), 'the badge is still there');
-    check('and nothing has been written yet', fs.readFileSync(file, 'utf8') === before);
+    expect(!badgeFor('too-steep'), ['raising it clears the error as it is typed', 'the badge is still there'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fs.readFileSync(file, 'utf8') === before, 'and nothing has been written yet').toBe(true);
 
     await type('16');
-    check('typing it back brings the error back', !!badgeFor('too-steep'));
+    expect(!!badgeFor('too-steep'), 'typing it back brings the error back').toBe(true);
   });
 
   test('a value too long for its column opens in the bigger editor', async () => {
     await act(async () => settle(400));
     const long = all('input.var-input').find((n) => (n as HTMLInputElement).value.includes('var(--h1-min)')) as HTMLInputElement | undefined;
-    check('the long value is in the sheet', !!long, all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | '));
+    expect(!!long, ['the long value is in the sheet', all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const cell = long!.closest('.var-cell')!;
-    check(
-      'and it is drawn as a chip, with the field behind it',
-      !!cell.querySelector('[data-chip]'),
-      cell.innerHTML.slice(0, 200)
-    );
-    check('nothing is open yet', !document.querySelector('.var-custom'));
+    expect(!!cell.querySelector('[data-chip]'), ['and it is drawn as a chip, with the field behind it', cell.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!document.querySelector('.var-custom'), 'nothing is open yet').toBe(true);
 
     await act(async () => {
       cell.querySelector('[data-chip]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
       await settle(40);
     });
-    check('pressing its chip opens the value', !!document.querySelector('.var-custom'));
-    check('and not the variable picker as well', !document.querySelector('.embed-editor_varpicker'));
+    expect(!!document.querySelector('.var-custom'), 'pressing its chip opens the value').toBe(true);
+    expect(!document.querySelector('.embed-editor_varpicker'), 'and not the variable picker as well').toBe(true);
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await settle(40);
     });
-    check('closed again', !document.querySelector('.var-custom'));
+    expect(!document.querySelector('.var-custom'), 'closed again').toBe(true);
     await act(async () => {
       const editor = cell.querySelector('.embed-editor_varconnect-editor') || long!;
       editor.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       await settle(40);
     });
     const box = document.querySelector('.var-custom');
-    check('pressing it opens the custom value editor', !!box);
-    check('titled as such', !!box?.textContent?.includes('Custom value'));
-    check('naming the variable', !!box?.textContent?.includes('--h1'), box?.textContent ?? undefined);
+    expect(!!box, 'pressing it opens the custom value editor').toBe(true);
+    expect(!!box?.textContent?.includes('Custom value'), 'titled as such').toBe(true);
+    expect(!!box?.textContent?.includes('--h1'), ['naming the variable', box?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const area = box?.querySelector('.var-custom-input') as HTMLTextAreaElement | null;
-    check('with the whole value in it', area?.value === long!.value, area?.value);
+    expect(area?.value === long!.value, ['with the whole value in it', area?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => settle(300));
     const chips = [...box!.querySelectorAll('[data-chip]')];
-    check('every reference in it is a chip', chips.length === 3, `${chips.length} chips`);
-    check(
-      'each named after the variable it stands for',
-      chips.map((c) => c.textContent!.trim()).join(',') === 'h1-min,h1-min,h1-max',
-      chips.map((c) => c.textContent!.trim()).join(',')
-    );
-    check(
-      'and each remembers its own',
-      chips.map((c) => (c as HTMLElement).dataset.binding).join(',') === 'var(--h1-min),var(--h1-min),var(--h1-max)',
-      chips.map((c) => (c as HTMLElement).dataset.binding).join(',')
-    );
+    expect(chips.length === 3, ['every reference in it is a chip', `${chips.length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chips.map((c) => c.textContent!.trim()).join(',') === 'h1-min,h1-min,h1-max', ['each named after the variable it stands for', chips.map((c) => c.textContent!.trim()).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chips.map((c) => (c as HTMLElement).dataset.binding).join(',') === 'var(--h1-min),var(--h1-min),var(--h1-max)', ['and each remembers its own', chips.map((c) => (c as HTMLElement).dataset.binding).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
@@ -363,35 +300,27 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       area!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await settle(80);
     });
-    check('Enter saves it', fs.readFileSync(file, 'utf8').includes('--h1: clamp(2rem, 5vw, 5rem);'), fs.readFileSync(file, 'utf8').slice(200, 420));
-    check('and closes the editor', !document.querySelector('.var-custom'));
+    expect(fs.readFileSync(file, 'utf8').includes('--h1: clamp(2rem, 5vw, 5rem);'), ['Enter saves it', fs.readFileSync(file, 'utf8').slice(200, 420)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!document.querySelector('.var-custom'), 'and closes the editor').toBe(true);
 
     const short = all('input.var-input').find((n) => (n as HTMLInputElement).value === '1') as HTMLInputElement;
     await act(async () => {
       short.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true }));
       await settle(40);
     });
-    check('pressing = opens it on a short value too', !!document.querySelector('.var-custom'));
+    expect(!!document.querySelector('.var-custom'), 'pressing = opens it on a short value too').toBe(true);
     const opened = document.querySelector('.var-custom');
     await act(async () => settle(40));
-    check(
-      'and it arrives focused',
-      !!opened?.contains(document.activeElement),
-      document.activeElement?.className
-    );
-    check(
-      'in the field, not the value carrier behind it',
-      !!document.activeElement?.classList.contains('embed-editor_varconnect-editor'),
-      document.activeElement?.className
-    );
+    expect(!!opened?.contains(document.activeElement), ['and it arrives focused', document.activeElement?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!document.activeElement?.classList.contains('embed-editor_varconnect-editor'), ['in the field, not the value carrier behind it', document.activeElement?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
       const outside = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 });
       find('.vars-body')!.dispatchEvent(outside);
-      check('a scroll behind the box is refused', outside.defaultPrevented);
+      expect(outside.defaultPrevented, 'a scroll behind the box is refused').toBe(true);
       const inside = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 });
       document.querySelector('.var-custom .embed-editor_varconnect-editor')!.dispatchEvent(inside);
-      check('and a scroll inside it is not', !inside.defaultPrevented);
+      expect(!inside.defaultPrevented, 'and a scroll inside it is not').toBe(true);
     }
 
     {
@@ -401,11 +330,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
           .dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true }));
         await settle(60);
       });
-      check(
-        'opening another leaves only one open',
-        document.querySelectorAll('.var-custom').length === 1,
-        `${document.querySelectorAll('.var-custom').length} boxes`
-      );
+      expect(document.querySelectorAll('.var-custom').length === 1, ['opening another leaves only one open', `${document.querySelectorAll('.var-custom').length} boxes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle(40);
@@ -415,12 +340,12 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await settle(40);
     });
-    check('and Escape closes it without writing', !document.querySelector('.var-custom'));
-    check('leaving the value alone', fs.readFileSync(file, 'utf8').includes('--h1-line-height: 1;'));
+    expect(!document.querySelector('.var-custom'), 'and Escape closes it without writing').toBe(true);
+    expect(fs.readFileSync(file, 'utf8').includes('--h1-line-height: 1;'), 'leaving the value alone').toBe(true);
 
     const editing = all('.var-cell').find((c) => c.querySelector('.embed-editor_varconnect-editor'));
     const field = editing?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | undefined;
-    check('the cells are fields that can be measured', !!field);
+    expect(!!field, 'the cells are fields that can be measured').toBe(true);
     if (field) {
       Object.defineProperty(field, 'clientWidth', { value: 120, configurable: true });
       Object.defineProperty(field, 'scrollWidth', { value: 260, configurable: true });
@@ -428,7 +353,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         field.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         await settle(40);
       });
-      check('a value wider than its field opens, however short its text', !!document.querySelector('.var-custom'));
+      expect(!!document.querySelector('.var-custom'), 'a value wider than its field opens, however short its text').toBe(true);
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle(40);
@@ -438,38 +363,30 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         field.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         await settle(40);
       });
-      check('a value that fits is edited in place', !document.querySelector('.var-custom'));
+      expect(!document.querySelector('.var-custom'), 'a value that fits is edited in place').toBe(true);
     }
   });
 
   test('focus belongs to the field you can see', async () => {
     const cell = all('.var-cell').find((c) => c.querySelector('.embed-editor_varconnect-editor'));
     const editor = cell?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | undefined;
-    check('a cell is a rich field', !!editor);
+    expect(!!editor, 'a cell is a rich field').toBe(true);
     await act(async () => {
       editor!.focus();
       await settle(40);
     });
-    check(
-      'focusing it leaves the focus there',
-      document.activeElement === editor,
-      document.activeElement?.className
-    );
+    expect(document.activeElement === editor, ['focusing it leaves the focus there', document.activeElement?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an easing value opens the curve editor', async () => {
     const cellShowing = (text: string) => all('.var-cell').find((c) => c.textContent!.trim() === text) || null;
     const easeCell = cellShowing('cubic-bezier(0.16, 1, 0.3, 1)');
-    check('a curve value offers the editor', !!easeCell?.querySelector('.var-ease'), easeCell?.innerHTML.slice(0, 120));
-    check('a keyword curve does too', !!cellShowing('linear')?.querySelector('.var-ease'));
-    check('a duration beside it does not', !cellShowing('260ms')?.querySelector('.var-ease'));
+    expect(!!easeCell?.querySelector('.var-ease'), ['a curve value offers the editor', easeCell?.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!cellShowing('linear')?.querySelector('.var-ease'), 'a keyword curve does too').toBe(true);
+    expect(!cellShowing('260ms')?.querySelector('.var-ease'), 'a duration beside it does not').toBe(true);
     const glyph = (cell: Element | null) => cell?.querySelector('.var-ease svg path')?.getAttribute('d');
-    check('the button draws the value\'s curve', !!glyph(easeCell), glyph(easeCell) ?? undefined);
-    check(
-      'and a different curve draws differently',
-      glyph(easeCell) !== glyph(cellShowing('linear')),
-      `${glyph(easeCell)} vs ${glyph(cellShowing('linear'))}`
-    );
+    expect(!!glyph(easeCell), ['the button draws the value\'s curve', glyph(easeCell) ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(glyph(easeCell) !== glyph(cellShowing('linear')), ['and a different curve draws differently', `${glyph(easeCell)} vs ${glyph(cellShowing('linear'))}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const sheet = (find('.vars-view') || container.querySelector('.cms-view')) as HTMLElement;
     sheet.getBoundingClientRect = () => ({ left: 100, top: 0, width: 800, height: 600, right: 900, bottom: 600, x: 100, y: 0 } as DOMRect);
@@ -478,51 +395,39 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       await settle(60);
     });
     const modal = document.querySelector('.embed-editor_ease-modal') as HTMLElement | null;
-    check('pressing it opens the editor', !!modal);
-    check('placed over the sheet', !!modal?.classList.contains('is-framed'), modal?.className);
-    check(
-      'sized as a dialog',
-      modal?.style.width === '480px',
-      `${modal?.style.left} / ${modal?.style.width}`
-    );
-    check(
-      'centred over the sheet it came from',
-      modal?.style.left === '260px',
-      `${modal?.style.left} / ${modal?.style.width}`
-    );
-    check(
-      'and never wider than the window',
-      Number.parseFloat(modal!.style.width) + Number.parseFloat(modal!.style.left) <= window.innerWidth,
-      `${modal!.style.left} + ${modal!.style.width} in ${window.innerWidth}px`
-    );
-    check('on this value', !!modal?.textContent?.includes('cubic-bezier(0.16, 1, 0.3, 1)'), modal?.textContent?.slice(0, 200));
-    check('naming the curve it recognises', !!modal?.textContent?.includes('Ease Out Expo'), modal?.textContent?.slice(0, 120));
+    expect(!!modal, 'pressing it opens the editor').toBe(true);
+    expect(!!modal?.classList.contains('is-framed'), ['placed over the sheet', modal?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(modal?.style.width === '480px', ['sized as a dialog', `${modal?.style.left} / ${modal?.style.width}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(modal?.style.left === '260px', ['centred over the sheet it came from', `${modal?.style.left} / ${modal?.style.width}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(Number.parseFloat(modal!.style.width) + Number.parseFloat(modal!.style.left) <= window.innerWidth, ['and never wider than the window', `${modal!.style.left} + ${modal!.style.width} in ${window.innerWidth}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!modal?.textContent?.includes('cubic-bezier(0.16, 1, 0.3, 1)'), ['on this value', modal?.textContent?.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!modal?.textContent?.includes('Ease Out Expo'), ['naming the curve it recognises', modal?.textContent?.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const valueField = modal?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
-    check('the value is an editable field', !!valueField, modal?.querySelector('.embed-editor_ease-value')?.innerHTML.slice(0, 160));
-    check('with the value coloured in it', (valueField?.querySelectorAll('span').length || 0) > 1, valueField?.innerHTML.slice(0, 160));
+    expect(!!valueField, ['the value is an editable field', modal?.querySelector('.embed-editor_ease-value')?.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((valueField?.querySelectorAll('span').length || 0) > 1, ['with the value coloured in it', valueField?.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       valueField!.textContent = 'ease-in-out';
       valueField!.dispatchEvent(new Event('input', { bubbles: true }));
       valueField!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await settle(80);
     });
-    check('typing a curve moves the editor to it', !!modal?.textContent?.includes('Ease In Out'), modal?.textContent?.slice(0, 120));
+    expect(!!modal?.textContent?.includes('Ease In Out'), ['typing a curve moves the editor to it', modal?.textContent?.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const before = fs.readFileSync(file, 'utf8');
     const preset = [...modal!.querySelectorAll('button')].find((b) => (b.getAttribute('title') || '') === 'Ease In Back');
-    check('the presets are there', !!preset, [...modal!.querySelectorAll('button')].map((b) => b.getAttribute('title')).join('|'));
+    expect(!!preset, ['the presets are there', [...modal!.querySelectorAll('button')].map((b) => b.getAttribute('title')).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       preset!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(60);
     });
-    check('picking one leaves the file alone for now', fs.readFileSync(file, 'utf8') === before);
+    expect(fs.readFileSync(file, 'utf8') === before, 'picking one leaves the file alone for now').toBe(true);
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await settle(80);
     });
-    check('closing it writes the new curve', /--ease-out-expo: cubic-bezier\(0\.36, 0, 0\.66, -0\.56\)/.test(fs.readFileSync(file, 'utf8')), fs.readFileSync(file, 'utf8').slice(0, 300));
-    check('and the editor is gone', !document.querySelector('.embed-editor_ease-modal'));
+    expect(/--ease-out-expo: cubic-bezier\(0\.36, 0, 0\.66, -0\.56\)/.test(fs.readFileSync(file, 'utf8')), ['closing it writes the new curve', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!document.querySelector('.embed-editor_ease-modal'), 'and the editor is gone').toBe(true);
 
     sheet.getBoundingClientRect = () => ({ left: 900, top: 0, width: 1600, height: 600, right: 2500, bottom: 600, x: 900, y: 0 } as DOMRect);
     await act(async () => {
@@ -534,7 +439,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       const box = document.querySelector('.embed-editor_ease-modal') as HTMLElement;
       const left = Number.parseFloat(box.style.left);
       const width = Number.parseFloat(box.style.width);
-      check('an oversized box is brought back inside the window', left >= 0 && left + width <= window.innerWidth, `${left} + ${width} in ${window.innerWidth}px`);
+      expect(left >= 0 && left + width <= window.innerWidth, ['an oversized box is brought back inside the window', `${left} + ${width} in ${window.innerWidth}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -551,16 +456,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(60);
     });
-    check(
-      'opening another curve leaves only one open',
-      document.querySelectorAll('.embed-editor_ease-modal').length === 1,
-      `${document.querySelectorAll('.embed-editor_ease-modal').length} editors`
-    );
-    check(
-      'and it is the one just opened',
-      !!document.querySelector('.embed-editor_ease-modal')?.textContent?.includes('Linear'),
-      document.querySelector('.embed-editor_ease-modal')?.textContent?.slice(0, 120)
-    );
+    expect(document.querySelectorAll('.embed-editor_ease-modal').length === 1, ['opening another curve leaves only one open', `${document.querySelectorAll('.embed-editor_ease-modal').length} editors`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!document.querySelector('.embed-editor_ease-modal')?.textContent?.includes('Linear'), ['and it is the one just opened', document.querySelector('.embed-editor_ease-modal')?.textContent?.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await settle(60);
@@ -570,7 +467,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   test('editing a cell writes the file', async () => {
     const before = fs.readFileSync(file, 'utf8');
     const input = all('input.var-input').find((n) => (n as HTMLInputElement).value === '#c6fb50') as HTMLInputElement | undefined;
-    check('the value is in a field, ready to type in', !!input);
+    expect(!!input, 'the value is in a field, ready to type in').toBe(true);
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(input, '#00ff00');
@@ -580,22 +477,15 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       await settle(80);
     });
     const after = fs.readFileSync(file, 'utf8');
-    check('the file has the new value', after.includes('--brand-500: #00ff00;'), after.slice(0, 300));
-    check(
-      'and one line changed',
-      before.split('\n').filter((line, i) => line !== after.split('\n')[i]).length === 1
-    );
-    check('nothing was reported to the user', toasts.length === 0, toasts.join());
+    expect(after.includes('--brand-500: #00ff00;'), ['the file has the new value', after.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(before.split('\n').filter((line, i) => line !== after.split('\n')[i]).length === 1, 'and one line changed').toBe(true);
+    expect(toasts.length === 0, ['nothing was reported to the user', toasts.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('dragging a row moves the declaration', async () => {
     const rows = all('.vars-fixed .vars-row:not(.is-head):not(.vars-section):not(.vars-add)');
-    check('rows are elements, so a row can be hovered as one', rows.length > 3, `${rows.length}`);
-    check(
-      'each has a grip to drag it by',
-      rows.every((row) => row.querySelector('.vars-grip')),
-      `${rows.length} rows`
-    );
+    expect(rows.length > 3, ['rows are elements, so a row can be hovered as one', `${rows.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows.every((row) => row.querySelector('.vars-grip')), ['each has a grip to drag it by', `${rows.length} rows`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const swatchRows = [...all('.vars-table')]
       .find((t) => t.textContent!.includes('Swatches'))!
@@ -624,63 +514,43 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       .split('\n')
       .filter((l) => /^\s*--(light|dark|brand)/.test(l))
       .map((l) => l.trim().split(':')[0]);
-    check(
-      'dragging a row to the top moves its line in the file',
-      order[0] === '--brand-500',
-      order.join(' ')
-    );
-    check('and takes nothing else with it', order.length === 3, order.join(' '));
+    expect(order[0] === '--brand-500', ['dragging a row to the top moves its line in the file', order.join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(order.length === 3, ['and takes nothing else with it', order.join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('dragging a group moves everything under its heading', () => {
     const heads = all('.vars-fixed .vars-section');
-    check('group headings are rows with a grip', heads.every((h) => !!h.querySelector('.vars-grip')));
+    expect(heads.every((h) => !!h.querySelector('.vars-grip')), 'group headings are rows with a grip').toBe(true);
     const tables = all('.vars-table').filter((t) => t.querySelector('.vars-scroll .vars-section'));
-    check(
-      'the heading rule runs as wide as the columns do',
-      tables.length > 0 &&
+    expect(tables.length > 0 &&
         tables.every((table) => {
           const section = table.querySelector('.vars-scroll .vars-section') as HTMLElement | null;
           const head = table.querySelector('.vars-scroll .vars-row.is-head') as HTMLElement | null;
           return !head || section?.style.gridTemplateColumns === head.style.gridTemplateColumns;
-        }),
-      tables
+        }), ['the heading rule runs as wide as the columns do', tables
         .map((t) => {
           const s2 = (t.querySelector('.vars-scroll .vars-section') as HTMLElement | null)?.style.gridTemplateColumns;
           const h = (t.querySelector('.vars-scroll .vars-row.is-head') as HTMLElement | null)?.style.gridTemplateColumns;
           return `${s2} vs ${h}`;
         })
-        .join(' | ')
-    );
-    check(
-      'and their text starts where the variable names do',
-      heads.every((h) => !!h.querySelector('.vars-section-text')),
-      heads.map((h) => h.textContent).join('|')
-    );
+        .join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(heads.every((h) => !!h.querySelector('.vars-section-text')), ['and their text starts where the variable names do', heads.map((h) => h.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('adding a variable to a group', async () => {
     const swatchTable = all('.vars-table').find((t) => t.textContent!.includes('Swatches'))!;
     const addRow = swatchTable.querySelector('.vars-fixed .vars-add')!;
-    check('every group ends with a way to add one', !!addRow, swatchTable.innerHTML.slice(-200));
-    check('and it reads as a row', addRow.classList.contains('vars-row'));
-    check(
-      'the value side leaves that line to the scrollbar',
-      !swatchTable.querySelector('.vars-scroll .vars-add'),
-      'a counterpart row there pushes the scrollbar a line below the button'
-    );
-    check(
-      'it starts where the names do, not in the middle of the column',
-      addRow.querySelector('.vars-add-btn')?.previousElementSibling?.tagName === 'SPAN',
-      'the button is not in the name track'
-    );
+    expect(!!addRow, ['every group ends with a way to add one', swatchTable.innerHTML.slice(-200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(addRow.classList.contains('vars-row'), 'and it reads as a row').toBe(true);
+    expect(!swatchTable.querySelector('.vars-scroll .vars-add'), ['the value side leaves that line to the scrollbar', 'a counterpart row there pushes the scrollbar a line below the button'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(addRow.querySelector('.vars-add-btn')?.previousElementSibling?.tagName === 'SPAN', ['it starts where the names do, not in the middle of the column', 'the button is not in the name track'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       (addRow.querySelector('.vars-add-btn') as HTMLElement).click();
       await settle(30);
     });
     const input = swatchTable.querySelector('.vars-add-field input') as HTMLInputElement | null;
-    check('clicking it asks for a name', !!input);
+    expect(!!input, 'clicking it asks for a name').toBe(true);
 
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -691,48 +561,24 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     });
 
     const written = fs.readFileSync(file, 'utf8');
-    check('the variable is written', written.includes('--mid-500:'), written.slice(0, 300));
+    expect(written.includes('--mid-500:'), ['the variable is written', written.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const lines = written.split('\n').map((l) => l.trim());
     const at = lines.findIndex((l) => l.startsWith('--mid-500'));
-    check(
-      'under the group it was added to, not at the end of the rule',
-      /^--(light|dark|brand)/.test(lines[at - 1] || ''),
-      `after: ${lines[at - 1]}`
-    );
-    check('and it shows up in the sheet', rowNames().includes('mid-500'), rowNames().join('|'));
-    check('with an empty value ready to fill in', /--mid-500:\s*;/.test(written), written.slice(0, 300));
+    expect(/^--(light|dark|brand)/.test(lines[at - 1] || ''), ['under the group it was added to, not at the end of the rule', `after: ${lines[at - 1]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowNames().includes('mid-500'), ['and it shows up in the sheet', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/--mid-500:\s*;/.test(written), ['with an empty value ready to fill in', written.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the theme group: modes as columns', async () => {
     await show(1);
-    check(
-      'the modes are columns',
-      texts('.vars-head').slice(0, 3).join('|') === 'Name|Theme light|Theme dark',
-      texts('.vars-head').join('|')
-    );
-    check(
-      'and the heading is written once, not per section',
-      texts('.vars-head').filter((t) => t === 'Name').length === 1,
-      texts('.vars-head').join('|')
-    );
-    check('a name is one row across them', rowNames().includes('background'), rowNames().join('|'));
-    check(
-      'each mode has its own value',
-      all('input.var-input').filter((n) => /light-100|dark-900/.test((n as HTMLInputElement).value)).length >= 2,
-      all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | ')
-    );
-    check('a shared prefix becomes a section', texts('.vars-section').includes('selection'), texts('.vars-section').join());
+    expect(texts('.vars-head').slice(0, 3).join('|') === 'Name|Theme light|Theme dark', ['the modes are columns', texts('.vars-head').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(texts('.vars-head').filter((t) => t === 'Name').length === 1, ['and the heading is written once, not per section', texts('.vars-head').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowNames().includes('background'), ['a name is one row across them', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('input.var-input').filter((n) => /light-100|dark-900/.test((n as HTMLInputElement).value)).length >= 2, ['each mode has its own value', all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(texts('.vars-section').includes('selection'), ['a shared prefix becomes a section', texts('.vars-section').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { await settle(400); });
-    check(
-      'a reference becomes a purple chip inside the field',
-      all('.embed-editor_varconnect-token').length > 0,
-      container.querySelector('.embed-editor_varconnect')?.outerHTML?.slice(0, 300)
-    );
-    check(
-      'the chip is named after the variable it points at',
-      all('.embed-editor_varconnect-token-name').some((n) => n.textContent === 'light-100'),
-      all('.embed-editor_varconnect-token-name').map((n) => n.textContent).join('|')
-    );
+    expect(all('.embed-editor_varconnect-token').length > 0, ['a reference becomes a purple chip inside the field', container.querySelector('.embed-editor_varconnect')?.outerHTML?.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.embed-editor_varconnect-token-name').some((n) => n.textContent === 'light-100'), ['the chip is named after the variable it points at', all('.embed-editor_varconnect-token-name').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('search', async () => {
@@ -743,7 +589,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       search.dispatchEvent(new Event('input', { bubbles: true }));
       await settle(30);
     });
-    check('search narrows to matching rows', rowNames().join('|') === 'background|text', rowNames().join('|'));
+    expect(rowNames().join('|') === 'background|text', ['search narrows to matching rows', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('renaming', async () => {
@@ -758,32 +604,32 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
     {
       const field = await clickName('line-height');
-      check('clicking a name opens a field', !!field, container.innerHTML.includes('vars-rename-input') ? 'somewhere else' : 'no field');
-      check('with the name in it', field?.value === 'line-height', field?.value);
+      expect(!!field, ['clicking a name opens a field', container.innerHTML.includes('vars-rename-input') ? 'somewhere else' : 'no field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(field?.value === 'line-height', ['with the name in it', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await typeInto(field, 'leading');
       const css = fs.readFileSync(file, 'utf8');
-      check('the file takes the new name', css.includes('--h1-leading: 1;'), css.match(/--h1-[a-z-]+: 1;/)?.[0]);
-      check('every column of the row is renamed', css.includes('--h2-leading: 1.1;'), css.match(/--h2-[a-z-]+: 1.1;/)?.[0]);
-      check('and the sheet shows it', rowNames().includes('leading'), rowNames().join('|'));
-      check('the old name is gone', !css.includes('--h1-line-height'), css);
+      expect(css.includes('--h1-leading: 1;'), ['the file takes the new name', css.match(/--h1-[a-z-]+: 1;/)?.[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(css.includes('--h2-leading: 1.1;'), ['every column of the row is renamed', css.match(/--h2-[a-z-]+: 1.1;/)?.[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(rowNames().includes('leading'), ['and the sheet shows it', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!css.includes('--h1-line-height'), ['the old name is gone', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
       const before = fs.readFileSync(file, 'utf8');
       const field = await clickName('margin-top');
       await typeInto(field, 'leading');
-      check('a name already in use is refused', toasts.some((t) => /already exists/i.test(t)), toasts.join('|'));
-      check('and the file is untouched', fs.readFileSync(file, 'utf8') === before);
-      check('and the sheet still shows the old name', rowNames().includes('margin-top'), rowNames().join('|'));
+      expect(toasts.some((t) => /already exists/i.test(t)), ['a name already in use is refused', toasts.join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(fs.readFileSync(file, 'utf8') === before, 'and the file is untouched').toBe(true);
+      expect(rowNames().includes('margin-top'), ['and the sheet still shows the old name', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
       const before = fs.readFileSync(file, 'utf8');
       const field = await clickName('leading');
       await typeInto(field, 'nope', 'Escape');
-      check('escape closes the field', !find('.vars-name .vars-rename-input'));
-      check('and renames nothing', fs.readFileSync(file, 'utf8') === before);
+      expect(!find('.vars-name .vars-rename-input'), 'escape closes the field').toBe(true);
+      expect(fs.readFileSync(file, 'utf8') === before, 'and renames nothing').toBe(true);
     }
 
     {
@@ -798,7 +644,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         return [...document.querySelectorAll('.more-menu-item')];
       };
       const clickItem = async (items: Element[] | null, at: number, what: string) => {
-        if (!items?.[at]) { check(`the menu offers ${what}`, false, JSON.stringify(items?.map((i) => i.textContent))); return false; }
+        if (!items?.[at]) { expect(false, [`the menu offers ${what}`, JSON.stringify(items?.map((i) => i.textContent))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true); return false; }
         await act(async () => {
           items[at].dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(80);
@@ -806,12 +652,12 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         return true;
       };
       const items = await openMenu('Heading styles');
-      check('a heading has a menu', !!items, container.innerHTML.includes('vars-section-menu') ? 'no menu opened' : 'no button');
-      check('offering rename, duplicate and delete', items?.map((i) => i.textContent!.trim()).join('|') === 'Rename|Duplicate|Delete', items?.map((i) => i.textContent!.trim()).join('|'));
+      expect(!!items, ['a heading has a menu', container.innerHTML.includes('vars-section-menu') ? 'no menu opened' : 'no button'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(items?.map((i) => i.textContent!.trim()).join('|') === 'Rename|Duplicate|Delete', ['offering rename, duplicate and delete', items?.map((i) => i.textContent!.trim()).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await clickItem(items, 0, 'rename');
       const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
-      check('rename opens the heading field', field?.value === 'Heading styles', field?.value);
+      expect(field?.value === 'Heading styles', ['rename opens the heading field', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (field) {
         await act(async () => {
           field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
@@ -824,22 +670,22 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       const dupItems = await openMenu('Swatches');
       await clickItem(dupItems, 1, 'duplicate');
       const css = fs.readFileSync(file, 'utf8');
-      check('duplicate writes another heading', css.includes('/* Swatches copy */'), css.slice(0, 300));
-      check('and the sheet grows a group', headings().length === before + 1, `${before} → ${headings().length}: ${headings().join('|')}`);
-      check('named after the one it came from', headings().includes('Swatches copy'), headings().join('|'));
-      check('sitting above that group', headings().indexOf('Swatches copy') === headings().indexOf('Swatches') - 1, headings().join('|'));
+      expect(css.includes('/* Swatches copy */'), ['duplicate writes another heading', css.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(headings().length === before + 1, ['and the sheet grows a group', `${before} → ${headings().length}: ${headings().join('|')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(headings().includes('Swatches copy'), ['named after the one it came from', headings().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(headings().indexOf('Swatches copy') === headings().indexOf('Swatches') - 1, ['sitting above that group', headings().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const newTable = all('.vars-table').find((t) => t.textContent!.includes('Swatches copy'));
-      check('with no variables in it', newTable?.querySelectorAll('.vars-name').length === 0, `${newTable?.querySelectorAll('.vars-name').length} rows`);
-      check('but a way to add one', !!newTable?.querySelector('.vars-add-btn'), newTable?.textContent?.slice(0, 60));
+      expect(newTable?.querySelectorAll('.vars-name').length === 0, ['with no variables in it', `${newTable?.querySelectorAll('.vars-name').length} rows`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!newTable?.querySelector('.vars-add-btn'), ['but a way to add one', newTable?.textContent?.slice(0, 60)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const originalTable = all('.vars-table').find((t) => t !== newTable && t.textContent!.includes('Swatches'));
-      check('and the group it came from keeps its own', (originalTable?.querySelectorAll('.vars-name').length ?? 0) > 0, `${originalTable?.querySelectorAll('.vars-name').length} rows in ${originalTable?.textContent?.slice(0, 40)}`);
+      expect((originalTable?.querySelectorAll('.vars-name').length ?? 0) > 0, ['and the group it came from keeps its own', `${originalTable?.querySelectorAll('.vars-name').length} rows in ${originalTable?.textContent?.slice(0, 40)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const delItems = await openMenu('Swatches copy');
       await clickItem(delItems, 2, 'delete');
       const after = fs.readFileSync(file, 'utf8');
-      check('delete takes the comment away', !after.includes('/* Swatches copy */'), after.slice(0, 300));
-      check('and leaves the variables alone', after.includes('--light-100: #ffffff'), after.slice(0, 600));
-      check('the sheet is back to what it was', headings().length === before, `${headings().join('|')} vs ${before}`);
+      expect(!after.includes('/* Swatches copy */'), ['delete takes the comment away', after.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(after.includes('--light-100: #ffffff'), ['and leaves the variables alone', after.slice(0, 600)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(headings().length === before, ['the sheet is back to what it was', `${headings().join('|')} vs ${before}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
@@ -857,25 +703,25 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       const was = fs.readFileSync(file, 'utf8');
       const before = commands.length;
       const items = await openMenu('Curves');
-      check('the group menu has rows in it', (items?.length ?? 0) >= 3, `${items?.length ?? 0} rows`);
+      expect((items?.length ?? 0) >= 3, ['the group menu has rows in it', `${items?.length ?? 0} rows`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (items && items.length >= 3) {
         await act(async () => {
           items[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(80);
         });
       }
-      check('deleting a group is recorded', commands.length === before + 1, `${commands.length - before} commands`);
-      check('and it says what it was', /group/i.test(commands[commands.length - 1]?.label || ''), commands[commands.length - 1]?.label);
-      check('the heading is gone', !fs.readFileSync(file, 'utf8').includes('/* Curves */'), fs.readFileSync(file, 'utf8').slice(0, 200));
+      expect(commands.length === before + 1, ['deleting a group is recorded', `${commands.length - before} commands`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/group/i.test(commands[commands.length - 1]?.label || ''), ['and it says what it was', commands[commands.length - 1]?.label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!fs.readFileSync(file, 'utf8').includes('/* Curves */'), ['the heading is gone', fs.readFileSync(file, 'utf8').slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
-      check('undo brings the group back', fs.readFileSync(file, 'utf8') === was, fs.readFileSync(file, 'utf8').slice(0, 300));
-      check('and the sheet shows it again', texts('.vars-section').includes('Curves'), texts('.vars-section').join('|'));
+      expect(fs.readFileSync(file, 'utf8') === was, ['undo brings the group back', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(texts('.vars-section').includes('Curves'), ['and the sheet shows it again', texts('.vars-section').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => { await commands[commands.length - 1].redo(); await settle(60); });
-      check('redo takes it away again', !fs.readFileSync(file, 'utf8').includes('/* Curves */'), fs.readFileSync(file, 'utf8').slice(0, 200));
+      expect(!fs.readFileSync(file, 'utf8').includes('/* Curves */'), ['redo takes it away again', fs.readFileSync(file, 'utf8').slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
-      check('and undo puts it back once more', fs.readFileSync(file, 'utf8') === was);
+      expect(fs.readFileSync(file, 'utf8') === was, 'and undo puts it back once more').toBe(true);
 
       {
         const valueBefore = commands.length;
@@ -883,7 +729,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
         const cell = all('.var-cell').find((c) => (c.querySelector('input.var-input') as HTMLInputElement | null)?.value === 'linear');
         const rich = cell?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
         if (!rich) {
-          check('there is a value field to type into', false, 'no rich editor over a value');
+          expect(false, ['there is a value field to type into', 'no rich editor over a value'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         } else {
           await act(async () => {
             rich.textContent = 'ease-in';
@@ -892,12 +738,12 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
             rich.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
             await settle(80);
           });
-          check('the value is written', fs.readFileSync(file, 'utf8').includes('ease-in'), fs.readFileSync(file, 'utf8').slice(0, 200));
-          check('and editing a value is recorded', commands.length > valueBefore, `${commands.length - valueBefore} commands`);
+          expect(fs.readFileSync(file, 'utf8').includes('ease-in'), ['the value is written', fs.readFileSync(file, 'utf8').slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+          expect(commands.length > valueBefore, ['and editing a value is recorded', `${commands.length - valueBefore} commands`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
           await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
-          check('undo puts the old value back', fs.readFileSync(file, 'utf8') === wasFile, fs.readFileSync(file, 'utf8').slice(0, 200));
+          expect(fs.readFileSync(file, 'utf8') === wasFile, ['undo puts the old value back', fs.readFileSync(file, 'utf8').slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
           await act(async () => { await commands[commands.length - 1].redo(); await settle(60); });
-          check('and redo writes it again', fs.readFileSync(file, 'utf8').includes('ease-in'));
+          expect(fs.readFileSync(file, 'utf8').includes('ease-in'), 'and redo writes it again').toBe(true);
           await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
         }
       }
@@ -912,57 +758,57 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
             await settle(20);
           });
           await typeInto(find('.vars-add-field input') as HTMLInputElement | null, 'extra');
-          check('adding a variable is recorded', commands.length > addBefore, `${commands.length - addBefore} commands`);
+          expect(commands.length > addBefore, ['adding a variable is recorded', `${commands.length - addBefore} commands`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
           await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
-          check('and undo takes it out again', fs.readFileSync(file, 'utf8') === wasFile, fs.readFileSync(file, 'utf8').slice(0, 300));
+          expect(fs.readFileSync(file, 'utf8') === wasFile, ['and undo takes it out again', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         } else {
-          check('there is a way to add a variable', false, 'no add row on the sheet');
+          expect(false, ['there is a way to add a variable', 'no add row on the sheet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         }
       }
 
       const renameBefore = commands.length;
       const field = await clickName('margin-top');
       await typeInto(field, 'gap');
-      check('renaming is recorded too', commands.length === renameBefore + 1, `${commands.length - renameBefore}`);
-      check('the file has the new name', fs.readFileSync(file, 'utf8').includes('--h1-gap'), fs.readFileSync(file, 'utf8').slice(0, 400));
+      expect(commands.length === renameBefore + 1, ['renaming is recorded too', `${commands.length - renameBefore}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(fs.readFileSync(file, 'utf8').includes('--h1-gap'), ['the file has the new name', fs.readFileSync(file, 'utf8').slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
       const undone = fs.readFileSync(file, 'utf8');
-      check('undoing a rename puts the old name back', undone.includes('--h1-margin-top') && !undone.includes('--h1-gap'), undone.slice(0, 400));
+      expect(undone.includes('--h1-margin-top') && !undone.includes('--h1-gap'), ['undoing a rename puts the old name back', undone.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
       const heading = all('.vars-section .vars-rename').find((b) => b.textContent === 'Swatches');
-      check('a comment heading can be clicked too', !!heading, texts('.vars-section').join('|'));
+      expect(!!heading, ['a comment heading can be clicked too', texts('.vars-section').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (heading) {
         await act(async () => {
           heading.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(20);
         });
         const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
-        check('it opens with the heading in it', field?.value === 'Swatches', field?.value);
+        expect(field?.value === 'Swatches', ['it opens with the heading in it', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await typeInto(field, 'Palette');
         const css = fs.readFileSync(file, 'utf8');
-        check('the comment is rewritten', css.includes('/* Palette */'), css.slice(0, 120));
-        check('and the names under it are untouched', css.includes('--light-100: #ffffff'), css.slice(0, 200));
-        check('the sheet shows the new heading', texts('.vars-section').includes('Palette'), texts('.vars-section').join('|'));
+        expect(css.includes('/* Palette */'), ['the comment is rewritten', css.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(css.includes('--light-100: #ffffff'), ['and the names under it are untouched', css.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(texts('.vars-section').includes('Palette'), ['the sheet shows the new heading', texts('.vars-section').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
 
     {
       await show(1);
       const heading = all('.vars-section .vars-rename').find((b) => b.textContent === 'selection');
-      check('a prefix heading is renamable', !!heading, texts('.vars-section').join('|'));
+      expect(!!heading, ['a prefix heading is renamable', texts('.vars-section').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (heading) {
         await act(async () => {
           heading.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(20);
         });
         const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
-        check('the heading opens a field too', !!field, container.innerHTML.slice(0, 120));
+        expect(!!field, ['the heading opens a field too', container.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await typeInto(field, 'highlight');
         const css = fs.readFileSync(file, 'utf8');
-        check('every member takes the new prefix', css.includes('--highlight-background') && css.includes('--highlight-text'), css.match(/--(selection|highlight)-\w+/g)?.join('|'));
-        check('and none of the old prefix is left', !css.includes('--selection-'), css);
+        expect(css.includes('--highlight-background') && css.includes('--highlight-text'), ['every member takes the new prefix', css.match(/--(selection|highlight)-\w+/g)?.join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(!css.includes('--selection-'), ['and none of the old prefix is left', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
   });
@@ -974,7 +820,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     const headings = heads[1] as HTMLElement | undefined;
     const title = swatches?.textContent!.trim();
     const firstName = () => (fs.readFileSync(file, 'utf8').match(/--[\w-]+:/) || [''])[0].replace(':', '');
-    check('there are headings to drag', !!swatches && !!headings, heads.map((h) => h.textContent!.trim()).join('|'));
+    expect(!!swatches && !!headings, ['there are headings to drag', heads.map((h) => h.textContent!.trim()).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (!swatches || !headings) return;
     const box = (node: HTMLElement, top: number) => {
       node.getBoundingClientRect = () => ({ top, bottom: top + 20, height: 20, left: 0, right: 300, width: 300 } as DOMRect);
@@ -999,21 +845,9 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     });
 
     const written = fs.readFileSync(file, 'utf8');
-    check(
-      'dragging a heading moves the heading',
-      written.indexOf(`/* ${title} */`) > written.indexOf(`${firstName()}:`),
-      written.slice(0, 400)
-    );
-    check('there is still only one of it', (written.match(new RegExp(`\\/\\* ${title} \\*\\/`, 'g')) || []).length === 1, written.slice(0, 400));
-    check(
-      'and every variable stays exactly where it was',
-      (written.match(/--[\w-]+:/g) || []).join('|') === namesBefore,
-      `${(written.match(/--[\w-]+:/g) || []).slice(0, 6).join('|')} vs ${namesBefore.split('|').slice(0, 6).join('|')}`
-    );
-    check(
-      'so the variables it left behind are not in it any more',
-      !all('.vars-table').find((t) => t.textContent!.includes(title!))?.textContent!.includes(firstName().replace('--', '')),
-      all('.vars-table').find((t) => t.textContent!.includes(title!))?.textContent?.slice(0, 80)
-    );
+    expect(written.indexOf(`/* ${title} */`) > written.indexOf(`${firstName()}:`), ['dragging a heading moves the heading', written.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((written.match(new RegExp(`\\/\\* ${title} \\*\\/`, 'g')) || []).length === 1, ['there is still only one of it', written.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((written.match(/--[\w-]+:/g) || []).join('|') === namesBefore, ['and every variable stays exactly where it was', `${(written.match(/--[\w-]+:/g) || []).slice(0, 6).join('|')} vs ${namesBefore.split('|').slice(0, 6).join('|')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!all('.vars-table').find((t) => t.textContent!.includes(title!))?.textContent!.includes(firstName().replace('--', '')), ['so the variables it left behind are not in it any more', all('.vars-table').find((t) => t.textContent!.includes(title!))?.textContent?.slice(0, 80)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -26,14 +26,10 @@ const { componentUsage, countIn } = require('../electron/componentUsage.js') as 
 };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 describe('component-create — making a component out of what is selected', () => {
   test('the name', () => {
     const named = (input: string, want: string) =>
-      check(`"${input}" is saved as ${want}`, toComponentName(input) === want, toComponentName(input));
+      expect(toComponentName(input) === want, [`"${input}" is saved as ${want}`, toComponentName(input)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     named('Component name', 'ComponentName');
     named('project card', 'ProjectCard');
     named('Card', 'Card');
@@ -48,7 +44,7 @@ describe('component-create — making a component out of what is selected', () =
     const taken = ['Button', 'ProjectCard', 'BaseLayout'];
     const err = (input: string, expectRe: RegExp | null, why: string) => {
       const got = componentNameError(input, taken);
-      check(why, expectRe ? !!got && expectRe.test(got) : got === null, JSON.stringify(got));
+      expect(expectRe ? !!got && expectRe.test(got) : got === null, [why, JSON.stringify(got)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     };
     err('Card', null, 'a fresh name is fine');
     err('card', null, 'and so is one that only needs capitalising');
@@ -60,11 +56,7 @@ describe('component-create — making a component out of what is selected', () =
     err('project card', /already/i, 'including one that only collides once converted');
     err('BUTTON', /already/i, 'and one that differs only in case — same file on a Mac');
     err('Fragment', /Astro/i, "Astro's own tag is refused");
-    check(
-      'and the refusal names the component already there',
-      /ProjectCard/.test(componentNameError('project card', taken) || ''),
-      componentNameError('project card', taken) ?? undefined
-    );
+    expect(/ProjectCard/.test(componentNameError('project card', taken) || ''), ['and the refusal names the component already there', componentNameError('project card', taken) ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what it reads from the page', () => {
@@ -78,7 +70,7 @@ describe('component-create — making a component out of what is selected', () =
     const scope = ['title', 'items', 'show', 'count', 'post', 'link'];
     const reads = (node: any, want: string[], why: string) => {
       const got = propsForExtraction(node, scope);
-      check(why, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+      expect(JSON.stringify(got) === JSON.stringify(want), [why, JSON.stringify(got)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     };
 
     reads(el('h2', {}, [{ id: 'e', kind: 'expr', value: 'title' }]), ['title'], 'an expression names a prop');
@@ -101,9 +93,7 @@ describe('component-create — making a component out of what is selected', () =
       ['items'],
       "a loop's data is a prop"
     );
-    check(
-      'but the item it binds is not — it travels with the markup',
-      !propsForExtraction(
+    expect(!propsForExtraction(
         el('ul', {}, [
           {
             id: 'm',
@@ -113,8 +103,7 @@ describe('component-create — making a component out of what is selected', () =
           },
         ]),
         [...scope, 'item']
-      ).includes('item'),
-      JSON.stringify(
+      ).includes('item'), ['but the item it binds is not — it travels with the markup', JSON.stringify(
         propsForExtraction(
           el('ul', {}, [
             {
@@ -126,15 +115,10 @@ describe('component-create — making a component out of what is selected', () =
           ]),
           [...scope, 'item']
         )
-      )
-    );
+      )].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     reads(el('li', {}, [{ id: 'x', kind: 'expr', value: 'item.name' }]), [], 'a name not in scope is not a prop');
-    check(
-      'an ancestor loop item is, since the instance sits inside that loop',
-      JSON.stringify(propsForExtraction(el('li', {}, [{ id: 'x', kind: 'expr', value: 'item.name' }]), [...scope, 'item'])) ===
-        '["item"]',
-      JSON.stringify(propsForExtraction(el('li', {}, [{ id: 'x', kind: 'expr', value: 'item.name' }]), [...scope, 'item']))
-    );
+    expect(JSON.stringify(propsForExtraction(el('li', {}, [{ id: 'x', kind: 'expr', value: 'item.name' }]), [...scope, 'item'])) ===
+        '["item"]', ['an ancestor loop item is, since the instance sits inside that loop', JSON.stringify(propsForExtraction(el('li', {}, [{ id: 'x', kind: 'expr', value: 'item.name' }]), [...scope, 'item']))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     reads(el('h2', {}, [{ id: 'e', kind: 'expr', value: 'post.data.title' }]), ['post'], 'a chain is one prop, its root');
     reads(el('h2', {}, [{ id: 'e', kind: 'expr', value: 'Math.max(1, 2)' }]), [], 'a global is not a prop');
@@ -151,12 +135,8 @@ describe('component-create — making a component out of what is selected', () =
     );
     reads(el('div', {}, []), [], 'markup that reads nothing needs no props');
 
-    check(
-      'the destructure is what Astro (and this app) reads back as the interface',
-      propsDestructure(['title', 'items']) === 'const { title, items } = Astro.props;',
-      propsDestructure(['title', 'items'])
-    );
-    check('and there is none without props', propsDestructure([]) === '', propsDestructure([]));
+    expect(propsDestructure(['title', 'items']) === 'const { title, items } = Astro.props;', ['the destructure is what Astro (and this app) reads back as the interface', propsDestructure(['title', 'items'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(propsDestructure([]) === '', ['and there is none without props', propsDestructure([])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   describe('the file', () => {
@@ -195,20 +175,12 @@ describe('component-create — making a component out of what is selected', () =
     });
 
     test('the file holds the markup and the imports it needs', () => {
-      check(
-        'the file lands in src/components under its own name',
-        made.rel === 'src/components/ProjectCard.astro',
-        made.rel
-      );
-      check('the markup comes across', /<article class="project-card">/.test(made.text), made.text);
-      check('all of it', /<h2>Title<\/h2>/.test(made.text) && /<Button label="Go"/.test(made.text), made.text);
-      check('the import it needs comes with it', /import Button from '\.\/Button\.astro'/.test(made.text), made.text);
-      check(
-        're-aimed from the new file rather than copied from the page',
-        !/\.\.\/components\/Button/.test(made.text),
-        made.text
-      );
-      check("an import it doesn't use is left behind", !/Hero/.test(made.text), made.text);
+      expect(made.rel === 'src/components/ProjectCard.astro', ['the file lands in src/components under its own name', made.rel].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/<article class="project-card">/.test(made.text), ['the markup comes across', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/<h2>Title<\/h2>/.test(made.text) && /<Button label="Go"/.test(made.text), ['all of it', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/import Button from '\.\/Button\.astro'/.test(made.text), ['the import it needs comes with it', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!/\.\.\/components\/Button/.test(made.text), ['re-aimed from the new file rather than copied from the page', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!/Hero/.test(made.text), ["an import it doesn't use is left behind", made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const withAlias = componentFile({
         projectPath: project,
@@ -217,11 +189,7 @@ describe('component-create — making a component out of what is selected', () =
         nodes: [{ id: 'x', kind: 'component', name: 'Icon', props: {}, children: null }],
         imports,
       });
-      check(
-        'an alias import is copied exactly as written',
-        /import Icon from '@\/components\/Icon\.astro'/.test(withAlias.text),
-        withAlias.text
-      );
+      expect(/import Icon from '@\/components\/Icon\.astro'/.test(withAlias.text), ['an alias import is copied exactly as written', withAlias.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const deep = componentFile({
         projectPath: project,
@@ -230,11 +198,7 @@ describe('component-create — making a component out of what is selected', () =
         nodes: [{ id: 'y', kind: 'component', name: 'Button', props: {}, children: null }],
         imports: [{ name: 'Button', path: '../../components/Button.astro' }],
       });
-      check(
-        'a path written from a nested page still points at the same file',
-        /import Button from '\.\/Button\.astro'/.test(deep.text),
-        deep.text
-      );
+      expect(/import Button from '\.\/Button\.astro'/.test(deep.text), ['a path written from a nested page still points at the same file', deep.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const withProps = componentFile({
         projectPath: project,
@@ -244,20 +208,12 @@ describe('component-create — making a component out of what is selected', () =
         imports: [],
         props: ['title', 'items'],
       });
-      check(
-        'the component takes its props off Astro.props',
-        /const \{ title, items \} = Astro\.props;/.test(withProps.text),
-        withProps.text
-      );
-      check('above the markup that reads them', withProps.text.indexOf('Astro.props') < withProps.text.indexOf('<h2'), withProps.text);
-      check(
-        'and the props panel can read them back',
-        (() => {
+      expect(/const \{ title, items \} = Astro\.props;/.test(withProps.text), ['the component takes its props off Astro.props', withProps.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(withProps.text.indexOf('Astro.props') < withProps.text.indexOf('<h2'), ['above the markup that reads them', withProps.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((() => {
           const schema = parsePropSchema(withProps.text);
           return schema.some((f) => f.name === 'title') && schema.some((f) => f.name === 'items');
-        })(),
-        ''
-      );
+        })(), ['and the props panel can read them back', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const junkProps = componentFile({
         projectPath: project,
@@ -266,7 +222,7 @@ describe('component-create — making a component out of what is selected', () =
         nodes: [{ id: 'd', kind: 'element', name: 'div', props: {}, children: [] }],
         props: ['ok', 'not a name', '', 'post.data'],
       });
-      check('only real names reach the destructure', /const \{ ok \} = Astro\.props;/.test(junkProps.text), junkProps.text);
+      expect(/const \{ ok \} = Astro\.props;/.test(junkProps.text), ['only real names reach the destructure', junkProps.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const plain = componentFile({
         projectPath: project,
@@ -275,8 +231,8 @@ describe('component-create — making a component out of what is selected', () =
         nodes: [{ id: 'z', kind: 'element', name: 'div', props: {}, children: [] }],
         imports,
       });
-      check('a component that needs no imports gets no ---', !plain.text.startsWith('---'), plain.text);
-      check('and is still the markup', /<div><\/div>|<div>\s*<\/div>/.test(plain.text), plain.text);
+      expect(!plain.text.startsWith('---'), ['a component that needs no imports gets no ---', plain.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/<div><\/div>|<div>\s*<\/div>/.test(plain.text), ['and is still the markup', plain.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('what it refuses', () => {
@@ -287,7 +243,7 @@ describe('component-create — making a component out of what is selected', () =
         } catch (e: any) {
           message = String(e.message || e);
         }
-        check(what, !!message && expectRe.test(message), message === null ? 'no error' : message);
+        expect(!!message && expectRe.test(message), [what, message === null ? 'no error' : message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       };
       refuses(
         'a lowercase name never reaches the disk — Astro would read it as an HTML tag',
@@ -317,9 +273,7 @@ describe('component-create — making a component out of what is selected', () =
         () => componentFile({ projectPath: project, pagePath, name: 'Projectcard', nodes: [card] }),
         /already/i
       );
-      check(
-        'the refusal names the file that is already there',
-        /ProjectCard/.test(
+      expect(/ProjectCard/.test(
           (() => {
             try {
               componentFile({ projectPath: project, pagePath, name: 'Projectcard', nodes: [card] });
@@ -327,27 +281,17 @@ describe('component-create — making a component out of what is selected', () =
               return e.message;
             }
           })()
-        ),
-        ''
-      );
+        ), ['the refusal names the file that is already there', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('it round-trips', () => {
       const reparsed = parsePage(fs.readFileSync(made.path, 'utf8'));
       const root = reparsed.model.nodes.find((n: any) => n.kind === 'element');
-      check('the written file parses back', !!root, JSON.stringify(reparsed.model.nodes));
-      check('as the same element', root?.name === 'article', root?.name);
-      check('with its classes', root?.props?.class?.value === 'project-card', JSON.stringify(root?.props));
-      check(
-        'and its children',
-        (root?.children || []).length === 2,
-        JSON.stringify((root?.children || []).map((c: any) => c.name))
-      );
-      check(
-        'and the import is one the file itself declares',
-        reparsed.model.imports.some((i: any) => i.name === 'Button'),
-        JSON.stringify(reparsed.model.imports)
-      );
+      expect(!!root, ['the written file parses back', JSON.stringify(reparsed.model.nodes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(root?.name === 'article', ['as the same element', root?.name].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(root?.props?.class?.value === 'project-card', ['with its classes', JSON.stringify(root?.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c: any) => c.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(reparsed.model.imports.some((i: any) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.model.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -380,44 +324,20 @@ describe('component-create — making a component out of what is selected', () =
 
       const found = componentUsage({ projectPath: proj, name: 'Section', exclude: selfPath });
       const byRel = Object.fromEntries(found.files.map((f: any) => [f.rel, f]));
-      check('every file holding one is listed', found.files.length === 5, JSON.stringify(found.files.map((f: any) => f.rel)));
-      check(
-        'a name written in the frontmatter is code talking, not an instance',
-        byRel['src/components/Talker.astro']?.count === 1,
-        JSON.stringify(byRel['src/components/Talker.astro'])
-      );
-      check(
-        'a markdown page counts — it renders components too',
-        byRel['src/pages/notes.md']?.count === 1,
-        JSON.stringify(byRel['src/pages/notes.md'])
-      );
-      check('with how many each holds', byRel['src/pages/index.astro']?.count === 2, JSON.stringify(byRel['src/pages/index.astro']));
-      check('the total is the number the palette shows', found.total === 8, String(found.total));
-      check(
-        'a page is known to be a page, a layout a layout',
-        byRel['src/pages/blog/post.astro']?.kind === 'page' && byRel['src/layouts/Base.astro']?.kind === 'layout',
-        JSON.stringify(found.files)
-      );
-      check('the busiest file leads', found.files[0].rel === 'src/layouts/Base.astro', found.files[0].rel);
-      check("a file with none of them isn't listed", !byRel['src/components/Hero.astro'], 'Hero listed');
-      check('and neither is the component itself', !byRel['src/components/Section.astro'], 'listed itself');
-      check(
-        'a longer name that starts the same is a different component',
-        !byRel['src/pages/decoys.astro'],
-        JSON.stringify(byRel['src/pages/decoys.astro'])
-      );
-      check('a closing tag is not an instance', countIn('</Section>', 'Section') === 0, String(countIn('</Section>', 'Section')));
-      check(
-        'and neither is a mention up in the frontmatter',
-        countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section') === 1,
-        String(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section'))
-      );
-      check(
-        'the palette counts with this same function',
-        /instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8')),
-        'project:scan counts instances its own way again'
-      );
-      check('an unused component says so plainly', componentUsage({ projectPath: proj, name: 'Hero' }).files.length === 0, '');
+      expect(found.files.length === 5, ['every file holding one is listed', JSON.stringify(found.files.map((f: any) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(byRel['src/components/Talker.astro']?.count === 1, ['a name written in the frontmatter is code talking, not an instance', JSON.stringify(byRel['src/components/Talker.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(byRel['src/pages/notes.md']?.count === 1, ['a markdown page counts — it renders components too', JSON.stringify(byRel['src/pages/notes.md'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(byRel['src/pages/index.astro']?.count === 2, ['with how many each holds', JSON.stringify(byRel['src/pages/index.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(found.total === 8, ['the total is the number the palette shows', String(found.total)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(byRel['src/pages/blog/post.astro']?.kind === 'page' && byRel['src/layouts/Base.astro']?.kind === 'layout', ['a page is known to be a page, a layout a layout', JSON.stringify(found.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(found.files[0].rel === 'src/layouts/Base.astro', ['the busiest file leads', found.files[0].rel].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!byRel['src/components/Hero.astro'], ["a file with none of them isn't listed", 'Hero listed'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!byRel['src/components/Section.astro'], ['and neither is the component itself', 'listed itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!byRel['src/pages/decoys.astro'], ['a longer name that starts the same is a different component', JSON.stringify(byRel['src/pages/decoys.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(countIn('</Section>', 'Section') === 0, ['a closing tag is not an instance', String(countIn('</Section>', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section') === 1, ['and neither is a mention up in the frontmatter', String(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8')), ['the palette counts with this same function', 'project:scan counts instances its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(componentUsage({ projectPath: proj, name: 'Hero' }).files.length === 0, ['an unused component says so plainly', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const layout = componentUsage({
         projectPath: proj,
@@ -425,22 +345,10 @@ describe('component-create — making a component out of what is selected', () =
         exclude: path.join(proj, 'src/layouts/BaseLayout.astro'),
       });
       const layoutBy = Object.fromEntries(layout.files.map((f: any) => [f.rel, f.count]));
-      check(
-        'a component imported under another name still counts',
-        layoutBy['src/pages/aliased.astro'] === 1,
-        JSON.stringify(layout.files)
-      );
-      check(
-        'however the import is written — alias or relative path',
-        layoutBy['src/pages/relative.astro'] === 2,
-        JSON.stringify(layout.files)
-      );
-      check('and the total is what the palette will show', layout.total === 3, String(layout.total));
-      check(
-        'a file that means a different component by that name is not counted',
-        !byRel['src/pages/decoy-import.astro'],
-        JSON.stringify(byRel['src/pages/decoy-import.astro'])
-      );
+      expect(layoutBy['src/pages/aliased.astro'] === 1, ['a component imported under another name still counts', JSON.stringify(layout.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(layoutBy['src/pages/relative.astro'] === 2, ['however the import is written — alias or relative path', JSON.stringify(layout.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(layout.total === 3, ['and the total is what the palette will show', String(layout.total)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!byRel['src/pages/decoy-import.astro'], ['a file that means a different component by that name is not counted', JSON.stringify(byRel['src/pages/decoy-import.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } finally {
       fs.rmSync(proj, { recursive: true, force: true });
     }
@@ -482,7 +390,7 @@ describe('component-create — making a component out of what is selected', () =
 
     try {
       await render({ reason: 'Select an element on the canvas first.' });
-      check('with nothing selected the button is dead', makeButton()?.disabled === true, String(makeButton()?.disabled));
+      expect(makeButton()?.disabled === true, ['with nothing selected the button is dead', String(makeButton()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const hover = async () => {
         const anchor = container.querySelector('.tip-anchor');
         await act(async () => {
@@ -491,22 +399,14 @@ describe('component-create — making a component out of what is selected', () =
         });
       };
       const tip = () => document.querySelector('.rail-tooltip.below');
-      check('nothing appears the instant it is hovered', !tip(), tip()?.textContent ?? undefined);
+      expect(!tip(), ['nothing appears the instant it is hovered', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await hover();
-      check(
-        'resting on it says what to do instead',
-        /select an element/i.test(tip()?.textContent || ''),
-        tip()?.textContent ?? undefined
-      );
+      expect(/select an element/i.test(tip()?.textContent || ''), ['resting on it says what to do instead', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await render({ name: 'ProjectCard', label: '<article>', props: [] });
-      check('with an element selected it is live', makeButton()?.disabled === false, String(makeButton()?.disabled));
+      expect(makeButton()?.disabled === false, ['with an element selected it is live', String(makeButton()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await hover();
-      check(
-        'and the tooltip names the shortcut that does the same thing',
-        /new component/i.test(tip()?.textContent || '') && /⌘⇧A/.test(tip()?.textContent || ''),
-        tip()?.textContent ?? undefined
-      );
+      expect(/new component/i.test(tip()?.textContent || '') && /⌘⇧A/.test(tip()?.textContent || ''), ['and the tooltip names the shortcut that does the same thing', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         makeButton()!.click();
         await new Promise((r) => setTimeout(r, 10));
@@ -517,14 +417,10 @@ describe('component-create — making a component out of what is selected', () =
         [...document.querySelectorAll('.modal-footer button')].find((b) => /Create/.test(b.textContent || '')) as
           | HTMLButtonElement
           | undefined;
-      check('the name is asked for', !!field(), 'no dialog');
-      check('prefilled with the name the element already goes by', field()?.value === 'ProjectCard', field()?.value);
-      check('a name already in use blocks Create', createBtn()?.disabled === true, String(createBtn()?.disabled));
-      check(
-        'and says so',
-        /already/i.test(document.querySelector('.modal .error-text')?.textContent || ''),
-        document.querySelector('.modal .error-text')?.textContent ?? undefined
-      );
+      expect(!!field(), ['the name is asked for', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(field()?.value === 'ProjectCard', ['prefilled with the name the element already goes by', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(createBtn()?.disabled === true, ['a name already in use blocks Create', String(createBtn()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/already/i.test(document.querySelector('.modal .error-text')?.textContent || ''), ['and says so', document.querySelector('.modal .error-text')?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const type = async (value: string) => {
         const el = field()!;
@@ -537,20 +433,16 @@ describe('component-create — making a component out of what is selected', () =
       };
 
       await type('Component name');
-      check('a typed name is left as typed while typing', field()?.value === 'Component name', field()?.value);
-      check(
-        'but the dialog shows what it will be saved as',
-        /ComponentName\.astro/.test(document.querySelector('.modal .hint-text')?.textContent || ''),
-        document.querySelector('.modal .hint-text')?.textContent ?? undefined
-      );
-      check('and it can be created', createBtn()?.disabled === false, String(createBtn()?.disabled));
+      expect(field()?.value === 'Component name', ['a typed name is left as typed while typing', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/ComponentName\.astro/.test(document.querySelector('.modal .hint-text')?.textContent || ''), ['but the dialog shows what it will be saved as', document.querySelector('.modal .hint-text')?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(createBtn()?.disabled === false, ['and it can be created', String(createBtn()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
         createBtn()!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('creating passes the converted name', created[0]?.name === 'ComponentName', JSON.stringify(created));
-      check('and the dialog closes', !document.querySelector('.modal'), 'still open');
+      expect(created[0]?.name === 'ComponentName', ['creating passes the converted name', JSON.stringify(created)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!document.querySelector('.modal'), ['and the dialog closes', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       created.length = 0;
       await render({ name: 'Card', label: '<article>', props: ['title', 'items'] });
@@ -559,18 +451,14 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 10));
       });
       const offer = () => document.querySelector('.modal .check-row');
-      check('the values it reads are offered as props', !!offer(), 'no offer');
-      check(
-        'named, so you can see what it will take',
-        /title/.test(offer()?.textContent || '') && /items/.test(offer()?.textContent || ''),
-        offer()?.textContent ?? undefined
-      );
-      check('taken by default', offer()?.querySelector('input')?.checked === true, 'unchecked');
+      expect(!!offer(), ['the values it reads are offered as props', 'no offer'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/title/.test(offer()?.textContent || '') && /items/.test(offer()?.textContent || ''), ['named, so you can see what it will take', offer()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(offer()?.querySelector('input')?.checked === true, ['taken by default', 'unchecked'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         createBtn()!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('so creating takes them', created[0]?.withProps === true, JSON.stringify(created));
+      expect(created[0]?.withProps === true, ['so creating takes them', JSON.stringify(created)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       created.length = 0;
       await act(async () => {
@@ -581,28 +469,28 @@ describe('component-create — making a component out of what is selected', () =
         offer()!.querySelector('input')!.click();
         await new Promise((r) => setTimeout(r, 5));
       });
-      check('and it can be turned off', offer()?.querySelector('input')?.checked === false, 'still checked');
+      expect(offer()?.querySelector('input')?.checked === false, ['and it can be turned off', 'still checked'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         createBtn()!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('which is passed through', created[0]?.withProps === false, JSON.stringify(created));
+      expect(created[0]?.withProps === false, ['which is passed through', JSON.stringify(created)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await render({ name: 'Card', label: '<article>', props: [] });
-      check('nothing is open to start with', !document.querySelector('.modal'), 'a dialog was open');
+      expect(!document.querySelector('.modal'), ['nothing is open to start with', 'a dialog was open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       request += 1;
       await render({ name: 'Card', label: '<article>', props: [] });
-      check('the shortcut asks for the name', !!document.querySelector('.modal'), 'no dialog');
+      expect(!!document.querySelector('.modal'), ['the shortcut asks for the name', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         [...document.querySelectorAll('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));
       });
-      check('cancelling closes it', !document.querySelector('.modal'), 'still open');
+      expect(!document.querySelector('.modal'), ['cancelling closes it', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       request += 1;
       await render({ name: 'Card', label: '<article>', props: [] });
-      check('and pressing it again asks again', !!document.querySelector('.modal'), 'no dialog');
+      expect(!!document.querySelector('.modal'), ['and pressing it again asks again', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         [...document.querySelectorAll('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
@@ -611,20 +499,16 @@ describe('component-create — making a component out of what is selected', () =
       });
       request += 1;
       await render({ reason: 'Select an element on the canvas first.' });
-      check(
-        'with nothing selected it asks nothing',
-        !document.querySelector('.modal'),
-        'asked for a name with nothing to name'
-      );
+      expect(!document.querySelector('.modal'), ['with nothing selected it asks nothing', 'asked for a name with nothing to name'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
       const binding = appSource.slice(
         appSource.indexOf("e.key.toLowerCase() === 'a'") - 200,
         appSource.indexOf("e.key.toLowerCase() === 'a'") + 400
       );
-      check('⌘⇧A is bound', /mod && e\.shiftKey[\s\S]*'a'/.test(binding), binding.slice(0, 120));
-      check('to the Components panel', /setLeftTab\('components'\)/.test(binding), binding);
-      check('and to the request this panel answers', /setCreateRequest/.test(binding), binding);
+      expect(/mod && e\.shiftKey[\s\S]*'a'/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/setLeftTab\('components'\)/.test(binding), ['to the Components panel', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/setCreateRequest/.test(binding), ['and to the request this panel answers', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       instancesHere = [{ id: 'n1' }, { id: 'n2' }];
       usageAnswer = {
@@ -638,40 +522,28 @@ describe('component-create — making a component out of what is selected', () =
         [...container.querySelectorAll('.palette-instances')].find((b) => /2 instances/.test(b.textContent || '')) as
           | HTMLButtonElement
           | undefined;
-      check('the count is a control, not just text', !!countButton(), 'no button');
-      check(
-        'and a component nothing uses has nothing to open',
-        ([...container.querySelectorAll('.palette-instances')].find((b) => /0 instances/.test(b.textContent || '')) as
+      expect(!!countButton(), ['the count is a control, not just text', 'no button'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(([...container.querySelectorAll('.palette-instances')].find((b) => /0 instances/.test(b.textContent || '')) as
           | HTMLButtonElement
-          | undefined)?.disabled === true,
-        'enabled with no instances'
-      );
+          | undefined)?.disabled === true, ['and a component nothing uses has nothing to open', 'enabled with no instances'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
         countButton()!.click();
         await new Promise((r) => setTimeout(r, 20));
       });
       const popup = () => document.querySelector('.instances-popup') as HTMLElement | null;
-      check('clicking it opens the list', !!popup(), 'no popup');
+      expect(!!popup(), ['clicking it opens the list', 'no popup'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const rowText = () => [...popup()!.querySelectorAll('.instances-row')].map((r) => r.textContent!.trim());
-      check(
-        'the instances on the open file come first, one row each',
-        rowText().slice(0, 2).every((t) => /Button/.test(t)),
-        rowText().join(' | ')
-      );
-      check(
-        'then the other files, named and counted',
-        rowText().some((t) => /about/.test(t) && /4/.test(t)) && rowText().some((t) => /Hero/.test(t)),
-        rowText().join(' | ')
-      );
-      check('a page reads as its route, not its path', rowText().some((t) => t.startsWith('about')), rowText().join(' | '));
+      expect(rowText().slice(0, 2).every((t) => /Button/.test(t)), ['the instances on the open file come first, one row each', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(rowText().some((t) => /about/.test(t) && /4/.test(t)) && rowText().some((t) => /Hero/.test(t)), ['then the other files, named and counted', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(rowText().some((t) => t.startsWith('about')), ['a page reads as its route, not its path', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
         [...popup()!.querySelectorAll('.instances-row')].find((r) => /about/.test(r.textContent || ''))!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('clicking a file opens it', opened.join(',') === 'src/pages/about.astro', opened.join(','));
-      check('and the popup gets out of the way', !popup(), 'still open');
+      expect(opened.join(',') === 'src/pages/about.astro', ['clicking a file opens it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!popup(), ['and the popup gets out of the way', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       opened.length = 0;
       await act(async () => {
@@ -682,7 +554,7 @@ describe('component-create — making a component out of what is selected', () =
         popup()!.querySelectorAll('.instances-row')[0].click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('clicking an instance on this page selects it', opened.join(',') === 'node:n1', opened.join(','));
+      expect(opened.join(',') === 'node:n1', ['clicking an instance on this page selects it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
         configurable: true,
@@ -718,22 +590,18 @@ describe('component-create — making a component out of what is selected', () =
       await render({ reason: 'Select an element on the canvas first.' });
 
       const high = await openAt({ left: 20, top: 90, bottom: 103 });
-      check('a row with room below opens below it', high!.style.top === '109px', high!.style.top);
-      check('and lines up with the row', high!.style.left === '20px', high!.style.left);
+      expect(high!.style.top === '109px', ['a row with room below opens below it', high!.style.top].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(high!.style.left === '20px', ['and lines up with the row', high!.style.left].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
 
       const low = await openAt({ left: 20, top: 700, bottom: 713 });
-      check(
-        'a row near the bottom opens directly above it instead',
-        low!.style.top === '494px',
-        `${low!.style.top} — should end just above the row, not float away from it`
-      );
+      expect(low!.style.top === '494px', ['a row near the bottom opens directly above it instead', `${low!.style.top} — should end just above the row, not float away from it`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
 
       (window as any).innerHeight = 0;
       (window as any).innerWidth = 0;
       const blind = await openAt({ left: 20, top: 700, bottom: 713 });
-      check('with no viewport to speak of it stays on its row', blind!.style.top === '719px', blind!.style.top);
+      expect(blind!.style.top === '719px', ['with no viewport to speak of it stays on its row', blind!.style.top].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
       (window as any).innerHeight = 768;
       (window as any).innerWidth = 1200;
@@ -744,16 +612,8 @@ describe('component-create — making a component out of what is selected', () =
         countButton()!.click();
         await new Promise((r) => setTimeout(r, 20));
       });
-      check(
-        'a failed look says it failed',
-        /couldn’t read the project/i.test(popup()?.textContent || ''),
-        popup()?.textContent ?? undefined
-      );
-      check(
-        'and never that the component is unused',
-        !/not used anywhere/i.test(popup()?.textContent || ''),
-        popup()?.textContent ?? undefined
-      );
+      expect(/couldn’t read the project/i.test(popup()?.textContent || ''), ['a failed look says it failed', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!/not used anywhere/i.test(popup()?.textContent || ''), ['and never that the component is unused', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         popup()!.querySelector('.instances-head button')!.click();
         await new Promise((r) => setTimeout(r, 10));
@@ -766,27 +626,19 @@ describe('component-create — making a component out of what is selected', () =
         countButton()!.click();
         await new Promise((r) => setTimeout(r, 20));
       });
-      check(
-        'a component used nowhere says so',
-        /not used anywhere/i.test(popup()?.textContent || ''),
-        popup()?.textContent ?? undefined
-      );
+      expect(/not used anywhere/i.test(popup()?.textContent || ''), ['a component used nowhere says so', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         popup()!.querySelector('.instances-head button')!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check('and it closes', !popup(), 'still open');
+      expect(!popup(), ['and it closes', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await render({ name: 'Plain', label: '<div>', props: [] });
       await act(async () => {
         makeButton()!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
-      check(
-        'markup that reads nothing is asked nothing',
-        !document.querySelector('.modal .check-row'),
-        'offered props for markup with none'
-      );
+      expect(!document.querySelector('.modal .check-row'), ['markup that reads nothing is asked nothing', 'offered props for markup with none'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         [...document.querySelectorAll('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
