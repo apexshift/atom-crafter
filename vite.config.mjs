@@ -18,7 +18,7 @@ export default defineConfig({
     environmentOptions: {
       jsdom: { pretendToBeVisual: true, url: 'http://localhost:4321/#avb-design' },
     },
-    // Exclude legacy node:test files until they are migrated in tickets #3–#5
+    // Legacy node:test files kept for coexistence until ticket #6 removes them.
     exclude: ['**/node_modules/**', '**/dist/**', 'test/roundtrip.test.js', 'test/selection.test.js'],
     passWithNoTests: true,
     coverage: {
