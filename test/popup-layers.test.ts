@@ -1,0 +1,195 @@
+// A popup opened from inside a popover belongs to it.
+// Ported from test/popup-layers.js — pure logic + jsdom+React sections.
+
+import { vi } from 'vitest';
+
+vi.mock('../src/style-panel/lib/webflow', () => ({
+  streamProjectVariables: (onAdd: (v: any) => void) => {
+    onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
+    return Promise.resolve([]);
+  },
+}));
+
+import { registerPopupLayer, inOwnedPopup, hasOwnedPopup } from '../src/style-panel/lib/popup-layer.ts';
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, '..');
+
+const check = (what: string, condition: boolean, detail?: string) => {
+  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
+};
+
+describe('popup-layers — ownership, chains, wiring', () => {
+  describe('pure logic — the registry', () => {
+    let popover: HTMLDivElement;
+    let dot: HTMLSpanElement;
+    let swatch: HTMLDivElement;
+    let picker: HTMLDivElement;
+    let colour: HTMLDivElement;
+    let elsewhere: HTMLDivElement;
+
+    beforeAll(() => {
+      document.body.innerHTML = `
+        <div id="popover"><span id="dot"></span><div id="swatch"></div></div>
+        <div id="picker"><button id="option">brand</button></div>
+        <div id="colour"><button id="hex">HEX</button></div>
+        <div id="elsewhere"><button id="other">x</button></div>
+      `;
+      popover = document.getElementById('popover') as HTMLDivElement;
+      dot = document.getElementById('dot') as HTMLSpanElement;
+      swatch = document.getElementById('swatch') as HTMLDivElement;
+      picker = document.getElementById('picker') as HTMLDivElement;
+      colour = document.getElementById('colour') as HTMLDivElement;
+      elsewhere = document.getElementById('elsewhere') as HTMLDivElement;
+    });
+
+    afterAll(() => {
+      document.body.innerHTML = '';
+    });
+
+    test('press in the variable picker is a press in the popover it opened from', () => {
+      const offPicker = registerPopupLayer(picker, dot);
+      const offColour = registerPopupLayer(colour, swatch);
+
+      check('a press in the variable picker is a press in the popover it opened from', inOwnedPopup(document.getElementById('option'), popover));
+
+      const nested = document.createElement('div');
+      document.body.appendChild(nested);
+      const inner = document.createElement('button');
+      inner.textContent = 'inner';
+      nested.appendChild(inner);
+      const offNested = registerPopupLayer(nested, document.getElementById('hex'));
+      check('a popup opened from inside another still belongs to the popover', inOwnedPopup(inner, popover));
+      offNested();
+
+      offPicker();
+      offColour();
+      check('a closed popup stops counting', !inOwnedPopup(document.getElementById('option'), popover));
+      check('and stops being owned', !hasOwnedPopup(popover));
+      nested.remove();
+    });
+  });
+
+  describe('wiring checks', () => {
+    test('popovers ask before closing on a press', () => {
+      const files: Record<string, string> = {
+        'LayerPopover.tsx': 'the layer editor',
+        'SpacingBox.tsx': 'the spacing editor',
+      };
+      for (const [file, what] of Object.entries(files)) {
+        const src = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', file), 'utf8');
+        check(`${what} asks before closing on a press`, /inOwnedPopup\(/.test(src), file);
+      }
+    });
+
+    test('pickers say where they were opened from', () => {
+      const pickers: Record<string, string> = {
+        'components/ColorPicker.tsx': 'the colour picker',
+        'VariableConnect.tsx': 'the variable picker',
+      };
+      for (const [file, what] of Object.entries(pickers)) {
+        const src = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', file), 'utf8');
+        check(`${what} says where it was opened from`, /registerPopupLayer\(/.test(src), file);
+      }
+    });
+  });
+
+  describe('spacing editor stays open while picker is up', () => {
+    let rootEl: HTMLDivElement;
+    let reactRoot: ReturnType<typeof createRoot>;
+    const writes: string[] = [];
+    let closes = 0;
+
+    const origConsoleError = console.error;
+
+    beforeAll(async () => {
+      console.error = (...args: any[]) => {
+        if (typeof args[0] === 'string' && args[0].includes('flushSync was called from inside a lifecycle')) return;
+        origConsoleError(...args);
+      };
+
+      rootEl = document.createElement('div');
+      document.body.appendChild(rootEl);
+      reactRoot = createRoot(rootEl);
+
+      const value = 'calc(2rem + )';
+      await act(async () => {
+        reactRoot.render(
+          React.createElement(SpacingEditor, {
+            prop: 'padding-bottom',
+            side: 'bottom',
+            placeholder: '0',
+            read: (p: string) =>
+              p === 'padding-bottom'
+                ? { prop: p, source: 'selected', selectedValue: { value, important: false }, winner: { value, selectorText: '.hero', important: false }, overridden: false, contributors: [] }
+                : undefined,
+            setProp: (p: string, v: string) => writes.push(`${p}: ${v}`),
+            clearProp: () => {},
+            liveSetProp: () => {},
+            onSelectSelector: () => {},
+            onClose: () => { closes += 1; },
+            onSameLabelPress: () => {},
+          })
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+    });
+
+    afterAll(async () => {
+      await act(async () => { reactRoot.unmount(); });
+      rootEl.remove();
+      console.error = origConsoleError;
+    });
+
+    const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+    const popover = () => rootEl.querySelector('.embed-editor_spacing-popover');
+
+    const press = (el: Element) => {
+      el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    };
+
+    test('the spacing editor opens', () => {
+      check('the spacing editor opens', !!popover());
+    });
+
+    test('pressing the variable dot keeps the editor open', async () => {
+      await act(async () => { press(popover()!.querySelector('.embed-editor_varconnect-dot')!); });
+      await settle();
+      check('the dot opens the variable picker', !!document.querySelector('.embed-editor_varpicker'));
+      check('and the editor it opened from stays open', closes === 0, `${closes} closes`);
+    });
+
+    test('choosing a variable writes it', async () => {
+      const row = [...document.querySelectorAll('button')].find((b) => /site-margin/.test(b.textContent || ''));
+      check('the picker lists a variable', !!row);
+      if (row) {
+        await act(async () => { press(row); });
+        await settle();
+        check('choosing one writes it', writes.length === 1, JSON.stringify(writes));
+      }
+    });
+
+    test('= opens the big editor without closing the spacing editor', async () => {
+      const rich = popover()?.querySelector('.embed-editor_varconnect-editor');
+      if (rich) {
+        await act(async () => {
+          (rich as HTMLElement).focus();
+          rich.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }));
+        });
+        await settle();
+        check('= opens the big value editor', !!document.querySelector('.var-custom'));
+        check('which does not close the editor under it', closes === 0, `${closes} closes`);
+      }
+    });
+  });
+});
