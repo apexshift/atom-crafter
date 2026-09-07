@@ -1,17 +1,9 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // Clicking the component you have open.
-// Ported from test/opened-click.js — requires preload.js via CJS, Node env.
+// Ported from test/opened-click.js
 
-import { createRequire } from 'module';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { canvasClickAction } from '../src/canvasClick.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
+import { designHash, loadPreload } from './loadPreload.ts';
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -25,22 +17,19 @@ const instance = (page: string, label: string) =>
   `<button data-avb-p="${ROOT_PATH} ${page}" class="button">${label}</button>`;
 
 describe('opened-click — the tag the markup came with', () => {
-  let window: any;
   let sent: any[];
+  let post: (data: any) => void;
   let buttons: Element[];
 
   beforeAll(async () => {
-    const dom = new JSDOM(
-      `<!doctype html><body>
+    designHash();
+    document.body.innerHTML = `
         <div class="row">
           ${marked(ROOT_PATH, instance('0.1', 'one'))}
           ${instance('0.2', 'two')}
           ${instance('0.3', 'three')}
         </div>
-      </body>`,
-      { url: 'http://localhost:4321/#avb-design', pretendToBeVisual: true }
-    );
-    window = dom.window;
+      `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
     const boxes = new WeakMap();
     let top = 0;
@@ -49,49 +38,23 @@ describe('opened-click — the tag the markup came with', () => {
       if (!b) { const y = (top += 50); b = { x: 0, y, width: 120, height: 40, left: 0, top: y, right: 120, bottom: y + 40 }; boxes.set(this, b); }
       return b;
     };
-    (window.Range.prototype as any).getBoundingClientRect = () => NO_BOX;
+    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
 
-    (global as any).window = window;
-    (global as any).document = window.document;
-    (global as any).location = window.location;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).MutationObserver = window.MutationObserver;
-    (global as any).Element = window.Element;
-    (global as any).Node = window.Node;
-    (global as any).MouseEvent = window.MouseEvent;
-    (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-    sent = [];
-    window.parent = { postMessage: (m: any) => sent.push(m) };
-
-    const electron = {
-      contextBridge: { exposeInMainWorld: () => {} },
-      ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-      webUtils: {},
-    };
-    const realRequire = Module.prototype.require;
-    Module.prototype.require = function (id: string) {
-      return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-    };
-    (process as any).isMainFrame = false;
-    require(PRELOAD);
-    Module.prototype.require = realRequire;
+    const loaded = loadPreload(window);
+    sent = loaded.sent;
+    post = loaded.post;
     await new Promise((r) => setTimeout(r, 60));
 
-    buttons = [...window.document.querySelectorAll('button')];
+    buttons = [...document.querySelectorAll('button')];
   });
 
   const open = (focus: string, occ = 0) => {
-    const ev = new window.MessageEvent('message', {
-      data: { type: 'avb:track', paths: [focus], scope: SCOPE, focus, focusOcc: occ },
-    });
-    Object.defineProperty(ev, 'source', { value: window.parent });
-    window.dispatchEvent(ev);
+    post({ type: 'avb:track', paths: [focus], scope: SCOPE, focus, focusOcc: occ });
   };
 
   const clickOn = (el: Element) => {
     sent.length = 0;
-    el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     return sent.filter((m: any) => m.type === 'avb:click-node').pop();
   };
 
@@ -128,18 +91,18 @@ describe('opened-click — the tag the markup came with', () => {
   });
 
   test('collector tags are withdrawn when the region moves', () => {
-    const row = window.document.querySelector('.row');
+    const row = document.querySelector('.row');
     const OTHER = `${SCOPE}9`;
     const wrap = (el: Element) => {
-      el.parentNode!.insertBefore(window.document.createComment(`avb-s:${OTHER}`), el);
-      el.parentNode!.insertBefore(window.document.createComment(`avb-e:${OTHER}`), el.nextSibling);
-      window.document.dispatchEvent(new window.CustomEvent('avb:morphed'));
+      el.parentNode!.insertBefore(document.createComment(`avb-s:${OTHER}`), el);
+      el.parentNode!.insertBefore(document.createComment(`avb-e:${OTHER}`), el.nextSibling);
+      document.dispatchEvent(new CustomEvent('avb:morphed'));
     };
-    const first = window.document.createElement('span');
+    const first = document.createElement('span');
     first.textContent = 'first';
-    const second = window.document.createElement('span');
+    const second = document.createElement('span');
     second.textContent = 'second';
-    row.append(first, second);
+    row!.append(first, second);
 
     wrap(first);
     check('a node inside a region is tagged for it', (first.getAttribute('data-avb-p') || '').includes(OTHER), String(first.getAttribute('data-avb-p')));

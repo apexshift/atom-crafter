@@ -1,20 +1,12 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // Rows for elements that are on the page but taking no part in it.
-// Ported from test/node-states.js — preload via CJS (Node env) + React rows.
+// Ported from test/node-states.js
 
-import { createRequire } from 'module';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
+import { designHash, loadPreload } from './loadPreload.ts';
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -24,55 +16,30 @@ const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 describe('node-states — hidden and inert on the page and in the tree', () => {
   test('the page reports what it computed', async () => {
     const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
-    const dom = new JSDOM(
-      `<!doctype html><head><style>
+    designHash();
+    const sheet = document.createElement('style');
+    sheet.textContent = `
          .gone { display: none }
          .inert { pointer-events: none }
-       </style></head><body>
+       `;
+    document.head.appendChild(sheet);
+    document.body.innerHTML = `
         ${marked('0', '<section id="plain">visible</section>')}
         ${marked('1', '<div id="gone" class="gone">hidden</div>')}
         ${marked('2', '<img id="inert" class="inert" alt="">')}
         ${marked('3', '<p id="both" class="gone inert">both</p>')}
-      </body>`,
-      { url: 'http://localhost:4321/#avb-design', pretendToBeVisual: true }
-    );
-    const { window } = dom;
+      `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    window.Element.prototype.getBoundingClientRect = function () {
+    (window.Element.prototype as any).getBoundingClientRect = function () {
       return { ...NO_BOX, width: 100, height: 20, right: 100, bottom: 20 };
     };
-    window.Range.prototype.getBoundingClientRect = () => NO_BOX;
+    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
 
-    (global as any).window = window;
-    (global as any).document = window.document;
-    (global as any).location = window.location;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).MutationObserver = window.MutationObserver;
-    (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-    (global as any).Element = window.Element;
-    (global as any).Node = window.Node;
-    (global as any).MouseEvent = window.MouseEvent;
-
-    const sent: any[] = [];
-    window.parent = { postMessage: (m: any) => sent.push(m) };
-    const electron = {
-      contextBridge: { exposeInMainWorld: () => {} },
-      ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-      webUtils: {},
-    };
-    const realRequire = Module.prototype.require;
-    Module.prototype.require = function (id: string) {
-      return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-    };
-    (process as any).isMainFrame = false;
-    delete require.cache[require.resolve(PRELOAD)];
-    require(PRELOAD);
-    Module.prototype.require = realRequire;
+    const loaded = loadPreload(window);
+    const sent = loaded.sent;
     await settle(60);
 
-    const ev = new window.MessageEvent('message', { data: { type: 'avb:track', paths: ['0'] } });
-    Object.defineProperty(ev, 'source', { value: window.parent });
-    window.dispatchEvent(ev);
+    loaded.post({ type: 'avb:track', paths: ['0'] });
     await settle(20);
 
     const states = sent.filter((m) => m.type === 'avb:node-states').pop();
@@ -83,11 +50,11 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     check('and an ordinary one is neither', !(states?.hidden || []).includes('0') && !(states?.inert || []).includes('0'), JSON.stringify(states));
 
     sent.length = 0;
-    const style = window.document.createElement('style');
+    const style = document.createElement('style');
     style.textContent = '#plain { pointer-events: none }';
-    window.document.head.appendChild(style);
-    window.dispatchEvent(ev);
-    await settle(20);
+    document.head.appendChild(style);
+    loaded.post({ type: 'avb:track', paths: ['0'] });
+    await settle(160);
     const after = sent.filter((m) => m.type === 'avb:node-states').pop();
     check(
       'a rule added later is picked up',
@@ -97,21 +64,11 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
   });
 
   test('what the navigator draws', async () => {
-    const { JSDOM: Dom } = require('jsdom');
-    const dom = new Dom('<!doctype html><div id="root"></div>', { pretendToBeVisual: true });
-    const { window } = dom;
-    (global as any).window = window;
-    (global as any).document = window.document;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).Element = window.Element;
-    (global as any).HTMLElement = window.HTMLElement;
-    (global as any).Node = window.Node;
-    (global as any).IS_REACT_ACT_ENVIRONMENT = true;
-    window.Element.prototype.scrollIntoView = function () {};
+    const host = document.createElement('div');
+    document.body.appendChild(host);
 
     const el = (id: string) => ({ id, kind: 'element', name: 'div', props: {}, children: [] });
-    const container = window.document.getElementById('root')!;
-    const root = createRoot(container);
+    const root = createRoot(host);
     await act(async () => {
       root.render(
         React.createElement(StructurePanel as any, {
@@ -140,7 +97,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     });
 
     const marks = (id: string) => {
-      const row = container.querySelector(`.structure-node[data-node-id="${id}"]`);
+      const row = host.querySelector(`.structure-node[data-node-id="${id}"]`);
       return [...(row?.querySelectorAll('.node-empty [title]') || [])].map((s) => s.getAttribute('title'));
     };
     check('an ordinary row is unmarked', marks('plain').length === 0, marks('plain').join(' | '));
