@@ -30,6 +30,7 @@ import {
 import { cleanError } from './cleanError.js';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
+export type PersistSource = (path: string, source: string) => Promise<void>;
 export type ShowToast = (msg: string, kind: Toast['kind']) => void;
 
 export type EditorPageState = {
@@ -45,6 +46,7 @@ export type UsePageModelArgs = {
   insertables: Insertable[];
   showToast: ShowToast;
   persistPage: PersistPage;
+  persistSource?: PersistSource;
 };
 
 export type UndoCommand = {
@@ -91,18 +93,31 @@ function findNode(nodes: Node[] | undefined, id: string): Node | null {
   return null;
 }
 
-export function usePageModel({ insertables, showToast, persistPage }: UsePageModelArgs) {
-  const [pageState, setPageState] = useState<EditorPageState>(null);
+export function usePageModel({ insertables, showToast, persistPage, persistSource }: UsePageModelArgs) {
+  const [pageState, setPageStateInner] = useState<EditorPageState>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [historyTick, setHistoryTick] = useState(0);
 
   const pageStateRef = useRef(pageState);
   pageStateRef.current = pageState;
 
+  const setPageState = useCallback(
+    (update: EditorPageState | ((s: EditorPageState) => EditorPageState)) => {
+      setPageStateInner((s) => {
+        const next = typeof update === 'function' ? update(s) : update;
+        pageStateRef.current = next;
+        return next;
+      });
+    },
+    []
+  );
+
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
   const persistPageRef = useRef(persistPage);
   persistPageRef.current = persistPage;
+  const persistSourceRef = useRef(persistSource);
+  persistSourceRef.current = persistSource;
   const insertablesRef = useRef(insertables);
   insertablesRef.current = insertables;
 
@@ -130,8 +145,12 @@ export function usePageModel({ insertables, showToast, persistPage }: UsePageMod
     if (state.editable && state.model && state.path) {
       await persistPageRef.current(state.path, state.model);
       setPageState((s: EditorPageState) => (s ? { ...s, dirty: false } : s));
+    } else if (!state.editable && state.path && state.source != null) {
+      if (!persistSourceRef.current) return;
+      await persistSourceRef.current(state.path, state.source);
+      setPageState((s: EditorPageState) => (s ? { ...s, dirty: false } : s));
     }
-  }, []);
+  }, [setPageState]);
 
   const scheduleSave = useCallback(
     (immediate: boolean | 'live' = false) => {
@@ -283,14 +302,42 @@ export function usePageModel({ insertables, showToast, persistPage }: UsePageMod
       pageStateRef.current = next;
       setPageState(next);
       if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
-      if (result.suggestedNextId !== undefined && opts.nodeId) {
-        setSelectedId((id: string | null) =>
-          id === opts.nodeId ? result.suggestedNextId ?? null : id
-        );
+      if (result.suggestedNextId !== undefined) {
+        if (opts.nodeId) {
+          setSelectedId((id: string | null) =>
+            id === opts.nodeId ? result.suggestedNextId ?? null : id
+          );
+        } else {
+          setSelectedId(result.suggestedNextId ?? null);
+        }
       }
       scheduleSave(opts.immediate ?? false);
     },
-    [pushHistory, scheduleSave]
+    [pushHistory, scheduleSave, setPageState]
+  );
+
+  const dropPageHistory = useCallback(() => {
+    const h = historyRef.current;
+    h.past = h.past.filter((e) => e.kind === 'cmd');
+    h.future = h.future.filter((e) => e.kind === 'cmd');
+    h.lastKey = null;
+    h.lastPush = 0;
+  }, []);
+
+  const canUndo = useCallback(() => historyRef.current.past.length > 0, []);
+  const canRedo = useCallback(() => historyRef.current.future.length > 0, []);
+
+  const setSource = useCallback(
+    (source: string) => {
+      const state = pageStateRef.current;
+      if (!state) return;
+      pushHistory('raw-source');
+      const next = { ...state, source, dirty: true };
+      pageStateRef.current = next;
+      setPageState(next);
+      scheduleSave();
+    },
+    [pushHistory, scheduleSave, setPageState]
   );
 
   const setProp = useCallback(
@@ -382,7 +429,13 @@ export function usePageModel({ insertables, showToast, persistPage }: UsePageMod
 
   const duplicateNode = useCallback(
     (nodeId: string) => {
-      applyMutation((model: PageModel) => duplicateNodeModel(model, nodeId), { immediate: true });
+      applyMutation(
+        (model: PageModel) => {
+          const result = duplicateNodeModel(model, nodeId);
+          return { model: result.model, toast: result.toast, suggestedNextId: result.newNodeId };
+        },
+        { immediate: true }
+      );
     },
     [applyMutation]
   );
@@ -437,6 +490,9 @@ export function usePageModel({ insertables, showToast, persistPage }: UsePageMod
   const changeLayout = useCallback(
     (layout: LayoutChoice) => {
       applyMutation((model: PageModel) => changeLayoutModel(model, layout), { immediate: true });
+      if (!layout) {
+        setSelectedId((id: string | null) => (id === 'layout' ? null : id));
+      }
     },
     [applyMutation]
   );
@@ -466,5 +522,11 @@ export function usePageModel({ insertables, showToast, persistPage }: UsePageMod
     redo,
     historyTick,
     pushCommand,
+    flushSave,
+    dropPageHistory,
+    applyMutation,
+    canUndo,
+    canRedo,
+    setSource,
   };
 }

@@ -53,6 +53,7 @@ import { resolveInstanceProps } from './instanceProps.js';
 import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
+import { usePageModel } from './usePageModel';
 import { elementLabel } from './classNames.js';
 import {
   autoQueryName,
@@ -367,9 +368,6 @@ function codeText(model) {
   return parts.join('\n');
 }
 
-// How long a pending save waits, by urgency. See scheduleSave.
-const SAVE_DELAY = { true: 0, live: 120, false: 300 };
-
 // A route is stored the way it identifies a page — slashless, so /de/hotel
 // and /de/hotel/ are the same entry however a link was typed. A URL is a
 // different thing: Astro's dev server serves exactly one of those spellings,
@@ -598,8 +596,6 @@ export default function App() {
   // Drill-down trail: [page, component, nested component, …]. The last entry
   // is what's on screen; anything before it is what Back/Escape returns to.
   const [editStack, setEditStack] = useState([]);
-  const [pageState, setPageState] = useState(null); // {editable, model, source, reason}
-  const [selectedId, setSelectedId] = useState(null);
   // Classes the selected element actually carries on the page, reported by the
   // preview. An expression-valued class attribute (`class:list={[…]}`,
   // `class={x}`) has no readable text in the source, so this is what lets the
@@ -707,12 +703,9 @@ export default function App() {
     [scan.components, scan.layouts]
   );
 
-  const saveTimer = useRef(null);
   const devLogRef = useRef('');
   const pageStateRef = useRef(null);
-  pageStateRef.current = { currentPage, pageState };
   const selectedIdRef = useRef(null);
-  selectedIdRef.current = selectedId;
 
   // A report from the canvas about what the selected element's classes really
   // are. It is always about whatever is selected right now — the canvas is
@@ -790,6 +783,61 @@ export default function App() {
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => setToast(null), 5000);
   }, []);
+
+  const persistPage = useCallback(
+    (pagePath, model) => window.avb.writePage({ pagePath, model }),
+    []
+  );
+  const persistSource = useCallback(
+    (pagePath, source) => window.avb.writePageRaw({ pagePath, source }),
+    []
+  );
+
+  const {
+    pageState,
+    setPageState,
+    selectedId,
+    setSelectedId,
+    setProp,
+    setProps,
+    moveNode,
+    removeNode,
+    duplicateNode,
+    setNodeText,
+    renameProp,
+    changeNodeKind: applyChangeNodeKind,
+    changeElementTag,
+    setComment,
+    toggleElseBranch,
+    setFrontmatter,
+    setExtraFrontmatter,
+    setNodeContent,
+    setNodeInline,
+    changeLayout: applyChangeLayout,
+    undo,
+    redo,
+    historyTick,
+    pushCommand,
+    flushSave,
+    dropPageHistory,
+    applyMutation,
+    canUndo,
+    canRedo,
+    setSource: setRawSource,
+  } = usePageModel({ insertables, showToast, persistPage, persistSource });
+
+  pageStateRef.current = { currentPage, pageState };
+  selectedIdRef.current = selectedId;
+
+  const editModel = useCallback(
+    (fn, immediate = false, coalesceKey = null) => {
+      applyMutation((model) => ({ model: fn(structuredClone(model)) }), {
+        immediate,
+        coalesceKey,
+      });
+    },
+    [applyMutation]
+  );
 
   useEffect(() => {
     const offProgress = window.avb.onProgress(({ message }) => setBusy(message || null));
@@ -949,18 +997,6 @@ export default function App() {
   // Page loading & saving
   // ----------------------------------------------------------------
 
-  const flushSave = useCallback(async () => {
-    clearTimeout(saveTimer.current);
-    const { currentPage: page, pageState: state } = pageStateRef.current;
-    if (!page || !state || !state.dirty) return;
-    if (state.editable) {
-      await window.avb.writePage({ pagePath: page.path, model: state.model });
-    } else {
-      await window.avb.writePageRaw({ pagePath: page.path, source: state.source });
-    }
-    setPageState((s) => (s ? { ...s, dirty: false } : s));
-  }, []);
-
   // Leaving a project. Main lets go of everything the project had running and
   // starts the window over — forty pieces of state, an undo stack, a canvas
   // holding a page, a watcher and a dev server all belong to the project that
@@ -1006,7 +1042,7 @@ export default function App() {
       setCurrentPage(entry);
       setSelectedId(null);
       const result = await window.avb.readPage(entry.path);
-      setPageState({ ...result, dirty: false });
+      setPageState({ ...result, dirty: false, path: entry.path });
       // Whatever opens, opens on something rather than nothing: a component on
       // its <body> when it has one, else the first element it renders; a page
       // on its outermost node, which is the layout wrapper when it has one.
@@ -1095,7 +1131,7 @@ export default function App() {
       result.layouts.some((l) => l.path === open.path);
     if (stillThere) {
       const fresh = await window.avb.readPage(open.path);
-      setPageState({ ...fresh, dirty: false });
+      setPageState({ ...fresh, dirty: false, path: open.path });
       setSelectedId(null);
       dropPageHistory(); // page snapshots don't apply to another page; commands stay
     } else {
@@ -1272,186 +1308,6 @@ export default function App() {
     refreshGit();
   }, [refreshGit, refreshKey]);
 
-  const historyRef = useRef({ past: [], future: [], lastPush: 0, lastKey: null });
-
-  const snapshotOf = (state) =>
-    state.editable
-      ? { kind: 'model', model: structuredClone(state.model) }
-      : { kind: 'source', source: state.source };
-
-  // Records the state *before* a mutation. Consecutive edits with the same
-  // coalesceKey within 800 ms collapse into one undo step (typing bursts,
-  // dropdown hover-scrubs); structural edits (no key) always get their own.
-  const pushHistory = useCallback((coalesceKey = null) => {
-    const state = pageStateRef.current.pageState;
-    if (!state) return;
-    const h = historyRef.current;
-    const now = Date.now();
-    const coalesce =
-      coalesceKey !== null && coalesceKey === h.lastKey && now - h.lastPush < 800 && h.past.length > 0;
-    if (!coalesce) {
-      h.past.push(snapshotOf(state));
-      if (h.past.length > 100) h.past.shift();
-    }
-    h.future = [];
-    h.lastKey = coalesceKey;
-    h.lastPush = now;
-  }, []);
-
-  // Records an already-performed change from outside the page model. `undo`
-  // and `redo` are async and do the work themselves (rewrite the file, restore
-  // the entry, rename back). Consecutive commands sharing a coalesceKey inside
-  // the same burst collapse into one step, so a slider drag or a run of live
-  // CSS writes is a single ⌘Z — the first one's `undo` (the oldest state) is
-  // kept and the newest `redo` replaces the previous.
-  const pushCommand = useCallback((cmd) => {
-    const h = historyRef.current;
-    const now = Date.now();
-    const prev = h.past[h.past.length - 1];
-    const coalesce =
-      cmd.coalesceKey != null &&
-      cmd.coalesceKey === h.lastKey &&
-      now - h.lastPush < 800 &&
-      prev?.kind === 'cmd' &&
-      prev.coalesceKey === cmd.coalesceKey;
-    if (coalesce) {
-      prev.redo = cmd.redo;
-      prev.label = cmd.label ?? prev.label;
-    } else {
-      h.past.push({ kind: 'cmd', ...cmd });
-      if (h.past.length > 100) h.past.shift();
-    }
-    h.future = [];
-    h.lastKey = cmd.coalesceKey ?? null;
-    h.lastPush = now;
-  }, []);
-  const pushCommandRef = useRef(null);
-  pushCommandRef.current = pushCommand;
-
-  // Snapshots belong to one page, so they're dropped when that page closes;
-  // commands carry their own inverse and stay.
-  const dropPageHistory = useCallback(() => {
-    const h = historyRef.current;
-    h.past = h.past.filter((e) => e.kind === 'cmd');
-    h.future = h.future.filter((e) => e.kind === 'cmd');
-    h.lastKey = null;
-    h.lastPush = 0;
-  }, []);
-
-  const applySnapshot = useCallback((entry) => {
-    setPageState((s) => {
-      if (!s) return s;
-      if (entry.kind === 'model') {
-        return { ...s, editable: true, model: structuredClone(entry.model), dirty: true };
-      }
-      return { ...s, source: entry.source, dirty: true };
-    });
-    // Clear selection if the restored model no longer has the selected node.
-    if (entry.kind === 'model') {
-      setSelectedId((id) =>
-        id && id !== 'layout' && !findNodeById(entry.model.nodes || [], id) ? null : id
-      );
-    }
-    scheduleSaveRef.current?.(true);
-  }, []);
-
-  const scheduleSaveRef = useRef(null);
-
-  // Undo and redo rewrite files and the page model under whatever is reading
-  // them; bumping this tells the style panel to re-read rather than wait for
-  // its own polling to notice.
-  const [historyTick, setHistoryTick] = useState(0);
-
-  const undo = useCallback(async () => {
-    setHistoryTick((n) => n + 1);
-    const h = historyRef.current;
-    if (!h.past.length) return;
-    h.lastKey = null;
-    h.lastPush = 0;
-    const entry = h.past.pop();
-    if (entry.kind === 'cmd') {
-      h.future.push(entry);
-      try {
-        await entry.undo();
-      } catch (err) {
-        showToast(`Couldn’t undo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`, 'error');
-      }
-      return;
-    }
-    const state = pageStateRef.current.pageState;
-    if (!state) return; // its page is gone — nothing to restore onto
-    h.future.push(snapshotOf(state));
-    applySnapshot(entry);
-  }, [applySnapshot, showToast]);
-
-  const redo = useCallback(async () => {
-    setHistoryTick((n) => n + 1);
-    const h = historyRef.current;
-    if (!h.future.length) return;
-    h.lastKey = null;
-    h.lastPush = 0;
-    const entry = h.future.pop();
-    if (entry.kind === 'cmd') {
-      h.past.push(entry);
-      try {
-        await entry.redo();
-      } catch (err) {
-        showToast(`Couldn’t redo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`, 'error');
-      }
-      return;
-    }
-    const state = pageStateRef.current.pageState;
-    if (!state) return;
-    h.past.push(snapshotOf(state));
-    applySnapshot(entry);
-  }, [applySnapshot, showToast]);
-
-  // Discrete edits (dropdown, checkbox, drag, delete) save immediately;
-  // typing batches keystrokes for 300 ms so the preview doesn't rebuild
-  // per character. The timeout-0 for immediate saves lets React commit the
-  // state update first so flushSave sees the new model.
-  //
-  // 'live' is the third case: a style-panel scrub or mid-typing write, which
-  // arrives already debounced (100 ms at the field) and is watched on the
-  // canvas as it happens. Making it wait out the typing pause too put nearly
-  // half a second between the drag and the result. It still coalesces, just
-  // over the gap between two ticks rather than the gap between two words.
-  const scheduleSave = useCallback(
-    (immediate = false) => {
-      clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(
-        () => {
-          flushSave().catch((err) => showToast(`Save failed: ${cleanError(err)}`, 'error'));
-        },
-        SAVE_DELAY[immediate] ?? 300
-      );
-    },
-    [flushSave, showToast]
-  );
-  scheduleSaveRef.current = scheduleSave;
-
-  const mutateModel = useCallback(
-    (fn, immediate = false, coalesceKey = null) => {
-      pushHistory(coalesceKey);
-      setPageState((s) => {
-        if (!s || !s.editable) return s;
-        const model = fn(structuredClone(s.model));
-        return { ...s, model, dirty: true };
-      });
-      scheduleSave(immediate);
-    },
-    [scheduleSave, pushHistory]
-  );
-
-  const setRawSource = useCallback(
-    (source) => {
-      pushHistory('raw-source');
-      setPageState((s) => (s ? { ...s, source, dirty: true } : s));
-      scheduleSave();
-    },
-    [scheduleSave, pushHistory]
-  );
-
   // ----------------------------------------------------------------
   // External file changes → refresh panels
   // ----------------------------------------------------------------
@@ -1502,7 +1358,7 @@ export default function App() {
           nextSelected = null;
         }
       }
-      setPageState({ ...result, dirty: false });
+      setPageState({ ...result, dirty: false, path: page.path });
       setSelectedId(nextSelected);
     });
     return off;
@@ -1532,7 +1388,7 @@ export default function App() {
       if (!comp || !page) return;
       const paths = await resolveImportPath(comp.path);
       const id = newId();
-      mutateModel((model) => {
+      editModel((model) => {
         if (!model.imports.some((i) => i.name === comp.name)) {
           model.imports.push({
             name: comp.name,
@@ -1556,7 +1412,7 @@ export default function App() {
       }, true);
       setSelectedId(id);
     },
-    [insertables, mutateModel, resolveImportPath]
+    [insertables, editModel, resolveImportPath]
   );
 
   // The page values a subtree reads — the props it would need once it's a file
@@ -1641,7 +1497,7 @@ export default function App() {
         projectPath: projectRef.current?.path,
       });
       const id = newId();
-      mutateModel((m) => {
+      editModel((m) => {
         const found = findParentList(m, node.id);
         if (!found) return m;
         if (!m.imports.some((i) => i.name === name)) {
@@ -1673,131 +1529,7 @@ export default function App() {
             : `Created ${created.rel}`
       );
     },
-    [mutateModel, propsNeededFor, rescan, showToast]
-  );
-
-  const moveNode = useCallback(
-    (nodeId, target) => {
-      mutateModel((model) => {
-        const found = findParentList(model, nodeId);
-        if (!found) return model;
-        const node = found.list[found.index];
-
-        // Prevent dropping a node into its own subtree.
-        if (target?.parentId) {
-          if (target.parentId === nodeId) return model;
-          if (isDescendantOf(node, target.parentId)) return model;
-        }
-
-        // Capture target list before removal to fix up indices.
-        const sameList =
-          (target?.parentId == null && found.list === model.nodes) ||
-          (target?.parentId != null &&
-            findNodeById(model.nodes, target.parentId)?.children === found.list);
-
-        const before = loopVarsAt(model.nodes, nodeId);
-
-        // Take the node's note with it. Both come out in one splice, so the
-        // drop index has to be shifted by however many were actually removed.
-        const noteAt = noteIndexAbove(found.list, found.index);
-        const note = noteAt === -1 ? null : found.list[noteAt];
-        const removeAt = note ? noteAt : found.index;
-        const removedCount = note ? 2 : 1;
-
-        found.list.splice(removeAt, removedCount);
-        let index = target?.index ?? Number.MAX_SAFE_INTEGER;
-        if (sameList && index > removeAt) {
-          // A drop that landed *between* the note and its element collapses
-          // onto where the pair used to start.
-          index = Math.max(removeAt, index - removedCount);
-        }
-        insertIntoModel(model, node, target ? { ...target, index } : null);
-        // Put the note back directly above wherever the node landed — let
-        // insertIntoModel decide placement, then follow it.
-        if (note) {
-          const landed = findParentList(model, nodeId);
-          if (landed) landed.list.splice(landed.index, 0, note);
-        }
-
-        // `slot` is a word addressed to the component the node sat inside, and
-        // means nothing anywhere else (src/slotAttr.js).
-        const slot = node.props?.slot;
-        const slotName = slot?.type === 'string' ? slot.value : null;
-        if (slotName) {
-          const host = slotHostOf(model, nodeId);
-          const definition = host ? definitionOf(model, host, insertables) : null;
-          if (!keepsSlot({ slotName, host, definition })) delete node.props.slot;
-        }
-
-        // Left a loop? Anything still reading its item would throw.
-        const after = loopVarsAt(model.nodes, nodeId);
-        const lost = before.filter((v) => !after.includes(v));
-        const removed = stripLostBindings(node, lost);
-        if (removed) {
-          showToast(
-            `Removed ${removed} binding${removed === 1 ? '' : 's'} that referenced ${lost.join(', ')}.`,
-            'info'
-          );
-        }
-        return model;
-      }, true);
-    },
-    [insertables, mutateModel, showToast]
-  );
-
-  // What the last delete took out of the frontmatter, to say so once the model
-  // has settled — a toast raised inside a mutation would fire twice under
-  // StrictMode and once per retry.
-  const droppedRef = useRef(null);
-
-  const removeNode = useCallback(
-    (nodeId) => {
-      const state = pageStateRef.current.pageState;
-      const target = state?.editable ? findNodeById(state.model.nodes, nodeId) : null;
-      if (target?.kind === 'chunk-group') {
-        showToast('This section comes from the page frontmatter — remove it from the code instead.', 'error');
-        return;
-      }
-      // Worked out against the tree as it stands, before the node is gone.
-      const nextId = state?.editable ? selectionAfterDelete(state.model, nodeId) : null;
-      mutateModel((model) => {
-        const found = findParentList(model, nodeId);
-        if (found) {
-          // Delete the node's note with it, or it would re-attach to whatever
-          // now follows and read as that element's description.
-          const noteAt = noteIndexAbove(found.list, found.index);
-          if (noteAt === -1) found.list.splice(found.index, 1);
-          else found.list.splice(noteAt, 2);
-        }
-        pruneImports(model);
-        // The code the deleted markup was the only reader of goes with it: a
-        // `const jobs = […]` nothing lists any more is left behind otherwise,
-        // and a page collects them one deletion at a time. Only what nothing
-        // else mentions — another declaration included — and never an export,
-        // which is the page's own interface to Astro.
-        const dead = unusedDeclarations(model);
-        if (dead.length) {
-          model.extraFrontmatter = withoutDeclarations(
-            model.extraFrontmatter,
-            dead.map((d) => d.name)
-          );
-          droppedRef.current = dead.map((d) => d.name);
-        }
-        return model;
-      }, true);
-      if (droppedRef.current?.length) {
-        const names = droppedRef.current;
-        droppedRef.current = null;
-        showToast(
-          `Also removed ${names.map((n) => `\`${n}\``).join(', ')} from the frontmatter — nothing was reading ${names.length === 1 ? 'it' : 'them'} any more.`,
-          'info'
-        );
-      }
-      // Only the selection that just vanished moves — deleting some other row
-      // (navigator menu, canvas) leaves what you were working on alone.
-      setSelectedId((id) => (id === nodeId ? nextId : id));
-    },
-    [mutateModel, showToast]
+    [editModel, propsNeededFor, rescan, showToast]
   );
 
   // ----------------------------------------------------------------
@@ -1838,28 +1570,6 @@ export default function App() {
       showToast(`Copied ${node.name || 'text'}`, 'success');
     },
     [showToast]
-  );
-
-  const duplicateNode = useCallback(
-    (nodeId) => {
-      const state = pageStateRef.current.pageState;
-      if (!state?.editable) return;
-      const src = findNodeById(state.model.nodes, nodeId);
-      if (!src) return;
-      if (src.kind === 'chunk-group' || src.chunkFile) {
-        showToast('Chunk sections are defined in the page frontmatter and cannot be duplicated here.', 'error');
-        return;
-      }
-      const clone = cloneWithNewIds(src);
-      mutateModel((model) => {
-        const found = findParentList(model, nodeId);
-        if (!found) return model;
-        found.list.splice(found.index + 1, 0, clone);
-        return model;
-      }, true);
-      setSelectedId(clone.id);
-    },
-    [mutateModel]
   );
 
   // Pastes into the current selection when it can host children (a non-void
@@ -1924,7 +1634,7 @@ export default function App() {
       }
       return false;
     };
-    mutateModel((model) => {
+    editModel((model) => {
       for (const r of resolved) {
         if (!model.imports.some((i) => i.name === r.name)) {
           model.imports.push({ name: r.name, path: chooseImportPath(model, r.paths) });
@@ -1954,7 +1664,7 @@ export default function App() {
     }, true);
 
     // Pasted outside the loop it was copied from? Its bindings would throw.
-    mutateModel((model) => {
+    editModel((model) => {
       const landed = findNodeById(model.nodes, clone.id);
       if (!landed) return model;
       const inScope = loopVarsAt(model.nodes, clone.id);
@@ -1976,7 +1686,7 @@ export default function App() {
         'info'
       );
     }
-  }, [mutateModel, insertables, resolveImportPath, showToast]);
+  }, [editModel, insertables, resolveImportPath, showToast]);
 
   // ----------------------------------------------------------------
   // Insert palette (⌘F / ⌘E) — quick-add components, tags, loops, …
@@ -2084,7 +1794,7 @@ export default function App() {
       // way a project component's is.
       if (item.type === 'astroAsset') {
         const assetId = newId();
-        mutateModel((model) => {
+        editModel((model) => {
           if (!model.imports.some((i) => i.name === item.name && !i.typeOnly)) {
             model.imports.push({
               name: item.name,
@@ -2161,13 +1871,13 @@ export default function App() {
         node = { id, kind: 'raw', name: item.type, props: {}, inner: '' };
       }
       if (!node) return;
-      mutateModel((model) => {
+      editModel((model) => {
         insertIntoModel(model, node, target);
         return model;
       }, true);
       setSelectedId(id);
     },
-    [insertTargetFor, addComponent, mutateModel]
+    [insertTargetFor, addComponent, editModel]
   );
 
   // True while the CMS covers the canvas: the page-editing shortcuts below
@@ -2187,9 +1897,8 @@ export default function App() {
       // below and without requiring an open page: the stack also holds CSS,
       // CMS and asset changes, which are undoable from anywhere.
       if (mod && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
-        const h = historyRef.current;
         const wantsRedo = e.key.toLowerCase() === 'y' || e.shiftKey;
-        if (!(wantsRedo ? h.future : h.past).length) return; // let the field's own undo have it
+        if (!(wantsRedo ? canRedo() : canUndo())) return; // let the field's own undo have it
         e.preventDefault();
         if (wantsRedo) void redo();
         else void undo();
@@ -2295,7 +2004,7 @@ export default function App() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [removeNode, copyNode, duplicateNode, pasteNode, undo, redo]);
+  }, [removeNode, copyNode, duplicateNode, pasteNode, undo, redo, canUndo, canRedo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
   // before the DOM sees them, so those arrive here via IPC instead. Copy and
@@ -2596,7 +2305,7 @@ export default function App() {
         return !word.test(elsewhere) && !word.test(markup);
       });
       if (!dead.length) return;
-      mutateModel((m) => {
+      editModel((m) => {
         let next = m.extraFrontmatter || '';
         for (const q of dead) next = removeMarkedQuery(next, q.name);
         m.extraFrontmatter = next;
@@ -2612,7 +2321,7 @@ export default function App() {
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [pageState?.model, mutateModel]);
+  }, [pageState?.model, editModel]);
 
   // The welcome screen's thumbnails are taken in the main process now, from
   // the project's home page rendered in a window of its own (see
@@ -2632,38 +2341,6 @@ export default function App() {
     return prev && prev.kind === 'comment' ? prev : null;
   };
 
-  // Write (or clear) that comment. Empty text removes the node entirely, so
-  // clearing the field doesn't leave `<!---->` behind.
-  const setComment = useCallback(
-    (nodeId, text) => {
-      mutateModel(
-        (model) => {
-          const found = findParentList(model, nodeId);
-          if (!found) return model;
-          const { list, index } = found;
-          const prev = index > 0 ? list[index - 1] : null;
-          const existing = prev && prev.kind === 'comment' ? prev : null;
-          const body = String(text ?? '').trim();
-          if (!body) {
-            if (existing) list.splice(index - 1, 1);
-            return model;
-          }
-          // The parser keeps the raw text between the delimiters, so it is
-          // padded to serialize as `<!-- text -->` the way a hand-written one
-          // reads — and a note written as a divider keeps its rule, to the
-          // same width, so a column of them stays lined up.
-          const value = noteValue(existing?.value, body);
-          if (existing) existing.value = value;
-          else list.splice(index, 0, { id: newId(), kind: 'comment', value });
-          return model;
-        },
-        false,
-        `comment:${nodeId}`
-      );
-    },
-    [mutateModel]
-  );
-
   // Typing a bare class in the style panel's selector box puts it on the
   // element too — a rule for a class the element doesn't carry would never
   // apply. Where it goes depends on how the element's classes are written: a
@@ -2675,7 +2352,7 @@ export default function App() {
       const clean = String(className || '').trim();
       if (!nodeId || !clean) return;
       let refused = false;
-      mutateModel((model) => {
+      editModel((model) => {
         const node = findNodeById(model.nodes, nodeId);
         if (!node) return model;
         if (hasClass(node.props, clean)) return model;
@@ -2692,47 +2369,7 @@ export default function App() {
         showToast(`Add ${clean} to this element yourself — its class comes from code Stacki can't edit safely.`);
       }
     },
-    [mutateModel, showToast]
-  );
-
-  const setProp = useCallback(
-    (nodeId, propName, value, immediate = false) => {
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node) return model;
-          if (!node.props) node.props = {};
-          if (value === undefined) delete node.props[propName];
-          else node.props[propName] = value;
-          return model;
-        },
-        immediate,
-        `prop:${nodeId}:${propName}`
-      );
-    },
-    [mutateModel]
-  );
-
-  // Several props in one edit, so picking an image and getting its width and
-  // height back is a single undo rather than three.
-  const setProps = useCallback(
-    (nodeId, patch, immediate = true) => {
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node) return model;
-          if (!node.props) node.props = {};
-          for (const [name, value] of Object.entries(patch)) {
-            if (value === undefined) delete node.props[name];
-            else node.props[name] = value;
-          }
-          return model;
-        },
-        immediate,
-        `props:${nodeId}:${Object.keys(patch).join(',')}`
-      );
-    },
-    [mutateModel]
+    [editModel, showToast]
   );
 
   // Writes an asset pick into a prop. The root decides the form:
@@ -2759,7 +2396,7 @@ export default function App() {
         targetPath: abs,
         projectPath: projectRef.current?.path,
       });
-      mutateModel((model) => {
+      editModel((model) => {
         const node = findNodeById(model.nodes, nodeId);
         if (!node) return model;
         const spec = chooseImportPath(model, paths);
@@ -2786,37 +2423,9 @@ export default function App() {
         return model;
       }, true);
     },
-    [mutateModel, setProp]
+    [editModel, setProp]
   );
 
-  // Renames an attribute in place, preserving its value and position.
-  const renameProp = useCallback(
-    (nodeId, oldName, newName) => {
-      mutateModel((model) => {
-        const node = findNodeById(model.nodes, nodeId);
-        if (!node?.props || !(oldName in node.props)) return model;
-        if (!newName || newName === oldName) return model;
-        const next = {};
-        for (const [k, v] of Object.entries(node.props)) {
-          if (k === oldName) next[newName] = v;
-          else if (k !== newName) next[k] = v;
-        }
-        node.props = next;
-        return model;
-      }, true);
-    },
-    [mutateModel]
-  );
-
-  // Switches a plain element's tag. Attributes that belonged to the old
-  // tag's built-in schema but aren't valid for the new one are dropped
-  // (loading="eager" on img → div); global, data-* and aria-* attributes
-  // and anything custom stay.
-  // Renaming a node's tag can change what kind of node it is. Astro decides
-  // that by case: `<div>` is an element, `<AstroLogo>` is a component — and a
-  // component is only real if something in the frontmatter provides it, so a
-  // capitalised name is only accepted when it names a project component or an
-  // existing import. Typing `div` over a component turns it back.
   const changeNodeKind = useCallback(
     async (nodeId, newTag) => {
       const name = String(newTag || '').trim();
@@ -2826,341 +2435,50 @@ export default function App() {
       const already = (state.model.imports || []).some((i) => i.name === name);
       const comp = insertables.find((c) => c.name === name);
       const asset = ASTRO_ASSETS.some((a) => a.name === name);
-      if (!already && !comp && !asset) return false; // nothing provides it
+      if (!already && !comp && !asset) return false;
       const paths = comp && !already ? await resolveImportPath(comp.path) : null;
-      mutateModel((model) => {
-        const node = findNodeById(model.nodes, nodeId);
-        if (!node || node.name === name) return model;
-        if (!model.imports.some((i) => i.name === name)) {
-          if (paths) model.imports.push({ name, path: chooseImportPath(model, paths) });
-          else if (asset) {
-            model.imports.push({ name, imported: name, path: ASTRO_ASSETS_MODULE, named: true });
-          }
-        }
-        // Attributes that belonged to the old element's tag mean nothing to a
-        // component; class, data- and aria- carry over the way they do for a
-        // tag change.
-        if (node.kind === 'element') {
-          const oldNames = new Set(getElementSchema(node.name).map((f) => f.name));
-          for (const attr of Object.keys(node.props || {})) {
-            if (oldNames.has(attr) && !GLOBAL_ATTRS.has(attr) && !/^(data-|aria-)/.test(attr)) {
-              delete node.props[attr];
-            }
-          }
-        }
-        node.kind = 'component';
-        node.name = name;
-        delete node.dynamicTag;
-        node.astroAsset = asset || undefined;
-        if (node.children === null) node.children = [];
-        pruneImports(model);
-        return model;
-      }, true);
+      applyChangeNodeKind(
+        nodeId,
+        name,
+        paths ? { importPath: chooseImportPath(state.model, paths) } : undefined
+      );
       return true;
     },
-    [insertables, mutateModel, resolveImportPath]
+    [insertables, resolveImportPath, applyChangeNodeKind]
   );
-
-  const changeElementTag = useCallback(
-    (nodeId, newTag) => {
-      const tag = String(newTag || '').trim().toLowerCase();
-      if (!/^[a-z][a-z0-9-]*$/.test(tag)) return;
-      mutateModel((model) => {
-        const node = findNodeById(model.nodes, nodeId);
-        if (!node || node.name === tag) return model;
-        // A component becoming a plain tag keeps only what a tag understands:
-        // its props were the component's API, and they'd serialize as junk
-        // attributes on a <div>.
-        const wasComponent = node.kind !== 'element';
-        const oldNames = wasComponent
-          ? new Set(Object.keys(node.props || {}))
-          : new Set(getElementSchema(node.name).map((f) => f.name));
-        if (wasComponent) {
-          node.kind = 'element';
-          delete node.astroAsset;
-          delete node.dynamicTag;
-        }
-        const newNames = new Set(getElementSchema(tag).map((f) => f.name));
-        for (const attr of Object.keys(node.props || {})) {
-          if (
-            oldNames.has(attr) &&
-            !newNames.has(attr) &&
-            !GLOBAL_ATTRS.has(attr) &&
-            !/^(data-|aria-)/.test(attr)
-          ) {
-            delete node.props[attr];
-          }
-        }
-        node.name = tag;
-        // Void elements can't have children; paired tags serialize as a pair.
-        if (VOID_ELEMENTS.has(tag)) node.children = null;
-        else if (node.children === null) node.children = [];
-        pruneImports(model);
-        return model;
-      }, true);
-    },
-    [mutateModel]
-  );
-
-  // `renames` (loop editor only) carries the variable names this edit is
-  // changing, so references below the node follow along. A rename touches
-  // many nodes at once, so it saves immediately and gets its own history
-  // entry instead of coalescing with the keystrokes around it.
-  // `immediate` skips the typing coalesce for an edit that arrives already committed
-  // (the style panel writing a <style> block): waiting 300 ms there just delays the
-  // canvas, since the next keystroke it was batching with never comes.
-  const setNodeText = useCallback(
-    (nodeId, value, renames, immediate = false) => {
-      const renaming = (renames || []).some((r) => r.from && r.to && r.from !== r.to);
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node) return model;
-          if (node.kind === 'map') {
-            const prev = parseLoopHead(node.head);
-            node.head = value;
-            for (const { from, to } of renames || []) {
-              if (from && to && from !== to) renameLoopVar(node.children || [], from, to);
-            }
-            // Renames above already re-pointed the children, so compare the
-            // data sources and orphan-proof what reads from this item.
-            const next = parseLoopHead(value);
-            if (prev && next && prev.data !== next.data) {
-              const vars = [next.item, next.index].filter(Boolean);
-              if (vars.length) disconnectDependentLoops(node.children || [], vars);
-            }
-          } else if (node.kind === 'cond') {
-            node.test = value;
-          } else if (node.kind === 'raw') node.inner = value;
-          else if (node.kind === 'text' || node.kind === 'expr' || node.kind === 'comment') {
-            node.value = value;
-          }
-          return model;
-        },
-        renaming || immediate,
-        renaming ? undefined : `text:${nodeId}`
-      );
-    },
-    [mutateModel]
-  );
-
-  // Replaces the page frontmatter: default imports are re-extracted so the
-  // model's import list (used for palettes, pruning, chunk resolution) stays
-  // in sync with the edited code.
-  const setFrontmatter = useCallback(
-    (code) => {
-      mutateModel(
-        (model) => {
-          const importRe = /import\s+(\w+)\s+from\s+['"]([^'"]+)['"];?/g;
-          const imports = [];
-          let extra = code;
-          let m;
-          while ((m = importRe.exec(code)) !== null) {
-            imports.push({ name: m[1], path: m[2] });
-            extra = extra.replace(m[0], '');
-          }
-          model.imports = imports;
-          model.extraFrontmatter = extra.trim();
-          return model;
-        },
-        false,
-        'frontmatter'
-      );
-    },
-    [mutateModel]
-  );
-
-  // Adds or removes a condition's else branch. Removing keeps the markup that
-  // was in it — it moves to the then branch rather than being deleted — so the
-  // button can't quietly throw work away.
-  const toggleElseBranch = useCallback(
-    (nodeId, want) => {
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node || node.kind !== 'cond') return model;
-          const kids = node.children || (node.children = []);
-          if (!kids[0]) kids[0] = { id: newId(), kind: 'branch', name: 'then', children: [] };
-          if (want && kids.length < 2) {
-            kids[1] = { id: newId(), kind: 'branch', name: 'else', children: [] };
-            node.op = '?';
-          } else if (!want && kids.length > 1) {
-            const rescued = kids[1].children || [];
-            kids.length = 1;
-            kids[0].children = [...(kids[0].children || []), ...rescued];
-            node.op = '&&';
-          }
-          return model;
-        },
-        true,
-        undefined
-      );
-    },
-    [mutateModel]
-  );
-
-  // Replaces the frontmatter's non-import code (its declarations), leaving the
-  // import list alone. What the props panel edits when you open the source
-  // behind a `{data}` prop — the imports aren't in play there, so they don't
-  // need re-extracting.
-  const setExtraFrontmatter = useCallback(
-    (code) => {
-      mutateModel(
-        (model) => {
-          model.extraFrontmatter = code;
-          return model;
-        },
-        false,
-        'frontmatter'
-      );
-    },
-    [mutateModel]
-  );
-
-  // Sets the text content of a component (single text child convenience).
-  // Where each node's loose text last sat, so emptying the Content field and
-  // typing again restores its place rather than appending.
-  const textSlotRef = useRef({});
-
-  const setNodeContent = useCallback(
-    (nodeId, value) => {
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node || node.kind === 'text') return model;
-          if (!Array.isArray(node.children)) node.children = [];
-          const at = node.children.findIndex((c) => c.kind === 'text');
-          // Emptying the field takes the text node out rather than leaving an
-          // empty one behind for the serializer to puzzle over — but where it
-          // sat is remembered, so clearing the field and typing again puts the
-          // words back among the children instead of after all of them.
-          if (at !== -1 && !value) {
-            textSlotRef.current[nodeId] = at;
-            node.children.splice(at, 1);
-          } else if (at !== -1) {
-            node.children[at].value = value;
-          } else if (value) {
-            const back = textSlotRef.current[nodeId];
-            const idx =
-              Number.isInteger(back) && back <= node.children.length
-                ? back
-                : node.children.length;
-            node.children.splice(idx, 0, { id: newId(), kind: 'text', value });
-          }
-          return model;
-        },
-        false,
-        `content:${nodeId}`
-      );
-    },
-    [mutateModel]
-  );
-
-  // Replaces a node's inline children wholesale (rich Content field edits).
-  // Nodes arrive from the editor without ids — assign fresh ones.
-  const setNodeInline = useCallback(
-    (nodeId, kids) => {
-      const withIds = (list) =>
-        list.map((n) => ({
-          ...n,
-          id: newId(),
-          ...(Array.isArray(n.children) ? { children: withIds(n.children) } : {}),
-        }));
-      mutateModel(
-        (model) => {
-          const node = findNodeById(model.nodes, nodeId);
-          if (!node || node.kind === 'text') return model;
-          node.children = withIds(kids);
-          return model;
-        },
-        false,
-        `content:${nodeId}`
-      );
-    },
-    [mutateModel]
-  );
-
-  // Set/replace/remove the `layout:` key in a markdown page's YAML
-  // frontmatter, leaving every other key and its formatting alone. The
-  // frontmatter text stays the single source of truth — editing it by hand in
-  // the frontmatter editor and picking a layout here write to the same place.
-  const withLayoutField = (frontmatter, layoutPath) => {
-    const fm = frontmatter ?? '';
-    if (/^[ \t]*layout[ \t]*:/m.test(fm)) {
-      return layoutPath
-        ? fm.replace(/^[ \t]*layout[ \t]*:.*$/m, `layout: ${layoutPath}`)
-        : fm.replace(/^[ \t]*layout[ \t]*:.*(\n|$)/m, '');
-    }
-    if (!layoutPath) return fm;
-    // First, so it reads as the page's frame rather than one field among many.
-    return fm ? `layout: ${layoutPath}\n${fm}` : `layout: ${layoutPath}`;
-  };
-
-  const isMarkdownFormatRef = useRef(false);
-  isMarkdownFormatRef.current = pageState?.model?.format === 'md' || pageState?.model?.format === 'mdx';
 
   const layoutSeq = useRef(0);
   const changeLayout = useCallback(
     async (layoutName) => {
       const seq = ++layoutSeq.current;
-      // A markdown page has no wrapper node to swap — Astro reads its layout
-      // from the `layout:` frontmatter key, as a path relative to the file.
-      // Same picker, different place to write the answer.
-      if (isMarkdownFormatRef.current) {
+      const format = pageStateRef.current.pageState?.model?.format;
+      const isMd = format === 'md' || format === 'mdx';
+      if (isMd) {
         const layout = layoutName ? scan.layouts.find((l) => l.name === layoutName) : null;
         if (layoutName && !layout) return;
-        // A file-relative path, not an alias: `layout:` is resolved by Astro
-        // against the page, and every project has that whether or not it has
-        // configured `@/…`.
         const rel = layout ? (await resolveImportPath(layout.path)).relative : null;
         if (seq !== layoutSeq.current) return;
-        mutateModel((model) => {
-          model.extraFrontmatter = withLayoutField(model.extraFrontmatter, rel);
-          model.layoutPath = rel;
-          return model;
-        }, true);
+        applyChangeLayout(
+          layoutName ? { name: layout.name, importPath: rel, relativePath: rel } : null
+        );
         return;
       }
       if (!layoutName) {
-        // Unwrap: replace the wrapper node with its children.
-        mutateModel((model) => {
-          const found = findParentList(model, 'layout');
-          if (found) {
-            const node = found.list[found.index];
-            const kids = Array.isArray(node.children) ? node.children : [];
-            found.list.splice(found.index, 1, ...kids);
-          }
-          pruneImports(model);
-          return model;
-        }, true);
-        setSelectedId((id) => (id === 'layout' ? null : id));
+        applyChangeLayout(null);
         return;
       }
       const layout = scan.layouts.find((l) => l.name === layoutName);
       if (!layout) return;
       const paths = await resolveImportPath(layout.path);
-      if (seq !== layoutSeq.current) return; // superseded by a newer change
-      mutateModel((model) => {
-        const existing = findNodeById(model.nodes, 'layout');
-        if (existing) {
-          existing.name = layout.name;
-        } else {
-          // No wrapper yet — wrap the whole page in the new layout.
-          model.nodes = [
-            { id: 'layout', kind: 'component', name: layout.name, props: {}, children: model.nodes },
-          ];
-        }
-        if (!model.imports.some((i) => i.name === layout.name)) {
-          model.imports.push({
-            name: layout.name,
-            path: chooseImportPath(model, paths),
-          });
-        }
-        pruneImports(model);
-        return model;
-      }, true);
+      if (seq !== layoutSeq.current) return;
+      const model = pageStateRef.current.pageState?.model;
+      if (!model) return;
+      applyChangeLayout({
+        name: layout.name,
+        importPath: chooseImportPath(model, paths),
+      });
     },
-    [scan.layouts, mutateModel, resolveImportPath]
+    [scan.layouts, resolveImportPath, applyChangeLayout]
   );
 
   // ----------------------------------------------------------------
@@ -3343,7 +2661,7 @@ export default function App() {
     const existing = queriesInScope(fm).get(collection);
     if (existing) return existing;
     const name = autoQueryName(collection, namesInScope(fm, model?.imports));
-    mutateModel((m) => {
+    editModel((m) => {
       if (!m.imports.some((i) => i.name === 'getCollection' && i.path === 'astro:content')) {
         m.imports.push({
           name: 'getCollection',
@@ -3421,7 +2739,7 @@ export default function App() {
   const currentLayoutName = (() => {
     // Markdown names its layout by path in frontmatter rather than wrapping
     // the page in a node, so the picker reads it from there.
-    if (isMarkdownFormatRef.current) {
+    if (model?.format === 'md' || model?.format === 'mdx') {
       // Read back out of the frontmatter text, not a cached field: editing
       // that text by hand has to move the picker too.
       const m = (model?.extraFrontmatter || '').match(/^[ \t]*layout[ \t]*:[ \t]*(.+?)[ \t]*$/m);

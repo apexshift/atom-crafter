@@ -120,6 +120,45 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
     expect(container.innerHTML.length > 0, 'something was actually rendered').toBe(true);
   });
 
+  test('App.jsx wires usePageModel and no longer owns the mutation stack', () => {
+    const source = fs.readFileSync(path.join(SRC_DIR, 'App.jsx'), 'utf8');
+    expect(source).toMatch(/usePageModel\(/);
+    const leftover = [
+      ['mutateModel', /\bmutateModel\b/],
+      ['droppedRef', /\bdroppedRef\b/],
+      ['pushHistory', /\bpushHistory\b/],
+      ['scheduleSave', /\bscheduleSave\b/],
+      ['scheduleSaveRef', /\bscheduleSaveRef\b/],
+      ['historyRef', /\bhistoryRef\b/],
+      ['snapshotOf', /\bsnapshotOf\b/],
+      ['applySnapshot', /\bapplySnapshot\b/],
+      ['pushCommandRef', /\bpushCommandRef\b/],
+    ] as const;
+    const found = leftover.filter(([, re]) => re.test(source)).map(([name]) => name);
+    expect(found.length === 0, ['App.jsx no longer owns the mutation stack', found.length ? `still defines or uses: ${found.join(', ')}` : ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(source).not.toMatch(/const setProp = useCallback/);
+    expect(source).not.toMatch(/const setProps = useCallback/);
+    expect(source).not.toMatch(/const moveNode = useCallback/);
+    expect(source).not.toMatch(/const removeNode = useCallback/);
+    expect(source).not.toMatch(/const duplicateNode = useCallback/);
+    expect(source).not.toMatch(/const setNodeText = useCallback/);
+    expect(source).not.toMatch(/const renameProp = useCallback/);
+    expect(source).not.toMatch(/const changeElementTag = useCallback/);
+    expect(source).not.toMatch(/const setComment = useCallback/);
+    expect(source).not.toMatch(/const toggleElseBranch = useCallback/);
+    expect(source).not.toMatch(/const setFrontmatter = useCallback/);
+    expect(source).not.toMatch(/const setExtraFrontmatter = useCallback/);
+    expect(source).not.toMatch(/const setNodeContent = useCallback/);
+    expect(source).not.toMatch(/const setNodeInline = useCallback/);
+    expect(source).not.toMatch(/const undo = useCallback/);
+    expect(source).not.toMatch(/const redo = useCallback/);
+    expect(source).not.toMatch(/const pushCommand = useCallback/);
+    expect(source).not.toMatch(/const flushSave = useCallback/);
+    expect(source).not.toMatch(/const dropPageHistory = useCallback/);
+    expect(source).toMatch(/const setAssetProp = useCallback/);
+    expect(source).toMatch(/const pasteNode = useCallback/);
+  });
+
   test('no native confirm() or alert() survives in the app', () => {
     const native: string[] = [];
     for (const file of walkSource(SRC_DIR)) {
