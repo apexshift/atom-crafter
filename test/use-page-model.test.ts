@@ -145,7 +145,7 @@ describe('usePageModel — persistPage', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
-    const undone = persistPage.mock.calls[0]?.[1] as PageModel;
+    const undone = (persistPage.mock.calls as any)[0][1] as PageModel;
     expect(undone.nodes[0].props).toEqual({});
     unmount();
   });
@@ -609,7 +609,7 @@ describe('usePageModel — persistPage on redo', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
-    const redone = persistPage.mock.calls[0]?.[1] as PageModel;
+    const redone = (persistPage.mock.calls as any)[0][1] as PageModel;
     expect(redone.nodes[0].props).toEqual({ id: str('hero') });
     unmount();
   });

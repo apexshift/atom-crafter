@@ -15,7 +15,7 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
       { prop: 'content', value: '""' },
     ];
     const groups = Object.fromEntries(
-      groupDeclarations(decls).map((g: any) => [g.def.label, g.decls.map((d: any) => d.prop)])
+      groupDeclarations(decls as any).map((g: any) => [g.def.label, g.decls.map((d: any) => d.prop)])
     );
     expect(Object.values(groups).flat().includes('inset'), ['inset is drawn', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((groups['Custom properties'] || []).join(',') === 'inset,content', ['under Custom properties, with the rest the panel has no control for', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

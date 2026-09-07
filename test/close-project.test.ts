@@ -73,10 +73,11 @@ describe('close-project — a project you can leave', () => {
         onCssChanged: () => () => {},
       } as Record<string, any>,
       {
-        get: (target, prop) =>
+        get: (target: Record<string, any>, prop: string | symbol) =>
+          typeof prop === 'symbol' ? noop :
           prop in target
             ? target[prop]
-            : typeof prop === 'string' && prop.startsWith('on')
+            : prop.startsWith('on')
               ? () => () => {}
               : noop,
       }

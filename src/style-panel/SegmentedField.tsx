@@ -40,7 +40,7 @@ function CustomField({ value, important, busy, inputRef, onCommit }: {
   value: string
   important: boolean
   busy: boolean
-  inputRef: React.RefObject<HTMLInputElement>
+  inputRef: React.RefObject<HTMLInputElement | null>
   onCommit: (value: string, important: boolean) => void
 }) {
   const [draft, setDraft] = useState(joinImportant(value, important))

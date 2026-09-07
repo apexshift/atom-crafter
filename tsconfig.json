@@ -12,6 +12,7 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "types": ["vitest/globals"]
   },
   "include": ["src/**/*", "electron/**/*", "test/**/*"],

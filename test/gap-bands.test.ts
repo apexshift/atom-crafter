@@ -38,7 +38,7 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
       (child as any).__display = k.display || 'block';
       el.appendChild(child);
     }
-    window.getComputedStyle = (node: any) => ({ display: node.__display || 'block' });
+    window.getComputedStyle = (node: any) => ({ display: node.__display || 'block' }) as any;
     return { el, cs: styles };
   };
 

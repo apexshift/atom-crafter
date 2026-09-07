@@ -228,7 +228,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     expect(read(dir, 'a.txt') === 'work in progress\n', 'and the work is untouched').toBe(true);
 
     // Given somewhere to put it, it goes ahead — and says that it parked.
-    let parkedCalled = false;
+    let parkedCalled: boolean = false;
     const r = await snap.restoreProject(git, {
       projectPath: dir,
       ref: first,
@@ -239,7 +239,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
       },
     });
     expect(r.ok === true, ['with somewhere to park it, it goes ahead', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(parkedCalled === true, 'the work was parked first').toBe(true);
+    expect((parkedCalled as boolean) === true, 'the work was parked first').toBe(true);
     expect(r.parked === true, ['and it says so', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(read(dir, 'a.txt') === 'v1\n', ['the project is back', read(dir, 'a.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Parked, not destroyed — recoverable is the whole point.

@@ -29,7 +29,7 @@ function propAt(schema: any, dotted: string) {
   return node || null;
 }
 
-const defOf = (root: any, ref: any) => root?.$defs?.[String(ref).split('/').pop()] || null;
+const defOf = (root: any, ref: any) => root?.$defs?.[String(ref).split('/').pop() ?? ''] || null;
 
 describe.skipIf(!hasFixture)('content-config — what the reader has to get right', () => {
   let result: any;

@@ -208,7 +208,7 @@ export function setCaretOffset(root: HTMLElement, offset: number): void {
   }
   root.childNodes.forEach(walk)
   const range = doc.createRange()
-  if (target) range.setStart(target.node, target.at)
+  const t = target as { node: Node; at: number } | null; if (t) range.setStart(t.node, t.at)
   else range.selectNodeContents(root), range.collapse(false)
   range.collapse(true)
   sel.removeAllRanges()

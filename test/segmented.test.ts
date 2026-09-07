@@ -55,7 +55,7 @@ describe('segmented — display bar, sliding pill', () => {
 
   const show = async (value: string) => {
     await act(async () => {
-      reactRoot.render(React.createElement(DisplayControl, { value, busy: false, onCommit: () => {} }));
+      reactRoot.render(React.createElement(DisplayControl, { value, important: false, busy: false, onCommit: () => {} }));
     });
     await act(async () => {});
   };

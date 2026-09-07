@@ -34,7 +34,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
       onSelectSelector: () => {},
     };
 
-    await act(async () => { reactRoot.render(React.createElement(SizeSection, props)); });
+    await act(async () => { reactRoot.render(React.createElement(SizeSection, props as any)); });
     field = rootEl.querySelector('input[data-prop="max-width"]');
   });
 

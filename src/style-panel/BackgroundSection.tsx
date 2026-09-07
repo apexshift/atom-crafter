@@ -11,7 +11,7 @@ import ProvenanceList from './ProvenanceList'
 import { blankLayer, colorOverlayImage, colorOverlayOf, layerKind, layerLabel, parseLayers, serializeLayers, splitBackgroundShorthand, splitTopLevelSpaces, type BgLayer, type LayerKind } from './lib/background'
 import LayerList from './LayerList'
 import VariableConnect from './VariableConnect'
-import { blankGradientOf, parseGradient, serializeGradient } from './lib/gradient'
+import { blankGradientOf, parseGradient, serializeGradient, type GradientType } from './lib/gradient'
 import { requestAsset } from '../assetPick.js'
 import { assetValueFor } from '../assetPath.js'
 import { srcCandidates } from '../ui/AssetThumb.jsx'
@@ -687,7 +687,7 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
       const current = parseGradient(layer.image)
       if (current?.stops?.length) {
         const carried = serializeGradient({
-          ...blankGradientOf(next),
+          ...blankGradientOf(next as GradientType),
           repeating: current.repeating,
           stops: current.stops,
         })
