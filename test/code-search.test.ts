@@ -1,0 +1,188 @@
+// Find, inside a code block.
+// Ported from test/code-search.js — uses Vitest jsdom + the real stylesheet.
+
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import postcss from 'postcss';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, '..');
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+const check = (what: string, condition: boolean, detail?: string) => {
+  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
+};
+
+describe('code-search — find, inside a code block', () => {
+  const searchSrc = read('node_modules/@codemirror/search/dist/index.js');
+  const panelSrc = searchSrc.slice(
+    searchSrc.indexOf('class SearchPanel'),
+    searchSrc.indexOf('commit()', searchSrc.indexOf('class SearchPanel'))
+  );
+  const controlNames = [...new Set([
+    ...[...panelSrc.matchAll(/name: "([a-zA-Z]+)"/g)].map((m) => m[1]),
+    ...[...panelSrc.matchAll(/button\("([a-zA-Z]+)"/g)].map((m) => m[1]),
+  ])];
+
+  const MIRROR: Record<string, string> = {
+    search: '<input class="cm-textfield" name="search" main-field="true">',
+    replace: '<input class="cm-textfield" name="replace">',
+    case: '<label><input type="checkbox" name="case">match case</label>',
+    re: '<label><input type="checkbox" name="re">regexp</label>',
+    word: '<label><input type="checkbox" name="word">by word</label>',
+    next: '<button class="cm-button" name="next">next</button>',
+    prev: '<button class="cm-button" name="prev">previous</button>',
+    select: '<button class="cm-button" name="select">all</button>',
+    replaceAll: '<button class="cm-button" name="replaceAll">replace all</button>',
+    close: '<button name="close">×</button>',
+  };
+
+  beforeAll(() => {
+    document.body.innerHTML = `<div class="cm-editor cm-dark">
+  <div class="cm-scroller"><div class="cm-content"><div class="cm-line">
+    a <span class="cm-searchMatch">hit</span> and
+    <span class="cm-searchMatch cm-searchMatch-selected">this one</span>
+  </div></div></div>
+  <div class="cm-panels cm-panels-top"></div>
+  <div class="cm-panels cm-panels-bottom"><div class="cm-panel cm-search">
+    ${MIRROR.search}
+    ${MIRROR.next}${MIRROR.prev}${MIRROR.select}
+    <label><input type="checkbox" name="case" checked>match case</label>
+    ${MIRROR.re}${MIRROR.word}
+    <br>
+    ${MIRROR.replace}
+    <button class="cm-button" name="replace">replace</button>
+    ${MIRROR.replaceAll}
+    ${MIRROR.close}
+  </div></div>
+</div>`;
+  });
+
+  afterAll(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('the panel is still built out of named controls we style', () => {
+    check('the panel is still built out of named controls', controlNames.length >= 8, controlNames.join(', '));
+    const missing = controlNames.filter((name) => !(name in MIRROR));
+    check(
+      'and every one of them is a control this styling knows about',
+      missing.length === 0,
+      `unstyled: ${missing.join(', ')}`
+    );
+  });
+
+  test('our stylesheet lands on the real panel DOM', () => {
+    const sheet = postcss.parse(read('src/styles.css'));
+    const panelRules: any[] = [];
+    const narrowRules: any[] = [];
+    sheet.walkRules((rule: any) => {
+      if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
+      const inContainer = rule.parent?.type === 'atrule' && rule.parent.name === 'container';
+      (inContainer ? narrowRules : panelRules).push(rule);
+    });
+
+    check('the panel has styling of its own', panelRules.length > 10, `${panelRules.length} rules`);
+    check('including a compact form for narrow editors', narrowRules.length > 0, `${narrowRules.length} rules`);
+
+    const queryableForm = (selector: string) =>
+      selector
+        .replace(/::[a-z-]+$/, '')
+        .replace(/:(hover|focus-visible|focus|active)\b/g, '')
+        .replace(/:has\(\s*\)/g, ':has(*)');
+    const dead: string[] = [];
+    for (const rule of [...panelRules, ...narrowRules]) {
+      for (const selector of rule.selectors) {
+        let hit = false;
+        try { hit = document.querySelectorAll(queryableForm(selector)).length > 0; } catch { hit = false; }
+        if (!hit) dead.push(selector);
+      }
+    }
+    check('and no rule is written against a panel that no longer exists', dead.length === 0, dead.join('\n    '));
+
+    const covered = (el: Element) =>
+      [...panelRules, ...narrowRules].some((rule) =>
+        rule.selectors.some((selector: string) => {
+          try { return [...document.querySelectorAll(queryableForm(selector))].includes(el); } catch { return false; }
+        })
+      );
+    const q = (sel: string) => document.querySelector(sel);
+    for (const [what, sel] of [
+      ['the query field', '.cm-search input[name=search]'],
+      ['the replace field', '.cm-search input[name=replace]'],
+      ['find next', '.cm-search [name=next]'],
+      ['find previous', '.cm-search [name=prev]'],
+      ['select all', '.cm-search [name=select]'],
+      ['replace', '.cm-search [name=replace].cm-button'],
+      ['replace all', '.cm-search [name=replaceAll]'],
+      ['close', '.cm-search [name=close]'],
+      ['the match-case toggle', '.cm-search label:has([name=case])'],
+      ['the regexp toggle', '.cm-search label:has([name=re])'],
+      ['the whole-word toggle', '.cm-search label:has([name=word])'],
+    ] as [string, string][]) {
+      const el = q(sel);
+      check(`${what} is styled`, !!el && covered(el!), sel);
+    }
+
+    const brRule = panelRules.find((rule) => /\bbr\b/.test(rule.selector));
+    check(
+      'the row break is given a row to break',
+      !!brRule && /flex-basis:\s*100%/.test(brRule.toString()),
+      brRule?.toString()
+    );
+
+    const fieldRules = panelRules.filter((rule) => /input(\.cm-textfield|\[name=search\])/.test(rule.selector));
+    const shorthand = fieldRules.filter((rule) => rule.some((decl: any) => decl.prop === 'background'));
+    check(
+      'nothing paints over the query field with the background shorthand',
+      shorthand.length === 0,
+      shorthand.map((r: any) => r.selector).join(', ')
+    );
+    check(
+      'and the field carries a magnifier',
+      fieldRules.some((rule) => rule.some((decl: any) => decl.prop === 'background-image' && /svg/.test(decl.value))),
+      fieldRules.map((r: any) => r.selector).join(', ')
+    );
+  });
+
+  test('find opens at the top and match colours live in the editor theme', () => {
+    const sheet = postcss.parse(read('src/styles.css'));
+    const panelRules: any[] = [];
+    sheet.walkRules((rule: any) => {
+      if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
+      const inContainer = rule.parent?.type === 'atrule' && rule.parent.name === 'container';
+      if (!inContainer) panelRules.push(rule);
+    });
+    for (const [what, file] of [
+      ['the app editor', 'src/ui/CodeEditor.jsx'],
+      ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
+    ] as [string, string][]) {
+      check(`${what} opens find at the top`, /search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), file);
+    }
+    check(
+      'and the top panel is the one the divider goes under',
+      panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())),
+      'a panel at the top needs its line below it, not above'
+    );
+    for (const [what, file] of [
+      ['the app editor', 'src/ui/CodeEditor.jsx'],
+      ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
+    ] as [string, string][]) {
+      const src = read(file);
+      check(`${what} themes its search matches`, /'\.cm-searchMatch'/.test(src), file);
+      check(`${what} marks the current match apart`, /cm-searchMatch-selected/.test(src), file);
+    }
+    const appTheme = read('src/ui/CodeEditor.jsx');
+    check(
+      'and the current match is a ring, not another wash over the selection',
+      /cm-searchMatch-selected[\s\S]{0,220}outline:/.test(appTheme),
+      'two translucent fills over each other came out a muddy third colour'
+    );
+    check(
+      'the search-match colours are not left to a stylesheet, where they would tie',
+      !/\.cm-searchMatch/.test(read('src/styles.css')),
+      'styles.css sets .cm-searchMatch — a base theme ties with it'
+    );
+  });
+});
