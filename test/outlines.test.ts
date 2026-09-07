@@ -38,7 +38,7 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
       expect(onePerPlace(items).length === 3, 'every copy in a loop keeps its box').toBe(true);
     });
     test('in the order they are on the page', () => {
-      expect(onePerPlace(items).map((b) => b.y).join(',') === '0,220,440', ['in the order they are on the page', onePerPlace(items).map((b) => b.y).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(onePerPlace(items).map((b: any) => b.y).join(',') === '0,220,440', ['in the order they are on the page', onePerPlace(items).map((b: any) => b.y).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('and duplicates among them collapse without taking the rest', () => {
       expect(onePerPlace([items[0], { ...items[0] }, items[1]]).length === 2, 'and duplicates among them collapse without taking the rest').toBe(true);

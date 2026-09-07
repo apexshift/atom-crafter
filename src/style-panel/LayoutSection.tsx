@@ -352,7 +352,7 @@ function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy:
 // Columns + Rows track counts. Each count writes N equal `1fr` tracks; the wrench
 // track editor (custom sizing) isn't built yet — use the value field for that.
 function GridTracksRow({ rule, busy, onSetProp, onClearProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp
+  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp?: LiveSetProp
 }) {
   const colsFound = readProp(rule, 'grid-template-columns')
   const rowsFound = readProp(rule, 'grid-template-rows')
@@ -379,7 +379,7 @@ function GridTracksRow({ rule, busy, onSetProp, onClearProp }: {
 
 // grid-auto-flow: a row/column segmented control + a `dense` toggle.
 function GridDirectionRow({ rule, busy, onSetProp, onClearProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp
+  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp?: LiveSetProp
 }) {
   const found = readProp(rule, 'grid-auto-flow')
   const { dir, dense } = found ? parseFlow(found.value) : { dir: 'row', dense: false }

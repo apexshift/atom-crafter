@@ -35,7 +35,7 @@ describe('chip-edit — per chip, in the menu', () => {
             onOpenSymbol: (name: string) => opened.push(name),
           },
           onChange: () => {},
-        })
+        } as any)
       );
     });
     const chips = () => [...host.querySelectorAll('.expr-chip')];

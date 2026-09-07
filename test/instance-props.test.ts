@@ -24,7 +24,7 @@ const PAGE = {
 const instance = (props: Record<string, unknown>) => ({ kind: 'component', name: 'LinkCard', props });
 const expr = (value: string) => ({ type: 'expr', value });
 const text = (value: string) => ({ type: 'string', value });
-const got = (props: Record<string, unknown>, ctx: typeof PAGE = PAGE) => resolveInstanceProps(instance(props), ctx);
+const got = (props: Record<string, unknown>, ctx: typeof PAGE = PAGE) => resolveInstanceProps(instance(props), ctx) as any;
 
 describe('instance-props — resolved, refused, offered', () => {
   test('what it can answer', () => {

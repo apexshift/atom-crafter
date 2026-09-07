@@ -108,7 +108,7 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
             anchor: { left: 10, top: 10, bottom: 40, right: 200, width: 190, height: 30 },
             onSave: (v: string) => saved.push(v),
             onCancel: () => saved.push('CANCELLED'),
-          })
+          } as any)
         );
       });
       await settle();

@@ -482,7 +482,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ name: 'Card', label: '<article>', props: [] });
       expect(!!document.querySelector('.modal'), ['the shortcut asks for the name', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        [...document.querySelectorAll('.modal-footer button')]
+        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));
@@ -492,7 +492,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ name: 'Card', label: '<article>', props: [] });
       expect(!!document.querySelector('.modal'), ['and pressing it again asks again', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        [...document.querySelectorAll('.modal-footer button')]
+        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));
@@ -539,7 +539,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(rowText().some((t) => t.startsWith('about')), ['a page reads as its route, not its path', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
-        [...popup()!.querySelectorAll('.instances-row')].find((r) => /about/.test(r.textContent || ''))!.click();
+        ([...popup()!.querySelectorAll('.instances-row')] as HTMLElement[]).find((r) => /about/.test(r.textContent || ''))!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(opened.join(',') === 'src/pages/about.astro', ['clicking a file opens it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -551,7 +551,7 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 20));
       });
       await act(async () => {
-        popup()!.querySelectorAll('.instances-row')[0].click();
+        (popup()!.querySelectorAll('.instances-row')[0] as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(opened.join(',') === 'node:n1', ['clicking an instance on this page selects it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -582,7 +582,7 @@ describe('component-create — making a component out of what is selected', () =
       };
       const close = () =>
         act(async () => {
-          popup()?.querySelector('.instances-head button')?.click();
+          (popup()?.querySelector('.instances-head button') as HTMLElement | null)?.click();
           await new Promise((r) => setTimeout(r, 5));
         });
 
@@ -615,7 +615,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(/couldn’t read the project/i.test(popup()?.textContent || ''), ['a failed look says it failed', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!/not used anywhere/i.test(popup()?.textContent || ''), ['and never that the component is unused', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        popup()!.querySelector('.instances-head button')!.click();
+        (popup()!.querySelector('.instances-head button') as HTMLElement)!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
 
@@ -628,7 +628,7 @@ describe('component-create — making a component out of what is selected', () =
       });
       expect(/not used anywhere/i.test(popup()?.textContent || ''), ['a component used nowhere says so', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        popup()!.querySelector('.instances-head button')!.click();
+        (popup()!.querySelector('.instances-head button') as HTMLElement)!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(!popup(), ['and it closes', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -640,7 +640,7 @@ describe('component-create — making a component out of what is selected', () =
       });
       expect(!document.querySelector('.modal .check-row'), ['markup that reads nothing is asked nothing', 'offered props for markup with none'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        [...document.querySelectorAll('.modal-footer button')]
+        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));

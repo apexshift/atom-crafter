@@ -40,7 +40,7 @@ describe('array-value — a list, and what is not one', () => {
     const items = arrayItems('[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]');
     test('an object per item is a list of rows', () => expect(items?.length).toBe(2));
     test('with its fields, in the order they were written', () =>
-      expect(items?.[0].fields.map((f: any) => `${f.key}=${f.text}`).join()).toBe('value=us,label=United States'));
+      expect((items?.[0] as any).fields.map((f: any) => `${f.key}=${f.text}`).join()).toBe('value=us,label=United States'));
     test('a row is named by the field a person reads', () => expect(itemLabel(items![0])).toBe('United States'));
     test('and it goes back as it came', () =>
       expect(arrayText(items)).toBe('[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]'));
@@ -51,7 +51,7 @@ describe('array-value — a list, and what is not one', () => {
     });
     test('and a number value stays a number', () => {
       const numbered = arrayItems("[{ 'value': 1, name: 'One' }]");
-      expect(numbered![0].fields[0].quote).toBeNull();
+      expect((numbered![0] as any).fields[0].quote).toBeNull();
     });
     test('an object with nothing to read by falls back to its first field', () =>
       expect(itemLabel(arrayItems('[{ id: "x-1" }]')![0])).toBe('x-1'));

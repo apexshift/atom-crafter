@@ -14,10 +14,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 describe('fragment-identity — a Fragment is not what it holds', () => {
   test('what renders something of its own', () => {
-    expect(rendersOwnElement({ kind: 'element', name: 'div' }) === true, 'a div does').toBe(true);
-    expect(rendersOwnElement({ kind: 'component', name: 'FeatureImage' }) === true, 'and a component does').toBe(true);
-    expect(rendersOwnElement({ kind: 'component', name: 'Fragment' }) === false, 'a Fragment does not').toBe(true);
-    expect(rendersOwnElement({ kind: 'element', name: 'slot' }) === false, 'nor does a slot').toBe(true);
+    expect(rendersOwnElement({ kind: 'element', name: 'div' } as any) === true, 'a div does').toBe(true);
+    expect(rendersOwnElement({ kind: 'component', name: 'FeatureImage' } as any) === true, 'and a component does').toBe(true);
+    expect(rendersOwnElement({ kind: 'component', name: 'Fragment' } as any) === false, 'a Fragment does not').toBe(true);
+    expect(rendersOwnElement({ kind: 'element', name: 'slot' } as any) === false, 'nor does a slot').toBe(true);
     expect(rendersOwnElement(null) === false, 'and nothing at all is nothing').toBe(true);
   });
 

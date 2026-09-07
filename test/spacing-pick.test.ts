@@ -41,7 +41,7 @@ describe('spacing-pick — the pick lands in the field', () => {
           placeholder: '0',
           read: (prop: string) =>
             values[prop] != null
-              ? { source: 'selected', selectedValue: { value: values[prop], important: false }, winner: { value: values[prop], important: false, selectorText: '.x' }, contributors: [], overridden: false }
+              ? { prop, source: 'selected' as const, selectedValue: { value: values[prop], important: false }, winner: { value: values[prop], important: false, selectorText: '.x' }, contributors: [], overridden: false }
               : undefined,
           setProp: (prop: string, value: string) => { committed.push([prop, value]); values[prop] = value; },
           clearProp: (prop: string) => cleared.push(prop),
@@ -49,7 +49,7 @@ describe('spacing-pick — the pick lands in the field', () => {
           onSelectSelector: () => {},
           onClose: () => {},
           onSameLabelPress: () => {},
-        })
+        } as any)
       );
     });
 

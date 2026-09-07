@@ -210,7 +210,7 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
   /** The CSS property being edited — filters the variable picker to types that fit
    *  it (color props → Color only; font-family → FontFamily; else no color/font). */
   prop?: string
-  inputRef?: React.RefObject<HTMLInputElement>
+  inputRef?: React.RefObject<HTMLInputElement | null>
   autoFocus?: boolean
   onCommit: (value: string, important: boolean) => void
   onLiveCommit?: (value: string, important: boolean) => void

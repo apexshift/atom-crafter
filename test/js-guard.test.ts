@@ -31,11 +31,11 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     expect(!ok('const media = {'), 'an unclosed brace fails').toBe(true);
     expect(!ok('const media = "x'), ['an unclosed string fails', JSON.stringify(checkStatement('const media = "x'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const stray = checkStatement('const media = "x" ;; =');
+    const stray = checkStatement('const media = "x" ;; =') as any;
     expect(stray.message.includes('='), ['a stray token is named', stray.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const short = checkStatement('const media = ');
+    const short = checkStatement('const media = ') as any;
     expect(/unfinished|stops early/i.test(short.message), ['an unfinished statement says so', short.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const line = checkStatement('const a = 1;\nconst b = ;; =');
+    const line = checkStatement('const a = 1;\nconst b = ;; =') as any;
     expect(/line 2/.test(line.message), ['and a multi-line mistake says which line', line.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

@@ -73,7 +73,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     const host = document.createElement('div');
     rootEl.appendChild(host);
     const root = createRoot(host);
-    const field = React.createElement(Dropdown, { value: 'a', options: OPTIONS, onChange: () => {} });
+    const field = React.createElement(Dropdown, { value: 'a', options: OPTIONS, onChange: () => {} } as any);
     await act(async () => {
       root.render(inScope ? React.createElement(SoundHere, null, field) : field);
     });

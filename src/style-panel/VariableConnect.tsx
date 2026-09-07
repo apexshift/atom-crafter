@@ -840,8 +840,8 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   const attachRef = (el: HTMLInputElement | HTMLTextAreaElement | null) => {
     inputRef.current = el
     const r = child ? (child as unknown as { ref?: unknown }).ref : null
-    if (typeof r === 'function') (r as (n: HTMLInputElement | null) => void)(el)
-    else if (r && typeof r === 'object') (r as MutableRefObject<HTMLInputElement | null>).current = el
+    if (typeof r === 'function') (r as (n: HTMLInputElement | null) => void)(el as HTMLInputElement | null)
+    else if (r && typeof r === 'object') (r as MutableRefObject<HTMLInputElement | null>).current = el as HTMLInputElement | null
   }
   const prepared = child ? cloneElement(child as ReactElement<{ ref?: unknown }>, { ref: attachRef }) : children
   const childClass = child ? ((child.props as { className?: string }).className ?? 'u-input') : 'u-input'

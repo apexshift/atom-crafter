@@ -123,7 +123,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
             placeholder: '0',
             read: (p: string) =>
               p === 'padding-bottom'
-                ? { prop: p, source: 'selected', selectedValue: { value, important: false }, winner: { value, selectorText: '.hero', important: false }, overridden: false, contributors: [] }
+                ? { prop: p, source: 'selected' as const, selectedValue: { value, important: false }, winner: { value, selectorText: '.hero', important: false }, overridden: false, contributors: [] }
                 : undefined,
             setProp: (p: string, v: string) => writes.push(`${p}: ${v}`),
             clearProp: () => {},
@@ -131,7 +131,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
             onSelectSelector: () => {},
             onClose: () => { closes += 1; },
             onSameLabelPress: () => {},
-          })
+          } as any)
         );
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 25)); });

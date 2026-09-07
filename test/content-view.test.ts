@@ -91,7 +91,7 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
   const project = () => ({ path: root });
   const mount = async (name: string) => {
     await act(async () => {
-      reactRoot.render(React.createElement(ContentView, { project: project(), name, hidden: false, onClose: () => {} }));
+      reactRoot.render(React.createElement(ContentView, { project: project(), name, hidden: false, onClose: () => {} } as any));
       await settle(60);
     });
   };

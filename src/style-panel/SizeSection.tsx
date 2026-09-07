@@ -257,7 +257,7 @@ const OVERFLOW_VALUES = OVERFLOW_SEGS.map((seg) => seg.value)
 function OverflowCustomInput({ value, busy, inputRef, onCommit, onLiveCommit, onClear, ariaLabel = 'Overflow value', placeholder = 'custom value' }: {
   value: string
   busy: boolean
-  inputRef: React.RefObject<HTMLInputElement>
+  inputRef: React.RefObject<HTMLInputElement | null>
   onCommit: (value: string, important: boolean) => void
   onLiveCommit: (value: string, important: boolean) => void
   onClear: () => void

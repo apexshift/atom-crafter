@@ -17,7 +17,7 @@ const KINDS = {
 
 type Kind = keyof typeof KINDS;
 
-const rowsOf = (kind: Kind, value: string) => parseHideable(value, KINDS[kind].sep, KINDS[kind].parse as any);
+const rowsOf = (kind: Kind, value: string) => parseHideable(value, KINDS[kind].sep, KINDS[kind].parse as any) as any[];
 const textOf = (kind: Kind, rows: any[]) => serializeHideable(rows, KINDS[kind].sep, KINDS[kind].serialize as any);
 const setHidden = (rows: any[], i: number, hidden: boolean) => rows.map((r, j) => (j === i ? { ...r, hidden } : r));
 

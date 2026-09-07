@@ -74,7 +74,7 @@ describe('selector-well — spinner while the scan is running', () => {
     const NODES = [
       { id: 'n1', kind: 'element', name: 'section', props: {} },
       { id: 'n2', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } },
-    ];
+    ] as any[];
     setHost({
       projectPath: '/p',
       nodes: NODES,

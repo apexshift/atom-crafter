@@ -37,7 +37,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
             onOpenFile: () => {},
             onRecordUndo: () => {},
             ...props,
-          }),
+          } as any),
           React.createElement(ConfirmHost)
         )
       );

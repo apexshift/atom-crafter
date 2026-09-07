@@ -224,7 +224,7 @@ export function dedupeByKey(sources: EmbedSource[]): EmbedSource[] {
 
 // Webflow appended a suffix so two embeds couldn't scaffold the same class
 // name. Sources here are files and nodes with distinct identities already.
-export function embedSourceClassSuffix(): string {
+export function embedSourceClassSuffix(_source?: unknown): string {
   return ''
 }
 
@@ -404,7 +404,7 @@ function serializeDoc(doc: EmbedDoc): string {
 export async function loadEmbedDocs(
   sources: EmbedSource[],
   onDoc?: (doc: EmbedDoc) => void,
-): Promise<{ docs: EmbedDoc[]; errors: Array<{ label: string; error: string }> }> {
+): Promise<{ docs: EmbedDoc[]; errors: Array<{ label: string; message: string }> }> {
   const loaded = await Promise.all(
     sources.map(async (source) => {
       try {
@@ -412,12 +412,12 @@ export async function loadEmbedDocs(
         onDoc?.(doc)
         return { doc, error: null }
       } catch (err) {
-        return { doc: null, error: { label: source.label, error: String((err as Error)?.message || err) } }
+        return { doc: null, error: { label: source.label, message: String((err as Error)?.message || err) } }
       }
     }),
   )
   const docs: EmbedDoc[] = []
-  const errors: Array<{ label: string; error: string }> = []
+  const errors: Array<{ label: string; message: string }> = []
   for (const entry of loaded) {
     if (entry.doc) docs.push(entry.doc)
     if (entry.error) errors.push(entry.error)
@@ -521,6 +521,7 @@ export function rebuildRules(docs: EmbedDoc[]): ParsedRule[] {
 // so there is nothing to navigate to.
 export async function navigateToEmbed(
   source: EmbedSource,
+  _instances?: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (source.origin.kind === 'astro') {
     return { ok: false, error: `These styles live in ${source.label} — open that component to see them in the tree.` }
@@ -748,25 +749,25 @@ export async function readNativeStyles(
   return EMPTY_NATIVE
 }
 
-export async function readNativeStyleByName(): Promise<NativeModel> {
+export async function readNativeStyleByName(..._args: unknown[]): Promise<NativeModel> {
   return EMPTY_NATIVE
 }
 
-const NO_NATIVE = { ok: false as const, error: 'This project styles with CSS — write to a stylesheet.' }
+const NO_NATIVE = { ok: false as const, applied: false as const, error: 'This project styles with CSS — write to a stylesheet.' }
 
-export async function applyNativePropertyAt(): Promise<{ ok: false; error: string }> {
+export async function applyNativePropertyAt(..._args: unknown[]): Promise<{ ok: false; applied: false; error: string }> {
   return NO_NATIVE
 }
 
-export async function removeNativePropertyAt(): Promise<{ ok: false; error: string }> {
+export async function removeNativePropertyAt(..._args: unknown[]): Promise<{ ok: false; applied: false; error: string }> {
   return NO_NATIVE
 }
 
-export async function applyNativeToNewBaseClass(): Promise<{ ok: false; error: string }> {
+export async function applyNativeToNewBaseClass(..._args: unknown[]): Promise<{ ok: false; applied: false; error: string }> {
   return NO_NATIVE
 }
 
-export async function liveSetNativeProperty(): Promise<{ ok: false; error: string }> {
+export async function liveSetNativeProperty(..._args: unknown[]): Promise<{ ok: false; applied: false; error: string }> {
   return NO_NATIVE
 }
 

@@ -43,6 +43,8 @@
   "devDependencies": {
     "@astrojs/compiler": "^4.0.0",
     "@astrojs/compiler-rs": "^0.4.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^4.1.11",
     "concurrently": "^9.1.0",
