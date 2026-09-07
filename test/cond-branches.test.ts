@@ -10,10 +10,6 @@ const { parsePage, serializePage, serializePageMarked } = require('../electron/a
   serializePage: (model: any) => string;
   serializePageMarked: (model: any) => string;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const page = (body: string) => `---\n---\n<div>\n${body}\n</div>\n`;
 const first = (src: string) => parsePage(src).model.nodes[0].children.find((n: any) => n.kind !== 'text');
 const shape = (node: any): string => {
@@ -32,73 +28,37 @@ const LINK = page(
 describe('cond-branches — a conditional whose other side is a value', () => {
   test('what the tree makes of it', () => {
     const cond = first(LINK);
-    check('the conditional is a conditional', shape(cond) === 'cond(then:a, else:expr)', shape(cond));
-    check('it keeps its test', cond?.test === 'href', cond?.test);
-    check(
-      'and the value branch holds the value, in braces',
-      cond?.children?.[1]?.children?.[0]?.value === '{heading}',
-      JSON.stringify(cond?.children?.[1]?.children?.[0])
-    );
+    expect(shape(cond) === 'cond(then:a, else:expr)', ['the conditional is a conditional', shape(cond)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cond?.test === 'href', ['it keeps its test', cond?.test].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cond?.children?.[1]?.children?.[0]?.value === '{heading}', ['and the value branch holds the value, in braces', JSON.stringify(cond?.children?.[1]?.children?.[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check(
-      'a value on the THEN side works the same',
-      shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}'))) === 'cond(then:expr, else:a)',
-      shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}')))
-    );
-    check(
-      'markup on both sides is unchanged',
-      shape(first(page('  {href ? (<a/>) : (<b/>)}'))) === 'cond(then:a, else:b)',
-      shape(first(page('  {href ? (<a/>) : (<b/>)}')))
-    );
-    check(
-      'and so is a branch that renders nothing',
-      shape(first(page('  {href ? (<a/>) : null}'))) === 'cond(then:a, else:empty)',
-      shape(first(page('  {href ? (<a/>) : null}')))
-    );
+    expect(shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}'))) === 'cond(then:expr, else:a)', ['a value on the THEN side works the same', shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(page('  {href ? (<a/>) : (<b/>)}'))) === 'cond(then:a, else:b)', ['markup on both sides is unchanged', shape(first(page('  {href ? (<a/>) : (<b/>)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(page('  {href ? (<a/>) : null}'))) === 'cond(then:a, else:empty)', ['and so is a branch that renders nothing', shape(first(page('  {href ? (<a/>) : null}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check(
-      'two values is still code',
-      shape(first(page('  {big ? "large" : "small"}'))) === 'expr',
-      shape(first(page('  {big ? "large" : "small"}')))
-    );
-    check(
-      'and so is a value guarded by &&',
-      shape(first(page('  {isOpen && label}'))) === 'expr',
-      shape(first(page('  {isOpen && label}')))
-    );
-    check(
-      'while markup guarded by && is a conditional, as before',
-      shape(first(page('  {isOpen && (<a/>)}'))) === 'cond(then:a)',
-      shape(first(page('  {isOpen && (<a/>)}')))
-    );
-    check(
-      'broken markup is not read as a value',
-      shape(first(page('  {href ? (<a href=>) : (heading)}'))) === 'expr',
-      shape(first(page('  {href ? (<a href=>) : (heading)}')))
-    );
+    expect(shape(first(page('  {big ? "large" : "small"}'))) === 'expr', ['two values is still code', shape(first(page('  {big ? "large" : "small"}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(page('  {isOpen && label}'))) === 'expr', ['and so is a value guarded by &&', shape(first(page('  {isOpen && label}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(page('  {isOpen && (<a/>)}'))) === 'cond(then:a)', ['while markup guarded by && is a conditional, as before', shape(first(page('  {isOpen && (<a/>)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(page('  {href ? (<a href=>) : (heading)}'))) === 'expr', ['broken markup is not read as a value', shape(first(page('  {href ? (<a href=>) : (heading)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what gets written back', () => {
-    check('an untouched file is written exactly as it was', serializePage(parsePage(LINK).model) === LINK);
+    expect(serializePage(parsePage(LINK).model) === LINK, 'an untouched file is written exactly as it was').toBe(true);
 
     const edited = parsePage(LINK);
     const node = edited.model.nodes[0].children.find((n: any) => n.kind === 'cond');
-    check('there is a conditional to edit', !!node, 'it never became one');
+    expect(!!node, ['there is a conditional to edit', 'it never became one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (node) delete node.source;
     const written = serializePage(edited.model);
-    check('the value goes back in as itself', /\) : \(\n\s+heading\n\s+\)/.test(written), written);
-    check('not wrapped in braces, which there would be a block', !/\{heading\}\s*\n\s*\)/.test(written), written);
-    check('and what comes back is the same tree', shape(first(written)) === 'cond(then:a, else:expr)', shape(first(written)));
+    expect(/\) : \(\n\s+heading\n\s+\)/.test(written), ['the value goes back in as itself', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/\{heading\}\s*\n\s*\)/.test(written), ['not wrapped in braces, which there would be a block', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(shape(first(written)) === 'cond(then:a, else:expr)', ['and what comes back is the same tree', shape(first(written))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the canvas is given', async () => {
     const marked = serializePageMarked(parsePage(LINK).model);
-    check('the canvas form keeps the braces', /<Fragment>[\s\S]*\{heading\}[\s\S]*<\/Fragment>/.test(marked), marked);
-    check(
-      'and both branches are marked, so both can be selected',
-      /avb-s:0\.0\.0/.test(marked) && /avb-s:0\.0\.1/.test(marked),
-      marked
-    );
+    expect(/<Fragment>[\s\S]*\{heading\}[\s\S]*<\/Fragment>/.test(marked), ['the canvas form keeps the braces', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/avb-s:0\.0\.0/.test(marked) && /avb-s:0\.0\.1/.test(marked), ['and both branches are marked, so both can be selected', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const [label, mod] of [
       ['@astrojs/compiler-rs (Astro 7+)', '@astrojs/compiler-rs'],
@@ -111,7 +71,7 @@ describe('cond-branches — a conditional whose other side is a value', () => {
       } catch (err: any) {
         error = String(err?.message || err);
       }
-      check(`the canvas form compiles — ${label}`, error === null, error ?? undefined);
+      expect(error === null, [`the canvas form compiles — ${label}`, error ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 });

@@ -15,12 +15,7 @@ import { spacingBands } from '../src/spacingBands.js';
 import { setHost, setModifiers } from '../src/style-panel/lib/host.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('spacing — dragging a side of the spacing box', () => {
   let container: HTMLDivElement;
@@ -121,59 +116,43 @@ describe('spacing — dragging a side of the spacing box', () => {
 
   test('the bands and the numbers', async () => {
     await showBox('padding');
-    check('the box has a band per side', [...container.querySelectorAll('.embed-editor_spacing-tri')].length === 4);
+    expect([...container.querySelectorAll('.embed-editor_spacing-tri')].length === 4, 'the box has a band per side').toBe(true);
 
     let out = await dragOn(band('top'), { dy: -40 });
-    check('dragging a band writes that side', props(out) === 'padding-top', props(out));
-    check('and nothing else', out.length === 1, JSON.stringify(out));
+    expect(props(out) === 'padding-top', ['dragging a band writes that side', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(out.length === 1, ['and nothing else', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(band('top'), { dy: -40, shiftKey: true });
-    check(
-      'holding shift writes all four',
-      props(out) === 'padding-bottom padding-left padding-right padding-top',
-      props(out)
-    );
-    check(
-      'to the same value',
-      new Set(out.map(([, v]) => v)).size === 1,
-      JSON.stringify(out)
-    );
+    expect(props(out) === 'padding-bottom padding-left padding-right padding-top', ['holding shift writes all four', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(new Set(out.map(([, v]) => v)).size === 1, ['to the same value', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(band('top'), { dy: -40, altKey: true });
-    check(
-      'holding alt writes the side and its opposite',
-      props(out) === 'padding-bottom padding-top',
-      props(out)
-    );
+    expect(props(out) === 'padding-bottom padding-top', ['holding alt writes the side and its opposite', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(band('left'), { dx: -40, altKey: true });
-    check('the pair for a side is across from it', props(out) === 'padding-left padding-right', props(out));
+    expect(props(out) === 'padding-left padding-right', ['the pair for a side is across from it', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(number('top'), { dy: -40 });
-    check('dragging the number drags the side', props(out) === 'padding-top', props(out));
+    expect(props(out) === 'padding-top', ['dragging the number drags the side', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     out = await dragOn(number('top'), { dy: -40, shiftKey: true });
-    check(
-      'with shift, all four — from the number too',
-      props(out) === 'padding-bottom padding-left padding-right padding-top',
-      props(out)
-    );
+    expect(props(out) === 'padding-bottom padding-left padding-right padding-top', ['with shift, all four — from the number too', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     out = await dragOn(number('right'), { dx: 40, altKey: true });
-    check('and with alt, the pair', props(out) === 'padding-left padding-right', props(out));
+    expect(props(out) === 'padding-left padding-right', ['and with alt, the pair', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(number('top'), { dy: 0 });
     await act(async () => {
       number('top').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100, clientY: 100 }));
       await settle(0);
     });
-    check('pressing a number without moving opens the editor', props(out) === 'edit', JSON.stringify(out));
-    check('and writes nothing', !out.some(([p]) => p.startsWith('padding')), JSON.stringify(out));
+    expect(props(out) === 'edit', ['pressing a number without moving opens the editor', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!out.some(([p]) => p.startsWith('padding')), ['and writes nothing', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(number('top'), { dy: -40 });
     await act(async () => {
       number('top').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100, clientY: 60 }));
       await settle(0);
     });
-    check('dragging a number does not also open the editor', !out.some(([p]) => p === 'edit'), JSON.stringify(out));
+    expect(!out.some(([p]) => p === 'edit'), ['dragging a number does not also open the editor', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(number('bottom'), { dy: 0, altKey: true });
     await act(async () => {
@@ -182,26 +161,22 @@ describe('spacing — dragging a side of the spacing box', () => {
       );
       await settle(0);
     });
-    check('alt-clicking a number still clears it', out.some(([p, v]) => p === 'padding-bottom' && v === null), JSON.stringify(out));
+    expect(out.some(([p, v]) => p === 'padding-bottom' && v === null), ['alt-clicking a number still clears it', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     out = await dragOn(band('top'), { dy: 40 });
-    check('dragging padding inward grows it', parseFloat(value(out)) > 3, value(out));
+    expect(parseFloat(value(out)) > 3, ['dragging padding inward grows it', value(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     out = await dragOn(band('top'), { dy: -40 });
-    check('and dragging it outward shrinks it', parseFloat(value(out)) < 3, value(out));
-    check('never past zero', parseFloat(await dragOn(band('top'), { dy: -4000 }).then(value)) === 0, 'padding went negative');
+    expect(parseFloat(value(out)) < 3, ['and dragging it outward shrinks it', value(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parseFloat(await dragOn(band('top'), { dy: -4000 }).then(value)) === 0, ['never past zero', 'padding went negative'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await showBox('margin');
     out = await dragOn(band('top'), { dy: -40 });
-    check('dragging a margin outward grows it', parseFloat(value(out)) > 3, value(out));
-    check('margins may go negative', parseFloat(await dragOn(band('top'), { dy: 4000 }).then(value)) < 0, 'margin clamped at zero');
+    expect(parseFloat(value(out)) > 3, ['dragging a margin outward grows it', value(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parseFloat(await dragOn(band('top'), { dy: 4000 }).then(value)) < 0, ['margins may go negative', 'margin clamped at zero'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     out = await dragOn(number('top'), { dy: -40, shiftKey: true });
-    check(
-      'and shift on a margin number reaches all four margins',
-      props(out) === 'margin-bottom margin-left margin-right margin-top',
-      props(out)
-    );
+    expect(props(out) === 'margin-bottom margin-left margin-right margin-top', ['and shift on a margin number reaches all four margins', props(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('the value keeps the unit it had', /rem$/.test(String(value(out))), String(value(out)));
+    expect(/rem$/.test(String(value(out))), ['the value keeps the unit it had', String(value(out))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a modifier pressed mid-drag', async () => {
@@ -224,43 +199,23 @@ describe('spacing — dragging a side of the spacing box', () => {
       await send('pointerdown', { clientX: 100, clientY: 100 });
       await send('pointermove', { clientX: 100, clientY: 60 });
       await act(async () => { await settle(20); });
-      check(
-        'a drag starts on the side it was pressed on',
-        new Set(liveWrites.map(([prop]) => prop)).size === 1,
-        JSON.stringify(liveWrites)
-      );
+      expect(new Set(liveWrites.map(([prop]) => prop)).size === 1, ['a drag starts on the side it was pressed on', JSON.stringify(liveWrites)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       liveWrites = [];
       await key('keydown', { key: 'Shift', shiftKey: true });
-      check(
-        'holding shift mid-drag takes the other three with it',
-        new Set(liveWrites.map(([prop]) => prop)).size === 4,
-        JSON.stringify(liveWrites)
-      );
+      expect(new Set(liveWrites.map(([prop]) => prop)).size === 4, ['holding shift mid-drag takes the other three with it', JSON.stringify(liveWrites)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       liveWrites = [];
       await key('keyup', { key: 'Shift', shiftKey: false });
       const putBack = liveWrites.filter(([, v]) => v === null).map(([prop]) => prop).sort();
-      check(
-        'letting go of it puts the other three back',
-        putBack.join(' ') === 'padding-bottom padding-left padding-right',
-        JSON.stringify(liveWrites)
-      );
+      expect(putBack.join(' ') === 'padding-bottom padding-left padding-right', ['letting go of it puts the other three back', JSON.stringify(liveWrites)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       liveWrites = [];
       await key('keydown', { key: 'Alt', altKey: true });
-      check(
-        'option mid-drag reaches across to the opposite side',
-        new Set(liveWrites.map(([prop]) => prop)).size === 2,
-        JSON.stringify(liveWrites)
-      );
+      expect(new Set(liveWrites.map(([prop]) => prop)).size === 2, ['option mid-drag reaches across to the opposite side', JSON.stringify(liveWrites)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await send('pointerup', { clientX: 100, clientY: 60, altKey: true });
-      check(
-        'and releasing writes the pair, not the side it started on',
-        props(committed) === 'padding-bottom padding-top',
-        props(committed)
-      );
-      check('to one value', new Set(committed.map(([, v]) => v)).size === 1, JSON.stringify(committed));
+      expect(props(committed) === 'padding-bottom padding-top', ['and releasing writes the pair, not the side it started on', props(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(new Set(committed.map(([, v]) => v)).size === 1, ['to one value', JSON.stringify(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
@@ -283,11 +238,7 @@ describe('spacing — dragging a side of the spacing box', () => {
         el.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 100, clientY: 60 }));
         await settle(0);
       });
-      check(
-        'a shift let go of before release writes only the dragged side',
-        props(committed) === 'padding-top',
-        props(committed)
-      );
+      expect(props(committed) === 'padding-top', ['a shift let go of before release writes only the dragged side', props(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -315,9 +266,9 @@ describe('spacing — dragging a side of the spacing box', () => {
 
     hovers.length = 0;
     await enter(band('top'));
-    check('hovering a band reports it', last()?.sides.join(' ') === 'top', JSON.stringify(last()));
-    check('as padding', last()?.kind === 'padding', last()?.kind);
-    check('with the value it is showing', last()?.labels?.top === '3rem', JSON.stringify(last()?.labels));
+    expect(last()?.sides.join(' ') === 'top', ['hovering a band reports it', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(last()?.kind === 'padding', ['as padding', last()?.kind].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(last()?.labels?.top === '3rem', ['with the value it is showing', JSON.stringify(last()?.labels)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const greedy = document.createElement('input');
     container.appendChild(greedy);
@@ -328,11 +279,7 @@ describe('spacing — dragging a side of the spacing box', () => {
       greedy.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Shift', shiftKey: true }));
       await settle(0);
     });
-    check(
-      'a key a field swallows still reaches the canvas',
-      last()?.sides.length === 4,
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.length === 4, ['a key a field swallows still reaches the canvas', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       greedy.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Shift', shiftKey: false }));
       await settle(0);
@@ -340,77 +287,49 @@ describe('spacing — dragging a side of the spacing box', () => {
     greedy.remove();
 
     await key('keydown', { key: 'Shift', shiftKey: true });
-    check(
-      'holding shift over it reports all four',
-      last()?.sides.slice().sort().join(' ') === 'bottom left right top',
-      JSON.stringify(last())
-    );
-    check('each with its own value', last()?.labels?.left === '2rem', JSON.stringify(last()?.labels));
+    expect(last()?.sides.slice().sort().join(' ') === 'bottom left right top', ['holding shift over it reports all four', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(last()?.labels?.left === '2rem', ['each with its own value', JSON.stringify(last()?.labels)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await key('keyup', { key: 'Shift', shiftKey: false });
-    check('letting go reports the one side again', last()?.sides.join(' ') === 'top', JSON.stringify(last()));
+    expect(last()?.sides.join(' ') === 'top', ['letting go reports the one side again', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await key('keydown', { key: 'Alt', altKey: true });
-    check(
-      'holding option reports the pair',
-      last()?.sides.slice().sort().join(' ') === 'bottom top',
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.slice().sort().join(' ') === 'bottom top', ['holding option reports the pair', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await key('keydown', { key: 'Shift', shiftKey: true, altKey: true });
-    check('adding shift over option widens to all four', last()?.sides.length === 4, JSON.stringify(last()));
+    expect(last()?.sides.length === 4, ['adding shift over option widens to all four', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await key('keyup', { key: 'Shift', shiftKey: false, altKey: true });
-    check(
-      'and dropping shift falls back to the pair option names',
-      last()?.sides.slice().sort().join(' ') === 'bottom top',
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.slice().sort().join(' ') === 'bottom top', ['and dropping shift falls back to the pair option names', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await key('keyup', { key: 'Alt', altKey: false });
-    check('letting go of both is the one side again', last()?.sides.join(' ') === 'top', JSON.stringify(last()));
+    expect(last()?.sides.join(' ') === 'top', ['letting go of both is the one side again', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { setModifiers(true, false); await settle(0); });
-    check(
-      'a shift pressed with the canvas focused reaches the panel',
-      last()?.sides.length === 4,
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.length === 4, ['a shift pressed with the canvas focused reaches the panel', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { setModifiers(false, true); await settle(0); });
-    check(
-      'and swapping it for option, from there too',
-      last()?.sides.slice().sort().join(' ') === 'bottom top',
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.slice().sort().join(' ') === 'bottom top', ['and swapping it for option, from there too', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { setModifiers(false, false); await settle(0); });
-    check(
-      'and releasing both goes back to the one side',
-      last()?.sides.join(' ') === 'top',
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.join(' ') === 'top', ['and releasing both goes back to the one side', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await key('keydown', { key: 'Shift', shiftKey: true });
-    check('shift again', last()?.sides.length === 4, JSON.stringify(last()));
+    expect(last()?.sides.length === 4, ['shift again', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
       window.dispatchEvent(new Event('blur'));
       await settle(0);
     });
-    check(
-      'and the window losing focus drops what it can no longer see',
-      last()?.sides.join(' ') === 'top',
-      JSON.stringify(last())
-    );
+    expect(last()?.sides.join(' ') === 'top', ['and the window losing focus drops what it can no longer see', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await leave(band('top'));
-    check('leaving it reports nothing at all', last() === null, JSON.stringify(last()));
+    expect(last() === null, ['leaving it reports nothing at all', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     hovers.length = 0;
     await enter(number('left'));
-    check('hovering the number reports its side too', last()?.sides.join(' ') === 'left', JSON.stringify(last()));
+    expect(last()?.sides.join(' ') === 'left', ['hovering the number reports its side too', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await leave(number('left'));
-    check('and leaving it clears', last() === null, JSON.stringify(last()));
+    expect(last() === null, ['and leaving it clears', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await showBox('margin');
     hovers.length = 0;
     await enter(band('bottom'));
-    check('the margin box reports margin', last()?.kind === 'margin', JSON.stringify(last()));
+    expect(last()?.kind === 'margin', ['the margin box reports margin', JSON.stringify(last())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await leave(band('bottom'));
   });
 
@@ -422,128 +341,79 @@ describe('spacing — dragging a side of the spacing box', () => {
     };
     const of = (kind: string, sides: string[]) => spacingBands(box, size, kind, sides);
     const top = of('padding', ['top'])[0];
-    check('the padding-top band starts at the top of the box', top.y === 50 && top.x === 100);
-    check('is as wide as the box', top.w === 400, `${top.w}`);
-    check('and as tall as the padding', top.h === 20, `${top.h}`);
+    expect(top.y === 50 && top.x === 100, 'the padding-top band starts at the top of the box').toBe(true);
+    expect(top.w === 400, ['is as wide as the box', `${top.w}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(top.h === 20, ['and as tall as the padding', `${top.h}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const bottom = of('padding', ['bottom'])[0];
-    check('the padding-bottom band sits on the bottom edge', bottom.y === 50 + 200 - 30, `${bottom.y}`);
+    expect(bottom.y === 50 + 200 - 30, ['the padding-bottom band sits on the bottom edge', `${bottom.y}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const left = of('padding', ['left'])[0];
-    check('a side band runs the height of the box', left.y === 50 && left.h === 200, JSON.stringify(left));
-    check('the top alone spans the whole width', of('padding', ['top'])[0].w === 400);
+    expect(left.y === 50 && left.h === 200, ['a side band runs the height of the box', JSON.stringify(left)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(of('padding', ['top'])[0].w === 400, 'the top alone spans the whole width').toBe(true);
     const [tWithLeft, lWithTop] = of('padding', ['top', 'left']);
-    check('with a side beside it, it starts after it', tWithLeft.x === 110 && tWithLeft.w === 390, JSON.stringify(tWithLeft));
-    check('and the side keeps its full height', lWithTop.h === 200, JSON.stringify(lWithTop));
-    check(
-      'so no two bands overlap',
-      tWithLeft.x >= lWithTop.x + lWithTop.w,
-      `${JSON.stringify(tWithLeft)} over ${JSON.stringify(lWithTop)}`
-    );
+    expect(tWithLeft.x === 110 && tWithLeft.w === 390, ['with a side beside it, it starts after it', JSON.stringify(tWithLeft)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(lWithTop.h === 200, ['and the side keeps its full height', JSON.stringify(lWithTop)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tWithLeft.x >= lWithTop.x + lWithTop.w, ['so no two bands overlap', `${JSON.stringify(tWithLeft)} over ${JSON.stringify(lWithTop)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const mTop = of('margin', ['top'])[0];
-    check('a margin band lies outside the box', mTop.y === 50 - 8 && mTop.h === 8, JSON.stringify(mTop));
-    check('and spans the corners', mTop.x === 96 && mTop.w === 408, JSON.stringify(mTop));
+    expect(mTop.y === 50 - 8 && mTop.h === 8, ['a margin band lies outside the box', JSON.stringify(mTop)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(mTop.x === 96 && mTop.w === 408, ['and spans the corners', JSON.stringify(mTop)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const mRight = of('margin', ['right'])[0];
-    check('the right margin starts where the box ends', mRight.x === 500, `${mRight.x}`);
+    expect(mRight.x === 500, ['the right margin starts where the box ends', `${mRight.x}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const mLeft = of('margin', ['left'])[0];
-    check(
-      'and a side margin runs the full height, margins included',
-      mLeft.y === 42 && mLeft.h === 216,
-      JSON.stringify(mLeft)
-    );
+    expect(mLeft.y === 42 && mLeft.h === 216, ['and a side margin runs the full height, margins included', JSON.stringify(mLeft)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('all four is four bands', of('padding', ['top', 'right', 'bottom', 'left']).length === 4);
-    check('and they come in reading order', of('padding', ['left', 'top']).map((b: any) => b.side).join(' ') === 'top left');
-    check(
-      'a side with no spacing draws nothing',
-      spacingBands(box, { padding: { top: 0, right: 0, bottom: 0, left: 0 } }, 'padding', ['top']).length === 0
-    );
-    check('and neither does a box nobody measured', spacingBands(null, size, 'padding', ['top']).length === 0);
-    check('nor a kind that was never reported', spacingBands(box, {}, 'margin', ['top']).length === 0);
+    expect(of('padding', ['top', 'right', 'bottom', 'left']).length === 4, 'all four is four bands').toBe(true);
+    expect(of('padding', ['left', 'top']).map((b: any) => b.side).join(' ') === 'top left', 'and they come in reading order').toBe(true);
+    expect(spacingBands(box, { padding: { top: 0, right: 0, bottom: 0, left: 0 } }, 'padding', ['top']).length === 0, 'a side with no spacing draws nothing').toBe(true);
+    expect(spacingBands(null, size, 'padding', ['top']).length === 0, 'and neither does a box nobody measured').toBe(true);
+    expect(spacingBands(box, {}, 'margin', ['top']).length === 0, 'nor a kind that was never reported').toBe(true);
   });
 
   test('the canvas draws what it is told', () => {
     const frame = fs.readFileSync(path.join(ROOT, 'electron', 'preload.js'), 'utf8');
-    check(
-      'the page forwards the modifiers it hears',
-      /type: 'avb:modifiers'/.test(frame),
-      'keys pressed with the canvas focused stay in the canvas'
-    );
-    check(
-      'and the app passes them to the panel',
-      /avb:modifiers'[\s\S]{0,400}setModifiers\(/.test(
+    expect(/type: 'avb:modifiers'/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/avb:modifiers'[\s\S]{0,400}setModifiers\(/.test(
         fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.jsx'), 'utf8')
-      ),
-      'the message arrives and goes nowhere'
-    );
+      ), ['and the app passes them to the panel', 'the message arrives and goes nowhere'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const pane = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.jsx'), 'utf8');
-    check('the preview draws the bands', /spacingBands\(/.test(pane));
-    check('over the selected element', /rects\[selPath\]/.test(pane));
-    check('from what the page measured', /spacing\[selPath\]/.test(pane));
+    expect(/spacingBands\(/.test(pane), 'the preview draws the bands').toBe(true);
+    expect(/rects\[selPath\]/.test(pane), 'over the selected element').toBe(true);
+    expect(/spacing\[selPath\]/.test(pane), 'from what the page measured').toBe(true);
     const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
-    check('padding is pink', /\.spacing-band\.is-padding \{ --band: #ec4899; \}/.test(css));
-    check('and margin is blue', /\.spacing-band\.is-margin \{ --band: #3b82f6; \}/.test(css));
+    expect(/\.spacing-band\.is-padding \{ --band: #ec4899; \}/.test(css), 'padding is pink').toBe(true);
+    expect(/\.spacing-band\.is-margin \{ --band: #3b82f6; \}/.test(css), 'and margin is blue').toBe(true);
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
-    check(
-      'the panel is wired to the canvas',
-      /onSpacingHover=\{setSpacingHover\}/.test(app) && /spacingHover=\{spacingHover\}/.test(app),
-      'the style panel reports a hover nothing is listening to'
-    );
+    expect(/onSpacingHover=\{setSpacingHover\}/.test(app) && /spacingHover=\{spacingHover\}/.test(app), ['the panel is wired to the canvas', 'the style panel reports a hover nothing is listening to'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const preload = fs.readFileSync(path.join(ROOT, 'electron', 'preload.js'), 'utf8');
-    check('and the page reports its spacing', /spacing\[p\] = spacingForPath\(p\)/.test(preload));
+    expect(/spacing\[p\] = spacingForPath\(p\)/.test(preload), 'and the page reports its spacing').toBe(true);
   });
 
   test('the canvas sees it while it happens', async () => {
     await showBox('padding');
     liveWrites = [];
     await dragOn(band('top'), { dy: -40, shiftKey: true });
-    check(
-      'every affected side updates live, not just on release',
-      new Set(liveWrites.map(([p]) => p)).size === 4,
-      JSON.stringify(liveWrites)
-    );
+    expect(new Set(liveWrites.map(([p]) => p)).size === 4, ['every affected side updates live, not just on release', JSON.stringify(liveWrites)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a value the property cannot take', () => {
-    check('a negative padding is zero', clampNonNegative('padding-top', '-4rem') === '0');
-    check('a negative gap is zero', clampNonNegative('row-gap', '-2px') === '0');
-    check('so is a bare -0.5', clampNonNegative('column-gap', '-.5rem') === '0');
-    check('and each part of a pair', clampNonNegative('padding', '1rem -2rem') === '1rem 0');
-    check('a positive one is untouched', clampNonNegative('padding-top', '4rem') === '4rem');
-    check('a margin may be negative', clampNonNegative('margin-top', '-4rem') === '-4rem');
-    check('an inset may be negative', clampNonNegative('top', '-4rem') === '-4rem');
-    check(
-      'an expression is left to the browser',
-      clampNonNegative('padding-top', 'clamp(1rem, -2vw, 3rem)') === 'clamp(1rem, -2vw, 3rem)',
-      clampNonNegative('padding-top', 'clamp(1rem, -2vw, 3rem)')
-    );
-    check(
-      'including a subtraction that only looks like a sign',
-      clampNonNegative('padding-top', 'calc(100% - 2rem)') === 'calc(100% - 2rem)'
-    );
-    check(
-      'and so is a variable',
-      clampNonNegative('row-gap', 'var(--gap-negative)') === 'var(--gap-negative)'
-    );
-    check('a prefix is not a negative number', clampNonNegative('padding-top', '-webkit-fill') === '-webkit-fill');
-    check('padding is on the list, margin is not', isNonNegative('padding-inline-start') && !isNonNegative('margin-left'));
+    expect(clampNonNegative('padding-top', '-4rem') === '0', 'a negative padding is zero').toBe(true);
+    expect(clampNonNegative('row-gap', '-2px') === '0', 'a negative gap is zero').toBe(true);
+    expect(clampNonNegative('column-gap', '-.5rem') === '0', 'so is a bare -0.5').toBe(true);
+    expect(clampNonNegative('padding', '1rem -2rem') === '1rem 0', 'and each part of a pair').toBe(true);
+    expect(clampNonNegative('padding-top', '4rem') === '4rem', 'a positive one is untouched').toBe(true);
+    expect(clampNonNegative('margin-top', '-4rem') === '-4rem', 'a margin may be negative').toBe(true);
+    expect(clampNonNegative('top', '-4rem') === '-4rem', 'an inset may be negative').toBe(true);
+    expect(clampNonNegative('padding-top', 'clamp(1rem, -2vw, 3rem)') === 'clamp(1rem, -2vw, 3rem)', ['an expression is left to the browser', clampNonNegative('padding-top', 'clamp(1rem, -2vw, 3rem)')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(clampNonNegative('padding-top', 'calc(100% - 2rem)') === 'calc(100% - 2rem)', 'including a subtraction that only looks like a sign').toBe(true);
+    expect(clampNonNegative('row-gap', 'var(--gap-negative)') === 'var(--gap-negative)', 'and so is a variable').toBe(true);
+    expect(clampNonNegative('padding-top', '-webkit-fill') === '-webkit-fill', 'a prefix is not a negative number').toBe(true);
+    expect(isNonNegative('padding-inline-start') && !isNonNegative('margin-left'), 'padding is on the list, margin is not').toBe(true);
 
-    check(
-      'stepping down stops at zero',
-      stepNumberAtCaret('1rem', 1, -1, 'whole', 0)?.text === '0rem',
-      JSON.stringify(stepNumberAtCaret('1rem', 1, -1, 'whole', 0))
-    );
-    check(
-      'and again at zero, it stays',
-      stepNumberAtCaret('0rem', 1, -1, 'whole', 0)?.text === '0rem',
-      JSON.stringify(stepNumberAtCaret('0rem', 1, -1, 'whole', 0))
-    );
-    check(
-      'with no floor it goes negative, as a margin should',
-      stepNumberAtCaret('0rem', 1, -1, 'whole')?.text === '-1rem',
-      JSON.stringify(stepNumberAtCaret('0rem', 1, -1, 'whole'))
-    );
+    expect(stepNumberAtCaret('1rem', 1, -1, 'whole', 0)?.text === '0rem', ['stepping down stops at zero', JSON.stringify(stepNumberAtCaret('1rem', 1, -1, 'whole', 0))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(stepNumberAtCaret('0rem', 1, -1, 'whole', 0)?.text === '0rem', ['and again at zero, it stays', JSON.stringify(stepNumberAtCaret('0rem', 1, -1, 'whole', 0))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(stepNumberAtCaret('0rem', 1, -1, 'whole')?.text === '-1rem', ['with no floor it goes negative, as a margin should', JSON.stringify(stepNumberAtCaret('0rem', 1, -1, 'whole'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('gap bands', () => {
@@ -559,35 +429,32 @@ describe('spacing — dragging a side of the spacing box', () => {
     const box = { x: 0, y: 0, w: 300, h: 200 };
 
     const both = spacingBands(box, spacing, 'gap', ['row', 'column']);
-    check('gap draws every measured space', both.length === 3, JSON.stringify(both));
-    check('including two gaps on the same axis', both.filter((b: any) => b.side === 'column').length === 2);
+    expect(both.length === 3, ['gap draws every measured space', JSON.stringify(both)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(both.filter((b: any) => b.side === 'column').length === 2, 'including two gaps on the same axis').toBe(true);
 
     const cols = spacingBands(box, spacing, 'gap', ['column']);
-    check('one axis draws only its own', cols.length === 2, JSON.stringify(cols));
-    check('and they are the column ones', cols.every((b: any) => b.side === 'column'), JSON.stringify(cols));
+    expect(cols.length === 2, ['one axis draws only its own', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cols.every((b: any) => b.side === 'column'), ['and they are the column ones', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const rows = spacingBands(box, spacing, 'gap', ['row']);
-    check('the other axis likewise', rows.length === 1 && rows[0].side === 'row', JSON.stringify(rows));
-    check('the geometry is passed through', rows[0].x === 0 && rows[0].y === 50 && rows[0].w === 300 && rows[0].h === 24, JSON.stringify(rows[0]));
+    expect(rows.length === 1 && rows[0].side === 'row', ['the other axis likewise', JSON.stringify(rows)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows[0].x === 0 && rows[0].y === 50 && rows[0].w === 300 && rows[0].h === 24, ['the geometry is passed through', JSON.stringify(rows[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('no measured gaps draws nothing', spacingBands(box, { ...spacing, gaps: [] }, 'gap', ['row', 'column']).length === 0);
-    check('and a missing gaps list does not throw', spacingBands(box, { padding: {}, margin: {} }, 'gap', ['row']).length === 0);
-    check('gap needs no box', spacingBands(null, spacing, 'gap', ['column']).length === 2);
-    check(
-      'an empty band is skipped',
-      spacingBands(box, { gaps: [{ axis: 'row', x: 0, y: 0, w: 300, h: 0 }] }, 'gap', ['row']).length === 0
-    );
-    check('padding still works', spacingBands(box, spacing, 'padding', ['top']).length === 1);
-    check('and margin still returns nothing when there is none', spacingBands(box, spacing, 'margin', ['top']).length === 0);
+    expect(spacingBands(box, { ...spacing, gaps: [] }, 'gap', ['row', 'column']).length === 0, 'no measured gaps draws nothing').toBe(true);
+    expect(spacingBands(box, { padding: {}, margin: {} }, 'gap', ['row']).length === 0, 'and a missing gaps list does not throw').toBe(true);
+    expect(spacingBands(null, spacing, 'gap', ['column']).length === 2, 'gap needs no box').toBe(true);
+    expect(spacingBands(box, { gaps: [{ axis: 'row', x: 0, y: 0, w: 300, h: 0 }] }, 'gap', ['row']).length === 0, 'an empty band is skipped').toBe(true);
+    expect(spacingBands(box, spacing, 'padding', ['top']).length === 1, 'padding still works').toBe(true);
+    expect(spacingBands(box, spacing, 'margin', ['top']).length === 0, 'and margin still returns nothing when there is none').toBe(true);
   });
 
   test('a shorthand the box has no field for', () => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
-      check(`padding-${side} belongs to the box`, sectionOf(`padding-${side}`) === 'spacing', sectionOf(`padding-${side}`));
-      check(`margin-${side} too`, sectionOf(`margin-${side}`) === 'spacing', sectionOf(`margin-${side}`));
+      expect(sectionOf(`padding-${side}`) === 'spacing', [`padding-${side} belongs to the box`, sectionOf(`padding-${side}`)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(sectionOf(`margin-${side}`) === 'spacing', [`margin-${side} too`, sectionOf(`margin-${side}`)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('the padding shorthand does not', sectionOf('padding') === 'other', sectionOf('padding'));
-    check('nor the margin one', sectionOf('margin') === 'other', sectionOf('margin'));
-    check('and neither does a longhand with no field', sectionOf('padding-inline') === 'other', sectionOf('padding-inline'));
-    check('a shorthand with a control keeps its section', sectionOf('gap') === 'layout', sectionOf('gap'));
+    expect(sectionOf('padding') === 'other', ['the padding shorthand does not', sectionOf('padding')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sectionOf('margin') === 'other', ['nor the margin one', sectionOf('margin')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sectionOf('padding-inline') === 'other', ['and neither does a longhand with no field', sectionOf('padding-inline')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sectionOf('gap') === 'layout', ['a shorthand with a control keeps its section', sectionOf('gap')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

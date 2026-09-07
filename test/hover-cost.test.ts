@@ -2,12 +2,7 @@
 // What moving the pointer costs the canvas.
 // Ported from test/hover-cost.js
 
-import { designHash, loadPreload, stubRects } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+import { designHash, loadPreload, stubRects } from './loadPreload.ts';const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-cost — the pointer does not pay for the page', () => {
   let sent: any[];
@@ -39,8 +34,8 @@ describe('hover-cost — the pointer does not pay for the page', () => {
   test('the first track is answered in full', async () => {
     post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    check('the canvas says where the tracked node is', count('avb:rects') >= 1, `${count('avb:rects')} rect answers`);
-    check('and what the page holds', pageAnswers() > 0, 'the page was never described');
+    expect(count('avb:rects') >= 1, ['the canvas says where the tracked node is', `${count('avb:rects')} rect answers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pageAnswers() > 0, ['and what the page holds', 'the page was never described'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('hovering does not re-walk the page', async () => {
@@ -52,22 +47,22 @@ describe('hover-cost — the pointer does not pay for the page', () => {
     await settle(120);
     post({ type: 'avb:track', paths: ['1.0'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    check('every node hovered gets its boxes measured', count('avb:rects') >= rectsAfterFirst + 3, `${count('avb:rects') - rectsAfterFirst} rect answers for 3 hovers`);
-    check('and none of them re-walks the page', pageAnswers() === afterFirst, `${pageAnswers() - afterFirst} extra page answers for three hovers`);
+    expect(count('avb:rects') >= rectsAfterFirst + 3, ['every node hovered gets its boxes measured', `${count('avb:rects') - rectsAfterFirst} rect answers for 3 hovers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pageAnswers() === afterFirst, ['and none of them re-walks the page', `${pageAnswers() - afterFirst} extra page answers for three hovers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a change to the page asks again', async () => {
     const beforeEdit = pageAnswers();
     document.querySelector('[data-box="rest"]')!.classList.add('is-new');
     await settle(400);
-    check('a change to the page asks again', pageAnswers() > beforeEdit, 'an edit leaves the navigator describing the page as it was');
+    expect(pageAnswers() > beforeEdit, ['a change to the page asks again', 'an edit leaves the navigator describing the page as it was'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('stepping into a component asks again', async () => {
     const beforeScope = pageAnswers();
     post({ type: 'avb:track', paths: ['0.0'], scope: 'src/components/Card.astro|', focus: 'src/components/Card.astro|0', focusOcc: 0 });
     await settle(120);
-    check('stepping into a component asks again', pageAnswers() > beforeScope, 'the page-wide answers are stale inside a component');
+    expect(pageAnswers() > beforeScope, ['stepping into a component asks again', 'the page-wide answers are stale inside a component'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a scroll re-measures boxes but not the page', async () => {
@@ -75,8 +70,8 @@ describe('hover-cost — the pointer does not pay for the page', () => {
     const rectsBeforeScroll = count('avb:rects');
     window.dispatchEvent(new Event('scroll'));
     await settle(60);
-    check('scrolling re-measures the boxes', count('avb:rects') > rectsBeforeScroll, 'the outline would stay behind');
-    check('and nothing else', pageAnswers() === beforeScroll, `${pageAnswers() - beforeScroll} page answers for a scroll`);
+    expect(count('avb:rects') > rectsBeforeScroll, ['scrolling re-measures the boxes', 'the outline would stay behind'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pageAnswers() === beforeScroll, ['and nothing else', `${pageAnswers() - beforeScroll} page answers for a scroll`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const asksOf = async (what: () => Promise<void>) => {
       const real = document.querySelectorAll.bind(document);
@@ -98,7 +93,7 @@ describe('hover-cost — the pointer does not pay for the page', () => {
       document.querySelector('[data-box="hero"]')!.classList.add('is-touched');
       await settle(200);
     });
-    check('a scroll costs what re-measuring costs, and nothing more', forScroll <= forTrack, `${forScroll} document queries for a scroll against ${forTrack} for a re-measure`);
-    check('while a change to the page really does walk it', forEdit > forTrack, `${forEdit} for an edit against ${forTrack} for a re-measure`);
+    expect(forScroll <= forTrack, ['a scroll costs what re-measuring costs, and nothing more', `${forScroll} document queries for a scroll against ${forTrack} for a re-measure`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(forEdit > forTrack, ['while a change to the page really does walk it', `${forEdit} for an edit against ${forTrack} for a re-measure`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

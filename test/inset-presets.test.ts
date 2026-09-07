@@ -5,11 +5,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PositionSection from '../src/style-panel/PositionSection.tsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('inset-presets — pinning to a corner, an edge, or the whole box', () => {
   const mount = async (decls: Record<string, string>) => {
     const host = document.createElement('div');
@@ -57,27 +52,27 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
 
   test('the row is always there', async () => {
     const stat = await mount({ position: 'static' });
-    check('a static element still gets them', stat.presets().length === 9, String(stat.presets().length));
+    expect(stat.presets().length === 9, ['a static element still gets them', String(stat.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await stat.done();
 
     const rel = await mount({ position: 'relative' });
-    check('and a relative one', rel.presets().length === 9, String(rel.presets().length));
+    expect(rel.presets().length === 9, ['and a relative one', String(rel.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await rel.done();
 
     const bare = await mount({});
-    check('and one with no position declared at all', bare.presets().length === 9, String(bare.presets().length));
+    expect(bare.presets().length === 9, ['and one with no position declared at all', String(bare.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await bare.done();
 
     const abs = await mount({ position: 'absolute' });
-    check('an absolute one gets all nine', abs.presets().length === 9, String(abs.presets().length));
+    expect(abs.presets().length === 9, ['an absolute one gets all nine', String(abs.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await abs.done();
 
     const fixed = await mount({ position: 'fixed' });
-    check('and so does fixed', fixed.presets().length === 9, String(fixed.presets().length));
+    expect(fixed.presets().length === 9, ['and so does fixed', String(fixed.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await fixed.done();
 
     const sticky = await mount({ position: 'sticky' });
-    check('and sticky', sticky.presets().length === 9, String(sticky.presets().length));
+    expect(sticky.presets().length === 9, ['and sticky', String(sticky.presets().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await sticky.done();
   });
 
@@ -85,7 +80,7 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
     for (const pos of ['static', 'relative', 'absolute', undefined] as const) {
       const m = await mount(pos ? { position: pos } : {});
       const z = m.host.querySelector('[aria-label="z-index"]');
-      check(`z-index is present for position: ${pos ?? '(unset)'}`, !!z, m.host.innerHTML.slice(0, 120));
+      expect(!!z, [`z-index is present for position: ${pos ?? '(unset)'}`, m.host.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await m.done();
     }
   });
@@ -93,42 +88,26 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
   test('what a corner writes, and what it clears', async () => {
     const m = await mount({ position: 'absolute' });
     await m.press('Bottom right');
-    check('a corner sets its two sides', m.set.length === 2, JSON.stringify(m.set));
-    check('to zero', m.set.every(([, v]) => v === '0'), JSON.stringify(m.set));
-    check(
-      'namely bottom and right',
-      m.set.map(([p]) => p).sort().join(',') === 'bottom,right',
-      JSON.stringify(m.set)
-    );
-    check(
-      'and the opposite sides are cleared',
-      m.cleared.sort().join(',') === 'left,top',
-      JSON.stringify(m.cleared)
-    );
+    expect(m.set.length === 2, ['a corner sets its two sides', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.set.every(([, v]) => v === '0'), ['to zero', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.set.map(([p]) => p).sort().join(',') === 'bottom,right', ['namely bottom and right', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.cleared.sort().join(',') === 'left,top', ['and the opposite sides are cleared', JSON.stringify(m.cleared)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('an edge pins three sides', async () => {
     const m = await mount({ position: 'absolute' });
     await m.press('Left edge');
-    check(
-      'an edge sets three sides',
-      m.set.map(([p]) => p).sort().join(',') === 'bottom,left,top',
-      JSON.stringify(m.set)
-    );
-    check('and clears the fourth', m.cleared.join(',') === 'right', JSON.stringify(m.cleared));
+    expect(m.set.map(([p]) => p).sort().join(',') === 'bottom,left,top', ['an edge sets three sides', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.cleared.join(',') === 'right', ['and clears the fourth', JSON.stringify(m.cleared)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('fill pins all four', async () => {
     const m = await mount({ position: 'absolute' });
     await m.press('Fill');
-    check(
-      'fill sets every side',
-      m.set.map(([p]) => p).sort().join(',') === 'bottom,left,right,top',
-      JSON.stringify(m.set)
-    );
-    check('with nothing left to clear', m.cleared.length === 0, JSON.stringify(m.cleared));
+    expect(m.set.map(([p]) => p).sort().join(',') === 'bottom,left,right,top', ['fill sets every side', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.cleared.length === 0, ['with nothing left to clear', JSON.stringify(m.cleared)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -138,28 +117,28 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
         .map((b) => b.getAttribute('aria-label'));
 
     const corner = await mount({ position: 'absolute', top: '0', left: '0' });
-    check('the matching corner is shown as chosen', selected(corner).join(',') === 'Top left', JSON.stringify(selected(corner)));
-    check('and only that one', selected(corner).length === 1, JSON.stringify(selected(corner)));
+    expect(selected(corner).join(',') === 'Top left', ['the matching corner is shown as chosen', JSON.stringify(selected(corner))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(selected(corner).length === 1, ['and only that one', JSON.stringify(selected(corner))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await corner.done();
 
     const nudged = await mount({ position: 'absolute', top: '12px', left: '2rem' });
-    check('a nudged corner still reads as that corner', selected(nudged).join(',') === 'Top left', JSON.stringify(selected(nudged)));
+    expect(selected(nudged).join(',') === 'Top left', ['a nudged corner still reads as that corner', JSON.stringify(selected(nudged))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await nudged.done();
 
     const edge = await mount({ position: 'absolute', top: '0', bottom: '0', left: '0' });
-    check('three sides read as an edge', selected(edge).join(',') === 'Left edge', JSON.stringify(selected(edge)));
+    expect(selected(edge).join(',') === 'Left edge', ['three sides read as an edge', JSON.stringify(selected(edge))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await edge.done();
 
     const all = await mount({ position: 'absolute', top: '0', right: '0', bottom: '0', left: '0' });
-    check('four sides read as fill', selected(all).join(',') === 'Fill', JSON.stringify(selected(all)));
+    expect(selected(all).join(',') === 'Fill', ['four sides read as fill', JSON.stringify(selected(all))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await all.done();
 
     const autos = await mount({ position: 'absolute', top: '0', left: 'auto' });
-    check('an auto side does not count as pinned', selected(autos).length === 0, JSON.stringify(selected(autos)));
+    expect(selected(autos).length === 0, ['an auto side does not count as pinned', JSON.stringify(selected(autos))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await autos.done();
 
     const none = await mount({ position: 'absolute' });
-    check('nothing set means nothing chosen', selected(none).length === 0, JSON.stringify(selected(none)));
+    expect(selected(none).length === 0, ['nothing set means nothing chosen', JSON.stringify(selected(none))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await none.done();
   });
 });

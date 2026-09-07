@@ -30,10 +30,6 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const wt = require('../electron/previewWorktree.js') as any;
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
@@ -93,40 +89,40 @@ describe('preview-worktree — the checkout an old version is previewed from', {
   test('making one', async () => {
     const { dir, first } = await project();
     const made = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
-    check('a checkout is made', fs.existsSync(made), made);
-    check('inside the project', made.startsWith(dir), made);
+    expect(fs.existsSync(made), ['a checkout is made', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(made.startsWith(dir), ['inside the project', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // The whole point: it holds the OLD version while the real tree holds the
     // new one.
-    check('holding the old version', read(made, 'src/pages/index.astro') === 'version one\n', read(made, 'src/pages/index.astro') || undefined);
-    check('without the page added since', !fs.existsSync(path.join(made, 'src/pages/added-later.astro')));
-    check('and the real project is untouched', read(dir, 'src/pages/index.astro') === 'version two\n');
+    expect(read(made, 'src/pages/index.astro') === 'version one\n', ['holding the old version', read(made, 'src/pages/index.astro') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!fs.existsSync(path.join(made, 'src/pages/added-later.astro')), 'without the page added since').toBe(true);
+    expect(read(dir, 'src/pages/index.astro') === 'version two\n', 'and the real project is untouched').toBe(true);
 
     // Detached on purpose: a branch cannot be checked out in two places, and
     // previewing the commit a branch happens to sit on is entirely normal.
     const head = await sh(made, 'rev-parse', 'HEAD');
-    check('the checkout is at the right commit', head === first, head);
-    check('and not on a branch', (await sh(made, 'rev-parse', '--abbrev-ref', 'HEAD')) === 'HEAD');
+    expect(head === first, ['the checkout is at the right commit', head].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((await sh(made, 'rev-parse', '--abbrev-ref', 'HEAD')) === 'HEAD', 'and not on a branch').toBe(true);
 
     // Node resolution has to walk up to the project's real node_modules. A
     // node_modules of its own — or a symlink — is what breaks Astro.
-    check('it has no node_modules of its own', !fs.existsSync(path.join(made, 'node_modules')));
+    expect(!fs.existsSync(path.join(made, 'node_modules')), 'it has no node_modules of its own').toBe(true);
   });
 
   test('moving it rather than making another', async () => {
     const { dir, first, second } = await project();
     const a = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
     const b = await wt.ensureWorktree(git, { projectPath: dir, ref: second });
-    check('the same checkout is reused', a === b, `${a} vs ${b}`);
-    check('moved to the new commit', read(b, 'src/pages/index.astro') === 'version two\n', read(b, 'src/pages/index.astro') || undefined);
-    check('with the newer page now present', fs.existsSync(path.join(b, 'src/pages/added-later.astro')));
+    expect(a === b, ['the same checkout is reused', `${a} vs ${b}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(b, 'src/pages/index.astro') === 'version two\n', ['moved to the new commit', read(b, 'src/pages/index.astro') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fs.existsSync(path.join(b, 'src/pages/added-later.astro')), 'with the newer page now present').toBe(true);
     // One worktree, not one per commit — otherwise browsing history costs a
     // full copy of the project per click.
     const listed = (await sh(dir, 'worktree', 'list', '--porcelain')).split('\n').filter((l) => l.startsWith('worktree ')).length;
-    check('there is still only one extra checkout', listed === 2, String(listed));
+    expect(listed === 2, ['there is still only one extra checkout', String(listed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // Going back again has to leave nothing of the newer version behind.
     const c = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
-    check('moving back removes what was newer', !fs.existsSync(path.join(c, 'src/pages/added-later.astro')));
+    expect(!fs.existsSync(path.join(c, 'src/pages/added-later.astro')), 'moving back removes what was newer').toBe(true);
   });
 
   test('stale leftovers', async () => {
@@ -138,23 +134,23 @@ describe('preview-worktree — the checkout an old version is previewed from', {
     fs.mkdirSync(dead, { recursive: true });
     fs.writeFileSync(path.join(dead, 'junk.txt'), 'left over\n');
     const made = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
-    check('a leftover folder does not block it', fs.existsSync(made), made);
-    check('and the junk is gone', !fs.existsSync(path.join(made, 'junk.txt')));
-    check('with the version actually checked out', read(made, 'src/pages/index.astro') === 'version one\n');
+    expect(fs.existsSync(made), ['a leftover folder does not block it', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!fs.existsSync(path.join(made, 'junk.txt')), 'and the junk is gone').toBe(true);
+    expect(read(made, 'src/pages/index.astro') === 'version one\n', 'with the version actually checked out').toBe(true);
   });
 
   test('taking it away', async () => {
     const { dir, first } = await project();
     const made = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
     await wt.removeWorktree(git, { projectPath: dir });
-    check('the checkout is gone', !fs.existsSync(made), made);
-    check('and its folder with it', !fs.existsSync(path.join(dir, '.stacki')));
+    expect(!fs.existsSync(made), ['the checkout is gone', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!fs.existsSync(path.join(dir, '.stacki')), 'and its folder with it').toBe(true);
     const listed = (await sh(dir, 'worktree', 'list', '--porcelain')).split('\n').filter((l) => l.startsWith('worktree ')).length;
-    check('git no longer lists it', listed === 1, String(listed));
+    expect(listed === 1, ['git no longer lists it', String(listed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Removing one that was never there is what happens on every ordinary
     // project close, so it must be silent rather than an error.
     const again = await wt.removeWorktree(git, { projectPath: dir });
-    check('removing it twice is harmless', again.ok === true);
+    expect(again.ok === true, 'removing it twice is harmless').toBe(true);
   });
 
   test('git must not see it', async () => {
@@ -165,19 +161,19 @@ describe('preview-worktree — the checkout an old version is previewed from', {
     // project reports an untracked folder full of the editor's scratch files,
     // and the file picker offers to commit it.
     const status = await sh(dir, 'status', '--porcelain');
-    check('the project stays clean', status === '', `git sees:\n${status}`);
-    check('and git agrees it is ignored', (await sh(dir, 'check-ignore', '.stacki')) === '.stacki');
+    expect(status === '', ['the project stays clean', `git sees:\n${status}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((await sh(dir, 'check-ignore', '.stacki')) === '.stacki', 'and git agrees it is ignored').toBe(true);
 
     // .gitignore is the user's file. Writing to it would be a change they did
     // not make, and it would follow them into their next commit.
-    check('the user’s .gitignore was not touched', !fs.existsSync(path.join(dir, '.gitignore')));
+    expect(!fs.existsSync(path.join(dir, '.gitignore')), 'the user’s .gitignore was not touched').toBe(true);
     const exclude = read(dir, '.git/info/exclude');
-    check('the local exclude carries it instead', /\.stacki\//.test(exclude || ''), exclude || undefined);
+    expect(/\.stacki\//.test(exclude || ''), ['the local exclude carries it instead', exclude || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // Called on every preview, so it must not pile up.
     wt.ensureExcluded(dir);
     wt.ensureExcluded(dir);
     const lines = (read(dir, '.git/info/exclude') || '').split('\n').filter((l) => l.trim() === '.stacki/');
-    check('and is not written twice', lines.length === 1, String(lines.length));
+    expect(lines.length === 1, ['and is not written twice', String(lines.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

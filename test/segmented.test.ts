@@ -11,11 +11,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 // Segment geometry — jsdom has no layout, so we define it here.
 const TRACK = 320;
 const PAD = 4;
@@ -77,31 +72,31 @@ describe('segmented — display bar, sliding pill', () => {
   describe('pill lands on the selection', () => {
     test('block — first segment', async () => {
       await show('block');
-      check('there is one pill, not four backgrounds', host.querySelectorAll('.embed-editor_display-indicator').length === 1);
-      check('and it starts on the selected segment', at()?.x === PAD, JSON.stringify(at()));
-      check('as wide as that segment', at()?.width === SEG, JSON.stringify(at()));
+      expect(host.querySelectorAll('.embed-editor_display-indicator').length === 1, 'there is one pill, not four backgrounds').toBe(true);
+      expect(at()?.x === PAD, ['and it starts on the selected segment', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(at()?.width === SEG, ['as wide as that segment', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('flex — second segment', async () => {
       await show('flex');
-      check('choosing the second moves it one segment along', at()?.x === PAD + SEG, JSON.stringify(at()));
+      expect(at()?.x === PAD + SEG, ['choosing the second moves it one segment along', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('grid — third segment', async () => {
       await show('grid');
-      check('and the third, two', at()?.x === PAD + SEG * 2, JSON.stringify(at()));
+      expect(at()?.x === PAD + SEG * 2, ['and the third, two', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('none — fourth segment, labelled', async () => {
       await show('none');
-      check('an inline/none value puts it on the fourth', at()?.x === PAD + SEG * 3, JSON.stringify(at()));
-      check('and the fourth reads as the value it holds', segments()[3]?.textContent === 'None', segments()[3]?.textContent);
+      expect(at()?.x === PAD + SEG * 3, ['an inline/none value puts it on the fourth', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(segments()[3]?.textContent === 'None', ['and the fourth reads as the value it holds', segments()[3]?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('inline-block — fourth slot, different label', async () => {
       await show('inline-block');
-      check('whatever that value is', at()?.x === PAD + SEG * 3, JSON.stringify(at()));
-      check('with the label to match', segments()[3]?.textContent === 'In-block', segments()[3]?.textContent);
+      expect(at()?.x === PAD + SEG * 3, ['whatever that value is', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(segments()[3]?.textContent === 'In-block', ['with the label to match', segments()[3]?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -109,32 +104,32 @@ describe('segmented — display bar, sliding pill', () => {
     test('exactly one segment is marked selected', async () => {
       await show('grid');
       const selected = segments().filter((el) => el.className.includes('is-selected'));
-      check('exactly one segment is marked selected', selected.length === 1, String(selected.length));
-      check('the one the pill is under', selected[0]?.textContent === 'Grid', selected[0]?.textContent);
-      check('and it is announced as checked', segments().filter((el) => el.getAttribute('aria-checked') === 'true').length === 1);
+      expect(selected.length === 1, ['exactly one segment is marked selected', String(selected.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(selected[0]?.textContent === 'Grid', ['the one the pill is under', selected[0]?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(segments().filter((el) => el.getAttribute('aria-checked') === 'true').length === 1, 'and it is announced as checked').toBe(true);
     });
   });
 
   describe('contents value', () => {
     test('is a segment, not a custom value', async () => {
       await show('contents');
-      check('contents is a segment, not a custom value', segments().length === 4, String(segments().length));
-      check('sitting in the fourth slot', at()?.x === PAD + SEG * 3, JSON.stringify(at()));
-      check('labelled as itself', segments()[3]?.textContent === 'Contents', segments()[3]?.textContent);
-      check('and marked as the one that is on', segments()[3]?.getAttribute('aria-checked') === 'true');
+      expect(segments().length === 4, ['contents is a segment, not a custom value', String(segments().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(at()?.x === PAD + SEG * 3, ['sitting in the fourth slot', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(segments()[3]?.textContent === 'Contents', ['labelled as itself', segments()[3]?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(segments()[3]?.getAttribute('aria-checked') === 'true', 'and marked as the one that is on').toBe(true);
     });
   });
 
   describe('a value with no segment at all', () => {
     test('shows no segments and no pill', async () => {
       await show('var(--layout)');
-      check('a custom value shows no segments', segments().length === 0);
-      check('and no pill to hang over them', pill() === null);
+      expect(segments().length === 0, 'a custom value shows no segments').toBe(true);
+      expect(pill() === null, 'and no pill to hang over them').toBe(true);
     });
 
     test('coming back puts it where the value is', async () => {
       await show('flex');
-      check('coming back puts it where the value is', at()?.x === PAD + SEG, JSON.stringify(at()));
+      expect(at()?.x === PAD + SEG, ['coming back puts it where the value is', JSON.stringify(at())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -144,7 +139,7 @@ describe('segmented — display bar, sliding pill', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 40));
       });
-      check('the pill can be animated once placed', pill()?.className.includes('is-animated'), pill()?.className ?? undefined);
+      expect(pill()?.className.includes('is-animated'), ['the pill can be animated once placed', pill()?.className ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -165,29 +160,21 @@ describe('segmented — display bar, sliding pill', () => {
         const source = fs.readFileSync(path.join(panel, file), 'utf8');
         const tracks = (source.match(/className=\{`embed-editor_display /g) || []).length;
         const pills = (source.match(/<SegmentPill \/>/g) || []).length;
-        check(
-          `${file.replace('.tsx', '')} draws a pill in each of its tracks`,
-          tracks > 0 && pills === tracks,
-          `${pills} pills for ${tracks} tracks`
-        );
+        expect(tracks > 0 && pills === tracks, [`${file.replace('.tsx', '')} draws a pill in each of its tracks`, `${pills} pills for ${tracks} tracks`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
 
       const users = fs
         .readdirSync(panel)
         .filter((f) => f.endsWith('.tsx'))
         .filter((f) => fs.readFileSync(path.join(panel, f), 'utf8').includes('embed-editor_display-seg'));
-      check(
-        'and no other file renders segments without one',
-        users.every((f) => bars.includes(f)),
-        users.filter((f) => !bars.includes(f)).join(', ')
-      );
+      expect(users.every((f) => bars.includes(f)), ['and no other file renders segments without one', users.filter((f) => !bars.includes(f)).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('DisplayControl lists contents and no-box values', () => {
       const display = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'DisplayControl.tsx'), 'utf8');
-      check('the menu lists it beside None, whichever menu it is', (display.match(/\{BOXLESS\.map\(/g) || []).length === 2, 'the two menus render the boxless group');
-      check('with a tooltip saying what it does', /contents: <>/.test(display));
-      check('and it is a supported value, so the bar keeps it', /const BOXLESS = \['none', 'contents'\]/.test(display) && /\.\.\.INLINE, \.\.\.BOXLESS/.test(display));
+      expect((display.match(/\{BOXLESS\.map\(/g) || []).length === 2, ['the menu lists it beside None, whichever menu it is', 'the two menus render the boxless group'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/contents: <>/.test(display), 'with a tooltip saying what it does').toBe(true);
+      expect(/const BOXLESS = \['none', 'contents'\]/.test(display) && /\.\.\.INLINE, \.\.\.BOXLESS/.test(display), 'and it is a supported value, so the bar keeps it').toBe(true);
     });
   });
 
@@ -206,12 +193,12 @@ describe('segmented — display bar, sliding pill', () => {
         }
         return out.length ? out.join('\n') : null;
       };
-      check('the pill is the thing that carries the background', /background:\s*var\(--surface-control\)/.test(rule('.embed-editor_display-indicator') || ''));
-      check('and the thing that moves', /transition:\s*transform/.test(rule('.embed-editor_display-indicator.is-animated') || ''));
-      check('a selected segment has no background of its own', !/background/.test(rule('.embed-editor_display-seg.is-selected') || '') && !css.includes('.embed-editor_display-seg.is-selected:hover'), rule('.embed-editor_display-seg.is-selected') || 'no rule');
-      check('hover moves the label, not a background', /background:\s*none/.test(rule('.embed-editor_display-seg:hover:not(:disabled)') || '') && /color:\s*var\(--color-text-primary\)/.test(rule('.embed-editor_display-seg:hover:not(:disabled)') || ''), rule('.embed-editor_display-seg:hover:not(:disabled)') || 'no rule');
-      check('the chevron beside them agrees', /background:\s*none/.test(rule('.embed-editor_display-arrow:hover:not(:disabled)') || ''), rule('.embed-editor_display-arrow:hover:not(:disabled)') || 'no rule');
-      check('and the segments sit above the pill rather than under it', /z-index:\s*1/.test(rule('.embed-editor_display-seg') || ''));
+      expect(/background:\s*var\(--surface-control\)/.test(rule('.embed-editor_display-indicator') || ''), 'the pill is the thing that carries the background').toBe(true);
+      expect(/transition:\s*transform/.test(rule('.embed-editor_display-indicator.is-animated') || ''), 'and the thing that moves').toBe(true);
+      expect(!/background/.test(rule('.embed-editor_display-seg.is-selected') || '') && !css.includes('.embed-editor_display-seg.is-selected:hover'), ['a selected segment has no background of its own', rule('.embed-editor_display-seg.is-selected') || 'no rule'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/background:\s*none/.test(rule('.embed-editor_display-seg:hover:not(:disabled)') || '') && /color:\s*var\(--color-text-primary\)/.test(rule('.embed-editor_display-seg:hover:not(:disabled)') || ''), ['hover moves the label, not a background', rule('.embed-editor_display-seg:hover:not(:disabled)') || 'no rule'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/background:\s*none/.test(rule('.embed-editor_display-arrow:hover:not(:disabled)') || ''), ['the chevron beside them agrees', rule('.embed-editor_display-arrow:hover:not(:disabled)') || 'no rule'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/z-index:\s*1/.test(rule('.embed-editor_display-seg') || ''), 'and the segments sit above the pill rather than under it').toBe(true);
     });
   });
 });

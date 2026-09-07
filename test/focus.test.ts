@@ -11,11 +11,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('focus — who takes the caret', () => {
   let host: HTMLDivElement;
   let away: HTMLInputElement;
@@ -58,48 +53,40 @@ describe('focus — who takes the caret', () => {
   test('a field that appeared on its own does not take the caret', async () => {
     away.focus();
     const root = await show({});
-    check('a field that appeared on its own does not take the caret', !hasCaret());
-    check('and leaves it where it was', document.activeElement === away);
-    check('while still showing the value', field()?.value === 'var(--_visual-ratio)', field()?.value);
+    expect(!hasCaret(), 'a field that appeared on its own does not take the caret').toBe(true);
+    expect(document.activeElement === away, 'and leaves it where it was').toBe(true);
+    expect(field()?.value === 'var(--_visual-ratio)', ['while still showing the value', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('a field that was just chosen takes the caret', async () => {
     away.focus();
     const root = await show({ autoFocus: true });
-    check('a field that was just chosen takes the caret', hasCaret());
-    check(
-      'with its text selected, ready to be typed over',
-      field()?.selectionStart === 0 && field()?.selectionEnd === field()?.value.length,
-      `${field()?.selectionStart}–${field()?.selectionEnd}`
-    );
+    expect(hasCaret(), 'a field that was just chosen takes the caret').toBe(true);
+    expect(field()?.selectionStart === 0 && field()?.selectionEnd === field()?.value.length, ['with its text selected, ready to be typed over', `${field()?.selectionStart}–${field()?.selectionEnd}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('not while the seeding write is still going', async () => {
     away.focus();
     const root = await show({ autoFocus: true, busy: true });
-    check('and not while the seeding write is still going', !hasCaret());
+    expect(!hasCaret(), 'and not while the seeding write is still going').toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   test('the field is wrapped in the variable editor', async () => {
     const root = await show({});
-    check(
-      'the field is wrapped in the variable editor, like its neighbours',
-      !!host.querySelector('.embed-editor_varconnect, .u-varconnect, [class*="varconnect"]'),
-      host.innerHTML.slice(0, 160)
-    );
+    expect(!!host.querySelector('.embed-editor_varconnect, .u-varconnect, [class*="varconnect"]'), ['the field is wrapped in the variable editor, like its neighbours', host.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });
 
   describe('source checks', () => {
     test('Ratio asks for the caret only when Other was picked', () => {
       const size = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'SizeSection.tsx'), 'utf8');
-      check('Ratio asks for the caret only when Other was picked', /autoFocus=\{askedForOther\.current\}/.test(size));
-      check('and Image fit only when Custom was', /autoFocus=\{askedForCustom\.current\}/.test(size));
-      check('both tell the picker which property they are', /prop="aspect-ratio"/.test(size) && /prop="object-fit"/.test(size));
-      check('choosing another option withdraws the request', /askedForOther\.current = false/.test(size) && /askedForCustom\.current = false/.test(size));
+      expect(/autoFocus=\{askedForOther\.current\}/.test(size), 'Ratio asks for the caret only when Other was picked').toBe(true);
+      expect(/autoFocus=\{askedForCustom\.current\}/.test(size), 'and Image fit only when Custom was').toBe(true);
+      expect(/prop="aspect-ratio"/.test(size) && /prop="object-fit"/.test(size), 'both tell the picker which property they are').toBe(true);
+      expect(/askedForOther\.current = false/.test(size) && /askedForCustom\.current = false/.test(size), 'choosing another option withdraws the request').toBe(true);
     });
 
     test('no field in the panel focuses itself unasked', () => {
@@ -115,7 +102,7 @@ describe('focus — who takes the caret', () => {
           ungated.push(file);
         }
       }
-      check('no field in the panel focuses itself unasked', ungated.length === 0, ungated.join(', '));
+      expect(ungated.length === 0, ['no field in the panel focuses itself unasked', ungated.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 });

@@ -6,12 +6,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
-import { designHash, loadPreload } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import { designHash, loadPreload } from './loadPreload.ts';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('node-states — hidden and inert on the page and in the tree', () => {
   test('the page reports what it computed', async () => {
@@ -43,11 +38,11 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     await settle(20);
 
     const states = sent.filter((m) => m.type === 'avb:node-states').pop();
-    check('the page reports what it computed', !!states, JSON.stringify(sent.map((m) => m.type)));
-    check('a display:none element is hidden', (states?.hidden || []).includes('1'), JSON.stringify(states));
-    check('a pointer-events:none element is inert', (states?.inert || []).includes('2'), JSON.stringify(states));
-    check('an element can be both', (states?.hidden || []).includes('3') && (states?.inert || []).includes('3'), JSON.stringify(states));
-    check('and an ordinary one is neither', !(states?.hidden || []).includes('0') && !(states?.inert || []).includes('0'), JSON.stringify(states));
+    expect(!!states, ['the page reports what it computed', JSON.stringify(sent.map((m) => m.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((states?.hidden || []).includes('1'), ['a display:none element is hidden', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((states?.inert || []).includes('2'), ['a pointer-events:none element is inert', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((states?.hidden || []).includes('3') && (states?.inert || []).includes('3'), ['an element can be both', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(states?.hidden || []).includes('0') && !(states?.inert || []).includes('0'), ['and an ordinary one is neither', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     sent.length = 0;
     const style = document.createElement('style');
@@ -56,11 +51,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     loaded.post({ type: 'avb:track', paths: ['0'] });
     await settle(160);
     const after = sent.filter((m) => m.type === 'avb:node-states').pop();
-    check(
-      'a rule added later is picked up',
-      (after?.inert || []).includes('0'),
-      JSON.stringify(after)
-    );
+    expect((after?.inert || []).includes('0'), ['a rule added later is picked up', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the navigator draws', async () => {
@@ -100,18 +91,10 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
       const row = host.querySelector(`.structure-node[data-node-id="${id}"]`);
       return [...(row?.querySelectorAll('.node-empty [title]') || [])].map((s) => s.getAttribute('title'));
     };
-    check('an ordinary row is unmarked', marks('plain').length === 0, marks('plain').join(' | '));
-    check(
-      'a hidden row says display: none',
-      marks('gone').length === 1 && /display: none/.test(marks('gone')[0] || ''),
-      marks('gone').join(' | ')
-    );
-    check(
-      'an inert row says pointer-events: none',
-      marks('inert').length === 1 && /pointer-events: none/.test(marks('inert')[0] || ''),
-      marks('inert').join(' | ')
-    );
-    check('a row that is both carries both marks', marks('both').length === 2, marks('both').join(' | '));
+    expect(marks('plain').length === 0, ['an ordinary row is unmarked', marks('plain').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(marks('gone').length === 1 && /display: none/.test(marks('gone')[0] || ''), ['a hidden row says display: none', marks('gone').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(marks('inert').length === 1 && /pointer-events: none/.test(marks('inert')[0] || ''), ['an inert row says pointer-events: none', marks('inert').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(marks('both').length === 2, ['a row that is both carries both marks', marks('both').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       root.render(
@@ -128,11 +111,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
       );
       await settle(20);
     });
-    check(
-      'a node that rendered nothing says that, once',
-      marks('plain').length === 1 && /Renders nothing/.test(marks('plain')[0] || ''),
-      marks('plain').join(' | ')
-    );
+    expect(marks('plain').length === 1 && /Renders nothing/.test(marks('plain')[0] || ''), ['a node that rendered nothing says that, once', marks('plain').join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
   });

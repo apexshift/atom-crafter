@@ -16,11 +16,6 @@ const require = createRequire(import.meta.url);
 const { parsePropSchema } = require('../electron/astroParser.js') as {
   parsePropSchema: (src: string) => any[];
 };
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('code-prop — a prop that takes an array, typed into', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -72,24 +67,20 @@ describe('code-prop — a prop that takes an array, typed into', () => {
 
   test('the report — typing an array writes an expression', async () => {
     const m = await mount({ name: 'options', type: 'code' }, { type: 'expr', value: 'jobs' });
-    check('a prop bound to a name shows a field to type in', !!m.box(), m.host.innerHTML.slice(0, 160));
+    expect(!!m.box(), ['a prop bound to a name shows a field to type in', m.host.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const typed = await m.type(ARRAY);
-    check('the array can be typed', typed);
+    expect(typed, 'the array can be typed').toBe(true);
     const last = m.wrote[m.wrote.length - 1];
-    check('and is written as an expression', last?.type === 'expr', JSON.stringify(last));
-    check('with the array itself as the value', last?.value === ARRAY, JSON.stringify(last));
-    check(
-      'not as a quoted string',
-      !(last?.type === 'string'),
-      'options="[…]" is a string the component calls .map on'
-    );
+    expect(last?.type === 'expr', ['and is written as an expression', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(last?.value === ARRAY, ['with the array itself as the value', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(last?.type === 'string'), ['not as a quoted string', 'options="[…]" is a string the component calls .map on'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('an array value gets the code editor', async () => {
     const m = await mount({ name: 'options', type: 'code' }, { type: 'expr', value: ARRAY });
-    check('an array value gets the code editor', !!m.code(), m.host.innerHTML.slice(0, 200));
-    check('rather than a field of chips and text', !m.box(), m.host.innerHTML.slice(0, 200));
+    expect(!!m.code(), ['an array value gets the code editor', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!m.box(), ['rather than a field of chips and text', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -97,8 +88,8 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     const m = await mount({ name: 'heading', type: 'string' }, { type: 'string', value: 'Hi' });
     await m.type(ARRAY);
     const last = m.wrote[m.wrote.length - 1];
-    check('a text prop still writes text', last?.type === 'string', JSON.stringify(last));
-    check('with what was typed in it', last?.value === ARRAY, JSON.stringify(last));
+    expect(last?.type === 'string', ['a text prop still writes text', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(last?.value === ARRAY, ['with what was typed in it', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -106,7 +97,7 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     const m = await mount({ name: 'cols', type: 'number' }, { type: 'expr', value: '3' });
     await m.type('4');
     const last = m.wrote[m.wrote.length - 1];
-    check('a number prop still writes an expression', last?.type === 'expr', JSON.stringify(last));
+    expect(last?.type === 'expr', ['a number prop still writes an expression', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -115,33 +106,17 @@ describe('code-prop — a prop that takes an array, typed into', () => {
       const src = `---\ninterface Props {\n  ${decl}\n}\nconst { items } = Astro.props;\n---\n<div/>\n`;
       return (parsePropSchema(src).find((p) => p.name === 'items') || {}).type;
     };
-    check(
-      'an array of objects, written the way TypeScript writes one',
-      withType('items?: { title: string; text: string }[];') === 'code',
-      withType('items?: { title: string; text: string }[];')
-    );
-    check(
-      'and with commas, which always worked',
-      withType('items?: { title: string, text: string }[];') === 'code',
-      withType('items?: { title: string, text: string }[];')
-    );
-    check('a named array is still code', withType('items?: Item[];') === 'code', withType('items?: Item[];'));
-    check('and so is a plain one', withType('items?: string[];') === 'code', withType('items?: string[];'));
-    check(
-      'a Record with a shape in it is still attributes',
-      withType('items?: Record<string, { a: string; b: number }>;') === 'attrs',
-      withType('items?: Record<string, { a: string; b: number }>;')
-    );
+    expect(withType('items?: { title: string; text: string }[];') === 'code', ['an array of objects, written the way TypeScript writes one', withType('items?: { title: string; text: string }[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withType('items?: { title: string, text: string }[];') === 'code', ['and with commas, which always worked', withType('items?: { title: string, text: string }[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withType('items?: Item[];') === 'code', ['a named array is still code', withType('items?: Item[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withType('items?: string[];') === 'code', ['and so is a plain one', withType('items?: string[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withType('items?: Record<string, { a: string; b: number }>;') === 'attrs', ['a Record with a shape in it is still attributes', withType('items?: Record<string, { a: string; b: number }>;')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const many = `---\ninterface Props {\n  /** The rows. */\n  items?: { title: string; text: string }[];\n  variant?: "stack" | "row";\n  count?: number;\n}\nconst { items } = Astro.props;\n---\n<div/>\n`;
     const schema = parsePropSchema(many);
     const type = (n: string) => (schema.find((p) => p.name === n) || {}).type;
-    check('the prop after it is still read', type('variant') === 'enum', type('variant'));
-    check('and the one after that', type('count') === 'number', type('count'));
-    check(
-      'and the note above it is still its own',
-      /The rows/.test((schema.find((p) => p.name === 'items') || {}).doc || ''),
-      JSON.stringify((schema.find((p) => p.name === 'items') || {}).doc)
-    );
+    expect(type('variant') === 'enum', ['the prop after it is still read', type('variant')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(type('count') === 'number', ['and the one after that', type('count')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/The rows/.test((schema.find((p) => p.name === 'items') || {}).doc || ''), ['and the note above it is still its own', JSON.stringify((schema.find((p) => p.name === 'items') || {}).doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a union of shapes still knows the array member', () => {
@@ -149,21 +124,13 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     const schema = parsePropSchema(src);
     const union = (schema.find((p) => p.unions) || {}).unions || [];
     const names = union[0] ? union[0].names : [];
-    check('a branch knows the array member it declares', names.includes('items'), JSON.stringify(names));
-    check('beside the ones it always knew', names.includes('variant') && names.includes('text'), JSON.stringify(names));
+    expect(names.includes('items'), ['a branch knows the array member it declares', JSON.stringify(names)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(names.includes('variant') && names.includes('text'), ['beside the ones it always knew', JSON.stringify(names)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the rule, where it lives', () => {
     const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
-    check(
-      'a code prop is written as an expression',
-      /field\?\.type === 'code' \|\|/.test(panel),
-      'nothing marks an array prop as written-as-code'
-    );
-    check(
-      'and its parts join as code rather than into a template',
-      /mode: field\?\.type === 'code' \? 'code' : mode/.test(panel),
-      'text beside a chip would be quoted into a template string'
-    );
+    expect(/field\?\.type === 'code' \|\|/.test(panel), ['a code prop is written as an expression', 'nothing marks an array prop as written-as-code'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/mode: field\?\.type === 'code' \? 'code' : mode/.test(panel), ['and its parts join as code rather than into a template', 'text beside a chip would be quoted into a template string'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -6,11 +6,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 // Lift gapBandsFor out of preload.js without running the full script.
 function loadGapBandsFor(window: Window & typeof globalThis) {
   const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.js'), 'utf8');
@@ -59,11 +54,11 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
       ]
     );
     const bands = gapBandsFor(el, cs);
-    check('a row of three has two gaps', bands.length === 2, JSON.stringify(bands));
-    check('both on the column axis', bands.every((b) => b.axis === 'column'), JSON.stringify(bands));
-    check('the first sits between the first two', bands[0].x === 100 && bands[0].w === 20, JSON.stringify(bands[0]));
-    check('the second between the next two', bands[1].x === 220 && bands[1].w === 20, JSON.stringify(bands[1]));
-    check('and each spans the row', bands.every((b) => b.y === 0 && b.h === 50), JSON.stringify(bands));
+    expect(bands.length === 2, ['a row of three has two gaps', JSON.stringify(bands)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands.every((b) => b.axis === 'column'), ['both on the column axis', JSON.stringify(bands)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands[0].x === 100 && bands[0].w === 20, ['the first sits between the first two', JSON.stringify(bands[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands[1].x === 220 && bands[1].w === 20, ['the second between the next two', JSON.stringify(bands[1])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands.every((b) => b.y === 0 && b.h === 50), ['and each spans the row', JSON.stringify(bands)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('wrapped flex: two rows produce gaps on both axes', () => {
@@ -79,11 +74,11 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
     const bands = gapBandsFor(el, cs);
     const cols = bands.filter((b) => b.axis === 'column');
     const rows = bands.filter((b) => b.axis === 'row');
-    check('each row gets its own column gap', cols.length === 2, JSON.stringify(cols));
-    check('the second row\'s gap is on the second row', cols.some((b) => b.y === 80), JSON.stringify(cols));
-    check('and there is one gap between the rows', rows.length === 1, JSON.stringify(rows));
-    check('sitting between them', rows[0].y === 50 && rows[0].h === 30, JSON.stringify(rows[0]));
-    check('spanning the children\'s width', rows[0].x === 0 && rows[0].w === 220, JSON.stringify(rows[0]));
+    expect(cols.length === 2, ['each row gets its own column gap', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cols.some((b) => b.y === 80), ['the second row\'s gap is on the second row', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows.length === 1, ['and there is one gap between the rows', JSON.stringify(rows)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows[0].y === 50 && rows[0].h === 30, ['sitting between them', JSON.stringify(rows[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rows[0].x === 0 && rows[0].w === 220, ['spanning the children\'s width', JSON.stringify(rows[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('space-between: band is capped at gap, not free space', () => {
@@ -95,9 +90,9 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
       ]
     );
     const bands = gapBandsFor(el, cs);
-    check('the space is still marked', bands.length === 1, JSON.stringify(bands));
-    check('but only gap-wide', bands[0].w === 20, JSON.stringify(bands[0]));
-    check('starting at the child before it', bands[0].x === 100, JSON.stringify(bands[0]));
+    expect(bands.length === 1, ['the space is still marked', JSON.stringify(bands)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands[0].w === 20, ['but only gap-wide', JSON.stringify(bands[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands[0].x === 100, ['starting at the child before it', JSON.stringify(bands[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('nothing to draw: block, zero gap, one child, no children', () => {
@@ -105,21 +100,21 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
       { x: 0, y: 0, w: 100, h: 50 },
       { x: 120, y: 0, w: 100, h: 50 },
     ]);
-    check('a block element has no gaps', gapBandsFor(none.el, none.cs).length === 0);
+    expect(gapBandsFor(none.el, none.cs).length === 0, 'a block element has no gaps').toBe(true);
 
     const zero = parentWith({ display: 'flex', columnGap: '0px', rowGap: '0px' }, [
       { x: 0, y: 0, w: 100, h: 50 },
       { x: 100, y: 0, w: 100, h: 50 },
     ]);
-    check('a zero gap draws nothing', gapBandsFor(zero.el, zero.cs).length === 0);
+    expect(gapBandsFor(zero.el, zero.cs).length === 0, 'a zero gap draws nothing').toBe(true);
 
     const one = parentWith({ display: 'flex', columnGap: '20px', rowGap: '20px' }, [
       { x: 0, y: 0, w: 100, h: 50 },
     ]);
-    check('one child has nothing to be between', gapBandsFor(one.el, one.cs).length === 0);
+    expect(gapBandsFor(one.el, one.cs).length === 0, 'one child has nothing to be between').toBe(true);
 
     const empty = parentWith({ display: 'grid', columnGap: '20px', rowGap: '20px' }, []);
-    check('and no children at all is fine', gapBandsFor(empty.el, empty.cs).length === 0);
+    expect(gapBandsFor(empty.el, empty.cs).length === 0, 'and no children at all is fine').toBe(true);
   });
 
   test('hidden child (display:none) is not a gap boundary', () => {
@@ -132,8 +127,8 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
       ]
     );
     const bands = gapBandsFor(el, cs);
-    check('a hidden child is not a gap boundary', bands.length === 1, JSON.stringify(bands));
-    check('and the gap spans the two real children', bands[0].x === 100 && bands[0].w === 20, JSON.stringify(bands[0]));
+    expect(bands.length === 1, ['a hidden child is not a gap boundary', JSON.stringify(bands)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bands[0].x === 100 && bands[0].w === 20, ['and the gap spans the two real children', JSON.stringify(bands[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('overlapping children have no gap to show', () => {
@@ -144,6 +139,6 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
         { x: 90, y: 0, w: 100, h: 50 },
       ]
     );
-    check('overlapping children have no gap to show', gapBandsFor(el, cs).length === 0, JSON.stringify(gapBandsFor(el, cs)));
+    expect(gapBandsFor(el, cs).length === 0, ['overlapping children have no gap to show', JSON.stringify(gapBandsFor(el, cs))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

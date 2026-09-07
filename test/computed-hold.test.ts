@@ -21,11 +21,6 @@ import { act } from 'react';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
 import { forgetComputedStyles } from '../src/style-panel/lib/computed-style.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
   const origError = console.error;
 
@@ -123,17 +118,13 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     await m.set('pointer-events', 'none');
     await m.settle();
     await m.answer();
-    check('an authored value is shown', m.selected() === 'None', m.selected());
+    expect(m.selected() === 'None', ['an authored value is shown', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.clear('pointer-events');
     await m.settle();
-    check(
-      'clearing it does not jump to the fallback',
-      m.selected() === 'None',
-      `${m.selected()} — this is the guess, and the page has not been asked yet`
-    );
+    expect(m.selected() === 'None', ['clearing it does not jump to the fallback', `${m.selected()} — this is the guess, and the page has not been asked yet`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.answer();
-    check('and the answer confirms it, so nothing moved at all', m.selected() === 'None', m.selected());
+    expect(m.selected() === 'None', ['and the answer confirms it, so nothing moved at all', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -143,13 +134,13 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     await m.set('pointer-events', 'none');
     await m.settle();
     await m.answer();
-    check('starts on the authored value', m.selected() === 'None', m.selected());
+    expect(m.selected() === 'None', ['starts on the authored value', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await m.clear('pointer-events');
     await m.settle();
-    check('still holds while the page is asked', m.selected() === 'None', m.selected());
+    expect(m.selected() === 'None', ['still holds while the page is asked', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.answer();
-    check('then moves once, to what the page says', m.selected() === 'Auto', m.selected());
+    expect(m.selected() === 'Auto', ['then moves once, to what the page says', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -158,10 +149,10 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     const m = await mount();
     await m.set('pointer-events', 'none');
     await m.settle();
-    check('the authored value still wins', m.selected() === 'None', m.selected());
+    expect(m.selected() === 'None', ['the authored value still wins', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.clear('pointer-events');
     await m.settle();
-    check('clearing falls back at once with no page to ask', m.selected() === 'Auto', m.selected());
+    expect(m.selected() === 'Auto', ['clearing falls back at once with no page to ask', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
     (globalThis as any).__noCanvas = false;
   });

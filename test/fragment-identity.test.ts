@@ -12,32 +12,19 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('fragment-identity — a Fragment is not what it holds', () => {
   test('what renders something of its own', () => {
-    check('a div does', rendersOwnElement({ kind: 'element', name: 'div' }) === true);
-    check('and a component does', rendersOwnElement({ kind: 'component', name: 'FeatureImage' }) === true);
-    check('a Fragment does not', rendersOwnElement({ kind: 'component', name: 'Fragment' }) === false);
-    check('nor does a slot', rendersOwnElement({ kind: 'element', name: 'slot' }) === false);
-    check('and nothing at all is nothing', rendersOwnElement(null) === false);
+    expect(rendersOwnElement({ kind: 'element', name: 'div' }) === true, 'a div does').toBe(true);
+    expect(rendersOwnElement({ kind: 'component', name: 'FeatureImage' }) === true, 'and a component does').toBe(true);
+    expect(rendersOwnElement({ kind: 'component', name: 'Fragment' }) === false, 'a Fragment does not').toBe(true);
+    expect(rendersOwnElement({ kind: 'element', name: 'slot' }) === false, 'nor does a slot').toBe(true);
+    expect(rendersOwnElement(null) === false, 'and nothing at all is nothing').toBe(true);
   });
 
   test('and who asks', () => {
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
-    check(
-      'the app builds its labels through it',
-      /classesByNodeId\(nodeClasses, model\.nodes/.test(app),
-      'the app walks the tree itself and the rule is somewhere else'
-    );
-    check(
-      'and the same question decides what "renders nothing" is a fact about',
-      /const answers = \(n\) => MARKABLE\.has\(n\.kind\) && rendersOwnElement\(n\)/.test(app),
-      'the two places disagree about what a Fragment renders'
-    );
+    expect(/classesByNodeId\(nodeClasses, model\.nodes/.test(app), ['the app builds its labels through it', 'the app walks the tree itself and the rule is somewhere else'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/const answers = \(n\) => MARKABLE\.has\(n\.kind\) && rendersOwnElement\(n\)/.test(app), ['and the same question decides what "renders nothing" is a fact about', 'the two places disagree about what a Fragment renders'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the navigator, with the map the app would build', async () => {
@@ -94,13 +81,9 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
 
     const labelOf = (id: string) =>
       host.querySelector(`.structure-node[data-node-id="${id}"] .label`)?.textContent?.trim() || '';
-    check('the Fragment says what it is', labelOf('frag') === 'Fragment', labelOf('frag'));
-    check('the component it holds says what IT is', labelOf('img') === 'FeatureImage', labelOf('img'));
-    check(
-      'and an element still wears the class the page says it rendered with',
-      labelOf('listed') === 'card_wrap',
-      labelOf('listed')
-    );
+    expect(labelOf('frag') === 'Fragment', ['the Fragment says what it is', labelOf('frag')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(labelOf('img') === 'FeatureImage', ['the component it holds says what IT is', labelOf('img')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(labelOf('listed') === 'card_wrap', ['and an element still wears the class the page says it rendered with', labelOf('listed')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
     host.remove();

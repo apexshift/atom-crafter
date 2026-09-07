@@ -5,10 +5,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const walk = (dir: string, test: (name: string) => boolean, out: string[] = []) => {
@@ -102,23 +98,15 @@ const propsDeclared = (base: string) => {
 
 describe('bridge — everything the app asks for, against everything that answers', () => {
   test('what the renderer calls is on the preload, and each method has a handler', () => {
-    check('the preload exposes something', exposed.size > 20, `${exposed.size}`);
-    check('the renderer calls something', used.size > 20, `${used.size}`);
+    expect(exposed.size > 20, ['the preload exposes something', `${exposed.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(used.size > 20, ['the renderer calls something', `${used.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const [method, files] of [...used].sort()) {
-      check(
-        `window.avb.${method} exists on the bridge`,
-        exposed.has(method),
-        `called from ${files.join(', ')} — add it to electron/preload.js`
-      );
+      expect(exposed.has(method), [`window.avb.${method} exists on the bridge`, `called from ${files.join(', ')} — add it to electron/preload.js`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     for (const [method, channel] of [...channels].sort()) {
-      check(
-        `${method} has a handler for ${channel}`,
-        handled.has(channel),
-        `electron/preload.js invokes '${channel}', which no ipcMain.handle registers`
-      );
+      expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.js invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -140,14 +128,10 @@ describe('bridge — everything the app asks for, against everything that answer
         for (const prop of propsPassed(text, m.index! + m[0].length - 1)) {
           if (prop === 'key' || prop === 'ref') continue;
           wired++;
-          check(
-            `<${m[1]} ${prop}> is a prop it takes`,
-            declared.has(prop),
-            `${where} passes ${prop}, which ${path.relative(root, target)} never reads — it goes nowhere`
-          );
+          expect(declared.has(prop), [`<${m[1]} ${prop}> is a prop it takes`, `${where} passes ${prop}, which ${path.relative(root, target)} never reads — it goes nowhere`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         }
       }
     }
-    check('the panels are wired to something', wired > 100, `${wired} props`);
+    expect(wired > 100, ['the panels are wired to something', `${wired} props`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

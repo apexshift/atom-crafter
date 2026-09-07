@@ -26,10 +26,6 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const snap = require('../electron/gitSnapshot.js') as any;
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
@@ -87,9 +83,9 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     write(dir, 'a.txt', 'one\n');
     write(dir, 'b.txt', 'two\n');
     const r = await snap.commit(git, { projectPath: dir, message: 'everything' });
-    check('saving with no picks saves all of it', r.files === null, JSON.stringify(r));
-    check('and the tree is clean after', (await sh(dir, 'status', '--porcelain')) === '');
-    check('with the message given', (await sh(dir, 'log', '-1', '--format=%s')) === 'everything');
+    expect(r.files === null, ['saving with no picks saves all of it', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((await sh(dir, 'status', '--porcelain')) === '', 'and the tree is clean after').toBe(true);
+    expect((await sh(dir, 'log', '-1', '--format=%s')) === 'everything', 'with the message given').toBe(true);
   });
 
   test('saving only some', async () => {
@@ -112,20 +108,20 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
       message: 'just these two',
       paths: ['a.txt', 'gone.txt'],
     });
-    check('it reports how many were saved', r.files === 2, JSON.stringify(r));
+    expect(r.files === 2, ['it reports how many were saved', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const saved = await sh(dir, 'show', '--name-status', '--format=', 'HEAD');
-    check('the edit is in the commit', /M\s+a\.txt/.test(saved), saved);
-    check('the deletion is in the commit', /D\s+gone\.txt/.test(saved), saved);
-    check('the file that was not picked is not', !/b\.txt/.test(saved), saved);
-    check('nor is the new one', !/new\.txt/.test(saved), saved);
+    expect(/M\s+a\.txt/.test(saved), ['the edit is in the commit', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/D\s+gone\.txt/.test(saved), ['the deletion is in the commit', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/b\.txt/.test(saved), ['the file that was not picked is not', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/new\.txt/.test(saved), ['nor is the new one', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // The half that makes the picker trustworthy: everything unpicked is still
     // sitting there, changed, exactly as it was.
     const left = await sh(dir, 'status', '--porcelain');
-    check('the unpicked edit is still uncommitted', /b\.txt/.test(left), left);
-    check('and still says what it said', read(dir, 'b.txt') === 'v2\n', read(dir, 'b.txt') || undefined);
-    check('the unpicked new file is still there', /new\.txt/.test(left), left);
+    expect(/b\.txt/.test(left), ['the unpicked edit is still uncommitted', left].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(dir, 'b.txt') === 'v2\n', ['and still says what it said', read(dir, 'b.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/new\.txt/.test(left), ['the unpicked new file is still there', left].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('something else already staged', async () => {
@@ -142,7 +138,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     await snap.commit(git, { projectPath: dir, message: 'only a', paths: ['a.txt'] });
 
     const saved = await sh(dir, 'show', '--name-status', '--format=', 'HEAD');
-    check('an already-staged file does not ride along', !/b\.txt/.test(saved), saved);
+    expect(!/b\.txt/.test(saved), ['an already-staged file does not ride along', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('picking nothing', async () => {
@@ -155,9 +151,9 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     );
     // An empty list is a mistake, not "commit everything" — the difference
     // between the two is the whole feature.
-    check('picking nothing is refused', !!error, error || undefined);
-    check('and says so plainly', /pick|choose/i.test(error || ''), error || undefined);
-    check('and nothing was committed', (await sh(dir, 'log', '-1', '--format=%s')) === 'base');
+    expect(!!error, ['picking nothing is refused', error || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/pick|choose/i.test(error || ''), ['and says so plainly', error || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((await sh(dir, 'log', '-1', '--format=%s')) === 'base', 'and nothing was committed').toBe(true);
   });
 
   test('putting one file back', async () => {
@@ -174,13 +170,13 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
       ref: first,
       path: 'src/pages/index.astro',
     });
-    check('a file goes back', r.ok === true, JSON.stringify(r));
-    check('to what it said then', read(dir, 'src/pages/index.astro') === 'the old words\n');
+    expect(r.ok === true, ['a file goes back', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(dir, 'src/pages/index.astro') === 'the old words\n', 'to what it said then').toBe(true);
     // Left as an ordinary uncommitted change, so undoing it is the same as
     // undoing any other edit — no history moved.
-    check('as an uncommitted change', (await sh(dir, 'status', '--porcelain')) !== '');
-    check('with history untouched', (await sh(dir, 'log', '-1', '--format=%s')) === 'second');
-    check('and other files left alone', read(dir, 'other.txt') === 'untouched\n');
+    expect((await sh(dir, 'status', '--porcelain')) !== '', 'as an uncommitted change').toBe(true);
+    expect((await sh(dir, 'log', '-1', '--format=%s')) === 'second', 'with history untouched').toBe(true);
+    expect(read(dir, 'other.txt') === 'untouched\n', 'and other files left alone').toBe(true);
 
     // A file that did not exist then cannot be restored to anything, and
     // writing an empty file would be worse than saying so.
@@ -189,9 +185,9 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
       ref: first,
       path: 'src/pages/later.astro',
     });
-    check('a file that did not exist yet is refused', missing.ok === false, JSON.stringify(missing));
-    check('and explained', /added later/i.test(missing.message || ''), missing.message);
-    check('without creating it', !exists(dir, 'src/pages/later.astro'));
+    expect(missing.ok === false, ['a file that did not exist yet is refused', JSON.stringify(missing)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/added later/i.test(missing.message || ''), ['and explained', missing.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!exists(dir, 'src/pages/later.astro'), 'without creating it').toBe(true);
   });
 
   test('putting the whole project back', async () => {
@@ -204,20 +200,16 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     await snap.commit(git, { projectPath: dir, message: 'two' });
 
     const r = await snap.restoreProject(git, { projectPath: dir, ref: first });
-    check('the project goes back', r.ok === true, JSON.stringify(r));
-    check('files go back to what they said', read(dir, 'keep.txt') === 'v1\n', read(dir, 'keep.txt') || undefined);
+    expect(r.ok === true, ['the project goes back', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(dir, 'keep.txt') === 'v1\n', ['files go back to what they said', read(dir, 'keep.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // THE case. A checkout by pathspec leaves this file behind, and `clean`
     // will not remove it because it is tracked — so "how it was" would be the
     // old project plus a file that did not exist then.
-    check(
-      'a file added afterwards is gone',
-      !exists(dir, 'added-later.txt'),
-      'added-later.txt is still on disk — this is the old tree plus a newer file'
-    );
+    expect(!exists(dir, 'added-later.txt'), ['a file added afterwards is gone', 'added-later.txt is still on disk — this is the old tree plus a newer file'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // The branch does not move: going back is itself something to come back
     // from, and moving the branch would silently drop every commit since.
-    check('history is not rewritten', (await sh(dir, 'log', '-1', '--format=%s')) === 'two');
-    check('and the difference is visible as changes', (await sh(dir, 'status', '--porcelain')) !== '');
+    expect((await sh(dir, 'log', '-1', '--format=%s')) === 'two', 'history is not rewritten').toBe(true);
+    expect((await sh(dir, 'status', '--porcelain')) !== '', 'and the difference is visible as changes').toBe(true);
   });
 
   test('going back over unsaved work', async () => {
@@ -232,8 +224,8 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     // With no way to park it, this must refuse rather than write over work
     // that exists nowhere else.
     const { error } = await caught(() => snap.restoreProject(git, { projectPath: dir, ref: first }));
-    check('unsaved work with nowhere to go stops it', !!error, error || undefined);
-    check('and the work is untouched', read(dir, 'a.txt') === 'work in progress\n');
+    expect(!!error, ['unsaved work with nowhere to go stops it', error || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(dir, 'a.txt') === 'work in progress\n', 'and the work is untouched').toBe(true);
 
     // Given somewhere to put it, it goes ahead — and says that it parked.
     let parkedCalled = false;
@@ -246,11 +238,11 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
         return true;
       },
     });
-    check('with somewhere to park it, it goes ahead', r.ok === true, JSON.stringify(r));
-    check('the work was parked first', parkedCalled === true);
-    check('and it says so', r.parked === true, JSON.stringify(r));
-    check('the project is back', read(dir, 'a.txt') === 'v1\n', read(dir, 'a.txt') || undefined);
+    expect(r.ok === true, ['with somewhere to park it, it goes ahead', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parkedCalled === true, 'the work was parked first').toBe(true);
+    expect(r.parked === true, ['and it says so', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(read(dir, 'a.txt') === 'v1\n', ['the project is back', read(dir, 'a.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Parked, not destroyed — recoverable is the whole point.
-    check('the work is recoverable', (await sh(dir, 'stash', 'list')).includes('test-park'));
+    expect((await sh(dir, 'stash', 'list')).includes('test-park'), 'the work is recoverable').toBe(true);
   });
 });

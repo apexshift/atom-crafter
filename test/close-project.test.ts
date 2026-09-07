@@ -11,10 +11,6 @@ import { fileURLToPath } from 'url';
 import App from '../src/App.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
 
 describe('close-project — a project you can leave', () => {
@@ -107,76 +103,56 @@ describe('close-project — a project you can leave', () => {
   });
 
   test('the menu is there to be asked', () => {
-    check('the app listens for Close Project', menu.has('closeProject'), [...menu.keys()].join());
-    check('and for Open Project', menu.has('openProject'), [...menu.keys()].join());
-    check('and starts on the welcome screen', welcome(), container.innerHTML.slice(0, 120));
+    expect(menu.has('closeProject'), ['the app listens for Close Project', [...menu.keys()].join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(menu.has('openProject'), ['and for Open Project', [...menu.keys()].join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(welcome(), ['and starts on the welcome screen', container.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('with nothing open there is nothing to leave', async () => {
     await fire('closeProject');
-    check('closing with no project open does nothing', closed.length === 0, JSON.stringify(closed));
+    expect(closed.length === 0, ['closing with no project open does nothing', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('opening one from the menu when none is open', async () => {
     await fire('openProject');
-    check('opening with no project open opens it', opened.includes('/projects/next'), opened.join());
-    check('and the welcome screen gives way to it', !welcome(), 'still on the welcome screen');
+    expect(opened.includes('/projects/next'), ['opening with no project open opens it', opened.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!welcome(), ['and the welcome screen gives way to it', 'still on the welcome screen'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('leaving the one that is open', async () => {
     await fire('closeProject');
-    check('closing tells main to let the project go', closed.length === 1, JSON.stringify(closed));
-    check('with nothing to open next', closed[0] === null, JSON.stringify(closed));
+    expect(closed.length === 1, ['closing tells main to let the project go', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(closed[0] === null, ['with nothing to open next', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('switching to another one', async () => {
     dialogAnswer = { projectPath: '/projects/third' };
     await fire('openProject');
-    check('switching lets the old project go', closed.length === 2, JSON.stringify(closed));
-    check('and hands over the one to open next', closed[1] === '/projects/third', JSON.stringify(closed));
-    check(
-      'without opening it in the window that is going away',
-      !opened.includes('/projects/third'),
-      opened.join()
-    );
+    expect(closed.length === 2, ['switching lets the old project go', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(closed[1] === '/projects/third', ['and hands over the one to open next', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!opened.includes('/projects/third'), ['without opening it in the window that is going away', opened.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a dialog nobody answered', async () => {
     dialogAnswer = null;
     await fire('openProject');
-    check('cancelling the picker leaves the project alone', closed.length === 2, JSON.stringify(closed));
+    expect(closed.length === 2, ['cancelling the picker leaves the project alone', JSON.stringify(closed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what main does with it', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    check('the File menu offers a way in', /label: 'Open Project…'/.test(main), 'no Open Project item');
-    check('and a way out', /label: 'Close Project'/.test(main), 'no Close Project item');
+    expect(/label: 'Open Project…'/.test(main), ['the File menu offers a way in', 'no Open Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/label: 'Close Project'/.test(main), ['and a way out', 'no Close Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const close = main.slice(main.indexOf("ipcMain.handle('project:close'"), main.indexOf("app.on('window-all-closed'"));
-    check('letting go stops the dev server', /stopDevServer\(\)/.test(close), close.slice(0, 200));
-    check('and the shells, which outlive a window', /cleanupTerminals\(\)/.test(close), close.slice(0, 200));
-    check('and the watcher', /watcher\.close\(\)/.test(close), close.slice(0, 200));
-    check('and puts the project out of reach', /openProjectRoot = null/.test(close), close.slice(0, 200));
-    check(
-      'and starts the window over, which is what lets the renderer go',
-      /mainWindow\?\.webContents\.reload\(\)/.test(close),
-      'the next project opens into the last one’s state'
-    );
-    check(
-      'the project to open next is consumed as it is handed over',
-      /const asked = pendingProject;\s*\n\s*pendingProject = null;/.test(main),
-      'a pending project would be opened again on the next reload'
-    );
-    check(
-      'and a window somebody CLOSED forgets what it had',
-      /mainWindow\.on\('closed', \(\) => \{\s*\n\s*openProjectRoot = null;/.test(main),
-      'the next window comes back holding the last project'
-    );
+    expect(/stopDevServer\(\)/.test(close), ['letting go stops the dev server', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/cleanupTerminals\(\)/.test(close), ['and the shells, which outlive a window', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/watcher\.close\(\)/.test(close), ['and the watcher', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/openProjectRoot = null/.test(close), ['and puts the project out of reach', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/mainWindow\?\.webContents\.reload\(\)/.test(close), ['and starts the window over, which is what lets the renderer go', 'the next project opens into the last one’s state'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/const asked = pendingProject;\s*\n\s*pendingProject = null;/.test(main), ['the project to open next is consumed as it is handed over', 'a pending project would be opened again on the next reload'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/mainWindow\.on\('closed', \(\) => \{\s*\n\s*openProjectRoot = null;/.test(main), ['and a window somebody CLOSED forgets what it had', 'the next window comes back holding the last project'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const preload = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.js'), 'utf8');
-    check(
-      'the app can ask for both',
-      /closeProject: invoke\('project:close'\)/.test(preload) && /pendingProject: invoke\('project:pending'\)/.test(preload),
-      'the bridge is missing one'
-    );
+    expect(/closeProject: invoke\('project:close'\)/.test(preload) && /pendingProject: invoke\('project:pending'\)/.test(preload), ['the app can ask for both', 'the bridge is missing one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -15,11 +15,6 @@ const require = createRequire(import.meta.url);
 const { parsePropSchema } = require('../electron/astroParser.js') as {
   parsePropSchema: (src: string) => any;
 };
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const BUTTON = [
   '---',
   'type Emphasis = "primary" | "secondary";',
@@ -127,20 +122,16 @@ describe('variant-options — the prop that chooses the branch offers every bran
   };
 
   test('the component parses as a union', () => {
-    check('the component parses as a union', !!schema.find((f: any) => f.unions), JSON.stringify(schema.map((f: any) => f.name)));
-    check(
-      'and variant knows all four values',
-      (schema.find((f: any) => f.name === 'variant')?.options || []).join() === 'main,play,close,arrow',
-      JSON.stringify(schema.find((f: any) => f.name === 'variant')?.options)
-    );
+    expect(!!schema.find((f: any) => f.unions), ['the component parses as a union', JSON.stringify(schema.map((f: any) => f.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((schema.find((f: any) => f.name === 'variant')?.options || []).join() === 'main,play,close,arrow', ['and variant knows all four values', JSON.stringify(schema.find((f: any) => f.name === 'variant')?.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a paused play button is still offered every variant', async () => {
     const m = await mount({ variant: str('play'), pressed: { type: 'expr', value: 'true' } });
     const list = await m.offered('variant');
-    check('the variant field is there', list !== null, m.host.textContent!.slice(0, 200));
+    expect(list !== null, ['the variant field is there', m.host.textContent!.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const v of ['main', 'play', 'close', 'arrow']) {
-      check(`a paused play button is still offered ${v}`, (list || []).includes(v), JSON.stringify(list));
+      expect((list || []).includes(v), [`a paused play button is still offered ${v}`, JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await m.done();
   });
@@ -148,14 +139,14 @@ describe('variant-options — the prop that chooses the branch offers every bran
   test('and so is one that is not pressed', async () => {
     const m = await mount({ variant: str('play') });
     const list = await m.offered('variant');
-    check('and so is one that is not pressed', (list || []).length === 4, JSON.stringify(list));
+    expect((list || []).length === 4, ['and so is one that is not pressed', JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('an arrow button offers every variant too', async () => {
     const m = await mount({ variant: str('arrow'), direction: str('back') });
     const list = await m.offered('variant');
-    check('an arrow button offers every variant too', (list || []).length === 4, JSON.stringify(list));
+    expect((list || []).length === 4, ['an arrow button offers every variant too', JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -163,14 +154,14 @@ describe('variant-options — the prop that chooses the branch offers every bran
     {
       const m = await mount({ variant: str('play') });
       const list = await m.offered('emphasis');
-      check('a play button is not offered link', !(list || []).includes('link'), JSON.stringify(list));
-      check('but is offered the two it has', (list || []).length === 2, JSON.stringify(list));
+      expect(!(list || []).includes('link'), ['a play button is not offered link', JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((list || []).length === 2, ['but is offered the two it has', JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await m.done();
     }
     {
       const m = await mount({ variant: str('main') });
       const list = await m.offered('emphasis');
-      check('a main button is offered link', (list || []).includes('link'), JSON.stringify(list));
+      expect((list || []).includes('link'), ['a main button is offered link', JSON.stringify(list)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await m.done();
     }
   });
@@ -180,7 +171,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
     const field = m.fieldFor('variant');
     const trigger = field?.querySelector('.dd-trigger');
     if (!trigger) {
-      check('picking close clears pressed', false, 'no variant dropdown to open');
+      expect(false, ['picking close clears pressed', 'no variant dropdown to open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } else {
       await act(async () => {
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -189,18 +180,14 @@ describe('variant-options — the prop that chooses the branch offers every bran
         (o) => o.textContent!.trim() === 'close'
       );
       if (!close) {
-        check('picking close clears pressed', false, 'close was not in the list');
+        expect(false, ['picking close clears pressed', 'close was not in the list'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       } else {
         await act(async () => {
           close.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         const patch = m.written[m.written.length - 1] || {};
-        check('picking close writes close', patch.variant?.value === 'close', JSON.stringify(patch));
-        check(
-          'and takes pressed with it, in the same edit',
-          'pressed' in patch && patch.pressed === undefined,
-          JSON.stringify(patch)
-        );
+        expect(patch.variant?.value === 'close', ['picking close writes close', JSON.stringify(patch)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect('pressed' in patch && patch.pressed === undefined, ['and takes pressed with it, in the same edit', JSON.stringify(patch)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
     await m.done();
@@ -208,15 +195,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
 
   test('narrowing asks whether the prop chooses the branch', () => {
     const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
-    check(
-      'narrowing asks whether the prop chooses the branch',
-      /choosesBranch\(union, field\.name\)/.test(panel),
-      'narrowOptions no longer excuses the discriminant'
-    );
-    check(
-      'and a prop pinned by one branch alone does not count as choosing',
-      /pinning > 1/.test(panel),
-      'a single pinned branch would make direction a chooser'
-    );
+    expect(/choosesBranch\(union, field\.name\)/.test(panel), ['narrowing asks whether the prop chooses the branch', 'narrowOptions no longer excuses the discriminant'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/pinning > 1/.test(panel), ['and a prop pinned by one branch alone does not count as choosing', 'a single pinned branch would make direction a chooser'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

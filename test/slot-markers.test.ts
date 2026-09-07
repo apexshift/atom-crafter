@@ -9,12 +9,7 @@ const require = createRequire(import.meta.url);
 const { parsePage, serializePageMarked } = require('../electron/astroParser.js') as {
   parsePage: (src: string) => { editable: boolean; reason?: string; model: any };
   serializePageMarked: (model: any, prefix?: string) => string;
-};
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+};const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('slot-markers — markers that survive a component reading its own slot', () => {
   test('what the serializer writes', () => {
@@ -30,36 +25,32 @@ describe('slot-markers — markers that survive a component reading its own slot
       '  </Wrap>\n' +
       '</Layout>\n';
     const parsed = parsePage(source);
-    check('the page parses', parsed.editable, parsed.reason);
+    expect(parsed.editable, ['the page parses', parsed.reason].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const marked = serializePageMarked(parsed.model);
 
     const tagged = (tag: string, p: string) =>
       new RegExp(`<${tag}\\b[^>]*\\bdata-avb-p="${p.replace(/\./g, '\\.')}"`).test(marked);
 
-    check('a component in slot content carries its path', tagged('Wrap', '0.0'), marked);
-    check('and so does one nested deeper', tagged('Eyebrow', '0.0.0'), marked);
-    check('an element in slot content carries its path', tagged('div', '0.0.1'), marked);
-    check('as does an element below that element', tagged('p', '0.0.1.0'), marked);
-    check('a slotted node still carries its own', tagged('Img', '0.0.2'), marked);
+    expect(tagged('Wrap', '0.0'), ['a component in slot content carries its path', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tagged('Eyebrow', '0.0.0'), ['and so does one nested deeper', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tagged('div', '0.0.1'), ['an element in slot content carries its path', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tagged('p', '0.0.1.0'), ['as does an element below that element', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tagged('Img', '0.0.2'), ['a slotted node still carries its own', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const p of ['0.0', '0.0.0', '0.0.1', '0.0.1.0']) {
-      check(`the marker pair for ${p} is still written`, marked.includes(`avb-s:${p}--`) && marked.includes(`avb-e:${p}--`), marked);
+      expect(marked.includes(`avb-s:${p}--`) && marked.includes(`avb-e:${p}--`), [`the marker pair for ${p} is still written`, marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const plain = serializePageMarked(parsePage('---\n---\n<section>\n  <p>hi</p>\n</section>\n').model);
-    check('the top level of a file carries it too', /<section data-avb-p=\{\["0", /.test(plain), plain);
-    check('and so does what is inside it', /<p data-avb-p="0\.0">/.test(plain), plain);
+    expect(/<section data-avb-p=\{\["0", /.test(plain), ['the top level of a file carries it too', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/<p data-avb-p="0\.0">/.test(plain), ['and so does what is inside it', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
       const noSpread = serializePageMarked(
         parsePage('---\nconst { slides } = Astro.props;\n---\n<div class="slider">{slides.length}</div>\n').model,
         'src/components/Slider.astro|'
       );
-      check(
-        'a root that never asked for rest props still carries the caller’s name',
-        /data-avb-p=\{\["src\/components\/Slider\.astro\|0", Astro\.props\["data-avb-p"\]\]/.test(noSpread),
-        noSpread
-      );
+      expect(/data-avb-p=\{\["src\/components\/Slider\.astro\|0", Astro\.props\["data-avb-p"\]\]/.test(noSpread), ['a root that never asked for rest props still carries the caller’s name', noSpread].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const conditional = serializePageMarked(
         parsePage(
@@ -67,24 +58,16 @@ describe('slot-markers — markers that survive a component reading its own slot
         ).model,
         'src/components/Slider.astro|'
       );
-      check(
-        'a root written as a condition carries it too',
-        /<div class="slider" data-avb-p=\{\["src\/components\/Slider\.astro\|0\.0\.0", Astro\.props\["data-avb-p"\]\]/.test(conditional),
-        conditional
-      );
+      expect(/<div class="slider" data-avb-p=\{\["src\/components\/Slider\.astro\|0\.0\.0", Astro\.props\["data-avb-p"\]\]/.test(conditional), ['a root written as a condition carries it too', conditional].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      check(
-        'nothing deeper in the file does',
-        !/<p data-avb-p=\{/.test(plain),
-        plain
-      );
+      expect(!/<p data-avb-p=\{/.test(plain), ['nothing deeper in the file does', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const passthrough = serializePageMarked(
       parsePage('---\n---\n<div>\n  <Fragment>\n    <slot />\n  </Fragment>\n</div>\n').model
     );
-    check('a <Fragment> is left alone', !/<Fragment data-avb-p/.test(passthrough), passthrough);
-    check('and so is a <slot />', !/<slot data-avb-p/.test(passthrough), passthrough);
+    expect(!/<Fragment data-avb-p/.test(passthrough), ['a <Fragment> is left alone', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/<slot data-avb-p/.test(passthrough), ['and so is a <slot />', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const el = serializePageMarked(
       parsePage('---\nconst { ...rest } = Astro.props;\n---\n<span {...rest}>x</span>\n').model,
@@ -95,20 +78,12 @@ describe('slot-markers — markers that survive a component reading its own slot
       'src/components/Icon.astro|'
     );
     for (const [what, out] of [['an element', el], ['a component', comp]] as const) {
-      check(
-        `${what} that forwards rest props keeps the path that arrived`,
-        /data-avb-p=\{\["src\/components\/Icon\.astro\|0", Astro\.props\["data-avb-p"\]\]\.filter\(Boolean\)\.join\(" "\)\}/.test(out),
-        out
-      );
+      expect(/data-avb-p=\{\["src\/components\/Icon\.astro\|0", Astro\.props\["data-avb-p"\]\]\.filter\(Boolean\)\.join\(" "\)\}/.test(out), [`${what} that forwards rest props keeps the path that arrived`, out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('an element writes it before the spread', el.indexOf('data-avb-p') < el.indexOf('{...rest}'), el);
-    check('a component writes it after', comp.indexOf('{...rest}') < comp.indexOf('data-avb-p'), comp);
+    expect(el.indexOf('data-avb-p') < el.indexOf('{...rest}'), ['an element writes it before the spread', el].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(comp.indexOf('{...rest}') < comp.indexOf('data-avb-p'), ['a component writes it after', comp].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const nested = serializePageMarked(parsePage('---\n---\n<div><span>x</span></div>\n').model);
-    check(
-      'a node that is neither a root nor a spread gets the plain attribute',
-      /<span data-avb-p="0\.0">/.test(nested),
-      nested
-    );
+    expect(/<span data-avb-p="0\.0">/.test(nested), ['a node that is neither a root nor a spread gets the plain attribute', nested].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the page reports when only the tags survive', async () => {
@@ -138,25 +113,17 @@ describe('slot-markers — markers that survive a component reading its own slot
 
     const rendered = sent.filter((m) => m.type === 'avb:rendered-nodes').pop();
     const paths = rendered?.paths || [];
-    check('the page reports what rendered', !!rendered, JSON.stringify(sent.map((m) => m.type)));
-    check('the wrapped node is on the page', paths.includes('0'), JSON.stringify(paths));
+    expect(!!rendered, ['the page reports what rendered', JSON.stringify(sent.map((m) => m.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(paths.includes('0'), ['the wrapped node is on the page', JSON.stringify(paths)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const p of ['0.0', '0.1', '0.1.0']) {
-      check(`the tag alone puts ${p} on the page`, paths.includes(p), JSON.stringify(paths));
+      expect(paths.includes(p), [`the tag alone puts ${p} on the page`, JSON.stringify(paths)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('an element in two namespaces answers to the page', paths.includes('0.3'), JSON.stringify(paths));
+    expect(paths.includes('0.3'), ['an element in two namespaces answers to the page', JSON.stringify(paths)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const states = sent.filter((m) => m.type === 'avb:node-states').pop();
-    check('and none of them is called hidden', !(states?.hidden || []).length, JSON.stringify(states));
+    expect(!(states?.hidden || []).length, ['and none of them is called hidden', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const rects = sent.filter((m) => m.type === 'avb:rects').pop();
-    check(
-      'a path on an element and again inside it is one copy',
-      (rects?.rects?.['0.2'] || []).length === 1,
-      JSON.stringify(rects?.rects?.['0.2'])
-    );
-    check(
-      'and its classes are read once, from the outer one',
-      JSON.stringify(rects?.classes?.['0.2']) === JSON.stringify([['c']]),
-      JSON.stringify(rects?.classes?.['0.2'])
-    );
+    expect((rects?.rects?.['0.2'] || []).length === 1, ['a path on an element and again inside it is one copy', JSON.stringify(rects?.rects?.['0.2'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(rects?.classes?.['0.2']) === JSON.stringify([['c']]), ['and its classes are read once, from the outer one', JSON.stringify(rects?.classes?.['0.2'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

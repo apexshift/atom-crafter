@@ -7,11 +7,6 @@ import { fileURLToPath } from 'url';
 import { sectionOf, groupDeclarations, groupProps } from '../src/style-panel/lib/sections.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('panel-sections — every declaration shows up somewhere in the panel', () => {
   test('inset is drawn under Custom properties', () => {
     const decls = [
@@ -22,17 +17,10 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
     const groups = Object.fromEntries(
       groupDeclarations(decls).map((g: any) => [g.def.label, g.decls.map((d: any) => d.prop)])
     );
-    check('inset is drawn', Object.values(groups).flat().includes('inset'), JSON.stringify(groups));
-    check(
-      'under Custom properties, with the rest the panel has no control for',
-      (groups['Custom properties'] || []).join(',') === 'inset,content',
-      JSON.stringify(groups)
-    );
-    check('and Position still has what it does draw', (groups.Position || []).join(',') === 'position', JSON.stringify(groups));
-    check('the same holds for the resolved model',
-      groupProps(['inset', 'top']).some((g: any) => g.def.id === 'other' && g.props.includes('inset')),
-      JSON.stringify(groupProps(['inset', 'top']).map((g: any) => [g.def.id, g.props]))
-    );
+    expect(Object.values(groups).flat().includes('inset'), ['inset is drawn', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((groups['Custom properties'] || []).join(',') === 'inset,content', ['under Custom properties, with the rest the panel has no control for', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((groups.Position || []).join(',') === 'position', ['and Position still has what it does draw', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(groupProps(['inset', 'top']).some((g: any) => g.def.id === 'other' && g.props.includes('inset')), ['the same holds for the resolved model', JSON.stringify(groupProps(['inset', 'top']).map((g: any) => [g.def.id, g.props]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('shorthands with no control go to Custom properties', () => {
@@ -44,11 +32,11 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
       ['columns', 'column-count'],
       ['column-rule', 'column-rule-width'],
     ] as [string, string][]) {
-      check(`${prop} goes to Custom properties`, sectionOf(prop) === 'other', sectionOf(prop));
-      check(`while ${longhand} keeps its section`, sectionOf(longhand) !== 'other', sectionOf(longhand));
+      expect(sectionOf(prop) === 'other', [`${prop} goes to Custom properties`, sectionOf(prop)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(sectionOf(longhand) !== 'other', [`while ${longhand} keeps its section`, sectionOf(longhand)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('an unknown property still goes there too', sectionOf('--brand') === 'other');
-    check('and a property with a control does not', sectionOf('box-shadow') === 'effects', sectionOf('box-shadow'));
+    expect(sectionOf('--brand') === 'other', 'an unknown property still goes there too').toBe(true);
+    expect(sectionOf('box-shadow') === 'effects', ['and a property with a control does not', sectionOf('box-shadow')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every ordered property is drawn by the section that claims it', () => {
@@ -72,14 +60,10 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
           .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]))
       ),
     ];
-    check('the sections name properties to sort', ordered.length > 40, `${ordered.length}`);
+    expect(ordered.length > 40, ['the sections name properties to sort', `${ordered.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const swallowed = ordered.filter(
       (prop) => sectionOf(prop) !== 'other' && !text.includes(`'${prop}'`) && !text.includes(`"${prop}"`)
     );
-    check(
-      'and every one of them is drawn by the section that claims it',
-      swallowed.length === 0,
-      `nothing renders: ${swallowed.join(', ')} — give it a control, or list it in NO_CONTROL`
-    );
+    expect(swallowed.length === 0, ['and every one of them is drawn by the section that claims it', `nothing renders: ${swallowed.join(', ')} — give it a control, or list it in NO_CONTROL`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

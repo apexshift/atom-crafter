@@ -12,10 +12,6 @@ const { readContentConfig, stopAllServices } = require('../electron/contentConfi
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
@@ -58,128 +54,109 @@ describe.skipIf(!hasFixture)('content-config — what the reader has to get righ
   test('loader kinds decide what is editable at all', () => {
     for (const name of ['blog', 'docs', 'landingPages', 'apiEndpoints']) {
       const c = has(name);
-      check(`${name}: glob loader`, c?.loader?.kind === 'glob', `got ${c?.loader?.kind}`);
-      check(`${name}: editable`, c?.editable === true);
+      expect(c?.loader?.kind === 'glob', [`${name}: glob loader`, `got ${c?.loader?.kind}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(c?.editable === true, `${name}: editable`).toBe(true);
     }
     for (const name of ['authors', 'pricingPlans', 'testimonials', 'jobs']) {
       const c = has(name);
-      check(`${name}: file loader`, c?.loader?.kind === 'file', `got ${c?.loader?.kind}`);
-      check(`${name}: names its file`, !!c?.loader?.file);
+      expect(c?.loader?.kind === 'file', [`${name}: file loader`, `got ${c?.loader?.kind}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!c?.loader?.file, `${name}: names its file`).toBe(true);
     }
     for (const name of ['events', 'releases', 'iconLibrary', 'announcements', 'buildInfo']) {
       const c = has(name);
-      check(`${name}: custom loader`, c?.loader?.kind === 'custom', `got ${c?.loader?.kind}`);
-      check(`${name}: read-only`, c?.editable === false);
+      expect(c?.loader?.kind === 'custom', [`${name}: custom loader`, `got ${c?.loader?.kind}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(c?.editable === false, `${name}: read-only`).toBe(true);
     }
   });
 
   test('a parser reshapes the file, so the entry is not the record on disk', () => {
-    check('faqs: parser flagged', by.faqs?.loader?.parser === true);
-    check('testimonials: parser flagged', by.testimonials?.loader?.parser === true);
-    check('authors: no parser', by.authors?.loader?.parser === false);
+    expect(by.faqs?.loader?.parser === true, 'faqs: parser flagged').toBe(true);
+    expect(by.testimonials?.loader?.parser === true, 'testimonials: parser flagged').toBe(true);
+    expect(by.authors?.loader?.parser === false, 'authors: no parser').toBe(true);
   });
 
   test('bodies exist for markdown-ish globs and nothing else', () => {
-    check('blog: has a body (brace pattern)', by.blog?.hasBody === true);
-    check('tutorials: has a body (.mdoc)', by.tutorials?.hasBody === true);
-    check('landingPages: no body (.json glob)', by.landingPages?.hasBody === false);
-    check('authors: no body (file loader)', by.authors?.hasBody === false);
+    expect(by.blog?.hasBody === true, 'blog: has a body (brace pattern)').toBe(true);
+    expect(by.tutorials?.hasBody === true, 'tutorials: has a body (.mdoc)').toBe(true);
+    expect(by.landingPages?.hasBody === false, 'landingPages: no body (.json glob)').toBe(true);
+    expect(by.authors?.hasBody === false, 'authors: no body (file loader)').toBe(true);
   });
 
   test('generateId means the id comes from the entry, not the path', () => {
-    check('blog: id from the file path', by.blog?.idFromFile === true);
-    check('changelog: id is generated', by.changelog?.idFromFile === false);
-    check('localized: id is generated', by.localized?.idFromFile === false);
+    expect(by.blog?.idFromFile === true, 'blog: id from the file path').toBe(true);
+    expect(by.changelog?.idFromFile === false, 'changelog: id is generated').toBe(true);
+    expect(by.localized?.idFromFile === false, 'localized: id is generated').toBe(true);
   });
 
   test('no schema at all: every key is the user\'s', () => {
-    check('legal: freeform', by.legal?.freeform === true && by.legal?.schema === null);
+    expect(by.legal?.freeform === true && by.legal?.schema === null, 'legal: freeform').toBe(true);
   });
 
   test('cross-field rules, which no single field can enforce', () => {
-    check('recipes: cross-field checks', by.recipes?.crossFieldChecks === true);
-    check('jobs: cross-field checks', by.jobs?.crossFieldChecks === true);
-    check('blog: no cross-field checks', by.blog?.crossFieldChecks === false);
+    expect(by.recipes?.crossFieldChecks === true, 'recipes: cross-field checks').toBe(true);
+    expect(by.jobs?.crossFieldChecks === true, 'jobs: cross-field checks').toBe(true);
+    expect(by.blog?.crossFieldChecks === false, 'blog: no cross-field checks').toBe(true);
   });
 
   test('blog schema fields the editor has to read correctly', () => {
     const blog = by.blog?.schema;
-    check('blog.title: length bounds', propAt(blog, 'title')?.minLength === 3 && propAt(blog, 'title')?.maxLength === 120);
-    check('blog.author: reference to authors', propAt(blog, 'author')?.astroReference === 'authors');
-    check(
-      'blog.contributors: array of references, default []',
-      propAt(blog, 'contributors')?.items?.astroReference === 'authors' &&
-        Array.isArray(propAt(blog, 'contributors')?.default)
-    );
-    check('blog.heroImage: image', propAt(blog, 'heroImage')?.astroImage === true);
-    check('blog.pubDate: date', propAt(blog, 'pubDate')?.astroDate === true);
-    check('blog.pubDate: required', (blog?.required || []).includes('pubDate'));
-    check('blog.heroImage: optional', !(blog?.required || []).includes('heroImage'));
-    check('blog.draft: default false', propAt(blog, 'draft')?.default === false);
-    check('blog.category: enum', (propAt(blog, 'category')?.enum || []).includes('engineering'));
-    check('blog.tags: item bounds', propAt(blog, 'tags')?.minItems === 1 && propAt(blog, 'tags')?.maxItems === 8);
-    check('blog.seo.ogImage: image, nested', propAt(blog, 'seo.ogImage')?.astroImage === true);
+    expect(propAt(blog, 'title')?.minLength === 3 && propAt(blog, 'title')?.maxLength === 120, 'blog.title: length bounds').toBe(true);
+    expect(propAt(blog, 'author')?.astroReference === 'authors', 'blog.author: reference to authors').toBe(true);
+    expect(propAt(blog, 'contributors')?.items?.astroReference === 'authors' &&
+        Array.isArray(propAt(blog, 'contributors')?.default), 'blog.contributors: array of references, default []').toBe(true);
+    expect(propAt(blog, 'heroImage')?.astroImage === true, 'blog.heroImage: image').toBe(true);
+    expect(propAt(blog, 'pubDate')?.astroDate === true, 'blog.pubDate: date').toBe(true);
+    expect((blog?.required || []).includes('pubDate'), 'blog.pubDate: required').toBe(true);
+    expect(!(blog?.required || []).includes('heroImage'), 'blog.heroImage: optional').toBe(true);
+    expect(propAt(blog, 'draft')?.default === false, 'blog.draft: default false').toBe(true);
+    expect((propAt(blog, 'category')?.enum || []).includes('engineering'), 'blog.category: enum').toBe(true);
+    expect(propAt(blog, 'tags')?.minItems === 1 && propAt(blog, 'tags')?.maxItems === 8, 'blog.tags: item bounds').toBe(true);
+    expect(propAt(blog, 'seo.ogImage')?.astroImage === true, 'blog.seo.ogImage: image, nested').toBe(true);
   });
 
   test('a value that is one thing on disk and another in the entry', () => {
     const featured = propAt(by.testimonials?.schema, 'featured');
-    check('testimonials.featured: transform flagged', featured?.astroTransform === true);
-    check('testimonials.featured: string on disk', (featured?.enum || []).includes('true'));
+    expect(featured?.astroTransform === true, 'testimonials.featured: transform flagged').toBe(true);
+    expect((featured?.enum || []).includes('true'), 'testimonials.featured: string on disk').toBe(true);
   });
 
   test('nullable is not optional: the key is required, the value may be null', () => {
     const docsUrl = propAt(by.products?.schema, 'docsUrl');
-    check(
-      'products.docsUrl: nullable',
-      (docsUrl?.anyOf || []).some((s: any) => s.type === 'null'),
-      JSON.stringify(docsUrl)
-    );
+    expect((docsUrl?.anyOf || []).some((s: any) => s.type === 'null'), ['products.docsUrl: nullable', JSON.stringify(docsUrl)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('discriminated unions, at entry level and inside an array', () => {
     const settings = by.siteSettings?.schema;
-    check('siteSettings: union of kinds', Array.isArray(settings?.oneOf) && settings.oneOf.length === 5);
-    check(
-      'siteSettings: discriminator is a literal',
-      settings?.oneOf?.[0]?.properties?.kind?.const === 'brand'
-    );
+    expect(Array.isArray(settings?.oneOf) && settings.oneOf.length === 5, 'siteSettings: union of kinds').toBe(true);
+    expect(settings?.oneOf?.[0]?.properties?.kind?.const === 'brand', 'siteSettings: discriminator is a literal').toBe(true);
     const blocks = propAt(by.landingPages?.schema, 'blocks');
-    check('landingPages.blocks: at least one', blocks?.minItems === 1);
-    check('landingPages.blocks: block union', (blocks?.items?.oneOf || []).length === 12);
-    check(
-      'landingPages.blocks: a block can hold an image',
-      (blocks?.items?.oneOf || []).some((b: any) =>
+    expect(blocks?.minItems === 1, 'landingPages.blocks: at least one').toBe(true);
+    expect((blocks?.items?.oneOf || []).length === 12, 'landingPages.blocks: block union').toBe(true);
+    expect((blocks?.items?.oneOf || []).some((b: any) =>
         Object.values(b.properties || {}).some((f: any) => f.astroImage === true)
-      )
-    );
-    check(
-      'landingPages.blocks: a block can hold a reference',
-      (blocks?.items?.oneOf || []).some((b: any) =>
+      ), 'landingPages.blocks: a block can hold an image').toBe(true);
+    expect((blocks?.items?.oneOf || []).some((b: any) =>
         Object.values(b.properties || {}).some(
           (f: any) => f.astroReference || f.items?.astroReference
         )
-      )
-    );
+      ), 'landingPages.blocks: a block can hold a reference').toBe(true);
   });
 
   test('z.lazy(): the tree has to point at itself rather than unrolling forever', () => {
     const nav = by.navigation?.schema;
     const items = nav?.properties?.items;
-    check('navigation.items: recursive $ref', typeof items?.items?.$ref === 'string');
+    expect(typeof items?.items?.$ref === 'string', 'navigation.items: recursive $ref').toBe(true);
     const navItem = defOf(nav, items?.items?.$ref);
-    check('navigation: item children recurse', navItem?.properties?.children?.items?.$ref === items?.items?.$ref);
-    check(
-      'navigation: a section header has no href',
-      (navItem?.properties?.href?.anyOf || []).some((s: any) => s.type === 'null')
-    );
+    expect(navItem?.properties?.children?.items?.$ref === items?.items?.$ref, 'navigation: item children recurse').toBe(true);
+    expect((navItem?.properties?.href?.anyOf || []).some((s: any) => s.type === 'null'), 'navigation: a section header has no href').toBe(true);
   });
 
   test('looseObject: fields nobody declared still exist and must survive a save', () => {
-    check('notes: extra keys allowed', !!by.notes?.schema && by.notes.schema.additionalProperties !== false);
+    expect(!!by.notes?.schema && by.notes.schema.additionalProperties !== false, 'notes: extra keys allowed').toBe(true);
   });
 
   test('patterns reach the UI as patterns, so a field can say what it wants', () => {
-    check('apiEndpoints.path: leading slash', propAt(by.apiEndpoints?.schema, 'path')?.pattern?.includes('^'));
-    check('docs.version: pattern', typeof propAt(by.docs?.schema, 'version')?.pattern === 'string');
+    expect(propAt(by.apiEndpoints?.schema, 'path')?.pattern?.includes('^'), 'apiEndpoints.path: leading slash').toBe(true);
+    expect(typeof propAt(by.docs?.schema, 'version')?.pattern === 'string', 'docs.version: pattern').toBe(true);
   });
 });

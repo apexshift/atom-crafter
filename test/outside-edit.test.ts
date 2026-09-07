@@ -8,10 +8,6 @@ import { fileURLToPath } from 'url';
 import { setCanvasFrame, tellCanvas } from '../src/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const settle = (ms = 20) => new Promise<void>((r) => setTimeout(r, ms));
 
 const PAGE = (word: string) =>
@@ -39,7 +35,7 @@ describe('outside-edit — an edit the app did not make', () => {
     });
 
     test('the canvas takes a baseline of the server’s rendering', () => {
-      check('the canvas takes a baseline of the server’s rendering', fetches === 1, `${fetches} fetches`);
+      expect(fetches === 1, ['the canvas takes a baseline of the server’s rendering', `${fetches} fetches`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a page told to patch shows what the file says now', async () => {
@@ -50,68 +46,36 @@ describe('outside-edit — an edit the app did not make', () => {
 
       served = PAGE('two');
       await say({ type: 'avb:patch-now' });
-      check(
-        'a page told to patch shows what the file says now',
-        document.getElementById('probe')?.textContent === 'probe two',
-        document.getElementById('probe')?.textContent
-      );
-      check('without reloading anything', fetches === 2, `${fetches} fetches`);
+      expect(document.getElementById('probe')?.textContent === 'probe two', ['a page told to patch shows what the file says now', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(fetches === 2, ['without reloading anything', `${fetches} fetches`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await say({ type: 'avb:patch-now' });
-      check(
-        'asking again when nothing changed leaves the page alone',
-        document.getElementById('probe')?.textContent === 'probe two',
-        document.getElementById('probe')?.textContent
-      );
+      expect(document.getElementById('probe')?.textContent === 'probe two', ['asking again when nothing changed leaves the page alone', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       served = PAGE('three');
       await say({ type: 'something-else' });
-      check(
-        'and a message that is not this one is not this one',
-        document.getElementById('probe')?.textContent === 'probe two',
-        document.getElementById('probe')?.textContent
-      );
+      expect(document.getElementById('probe')?.textContent === 'probe two', ['and a message that is not this one is not this one', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
   test('a word to the canvas that needs no answer', () => {
     const posted: any[] = [];
     setCanvasFrame({ postMessage: (m: any) => posted.push(m) } as any);
-    check('what the app says reaches the frame', tellCanvas({ type: 'avb:patch-now' }) === true);
-    check('as the message the client is listening for', posted[0]?.type === 'avb:patch-now', JSON.stringify(posted));
+    expect(tellCanvas({ type: 'avb:patch-now' }) === true, 'what the app says reaches the frame').toBe(true);
+    expect(posted[0]?.type === 'avb:patch-now', ['as the message the client is listening for', JSON.stringify(posted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     setCanvasFrame(null);
-    check('and with no frame it says so rather than throwing', tellCanvas({ type: 'avb:patch-now' }) === false);
+    expect(tellCanvas({ type: 'avb:patch-now' }) === false, 'and with no frame it says so rather than throwing').toBe(true);
   });
 
   test('who says it, and when', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    check(
-      'a change the app did not make is marked as coming from outside',
-      /if \(!\(mine && Date\.now\(\) - mine < 1000\)\) notePageMayHaveChanged\(true\);/.test(main),
-      'the app cannot tell an outside edit from its own'
-    );
-    check(
-      'and the app’s own writes are not',
-      /function markSelfWrite\(p\) \{[\s\S]*?notePageMayHaveChanged\(\);/.test(main),
-      'every keystroke would ask the canvas for a fetch of its own'
-    );
-    check(
-      'the flag survives the debounce that batches them',
-      /pageChangeExternal = pageChangeExternal \|\| external;/.test(main),
-      'an outside edit batched with an app write loses the flag'
-    );
+    expect(/if \(!\(mine && Date\.now\(\) - mine < 1000\)\) notePageMayHaveChanged\(true\);/.test(main), ['a change the app did not make is marked as coming from outside', 'the app cannot tell an outside edit from its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/function markSelfWrite\(p\) \{[\s\S]*?notePageMayHaveChanged\(\);/.test(main), ['and the app’s own writes are not', 'every keystroke would ask the canvas for a fetch of its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/pageChangeExternal = pageChangeExternal \|\| external;/.test(main), ['the flag survives the debounce that batches them', 'an outside edit batched with an app write loses the flag'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
-    check(
-      'the app tells the canvas about an outside edit',
-      /if \(d\?\.external\) tellCanvas\(\{ type: 'avb:patch-now' \}\);/.test(app),
-      'nothing reaches the canvas when the socket is quiet'
-    );
+    expect(/if \(d\?\.external\) tellCanvas\(\{ type: 'avb:patch-now' \}\);/.test(app), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const morph = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.js'), 'utf8');
-    check(
-      'and the client still listens to the socket as well',
-      /import\.meta\.hot\.on\('avb:page-changed', update\)/.test(morph),
-      'the fast path is gone'
-    );
+    expect(/import\.meta\.hot\.on\('avb:page-changed', update\)/.test(morph), ['and the client still listens to the socket as well', 'the fast path is gone'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

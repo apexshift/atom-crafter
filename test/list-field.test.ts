@@ -11,11 +11,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const ROW = 30;
 
 describe('list-field — a list of things, as a list of rows', () => {
@@ -108,34 +103,34 @@ describe('list-field — a list of things, as a list of rows', () => {
 
   test('a list of rows', async () => {
     const m = await mount('["Designer", "Developer", "Producer"]');
-    check('one row per item', m.rows().length === 3, String(m.rows().length));
-    check('showing what is in it', m.labels().join() === 'Designer,Developer,Producer', m.labels().join());
+    expect(m.rows().length === 3, ['one row per item', String(m.rows().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.labels().join() === 'Designer,Developer,Producer', ['showing what is in it', m.labels().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('clicking one to open it', async () => {
     const m = await mount('["Designer", "Developer"]');
     await m.press(m.host.querySelectorAll('.list-field-text')[1]);
-    check('a row opens a popup', !!m.popup(), m.host.innerHTML.slice(0, 200));
-    check('with one field, called what a word is', m.fieldNames().join() === 'value', m.fieldNames().join());
+    expect(!!m.popup(), ['a row opens a popup', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.fieldNames().join() === 'value', ['with one field, called what a word is', m.fieldNames().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.typeInto('Engineer');
-    check('typing shows on the canvas as it goes', m.wrote[m.wrote.length - 1] === '["Designer", "Engineer"]', JSON.stringify(m.wrote));
-    check('but not as the edit yet', m.immediate[m.immediate.length - 1] === false, JSON.stringify(m.immediate));
+    expect(m.wrote[m.wrote.length - 1] === '["Designer", "Engineer"]', ['typing shows on the canvas as it goes', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.immediate[m.immediate.length - 1] === false, ['but not as the edit yet', JSON.stringify(m.immediate)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.clickAway();
-    check('closing it is the edit', m.immediate[m.immediate.length - 1] === true, JSON.stringify(m.immediate));
-    check('and the popup is gone', !m.popup());
+    expect(m.immediate[m.immediate.length - 1] === true, ['closing it is the edit', JSON.stringify(m.immediate)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!m.popup(), 'and the popup is gone').toBe(true);
     await m.done();
   });
 
   test('an item with several fields', async () => {
     const m = await mount('[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]');
-    check('a row per object', m.rows().length === 2, String(m.rows().length));
-    check('named by the field a person reads', m.labels().join() === 'United States,Canada', m.labels().join());
+    expect(m.rows().length === 2, ['a row per object', String(m.rows().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.labels().join() === 'United States,Canada', ['named by the field a person reads', m.labels().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.press(m.host.querySelectorAll('.list-field-text')[1]);
-    check('and its fields are the object\'s own', m.fieldNames().join() === 'value,label', m.fieldNames().join());
+    expect(m.fieldNames().join() === 'value,label', ['and its fields are the object\'s own', m.fieldNames().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.typeInto('mx', 0);
     await m.typeInto('Mexico', 1);
-    check('each one writes its own key', m.wrote[m.wrote.length - 1] === '[{ value: "us", label: "United States" }, { value: "mx", label: "Mexico" }]', JSON.stringify(m.wrote.slice(-2)));
+    expect(m.wrote[m.wrote.length - 1] === '[{ value: "us", label: "United States" }, { value: "mx", label: "Mexico" }]', ['each one writes its own key', JSON.stringify(m.wrote.slice(-2))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -143,7 +138,7 @@ describe('list-field — a list of things, as a list of rows', () => {
     const m = await mount('["Designer", "Developer"]');
     await m.press(m.host.querySelector('.list-field-text')!);
     await m.typeInto('');
-    check('an emptied word is written as one', m.wrote[m.wrote.length - 1] === '["", "Developer"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["", "Developer"]', ['an emptied word is written as one', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.clickAway();
     await m.done();
   });
@@ -151,33 +146,33 @@ describe('list-field — a list of things, as a list of rows', () => {
   test('adding a row', async () => {
     const m = await mount('["Designer"]');
     await m.add();
-    check('the new item opens a popup', !!m.popup(), m.host.innerHTML.slice(0, 200));
-    check('and nothing is written yet', m.wrote.length === 0, JSON.stringify(m.wrote));
+    expect(!!m.popup(), ['the new item opens a popup', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.wrote.length === 0, ['and nothing is written yet', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.typeInto('Producer');
-    check('still nothing while it is being typed', m.wrote.length === 0, JSON.stringify(m.wrote));
+    expect(m.wrote.length === 0, ['still nothing while it is being typed', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.clickAway();
-    check('the word is added when the popup closes', m.wrote[m.wrote.length - 1] === '["Designer", "Producer"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["Designer", "Producer"]', ['the word is added when the popup closes', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('adding to an empty prop', async () => {
     const m = await mount('');
-    check('an unset prop is an empty list', m.rows().length === 0, String(m.rows().length));
+    expect(m.rows().length === 0, ['an unset prop is an empty list', String(m.rows().length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.add();
     await m.typeInto('First');
     await m.clickAway();
-    check('and the first item makes the array', m.wrote[m.wrote.length - 1] === '["First"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["First"]', ['and the first item makes the array', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('a new item in a list of objects', async () => {
     const m = await mount('[{ value: "us", label: "United States" }]');
     await m.add();
-    check('a new item is shaped like the list', m.fieldNames().join() === 'value,label', m.fieldNames().join());
+    expect(m.fieldNames().join() === 'value,label', ['a new item is shaped like the list', m.fieldNames().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.typeInto('ca', 0);
     await m.typeInto('Canada', 1);
     await m.clickAway();
-    check('and lands as an object', m.wrote[m.wrote.length - 1] === '[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]', ['and lands as an object', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -185,35 +180,35 @@ describe('list-field — a list of things, as a list of rows', () => {
     const m = await mount('["Designer"]');
     await m.add();
     await m.clickAway();
-    check('an empty new row writes nothing', m.wrote.length === 0, JSON.stringify(m.wrote));
+    expect(m.wrote.length === 0, ['an empty new row writes nothing', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('dropping a row removes it', async () => {
     const m = await mount('["Designer", "Developer"]');
     await m.press(m.rows()[0].querySelector('.list-field-remove')!);
-    check('the bin takes the row out', m.wrote[m.wrote.length - 1] === '["Developer"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["Developer"]', ['the bin takes the row out', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('dragging a row to the end', async () => {
     const m = await mount('["a", "b", "c"]');
     await m.dragTo(0, 2, 'bottom');
-    check('a row dragged to the end goes there', m.wrote[m.wrote.length - 1] === '["b", "c", "a"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["b", "c", "a"]', ['a row dragged to the end goes there', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('dragging a row to the front', async () => {
     const m = await mount('["a", "b", "c"]');
     await m.dragTo(2, 0, 'top');
-    check('and one dragged to the front', m.wrote[m.wrote.length - 1] === '["c", "a", "b"]', JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === '["c", "a", "b"]', ['and one dragged to the front', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('a drop where it already sits writes nothing', async () => {
     const m = await mount('["a", "b", "c"]');
     await m.dragTo(0, 0, 'bottom');
-    check('a drop where it already sits writes nothing', m.wrote.length === 0, JSON.stringify(m.wrote));
+    expect(m.wrote.length === 0, ['a drop where it already sits writes nothing', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -222,17 +217,17 @@ describe('list-field — a list of things, as a list of rows', () => {
     await m.add();
     await m.typeInto('c');
     await m.clickAway();
-    check('a project that writes single quotes keeps them', m.wrote[m.wrote.length - 1] === "['a', 'b', 'c']", JSON.stringify(m.wrote));
+    expect(m.wrote[m.wrote.length - 1] === "['a', 'b', 'c']", ['a project that writes single quotes keeps them', JSON.stringify(m.wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   describe('PropsPanel source checks', () => {
     test('array prop shows the list', () => {
       const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
-      check('an array prop shows the list rather than a code field', /if \(type === 'code' && !showExpr && \(value === undefined \|\| arrayItems\(str\)\)\)/.test(panel), 'the list is not reached');
-      check('a list is something the control can write, so `{}` is a toggle', /if \(field\.type === 'code'\) return arrayItems\(src\) === null;/.test(panel), 'an array would always open as an expression');
-      check('and the way back keeps the value', /if \(field\.type === 'code' && arrayItems\(src\)\) return \{ type: 'expr', value: src \};/.test(panel), 'coming back from the code editor would drop the prop');
-      check('the toggle calls it a list', /field\.type === 'code'\) return 'list'/.test(panel));
+      expect(/if \(type === 'code' && !showExpr && \(value === undefined \|\| arrayItems\(str\)\)\)/.test(panel), ['an array prop shows the list rather than a code field', 'the list is not reached'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/if \(field\.type === 'code'\) return arrayItems\(src\) === null;/.test(panel), ['a list is something the control can write, so `{}` is a toggle', 'an array would always open as an expression'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/if \(field\.type === 'code' && arrayItems\(src\)\) return \{ type: 'expr', value: src \};/.test(panel), ['and the way back keeps the value', 'coming back from the code editor would drop the prop'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/field\.type === 'code'\) return 'list'/.test(panel), 'the toggle calls it a list').toBe(true);
     });
   });
 });

@@ -3,12 +3,8 @@
 // Ported from test/css-code.js
 
 import { cssTokens, highlightCss, stepNumberAt, stepSize, caretOffset, setCaretOffset } from '../src/style-panel/lib/css-code.ts';
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const same = (what: string, got: unknown, want: unknown) =>
-  check(what, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  expect(JSON.stringify(got) === JSON.stringify(want), [what, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
 describe('css-code — colouring, stepping, caret', () => {
   test('tokens rebuild every value', () => {
@@ -37,7 +33,7 @@ describe('css-code — colouring, stepping, caret', () => {
     same('number and unit split', cssTokens('16px').map((t) => `${t.kind}:${t.text}`), ['num:16', 'unit:px']);
     same('function before its paren', cssTokens('clamp(').map((t) => t.kind), ['fn', 'plain']);
     same('custom property', cssTokens('--space-1').map((t) => t.kind), ['prop']);
-    check('markup escapes', !highlightCss('a < b & c').includes('<b'), highlightCss('a < b & c'));
+    expect(!highlightCss('a < b & c').includes('<b'), ['markup escapes', highlightCss('a < b & c')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('stepping', () => {
@@ -80,7 +76,7 @@ describe('css-code — colouring, stepping, caret', () => {
       setCaretOffset(field, at);
       same(`caret ${at} survives the chip`, caretOffset(field), at);
     }
-    check('the chip is still one element', field.querySelectorAll('[data-chip]').length === 1);
+    expect(field.querySelectorAll('[data-chip]').length === 1, 'the chip is still one element').toBe(true);
 
     field.remove();
   });

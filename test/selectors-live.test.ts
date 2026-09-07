@@ -6,11 +6,6 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { useRemovedClasses, withoutClasses } from '../src/style-panel/EmbedEditor.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 function Probe() {
   const removed = useRemovedClasses();
   return React.createElement('div', { 'data-removed': [...removed].join(',') });
@@ -27,11 +22,11 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
       attributes: { class: 'card is-active' },
     };
     const pruned = withoutClasses(snap as any, new Set(['is-active']));
-    check('the class is gone from the list', pruned!.classList.join(' ') === 'card', pruned!.classList.join(' '));
-    check('and from the class attribute selectors read', pruned!.attributes.class === 'card', pruned!.attributes.class);
-    check('the original is left alone', snap.classList.length === 2, `${snap.classList.length}`);
-    check('hiding nothing returns the same object', withoutClasses(snap as any, new Set()) === snap);
-    check('no snapshot stays no snapshot', withoutClasses(undefined, new Set(['x'])) === undefined);
+    expect(pruned!.classList.join(' ') === 'card', ['the class is gone from the list', pruned!.classList.join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pruned!.attributes.class === 'card', ['and from the class attribute selectors read', pruned!.attributes.class].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(snap.classList.length === 2, ['the original is left alone', `${snap.classList.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withoutClasses(snap as any, new Set()) === snap, 'hiding nothing returns the same object').toBe(true);
+    expect(withoutClasses(undefined, new Set(['x'])) === undefined, 'no snapshot stays no snapshot').toBe(true);
 
     const node = { id: 'n1', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card is-active' } } };
     setHost({ selectedId: 'n1', nodes: [node], renderedClasses: ['card', 'is-active'] });
@@ -44,29 +39,29 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
 
     await act(async () => { reactRoot.render(React.createElement(Probe)); });
     await settle();
-    check('nothing is hidden to begin with', hidden() === '', hidden());
+    expect(hidden() === '', ['nothing is hidden to begin with', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card';
     setHost({ nodes: [{ ...node }] });
     await settle();
-    check('a removed class is hidden at once', hidden() === 'is-active', hidden());
+    expect(hidden() === 'is-active', ['a removed class is hidden at once', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     setHost({ renderedClasses: ['card'] });
     await settle();
-    check('and forgotten once the preview agrees', hidden() === '', hidden());
+    expect(hidden() === '', ['and forgotten once the preview agrees', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card is-active';
     setHost({ nodes: [{ ...node }], renderedClasses: ['card', 'is-active'] });
     await settle();
-    check('adding it back un-hides it', hidden() === '', hidden());
+    expect(hidden() === '', ['adding it back un-hides it', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card';
     setHost({ nodes: [{ ...node }] });
     await settle();
-    check('still hidden on the element it was removed from', hidden() === 'is-active', hidden());
+    expect(hidden() === 'is-active', ['still hidden on the element it was removed from', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     setHost({ selectedId: 'n2', nodes: [{ ...node }, { id: 'n2', kind: 'element', name: 'p', props: {} }] });
     await settle();
-    check('selecting another element carries nothing over', hidden() === '', hidden());
+    expect(hidden() === '', ['selecting another element carries nothing over', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { reactRoot.unmount(); });
     host.remove();

@@ -4,11 +4,6 @@
 
 import fs from 'fs';
 import { designHash, loadPreload, stubRects, PRELOAD } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const SELECT = 'src/components/FormSelect.astro|';
 const SECTION = 'src/components/Section.astro|';
 const LAYOUT = 'src/layouts/BaseLayout.astro|';
@@ -74,84 +69,52 @@ describe('instance-root — where a component instance is named on the page', ()
   };
 
   test('the field answers to the instance and outlines as the whole field', () => {
-    check('the field answers to the instance', carries(q('label.field'), '0.1.0.0'), q('label.field').getAttribute('data-avb-p'));
-    check(
-      'and so does the control it came in on',
-      carries(q('select.field_control'), '0.1.0.0'),
-      q('select.field_control').getAttribute('data-avb-p')
-    );
+    expect(carries(q('label.field'), '0.1.0.0'), ['the field answers to the instance', q('label.field').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('select.field_control'), '0.1.0.0'), ['and so does the control it came in on', q('select.field_control').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.1.0.0');
-    check('the outline is the whole field', box && box.h === 80 && box.y === 100, JSON.stringify(box));
-    check('not just the control inside it', !(box && box.h === 30), JSON.stringify(box));
+    expect(box && box.h === 80 && box.y === 100, ['the outline is the whole field', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(box && box.h === 30), ['not just the control inside it', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test("a click on the field's own label reaches the component", () => {
     sent.length = 0;
     q('span.field_label').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     const msg = sent.filter((m) => m.type === 'avb:click-node').pop();
-    check('a click on the label reaches the component', msg?.path === '0.1.0.0', JSON.stringify(msg));
+    expect(msg?.path === '0.1.0.0', ['a click on the label reaches the component', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a slotted section is not renamed onto the layout', () => {
-    check('the layout body is not given the page path', !carries(q('body'), '0.1'), q('body').getAttribute('data-avb-p'));
-    check('nor is <main>', !carries(q('main'), '0.1'), q('main').getAttribute('data-avb-p'));
-    check('the section still has it', carries(q('section'), '0.1'), q('section').getAttribute('data-avb-p'));
+    expect(!carries(q('body'), '0.1'), ['the layout body is not given the page path', q('body').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('main'), '0.1'), ['nor is <main>', q('main').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('section'), '0.1'), ['the section still has it', q('section').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.1');
-    check('and it measures as the section, not the page', box && box.h === 500, JSON.stringify(box));
+    expect(box && box.h === 500, ['and it measures as the section, not the page', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a component named on its root is left alone', () => {
-    check('a component named on its root is left alone', carries(q('button.button'), '0.1.0.1'));
+    expect(carries(q('button.button'), '0.1.0.1'), 'a component named on its root is left alone').toBe(true);
     const box = boxFor('0.1.0.1');
-    check('and measures as itself', box && box.h === 40, JSON.stringify(box));
+    expect(box && box.h === 40, ['and measures as itself', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test("a page with no components does not climb a section onto the layout", () => {
-    check(
-      "the layout is not given the page's name for a section",
-      !carries(q('body'), '0.2'),
-      q('body').getAttribute('data-avb-p')
-    );
-    check(
-      'and neither is anything else on the way up',
-      !carries(q('main'), '0.2'),
-      q('main').getAttribute('data-avb-p')
-    );
-    check(
-      "the section did pick up the layout's namespace, which is what tempted it",
-      (q('section.plain').getAttribute('data-avb-p') || '').includes(LAYOUT),
-      q('section.plain').getAttribute('data-avb-p')
-    );
-    check(
-      'the section it belongs to still has it',
-      carries(q('section.plain'), '0.2'),
-      q('section.plain').getAttribute('data-avb-p')
-    );
+    expect(!carries(q('body'), '0.2'), ["the layout is not given the page's name for a section", q('body').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('main'), '0.2'), ['and neither is anything else on the way up', q('main').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((q('section.plain').getAttribute('data-avb-p') || '').includes(LAYOUT), ["the section did pick up the layout's namespace, which is what tempted it", q('section.plain').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('section.plain'), '0.2'), ['the section it belongs to still has it', q('section.plain').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.2');
-    check('so the outline hugs the section', box && box.y === 600 && box.h === 300, JSON.stringify(box));
-    check('rather than the page around it', !(box && box.h >= 4000), JSON.stringify(box));
+    expect(box && box.y === 600 && box.h === 300, ['so the outline hugs the section', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(box && box.h >= 4000), ['rather than the page around it', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     sent.length = 0;
     q('p.plain_text').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     const msg = sent.filter((m) => m.type === 'avb:click-node').pop();
-    check('and a click inside it reaches what is inside it', msg?.path === '0.2.0', JSON.stringify(msg));
+    expect(msg?.path === '0.2.0', ['and a click inside it reaches what is inside it', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the promotion rule lives in one place and refuses to climb a root', () => {
     const source = fs.readFileSync(PRELOAD, 'utf8');
-    check(
-      'the rule lives in one place',
-      /const promoteInstanceTags = \(\) => \{/.test(source),
-      'the promotion is inlined somewhere and will drift'
-    );
-    check(
-      'and it refuses to climb out of a root',
-      /a root: leave it alone/.test(source),
-      'nothing stops the climb at a component that names itself'
-    );
-    check(
-      'and only moves a name that arrived on a spread',
-      /rodeIn\(el, p\)/.test(source),
-      'an element the page named itself can still be climbed away from'
-    );
+    expect(/const promoteInstanceTags = \(\) => \{/.test(source), ['the rule lives in one place', 'the promotion is inlined somewhere and will drift'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/a root: leave it alone/.test(source), ['and it refuses to climb out of a root', 'nothing stops the climb at a component that names itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/rodeIn\(el, p\)/.test(source), ['and only moves a name that arrived on a spread', 'an element the page named itself can still be climbed away from'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

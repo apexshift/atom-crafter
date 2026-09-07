@@ -13,12 +13,7 @@ import CmsPanel from '../src/panels/CmsPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { readContentConfig, stopAllServices } = require('../electron/contentConfig.js');
-const { countEntries, coveredPaths } = require('../electron/contentEntries.js');
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const { countEntries, coveredPaths } = require('../electron/contentEntries.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
@@ -110,18 +105,10 @@ if (!hasFixture) {
 
   test('both sources present', async () => {
     await mount({ listCms: async (root: string) => listCms(root), contentCollections });
-    check('the content group is listed', !!rowNamed('Content collections'), text() ?? undefined);
-    check(
-      'with every collection counted',
-      /26 collections/.test(rowNamed('Content collections')?.textContent || ''),
-      rowNamed('Content collections')?.textContent ?? undefined
-    );
-    check('and the project does not read as empty', !/No content found/.test(text() || ''));
-    check(
-      'a data file a collection owns is not listed twice',
-      !all('.cms-collection').some((n) => /^Data$/.test(n.querySelector('.cms-collection-name')?.textContent || '')),
-      all('.cms-collection').map((n) => n.querySelector('.cms-collection-name')?.textContent).join(', ')
-    );
+    expect(!!rowNamed('Content collections'), ['the content group is listed', text() ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/26 collections/.test(rowNamed('Content collections')?.textContent || ''), ['with every collection counted', rowNamed('Content collections')?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/No content found/.test(text() || ''), 'and the project does not read as empty').toBe(true);
+    expect(!all('.cms-collection').some((n) => /^Data$/.test(n.querySelector('.cms-collection-name')?.textContent || '')), ['a data file a collection owns is not listed twice', all('.cms-collection').map((n) => n.querySelector('.cms-collection-name')?.textContent).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the content config cannot be read', async () => {
@@ -131,21 +118,17 @@ if (!hasFixture) {
         throw new Error('no dependencies installed');
       },
     });
-    check(
-      'a broken content config leaves the JSON files listed',
-      all('.cms-collection').length > 0,
-      'the panel went empty because one of its two questions failed'
-    );
-    check('and does not claim the project is empty', !/No content found/.test(text() || ''));
+    expect(all('.cms-collection').length > 0, ['a broken content config leaves the JSON files listed', 'the panel went empty because one of its two questions failed'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/No content found/.test(text() || ''), 'and does not claim the project is empty').toBe(true);
   });
 
   test('an older preload, with no content bridge at all', async () => {
     await mount({ listCms: async (root: string) => listCms(root) });
-    check('a missing bridge is survivable', all('.cms-collection').length > 0);
+    expect(all('.cms-collection').length > 0, 'a missing bridge is survivable').toBe(true);
   });
 
   test('a project with neither', async () => {
     await mount({ listCms: async () => ({ files: [] }), contentCollections: async () => ({ collections: [] }) });
-    check('an actually empty project says so', /No content found/.test(text() || ''));
+    expect(/No content found/.test(text() || ''), 'an actually empty project says so').toBe(true);
   });
 });

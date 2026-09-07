@@ -5,11 +5,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import WelcomeScreen from '../src/panels/WelcomeScreen.jsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const PIXEL =
@@ -77,33 +72,33 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('every recent project gets a card', async () => {
     await mount();
-    check('every recent project gets a card', all('.recent-card').length === 4, `${all('.recent-card').length}`);
+    expect(all('.recent-card').length === 4, ['every recent project gets a card', `${all('.recent-card').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('actions read in order', () => {
     const actions = all('.actions button').map((b) => b.textContent?.trim());
-    check('the actions read in that order', actions.join(' | ') === 'Open Project… | Start from Lumos… | Empty Astro project…', actions.join(' | '));
-    check('with projects to return to, opening one leads', all('.actions button')[0].classList.contains('primary'), all('.actions button').map((b) => b.className).join(' | '));
-    check('and the blank one is the quiet third', all('.actions button')[2].classList.contains('quiet'));
+    expect(actions.join(' | ') === 'Open Project… | Start from Lumos… | Empty Astro project…', ['the actions read in that order', actions.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.actions button')[0].classList.contains('primary'), ['with projects to return to, opening one leads', all('.actions button').map((b) => b.className).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.actions button')[2].classList.contains('quiet'), 'and the blank one is the quiet third').toBe(true);
   });
 
   test('nothing announces a stale picture', () => {
-    check('nothing tells the user a picture is old', !/out of date/i.test(container.textContent ?? ''), container.textContent ?? '');
-    check('and nothing offers to fix it', all('.recent-refresh').length === 0);
+    expect(!/out of date/i.test(container.textContent ?? ''), ['nothing tells the user a picture is old', container.textContent ?? ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.recent-refresh').length === 0, 'and nothing offers to fix it').toBe(true);
   });
 
   test('refresh queue: stale first, one at a time', async () => {
-    check('the first stale project is being re-rendered', asked[0] === '/p/stale', JSON.stringify(asked));
-    check('one at a time', maxInFlight === 1, `${maxInFlight} at once`);
-    check('a card that is up to date is left alone', !asked.includes('/p/fresh'));
+    expect(asked[0] === '/p/stale', ['the first stale project is being re-rendered', JSON.stringify(asked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(maxInFlight === 1, ['one at a time', `${maxInFlight} at once`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!asked.includes('/p/fresh'), 'a card that is up to date is left alone').toBe(true);
 
     await act(async () => { release?.(); await settle(30); });
-    check('then the one with no picture at all', asked[1] === '/p/never', JSON.stringify(asked));
+    expect(asked[1] === '/p/never', ['then the one with no picture at all', JSON.stringify(asked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { release?.(); await settle(30); });
-    check('a project with no dependencies is never asked for', !asked.includes('/p/nodeps'), JSON.stringify(asked));
-    check('so the queue ends', asked.length === 2, JSON.stringify(asked));
-    check('quietly', toasts.length === 0, JSON.stringify(toasts));
+    expect(!asked.includes('/p/nodeps'), ['a project with no dependencies is never asked for', JSON.stringify(asked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(asked.length === 2, ['so the queue ends', JSON.stringify(asked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(toasts.length === 0, ['quietly', JSON.stringify(toasts)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('Start from Lumos — folder picker then wizard', async () => {
@@ -115,18 +110,18 @@ describe('welcome — project cards and refresh queue', () => {
     (window as any).avb.onCreateLog = () => () => {};
 
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
-    check('choosing it asks where the site should go', folderAsked);
+    expect(folderAsked, 'choosing it asks where the site should go').toBe(true);
     const wizard = document.querySelector('.new-project-modal');
-    check('and then asks what it is called', !!wizard, 'no wizard appeared after the folder was chosen');
-    check('naming it Lumos', /Start from Lumos/.test(wizard?.textContent || ''), wizard?.textContent?.slice(0, 80));
-    check('with a name to edit and where it will land', !!wizard?.querySelector('input') && /\/tmp\/sites\/my-site/.test(wizard?.textContent || ''), wizard?.textContent?.slice(0, 200));
+    expect(!!wizard, ['and then asks what it is called', 'no wizard appeared after the folder was chosen'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/Start from Lumos/.test(wizard?.textContent || ''), ['naming it Lumos', wizard?.textContent?.slice(0, 80)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!wizard?.querySelector('input') && /\/tmp\/sites\/my-site/.test(wizard?.textContent || ''), ['with a name to edit and where it will land', wizard?.textContent?.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { (wizard?.querySelector('.modal-footer .ghost') as HTMLElement)?.click(); await settle(20); });
-    check('cancelling closes it', !document.querySelector('.new-project-modal'));
+    expect(!document.querySelector('.new-project-modal'), 'cancelling closes it').toBe(true);
 
     (window as any).avb.parentDialog = async () => ({ canceled: true });
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(30); });
-    check('and cancelling the folder shows nothing', !document.querySelector('.new-project-modal'));
+    expect(!document.querySelector('.new-project-modal'), 'and cancelling the folder shows nothing').toBe(true);
   });
 
   test('with no projects, starting from Lumos leads', async () => {
@@ -138,8 +133,8 @@ describe('welcome — project cards and refresh queue', () => {
       await settle(40);
     });
     const buttons = all('.actions button');
-    check('with no projects, starting from Lumos leads', buttons[1]?.classList.contains('primary'), buttons.map((b) => b.className).join(' | '));
-    check('and opening one does not', !buttons[0]?.classList.contains('primary'));
+    expect(buttons[1]?.classList.contains('primary'), ['with no projects, starting from Lumos leads', buttons.map((b) => b.className).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!buttons[0]?.classList.contains('primary'), 'and opening one does not').toBe(true);
   });
 
   test('nothing carries on after the screen closes', async () => {
@@ -149,6 +144,6 @@ describe('welcome — project cards and refresh queue', () => {
       return { ok: true, thumb: PIXEL, stale: false };
     };
     await act(async () => { reactRoot.unmount(); await settle(40); });
-    check('nothing carries on after the screen closes', stopped.length === 0, JSON.stringify(stopped));
+    expect(stopped.length === 0, ['nothing carries on after the screen closes', JSON.stringify(stopped)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

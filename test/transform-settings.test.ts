@@ -11,78 +11,69 @@ import {
 import { parseTransforms, serializeTransforms } from '../src/style-panel/lib/transform.js';
 import { parseHideable, serializeHideable } from '../src/style-panel/lib/hideable.js';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {
-    check('left top is the top-left corner', JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), JSON.stringify(parseOrigin('left top')));
-    check('and so is 0% 0%', originPreset(parseOrigin('0% 0%')) === 0, String(originPreset(parseOrigin('0% 0%'))));
-    check('and so is 0 0', originPreset(parseOrigin('0 0')) === 0, String(originPreset(parseOrigin('0 0'))));
-    check('top left is the same corner written backwards', JSON.stringify(parseOrigin('top left')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), JSON.stringify(parseOrigin('top left')));
-    check('right bottom is the far corner', originPreset(parseOrigin('right bottom')) === 8, String(originPreset(parseOrigin('right bottom'))));
-    check('bottom right too', originPreset(parseOrigin('bottom right')) === 8, String(originPreset(parseOrigin('bottom right'))));
+    expect(JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['left top is the top-left corner', JSON.stringify(parseOrigin('left top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(originPreset(parseOrigin('0% 0%')) === 0, ['and so is 0% 0%', String(originPreset(parseOrigin('0% 0%')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(originPreset(parseOrigin('0 0')) === 0, ['and so is 0 0', String(originPreset(parseOrigin('0 0')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(parseOrigin('top left')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['top left is the same corner written backwards', JSON.stringify(parseOrigin('top left'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(originPreset(parseOrigin('right bottom')) === 8, ['right bottom is the far corner', String(originPreset(parseOrigin('right bottom')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(originPreset(parseOrigin('bottom right')) === 8, ['bottom right too', String(originPreset(parseOrigin('bottom right')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a lone `left` centres the other axis', JSON.stringify(parseOrigin('left')) === JSON.stringify({ x: '0%', y: '50%', z: '' }), JSON.stringify(parseOrigin('left')));
-    check('a lone `top` sets y, not x', JSON.stringify(parseOrigin('top')) === JSON.stringify({ x: '50%', y: '0%', z: '' }), JSON.stringify(parseOrigin('top')));
-    check('a lone length is x', JSON.stringify(parseOrigin('10px')) === JSON.stringify({ x: '10px', y: '50%', z: '' }), JSON.stringify(parseOrigin('10px')));
+    expect(JSON.stringify(parseOrigin('left')) === JSON.stringify({ x: '0%', y: '50%', z: '' }), ['a lone `left` centres the other axis', JSON.stringify(parseOrigin('left'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(parseOrigin('top')) === JSON.stringify({ x: '50%', y: '0%', z: '' }), ['a lone `top` sets y, not x', JSON.stringify(parseOrigin('top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(parseOrigin('10px')) === JSON.stringify({ x: '10px', y: '50%', z: '' }), ['a lone length is x', JSON.stringify(parseOrigin('10px'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('an empty value is the centre', originPreset(parseOrigin('')) === 4, String(originPreset(parseOrigin(''))));
-    check('and so is `center`', originPreset(parseOrigin('center')) === 4, String(originPreset(parseOrigin('center'))));
+    expect(originPreset(parseOrigin('')) === 4, ['an empty value is the centre', String(originPreset(parseOrigin('')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(originPreset(parseOrigin('center')) === 4, ['and so is `center`', String(originPreset(parseOrigin('center')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('an in-between origin matches no dot', originPreset(parseOrigin('30% 70%')) === -1, String(originPreset(parseOrigin('30% 70%'))));
+    expect(originPreset(parseOrigin('30% 70%')) === -1, ['an in-between origin matches no dot', String(originPreset(parseOrigin('30% 70%')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a calc keeps its spaces', parseOrigin('calc(50% + 10px) 0%').x === 'calc(50% + 10px)', parseOrigin('calc(50% + 10px) 0%').x);
-    check('and the axis after it still reads', parseOrigin('calc(50% + 10px) 0%').y === '0%', parseOrigin('calc(50% + 10px) 0%').y);
+    expect(parseOrigin('calc(50% + 10px) 0%').x === 'calc(50% + 10px)', ['a calc keeps its spaces', parseOrigin('calc(50% + 10px) 0%').x].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parseOrigin('calc(50% + 10px) 0%').y === '0%', ['and the axis after it still reads', parseOrigin('calc(50% + 10px) 0%').y].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a z origin is kept', parseOrigin('50% 50% 20px').z === '20px', JSON.stringify(parseOrigin('50% 50% 20px')));
-    check('and written back out', serializeOrigin(parseOrigin('50% 50% 20px')) === '50% 50% 20px', serializeOrigin(parseOrigin('50% 50% 20px')));
+    expect(parseOrigin('50% 50% 20px').z === '20px', ['a z origin is kept', JSON.stringify(parseOrigin('50% 50% 20px'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(serializeOrigin(parseOrigin('50% 50% 20px')) === '50% 50% 20px', ['and written back out', serializeOrigin(parseOrigin('50% 50% 20px'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('writing one back', () => {
-    check('a corner serializes', serializeOrigin({ x: '0%', y: '100%', z: '' }) === '0% 100%', serializeOrigin({ x: '0%', y: '100%', z: '' }));
-    check('the centre serializes to nothing', serializeOrigin({ x: '50%', y: '50%', z: '' }) === '', serializeOrigin({ x: '50%', y: '50%', z: '' }));
-    check('unless it carries a z', serializeOrigin({ x: '50%', y: '50%', z: '20px' }) === '50% 50% 20px');
-    check('every dot round-trips', ORIGIN_PRESETS.every((p, i) => originPreset(parseOrigin(serializeOrigin({ x: p.x, y: p.y, z: '' }) || 'center')) === i));
+    expect(serializeOrigin({ x: '0%', y: '100%', z: '' }) === '0% 100%', ['a corner serializes', serializeOrigin({ x: '0%', y: '100%', z: '' })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(serializeOrigin({ x: '50%', y: '50%', z: '' }) === '', ['the centre serializes to nothing', serializeOrigin({ x: '50%', y: '50%', z: '' })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(serializeOrigin({ x: '50%', y: '50%', z: '20px' }) === '50% 50% 20px', 'unless it carries a z').toBe(true);
+    expect(ORIGIN_PRESETS.every((p, i) => originPreset(parseOrigin(serializeOrigin({ x: p.x, y: p.y, z: '' }) || 'center')) === i), 'every dot round-trips').toBe(true);
   });
 
   test('lifting the self perspective out', () => {
     const t = takeSelfPerspective('perspective(500px) rotateX(0deg) rotateY(0deg) rotateZ(45deg)');
-    check('the distance comes out', t.distance === '500px', t.distance);
-    check('and the layers are left behind', t.rest === 'rotateX(0deg) rotateY(0deg) rotateZ(45deg)', t.rest);
-    check('which still parse as layers', parseTransforms(t.rest).length === 1, JSON.stringify(parseTransforms(t.rest)));
+    expect(t.distance === '500px', ['the distance comes out', t.distance].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(t.rest === 'rotateX(0deg) rotateY(0deg) rotateZ(45deg)', ['and the layers are left behind', t.rest].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parseTransforms(t.rest).length === 1, ['which still parse as layers', JSON.stringify(parseTransforms(t.rest))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const mid = takeSelfPerspective('translateX(10px) perspective(800px) rotateZ(45deg)');
-    check('one written mid-list is found too', mid.distance === '800px', mid.distance);
-    check('and the layers around it survive', mid.rest === 'translateX(10px) rotateZ(45deg)', mid.rest);
+    expect(mid.distance === '800px', ['one written mid-list is found too', mid.distance].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(mid.rest === 'translateX(10px) rotateZ(45deg)', ['and the layers around it survive', mid.rest].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    check('a value with none reports none', takeSelfPerspective('scale3d(2, 2, 1)').distance === '', takeSelfPerspective('scale3d(2, 2, 1)').distance);
-    check('and hands the value back whole', takeSelfPerspective('scale3d(2, 2, 1)').rest === 'scale3d(2, 2, 1)');
-    check('an empty value is fine', takeSelfPerspective('').distance === '' && takeSelfPerspective('').rest === '');
+    expect(takeSelfPerspective('scale3d(2, 2, 1)').distance === '', ['a value with none reports none', takeSelfPerspective('scale3d(2, 2, 1)').distance].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(takeSelfPerspective('scale3d(2, 2, 1)').rest === 'scale3d(2, 2, 1)', 'and hands the value back whole').toBe(true);
+    expect(takeSelfPerspective('').distance === '' && takeSelfPerspective('').rest === '', 'an empty value is fine').toBe(true);
 
-    check('a different function keeping the word is left alone', takeSelfPerspective('my-perspective(5px) scale(2)').distance === '', takeSelfPerspective('my-perspective(5px) scale(2)').distance);
+    expect(takeSelfPerspective('my-perspective(5px) scale(2)').distance === '', ['a different function keeping the word is left alone', takeSelfPerspective('my-perspective(5px) scale(2)').distance].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const hid = takeSelfPerspective('scale3d(2, 2, 1) /* perspective(900px) */');
-    check('one inside a hidden layer is not taken', hid.distance === '', hid.distance);
-    check('and the comment is left where it was', hid.rest === 'scale3d(2, 2, 1) /* perspective(900px) */', hid.rest);
+    expect(hid.distance === '', ['one inside a hidden layer is not taken', hid.distance].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(hid.rest === 'scale3d(2, 2, 1) /* perspective(900px) */', ['and the comment is left where it was', hid.rest].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('putting it back', () => {
-    check('it goes in front', withSelfPerspective('rotateZ(45deg)', '500px') === 'perspective(500px) rotateZ(45deg)', withSelfPerspective('rotateZ(45deg)', '500px'));
-    check('on its own when there are no layers', withSelfPerspective('', '500px') === 'perspective(500px)', withSelfPerspective('', '500px'));
-    check('no distance writes nothing extra', withSelfPerspective('rotateZ(45deg)', '') === 'rotateZ(45deg)');
-    check('zero counts as none', withSelfPerspective('rotateZ(45deg)', '0') === 'rotateZ(45deg)', withSelfPerspective('rotateZ(45deg)', '0'));
-    check('and so does 0px', withSelfPerspective('rotateZ(45deg)', '0px') === 'rotateZ(45deg)');
+    expect(withSelfPerspective('rotateZ(45deg)', '500px') === 'perspective(500px) rotateZ(45deg)', ['it goes in front', withSelfPerspective('rotateZ(45deg)', '500px')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSelfPerspective('', '500px') === 'perspective(500px)', ['on its own when there are no layers', withSelfPerspective('', '500px')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSelfPerspective('rotateZ(45deg)', '') === 'rotateZ(45deg)', 'no distance writes nothing extra').toBe(true);
+    expect(withSelfPerspective('rotateZ(45deg)', '0') === 'rotateZ(45deg)', ['zero counts as none', withSelfPerspective('rotateZ(45deg)', '0')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSelfPerspective('rotateZ(45deg)', '0px') === 'rotateZ(45deg)', 'and so does 0px').toBe(true);
 
     const allHidden = 'none /* rotateZ(45deg) */';
-    check(
-      'the all-hidden placeholder gives way to it',
-      withSelfPerspective(allHidden, '500px') === 'perspective(500px) /* rotateZ(45deg) */',
-      withSelfPerspective(allHidden, '500px')
-    );
-    check('and comes back when the perspective goes', withSelfPerspective(allHidden, '') === allHidden, withSelfPerspective(allHidden, ''));
+    expect(withSelfPerspective(allHidden, '500px') === 'perspective(500px) /* rotateZ(45deg) */', ['the all-hidden placeholder gives way to it', withSelfPerspective(allHidden, '500px')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSelfPerspective(allHidden, '') === allHidden, ['and comes back when the perspective goes', withSelfPerspective(allHidden, '')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('it survives editing the layers', () => {
@@ -92,13 +83,13 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
       const rows = parseHideable(rest, ' ', parseTransforms);
       return withSelfPerspective(serializeHideable(edit(rows), ' ', serializeTransforms), distance);
     };
-    check('it survives a reorder', round(start, (r) => [r[1], r[0]]).startsWith('perspective(600px) '), round(start, (r) => [r[1], r[0]]));
-    check('it survives hiding a layer', round(start, (r) => r.map((x, i) => (i === 0 ? { ...x, hidden: true } : x))).startsWith('perspective(600px) '), round(start, (r) => r.map((x, i) => (i === 0 ? { ...x, hidden: true } : x))));
-    check('it survives removing one', round(start, (r) => r.slice(1)).startsWith('perspective(600px) '), round(start, (r) => r.slice(1)));
-    check('it survives removing them all', round(start, () => []) === 'perspective(600px)', round(start, () => []));
-    check('it survives hiding them all', round(start, (r) => r.map((x) => ({ ...x, hidden: true }))).startsWith('perspective(600px) /*'), round(start, (r) => r.map((x) => ({ ...x, hidden: true }))));
+    expect(round(start, (r) => [r[1], r[0]]).startsWith('perspective(600px) '), ['it survives a reorder', round(start, (r) => [r[1], r[0]])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(round(start, (r) => r.map((x, i) => (i === 0 ? { ...x, hidden: true } : x))).startsWith('perspective(600px) '), ['it survives hiding a layer', round(start, (r) => r.map((x, i) => (i === 0 ? { ...x, hidden: true } : x)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(round(start, (r) => r.slice(1)).startsWith('perspective(600px) '), ['it survives removing one', round(start, (r) => r.slice(1))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(round(start, () => []) === 'perspective(600px)', ['it survives removing them all', round(start, () => [])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(round(start, (r) => r.map((x) => ({ ...x, hidden: true }))).startsWith('perspective(600px) /*'), ['it survives hiding them all', round(start, (r) => r.map((x) => ({ ...x, hidden: true })))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const after = round(start, (r) => r);
-    check('and nothing else changed', after === start, after);
+    expect(after === start, ['and nothing else changed', after].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   const mount = async (decls: Record<string, string>) => {
@@ -155,48 +146,48 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
 
   test('the ⋯ button, and what its controls write', async () => {
     const m = await mount({ transform: 'rotateX(0deg) rotateY(0deg) rotateZ(45deg)' });
-    check('the transform list has a settings button', !!m.trigger(), m.host.innerHTML.slice(0, 200));
-    check('and it is closed to begin with', !document.querySelector('.embed-editor_tsettings'));
+    expect(!!m.trigger(), ['the transform list has a settings button', m.host.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!document.querySelector('.embed-editor_tsettings'), 'and it is closed to begin with').toBe(true);
 
     await m.click(m.trigger()!);
     const popup = document.querySelector('.embed-editor_tsettings');
-    check('pressing it opens the settings', !!popup, document.body.innerHTML.slice(-300));
+    expect(!!popup, ['pressing it opens the settings', document.body.innerHTML.slice(-300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (popup) {
       const text = popup.textContent || '';
       for (const heading of ['Transform settings', 'Self perspective', 'Children perspective']) {
-        check(`it has a "${heading}" section`, text.includes(heading), text.slice(0, 200));
+        expect(text.includes(heading), [`it has a "${heading}" section`, text.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
-      check('with a backface control', !!popup.querySelector('[aria-label="Backface visibility"]'));
+      expect(!!popup.querySelector('[aria-label="Backface visibility"]'), 'with a backface control').toBe(true);
       const segs = [...popup.querySelectorAll('[aria-label="Backface visibility"] button')];
       const lit = segs.filter((b) => b.getAttribute('aria-checked') === 'true');
-      check('with one of its segments lit even though nothing is set', lit.length === 1, JSON.stringify(segs.map((b) => [b.textContent, b.getAttribute('aria-checked')])));
-      check('and it is Visible, which is what the element actually does', lit.length === 1 && (lit[0].textContent || '').trim() === 'Visible', lit.map((b) => b.textContent).join(','));
-      check('a transform-origin pad', !!popup.querySelector('[aria-label="Transform origin"]'));
-      check('and a perspective-origin pad', !!popup.querySelector('[aria-label="Perspective origin"]'));
-      check('plus both distances', popup.querySelectorAll('input[aria-label$="perspective distance"]').length === 2, String(popup.querySelectorAll('input[aria-label$="perspective distance"]').length));
+      expect(lit.length === 1, ['with one of its segments lit even though nothing is set', JSON.stringify(segs.map((b) => [b.textContent, b.getAttribute('aria-checked')]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(lit.length === 1 && (lit[0].textContent || '').trim() === 'Visible', ['and it is Visible, which is what the element actually does', lit.map((b) => b.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!popup.querySelector('[aria-label="Transform origin"]'), 'a transform-origin pad').toBe(true);
+      expect(!!popup.querySelector('[aria-label="Perspective origin"]'), 'and a perspective-origin pad').toBe(true);
+      expect(popup.querySelectorAll('input[aria-label$="perspective distance"]').length === 2, ['plus both distances', String(popup.querySelectorAll('input[aria-label$="perspective distance"]').length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const pad = popup.querySelector('[aria-label="Transform origin"]')!;
       await m.click(pad.querySelectorAll('button')[0]);
-      check('a pad dot writes transform-origin', m.set.some(([p, v]) => p === 'transform-origin' && v === '0% 0%'), JSON.stringify(m.set));
+      expect(m.set.some(([p, v]) => p === 'transform-origin' && v === '0% 0%'), ['a pad dot writes transform-origin', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await m.click(pad.querySelectorAll('button')[4]);
-      check('and the centre clears it instead', m.cleared.includes('transform-origin'), JSON.stringify(m.cleared));
+      expect(m.cleared.includes('transform-origin'), ['and the centre clears it instead', JSON.stringify(m.cleared)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const hidden = [...popup.querySelectorAll('[aria-label="Backface visibility"] button')].find((b) => (b.textContent || '').trim() === 'Hidden')!;
       await m.click(hidden);
-      check('Hidden writes backface-visibility', m.set.some(([p, v]) => p === 'backface-visibility' && v === 'hidden'), JSON.stringify(m.set));
+      expect(m.set.some(([p, v]) => p === 'backface-visibility' && v === 'hidden'), ['Hidden writes backface-visibility', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const child = popup.querySelector('input[aria-label="Children perspective distance"]') as HTMLInputElement;
       await m.type(child, '500');
-      check('children perspective writes the property', m.set.some(([p, v]) => p === 'perspective' && v === '500px'), JSON.stringify(m.set));
-      check('and never touches the transform', !m.set.some(([p, v]) => p === 'transform' && v.includes('perspective')) || m.set.filter(([p]) => p === 'transform').length === 0, JSON.stringify(m.set.filter(([p]) => p === 'transform')));
+      expect(m.set.some(([p, v]) => p === 'perspective' && v === '500px'), ['children perspective writes the property', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!m.set.some(([p, v]) => p === 'transform' && v.includes('perspective')) || m.set.filter(([p]) => p === 'transform').length === 0, ['and never touches the transform', JSON.stringify(m.set.filter(([p]) => p === 'transform'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const self = popup.querySelector('input[aria-label="Self perspective distance"]') as HTMLInputElement;
       await m.type(self, '500');
       const wrote = m.set.filter(([p]) => p === 'transform').pop();
-      check('self perspective writes into the transform', !!wrote, JSON.stringify(m.set));
-      check('at the front of the list', !!wrote && wrote[1].startsWith('perspective(500px) '), JSON.stringify(wrote));
-      check('keeping the layer already there', !!wrote && wrote[1].includes('rotateZ(45deg)'), JSON.stringify(wrote));
+      expect(!!wrote, ['self perspective writes into the transform', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!wrote && wrote[1].startsWith('perspective(500px) '), ['at the front of the list', JSON.stringify(wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!!wrote && wrote[1].includes('rotateZ(45deg)'), ['keeping the layer already there', JSON.stringify(wrote)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     await m.done();
   });
@@ -206,23 +197,23 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
     await h.click(h.trigger()!);
     const lit = [...document.querySelectorAll('[aria-label="Backface visibility"] button')]
       .filter((b) => b.getAttribute('aria-checked') === 'true');
-    check('a declared backface lights its own segment', lit.length === 1 && (lit[0].textContent || '').trim() === 'Hidden', lit.map((b) => b.textContent).join(','));
+    expect(lit.length === 1 && (lit[0].textContent || '').trim() === 'Hidden', ['a declared backface lights its own segment', lit.map((b) => b.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await h.done();
   });
 
   test('adding a layer keeps the self perspective', async () => {
     const e = await mount({ transform: 'perspective(600px) rotateX(0deg) rotateY(0deg) rotateZ(45deg)' });
-    check('a self perspective is not a layer in the list', e.host.querySelectorAll('.embed-editor_bg-layer').length === 1, String(e.host.querySelectorAll('.embed-editor_bg-layer').length));
+    expect(e.host.querySelectorAll('.embed-editor_bg-layer').length === 1, ['a self perspective is not a layer in the list', String(e.host.querySelectorAll('.embed-editor_bg-layer').length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await e.click(e.host.querySelector('button[aria-label="Add a transform"]')!);
     const added = e.set.filter(([p]) => p === 'transform').pop();
-    check('adding a layer keeps the self perspective', !!added && added[1].startsWith('perspective(600px) '), JSON.stringify(added));
-    check('and still in front', !!added && added[1].indexOf('perspective(') === 0, JSON.stringify(added));
-    check('with the layer that was there', !!added && added[1].includes('rotateZ(45deg)'), JSON.stringify(added));
+    expect(!!added && added[1].startsWith('perspective(600px) '), ['adding a layer keeps the self perspective', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!added && added[1].indexOf('perspective(') === 0, ['and still in front', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!added && added[1].includes('rotateZ(45deg)'), ['with the layer that was there', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await e.click(e.trigger()!);
     const field = document.querySelector('input[aria-label="Self perspective distance"]') as HTMLInputElement | null;
-    check('the popup shows the perspective already set', field && field.value === '600px', field && field.value);
+    expect(field && field.value === '600px', ['the popup shows the perspective already set', field && field.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await e.done();
   });
 

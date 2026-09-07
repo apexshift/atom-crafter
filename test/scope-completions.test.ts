@@ -2,11 +2,6 @@
 // Ported from test/scope-completions.js
 
 import { scopeCompletions, scopeChips } from '../src/dataSuggest.js';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('scope-completions — what an expression field offers while it is typed', () => {
   const frontmatter = `import Layout from '../layouts/Layout.astro';
 const { render, content, background, title = 'Untitled' } = Astro.props;
@@ -17,57 +12,41 @@ const year = new Date().getFullYear();`;
   test('offers names in scope and nothing else', () => {
     const list = labels({ frontmatter, imports: [{ name: 'Layout' }] });
     for (const name of ['render', 'content', 'background', 'title']) {
-      check(`offers the prop \`${name}\``, list.includes(name), list.join(', '));
+      expect(list.includes(name), [`offers the prop \`${name}\``, list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('offers a frontmatter const', list.includes('year'), list.join(', '));
-    check('offers a query result', list.includes('posts'), list.join(', '));
-    check('offers an import', list.includes('Layout'), list.join(', '));
-    check('offers each name once', new Set(list).size === list.length, list.join(', '));
+    expect(list.includes('year'), ['offers a frontmatter const', list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(list.includes('posts'), ['offers a query result', list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(list.includes('Layout'), ['offers an import', list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(new Set(list).size === list.length, ['offers each name once', list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const global of ['Array', 'window', 'decodeURIComponent', 'Astro']) {
-      check(`does not offer \`${global}\``, !list.includes(global), list.join(', '));
+      expect(!list.includes(global), [`does not offer \`${global}\``, list.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('a half-written frontmatter offers nothing rather than throwing', () => {
-    check('a half-written frontmatter offers nothing rather than throwing', (() => {
+    expect((() => {
       try {
         return Array.isArray(scopeCompletions({ frontmatter: 'const { a = ' }));
       } catch {
         return false;
       }
-    })());
-    check('no scope at all is an empty list', scopeCompletions({}).length === 0);
+    })(), 'a half-written frontmatter offers nothing rather than throwing').toBe(true);
+    expect(scopeCompletions({}).length === 0, 'no scope at all is an empty list').toBe(true);
   });
 
   test('a value carries what it holds', () => {
     const withDetail = scopeCompletions({ frontmatter, imports: [] }).find((c: any) => c.label === 'title');
-    check('a value carries what it holds', !!withDetail, JSON.stringify(withDetail));
+    expect(!!withDetail, ['a value carries what it holds', JSON.stringify(withDetail)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the same names, drawn as chips', () => {
     const names = new Set(['render', 'content', 'background', 'post', 'items']);
     const chipped = (src: string) => scopeChips(src, names).map((c: any) => src.slice(c.from, c.to));
-    check(
-      'every value in a boolean is a chip',
-      chipped('render && (content || background)').join(',') === 'render,content,background',
-      JSON.stringify(chipped('render && (content || background)'))
-    );
-    check(
-      'a path is one chip, not three',
-      chipped('post.data.title').join(',') === 'post.data.title',
-      JSON.stringify(chipped('post.data.title'))
-    );
-    check(
-      'a call chips the value, not the method',
-      chipped('items.map((i) => i.id)').join(',') === 'items',
-      JSON.stringify(chipped('items.map((i) => i.id)'))
-    );
-    check('a name that is not in scope is not a chip', chipped('other && helper()').length === 0);
-    check(
-      'a word inside a string is not a value',
-      chipped('content === "content"').length === 1,
-      JSON.stringify(chipped('content === "content"'))
-    );
-    check('nothing in scope, nothing chipped', scopeChips('render && content', new Set()).length === 0);
+    expect(chipped('render && (content || background)').join(',') === 'render,content,background', ['every value in a boolean is a chip', JSON.stringify(chipped('render && (content || background)'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipped('post.data.title').join(',') === 'post.data.title', ['a path is one chip, not three', JSON.stringify(chipped('post.data.title'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipped('items.map((i) => i.id)').join(',') === 'items', ['a call chips the value, not the method', JSON.stringify(chipped('items.map((i) => i.id)'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipped('other && helper()').length === 0, 'a name that is not in scope is not a chip').toBe(true);
+    expect(chipped('content === "content"').length === 1, ['a word inside a string is not a value', JSON.stringify(chipped('content === "content"'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(scopeChips('render && content', new Set()).length === 0, 'nothing in scope, nothing chipped').toBe(true);
   });
 });

@@ -11,11 +11,6 @@ const { parseSlots, rootTag } = require('../electron/astroParser.js') as {
   parseSlots: (src: string) => string[];
   rootTag: (src: string) => { tag?: string } | null;
 };
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 describe('insert-target — inside, or beside', () => {
   const model = {
     nodes: [
@@ -45,60 +40,34 @@ describe('insert-target — inside, or beside', () => {
   const at = (selId: string | null, item: any = DIV) => insertTargetFor(model, selId, item, insertables);
 
   test('a div inserted with the Section selected goes inside it', () => {
-    check(
-      'a div inserted with the Section selected goes inside it',
-      at('sec').parentId === 'sec',
-      JSON.stringify(at('sec'))
-    );
-    check('at the end of what it already holds', at('sec').index === 2, JSON.stringify(at('sec')));
+    expect(at('sec').parentId === 'sec', ['a div inserted with the Section selected goes inside it', JSON.stringify(at('sec'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at('sec').index === 2, ['at the end of what it already holds', JSON.stringify(at('sec'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('while one that takes no content puts it alongside instead', () => {
-    check(
-      'while one that takes no content puts it alongside instead',
-      JSON.stringify(at('img')) === JSON.stringify({ parentId: 'sec', index: 1 }),
-      JSON.stringify(at('img'))
-    );
+    expect(JSON.stringify(at('img')) === JSON.stringify({ parentId: 'sec', index: 1 }), ['while one that takes no content puts it alongside instead', JSON.stringify(at('img'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the tags still decide', () => {
-    check('a void element never holds anything', JSON.stringify(at('hr')) === JSON.stringify({ parentId: null, index: 4 }), JSON.stringify(at('hr')));
-    check(
-      'and a <div> inside a <p> lands after the <p>',
-      JSON.stringify(at('p')) === JSON.stringify({ parentId: null, index: 2 }),
-      JSON.stringify(at('p'))
-    );
+    expect(JSON.stringify(at('hr')) === JSON.stringify({ parentId: null, index: 4 }), ['a void element never holds anything', JSON.stringify(at('hr'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(at('p')) === JSON.stringify({ parentId: null, index: 2 }), ['and a <div> inside a <p> lands after the <p>', JSON.stringify(at('p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const heading = { id: 'h', kind: 'component', name: 'Heading', props: {}, children: [] };
-    check(
-      'a <p> is refused by a component that renders a heading',
-      acceptsChildren(heading, 'p', insertables) === false
-    );
-    check(
-      'while a <span> is fine there',
-      acceptsChildren(heading, 'span', insertables) === true
-    );
-    check(
-      "and the instance's own tag wins over the component's default",
-      tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } }) === 'div',
-      tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } })
-    );
+    expect(acceptsChildren(heading, 'p', insertables) === false, 'a <p> is refused by a component that renders a heading').toBe(true);
+    expect(acceptsChildren(heading, 'span', insertables) === true, 'while a <span> is fine there').toBe(true);
+    expect(tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } }) === 'div', ["and the instance's own tag wins over the component's default", tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('an inserted component is judged the same way', () => {
     const para = { type: 'component', name: 'Paragraph' };
     const target = insertTargetFor(model, 'head', para, insertables);
-    check(
-      'a <Paragraph> inserted into a <Heading> lands after it',
-      JSON.stringify(target) === JSON.stringify({ parentId: null, index: 3 }),
-      JSON.stringify(target)
-    );
+    expect(JSON.stringify(target) === JSON.stringify({ parentId: null, index: 3 }), ['a <Paragraph> inserted into a <Heading> lands after it', JSON.stringify(target)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const span = insertTargetFor(model, 'head', { type: 'element', tag: 'span' }, insertables);
-    check('while a <span> goes inside it', span.parentId === 'head', JSON.stringify(span));
+    expect(span.parentId === 'head', ['while a <span> goes inside it', JSON.stringify(span)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('with nothing selected it goes at the end', () => {
-    check('with nothing selected it goes at the end', JSON.stringify(at(null)) === JSON.stringify({ parentId: null, index: 4 }), JSON.stringify(at(null)));
-    check('and the frontmatter row is not a place', JSON.stringify(at('frontmatter')) === JSON.stringify({ parentId: null, index: 4 }));
+    expect(JSON.stringify(at(null)) === JSON.stringify({ parentId: null, index: 4 }), ['with nothing selected it goes at the end', JSON.stringify(at(null))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(JSON.stringify(at('frontmatter')) === JSON.stringify({ parentId: null, index: 4 }), 'and the frontmatter row is not a place').toBe(true);
   });
 
   test('the real components this came from', () => {
@@ -123,13 +92,9 @@ describe('insert-target — inside, or beside', () => {
     ] as const) {
       const src = findComponent(LUMOS, name);
       if (src == null) continue;
-      check(
-        `the real <${name}> ${slots ? 'takes' : 'takes no'} default content`,
-        parseSlots(src).includes('default') === slots,
-        JSON.stringify(parseSlots(src))
-      );
+      expect(parseSlots(src).includes('default') === slots, [`the real <${name}> ${slots ? 'takes' : 'takes no'} default content`, JSON.stringify(parseSlots(src))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (tag) {
-        check(`and renders a <${tag}>`, (rootTag(src) || {}).tag === tag, JSON.stringify(rootTag(src)));
+        expect((rootTag(src) || {}).tag === tag, [`and renders a <${tag}>`, JSON.stringify(rootTag(src))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
   });

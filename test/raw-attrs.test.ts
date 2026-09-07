@@ -12,11 +12,6 @@ const { parsePage, serializePage } = require('../electron/astroParser.js') as {
   parsePage: (src: string) => { model: { nodes: any[] } };
   serializePage: (model: any) => string;
 };
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const findRaw = (nodes: any[]): any => {
   for (const n of nodes || []) {
     if (n.kind === 'raw') return n;
@@ -38,7 +33,7 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     const START = '---\n---\n<div>\n  <style>\n    .x { color: red }\n  </style>\n</div>\n';
     const model = parsePage(START).model;
     const raw = findRaw(model.nodes);
-    check('a bare <style> parses with no attributes', JSON.stringify(raw.props) === '{}', JSON.stringify(raw.props));
+    expect(JSON.stringify(raw.props) === '{}', ['a bare <style> parses with no attributes', JSON.stringify(raw.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     raw.props = {
       'is:global': { type: 'bare' },
@@ -47,24 +42,24 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     };
     const out = serializePage(model);
     const tag = out.split('\n').find((l: string) => l.includes('<style')) ?? '';
-    check('a bare attribute is written bare', /<style is:global[ >]/.test(tag), tag);
-    check('a string attribute is quoted', tag.includes('class="footer-css"'), tag);
-    check('an expression keeps its braces', tag.includes('define:vars={{ c }}'), tag);
+    expect(/<style is:global[ >]/.test(tag), ['a bare attribute is written bare', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tag.includes('class="footer-css"'), ['a string attribute is quoted', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tag.includes('define:vars={{ c }}'), ['an expression keeps its braces', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const again = findRaw(parsePage(out).model.nodes);
-    check('and all three read back', Object.keys(again.props).join(',') === 'is:global,class,define:vars', JSON.stringify(again.props));
-    check('bare reads back as bare', again.props['is:global'].type === 'bare', JSON.stringify(again.props['is:global']));
-    check('the expression reads back as an expression', again.props['define:vars'].type === 'expr', JSON.stringify(again.props['define:vars']));
-    check('and the CSS inside is untouched', again.inner === raw.inner, JSON.stringify(again.inner));
+    expect(Object.keys(again.props).join(',') === 'is:global,class,define:vars', ['and all three read back', JSON.stringify(again.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(again.props['is:global'].type === 'bare', ['bare reads back as bare', JSON.stringify(again.props['is:global'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(again.props['define:vars'].type === 'expr', ['the expression reads back as an expression', JSON.stringify(again.props['define:vars'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(again.inner === raw.inner, ['and the CSS inside is untouched', JSON.stringify(again.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const sModel = parsePage('---\n---\n<script>console.log(1)</script>\n').model;
     const script = findRaw(sModel.nodes);
     script.props = { 'is:inline': { type: 'bare' }, type: { type: 'string', value: 'module' } };
     const sOut = serializePage(sModel);
-    check('a script keeps its attributes too', /<script is:inline type="module">/.test(sOut), sOut.trim());
+    expect(/<script is:inline type="module">/.test(sOut), ['a script keeps its attributes too', sOut.trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const sBack = findRaw(parsePage(sOut).model.nodes);
-    check('and they read back', Object.keys(sBack.props).join(',') === 'is:inline,type', JSON.stringify(sBack.props));
-    check('with the script body intact', sBack.inner.includes('console.log(1)'), JSON.stringify(sBack.inner));
+    expect(Object.keys(sBack.props).join(',') === 'is:inline,type', ['and they read back', JSON.stringify(sBack.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sBack.inner.includes('console.log(1)'), ['with the script body intact', JSON.stringify(sBack.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   const mount = async (node: any) => {
@@ -100,16 +95,16 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
 
   test('a bare <style> still offers Attributes', async () => {
     const m = await mount({ id: 'n1', kind: 'raw', name: 'style', props: {}, inner: '.x { color: red }' });
-    check('a bare <style> still offers Attributes', !!m.section(), m.host.textContent!.slice(0, 160));
+    expect(!!m.section(), ['a bare <style> still offers Attributes', m.host.textContent!.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const add = m.section()?.querySelector('button');
-    check('with something to press to add one', !!add, m.section()?.innerHTML ?? 'no Attributes section at all');
+    expect(!!add, ['with something to press to add one', m.section()?.innerHTML ?? 'no Attributes section at all'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (add) {
       await act(async () => { add.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-      check('pressing it opens the attribute editor', !!document.querySelector('.attr-editor'), document.body.innerHTML.slice(-200));
+      expect(!!document.querySelector('.attr-editor'), ['pressing it opens the attribute editor', document.body.innerHTML.slice(-200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } else {
-      check('pressing it opens the attribute editor', false, 'there was nothing to press');
+      expect(false, ['pressing it opens the attribute editor', 'there was nothing to press'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    check('and Edit code is still offered', m.host.textContent!.includes('Edit code'), m.host.textContent!.slice(0, 200));
+    expect(m.host.textContent!.includes('Edit code'), ['and Edit code is still offered', m.host.textContent!.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
@@ -119,15 +114,15 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
       props: { 'is:global': { type: 'bare' }, class: { type: 'string', value: 'footer-css' } },
       inner: '.x {}',
     });
-    check('existing attributes are listed', m.rows().join(',') === 'is:global,class', JSON.stringify(m.rows()));
-    check('including class', m.rows().includes('class'), JSON.stringify(m.rows()));
+    expect(m.rows().join(',') === 'is:global,class', ['existing attributes are listed', JSON.stringify(m.rows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.rows().includes('class'), ['including class', JSON.stringify(m.rows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 
   test('a <script> gets the same section', async () => {
     const m = await mount({ id: 'n3', kind: 'raw', name: 'script', props: { 'is:inline': { type: 'bare' } }, inner: 'console.log(1)' });
-    check('a <script> gets the same section', !!m.section(), m.host.textContent!.slice(0, 160));
-    check('and lists its own', m.rows().join(',') === 'is:inline', JSON.stringify(m.rows()));
+    expect(!!m.section(), ['a <script> gets the same section', m.host.textContent!.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(m.rows().join(',') === 'is:inline', ['and lists its own', JSON.stringify(m.rows())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
   });
 });

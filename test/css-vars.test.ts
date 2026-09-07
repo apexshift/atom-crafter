@@ -13,10 +13,6 @@ const { readVariables, setVariable, readDeclarations } = require('../electron/cs
   setVariable: (root: string, opts: any) => any;
   readDeclarations: (css: string) => any[];
 };
-
-const check = (what: string, condition: boolean, detail?: string) =>
-  expect(condition, `${what}${detail ? ` — ${detail}` : ''}`).toBe(true);
-
 const DEFAULT = path.join(os.homedir(), 'Documents', 'Projects', 'lumos-framework');
 const source = path.resolve(process.env.STACKI_CSS_FIXTURE || DEFAULT);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'styles'));
@@ -94,50 +90,39 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a stylesheet with variables is found', () => {
-    check('a stylesheet with variables is found', files.length === 1, JSON.stringify(files.map((f: any) => f.rel)));
+    expect(files.length === 1, ['a stylesheet with variables is found', JSON.stringify(files.map((f: any) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every declaration is counted', () => {
-    check('every declaration is counted', files[0].count === 12, `${files[0].count}`);
+    expect(files[0].count === 12, ['every declaration is counted', `${files[0].count}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a rule inside @media is its own group', () => {
-    check(
-      'a rule inside @media is its own group',
-      groups.length === 2,
-      groups.map((g: any) => `${g.label}[${g.columns.map((c: any) => c.context.join('|')).join()}]`).join(' ')
-    );
+    expect(groups.length === 2, ['a rule inside @media is its own group', groups.map((g: any) => `${g.label}[${g.columns.map((c: any) => c.context.join('|')).join()}]`).join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('comments are section headings', () => {
-    check('comments are section headings', !!(findBlock(root, 'Brand') && findBlock(root, 'Scale')));
+    expect(!!(findBlock(root, 'Brand') && findBlock(root, 'Scale')), 'comments are section headings').toBe(true);
   });
 
   test('a comment section keeps its variables', () => {
-    check('a comment section keeps its variables', rowLabels(findBlock(root, 'Brand')).join() === 'blue,ink');
+    expect(rowLabels(findBlock(root, 'Brand')).join() === 'blue,ink', 'a comment section keeps its variables').toBe(true);
   });
 
   test('a numbered scale becomes columns', () => {
     const scale = root.blocks.find((b: any) => b.kind === 'matrix');
-    check(
-      'a numbered scale becomes columns',
-      !!scale && columnLabels(scale, root).join() === 'gap-1,gap-2,gap-3',
-      JSON.stringify(scale && columnLabels(scale, root))
-    );
-    check('with a row for the value and one for each part', !!scale && rowLabels(scale).join() === 'value,min');
+    expect(!!scale && columnLabels(scale, root).join() === 'gap-1,gap-2,gap-3', ['a numbered scale becomes columns', JSON.stringify(scale && columnLabels(scale, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!scale && rowLabels(scale).join() === 'value,min', 'with a row for the value and one for each part').toBe(true);
   });
 
   test('a name with nothing in common stays a row', () => {
-    check(
-      'a name with nothing in common stays a row',
-      root.blocks.some((b: any) => b.kind === 'rows' && rowLabels(b).includes('lonely'))
-    );
+    expect(root.blocks.some((b: any) => b.kind === 'rows' && rowLabels(b).includes('lonely')), 'a name with nothing in common stays a row').toBe(true);
   });
 
   test('a value that is only a reference says which', () => {
     const cell = findBlock(root, 'Brand').rows[1].cells[0];
-    check('a value that is only a reference says which', cell.ref === '--blue', JSON.stringify(cell));
-    check('and resolves through it', cell.color === '#0af', JSON.stringify(cell));
+    expect(cell.ref === '--blue', ['a value that is only a reference says which', JSON.stringify(cell)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cell.color === '#0af', ['and resolves through it', JSON.stringify(cell)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a value can be written back', () => {
@@ -150,13 +135,10 @@ describe('css-vars — a stylesheet written by hand', () => {
       expect: target.value,
       value: '#f0a',
     });
-    check('a value can be written back', written.ok === true, JSON.stringify(written));
+    expect(written.ok === true, ['a value can be written back', JSON.stringify(written)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const after = fs.readFileSync(file, 'utf8');
-    check('only that value changed', after === before.replace('#0af;', '#f0a;'), after.slice(0, 200));
-    check(
-      'and only one line differs',
-      before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1
-    );
+    expect(after === before.replace('#0af;', '#f0a;'), ['only that value changed', after.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1, 'and only one line differs').toBe(true);
     const stale = setVariable(dir, {
       file: target.file,
       valueStart: target.valueStart,
@@ -164,7 +146,7 @@ describe('css-vars — a stylesheet written by hand', () => {
       expect: '#0af',
       value: '#000',
     });
-    check('a value someone else changed is refused', stale.ok === false && stale.stale === true);
+    expect(stale.ok === false && stale.stale === true, 'a value someone else changed is refused').toBe(true);
   });
 
   test('rules with the same names become modes', () => {
@@ -173,17 +155,14 @@ describe('css-vars — a stylesheet written by hand', () => {
       `.light { --bg: white; --fg: black; }\n.dark { --bg: black; --fg: white; }\n`
     );
     const themed = readVariables(dir).files.find((f: any) => f.rel.endsWith('theme.css'));
-    check('rules with the same names become modes', themed.groups.length === 1 && themed.groups[0].kind === 'modes');
-    check('with a column each', themed.groups[0].columns.map((c: any) => c.label).join() === 'Light,Dark');
-    check('and a row per name', rowLabels(themed.groups[0].blocks[0]).join() === 'bg,fg');
+    expect(themed.groups.length === 1 && themed.groups[0].kind === 'modes', 'rules with the same names become modes').toBe(true);
+    expect(themed.groups[0].columns.map((c: any) => c.label).join() === 'Light,Dark', 'with a column each').toBe(true);
+    expect(rowLabels(themed.groups[0].blocks[0]).join() === 'bg,fg', 'and a row per name').toBe(true);
   });
 
   test('a stylesheet with no variables is left out', () => {
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'plain.css'), 'body { color: red; }\n');
-    check(
-      'a stylesheet with no variables is left out',
-      !readVariables(dir).files.some((f: any) => f.rel.endsWith('plain.css'))
-    );
+    expect(!readVariables(dir).files.some((f: any) => f.rel.endsWith('plain.css')), 'a stylesheet with no variables is left out').toBe(true);
   });
 
   test('a nested rule is found', () => {
@@ -192,12 +171,8 @@ describe('css-vars — a stylesheet written by hand', () => {
       `.card {\n  color: red;\n  &:hover { --lift: 2px; --shadow: 0 2px 4px; }\n}\n`
     );
     const nested = readVariables(dir).files.find((f: any) => f.rel.endsWith('nested.css'));
-    check('a nested rule is found', !!nested && nested.count === 2, JSON.stringify(nested && nested.count));
-    check(
-      'and remembers what it is nested in',
-      nested?.groups[0]?.columns[0]?.context?.includes('.card'),
-      JSON.stringify(nested?.groups[0]?.columns[0]?.context)
-    );
+    expect(!!nested && nested.count === 2, ['a nested rule is found', JSON.stringify(nested && nested.count)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(nested?.groups[0]?.columns[0]?.context?.includes('.card'), ['and remembers what it is nested in', JSON.stringify(nested?.groups[0]?.columns[0]?.context)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });
 
@@ -213,88 +188,48 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
   });
 
   test('the token stylesheet is found', () => {
-    check('the token stylesheet is found', !!base);
+    expect(!!base, 'the token stylesheet is found').toBe(true);
   });
 
   test(':root is its own group', () => {
-    check(':root is its own group', !!root && root.kind === 'single');
+    expect(!!root && root.kind === 'single', ':root is its own group').toBe(true);
   });
 
   test('headings become a table', () => {
     const headings = root.blocks.find((b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'h1'));
-    check('headings become a table', !!headings);
-    check(
-      'with a column per heading',
-      ['display', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].every((h) => columnLabels(headings, root).includes(h)),
-      JSON.stringify(headings && columnLabels(headings, root))
-    );
-    check(
-      'and every property as a row',
-      ['value', 'min', 'max', 'line-height', 'margin-top', 'trim-bottom', 'text-wrap'].every((r) =>
+    expect(!!headings, 'headings become a table').toBe(true);
+    expect(['display', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].every((h) => columnLabels(headings, root).includes(h)), ['with a column per heading', JSON.stringify(headings && columnLabels(headings, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(['value', 'min', 'max', 'line-height', 'margin-top', 'trim-bottom', 'text-wrap'].every((r) =>
         rowLabels(headings).includes(r)
-      ),
-      rowLabels(headings).join()
-    );
-    check(
-      'including the ones a shallower reading would steal',
-      rowLabels(headings).includes('margin-top') && rowLabels(headings).includes('trim-top'),
-      'margin-top/trim-top were taken by a `top` family instead'
-    );
+      ), ['and every property as a row', rowLabels(headings).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowLabels(headings).includes('margin-top') && rowLabels(headings).includes('trim-top'), ['including the ones a shallower reading would steal', 'margin-top/trim-top were taken by a `top` family instead'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('text styles are columns too', () => {
     const textStyles = root.blocks.find(
       (b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'text-main')
     );
-    check('text styles are columns too', !!textStyles, JSON.stringify(root.blocks.map((b: any) => b.title)));
-    check(
-      'with the same properties down the side',
-      textStyles && ['value', 'line-height', 'font-weight'].every((r) => rowLabels(textStyles).includes(r)),
-      textStyles && rowLabels(textStyles).join()
-    );
+    expect(!!textStyles, ['text styles are columns too', JSON.stringify(root.blocks.map((b: any) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(textStyles && ['value', 'line-height', 'font-weight'].every((r) => rowLabels(textStyles).includes(r)), ['with the same properties down the side', textStyles && rowLabels(textStyles).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the spacing scale is a table', () => {
     const spacing = root.blocks.find(
       (b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'space-1')
     );
-    check('the spacing scale is a table', !!spacing && columnLabels(spacing, root).length >= 8);
-    check('with the fluid pair as rows', !!spacing && rowLabels(spacing).join() === 'value,min,max');
+    expect(!!spacing && columnLabels(spacing, root).length >= 8, 'the spacing scale is a table').toBe(true);
+    expect(!!spacing && rowLabels(spacing).join() === 'value,min,max', 'with the fluid pair as rows').toBe(true);
   });
 
   test('the themes are one group', () => {
     const theme = base.groups.find((g: any) => g.kind === 'modes' && g.label === 'Theme');
-    check('the themes are one group', !!theme);
-    check(
-      'with a column per theme',
-      theme && theme.columns.map((c: any) => c.label).join() === 'Theme light,Theme dark,Theme brand',
-      JSON.stringify(theme && theme.columns.map((c: any) => c.label))
-    );
-    check(
-      'the light column is named after its class, not :root',
-      theme?.columns[0]?.selector?.startsWith(':root'),
-      theme?.columns[0]?.selector
-    );
-    check(
-      'shared names are one row across the modes',
-      theme && theme.blocks[0].rows.every((r: any) => r.cells.length === 3 && r.cells.every(Boolean)),
-      JSON.stringify(theme && theme.blocks[0].rows.map((r: any) => r.cells.map((c: any) => !!c)))
-    );
-    check(
-      'a family of names inside becomes a section',
-      theme && ['selection', 'button', 'button-2', 'link'].every((t) => theme.blocks.some((b: any) => b.title === t)),
-      JSON.stringify(theme && theme.blocks.map((b: any) => b.title))
-    );
-    check(
-      'and button-2 is not six more rows of button',
-      theme && findBlock(theme, 'button').rows.length === 6,
-      JSON.stringify(theme && rowLabels(findBlock(theme, 'button')))
-    );
-    check(
-      'a background is not a section of one',
-      theme && rowLabels(theme.blocks[0]).includes('background-2'),
-      JSON.stringify(theme && rowLabels(theme.blocks[0]))
-    );
+    expect(!!theme, 'the themes are one group').toBe(true);
+    expect(theme && theme.columns.map((c: any) => c.label).join() === 'Theme light,Theme dark,Theme brand', ['with a column per theme', JSON.stringify(theme && theme.columns.map((c: any) => c.label))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme?.columns[0]?.selector?.startsWith(':root'), ['the light column is named after its class, not :root', theme?.columns[0]?.selector].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && theme.blocks[0].rows.every((r: any) => r.cells.length === 3 && r.cells.every(Boolean)), ['shared names are one row across the modes', JSON.stringify(theme && theme.blocks[0].rows.map((r: any) => r.cells.map((c: any) => !!c)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && ['selection', 'button', 'button-2', 'link'].every((t) => theme.blocks.some((b: any) => b.title === t)), ['a family of names inside becomes a section', JSON.stringify(theme && theme.blocks.map((b: any) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && findBlock(theme, 'button').rows.length === 6, ['and button-2 is not six more rows of button', JSON.stringify(theme && rowLabels(findBlock(theme, 'button')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && rowLabels(theme.blocks[0]).includes('background-2'), ['a background is not a section of one', JSON.stringify(theme && rowLabels(theme.blocks[0]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const themeRows = theme.blocks[0].rows;
     const background = themeRows.find((r: any) => r.label === 'background');
@@ -312,24 +247,16 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
       const want = declaredColor(cell.ref);
       return want ? cell.color?.toLowerCase() === want : null;
     };
-    check(
-      'a swatch resolves through its reference',
-      through(background.cells[0]) === true,
-      JSON.stringify(background.cells[0])
-    );
-    check(
-      'per mode',
-      through(background.cells[1]) === true && through(background.cells[2]) === true,
-      JSON.stringify([background.cells[1], background.cells[2]])
-    );
+    expect(through(background.cells[0]) === true, ['a swatch resolves through its reference', JSON.stringify(background.cells[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(through(background.cells[1]) === true && through(background.cells[2]) === true, ['per mode', JSON.stringify([background.cells[1], background.cells[2]])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const border = themeRows.find((r: any) => r.label === 'border');
-    check('a colour nothing can compute says so', border.cells[0].unknownColor === true && !border.cells[0].color);
+    expect(border.cells[0].unknownColor === true && !border.cells[0].color, 'a colour nothing can compute says so').toBe(true);
   });
 
   test('every variable is in the resolution map', () => {
     const { values } = readVariables(source);
-    check('every variable is in the resolution map', Object.keys(values).length > 200, `${Object.keys(values).length}`);
-    check('with its raw value', values['--viewport-max'] === '1440', values['--viewport-max']);
+    expect(Object.keys(values).length > 200, ['every variable is in the resolution map', `${Object.keys(values).length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(values['--viewport-max'] === '1440', ['with its raw value', values['--viewport-max']].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every variable in the file is shown somewhere', () => {
@@ -340,15 +267,15 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
       for (const block of group.blocks) for (const row of block.rows) for (const cell of row.cells) if (cell) shown.add(cell.name);
     }
     const missing = [...new Set(declared)].filter((n) => !shown.has(n));
-    check('every variable in the file is shown somewhere', missing.length === 0, missing.slice(0, 8).join(', '));
+    expect(missing.length === 0, ['every variable in the file is shown somewhere', missing.slice(0, 8).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a scale spread over many rules becomes columns', () => {
     const utilities = files.find((f: any) => f.rel.endsWith('utilities.css'));
     if (utilities) {
       const gaps = utilities.groups.find((g: any) => g.columns.length > 3);
-      check('a scale spread over many rules becomes columns', !!gaps, JSON.stringify(utilities.groups.map((g: any) => g.columns.length)));
-      check('with one row', gaps && gaps.blocks[0].rows.length === 1);
+      expect(!!gaps, ['a scale spread over many rules becomes columns', JSON.stringify(utilities.groups.map((g: any) => g.columns.length))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(gaps && gaps.blocks[0].rows.length === 1, 'with one row').toBe(true);
     }
   });
 });

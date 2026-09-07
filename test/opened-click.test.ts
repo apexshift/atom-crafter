@@ -4,11 +4,6 @@
 
 import { canvasClickAction } from '../src/canvasClick.js';
 import { designHash, loadPreload } from './loadPreload.ts';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
@@ -62,32 +57,32 @@ describe('opened-click — the tag the markup came with', () => {
     msg ? (canvasClickAction({ path: msg.path, outside: !!msg.outside, focusPath, scope: SCOPE }) as any).kind : '(nothing reported)';
 
   test('the row rendered', () => {
-    check('the row rendered', buttons.length === 3, String(buttons.length));
+    expect(buttons.length === 3, ['the row rendered', String(buttons.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a click on the open instance is placed and selects', () => {
     open('0.2');
     const msg = clickOn(buttons[1]);
-    check('a click on the open instance is placed', msg?.path === ROOT_PATH, JSON.stringify(msg));
-    check('and is not read as landing outside it', msg?.outside === false, JSON.stringify(msg));
-    check('so the click selects rather than closes', actionFor(msg) === 'inner', actionFor(msg));
+    expect(msg?.path === ROOT_PATH, ['a click on the open instance is placed', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(msg?.outside === false, ['and is not read as landing outside it', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(actionFor(msg) === 'inner', ['so the click selects rather than closes', actionFor(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the instance with a marker pair is placed too', () => {
     open('0.1');
     const msg = clickOn(buttons[0]);
-    check('the instance with a marker pair is placed too', msg?.path === ROOT_PATH, JSON.stringify(msg));
-    check('and selects', actionFor(msg, '0.1') === 'inner', actionFor(msg, '0.1'));
+    expect(msg?.path === ROOT_PATH, ['the instance with a marker pair is placed too', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(actionFor(msg, '0.1') === 'inner', ['and selects', actionFor(msg, '0.1')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     open('0.2');
   });
 
   test('a click on another copy leaves the component', () => {
     const msg = clickOn(buttons[2]);
-    check('a click on another copy leaves the component', actionFor(msg) === 'close', JSON.stringify(msg));
+    expect(actionFor(msg) === 'close', ['a click on another copy leaves the component', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every instance still carries the component path', () => {
-    check('every instance still carries the component\'s own path', buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), buttons.map((b) => b.getAttribute('data-avb-p')).join(' | '));
+    expect(buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), ['every instance still carries the component\'s own path', buttons.map((b) => b.getAttribute('data-avb-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('collector tags are withdrawn when the region moves', () => {
@@ -105,11 +100,11 @@ describe('opened-click — the tag the markup came with', () => {
     row!.append(first, second);
 
     wrap(first);
-    check('a node inside a region is tagged for it', (first.getAttribute('data-avb-p') || '').includes(OTHER), String(first.getAttribute('data-avb-p')));
+    expect((first.getAttribute('data-avb-p') || '').includes(OTHER), ['a node inside a region is tagged for it', String(first.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     wrap(second);
-    check('and loses the tag once the region holds something else', !(first.getAttribute('data-avb-p') || '').includes(OTHER), String(first.getAttribute('data-avb-p')));
-    check('which the node it moved to now carries', (second.getAttribute('data-avb-p') || '').includes(OTHER), String(second.getAttribute('data-avb-p')));
-    check('while the markup\'s own tags are left alone', buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), buttons.map((b) => b.getAttribute('data-avb-p')).join(' | '));
+    expect(!(first.getAttribute('data-avb-p') || '').includes(OTHER), ['and loses the tag once the region holds something else', String(first.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((second.getAttribute('data-avb-p') || '').includes(OTHER), ['which the node it moved to now carries', String(second.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), ['while the markup\'s own tags are left alone', buttons.map((b) => b.getAttribute('data-avb-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -6,11 +6,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 const SOURCE_RE = /^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)/;
 const NO_SOURCE = '[]';
 
@@ -40,85 +35,55 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
 
   test('the panel still derives and swaps the source', () => {
-    check('the panel still derives the source the same way', source.includes('function sourceChip('));
-    check('and still swaps it in place', source.includes('function withSource('));
-    check(
-      'the field is the expression, not a button',
-      /chip=\{sourceChip\(fields\.data\)\}/.test(source),
-      'the Data field no longer passes its source as a chip'
-    );
+    expect(source.includes('function sourceChip('), 'the panel still derives the source the same way').toBe(true);
+    expect(source.includes('function withSource('), 'and still swaps it in place').toBe(true);
+    expect(/chip=\{sourceChip\(fields\.data\)\}/.test(source), ['the field is the expression, not a button', 'the Data field no longer passes its source as a chip'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what counts as the source', () => {
-    check('a lone name is the whole of it', sourceChip('legalEntries') === 'legalEntries');
-    check('a path is too', sourceChip('post.data.tags') === 'post.data.tags');
-    check('what follows it is not', sourceChip('posts.filter(p => !p.draft)') === 'posts');
-    check('an index is not', sourceChip('posts[0]') === 'posts');
-    check('nor is a call on it', sourceChip('posts.slice(0, 3)') === 'posts');
-    check('no source is no chip', sourceChip('[]') === '');
-    check('an empty field is no chip', sourceChip('') === '');
-    check('a literal is no chip', sourceChip('[1, 2, 3]') === '');
-    check('a function call is no chip', sourceChip('getPosts()') === '', sourceChip('getPosts()'));
+    expect(sourceChip('legalEntries') === 'legalEntries', 'a lone name is the whole of it').toBe(true);
+    expect(sourceChip('post.data.tags') === 'post.data.tags', 'a path is too').toBe(true);
+    expect(sourceChip('posts.filter(p => !p.draft)') === 'posts', 'what follows it is not').toBe(true);
+    expect(sourceChip('posts[0]') === 'posts', 'an index is not').toBe(true);
+    expect(sourceChip('posts.slice(0, 3)') === 'posts', 'nor is a call on it').toBe(true);
+    expect(sourceChip('[]') === '', 'no source is no chip').toBe(true);
+    expect(sourceChip('') === '', 'an empty field is no chip').toBe(true);
+    expect(sourceChip('[1, 2, 3]') === '', 'a literal is no chip').toBe(true);
+    expect(sourceChip('getPosts()') === '', ['a function call is no chip', sourceChip('getPosts()')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('choosing a different list keeps the code around it', () => {
-    check('picking replaces the source', withSource('posts', 'authors') === 'authors');
-    check(
-      'and keeps what was done to it',
-      withSource('posts.filter(p => !p.draft)', 'authors') === 'authors.filter(p => !p.draft)',
-      withSource('posts.filter(p => !p.draft)', 'authors')
-    );
-    check(
-      'including an index',
-      withSource('post.data.tags[0]', 'legalEntries') === 'legalEntries[0]',
-      withSource('post.data.tags[0]', 'legalEntries')
-    );
-    check('picking into an empty field just sets it', withSource('', 'authors') === 'authors');
-    check('and into a literal replaces it', withSource('[1, 2]', 'authors') === 'authors');
+    expect(withSource('posts', 'authors') === 'authors', 'picking replaces the source').toBe(true);
+    expect(withSource('posts.filter(p => !p.draft)', 'authors') === 'authors.filter(p => !p.draft)', ['and keeps what was done to it', withSource('posts.filter(p => !p.draft)', 'authors')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSource('post.data.tags[0]', 'legalEntries') === 'legalEntries[0]', ['including an index', withSource('post.data.tags[0]', 'legalEntries')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(withSource('', 'authors') === 'authors', 'picking into an empty field just sets it').toBe(true);
+    expect(withSource('[1, 2]', 'authors') === 'authors', 'and into a literal replaces it').toBe(true);
   });
 
   test('the chip opens the picker', () => {
-    check(
-      'the chip opens the picker',
-      /onChipClick=\{\(\) => \(sourceMenu \? setSourceMenu\(null\) : openSourceMenu\(\)\)\}/.test(source)
-    );
-    check(
-      'and nothing else has to',
-      !source.includes('prop-source-open'),
-      'the chevron beside the Data field is back'
-    );
-    check(
-      'and the press that opens it does not also close it',
-      /\.bind-menu, \.bind-handle, \.dd-source, \.cm-chip/.test(source),
-      'the picker treats the chip as outside itself, so a chip press opens and closes in one go'
-    );
+    expect(/onChipClick=\{\(\) => \(sourceMenu \? setSourceMenu\(null\) : openSourceMenu\(\)\)\}/.test(source), 'the chip opens the picker').toBe(true);
+    expect(!source.includes('prop-source-open'), ['and nothing else has to', 'the chevron beside the Data field is back'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/\.bind-menu, \.bind-handle, \.dd-source, \.cm-chip/.test(source), ['and the press that opens it does not also close it', 'the picker treats the chip as outside itself, so a chip press opens and closes in one go'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('Data and Code both take an insert', () => {
-    check('the Data field takes an insert', /apiRef=\{dataApiRef\}/.test(source));
-    check('and so does the Code field', /apiRef=\{codeApiRef\}/.test(source));
-    check(
-      'both have a handle to open it with',
-      (source.match(/<BindHandle\s+active=\{insertAt\?\.field ===/g) || []).length === 2
-    );
+    expect(/apiRef=\{dataApiRef\}/.test(source), 'the Data field takes an insert').toBe(true);
+    expect(/apiRef=\{codeApiRef\}/.test(source), 'and so does the Code field').toBe(true);
+    expect((source.match(/<BindHandle\s+active=\{insertAt\?\.field ===/g) || []).length === 2, 'both have a handle to open it with').toBe(true);
   });
 
   test('renaming the item is about the source, not the expression', () => {
     const renames = (before: string, after: string) => sourceChip(before) !== sourceChip(after);
-    check('a different list renames the item', renames('posts', 'authors'));
-    check('a filter typed after it does not', !renames('posts', 'posts.filter(p => !p.draft)'));
-    check('nor does a value dropped into one', !renames('posts.slice(0, 3)', 'posts.slice(0, count)'));
-    check('and a first list still does', renames('[]', 'posts'));
+    expect(renames('posts', 'authors'), 'a different list renames the item').toBe(true);
+    expect(!renames('posts', 'posts.filter(p => !p.draft)'), 'a filter typed after it does not').toBe(true);
+    expect(!renames('posts.slice(0, 3)', 'posts.slice(0, count)'), 'nor does a value dropped into one').toBe(true);
+    expect(renames('[]', 'posts'), 'and a first list still does').toBe(true);
   });
 
   test('the chip is a mark over text', () => {
     const expr = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'ExprInput.jsx'), 'utf8');
-    check('the chip is a mark, not a widget', /Decoration\.mark\(\{ class: 'cm-chip' \}\)/.test(expr));
-    check('and clicking it is handled', /closest\('\.cm-chip, \.expr-chip'\)/.test(expr));
-    check(
-      'a chip whose text is edited away stops being one',
-      /stops being a chip/.test(expr),
-      'the decoration is mapped through edits instead of re-found'
-    );
+    expect(/Decoration\.mark\(\{ class: 'cm-chip' \}\)/.test(expr), 'the chip is a mark, not a widget').toBe(true);
+    expect(/closest\('\.cm-chip, \.expr-chip'\)/.test(expr), 'and clicking it is handled').toBe(true);
+    expect(/stops being a chip/.test(expr), ['a chip whose text is edited away stops being one', 'the decoration is mapped through edits instead of re-found'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

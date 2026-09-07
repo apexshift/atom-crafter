@@ -6,11 +6,6 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import BackgroundSection from '../src/style-panel/BackgroundSection.js';
 import ColorSwatch from '../src/style-panel/components/ColorSwatch.js';
-
-const check = (what: string, condition: boolean, detail?: string) => {
-  expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
-};
-
 // jsdom lays nothing out, and a zero-width track divides to NaN, so the picker
 // is given a geometry to measure.
 const SIZE = 240;
@@ -62,38 +57,38 @@ describe('color-live — the number beside the swatch, while the swatch is being
     await act(async () => { root.render(React.createElement(BackgroundSection, props as any)); });
 
     const field = () => host.querySelector<HTMLInputElement>('input[data-prop="background-color"]');
-    check('the colour field shows what the model resolved', field()?.value === START, field()?.value);
+    expect(field()?.value === START, ['the colour field shows what the model resolved', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const swatch = [...host.querySelectorAll('.u-color-swatch')].find(
       (b) => b.getAttribute('aria-label') === 'Background color'
     );
-    check('the field has a swatch', swatch != null);
+    expect(swatch != null, 'the field has a swatch').toBe(true);
 
     await act(async () => { (swatch as HTMLElement).click(); });
-    check('clicking it opens the picker', document.querySelector('.u-color-sb') != null);
+    expect(document.querySelector('.u-color-sb') != null, 'clicking it opens the picker').toBe(true);
 
     await act(async () => { at('pointerdown', 0.8, 0.2, document.querySelector('.u-color-sb')!); });
 
     const afterDown = field()?.value;
-    check('the field moves with the drag', afterDown !== START && !!afterDown, `${afterDown}`);
-    check('and shows the colour the drag emitted', afterDown === live[live.length - 1]?.split('=')[1], `${afterDown} vs ${live[live.length - 1]}`);
-    check('which went to the canvas, not the model', live.length > 0 && committed.length === 0, `${live.length} live / ${committed.length} committed`);
+    expect(afterDown !== START && !!afterDown, ['the field moves with the drag', `${afterDown}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(afterDown === live[live.length - 1]?.split('=')[1], ['and shows the colour the drag emitted', `${afterDown} vs ${live[live.length - 1]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(live.length > 0 && committed.length === 0, ['which went to the canvas, not the model', `${live.length} live / ${committed.length} committed`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { at('pointermove', 0.2, 0.6); });
     const afterMove = field()?.value;
-    check('it keeps up as the drag continues', afterMove !== afterDown && afterMove === live[live.length - 1]?.split('=')[1], `${afterMove} vs ${live[live.length - 1]}`);
+    expect(afterMove !== afterDown && afterMove === live[live.length - 1]?.split('=')[1], ['it keeps up as the drag continues', `${afterMove} vs ${live[live.length - 1]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const fillOf = () => (swatch as HTMLElement).querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
-    check('the swatch shows the drag too', /rgb|#/.test(fillOf()), fillOf());
+    expect(/rgb|#/.test(fillOf()), ['the swatch shows the drag too', fillOf()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { at('pointerup', 0.2, 0.6); });
-    check('releasing commits to the model', committed.length === 1, committed.join(','));
-    check('and the field holds the colour that was picked', field()?.value === committed[0].split('=')[1], `${field()?.value} vs ${committed[0]}`);
+    expect(committed.length === 1, ['releasing commits to the model', committed.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(field()?.value === committed[0].split('=')[1], ['and the field holds the colour that was picked', `${field()?.value} vs ${committed[0]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const newProps = { ...props, read: (prop: string) => prop === 'background-color' ? resolvedColor('rgb(9, 9, 9)') : undefined };
     await act(async () => { root.render(React.createElement(BackgroundSection, newProps as any)); });
     await act(async () => {});
-    check('a value from the model wins over the last drag', field()?.value === 'rgb(9, 9, 9)', field()?.value);
+    expect(field()?.value === 'rgb(9, 9, 9)', ['a value from the model wins over the last drag', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     root.unmount();
     host.remove();
@@ -115,7 +110,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
 
     const only = host.querySelector('.u-color-swatch');
     const fill = () => host.querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
-    check('a swatch with no help from its row still opens', !!only);
+    expect(!!only, 'a swatch with no help from its row still opens').toBe(true);
     const before = fill();
 
     await act(async () => { (only as HTMLElement).click(); });
@@ -131,11 +126,11 @@ describe('color-live — the number beside the swatch, while the swatch is being
 
     await act(async () => { drag('pointerdown', 0.8, 0.2, box); });
     await act(async () => { drag('pointermove', 0.3, 0.7); });
-    check('it emits the drag', seen.some((s) => s.startsWith('live=')), seen.join(', '));
-    check('and paints what it emitted, with the value it was given unchanged', fill() !== before, `${before} → ${fill()}`);
+    expect(seen.some((s) => s.startsWith('live=')), ['it emits the drag', seen.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fill() !== before, ['and paints what it emitted, with the value it was given unchanged', `${before} → ${fill()}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const last = seen.filter((s) => s.startsWith('live=')).pop()!.split('=')[1];
-    check('the same colour, not an older one', fill().replace(/\s/g, '').includes(last.replace(/\s/g, '')), `${fill()} vs ${last}`);
+    expect(fill().replace(/\s/g, '').includes(last.replace(/\s/g, '')), ['the same colour, not an older one', `${fill()} vs ${last}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { drag('pointerup', 0.3, 0.7); });
 
