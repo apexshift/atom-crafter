@@ -1,16 +1,11 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // Markers that survive a component reading its own slot.
-// Ported from test/slot-markers.js — serializer via CJS; page report needs preload.js.
+// Ported from test/slot-markers.js
 
 import { createRequire } from 'module';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { designHash, loadPreload } from './loadPreload.ts';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
 const { parsePage, serializePageMarked } = require('../electron/astroParser.js') as {
   parsePage: (src: string) => { editable: boolean; reason?: string; model: any };
   serializePageMarked: (model: any, prefix?: string) => string;
@@ -117,8 +112,8 @@ describe('slot-markers — markers that survive a component reading its own slot
   });
 
   test('what the page reports when only the tags survive', async () => {
-    const dom = new JSDOM(
-      `<!doctype html><body>
+    designHash();
+    document.body.innerHTML = `
         <!--avb-s:0-->
         <div class="layout">
           <div class="eyebrow" data-avb-p="0.0">stack</div>
@@ -127,45 +122,18 @@ describe('slot-markers — markers that survive a component reading its own slot
           <em data-avb-p="src/components/Icon.astro|0.0 0.3">two files, one element</em>
         </div>
         <!--avb-e:0-->
-      </body>`,
-      { url: 'http://localhost:4321/#avb-design', pretendToBeVisual: true }
-    );
-    const { window } = dom;
+      `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    window.Element.prototype.getBoundingClientRect = function () {
+    (window.Element.prototype as any).getBoundingClientRect = function () {
       return { ...NO_BOX, width: 100, height: 20, right: 100, bottom: 20 };
     };
-    window.Range.prototype.getBoundingClientRect = () => NO_BOX;
+    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
 
-    (global as any).window = window;
-    (global as any).document = window.document;
-    (global as any).location = window.location;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).MutationObserver = window.MutationObserver;
-    (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-    (global as any).Element = window.Element;
-    (global as any).Node = window.Node;
-
-    const sent: any[] = [];
-    window.parent = { postMessage: (m: any) => sent.push(m) };
-    const electron = {
-      contextBridge: { exposeInMainWorld: () => {} },
-      ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-      webUtils: {},
-    };
-    const realRequire = Module.prototype.require;
-    Module.prototype.require = function (id: string) {
-      return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-    };
-    (process as any).isMainFrame = false;
-    delete require.cache[require.resolve(PRELOAD)];
-    require(PRELOAD);
-    Module.prototype.require = realRequire;
+    const loaded = loadPreload(window);
+    const sent = loaded.sent;
     await settle(60);
 
-    const ev = new window.MessageEvent('message', { data: { type: 'avb:track', paths: ['0', '0.2'] } });
-    Object.defineProperty(ev, 'source', { value: window.parent });
-    window.dispatchEvent(ev);
+    loaded.post({ type: 'avb:track', paths: ['0', '0.2'] });
     await settle(20);
 
     const rendered = sent.filter((m) => m.type === 'avb:rendered-nodes').pop();

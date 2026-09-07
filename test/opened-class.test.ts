@@ -1,17 +1,9 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // The two classes the canvas puts on the page.
-// Ported from test/opened-class.js — requires preload.js via CJS, Node env.
+// Ported from test/opened-class.js
 
-import { createRequire } from 'module';
-import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
+import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -19,7 +11,7 @@ const check = (what: string, condition: boolean, detail?: string) => {
 
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
 
-const HTML = `<!doctype html><body>
+const BODY = `
   <ul>
     ${marked('0.1', '<article class="card">one</article>')}
     ${marked('0.1', '<article class="card">two</article>')}
@@ -37,66 +29,43 @@ const HTML = `<!doctype html><body>
     <li data-avb-p="src/components/Row.astro|0.0.0 0.6.0" class="row">b</li>
     <li data-avb-p="src/components/Row.astro|0.0.0 0.6.0" class="row">c</li>
   </ul>
-</body>`;
+`;
 
-function makeFrame(url: string) {
-  const dom = new JSDOM(HTML, { url, pretendToBeVisual: true });
-  const { window } = dom;
+function stubSteppingRects(win: Window) {
   const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
   let top = 0;
-  (window.Element.prototype as any).getBoundingClientRect = function () {
-    if (['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'TITLE', 'HEAD'].includes((this as Element).tagName)) return NO_BOX;
+  (win.Element.prototype as any).getBoundingClientRect = function () {
+    if (['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'TITLE', 'HEAD'].includes((this as Element).tagName)) return { ...NO_BOX };
     const y = (top += 50);
     return { x: 0, y, width: 200, height: 40, left: 0, top: y, right: 200, bottom: y + 40 };
   };
-  (window.Range.prototype as any).getBoundingClientRect = () => NO_BOX;
+  (win.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+}
 
-  (global as any).window = window;
-  (global as any).document = window.document;
-  (global as any).location = window.location;
-  Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-  (global as any).MutationObserver = window.MutationObserver;
-  (global as any).Element = window.Element;
-  (global as any).Node = window.Node;
-  (global as any).MouseEvent = window.MouseEvent;
-  (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-  const sent: any[] = [];
-  (window as any).parent = { postMessage: (m: any) => sent.push(m) };
-
-  const electron = {
-    contextBridge: { exposeInMainWorld: () => {} },
-    ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-    webUtils: {},
-  };
-  const realRequire = Module.prototype.require;
-  Module.prototype.require = function (id: string) {
-    return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-  };
-  (process as any).isMainFrame = false;
-  delete require.cache[require.resolve(PRELOAD)];
-  require(PRELOAD);
-  Module.prototype.require = realRequire;
-
-  const markedOnLoad = window.document.documentElement.className;
-
+function bindFrame(win: Window, loaded: ReturnType<typeof loadPreload>, markedOnLoad: string) {
   const track = (focus: string, focusOcc = 0) => {
-    const ev = new (window.MessageEvent as any)('message', {
-      data: { type: 'avb:track', paths: ['0.1', '0.2', '0.3', '0.4', '0.5.0', '0.5.1', '0.6.0'], scope: '', focus, focusOcc },
+    loaded.post({
+      type: 'avb:track',
+      paths: ['0.1', '0.2', '0.3', '0.4', '0.5.0', '0.5.1', '0.6.0'],
+      scope: '',
+      focus,
+      focusOcc,
     });
-    Object.defineProperty(ev, 'source', { value: (window as any).parent });
-    window.dispatchEvent(ev);
   };
-  const opened = () => [...window.document.querySelectorAll('.stacki-opened')].map((el) => el.textContent);
-  return { window: window as any, sent, track, opened, markedOnLoad, doc: window.document };
+  const opened = () => [...win.document.querySelectorAll('.stacki-opened')].map((el) => el.textContent);
+  return { window: win, sent: loaded.sent, track, opened, markedOnLoad, doc: win.document };
 }
 
 describe('opened-class — the instance you opened, the frame you are in', () => {
-  let canvas: ReturnType<typeof makeFrame>;
-  let preview: ReturnType<typeof makeFrame>;
+  let canvas: ReturnType<typeof bindFrame>;
+  let preview: ReturnType<typeof bindFrame>;
 
   beforeAll(async () => {
-    canvas = makeFrame('http://localhost:4321/#avb-design');
+    designHash();
+    document.body.innerHTML = BODY;
+    stubSteppingRects(window);
+    const loaded = loadPreload(window);
+    canvas = bindFrame(window, loaded, document.documentElement.className);
     await new Promise((r) => setTimeout(r, 50));
   });
 
@@ -172,7 +141,11 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
 
   describe('preview frame', () => {
     beforeAll(async () => {
-      preview = makeFrame('http://localhost:4321/');
+      const iframeWin = iframeWindow(`<body>${BODY}</body>`, 'http://localhost:4321/');
+      stubSteppingRects(iframeWin);
+      const loaded = loadPreload(iframeWin);
+      preview = bindFrame(iframeWin, loaded, iframeWin.document.documentElement.className);
+      loaded.restore();
       await new Promise((r) => setTimeout(r, 50));
     });
 

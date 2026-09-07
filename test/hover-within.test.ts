@@ -1,16 +1,8 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // A node answers for the space it is in, not the space above it.
-// Ported from test/hover-within.js — requires preload.js via CJS, Node env.
+// Ported from test/hover-within.js
 
-import { createRequire } from 'module';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
+import { designHash, loadPreload, stubRects } from './loadPreload.ts';
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -18,12 +10,11 @@ const check = (what: string, condition: boolean, detail?: string) => {
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-within — what lights up contains the pointer', () => {
-  let window: Window & typeof globalThis;
   let sent: any[];
 
   beforeAll(async () => {
-    const dom = new JSDOM(
-      `<!doctype html><body>
+    designHash();
+    document.body.innerHTML = `
         <!--avb-s:0-->
         <section data-avb-p="0" data-box="section">
           <!--avb-s:0.0-->
@@ -36,76 +27,36 @@ describe('hover-within — what lights up contains the pointer', () => {
           <!--avb-e:0.1-->
         </section>
         <!--avb-e:0-->
-      </body>`,
-      { url: 'http://localhost:4321/#avb-design', pretendToBeVisual: true }
-    );
-    window = dom.window as any;
-    const boxes: Record<string, [number, number, number, number]> = {
+      `;
+    stubRects(window, {
       section: [0, 0, 1000, 800],
       eyebrow: [0, 20, 400, 40],
       wrap: [0, 300, 900, 400],
       text: [0, 346, 900, 300],
       word: [0, 287, 300, 200],
-    };
-    (window.Element.prototype as any).getBoundingClientRect = function () {
-      const [x, y, w, h] = boxes[(this as Element).getAttribute('data-box') ?? ''] || [0, 0, 0, 0];
-      return { x, y, width: w, height: h, left: x, top: y, right: x + w, bottom: y + h };
-    };
-    const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    (window.Range.prototype as any).getBoundingClientRect = () => NO_BOX;
-    (window as any).focus = () => {};
-    (window.document as any).elementFromPoint = (x: number, y: number) => {
+    });
+    (document as any).elementFromPoint = (x: number, y: number) => {
       let found: Element | null = null;
-      for (const el of window.document.querySelectorAll('[data-box]')) {
-        const b = (el as Element).getBoundingClientRect();
+      for (const el of document.querySelectorAll('[data-box]')) {
+        const b = el.getBoundingClientRect();
         if (x < b.left || x > b.right || y < b.top || y > b.bottom) continue;
-        if (!found || found.contains(el)) found = el as Element;
+        if (!found || found.contains(el)) found = el;
       }
       return found;
     };
 
-    (global as any).window = window;
-    (global as any).document = window.document;
-    (global as any).location = window.location;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).MutationObserver = window.MutationObserver;
-    (global as any).Element = window.Element;
-    (global as any).Node = window.Node;
-    (global as any).MouseEvent = window.MouseEvent;
-    (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-    sent = [];
-    (window as any).parent = { postMessage: (m: any) => sent.push(m) };
-
-    const electron = {
-      contextBridge: { exposeInMainWorld: () => {} },
-      ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-      webUtils: {},
-    };
-    const realRequire = Module.prototype.require;
-    Module.prototype.require = function (id: string) {
-      return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-    };
-    (process as any).isMainFrame = false;
-    delete require.cache[require.resolve(PRELOAD)];
-    require(PRELOAD);
-    Module.prototype.require = realRequire;
+    const loaded = loadPreload(window);
+    sent = loaded.sent;
     await settle(60);
-
-    const post = (data: any) => {
-      const ev = new (window.MessageEvent as any)('message', { data });
-      Object.defineProperty(ev, 'source', { value: (window as any).parent });
-      window.dispatchEvent(ev);
-    };
-    post({ type: 'avb:design', on: true });
-    post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
+    loaded.post({ type: 'avb:design', on: true });
+    loaded.post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(40);
   });
 
   const pointAt = (box: string, y: number) => {
-    const el = window.document.querySelector(`[data-box="${box}"]`)!;
+    const el = document.querySelector(`[data-box="${box}"]`)!;
     sent.length = 0;
-    el.dispatchEvent(new (window.MouseEvent as any)('mousemove', { bubbles: true, clientX: 100, clientY: y }));
+    el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 100, clientY: y }));
     return sent.filter((m) => m.type === 'avb:hover-node').pop();
   };
 
@@ -122,17 +73,17 @@ describe('hover-within — what lights up contains the pointer', () => {
   });
 
   test('a click in the gap selects what a hover showed', () => {
-    const el = window.document.querySelector('[data-box="word"]')!;
+    const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
-    el.dispatchEvent(new (window.MouseEvent as any)('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 290 }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 290 }));
     const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
     check('and a click in that gap selects what a hover showed', msg?.path === '0', JSON.stringify(msg));
   });
 
   test('a click with nowhere to be still resolves', () => {
-    const el = window.document.querySelector('[data-box="word"]')!;
+    const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
-    el.dispatchEvent(new (window.MouseEvent as any)('click', { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
     check('a click with nowhere to be still resolves', msg?.path === '0.1', JSON.stringify(msg));
   });

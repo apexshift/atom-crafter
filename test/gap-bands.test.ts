@@ -1,14 +1,11 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // Ported from test/gap-bands.js
 
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -26,8 +23,6 @@ function loadGapBandsFor(window: Window & typeof globalThis) {
 }
 
 describe('gap-bands — where an element\'s gap actually is on the page', () => {
-  const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  const { document, window } = dom.window as any;
 
   const place = (el: Element, box: { x: number; y: number; w: number; h: number }) => {
     (el as any).getBoundingClientRect = () => ({

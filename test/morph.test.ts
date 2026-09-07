@@ -1,7 +1,7 @@
+// @vitest-environment jsdom
 // Patching the preview, next to a page whose own JS marks things.
-// Ported from test/morph.js — uses jsdom for DOM helpers, no React.
+// Ported from test/morph.js — Vitest jsdom, no React.
 
-import { JSDOM } from 'jsdom';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -40,11 +40,10 @@ function makeScriptHelpers(doc: Document) {
   };
 }
 
-const dom = new JSDOM('<!doctype html><body></body>');
-const { patchChildren, findLive } = makePatcher(dom.window.document);
+const { patchChildren, findLive } = makePatcher(document);
 
 const tree = (html: string) => {
-  const el = dom.window.document.createElement('div');
+  const el = document.createElement('div');
   el.innerHTML = html;
   return el;
 };
@@ -144,12 +143,16 @@ describe('morph — patching a page whose own JS marks things', () => {
   });
 
   describe('stylesheets are not scripts', () => {
-    const head = (scripts: string) => new JSDOM(`<!doctype html><html><head>${scripts}</head><body></body></html>`).window.document as Document;
+    const head = (scripts: string) => {
+      const d = document.implementation.createHTMLDocument('');
+      d.head.innerHTML = scripts;
+      return d;
+    };
     const style = (name: string) => `<script type="module" src="/src/components/${name}.astro?astro&type=style&index=0&lang.css"></script>`;
     const script = (name: string) => `<script type="module" src="/src/components/${name}.astro?astro&type=script&index=0&lang.ts"></script>`;
 
     let helpers: ReturnType<typeof makeScriptHelpers>;
-    beforeAll(() => { helpers = makeScriptHelpers(dom.window.document); });
+    beforeAll(() => { helpers = makeScriptHelpers(document); });
 
     test('isStyleModule recognises style modules', () => {
       check('an Astro style module is recognised', helpers.isStyleModule('/src/components/Card.astro?astro&type=style&index=0&lang.css'));
@@ -186,7 +189,7 @@ describe('morph — patching a page whose own JS marks things', () => {
     });
 
     test('loadStyles adds a new style module without duplication', () => {
-      const live = dom.window.document;
+      const live = document;
       const withIcon = head(style('Card') + style('Icon') + script('Nav'));
       const wanted = '/src/components/Icon.astro?astro&type=style&index=0&lang.css';
       helpers.loadStyles(withIcon);
@@ -202,7 +205,7 @@ describe('morph — patching a page whose own JS marks things', () => {
       const before = head(style('Card') + script('Nav'));
       const withFooter = head(style('Card') + script('Nav') + script('Footer'));
       const added = helpers.addedScripts(before, withFooter);
-      const ran = () => [...dom.window.document.querySelectorAll('script[src*="Footer"]')];
+      const ran = () => [...document.querySelectorAll('script[src*="Footer"]')];
       helpers.runScripts(Array.isArray(added) ? added : []);
       check('the module the variant needs is put in the page', ran().length === 1, `${ran().length} tags`);
       helpers.runScripts(Array.isArray(added) ? added : []);

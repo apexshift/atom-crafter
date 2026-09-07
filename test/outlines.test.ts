@@ -1,18 +1,14 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 // The boxes a hovered node draws on the canvas.
-// Ported from test/outlines.js — outlineBoxes via ESM, preload via CJS (Node env).
+// Ported from test/outlines.js
 
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
 import { onePerPlace, hoverIsSelection, sameCopy } from '../src/outlineBoxes.js';
+import { designHash, loadPreload, stubRects } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & { prototype: { require: (...args: any[]) => any } };
-const { JSDOM } = require('jsdom') as typeof import('jsdom');
-const PRELOAD = path.join(__dirname, '..', 'electron', 'preload.js');
 
 const check = (what: string, condition: boolean, detail?: string) => {
   expect(condition, detail ? `${what}\n    ${detail}` : what).toBe(true);
@@ -199,8 +195,8 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
   test('what the page reports', async () => {
     const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
-    const dom = new JSDOM(
-      `<!doctype html><body>
+    designHash();
+    document.body.innerHTML = `
       ${marked('0.1', '<section data-box="section"><h1 data-box="heading">Hi</h1></section>')}
       ${marked('0.2', '<article data-box="one">one</article>')}
       ${marked('0.2', '<article data-box="two">two</article>')}
@@ -221,10 +217,7 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
         ${marked('0.4.0', '<li data-box="li-two"><a data-avb-p="0.4.0.0" data-box="link-two">YouTube</a></li>')}
         ${marked('0.4.0', '<li data-box="li-three"><a data-avb-p="0.4.0.0" data-box="link-three">LinkedIn</a></li>')}
       </ul>
-    </body>`,
-      { url: 'http://localhost:4321/#avb-design', pretendToBeVisual: true }
-    );
-    const { window } = dom;
+    `;
     const boxes: Record<string, [number, number, number, number]> = {
       section: [0, 100, 1200, 800],
       heading: [10, 120, 400, 60],
@@ -245,45 +238,14 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
       'link-two': [130, 1600, 100, 20],
       'link-three': [260, 1600, 100, 20],
     };
-    window.Element.prototype.getBoundingClientRect = function () {
-      const [x, y, w, h] = boxes[(this as Element).getAttribute('data-box') || ''] || [0, 0, 0, 0];
-      return { x, y, width: w, height: h, left: x, top: y, right: x + w, bottom: y + h };
-    };
-    const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    window.Range.prototype.getBoundingClientRect = () => NO_BOX;
+    stubRects(window, boxes);
 
-    (global as any).window = window;
-    (global as any).document = window.document;
-    (global as any).location = window.location;
-    Object.defineProperty(global, 'navigator', { value: window.navigator, writable: true, configurable: true });
-    (global as any).MutationObserver = window.MutationObserver;
-    (global as any).Element = window.Element;
-    (global as any).Node = window.Node;
-    (global as any).MouseEvent = window.MouseEvent;
-    (global as any).requestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-    const sent: any[] = [];
-    (window as any).parent = { postMessage: (m: any) => sent.push(m) };
-
-    const electron = {
-      contextBridge: { exposeInMainWorld: () => {} },
-      ipcRenderer: { on: () => {}, send: () => {}, invoke: async () => {} },
-      webUtils: {},
-    };
-    const realRequire = Module.prototype.require;
-    Module.prototype.require = function (id: string) {
-      return id === 'electron' ? electron : realRequire.apply(this, arguments as any);
-    };
-    (process as any).isMainFrame = false;
-    delete require.cache[require.resolve(PRELOAD)];
-    require(PRELOAD);
-    Module.prototype.require = realRequire;
+    const loaded = loadPreload(window);
+    const sent = loaded.sent;
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     const boxesFor = (p: string) => {
-      const ev = new window.MessageEvent('message', { data: { type: 'avb:track', paths: [p] } });
-      Object.defineProperty(ev, 'source', { value: (window as any).parent });
-      window.dispatchEvent(ev);
+      loaded.post({ type: 'avb:track', paths: [p] });
       const last = sent.filter((m) => m.type === 'avb:rects').pop();
       return (last?.rects || {})[p] || [];
     };
@@ -308,14 +270,12 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
         JSON.stringify(linkBoxes.map((b: any) => b.x))
       );
       const clickOn = (name: string) => {
-        const el = window.document.querySelector(`[data-box="${name}"]`);
+        const el = document.querySelector(`[data-box="${name}"]`);
         sent.length = 0;
-        el!.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+        el!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         return sent.filter((m) => m.type === 'avb:click-node').pop();
       };
-      const design = new window.MessageEvent('message', { data: { type: 'avb:design', on: true } });
-      Object.defineProperty(design, 'source', { value: (window as any).parent });
-      window.dispatchEvent(design);
+      loaded.post({ type: 'avb:design', on: true });
 
       check('clicking the first link says so', clickOn('link-one')?.occurrence === 0, JSON.stringify(clickOn('link-one')));
       check(
@@ -336,10 +296,10 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     }
 
     const patch = (p: string) => {
-      const el = window.document.querySelector(p === '0.1' ? 'section' : 'article')!;
-      el.parentNode!.insertBefore(window.document.createComment(`avb-s:${p}`), el);
-      el.parentNode!.insertBefore(window.document.createComment(`avb-e:${p}`), el.nextSibling);
-      window.document.dispatchEvent(new window.Event('avb:morphed'));
+      const el = document.querySelector(p === '0.1' ? 'section' : 'article')!;
+      el.parentNode!.insertBefore(document.createComment(`avb-s:${p}`), el);
+      el.parentNode!.insertBefore(document.createComment(`avb-e:${p}`), el.nextSibling);
+      document.dispatchEvent(new Event('avb:morphed'));
     };
 
     check('a section is one box', boxesFor('0.1').length === 1, JSON.stringify(boxesFor('0.1')));
@@ -367,15 +327,15 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     );
 
     {
-      const old = window.document.querySelector('section')!;
-      const fresh = window.document.createElement('section');
+      const old = document.querySelector('section')!;
+      const fresh = document.createElement('section');
       boxes.moved = [0, 300, 1200, 500];
       fresh.setAttribute('data-box', 'moved');
-      old.parentNode!.insertBefore(window.document.createComment('avb-s:0.1'), old);
+      old.parentNode!.insertBefore(document.createComment('avb-s:0.1'), old);
       old.parentNode!.insertBefore(fresh, old);
-      old.parentNode!.insertBefore(window.document.createComment('avb-e:0.1'), fresh.nextSibling);
+      old.parentNode!.insertBefore(document.createComment('avb-e:0.1'), fresh.nextSibling);
       old.remove();
-      window.document.dispatchEvent(new window.Event('avb:morphed'));
+      document.dispatchEvent(new Event('avb:morphed'));
       const drawn = boxesFor('0.1');
       check('a node the page replaced is one box', drawn.length === 1, JSON.stringify(drawn));
       check('at the place it is now', drawn[0]?.y === 300, JSON.stringify(drawn));
@@ -384,21 +344,21 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     {
       const heard = () => sent.filter((m) => m.type === 'avb:modifiers');
       sent.length = 0;
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
       check('shift on the page is forwarded', heard().length === 1, JSON.stringify(sent));
       check('as being held', heard()[0]?.shiftKey === true, JSON.stringify(heard()[0]));
 
       sent.length = 0;
-      window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', shiftKey: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', shiftKey: true }));
       check('and typing on does not repeat it', heard().length === 0, JSON.stringify(sent));
 
       sent.length = 0;
-      window.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'Shift', shiftKey: false, altKey: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', shiftKey: false, altKey: true }));
       check('letting go of it is forwarded too', heard()[0]?.shiftKey === false, JSON.stringify(heard()[0]));
       check('along with what is still held', heard()[0]?.altKey === true, JSON.stringify(heard()[0]));
 
       sent.length = 0;
-      window.dispatchEvent(new window.Event('blur'));
+      window.dispatchEvent(new Event('blur'));
       check('and losing focus holds nothing', heard()[0]?.altKey === false, JSON.stringify(heard()[0]));
     }
 
@@ -408,12 +368,12 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
         return (last?.rects || {})['0.1']?.[0] || null;
       };
       boxesFor('0.1');
-      const key = window.document.querySelector('section')!.getAttribute('data-box')!;
+      const key = document.querySelector('section')!.getAttribute('data-box')!;
       boxes[key] = [0, 100, 1200, 640];
       sent.length = 0;
-      const style = window.document.createElement('style');
+      const style = document.createElement('style');
       style.textContent = '.section { padding-bottom: 2rem }';
-      window.document.head.appendChild(style);
+      document.head.appendChild(style);
       await new Promise((resolve) => setTimeout(resolve, 60));
       check('a stylesheet arriving re-measures the page', sent.some((m) => m.type === 'avb:rects'), 'nothing was measured');
       check('and the box it reports is the new one', lastSent()?.h === 640, JSON.stringify(lastSent()));
@@ -434,17 +394,13 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
     {
       const inside = (p: string, focus: string, occ = 0) => {
-        const ev = new window.MessageEvent('message', {
-          data: {
-            type: 'avb:track',
-            paths: [p],
-            scope: 'src/components/Card.astro|',
-            focus,
-            focusOcc: occ,
-          },
+        loaded.post({
+          type: 'avb:track',
+          paths: [p],
+          scope: 'src/components/Card.astro|',
+          focus,
+          focusOcc: occ,
         });
-        Object.defineProperty(ev, 'source', { value: (window as any).parent });
-        window.dispatchEvent(ev);
         const last = sent.filter((m) => m.type === 'avb:rects').pop();
         return (last?.rects || {})[p] || [];
       };
