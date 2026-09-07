@@ -14,7 +14,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: [],
     // Exclude legacy node:test files until they are migrated in tickets #3–#5
     exclude: ['**/node_modules/**', '**/dist/**', 'test/roundtrip.test.js', 'test/selection.test.js'],
     passWithNoTests: true,
