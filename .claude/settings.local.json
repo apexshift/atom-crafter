@@ -30,7 +30,15 @@
       "Bash(node test/frontmatter-move.js)",
       "Skill(syncup)",
       "Bash(xargs -I{} basename {} .js)",
-      "Bash(xargs -I{} basename {} .test.ts)"
+      "Bash(xargs -I{} basename {} .test.ts)",
+      "Bash(npx tsc *)",
+      "Skill(find-skills)",
+      "Bash(npx skills *)",
+      "Skill(to-spec)",
+      "Bash(python3 -c \"import sys,json; fields=[f['name'] for f in json.load\\(sys.stdin\\)['data']['__schema']['mutationType']['fields']]; print\\('\\\\n'.join\\(f for f in fields if 'block' in f.lower\\(\\) or 'relat' in f.lower\\(\\) or 'issue' in f.lower\\(\\)\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -c \"import sys,json; fields=json.load\\(sys.stdin\\)['data']['__type']['fields']; print\\('\\\\n'.join\\(f['name'] for f in fields if 'block' in f['name'].lower\\(\\)\\)\\)\")",
+      "Bash(echo \"EXIT: $?\")"
     ]
   }
 }
