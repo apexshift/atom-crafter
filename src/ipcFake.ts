@@ -108,6 +108,35 @@ export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): Prev
   };
 }
 
+type CmsChannels = Pick<AvbBridge,
+  | 'listCms' | 'readCms' | 'writeCms' | 'createCms' | 'deleteCms'
+  | 'cmsUsage' | 'cmsMeta' | 'setCmsMeta' | 'onCmsChanged'
+>;
+
+export function makeCmsFakes(overrides: Partial<CmsChannels> = {}): CmsChannels {
+  return {
+    listCms: resolve, readCms: resolve, writeCms: resolve, createCms: resolve,
+    deleteCms: resolve, cmsUsage: resolve, cmsMeta: resolve, setCmsMeta: resolve,
+    onCmsChanged: unsub,
+    ...overrides,
+  };
+}
+
+type ContentChannels = Pick<AvbBridge,
+  | 'contentConfig' | 'contentCollections' | 'contentEntries' | 'writeContentEntry'
+  | 'validateContentEntry' | 'contentTargets' | 'contentRenamePlan' | 'renameContentEntry'
+  | 'sampleEntry'
+>;
+
+export function makeContentFakes(overrides: Partial<ContentChannels> = {}): ContentChannels {
+  return {
+    contentConfig: resolve, contentCollections: resolve, contentEntries: resolve,
+    writeContentEntry: resolve, validateContentEntry: resolve, contentTargets: resolve,
+    contentRenamePlan: resolve, renameContentEntry: resolve, sampleEntry: resolve,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 

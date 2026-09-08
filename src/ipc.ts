@@ -14,7 +14,11 @@ export type GitErrorCode = 'git/unknown';
 
 export type PreviewErrorCode = 'preview/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode;
+export type CmsErrorCode = 'cms/unknown';
+
+export type ContentErrorCode = 'content/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -287,5 +291,27 @@ export const ipc = {
   preview: {
     atCommit: (payload?: unknown) => invoke(() => window.avb.previewAtCommit(payload), 'preview/unknown'),
     stop:     (payload?: unknown) => invoke(() => window.avb.previewStop(payload), 'preview/unknown'),
+  },
+  cms: {
+    list:      (payload?: unknown) => invoke(() => window.avb.listCms(payload), 'cms/unknown'),
+    read:      (payload?: unknown) => invoke(() => window.avb.readCms(payload), 'cms/unknown'),
+    write:     (payload?: unknown) => invoke(() => window.avb.writeCms(payload), 'cms/unknown'),
+    create:    (payload?: unknown) => invoke(() => window.avb.createCms(payload), 'cms/unknown'),
+    delete:    (payload?: unknown) => invoke(() => window.avb.deleteCms(payload), 'cms/unknown'),
+    usage:     (payload?: unknown) => invoke(() => window.avb.cmsUsage(payload), 'cms/unknown'),
+    meta:      (payload?: unknown) => invoke(() => window.avb.cmsMeta(payload), 'cms/unknown'),
+    setMeta:   (payload?: unknown) => invoke(() => window.avb.setCmsMeta(payload), 'cms/unknown'),
+    onChanged: (cb: () => void) => window.avb.onCmsChanged(cb),
+  },
+  content: {
+    config:        (payload?: unknown) => invoke(() => window.avb.contentConfig(payload), 'content/unknown'),
+    collections:   (payload?: unknown) => invoke(() => window.avb.contentCollections(payload), 'content/unknown'),
+    entries:       (payload?: unknown) => invoke(() => window.avb.contentEntries(payload), 'content/unknown'),
+    writeEntry:    (payload?: unknown) => invoke(() => window.avb.writeContentEntry(payload), 'content/unknown'),
+    validateEntry: (payload?: unknown) => invoke(() => window.avb.validateContentEntry(payload), 'content/unknown'),
+    targets:       (payload?: unknown) => invoke(() => window.avb.contentTargets(payload), 'content/unknown'),
+    renamePlan:    (payload?: unknown) => invoke(() => window.avb.contentRenamePlan(payload), 'content/unknown'),
+    renameEntry:   (payload?: unknown) => invoke(() => window.avb.renameContentEntry(payload), 'content/unknown'),
+    sampleEntry:   (payload?: unknown) => invoke(() => window.avb.sampleEntry(payload), 'content/unknown'),
   },
 };
