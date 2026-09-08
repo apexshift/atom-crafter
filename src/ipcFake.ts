@@ -4,6 +4,25 @@ const noop = () => {};
 const resolve = () => Promise.resolve(undefined);
 const unsub = () => noop;
 
+type PageChannels = Pick<AvbBridge,
+  | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
+  | 'movePage' | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
+  | 'onPageMaybeChanged' | 'createPageFolder' | 'renamePageFolder'
+  | 'deletePageFolder' | 'createComponent' | 'componentUsage'
+>;
+
+export function makePageFakes(overrides: Partial<PageChannels> = {}): PageChannels {
+  return {
+    readPage: resolve, writePage: resolve, writePageRaw: resolve,
+    createPage: resolve, deletePage: resolve, movePage: resolve,
+    importPathFor: resolve, rebaseImport: resolve, dynamicPaths: resolve,
+    onPageMaybeChanged: unsub,
+    createPageFolder: resolve, renamePageFolder: resolve, deletePageFolder: resolve,
+    createComponent: resolve, componentUsage: resolve,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
