@@ -1,3 +1,5 @@
+/** @import { AvbBridge, Result, IpcError, IpcErrorCode } from '../src/ipc.ts' */
+
 const {
   app,
   BrowserWindow,

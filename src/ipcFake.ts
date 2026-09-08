@@ -1,0 +1,170 @@
+import type { AvbBridge } from './ipc';
+
+const noop = () => {};
+const resolve = () => Promise.resolve(undefined);
+const unsub = () => noop;
+
+export const ipcFake: AvbBridge = {
+  platform: 'darwin',
+
+  // Project
+  openProjectDialog: resolve,
+  newProjectDialog: resolve,
+  scaffoldProject: resolve,
+  createAstroProject: resolve,
+  parentDialog: resolve,
+  createStarter: resolve,
+  hasNodeModules: resolve,
+  installDeps: resolve,
+  scanProject: resolve,
+  listProjectClasses: resolve,
+  watchProject: resolve,
+
+  // Assets (public/)
+  listAssets: resolve,
+  pickUploadAssets: resolve,
+  uploadAssets: resolve,
+  moveAsset: resolve,
+  renameAsset: resolve,
+  deleteAsset: resolve,
+  mkdirAssets: resolve,
+  readAssetText: resolve,
+  writeAssetText: resolve,
+  readSymbolSource: resolve,
+  resolveSourcePath: resolve,
+  assetDimensions: resolve,
+  readSourceText: resolve,
+  writeSourceText: resolve,
+  getFilePath: () => null,
+  onAssetsChanged: unsub,
+
+  copySelection: resolve,
+
+  // CMS (JSON data under src/)
+  listCms: resolve,
+  readCms: resolve,
+  writeCms: resolve,
+  createCms: resolve,
+  deleteCms: resolve,
+  cmsUsage: resolve,
+  resolveImport: resolve,
+  cmsMeta: resolve,
+  contentConfig: resolve,
+
+  // Variables (CSS custom properties)
+  cssVariables: resolve,
+  setCssVariable: resolve,
+  moveCssVariables: resolve,
+  addCssVariables: resolve,
+  renameCssVariables: resolve,
+  setCssSectionTitle: resolve,
+  removeCssSection: resolve,
+  addCssSection: resolve,
+  moveCssHeading: resolve,
+  onCssChanged: unsub,
+
+  contentCollections: resolve,
+  contentEntries: resolve,
+  writeContentEntry: resolve,
+  validateContentEntry: resolve,
+  contentTargets: resolve,
+  contentRenamePlan: resolve,
+  renameContentEntry: resolve,
+  setCmsMeta: resolve,
+  onCmsChanged: unsub,
+
+  // Recent projects
+  listRecents: resolve,
+  addRecent: resolve,
+  removeRecent: resolve,
+  refreshThumb: resolve,
+  onThumbUpdated: unsub,
+
+  // Pages
+  readPage: resolve,
+  writePage: resolve,
+  writePageRaw: resolve,
+  createPage: resolve,
+  deletePage: resolve,
+  movePage: resolve,
+  createPageFolder: resolve,
+  renamePageFolder: resolve,
+  deletePageFolder: resolve,
+  importPathFor: resolve,
+  rebaseImport: resolve,
+  createComponent: resolve,
+  componentUsage: resolve,
+  dynamicPaths: resolve,
+  injectedRoutes: resolve,
+  sampleEntry: resolve,
+
+  // Dev server
+  startDevServer: resolve,
+  stopDevServer: resolve,
+  diagnoseDev: resolve,
+  probeDevPage: resolve,
+
+  // Style panel targets
+  listStyleFiles: resolve,
+  listAstroStyleFiles: resolve,
+  readStyleFile: resolve,
+  writeStyleFile: resolve,
+
+  // Git
+  gitInfo: resolve,
+  ghStatus: resolve,
+  gitInit: resolve,
+  gitCheckout: resolve,
+  previewAtCommit: resolve,
+  previewStop: resolve,
+  gitLog: resolve,
+  gitCommitFiles: resolve,
+  gitAllFiles: resolve,
+  gitStatus: resolve,
+  gitFileAt: resolve,
+  gitWorktrees: resolve,
+  gitPark: resolve,
+  gitUnpark: resolve,
+  gitMerge: resolve,
+  gitResolveMerge: resolve,
+  gitDeleteBranch: resolve,
+  gitCommit: resolve,
+  gitRestoreFile: resolve,
+  gitRestoreProject: resolve,
+  gitPush: resolve,
+  gitPublish: resolve,
+
+  openExternal: resolve,
+  pendingProject: resolve,
+  closeProject: resolve,
+
+  // Terminal
+  startTerminal: resolve,
+  resizeTerminal: resolve,
+  closeTerminal: resolve,
+  terminalInput: noop,
+  terminalAck: noop,
+  terminalClipboardImage: resolve,
+  onTerminalData: unsub,
+  onTerminalExit: unsub,
+  onTerminalProcess: unsub,
+
+  // Events
+  onPageMaybeChanged: unsub,
+  onDevLog: unsub,
+  onDevExit: unsub,
+  onProgress: unsub,
+  onCreateLog: unsub,
+  onFsChanged: unsub,
+
+  // App preferences
+  settings: resolve,
+
+  // Application menu events
+  onMenu: () => noop,
+
+  nativeCopy: resolve,
+  nativePaste: resolve,
+  nativeUndo: resolve,
+  nativeRedo: resolve,
+};

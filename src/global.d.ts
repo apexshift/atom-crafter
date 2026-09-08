@@ -1,11 +1,9 @@
 // Ambient declarations for globals the tsc gate must know about.
 
-// The preload bridge exposed by electron/preload.js.
+// jsdom exposes DOM constructors on the window object; TypeScript's Window
+// interface doesn't model them as indexed properties, so we add the ones
+// our test helpers need.
 interface Window {
-  avb: any;
-  // jsdom exposes DOM constructors on the window object; TypeScript's Window
-  // interface doesn't model them as indexed properties, so we add the ones
-  // our test helpers need.
   Element: typeof Element;
   Range: typeof Range;
   MutationObserver: typeof MutationObserver;
