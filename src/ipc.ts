@@ -6,12 +6,12 @@ export type IpcErrorCode = 'ipc/unknown' | PageErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
-async function invoke<T>(fn: () => Promise<T>): Promise<Result<T, IpcError>> {
+async function invoke<T>(fn: () => Promise<T>, code: IpcErrorCode = 'ipc/unknown'): Promise<Result<T, IpcError>> {
   try {
     return { ok: true, value: await fn() };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: { code: 'ipc/unknown', message } };
+    return { ok: false, error: { code, message } };
   }
 }
 
@@ -188,22 +188,22 @@ declare global {
 
 export const ipc = {
   page: {
-    read:          (payload?: unknown) => invoke(() => window.avb.readPage(payload)),
-    write:         (payload?: unknown) => invoke(() => window.avb.writePage(payload)),
-    writeRaw:      (payload?: unknown) => invoke(() => window.avb.writePageRaw(payload)),
-    create:        (payload?: unknown) => invoke(() => window.avb.createPage(payload)),
-    delete:        (payload?: unknown) => invoke(() => window.avb.deletePage(payload)),
-    move:          (payload?: unknown) => invoke(() => window.avb.movePage(payload)),
-    importPathFor: (payload?: unknown) => invoke(() => window.avb.importPathFor(payload)),
-    rebaseImport:  (payload?: unknown) => invoke(() => window.avb.rebaseImport(payload)),
-    dynamicPaths:  (payload?: unknown) => invoke(() => window.avb.dynamicPaths(payload)),
-    createFolder:  (payload?: unknown) => invoke(() => window.avb.createPageFolder(payload)),
-    renameFolder:  (payload?: unknown) => invoke(() => window.avb.renamePageFolder(payload)),
-    deleteFolder:  (payload?: unknown) => invoke(() => window.avb.deletePageFolder(payload)),
+    read:          (payload?: unknown) => invoke(() => window.avb.readPage(payload), 'page/unknown'),
+    write:         (payload?: unknown) => invoke(() => window.avb.writePage(payload), 'page/unknown'),
+    writeRaw:      (payload?: unknown) => invoke(() => window.avb.writePageRaw(payload), 'page/unknown'),
+    create:        (payload?: unknown) => invoke(() => window.avb.createPage(payload), 'page/unknown'),
+    delete:        (payload?: unknown) => invoke(() => window.avb.deletePage(payload), 'page/unknown'),
+    move:          (payload?: unknown) => invoke(() => window.avb.movePage(payload), 'page/unknown'),
+    importPathFor: (payload?: unknown) => invoke(() => window.avb.importPathFor(payload), 'page/unknown'),
+    rebaseImport:  (payload?: unknown) => invoke(() => window.avb.rebaseImport(payload), 'page/unknown'),
+    dynamicPaths:  (payload?: unknown) => invoke(() => window.avb.dynamicPaths(payload), 'page/unknown'),
+    createFolder:  (payload?: unknown) => invoke(() => window.avb.createPageFolder(payload), 'page/unknown'),
+    renameFolder:  (payload?: unknown) => invoke(() => window.avb.renamePageFolder(payload), 'page/unknown'),
+    deleteFolder:  (payload?: unknown) => invoke(() => window.avb.deletePageFolder(payload), 'page/unknown'),
     onMaybeChanged: (cb: (data?: unknown) => void) => window.avb.onPageMaybeChanged(cb),
   },
   component: {
-    create: (payload?: unknown) => invoke(() => window.avb.createComponent(payload)),
-    usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload)),
+    create: (payload?: unknown) => invoke(() => window.avb.createComponent(payload), 'page/unknown'),
+    usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload), 'page/unknown'),
   },
 };
