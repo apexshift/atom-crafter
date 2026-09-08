@@ -405,8 +405,8 @@ describe('sound — muted synth, silent by default', () => {
 
     test('the app reads and follows the sound setting', () => {
       const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
-      expect(/window\.avb\.settings\?\.\(\)/.test(app), 'the app reads it on load').toBe(true);
-      expect(/onMenu\('sound'/.test(app), 'and follows the menu after that').toBe(true);
+      expect(/ipc\.settings\.get\(\)/.test(app), 'the app reads it on load').toBe(true);
+      expect(/ipc\.menu\.on\('sound'/.test(app), 'and follows the menu after that').toBe(true);
     });
   });
 });
