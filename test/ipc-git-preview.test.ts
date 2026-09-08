@@ -1,0 +1,66 @@
+// @vitest-environment node
+// Unit tests for the ipc.git.* and ipc.preview.* typed seam wrappers.
+
+import { describe, test, expect, beforeEach } from 'vitest';
+import { ipc } from '../src/ipc';
+import { ipcFake, makeGitFakes, makePreviewFakes } from '../src/ipcFake';
+
+beforeEach(() => {
+  (globalThis as any).window = { avb: { ...ipcFake } };
+});
+
+describe('ipc.git — invoke normalisation', () => {
+  test('successful invoke returns { ok: true, value }', async () => {
+    (window as any).avb.gitInfo = () => Promise.resolve({ branch: 'main', ahead: 0 });
+    const result = await ipc.git.info(undefined);
+    expect(result).toEqual({ ok: true, value: { branch: 'main', ahead: 0 } });
+  });
+
+  test('thrown error returns { ok: false, error: { code, message } }', async () => {
+    (window as any).avb.gitInfo = () => Promise.reject(new Error('not a git repo'));
+    const result = await ipc.git.info(undefined);
+    expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'not a git repo' } });
+  });
+});
+
+describe('ipc.git — checkout error normalisation', () => {
+  test('thrown error returns { ok: false, error: { code, message } }', async () => {
+    (window as any).avb.gitCheckout = () => Promise.reject(new Error('checkout failed'));
+    const result = await ipc.git.checkout(undefined);
+    expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'checkout failed' } });
+  });
+});
+
+describe('ipc.preview — invoke normalisation', () => {
+  test('successful invoke returns { ok: true, value }', async () => {
+    (window as any).avb.previewAtCommit = () => Promise.resolve({ url: 'http://localhost:4322' });
+    const result = await ipc.preview.atCommit(undefined);
+    expect(result).toEqual({ ok: true, value: { url: 'http://localhost:4322' } });
+  });
+
+  test('thrown error returns { ok: false, error: { code, message } }', async () => {
+    (window as any).avb.previewAtCommit = () => Promise.reject(new Error('worktree failed'));
+    const result = await ipc.preview.atCommit(undefined);
+    expect(result).toEqual({ ok: false, error: { code: 'preview/unknown', message: 'worktree failed' } });
+  });
+});
+
+describe('makeGitFakes', () => {
+  test('override one stub without touching the others', async () => {
+    const stubs = makeGitFakes({
+      gitInfo: () => Promise.resolve({ branch: 'feature/x', ahead: 1 }),
+    });
+    expect(await stubs.gitInfo()).toEqual({ branch: 'feature/x', ahead: 1 });
+    expect(await stubs.gitStatus()).toBeUndefined();
+  });
+});
+
+describe('makePreviewFakes', () => {
+  test('override one stub without touching the others', async () => {
+    const stubs = makePreviewFakes({
+      previewAtCommit: () => Promise.resolve({ url: 'http://localhost:4323' }),
+    });
+    expect(await stubs.previewAtCommit()).toEqual({ url: 'http://localhost:4323' });
+    expect(await stubs.previewStop()).toBeUndefined();
+  });
+});

@@ -81,6 +81,33 @@ export function makeStyleFakes(overrides: Partial<StyleChannels> = {}): StyleCha
   };
 }
 
+type GitChannels = Pick<AvbBridge,
+  | 'gitInfo' | 'ghStatus' | 'gitInit' | 'gitCheckout' | 'gitLog' | 'gitCommitFiles'
+  | 'gitAllFiles' | 'gitStatus' | 'gitFileAt' | 'gitWorktrees' | 'gitPark' | 'gitUnpark'
+  | 'gitMerge' | 'gitResolveMerge' | 'gitDeleteBranch' | 'gitCommit' | 'gitRestoreFile'
+  | 'gitRestoreProject' | 'gitPush' | 'gitPublish'
+>;
+
+export function makeGitFakes(overrides: Partial<GitChannels> = {}): GitChannels {
+  return {
+    gitInfo: resolve, ghStatus: resolve, gitInit: resolve, gitCheckout: resolve,
+    gitLog: resolve, gitCommitFiles: resolve, gitAllFiles: resolve, gitStatus: resolve,
+    gitFileAt: resolve, gitWorktrees: resolve, gitPark: resolve, gitUnpark: resolve,
+    gitMerge: resolve, gitResolveMerge: resolve, gitDeleteBranch: resolve, gitCommit: resolve,
+    gitRestoreFile: resolve, gitRestoreProject: resolve, gitPush: resolve, gitPublish: resolve,
+    ...overrides,
+  };
+}
+
+type PreviewChannels = Pick<AvbBridge, 'previewAtCommit' | 'previewStop'>;
+
+export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): PreviewChannels {
+  return {
+    previewAtCommit: resolve, previewStop: resolve,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
