@@ -916,12 +916,12 @@ export default function App() {
   // ----------------------------------------------------------------
 
   const rescan = useCallback(async (projectPath) => {
-    const result = await window.avb.scanProject(projectPath);
+    const r = await ipc.project.scan(projectPath);
+    const result = r.ok ? r.value : null;
     setScan(result);
     if (result?.trailingSlash) setTrailingSlash(result.trailingSlash);
-    window.avb
-      .listProjectClasses(projectPath)
-      .then((c) => setProjectClasses(c || []))
+    ipc.project.listClasses(projectPath)
+      .then((rc) => setProjectClasses(rc.ok ? (rc.value || []) : []))
       .catch(() => {});
     return result;
   }, []);
@@ -966,17 +966,17 @@ export default function App() {
       window.avb.addRecent(projectPath);
       const result = await rescan(projectPath);
 
-      const hasDeps = await window.avb.hasNodeModules(projectPath);
+      const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
+      const hasDeps = hasDepsResult.ok ? hasDepsResult.value : false;
       if (!hasDeps) {
-        try {
-          await window.avb.installDeps(projectPath);
-        } catch (err) {
-          showToast(cleanError(err), 'error');
+        const installResult = await ipc.project.installDeps(projectPath);
+        if (!installResult.ok) {
+          showToast(installResult.error.message, 'error');
         }
         setBusy(null);
       }
       startPreview(projectPath);
-      window.avb.watchProject(projectPath);
+      ipc.project.watch(projectPath);
 
       const first =
         result.pages.find((p) => p.name === 'index.astro') || result.pages[0] || null;
@@ -991,11 +991,10 @@ export default function App() {
   // somebody closed, both of which belong on the welcome screen.
   const reopenedRef = useRef(false);
   useEffect(() => {
-    if (reopenedRef.current || !window.avb.pendingProject) return;
+    if (reopenedRef.current) return;
     reopenedRef.current = true;
-    window.avb
-      .pendingProject()
-      .then((p) => p && loadProject(p))
+    ipc.project.pending()
+      .then((r) => { if (r.ok && r.value) loadProject(r.value); })
       .catch(() => {});
   }, [loadProject]);
 
@@ -1014,7 +1013,7 @@ export default function App() {
   const leaveProject = useCallback(
     async (next = null) => {
       await flushSave();
-      await window.avb.closeProject(next);
+      await ipc.project.close(next);
     },
     [flushSave]
   );
@@ -1024,7 +1023,8 @@ export default function App() {
       if (projectRef.current) void leaveProject(null);
     });
     const offOpen = window.avb.onMenu('openProject', async () => {
-      const picked = await window.avb.openProjectDialog();
+      const openResult = await ipc.project.openDialog();
+      const picked = openResult.ok ? openResult.value : null;
       const next = picked?.projectPath || picked?.path || null;
       if (!next) return;
       // Nothing open yet: this IS the welcome screen's own button.
@@ -1177,11 +1177,12 @@ export default function App() {
           { name, path: filePath };
       }
       if (!comp && spec && host?.path) {
-        const { path: file } = await window.avb.resolveImport({
+        const resolveResult = await ipc.project.resolveImport({
           projectPath: projectRef.current.path,
           fromFile: host.path,
           spec,
         });
+        const { path: file } = resolveResult.ok ? resolveResult.value : { path: null };
         if (file && /\.astro$/i.test(file)) {
           comp = { name: file.split('/').pop().replace(/\.astro$/i, ''), path: file };
         } else if (file) {

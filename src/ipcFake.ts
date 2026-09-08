@@ -4,6 +4,24 @@ const noop = () => {};
 const resolve = () => Promise.resolve(undefined);
 const unsub = () => noop;
 
+type ProjectChannels = Pick<AvbBridge,
+  | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
+  | 'parentDialog' | 'createStarter' | 'hasNodeModules' | 'installDeps'
+  | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
+  | 'injectedRoutes' | 'pendingProject' | 'closeProject'
+>;
+
+export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): ProjectChannels {
+  return {
+    openProjectDialog: resolve, newProjectDialog: resolve, scaffoldProject: resolve,
+    createAstroProject: resolve, parentDialog: resolve, createStarter: resolve,
+    hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
+    listProjectClasses: resolve, watchProject: resolve, resolveImport: resolve,
+    injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
+    ...overrides,
+  };
+}
+
 type PageChannels = Pick<AvbBridge,
   | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
   | 'movePage' | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
