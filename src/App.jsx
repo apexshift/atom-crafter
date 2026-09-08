@@ -2080,11 +2080,11 @@ export default function App() {
         // The lines are read off the file on disk, and typing is saved on a
         // 300 ms debounce — land the pending edit first or they're one edit old.
         await flushSave();
-        const res = await window.avb.copySelection({
+        const res = await ipc.src.copySelection({
           projectPath: projectRef.current?.path,
           keys: selectionKeysRef.current,
         });
-        if (res?.ok) showToast('Selection copied — paste it into your AI chat.');
+        if (res.ok && res.value?.ok) showToast('Selection copied — paste it into your AI chat.');
         else showToast('Nothing selected to copy.', 'error');
       }),
     ];
@@ -2987,18 +2987,16 @@ export default function App() {
   // Opens a public/ text file in the floating editor.
   const openAssetFile = useCallback(
     async ({ rel, name }) => {
-      try {
-        const { text } = await window.avb.readAssetText({ projectPath: project.path, rel });
-        setFileText(text);
-        setCodeWin({
-          kind: 'file',
-          rel,
-          title: name,
-          language: /\.css$/i.test(name) ? 'css' : 'javascript',
-        });
-      } catch (err) {
-        showToast(cleanError(err), 'error');
-      }
+      const ra = await ipc.assets.readText({ projectPath: project.path, rel });
+      if (!ra.ok) { showToast(ra.error.message, 'error'); return; }
+      const { text } = ra.value;
+      setFileText(text);
+      setCodeWin({
+        kind: 'file',
+        rel,
+        title: name,
+        language: /\.css$/i.test(name) ? 'css' : 'javascript',
+      });
     },
     [project, showToast]
   );
@@ -3015,36 +3013,33 @@ export default function App() {
       const stack = editStackRef.current;
       const fromFile = stack[stack.length - 1]?.path || currentPage?.path;
       if (!fromFile) return false;
-      try {
-        const r = await window.avb.readSymbolSource({
-          projectPath: project.path,
-          fromFile,
-          spec: imp.spec,
-          name,
-        });
-        if (!r?.ok) {
-          showToast(
-            r?.reason === 'too-large'
-              ? 'That file is too large to edit in the app.'
-              : `Couldn't find where ${name} is defined (${imp.spec}).`,
-            'error'
-          );
-          return false;
-        }
-        setFileText(r.text);
-        setCodeWin({
-          kind: 'file',
-          area: 'src',
-          rel: r.rel,
-          title: r.rel,
-          language: /\.css$/i.test(r.rel) ? 'css' : 'javascript',
-          revealLine: r.line,
-        });
-        return true;
-      } catch (err) {
-        showToast(cleanError(err), 'error');
+      const rr = await ipc.src.readSymbolSource({
+        projectPath: project.path,
+        fromFile,
+        spec: imp.spec,
+        name,
+      });
+      if (!rr.ok) { showToast(rr.error.message, 'error'); return false; }
+      const r = rr.value;
+      if (!r?.ok) {
+        showToast(
+          r?.reason === 'too-large'
+            ? 'That file is too large to edit in the app.'
+            : `Couldn't find where ${name} is defined (${imp.spec}).`,
+          'error'
+        );
         return false;
       }
+      setFileText(r.text);
+      setCodeWin({
+        kind: 'file',
+        area: 'src',
+        rel: r.rel,
+        title: r.rel,
+        language: /\.css$/i.test(r.rel) ? 'css' : 'javascript',
+        revealLine: r.line,
+      });
+      return true;
     },
     [project, frontmatterCode, currentPage, showToast]
   );
@@ -3057,12 +3052,12 @@ export default function App() {
       if (!codeWin || codeWin.kind !== 'file') return;
       const { rel, area } = codeWin;
       // Source files live anywhere in the project; assets are rooted in public/.
-      const write = area === 'src' ? window.avb.writeSourceText : window.avb.writeAssetText;
+      const write = area === 'src' ? ipc.src.writeText : ipc.assets.writeText;
       clearTimeout(fileSaveTimer.current);
       fileSaveTimer.current = setTimeout(() => {
-        write({ projectPath: project.path, rel, text }).catch((err) =>
-          showToast(`Save failed: ${cleanError(err)}`, 'error')
-        );
+        write({ projectPath: project.path, rel, text }).then((r) => {
+          if (!r.ok) showToast(`Save failed: ${r.error.message}`, 'error');
+        });
       }, 300);
     },
     [codeWin, project, showToast]
