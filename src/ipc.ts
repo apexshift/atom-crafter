@@ -10,7 +10,11 @@ export type SrcErrorCode = 'src/unknown';
 
 export type StyleErrorCode = 'style/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode;
+export type GitErrorCode = 'git/unknown';
+
+export type PreviewErrorCode = 'preview/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -257,5 +261,31 @@ export const ipc = {
     listAstroFiles: (payload?: unknown) => invoke(() => window.avb.listAstroStyleFiles(payload), 'style/unknown'),
     readFile:       (payload?: unknown) => invoke(() => window.avb.readStyleFile(payload), 'style/unknown'),
     writeFile:      (payload?: unknown) => invoke(() => window.avb.writeStyleFile(payload), 'style/unknown'),
+  },
+  git: {
+    info:           (payload?: unknown) => invoke(() => window.avb.gitInfo(payload), 'git/unknown'),
+    ghStatus:       (payload?: unknown) => invoke(() => window.avb.ghStatus(payload), 'git/unknown'),
+    init:           (payload?: unknown) => invoke(() => window.avb.gitInit(payload), 'git/unknown'),
+    checkout:       (payload?: unknown) => invoke(() => window.avb.gitCheckout(payload), 'git/unknown'),
+    log:            (payload?: unknown) => invoke(() => window.avb.gitLog(payload), 'git/unknown'),
+    commitFiles:    (payload?: unknown) => invoke(() => window.avb.gitCommitFiles(payload), 'git/unknown'),
+    allFiles:       (payload?: unknown) => invoke(() => window.avb.gitAllFiles(payload), 'git/unknown'),
+    status:         (payload?: unknown) => invoke(() => window.avb.gitStatus(payload), 'git/unknown'),
+    fileAt:         (payload?: unknown) => invoke(() => window.avb.gitFileAt(payload), 'git/unknown'),
+    worktrees:      (payload?: unknown) => invoke(() => window.avb.gitWorktrees(payload), 'git/unknown'),
+    park:           (payload?: unknown) => invoke(() => window.avb.gitPark(payload), 'git/unknown'),
+    unpark:         (payload?: unknown) => invoke(() => window.avb.gitUnpark(payload), 'git/unknown'),
+    merge:          (payload?: unknown) => invoke(() => window.avb.gitMerge(payload), 'git/unknown'),
+    resolveMerge:   (payload?: unknown) => invoke(() => window.avb.gitResolveMerge(payload), 'git/unknown'),
+    deleteBranch:   (payload?: unknown) => invoke(() => window.avb.gitDeleteBranch(payload), 'git/unknown'),
+    commit:         (payload?: unknown) => invoke(() => window.avb.gitCommit(payload), 'git/unknown'),
+    restoreFile:    (payload?: unknown) => invoke(() => window.avb.gitRestoreFile(payload), 'git/unknown'),
+    restoreProject: (payload?: unknown) => invoke(() => window.avb.gitRestoreProject(payload), 'git/unknown'),
+    push:           (payload?: unknown) => invoke(() => window.avb.gitPush(payload), 'git/unknown'),
+    publish:        (payload?: unknown) => invoke(() => window.avb.gitPublish(payload), 'git/unknown'),
+  },
+  preview: {
+    atCommit: (payload?: unknown) => invoke(() => window.avb.previewAtCommit(payload), 'preview/unknown'),
+    stop:     (payload?: unknown) => invoke(() => window.avb.previewStop(payload), 'preview/unknown'),
   },
 };

@@ -1278,9 +1278,10 @@ export default function App() {
       if (!project) return;
       setBusy('Getting that version ready…');
       try {
-        const r = await window.avb.previewAtCommit({ projectPath: project.path, ref: commit.hash });
+        const r = await ipc.preview.atCommit({ projectPath: project.path, ref: commit.hash });
+        if (!r.ok) throw new Error(r.error.message);
         setPreviewRef(commit.hash);
-        setPreviewInfo({ url: r.url, subject: commit.subject, when: commit.when });
+        setPreviewInfo({ url: r.value.url, subject: commit.subject, when: commit.when });
       } catch (err) {
         showToast(cleanError(err), 'error');
       } finally {
@@ -1295,7 +1296,7 @@ export default function App() {
   const exitCommitPreview = useCallback(async () => {
     setPreviewRef(null);
     setPreviewInfo(null);
-    if (project) await window.avb.previewStop({ projectPath: project.path }).catch(() => {});
+    if (project) await ipc.preview.stop({ projectPath: project.path });
   }, [project]);
 
   // Leaving the project (or closing it) must not leave a second server and a
@@ -1303,15 +1304,16 @@ export default function App() {
   useEffect(() => {
     if (!project) return undefined;
     return () => {
-      window.avb.previewStop({ projectPath: project.path }).catch(() => {});
+      ipc.preview.stop({ projectPath: project.path });
     };
   }, [project?.path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshGit = useCallback(async () => {
     if (!project) return null;
-    const r = await window.avb.gitInfo(project.path);
-    setGitInfo(r);
-    return r;
+    const r = await ipc.git.info(project.path);
+    const info = r.ok ? r.value : null;
+    setGitInfo(info);
+    return info;
   }, [project]);
 
   useEffect(() => {
@@ -3619,13 +3621,14 @@ export default function App() {
                     return;
                   }
                   try {
-                    const r = await window.avb.gitRestoreFile({
+                    const r = await ipc.git.restoreFile({
                       projectPath: project.path,
                       ref: commit.hash,
                       path: file.path,
                     });
-                    if (r?.missing) {
-                      showToast(r.message, 'error');
+                    if (!r.ok) throw new Error(r.error.message);
+                    if (r.value?.missing) {
+                      showToast(r.value.message, 'error');
                       return;
                     }
                     await refreshGit();
@@ -3650,14 +3653,15 @@ export default function App() {
                   }
                   setBusy('Going back…');
                   try {
-                    const r = await window.avb.gitRestoreProject({
+                    const r = await ipc.git.restoreProject({
                       projectPath: project.path,
                       ref: commit.hash,
                     });
+                    if (!r.ok) throw new Error(r.error.message);
                     await refreshGit();
                     await reloadFromDisk();
                     showToast(
-                      r?.parked
+                      r.value?.parked
                         ? 'The project is back — your unsaved work is waiting on this branch'
                         : 'The project is back to how it was',
                       'success'
@@ -3673,11 +3677,12 @@ export default function App() {
                   // could not carry the work across. Parking is what the chip's
                   // dialog offers after that, not a thing done pre-emptively.
                   try {
-                    const r = await window.avb.gitCheckout({ projectPath: project.path, branch: b });
-                    if (r?.blocked) {
+                    const r = await ipc.git.checkout({ projectPath: project.path, branch: b });
+                    if (!r.ok) throw new Error(r.error.message);
+                    if (r.value?.blocked) {
                       showToast(
                         `${gitInfo?.branch} and ${b} have different versions of ` +
-                          `${r.files?.[0] || 'a file'} you have unsaved work in — switch from the branch button to decide what to do with it.`,
+                          `${r.value.files?.[0] || 'a file'} you have unsaved work in — switch from the branch button to decide what to do with it.`,
                         'error'
                       );
                       return;
@@ -3685,7 +3690,7 @@ export default function App() {
                     await refreshGit();
                     await reloadFromDisk();
                     showToast(
-                      r?.restored ? `Picked your changes back up on ${b}` : `Switched to ${b}`,
+                      r.value?.restored ? `Picked your changes back up on ${b}` : `Switched to ${b}`,
                       'success'
                     );
                   } catch (err) {
