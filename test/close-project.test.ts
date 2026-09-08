@@ -148,6 +148,7 @@ describe('close-project — a project you can leave', () => {
     expect(/stopDevServer\(\)/.test(close), ['letting go stops the dev server', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupTerminals\(\)/.test(close), ['and the shells, which outlive a window', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(close), ['and the watcher', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/cleanupGit\(\)/.test(close), ['and leftover preview checkouts', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/openProjectRoot = null/.test(close), ['and puts the project out of reach', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/mainWindow\?\.webContents\.reload\(\)/.test(close), ['and starts the window over, which is what lets the renderer go', 'the next project opens into the last one’s state'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/const asked = pendingProject;\s*\n\s*pendingProject = null;/.test(main), ['the project to open next is consumed as it is handed over', 'a pending project would be opened again on the next reload'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
