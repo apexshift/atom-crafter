@@ -21,11 +21,15 @@ const sources = walk(path.join(root, 'src'), (name) => /\.(jsx?|tsx?)$/.test(nam
 const used = new Map<string, string[]>();
 for (const file of sources) {
   const text = fs.readFileSync(file, 'utf8');
-  for (const m of text.matchAll(/window\.avb\??\.([A-Za-z_$][\w$]*)/g)) {
-    if (!used.has(m[1])) used.set(m[1], []);
+  const record = (key: string) => {
+    if (!used.has(key)) used.set(key, []);
     const where = path.relative(root, file);
-    if (!used.get(m[1])!.includes(where)) used.get(m[1])!.push(where);
+    if (!used.get(key)!.includes(where)) used.get(key)!.push(where);
+  };
+  for (const m of text.matchAll(/\bipc\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)/g)) {
+    record(`${m[1]}.${m[2]}`);
   }
+  if (/\bipc\.platform\b/.test(text)) record('platform');
 }
 
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.js'), 'utf8');
@@ -33,6 +37,32 @@ const exposed = new Set<string>();
 const bridgeStart = preload.indexOf('contextBridge.exposeInMainWorld');
 const bridgeText = preload.slice(bridgeStart);
 for (const m of bridgeText.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.add(m[1]);
+
+const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc.ts'), 'utf8');
+const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
+
+// Preload method names that a wrapper actually forwards to (not `typeof` checks).
+const avbCalls = new Set<string>();
+for (const m of ipcObj.matchAll(/(?<!typeof )window\.avb\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
+
+// Namespaced seam keys the renderer is allowed to call (`page.write`, `platform`).
+const seamKeys = new Set<string>();
+let domain: string | null = null;
+for (const line of ipcObj.split('\n')) {
+  const ns = line.match(/^  ([A-Za-z_$][\w$]*): \{/);
+  if (ns) {
+    domain = ns[1];
+    continue;
+  }
+  const getter = line.match(/^  get ([A-Za-z_$][\w$]*)\(/);
+  if (getter) {
+    seamKeys.add(getter[1]);
+    domain = null;
+    continue;
+  }
+  const method = line.match(/^    ([A-Za-z_$][\w$]*)\s*:/);
+  if (method && domain) seamKeys.add(`${domain}.${method[1]}`);
+}
 
 const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8');
 const handled = new Set<string>();
@@ -97,16 +127,24 @@ const propsDeclared = (base: string) => {
 };
 
 describe('bridge — everything the app asks for, against everything that answers', () => {
-  test('what the renderer calls is on the preload, and each method has a handler', () => {
+  test('what the renderer calls is on the seam, and each method has a handler', () => {
     expect(exposed.size > 20, ['the preload exposes something', `${exposed.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(used.size > 20, ['the renderer calls something', `${used.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const [method, files] of [...used].sort()) {
-      expect(exposed.has(method), [`window.avb.${method} exists on the bridge`, `called from ${files.join(', ')} — add it to electron/preload.js`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(seamKeys.has(method), [`ipc.${method} exists on the seam`, `called from ${files.join(', ')} — add it to src/ipc.ts`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     for (const [method, channel] of [...channels].sort()) {
       expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.js invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    }
+  });
+
+  test('every method on the preload has a wrapper in ipc.ts', () => {
+    expect(avbCalls.size > 20, ['ipc.ts wraps something', `${avbCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+
+    for (const method of [...exposed].sort()) {
+      expect(avbCalls.has(method), [`window.avb.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.js exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
