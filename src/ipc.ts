@@ -4,7 +4,13 @@ export type PageErrorCode = 'page/unknown';
 
 export type ProjectErrorCode = 'project/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode;
+export type AssetsErrorCode = 'assets/unknown';
+
+export type SrcErrorCode = 'src/unknown';
+
+export type StyleErrorCode = 'style/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -224,5 +230,32 @@ export const ipc = {
   component: {
     create: (payload?: unknown) => invoke(() => window.avb.createComponent(payload), 'page/unknown'),
     usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload), 'page/unknown'),
+  },
+  assets: {
+    list:        (payload?: unknown) => invoke(() => window.avb.listAssets(payload), 'assets/unknown'),
+    pickUpload:  (payload?: unknown) => invoke(() => window.avb.pickUploadAssets(payload), 'assets/unknown'),
+    upload:      (payload?: unknown) => invoke(() => window.avb.uploadAssets(payload), 'assets/unknown'),
+    move:        (payload?: unknown) => invoke(() => window.avb.moveAsset(payload), 'assets/unknown'),
+    rename:      (payload?: unknown) => invoke(() => window.avb.renameAsset(payload), 'assets/unknown'),
+    delete:      (payload?: unknown) => invoke(() => window.avb.deleteAsset(payload), 'assets/unknown'),
+    mkdir:       (payload?: unknown) => invoke(() => window.avb.mkdirAssets(payload), 'assets/unknown'),
+    readText:    (payload?: unknown) => invoke(() => window.avb.readAssetText(payload), 'assets/unknown'),
+    writeText:   (payload?: unknown) => invoke(() => window.avb.writeAssetText(payload), 'assets/unknown'),
+    dimensions:  (payload?: unknown) => invoke(() => window.avb.assetDimensions(payload), 'assets/unknown'),
+    getFilePath: (file: File) => window.avb.getFilePath(file),
+    onChanged:   (cb: () => void) => window.avb.onAssetsChanged(cb),
+  },
+  src: {
+    readSymbolSource: (payload?: unknown) => invoke(() => window.avb.readSymbolSource(payload), 'src/unknown'),
+    resolvePath:      (payload?: unknown) => invoke(() => window.avb.resolveSourcePath(payload), 'src/unknown'),
+    readText:         (payload?: unknown) => invoke(() => window.avb.readSourceText(payload), 'src/unknown'),
+    writeText:        (payload?: unknown) => invoke(() => window.avb.writeSourceText(payload), 'src/unknown'),
+    copySelection:    (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'src/unknown'),
+  },
+  style: {
+    listFiles:      (payload?: unknown) => invoke(() => window.avb.listStyleFiles(payload), 'style/unknown'),
+    listAstroFiles: (payload?: unknown) => invoke(() => window.avb.listAstroStyleFiles(payload), 'style/unknown'),
+    readFile:       (payload?: unknown) => invoke(() => window.avb.readStyleFile(payload), 'style/unknown'),
+    writeFile:      (payload?: unknown) => invoke(() => window.avb.writeStyleFile(payload), 'style/unknown'),
   },
 };

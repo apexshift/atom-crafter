@@ -41,6 +41,46 @@ export function makePageFakes(overrides: Partial<PageChannels> = {}): PageChanne
   };
 }
 
+type AssetsChannels = Pick<AvbBridge,
+  | 'listAssets' | 'pickUploadAssets' | 'uploadAssets' | 'moveAsset' | 'renameAsset'
+  | 'deleteAsset' | 'mkdirAssets' | 'readAssetText' | 'writeAssetText' | 'assetDimensions'
+  | 'getFilePath' | 'onAssetsChanged'
+>;
+
+export function makeAssetsFakes(overrides: Partial<AssetsChannels> = {}): AssetsChannels {
+  return {
+    listAssets: resolve, pickUploadAssets: resolve, uploadAssets: resolve,
+    moveAsset: resolve, renameAsset: resolve, deleteAsset: resolve,
+    mkdirAssets: resolve, readAssetText: resolve, writeAssetText: resolve,
+    assetDimensions: resolve, getFilePath: () => null, onAssetsChanged: unsub,
+    ...overrides,
+  };
+}
+
+type SrcChannels = Pick<AvbBridge,
+  | 'readSymbolSource' | 'resolveSourcePath' | 'readSourceText' | 'writeSourceText' | 'copySelection'
+>;
+
+export function makeSrcFakes(overrides: Partial<SrcChannels> = {}): SrcChannels {
+  return {
+    readSymbolSource: resolve, resolveSourcePath: resolve, readSourceText: resolve,
+    writeSourceText: resolve, copySelection: resolve,
+    ...overrides,
+  };
+}
+
+type StyleChannels = Pick<AvbBridge,
+  | 'listStyleFiles' | 'listAstroStyleFiles' | 'readStyleFile' | 'writeStyleFile'
+>;
+
+export function makeStyleFakes(overrides: Partial<StyleChannels> = {}): StyleChannels {
+  return {
+    listStyleFiles: resolve, listAstroStyleFiles: resolve,
+    readStyleFile: resolve, writeStyleFile: resolve,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
