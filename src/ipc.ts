@@ -1,0 +1,177 @@
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+// Placeholder — per-domain string literal codes unioned in as domains are added.
+export type IpcErrorCode = 'ipc/unknown';
+
+export type IpcError = { code: IpcErrorCode; message: string };
+
+export interface AvbBridge {
+  platform: string;
+
+  // Project
+  openProjectDialog: (payload?: unknown) => Promise<any>;
+  newProjectDialog: (payload?: unknown) => Promise<any>;
+  scaffoldProject: (payload?: unknown) => Promise<any>;
+  createAstroProject: (payload?: unknown) => Promise<any>;
+  parentDialog: (payload?: unknown) => Promise<any>;
+  createStarter: (payload?: unknown) => Promise<any>;
+  hasNodeModules: (payload?: unknown) => Promise<any>;
+  installDeps: (payload?: unknown) => Promise<any>;
+  scanProject: (payload?: unknown) => Promise<any>;
+  listProjectClasses: (payload?: unknown) => Promise<any>;
+  watchProject: (payload?: unknown) => Promise<any>;
+
+  // Assets (public/)
+  listAssets: (payload?: unknown) => Promise<any>;
+  pickUploadAssets: (payload?: unknown) => Promise<any>;
+  uploadAssets: (payload?: unknown) => Promise<any>;
+  moveAsset: (payload?: unknown) => Promise<any>;
+  renameAsset: (payload?: unknown) => Promise<any>;
+  deleteAsset: (payload?: unknown) => Promise<any>;
+  mkdirAssets: (payload?: unknown) => Promise<any>;
+  readAssetText: (payload?: unknown) => Promise<any>;
+  writeAssetText: (payload?: unknown) => Promise<any>;
+  readSymbolSource: (payload?: unknown) => Promise<any>;
+  resolveSourcePath: (payload?: unknown) => Promise<any>;
+  assetDimensions: (payload?: unknown) => Promise<any>;
+  readSourceText: (payload?: unknown) => Promise<any>;
+  writeSourceText: (payload?: unknown) => Promise<any>;
+  getFilePath: (file: File) => string | null;
+  onAssetsChanged: (cb: () => void) => () => void;
+
+  copySelection: (payload?: unknown) => Promise<any>;
+
+  // CMS (JSON data under src/)
+  listCms: (payload?: unknown) => Promise<any>;
+  readCms: (payload?: unknown) => Promise<any>;
+  writeCms: (payload?: unknown) => Promise<any>;
+  createCms: (payload?: unknown) => Promise<any>;
+  deleteCms: (payload?: unknown) => Promise<any>;
+  cmsUsage: (payload?: unknown) => Promise<any>;
+  resolveImport: (payload?: unknown) => Promise<any>;
+  cmsMeta: (payload?: unknown) => Promise<any>;
+  contentConfig: (payload?: unknown) => Promise<any>;
+
+  // Variables (CSS custom properties)
+  cssVariables: (payload?: unknown) => Promise<any>;
+  setCssVariable: (payload?: unknown) => Promise<any>;
+  moveCssVariables: (payload?: unknown) => Promise<any>;
+  addCssVariables: (payload?: unknown) => Promise<any>;
+  renameCssVariables: (payload?: unknown) => Promise<any>;
+  setCssSectionTitle: (payload?: unknown) => Promise<any>;
+  removeCssSection: (payload?: unknown) => Promise<any>;
+  addCssSection: (payload?: unknown) => Promise<any>;
+  moveCssHeading: (payload?: unknown) => Promise<any>;
+  onCssChanged: (cb: () => void) => () => void;
+
+  contentCollections: (payload?: unknown) => Promise<any>;
+  contentEntries: (payload?: unknown) => Promise<any>;
+  writeContentEntry: (payload?: unknown) => Promise<any>;
+  validateContentEntry: (payload?: unknown) => Promise<any>;
+  contentTargets: (payload?: unknown) => Promise<any>;
+  contentRenamePlan: (payload?: unknown) => Promise<any>;
+  renameContentEntry: (payload?: unknown) => Promise<any>;
+  setCmsMeta: (payload?: unknown) => Promise<any>;
+  onCmsChanged: (cb: () => void) => () => void;
+
+  // Recent projects
+  listRecents: (payload?: unknown) => Promise<any>;
+  addRecent: (payload?: unknown) => Promise<any>;
+  removeRecent: (payload?: unknown) => Promise<any>;
+  refreshThumb: (payload?: unknown) => Promise<any>;
+  onThumbUpdated: (cb: (payload: unknown) => void) => () => void;
+
+  // Pages
+  readPage: (payload?: unknown) => Promise<any>;
+  writePage: (payload?: unknown) => Promise<any>;
+  writePageRaw: (payload?: unknown) => Promise<any>;
+  createPage: (payload?: unknown) => Promise<any>;
+  deletePage: (payload?: unknown) => Promise<any>;
+  movePage: (payload?: unknown) => Promise<any>;
+  createPageFolder: (payload?: unknown) => Promise<any>;
+  renamePageFolder: (payload?: unknown) => Promise<any>;
+  deletePageFolder: (payload?: unknown) => Promise<any>;
+  importPathFor: (payload?: unknown) => Promise<any>;
+  rebaseImport: (payload?: unknown) => Promise<any>;
+  createComponent: (payload?: unknown) => Promise<any>;
+  componentUsage: (payload?: unknown) => Promise<any>;
+  dynamicPaths: (payload?: unknown) => Promise<any>;
+  injectedRoutes: (payload?: unknown) => Promise<any>;
+  sampleEntry: (payload?: unknown) => Promise<any>;
+
+  // Dev server
+  startDevServer: (payload?: unknown) => Promise<any>;
+  stopDevServer: (payload?: unknown) => Promise<any>;
+  diagnoseDev: (payload?: unknown) => Promise<any>;
+  probeDevPage: (payload?: unknown) => Promise<any>;
+
+  // Style panel targets
+  listStyleFiles: (payload?: unknown) => Promise<any>;
+  listAstroStyleFiles: (payload?: unknown) => Promise<any>;
+  readStyleFile: (payload?: unknown) => Promise<any>;
+  writeStyleFile: (payload?: unknown) => Promise<any>;
+
+  // Git
+  gitInfo: (payload?: unknown) => Promise<any>;
+  ghStatus: (payload?: unknown) => Promise<any>;
+  gitInit: (payload?: unknown) => Promise<any>;
+  gitCheckout: (payload?: unknown) => Promise<any>;
+  previewAtCommit: (payload?: unknown) => Promise<any>;
+  previewStop: (payload?: unknown) => Promise<any>;
+  gitLog: (payload?: unknown) => Promise<any>;
+  gitCommitFiles: (payload?: unknown) => Promise<any>;
+  gitAllFiles: (payload?: unknown) => Promise<any>;
+  gitStatus: (payload?: unknown) => Promise<any>;
+  gitFileAt: (payload?: unknown) => Promise<any>;
+  gitWorktrees: (payload?: unknown) => Promise<any>;
+  gitPark: (payload?: unknown) => Promise<any>;
+  gitUnpark: (payload?: unknown) => Promise<any>;
+  gitMerge: (payload?: unknown) => Promise<any>;
+  gitResolveMerge: (payload?: unknown) => Promise<any>;
+  gitDeleteBranch: (payload?: unknown) => Promise<any>;
+  gitCommit: (payload?: unknown) => Promise<any>;
+  gitRestoreFile: (payload?: unknown) => Promise<any>;
+  gitRestoreProject: (payload?: unknown) => Promise<any>;
+  gitPush: (payload?: unknown) => Promise<any>;
+  gitPublish: (payload?: unknown) => Promise<any>;
+
+  openExternal: (payload?: unknown) => Promise<any>;
+  pendingProject: (payload?: unknown) => Promise<any>;
+  closeProject: (payload?: unknown) => Promise<any>;
+
+  // Terminal
+  startTerminal: (payload?: unknown) => Promise<any>;
+  resizeTerminal: (payload?: unknown) => Promise<any>;
+  closeTerminal: (payload?: unknown) => Promise<any>;
+  terminalInput: (id: unknown, data: unknown) => void;
+  terminalAck: (id: unknown, count: unknown) => void;
+  terminalClipboardImage: (bytes: unknown, mime: string) => Promise<any>;
+  onTerminalData: (cb: (data: unknown) => void) => () => void;
+  onTerminalExit: (cb: (data: unknown) => void) => () => void;
+  onTerminalProcess: (cb: (data: unknown) => void) => () => void;
+
+  // Events
+  onPageMaybeChanged: (cb: () => void) => () => void;
+  onDevLog: (cb: (data: unknown) => void) => () => void;
+  onDevExit: (cb: (data: unknown) => void) => () => void;
+  onProgress: (cb: (data: unknown) => void) => () => void;
+  onCreateLog: (cb: (chunk: unknown) => void) => () => void;
+  onFsChanged: (cb: (data: unknown) => void) => () => void;
+
+  // App preferences
+  settings: (payload?: unknown) => Promise<any>;
+
+  // Application menu events
+  onMenu: (channel: string, cb: (data: unknown) => void) => () => void;
+
+  nativeCopy: (payload?: unknown) => Promise<any>;
+  nativePaste: (payload?: unknown) => Promise<any>;
+  nativeUndo: (payload?: unknown) => Promise<any>;
+  nativeRedo: (payload?: unknown) => Promise<any>;
+}
+
+declare global {
+  interface Window {
+    avb: AvbBridge;
+  }
+}
