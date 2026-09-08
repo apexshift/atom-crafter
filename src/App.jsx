@@ -54,6 +54,7 @@ import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
 import { usePageModel } from './usePageModel';
+import { ipc } from './ipc';
 import { elementLabel } from './classNames.js';
 import {
   autoQueryName,
@@ -785,11 +786,17 @@ export default function App() {
   }, []);
 
   const persistPage = useCallback(
-    (pagePath, model) => window.avb.writePage({ pagePath, model }),
+    async (pagePath, model) => {
+      const r = await ipc.page.write({ pagePath, model });
+      if (!r.ok) throw new Error(r.error.message);
+    },
     []
   );
   const persistSource = useCallback(
-    (pagePath, source) => window.avb.writePageRaw({ pagePath, source }),
+    async (pagePath, source) => {
+      const r = await ipc.page.writeRaw({ pagePath, source });
+      if (!r.ok) throw new Error(r.error.message);
+    },
     []
   );
 
@@ -888,7 +895,7 @@ export default function App() {
       onRecover: () => setRefreshKey((k) => k + 1),
     });
     // Every write the app makes, plus every change made outside it.
-    const offWrite = window.avb.onPageMaybeChanged((d) => {
+    const offWrite = ipc.page.onMaybeChanged((d) => {
       watch.poke();
       // A change from outside the app — an editor, a script, a checkout. The
       // canvas normally hears about it over the dev server's HMR socket, and
@@ -1041,7 +1048,8 @@ export default function App() {
       await flushSave();
       setCurrentPage(entry);
       setSelectedId(null);
-      const result = await window.avb.readPage(entry.path);
+      const rp = await ipc.page.read(entry.path);
+      const result = rp.ok ? rp.value : null;
       setPageState({ ...result, dirty: false, path: entry.path });
       // Whatever opens, opens on something rather than nothing: a component on
       // its <body> when it has one, else the first element it renders; a page
@@ -1130,7 +1138,8 @@ export default function App() {
       result.components.some((c) => c.path === open.path) ||
       result.layouts.some((l) => l.path === open.path);
     if (stillThere) {
-      const fresh = await window.avb.readPage(open.path);
+      const rf = await ipc.page.read(open.path);
+      const fresh = rf.ok ? rf.value : null;
       setPageState({ ...fresh, dirty: false, path: open.path });
       setSelectedId(null);
       dropPageHistory(); // page snapshots don't apply to another page; commands stay
@@ -1340,12 +1349,9 @@ export default function App() {
       // edits in flight (their pending save would win anyway).
       if (state?.dirty) return;
 
-      let result;
-      try {
-        result = await window.avb.readPage(page.path);
-      } catch {
-        return;
-      }
+      const rr = await ipc.page.read(page.path);
+      if (!rr.ok) return;
+      const result = rr.value;
 
       // Re-select the node at the same tree position (ids regenerate).
       const selId = selectedIdRef.current;
@@ -1373,11 +1379,12 @@ export default function App() {
 
   const resolveImportPath = useCallback(async (targetPath) => {
     const page = pageStateRef.current.currentPage;
-    return window.avb.importPathFor({
+    const pr = await ipc.page.importPathFor({
       pagePath: page.path,
       targetPath,
       projectPath: projectRef.current?.path,
     });
+    return pr.ok ? pr.value : null;
   }, []);
 
   // target: {parentId: string|null, index: number} | null (append at end)
@@ -1432,18 +1439,15 @@ export default function App() {
   // component's own file is left out — a file is not one of its own users.
   const componentUsage = useCallback(async (comp) => {
     if (!projectRef.current?.path) return { files: [] };
-    try {
-      return await window.avb.componentUsage({
-        projectPath: projectRef.current.path,
-        name: comp.name,
-        exclude: comp.path,
-      });
-    } catch (err) {
-      // Reported, never swallowed into an empty list: "we couldn't look" and
-      // "it isn't used anywhere" are opposite answers, and the second one is
-      // the sort of thing somebody acts on.
-      return { error: cleanError(err) };
-    }
+    // Reported, never swallowed into an empty list: "we couldn't look" and
+    // "it isn't used anywhere" are opposite answers, and the second one is
+    // the sort of thing somebody acts on.
+    const r = await ipc.component.usage({
+      projectPath: projectRef.current.path,
+      name: comp.name,
+      exclude: comp.path,
+    });
+    return r.ok ? r.value : { error: r.error.message };
   }, []);
 
   // The instances in the file that's already open — those a click can select
@@ -1477,25 +1481,25 @@ export default function App() {
       const node = model && selectedIdRef.current ? findNodeById(model.nodes, selectedIdRef.current) : null;
       if (!page || !model || !node) return;
       const props = withProps ? propsNeededFor(model, node) : [];
-      let created;
-      try {
-        created = await window.avb.createComponent({
-          projectPath: projectRef.current?.path,
-          pagePath: page.path,
-          name,
-          nodes: [node],
-          imports: model.imports || [],
-          props,
-        });
-      } catch (err) {
-        showToast(cleanError(err), 'error');
+      const cr = await ipc.component.create({
+        projectPath: projectRef.current?.path,
+        pagePath: page.path,
+        name,
+        nodes: [node],
+        imports: model.imports || [],
+        props,
+      });
+      if (!cr.ok) {
+        showToast(cr.error.message, 'error');
         return;
       }
-      const paths = await window.avb.importPathFor({
+      const created = cr.value;
+      const pr = await ipc.page.importPathFor({
         pagePath: page.path,
         targetPath: created.path,
         projectPath: projectRef.current?.path,
       });
+      const paths = pr.ok ? pr.value : null;
       const id = newId();
       editModel((m) => {
         const found = findParentList(m, node.id);
@@ -1613,14 +1617,17 @@ export default function App() {
     const carriedImports = [];
     for (const imp of carried.imports) {
       // A relative path means something different from another page's folder.
-      const rebased =
-        clip.pagePath && String(imp.path || '').startsWith('.')
-          ? await window.avb.rebaseImport({
-              fromPagePath: clip.pagePath,
-              toPagePath: pageStateRef.current.currentPage?.path,
-              spec: imp.path,
-            })
-          : { path: imp.path };
+      let rebased;
+      if (clip.pagePath && String(imp.path || '').startsWith('.')) {
+        const rb = await ipc.page.rebaseImport({
+          fromPagePath: clip.pagePath,
+          toPagePath: pageStateRef.current.currentPage?.path,
+          spec: imp.path,
+        });
+        rebased = rb.ok ? rb.value : { path: imp.path };
+      } else {
+        rebased = { path: imp.path };
+      }
       carriedImports.push({ name: imp.name, path: rebased?.path || imp.path });
     }
 
@@ -2194,18 +2201,17 @@ export default function App() {
       return undefined;
     }
     let live = true;
-    window.avb
-      .dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
+    ipc.page.dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
       .then((r) => {
         if (!live) return;
-        setDynamicPaths(r?.entries || []);
+        if (!r.ok) { setDynamicPaths([]); return; }
+        setDynamicPaths(r.value?.entries || []);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list.
-        setDynamicIndex((i) => (i < (r?.entries || []).length ? i : 0));
-        if (r?.error) setDynamicError(r.error);
+        setDynamicIndex((i) => (i < (r.value?.entries || []).length ? i : 0));
+        if (r.value?.error) setDynamicError(r.value.error);
         else setDynamicError(null);
-      })
-      .catch(() => live && setDynamicPaths([]));
+      });
     return () => {
       live = false;
     };
@@ -2391,11 +2397,12 @@ export default function App() {
         return;
       }
       const abs = picked.abs || `${projectRef.current?.path}/${picked.rel}`;
-      const paths = await window.avb.importPathFor({
+      const ipr = await ipc.page.importPathFor({
         pagePath: page.path,
         targetPath: abs,
         projectPath: projectRef.current?.path,
       });
+      const paths = ipr.ok ? ipr.value : null;
       editModel((model) => {
         const node = findNodeById(model.nodes, nodeId);
         if (!node) return model;
@@ -2488,19 +2495,20 @@ export default function App() {
   const createPage = useCallback(
     async (name, layoutName) => {
       const layout = scan.layouts.find((l) => l.name === layoutName) || null;
-      try {
-        const { pagePath } = await window.avb.createPage({
-          projectPath: project.path,
-          name,
-          layout,
-        });
-        const result = await rescan(project.path);
-        const page = result.pages.find((p) => p.path === pagePath);
-        if (page) selectPage(page);
-        showToast(`Created ${name}.astro`, 'success');
-      } catch (err) {
-        showToast(cleanError(err), 'error');
+      const cp = await ipc.page.create({
+        projectPath: project.path,
+        name,
+        layout,
+      });
+      if (!cp.ok) {
+        showToast(cp.error.message, 'error');
+        return;
       }
+      const { pagePath } = cp.value;
+      const result = await rescan(project.path);
+      const page = result.pages.find((p) => p.path === pagePath);
+      if (page) selectPage(page);
+      showToast(`Created ${name}.astro`, 'success');
     },
     [project, scan.layouts, rescan, selectPage, showToast]
   );
@@ -2517,7 +2525,8 @@ export default function App() {
       ) {
         return;
       }
-      await window.avb.deletePage(page.path);
+      const dp = await ipc.page.delete(page.path);
+      if (!dp.ok) { showToast(dp.error.message, 'error'); return; }
       const result = await rescan(project.path);
       if (currentPage?.path === page.path) {
         const next = result.pages[0] || null;
@@ -2536,19 +2545,17 @@ export default function App() {
   // new path relative to src/pages including the extension.
   const movePageTo = useCallback(
     async (page, to) => {
-      try {
-        const { newPath } = await window.avb.movePage({
-          projectPath: project.path,
-          from: page.path,
-          to,
-        });
-        const result = await rescan(project.path);
-        if (pageStateRef.current.currentPage?.path === page.path) {
-          const np = result.pages.find((p) => p.path === newPath);
-          if (np) selectPage(np);
-        }
-      } catch (err) {
-        showToast(cleanError(err), 'error');
+      const mp = await ipc.page.move({
+        projectPath: project.path,
+        from: page.path,
+        to,
+      });
+      if (!mp.ok) { showToast(mp.error.message, 'error'); return; }
+      const { newPath } = mp.value;
+      const result = await rescan(project.path);
+      if (pageStateRef.current.currentPage?.path === page.path) {
+        const np = result.pages.find((p) => p.path === newPath);
+        if (np) selectPage(np);
       }
     },
     [project, rescan, selectPage, showToast]
@@ -2560,32 +2567,25 @@ export default function App() {
     const existing = new Set(scan.pageFolders || []);
     let name = 'new-folder';
     for (let i = 2; existing.has(name); i++) name = `new-folder-${i}`;
-    try {
-      await window.avb.createPageFolder({ projectPath: project.path, dir: name });
-      await rescan(project.path);
-      return name;
-    } catch (err) {
-      showToast(cleanError(err), 'error');
-      return null;
-    }
+    const cfr = await ipc.page.createFolder({ projectPath: project.path, dir: name });
+    if (!cfr.ok) { showToast(cfr.error.message, 'error'); return null; }
+    await rescan(project.path);
+    return name;
   }, [project, scan, rescan, showToast]);
 
   const renamePageFolder = useCallback(
     async (from, to) => {
-      try {
-        await window.avb.renamePageFolder({ projectPath: project.path, from, to });
-        const result = await rescan(project.path);
-        // Re-select the current page if it lived inside the renamed folder.
-        const cur = pageStateRef.current.currentPage;
-        if (cur && !result.pages.some((p) => p.path === cur.path)) {
-          const newName = cur.name.startsWith(from + '/')
-            ? to + cur.name.slice(from.length)
-            : null;
-          const np = newName && result.pages.find((p) => p.name === newName);
-          if (np) selectPage(np);
-        }
-      } catch (err) {
-        showToast(cleanError(err), 'error');
+      const rfr = await ipc.page.renameFolder({ projectPath: project.path, from, to });
+      if (!rfr.ok) { showToast(rfr.error.message, 'error'); return; }
+      const result = await rescan(project.path);
+      // Re-select the current page if it lived inside the renamed folder.
+      const cur = pageStateRef.current.currentPage;
+      if (cur && !result.pages.some((p) => p.path === cur.path)) {
+        const newName = cur.name.startsWith(from + '/')
+          ? to + cur.name.slice(from.length)
+          : null;
+        const np = newName && result.pages.find((p) => p.name === newName);
+        if (np) selectPage(np);
       }
     },
     [project, rescan, selectPage, showToast]
@@ -2606,20 +2606,17 @@ export default function App() {
       ) {
         return;
       }
-      try {
-        await window.avb.deletePageFolder({ projectPath: project.path, dir });
-        const result = await rescan(project.path);
-        const cur = pageStateRef.current.currentPage;
-        if (cur && !result.pages.some((p) => p.path === cur.path)) {
-          const next = result.pages[0] || null;
-          if (next) selectPage(next);
-          else {
-            setCurrentPage(null);
-            setPageState(null);
-          }
+      const dfr = await ipc.page.deleteFolder({ projectPath: project.path, dir });
+      if (!dfr.ok) { showToast(dfr.error.message, 'error'); return; }
+      const result = await rescan(project.path);
+      const cur = pageStateRef.current.currentPage;
+      if (cur && !result.pages.some((p) => p.path === cur.path)) {
+        const next = result.pages[0] || null;
+        if (next) selectPage(next);
+        else {
+          setCurrentPage(null);
+          setPageState(null);
         }
-      } catch (err) {
-        showToast(cleanError(err), 'error');
       }
     },
     [project, rescan, selectPage, showToast]
@@ -2845,8 +2842,8 @@ export default function App() {
     let dropped = false;
     void (async () => {
       try {
-        const read = await window.avb.readPage(hostFile.path);
-        const hostModel = read?.model;
+        const rh = await ipc.page.read(hostFile.path);
+        const hostModel = rh.ok ? rh.value?.model : null;
         if (dropped || !hostModel) return;
         const trail = String(focusOf).split('|').pop().split('.').map(Number);
         const instance = nodeAtPath(hostModel.nodes, trail);

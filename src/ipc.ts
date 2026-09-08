@@ -1,9 +1,19 @@
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
-// Placeholder — per-domain string literal codes unioned in as domains are added.
-export type IpcErrorCode = 'ipc/unknown';
+export type PageErrorCode = 'page/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
+
+async function invoke<T>(fn: () => Promise<T>): Promise<Result<T, IpcError>> {
+  try {
+    return { ok: true, value: await fn() };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: { code: 'ipc/unknown', message } };
+  }
+}
 
 export interface AvbBridge {
   platform: string;
@@ -175,3 +185,25 @@ declare global {
     avb: AvbBridge;
   }
 }
+
+export const ipc = {
+  page: {
+    read:          (payload?: unknown) => invoke(() => window.avb.readPage(payload)),
+    write:         (payload?: unknown) => invoke(() => window.avb.writePage(payload)),
+    writeRaw:      (payload?: unknown) => invoke(() => window.avb.writePageRaw(payload)),
+    create:        (payload?: unknown) => invoke(() => window.avb.createPage(payload)),
+    delete:        (payload?: unknown) => invoke(() => window.avb.deletePage(payload)),
+    move:          (payload?: unknown) => invoke(() => window.avb.movePage(payload)),
+    importPathFor: (payload?: unknown) => invoke(() => window.avb.importPathFor(payload)),
+    rebaseImport:  (payload?: unknown) => invoke(() => window.avb.rebaseImport(payload)),
+    dynamicPaths:  (payload?: unknown) => invoke(() => window.avb.dynamicPaths(payload)),
+    createFolder:  (payload?: unknown) => invoke(() => window.avb.createPageFolder(payload)),
+    renameFolder:  (payload?: unknown) => invoke(() => window.avb.renamePageFolder(payload)),
+    deleteFolder:  (payload?: unknown) => invoke(() => window.avb.deletePageFolder(payload)),
+    onMaybeChanged: (cb: (data?: unknown) => void) => window.avb.onPageMaybeChanged(cb),
+  },
+  component: {
+    create: (payload?: unknown) => invoke(() => window.avb.createComponent(payload)),
+    usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload)),
+  },
+};
