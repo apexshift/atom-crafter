@@ -82,17 +82,15 @@ const reopenFile = () => path.join(app.getPath('userData'), 'dev-reopen.json');
 
 function relaunchApp() {
   try {
-    // openProjectRoot is set whenever a project's watcher starts, i.e. on open.
+    // Identity is the open project. Write it first: cleanupAll must not
+    // clear it, and app.exit skips before-quit.
     if (openProjectRoot) {
       fs.writeFileSync(reopenFile(), JSON.stringify({ path: openProjectRoot }), 'utf8');
     }
   } catch {
     /* worst case the reload lands on the welcome screen */
   }
-  // app.exit skips before-quit, so take the Astro dev server down by hand —
-  // otherwise it keeps the port and the next process adopts a server still
-  // running the previously generated config.
-  stopDevServer();
+  cleanupAll();
   app.exit(RELAUNCH_CODE);
 }
 
@@ -110,7 +108,8 @@ const isWin = process.platform === 'win32';
 // ---------------------------------------------------------------------------
 
 const ASSET_SCHEME = 'stacki-asset';
-let openProjectRoot = null; // set when a project's watcher starts
+// Absolute path of the open project, or null. The host is the only writer.
+let openProjectRoot = null;
 
 // Must run before the app is ready.
 protocol.registerSchemesAsPrivileged([
@@ -213,8 +212,10 @@ function createWindow() {
   // Somebody closed the window. Whatever was open is over: the next window is a
   // fresh start and belongs on the welcome screen, not back in the project this
   // one had. (A reload doesn't come through here, which is the difference the
-  // reopen above is asking about.)
+  // reopen above is asking about.) Teardown first, then identity — watchers
+  // and timers must not run against null. window-all-closed follows with no gap.
   mainWindow.on('closed', () => {
+    cleanupAll();
     openProjectRoot = null;
   });
 }
@@ -341,7 +342,10 @@ let pendingProject = null;
 ipcMain.handle('project:pending', () => {
   const asked = pendingProject;
   pendingProject = null;
-  if (asked && fs.existsSync(asked)) return asked;
+  if (asked && fs.existsSync(asked)) {
+    setProjectRoot(asked);
+    return asked;
+  }
   if (!isDev) return null;
   if (openProjectRoot && fs.existsSync(openProjectRoot)) return openProjectRoot;
   let p = null;
@@ -355,7 +359,11 @@ ipcMain.handle('project:pending', () => {
   } catch {
     /* non-fatal */
   }
-  return p && fs.existsSync(p) ? p : null;
+  if (p && fs.existsSync(p)) {
+    setProjectRoot(p);
+    return p;
+  }
+  return null;
 });
 
 // Native clipboard actions on the focused element, requested by the renderer
@@ -389,8 +397,8 @@ app.whenReady().then(() => {
   createWindow();
   startAutoUpdateChecks();
   // Terminals open in the project the app has open — same reach as the asset
-  // protocol, which is what `openProjectRoot` already scopes.
-  registerTerminalHandlers({ send, projectRoot: () => openProjectRoot });
+  // protocol, which is what `projectRoot()` already scopes.
+  registerTerminalHandlers({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -403,16 +411,10 @@ app.whenReady().then(() => {
 // it, and the dev server outlives everything.
 ipcMain.handle('project:close', async (_e, next) => {
   pendingProject = typeof next === 'string' && next ? next : null;
-  stopDevServer();
-  stopAllServices();
-  stopAllPreviews();
-  cleanupTerminals();
-  if (watcher) {
-    watcher.close();
-    watcher = null;
-  }
+  cleanupAll();
   // Nothing is open, so nothing is in reach: the asset protocol and the
-  // terminals both scope themselves to this.
+  // terminals both scope themselves to this. After teardown, so watchers
+  // still knew which project they were tearing down.
   openProjectRoot = null;
   // The window starts over. Done here rather than in the renderer because it
   // is the same act as the teardown above — the renderer holds a page, an undo
@@ -422,28 +424,52 @@ ipcMain.handle('project:close', async (_e, next) => {
   return { ok: true };
 });
 
+// Every current teardown, any order. Each call is safe to run twice: close
+// then quit, or closed then window-all-closed, both hit this.
+function cleanupAll() {
+  stopDevServer();
+  stopAllServices();
+  stopAllPreviews();
+  cleanupTerminals();
+  if (watcher) {
+    try {
+      watcher.close();
+    } catch {
+      /* already closed */
+    }
+    watcher = null;
+  }
+  if (assetsWatcher) {
+    try {
+      assetsWatcher.close();
+    } catch {
+      /* already closed */
+    }
+    assetsWatcher = null;
+  }
+  cancelWatchTimers();
+  clearTimeout(pageChangeTimer);
+  pageChangeTimer = null;
+  pageChangeExternal = false;
+  selfWrites.clear();
+  clearTimeout(thumbTimer);
+  thumbTimer = null;
+  for (const t of styleNudges.values()) clearTimeout(t);
+  styleNudges.clear();
+}
+
 app.on('window-all-closed', () => {
   // The hidden window a thumbnail is captured in is still a window, and
   // destroying it fires this. That is not the app being closed — and treating
   // it as one killed the dev server (and, off macOS, quit) in the middle of
   // taking a picture.
-  if (mainWindow && !mainWindow.isDestroyed()) return;
-  stopDevServer();
-  // The pty ids are keyed to the window that opened them, so a surviving shell
-  // could never be reached again — and on macOS the app stays running.
-  cleanupTerminals();
+  if (getWindow()) return;
+  cleanupAll();
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => stopDevServer());
-// Reading a project's content config leaves a process behind holding its
-// schemas; they go when the app does.
-app.on('before-quit', () => stopAllServices());
-// The preview checkouts live inside the user's projects, so leaving one behind
-// leaves a stray folder in a place they will notice.
-app.on('before-quit', () => stopAllPreviews());
-// A pty outlives the window that opened it unless it is killed.
-app.on('before-quit', () => cleanupTerminals());
+// Teardown owned resources. Do not clear identity: relaunch still reads it.
+app.on('before-quit', () => cleanupAll());
 
 // ---------------------------------------------------------------------------
 // Auto update
@@ -689,10 +715,36 @@ function startAutoUpdateChecks() {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Three-field bag every capability registers from. `run` is not a field;
+ * PATH repair stays a host internal.
+ *
+ * @typedef {object} HostBag
+ * @property {(channel: string, payload?: unknown) => void} send
+ *   Posts to the editor. No-ops and does not throw when there is no window.
+ * @property {() => string | null} projectRoot
+ *   Absolute path of the open project, or null. Never relative.
+ * @property {() => object | null} getWindow
+ *   The editor window, or null.
+ */
+
+function getWindow() {
+  return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+}
+
+function projectRoot() {
+  if (openProjectRoot == null) return null;
+  return path.isAbsolute(openProjectRoot) ? openProjectRoot : path.resolve(openProjectRoot);
+}
+
+function setProjectRoot(dir) {
+  openProjectRoot = dir == null ? null : path.resolve(String(dir));
+}
+
 function send(channel, payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send(channel, payload);
-  }
+  const win = getWindow();
+  if (!win) return;
+  win.webContents.send(channel, payload);
 }
 
 // ---------------------------------------------------------------------------
@@ -1106,6 +1158,9 @@ function hasDependencies(projectPath) {
 }
 
 ipcMain.handle('recents:add', async (_e, projectPath) => {
+  // loadProject records the recent then scans. Identity has to be set here,
+  // before scan and watch run — those handlers must not write it.
+  if (projectPath) setProjectRoot(projectPath);
   const list = readRecents().filter((r) => r.path !== projectPath);
   list.unshift({
     path: projectPath,
@@ -1441,9 +1496,6 @@ ipcMain.handle('project:install', async (_e, projectPath) => {
 });
 
 ipcMain.handle('project:scan', async (_e, projectPath) => {
-  // Also set here, not just in watch:start — the Assets panel can render
-  // thumbnails before the watcher starts, and they'd be refused.
-  openProjectRoot = path.resolve(projectPath);
   const src = path.join(projectPath, 'src');
   const pagesDir = path.join(src, 'pages');
   const layoutsDir = path.join(src, 'layouts');
@@ -1760,7 +1812,27 @@ function resolveIdentifierDefaults(schema, source, filePath, projectPath) {
 // ---------------------------------------------------------------------------
 
 let watcher = null;
+let watchFsTimer = null;
+let watchCmsTimer = null;
+let watchSrcAssetTimer = null;
+let watchCssTimer = null;
+let watchPublicTimer = null;
+let watchPending = new Set();
 const selfWrites = new Map(); // absolute path -> timestamp of app-made write
+
+function cancelWatchTimers() {
+  clearTimeout(watchFsTimer);
+  watchFsTimer = null;
+  clearTimeout(watchCmsTimer);
+  watchCmsTimer = null;
+  clearTimeout(watchSrcAssetTimer);
+  watchSrcAssetTimer = null;
+  clearTimeout(watchCssTimer);
+  watchCssTimer = null;
+  clearTimeout(watchPublicTimer);
+  watchPublicTimer = null;
+  watchPending = new Set();
+}
 
 // A compile error replaces the site with the dev server's own error screen, and
 // that screen carries no HMR client — so when the mistake is fixed, nothing in
@@ -1791,20 +1863,20 @@ function markSelfWrite(p) {
   notePageMayHaveChanged();
 }
 
-ipcMain.handle('watch:start', async (_e, projectPath) => {
-  openProjectRoot = path.resolve(projectPath); // scopes the asset protocol
+ipcMain.handle('watch:start', async (_e, _projectPath) => {
+  const root = projectRoot();
+  if (!root) return { ok: false };
+  cancelWatchTimers();
   if (watcher) {
-    watcher.close();
+    try {
+      watcher.close();
+    } catch {
+      /* already closed */
+    }
     watcher = null;
   }
-  const srcDir = path.join(projectPath, 'src');
+  const srcDir = path.join(root, 'src');
   if (!fs.existsSync(srcDir)) return { ok: false };
-
-  let pending = new Set();
-  let timer = null;
-  let cmsTimer = null;
-  let srcAssetTimer = null;
-  let cssTimer = null;
 
   watcher = fs.watch(srcDir, { recursive: true }, (_event, filename) => {
     if (!filename) return;
@@ -1827,8 +1899,8 @@ ipcMain.handle('watch:start', async (_e, projectPath) => {
       const full = path.join(srcDir, name);
       const wrote = selfWrites.get(path.resolve(full));
       if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(cmsTimer);
-      cmsTimer = setTimeout(() => send('cms:changed', {}), 200);
+      clearTimeout(watchCmsTimer);
+      watchCmsTimer = setTimeout(() => send('cms:changed', {}), 200);
       return;
     }
     // Media under src/ is listed by the Assets panel now, so it has to hear
@@ -1837,16 +1909,16 @@ ipcMain.handle('watch:start', async (_e, projectPath) => {
       const full = path.join(srcDir, name);
       const wrote = selfWrites.get(path.resolve(full));
       if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(srcAssetTimer);
-      srcAssetTimer = setTimeout(() => send('assets:changed', {}), 200);
+      clearTimeout(watchSrcAssetTimer);
+      watchSrcAssetTimer = setTimeout(() => send('assets:changed', {}), 200);
       return;
     }
     if (/\.css$/i.test(name)) {
       const full = path.join(srcDir, name);
       const wrote = selfWrites.get(path.resolve(full));
       if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(cssTimer);
-      cssTimer = setTimeout(() => send('css:changed', {}), 200);
+      clearTimeout(watchCssTimer);
+      watchCssTimer = setTimeout(() => send('css:changed', {}), 200);
       return;
     }
     if (!/\.(astro|md|mdx|html)$/i.test(name)) return;
@@ -1854,14 +1926,14 @@ ipcMain.handle('watch:start', async (_e, projectPath) => {
     // Ignore events caused by the app's own recent writes.
     const wrote = selfWrites.get(path.resolve(full));
     if (wrote && Date.now() - wrote < 1000) return;
-    pending.add(full);
+    watchPending.add(full);
     // The site changed, so its picture is out of date — but not urgently, and
     // not while the user is still typing.
-    scheduleThumb(projectPath, 60000);
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const files = [...pending];
-      pending = new Set();
+    scheduleThumb(root, 60000);
+    clearTimeout(watchFsTimer);
+    watchFsTimer = setTimeout(() => {
+      const files = [...watchPending];
+      watchPending = new Set();
       send('fs:changed', { files });
     }, 150);
   });
@@ -1871,9 +1943,8 @@ ipcMain.handle('watch:start', async (_e, projectPath) => {
     assetsWatcher.close();
     assetsWatcher = null;
   }
-  const publicDir = path.join(projectPath, 'public');
+  const publicDir = path.join(root, 'public');
   if (fs.existsSync(publicDir)) {
-    let assetsTimer = null;
     assetsWatcher = fs.watch(publicDir, { recursive: true }, (_event, filename) => {
       if (filename && String(filename).startsWith('.')) return;
       const full = filename ? path.join(publicDir, filename.toString()) : null;
@@ -1881,8 +1952,8 @@ ipcMain.handle('watch:start', async (_e, projectPath) => {
         const wrote = selfWrites.get(path.resolve(full));
         if (wrote && Date.now() - wrote < 1000) return;
       }
-      clearTimeout(assetsTimer);
-      assetsTimer = setTimeout(() => send('assets:changed', {}), 200);
+      clearTimeout(watchPublicTimer);
+      watchPublicTimer = setTimeout(() => send('assets:changed', {}), 200);
     });
   }
   return { ok: true };
