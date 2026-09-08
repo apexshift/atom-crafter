@@ -2235,15 +2235,11 @@ export default function App() {
   useEffect(() => {
     if (!project?.path) return undefined;
     let live = true;
-    window.avb
-      .contentCollections?.(project.path)
-      .then((r) => live && setCollections(r?.collections || []))
-      .catch(() => {});
-    const off = window.avb.onCmsChanged?.(() => {
-      window.avb
-        .contentCollections?.(project.path)
-        .then((r) => live && setCollections(r?.collections || []))
-        .catch(() => {});
+    ipc.content.collections(project.path)
+      .then((r) => live && setCollections(r.ok ? r.value?.collections || [] : []));
+    const off = ipc.cms.onChanged(() => {
+      ipc.content.collections(project.path)
+        .then((r) => live && setCollections(r.ok ? r.value?.collections || [] : []));
     });
     return () => {
       live = false;
@@ -2269,9 +2265,8 @@ export default function App() {
     let live = true;
     Promise.all(
       wanted.map((w) =>
-        window.avb
-          .sampleEntry({ devUrl, name: w.name, id: w.id })
-          .then((r) => [w.key, r?.entry || null])
+        ipc.content.sampleEntry({ devUrl, name: w.name, id: w.id })
+          .then((r) => [w.key, r.ok ? r.value?.entry || null : null])
       )
     )
       .then((pairs) => {
@@ -2648,10 +2643,8 @@ export default function App() {
     if (!name || !devUrl || devStatus !== 'on') return;
     if (sampleAskedRef.current.has(name)) return;
     sampleAskedRef.current.add(name);
-    window.avb
-      .sampleEntry({ devUrl, name })
-      .then((r) => setCollectionSamples((prev) => ({ ...prev, [name]: r?.entry || null })))
-      .catch(() => {});
+    ipc.content.sampleEntry({ devUrl, name })
+      .then((r) => setCollectionSamples((prev) => ({ ...prev, [name]: r.ok ? r.value?.entry || null : null })));
   };
 
   // Binding to a collection this page doesn't read yet: the query that fetches
