@@ -1,0 +1,177 @@
+// @vitest-environment node
+// Git as a capability: register, preview checkouts, cleanup. The seam is the
+// four exports plus a plain Host bag — ipcMain is stubbed so register does
+// not throw, and is not the thing under test.
+
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { execFile } from 'child_process';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { afterEach, describe, expect, test } from 'vitest';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const require = createRequire(import.meta.url);
+const Module = require('module') as typeof import('module');
+
+const electronStub = {
+  ipcMain: {
+    handle() {},
+    on() {},
+  },
+};
+const realRequire = Module.prototype.require;
+Module.prototype.require = function (id: string) {
+  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+};
+const {
+  registerGit,
+  cleanupGit,
+  ensurePreviewWorktree,
+  removePreviewWorktree,
+} = require('../electron/git.js') as {
+  registerGit: (bag: {
+    send: (channel: string, payload?: unknown) => void;
+    projectRoot: () => string | null;
+    getWindow: () => null;
+  }) => void;
+  cleanupGit: () => void;
+  ensurePreviewWorktree: (ref: string) => Promise<string>;
+  removePreviewWorktree: () => Promise<void>;
+};
+Module.prototype.require = realRequire;
+
+function bag(overrides: Partial<{
+  send: (channel: string, payload?: unknown) => void;
+  projectRoot: () => string | null;
+  getWindow: () => null;
+}> = {}) {
+  return {
+    send: overrides.send || (() => {}),
+    projectRoot: overrides.projectRoot || (() => null),
+    getWindow: overrides.getWindow || (() => null),
+  };
+}
+
+const gitCmd = (cwd: string, args: string[]) =>
+  new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+    execFile('git', args, { cwd }, (err, stdout, stderr) => {
+      if (err) {
+        (err as any).stdout = stdout;
+        (err as any).stderr = stderr;
+        reject(err);
+      } else resolve({ stdout: String(stdout), stderr: String(stderr) });
+    });
+  });
+
+const sh = async (dir: string, ...args: string[]) => (await gitCmd(dir, args)).stdout.trim();
+
+const write = (dir: string, rel: string, body: string) => {
+  fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+  fs.writeFileSync(path.join(dir, rel), body);
+};
+
+const dirs: string[] = [];
+
+async function project() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-git-cap-'));
+  dirs.push(dir);
+  await sh(dir, 'init', '-q', '-b', 'main', '.');
+  await sh(dir, 'config', 'user.email', 'tim@example.com');
+  await sh(dir, 'config', 'user.name', 'Tim Ricks');
+  write(dir, 'src/pages/index.astro', 'version one\n');
+  await sh(dir, 'add', '-A');
+  await sh(dir, 'commit', '-qm', 'one');
+  const first = await sh(dir, 'rev-parse', 'HEAD');
+  return { dir, first };
+}
+
+afterEach(async () => {
+  cleanupGit();
+  for (const dir of dirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('git — history, branches, and preview checkouts, as a capability', { timeout: 120000 }, () => {
+  test('register and cleanup do not need a window or a live project', () => {
+    registerGit(bag());
+    expect(() => cleanupGit(), 'cleanup after register does not throw').not.toThrow();
+    expect(() => cleanupGit(), 'and a second call is still safe').not.toThrow();
+  });
+
+  test('cleanup without register is also fine', () => {
+    expect(() => cleanupGit(), 'afterEach may call cleanup with nobody registered').not.toThrow();
+  });
+
+  test('ensurePreviewWorktree throws when nothing is open', async () => {
+    registerGit(bag());
+    await expect(ensurePreviewWorktree('HEAD'), 'a checkout is not invented for a closed session').rejects.toThrow();
+  });
+
+  test('removePreviewWorktree is harmless when there was never a checkout', async () => {
+    registerGit(bag());
+    await expect(removePreviewWorktree(), 'removing nothing does not throw').resolves.toBeUndefined();
+    await expect(removePreviewWorktree(), 'and doing it twice is still fine').resolves.toBeUndefined();
+  });
+
+  test('ensurePreviewWorktree returns the absolute checkout path', async () => {
+    const { dir, first } = await project();
+    registerGit(bag({ projectRoot: () => dir }));
+    const made = await ensurePreviewWorktree(first);
+    expect(path.isAbsolute(made), ['the path is absolute', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(made.startsWith(dir), ['and lives inside the open project', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fs.existsSync(made), ['and the checkout is on disk', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('removePreviewWorktree is idempotent and remembers the path after identity is gone', async () => {
+    const { dir, first } = await project();
+    let root: string | null = dir;
+    registerGit(bag({ projectRoot: () => root }));
+    const made = await ensurePreviewWorktree(first);
+    await removePreviewWorktree();
+    expect(!fs.existsSync(made), ['the checkout is gone', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    await expect(removePreviewWorktree(), 'removing it twice is harmless').resolves.toBeUndefined();
+
+    const again = await ensurePreviewWorktree(first);
+    root = null;
+    await removePreviewWorktree();
+    expect(!fs.existsSync(again), ['the remembered path is removed even with nothing open', again].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('cleanupGit force-removes a leftover checkout', async () => {
+    const { dir, first } = await project();
+    registerGit(bag({ projectRoot: () => dir }));
+    const made = await ensurePreviewWorktree(first);
+    cleanupGit();
+    expect(!fs.existsSync(made), ['a leftover checkout does not survive teardown', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(() => cleanupGit(), 'and cleanup is still safe a second time').not.toThrow();
+  });
+
+  test('cleanupGit still force-removes after identity is gone', async () => {
+    const { dir, first } = await project();
+    let root: string | null = dir;
+    registerGit(bag({ projectRoot: () => root }));
+    const made = await ensurePreviewWorktree(first);
+    root = null;
+    cleanupGit();
+    expect(!fs.existsSync(made), ['the remembered path is removed even with nothing open', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('the host registers it, and Git stays off preview servers and identity', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const gitSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'git.js'), 'utf8');
+    expect(/registerGit\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Git at ready with the full bag', 'Git is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/cleanupGit\(\)/.test(main), ['and tears leftover checkouts down through cleanupAll', 'the host still removes worktrees itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/async function git\(/.test(main), ['there is no host git() wrapper', 'the host still wraps git'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/ipcMain\.handle\('preview:atCommit'/.test(main) && /ensurePreviewWorktree\(ref\)/.test(main), ['preview Astro spawn stays on the host and asks Git for the checkout', 'preview servers moved onto Git'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/ipcMain\.handle\('preview:/.test(gitSrc) && !/ipcMain\.handle\('shell:openExternal'/.test(gitSrc), ['Git does not bind preview:* or shell:openExternal', gitSrc.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/openProjectRoot\s*=/.test(gitSrc), 'Git never writes identity').toBe(true);
+    expect(!/markSelfWrite/.test(gitSrc) && !/send\('.*:changed'/.test(gitSrc), ['Git does not stamp writes or send *:changed', 'a git operation looked like an in-app write'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/BrowserWindow/.test(gitSrc), 'Git does not construct a window').toBe(true);
+    expect(/if \(!projectPath\) return \{ isRepo: false \}/.test(gitSrc), 'git:info has a closed shape when nothing is open').toBe(true);
+    expect(/require\('\.\/run'\)/.test(gitSrc) && /run\('gh'/.test(gitSrc) && /run\('git'/.test(gitSrc), ['Git calls host run for git and gh', 'Git spawned git itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+});
