@@ -20,7 +20,11 @@ export type ContentErrorCode = 'content/unknown';
 
 export type CssErrorCode = 'css/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode;
+export type DevErrorCode = 'dev/unknown';
+
+export type TerminalErrorCode = 'terminal/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -327,5 +331,27 @@ export const ipc = {
     renamePlan:    (payload?: unknown) => invoke(() => window.avb.contentRenamePlan(payload), 'content/unknown'),
     renameEntry:   (payload?: unknown) => invoke(() => window.avb.renameContentEntry(payload), 'content/unknown'),
     sampleEntry:   (payload?: unknown) => invoke(() => window.avb.sampleEntry(payload), 'content/unknown'),
+  },
+  dev: {
+    startServer: (payload?: unknown) => invoke(() => window.avb.startDevServer(payload), 'dev/unknown'),
+    stopServer:  (payload?: unknown) => invoke(() => window.avb.stopDevServer(payload), 'dev/unknown'),
+    diagnose:    (payload?: unknown) => invoke(() => window.avb.diagnoseDev(payload), 'dev/unknown'),
+    probePage:   (payload?: unknown) => invoke(() => window.avb.probeDevPage(payload), 'dev/unknown'),
+    canProbe:    () => typeof window.avb.probeDevPage === 'function' && typeof window.avb.onPageMaybeChanged === 'function',
+    onLog:       (cb: (data: unknown) => void) => window.avb.onDevLog(cb),
+    onExit:      (cb: (data: unknown) => void) => window.avb.onDevExit(cb),
+    onProgress:  (cb: (data: unknown) => void) => window.avb.onProgress(cb),
+    onCreateLog: (cb: (chunk: unknown) => void) => window.avb.onCreateLog(cb),
+  },
+  terminal: {
+    start:          (payload?: unknown) => invoke(() => window.avb.startTerminal(payload), 'terminal/unknown'),
+    resize:         (payload?: unknown) => invoke(() => window.avb.resizeTerminal(payload), 'terminal/unknown'),
+    close:          (payload?: unknown) => invoke(() => window.avb.closeTerminal(payload), 'terminal/unknown'),
+    input:          (id: unknown, data: unknown): void => window.avb.terminalInput(id, data),
+    ack:            (id: unknown, count: unknown): void => window.avb.terminalAck(id, count),
+    clipboardImage: (bytes: unknown, mime: string) => invoke(() => window.avb.terminalClipboardImage(bytes, mime), 'terminal/unknown'),
+    onData:         (cb: (data: unknown) => void) => window.avb.onTerminalData(cb),
+    onExit:         (cb: (data: unknown) => void) => window.avb.onTerminalExit(cb),
+    onProcess:      (cb: (data: unknown) => void) => window.avb.onTerminalProcess(cb),
   },
 };

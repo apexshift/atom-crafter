@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import TerminalPane from './TerminalPane.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../ui/Icons.jsx';
+import { ipc } from '../ipc.ts';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //
@@ -127,7 +128,7 @@ export default function TerminalDock({ projectPath, open, onClose }) {
 
   const closeTab = useCallback(
     (id) => {
-      window.avb.closeTerminal({ id });
+      ipc.terminal.close({ id });
       paneRefs.current.delete(id);
       const index = tabs.findIndex((t) => t.id === id);
       const next = tabs.filter((t) => t.id !== id);
@@ -143,7 +144,7 @@ export default function TerminalDock({ projectPath, open, onClose }) {
   const seeded = useRef(false);
   useEffect(() => {
     return () => {
-      for (const tab of tabsRef.current) window.avb.closeTerminal({ id: tab.id });
+      for (const tab of tabsRef.current) ipc.terminal.close({ id: tab.id });
       paneRefs.current.clear();
       nextNumber.current = 1;
       seeded.current = false;
@@ -164,7 +165,7 @@ export default function TerminalDock({ projectPath, open, onClose }) {
   // Foreground process name for every pty, pushed by main only when it changes
   // — one listener for the whole dock rather than one per pane.
   useEffect(() => {
-    return window.avb.onTerminalProcess(({ id, name }) => {
+    return ipc.terminal.onProcess(({ id, name }) => {
       setTabs((prev) =>
         prev.some((t) => t.id === id && t.processName !== name)
           ? prev.map((t) => (t.id === id ? { ...t, processName: name } : t))

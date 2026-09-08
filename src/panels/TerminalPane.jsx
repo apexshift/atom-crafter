@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from '../terminalPaste.js';
 import { ArrowDownIcon } from '../ui/Icons.jsx';
+import { ipc } from '../ipc.ts';
 
 // One xterm instance bound to one pty. The dock owns the tabs; this owns a
 // single pane's whole lifecycle.
@@ -74,7 +75,7 @@ const TerminalPane = forwardRef(function TerminalPane(
       fitRef.current.fit();
       const dims = fitRef.current.proposeDimensions();
       if (dims?.cols && dims?.rows) {
-        window.avb.resizeTerminal({ id: terminalId, cols: dims.cols, rows: dims.rows });
+        ipc.terminal.resize({ id: terminalId, cols: dims.cols, rows: dims.rows });
       }
     } catch {
       /* not fully rendered yet */
@@ -105,11 +106,12 @@ const TerminalPane = forwardRef(function TerminalPane(
     // xterm's built-in paste is text-only; decideTerminalPaste classifies the
     // clipboard's actual shape. See src/terminalPaste.js.
     const pasteImage = async (file) => {
-      const forwardCtrlV = () => window.avb.terminalInput(terminalId, '\x16');
+      const forwardCtrlV = () => ipc.terminal.input(terminalId, '\x16');
       if (!file) return forwardCtrlV();
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const result = await window.avb.terminalClipboardImage(bytes, file.type || 'image/png');
+        const r = await ipc.terminal.clipboardImage(bytes, file.type || 'image/png');
+        const result = r.ok ? r.value : null;
         if (!result?.ok || !result.path) return forwardCtrlV();
         const escaped = isWindows()
           ? quoteWindowsPath(result.path)
@@ -228,7 +230,7 @@ const TerminalPane = forwardRef(function TerminalPane(
         /* open failed — the error path below still reports */
       }
 
-      term.onData((data) => window.avb.terminalInput(terminalId, data));
+      term.onData((data) => ipc.terminal.input(terminalId, data));
 
       // Title set by the foreground program via an OSC 0/2 sequence. Shells
       // that do this re-emit on every prompt, so the dock drops repeats rather
@@ -248,7 +250,7 @@ const TerminalPane = forwardRef(function TerminalPane(
         setScrolledUp(buf.baseY - buf.viewportY > 2);
       });
 
-      const offData = window.avb.onTerminalData(({ id, data }) => {
+      const offData = ipc.terminal.onData(({ id, data }) => {
         if (id !== terminalId || runDisposed || !termRef.current) return;
         try {
           // The write callback fires once xterm has actually parsed this chunk,
@@ -256,12 +258,12 @@ const TerminalPane = forwardRef(function TerminalPane(
           // pause the pty when we fall behind (see electron/terminal.js flow
           // control). Without it a fast writer outruns the renderer and the UI
           // locks up.
-          termRef.current.write(data, () => window.avb.terminalAck(terminalId, data.length));
+          termRef.current.write(data, () => ipc.terminal.ack(terminalId, data.length));
         } catch {
           /* disposed mid-write */
         }
       });
-      const offExit = window.avb.onTerminalExit(({ id, exitCode }) => {
+      const offExit = ipc.terminal.onExit(({ id, exitCode }) => {
         if (id !== terminalId || runDisposed || !termRef.current) return;
         termRef.current.write(
           `\r\n\x1b[90m[process exited${exitCode ? ` with code ${exitCode}` : ''}]\x1b[0m\r\n`
@@ -272,17 +274,13 @@ const TerminalPane = forwardRef(function TerminalPane(
         offExit();
       };
 
-      window.avb
-        .startTerminal({ id: terminalId, cwd: projectPath, autoLaunch: autoLaunchRef.current })
-        .then((result) => {
-          if (!result?.ok && result?.error) {
-            term.writeln(`\r\n\x1b[31m${result.error}\x1b[0m\r\n`);
+      ipc.terminal.start({ id: terminalId, cwd: projectPath, autoLaunch: autoLaunchRef.current })
+        .then((r) => {
+          if (!r.ok) {
+            term.writeln(`\r\n\x1b[31mFailed to start terminal: ${r.error.message}\x1b[0m\r\n`);
+          } else if (!r.value?.ok && r.value?.error) {
+            term.writeln(`\r\n\x1b[31m${r.value.error}\x1b[0m\r\n`);
           }
-        })
-        .catch((err) => {
-          // The IPC handler rejected outright. Without this the failure is
-          // swallowed and the pane just stays blank — no prompt, no error.
-          term.writeln(`\r\n\x1b[31mFailed to start terminal: ${err?.message || err}\x1b[0m\r\n`);
         });
     };
 

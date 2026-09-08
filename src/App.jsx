@@ -735,10 +735,7 @@ export default function App() {
   const diagnose = useCallback(() => {
     const p = projectRef.current?.path;
     if (!p) return;
-    window.avb
-      .diagnoseDev(p)
-      .then((d) => setDevDiag(d))
-      .catch(() => setDevDiag(null));
+    ipc.dev.diagnose(p).then((r) => setDevDiag(r.ok ? r.value : null));
   }, []);
 
   // `picked` is passed as literal true by the pick itself — the Cancel button
@@ -847,8 +844,8 @@ export default function App() {
   );
 
   useEffect(() => {
-    const offProgress = window.avb.onProgress(({ message }) => setBusy(message || null));
-    const offExit = window.avb.onDevExit(({ log }) => {
+    const offProgress = ipc.dev.onProgress(({ message }) => setBusy(message || null));
+    const offExit = ipc.dev.onExit(({ log }) => {
       setDevStatus('off');
       setDevUrl(null);
       if (log) {
@@ -857,7 +854,7 @@ export default function App() {
       }
       diagnose();
     });
-    const offLog = window.avb.onDevLog((chunk) => {
+    const offLog = ipc.dev.onLog((chunk) => {
       devLogRef.current = stripAnsi(devLogRef.current + chunk).slice(-4000);
       setDevLog(devLogRef.current);
     });
@@ -887,11 +884,11 @@ export default function App() {
     // renderer does (see VITE_DEV_SERVER_URL): a renderer newer than the bridge
     // would call undefined and take the app down with it. Absent means there is
     // nothing to ask, which is the same answer as having no dev server.
-    if (typeof window.avb.probeDevPage !== 'function' || typeof window.avb.onPageMaybeChanged !== 'function') {
+    if (!ipc.dev.canProbe()) {
       return undefined;
     }
     const watch = createPreviewWatch({
-      probe: () => window.avb.probeDevPage(devUrl + (livePathRef.current || '/')),
+      probe: async () => { const r = await ipc.dev.probePage(devUrl + (livePathRef.current || '/')); return r.ok ? r.value : { ok: false }; },
       onRecover: () => setRefreshKey((k) => k + 1),
     });
     // Every write the app makes, plus every change made outside it.
@@ -929,27 +926,27 @@ export default function App() {
   const startPreview = useCallback(
     async (projectPath) => {
       setDevStatus('starting');
-      try {
-        const { url, external, trailingSlash: resolved } =
-          await window.avb.startDevServer(projectPath);
-        setDevUrl(url);
-        if (resolved) setTrailingSlash(resolved);
-        setDevStatus('on');
-        setDevDiag(null);
-        if (external) {
-          showToast(
-            `Reusing the dev server already running for this project (${url}) — canvas outlines need the app's own server, so stop that one to enable them.`,
-            'info'
-          );
-        }
-      } catch (err) {
+      const r = await ipc.dev.startServer(projectPath);
+      if (!r.ok) {
         setDevStatus('off');
         setBusy(null);
         showToast(`Preview failed to start — see the log in the preview area.`, 'error');
-        const msg = cleanError(err);
+        const msg = cleanError(new Error(r.error.message));
         devLogRef.current = msg;
         setDevLog(msg);
         diagnose();
+        return;
+      }
+      const { url, external, trailingSlash: resolved } = r.value;
+      setDevUrl(url);
+      if (resolved) setTrailingSlash(resolved);
+      setDevStatus('on');
+      setDevDiag(null);
+      if (external) {
+        showToast(
+          `Reusing the dev server already running for this project (${url}) — canvas outlines need the app's own server, so stop that one to enable them.`,
+          'info'
+        );
       }
     },
     [showToast, diagnose]

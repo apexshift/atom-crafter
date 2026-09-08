@@ -3,6 +3,7 @@ import { cleanError } from '../cleanError.js';
 import { LayersIcon, CloseIcon } from '../ui/Icons.jsx';
 import StackiLogo from '../ui/StackiLogo.jsx';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
+import { ipc } from '../ipc.ts';
 
 export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   const [error, setError] = useState(null);
@@ -215,7 +216,7 @@ function StarterWizard({ parentPath, onClose, onDone }) {
   const [log, setLog] = useState('');
   const logRef = useRef(null);
 
-  useEffect(() => window.avb.onCreateLog((chunk) => setLog((l) => l + chunk)), []);
+  useEffect(() => ipc.dev.onCreateLog((chunk) => setLog((l) => l + chunk)), []);
   useEffect(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -300,7 +301,7 @@ function NewProjectWizard({ dir, onClose, onDone }) {
   const logRef = React.useRef(null);
 
   useEffect(() => {
-    const off = window.avb.onCreateLog((chunk) => setLog((prev) => (prev + chunk).slice(-20000)));
+    const off = ipc.dev.onCreateLog((chunk) => setLog((prev) => (prev + chunk).slice(-20000)));
     return off;
   }, []);
 

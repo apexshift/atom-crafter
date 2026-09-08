@@ -153,6 +153,34 @@ export function makeContentFakes(overrides: Partial<ContentChannels> = {}): Cont
   };
 }
 
+type DevChannels = Pick<AvbBridge,
+  | 'startDevServer' | 'stopDevServer' | 'diagnoseDev' | 'probeDevPage'
+  | 'onDevLog' | 'onDevExit' | 'onProgress' | 'onCreateLog'
+>;
+
+export function makeDevFakes(overrides: Partial<DevChannels> = {}): DevChannels {
+  return {
+    startDevServer: resolve, stopDevServer: resolve, diagnoseDev: resolve, probeDevPage: resolve,
+    onDevLog: unsub, onDevExit: unsub, onProgress: unsub, onCreateLog: unsub,
+    ...overrides,
+  };
+}
+
+type TerminalChannels = Pick<AvbBridge,
+  | 'startTerminal' | 'resizeTerminal' | 'closeTerminal'
+  | 'terminalInput' | 'terminalAck' | 'terminalClipboardImage'
+  | 'onTerminalData' | 'onTerminalExit' | 'onTerminalProcess'
+>;
+
+export function makeTerminalFakes(overrides: Partial<TerminalChannels> = {}): TerminalChannels {
+  return {
+    startTerminal: resolve, resizeTerminal: resolve, closeTerminal: resolve,
+    terminalInput: noop, terminalAck: noop, terminalClipboardImage: resolve,
+    onTerminalData: unsub, onTerminalExit: unsub, onTerminalProcess: unsub,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
