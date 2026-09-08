@@ -960,7 +960,7 @@ export default function App() {
       // Every project opens on desktop — a breakpoint left over from the
       // last project isn't a choice the user made about this one.
       setDevice('desktop');
-      window.avb.addRecent(projectPath);
+      ipc.recents.add(projectPath);
       const result = await rescan(projectPath);
 
       const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
@@ -1016,10 +1016,10 @@ export default function App() {
   );
 
   useEffect(() => {
-    const offClose = window.avb.onMenu('closeProject', () => {
+    const offClose = ipc.menu.on('closeProject', () => {
       if (projectRef.current) void leaveProject(null);
     });
-    const offOpen = window.avb.onMenu('openProject', async () => {
+    const offOpen = ipc.menu.on('openProject', async () => {
       const openResult = await ipc.project.openDialog();
       const picked = openResult.ok ? openResult.value : null;
       const next = picked?.projectPath || picked?.path || null;
@@ -1322,7 +1322,7 @@ export default function App() {
   // ----------------------------------------------------------------
 
   useEffect(() => {
-    const off = window.avb.onFsChanged(async ({ files }) => {
+    const off = ipc.fs.onChanged(async ({ files }) => {
       const proj = projectRef.current;
       if (!proj) return;
 
@@ -1725,10 +1725,10 @@ export default function App() {
   // to make a noise on its own.
   useEffect(() => {
     let live = true;
-    window.avb.settings?.().then((s) => {
-      if (live) setSoundEnabled(!!s?.sound);
+    ipc.settings.get().then((r) => {
+      if (live) setSoundEnabled(!!(r.ok && r.value?.sound));
     });
-    const off = window.avb.onMenu('sound', (on) => setSoundEnabled(!!on));
+    const off = ipc.menu.on('sound', (on) => setSoundEnabled(!!on));
     return () => {
       live = false;
       off?.();
@@ -1742,7 +1742,7 @@ export default function App() {
         setInsertOpen(true);
       }
     };
-    const offMenu = window.avb.onMenu('insert', openIfEditable);
+    const offMenu = ipc.menu.on('insert', openIfEditable);
     const onMsg = (e) => {
       if (e.data?.type !== 'avb:shortcut') return;
       if (e.data.name === 'insert') openIfEditable();
@@ -2040,23 +2040,23 @@ export default function App() {
       // panel, the CMS itself. A command carries its own inverse and needs no
       // page — and a snapshot without one is dropped rather than applied, which
       // undo already does.
-      window.avb.onMenu('undo', () => {
+      ipc.menu.on('undo', () => {
         if (inEditable()) {
-          window.avb.nativeUndo?.();
+          ipc.native.undo();
           return;
         }
         undo();
       }),
-      window.avb.onMenu('redo', () => {
+      ipc.menu.on('redo', () => {
         if (inEditable()) {
-          window.avb.nativeRedo?.();
+          ipc.native.redo();
           return;
         }
         redo();
       }),
-      window.avb.onMenu('copy', () => {
+      ipc.menu.on('copy', () => {
         if (inEditable() || String(window.getSelection() || '')) {
-          window.avb.nativeCopy();
+          ipc.native.copy();
           return;
         }
         const selId = selectedIdRef.current;
@@ -2064,9 +2064,9 @@ export default function App() {
           copyNode(selId);
         }
       }),
-      window.avb.onMenu('paste', () => {
+      ipc.menu.on('paste', () => {
         if (inEditable()) {
-          window.avb.nativePaste();
+          ipc.native.paste();
           return;
         }
         if (nodeClipboardRef.current && pageStateRef.current.pageState?.editable && !cmsOpenRef.current) {
@@ -2075,7 +2075,7 @@ export default function App() {
       }),
       // ⇧⌘C — the selection's file:line trail, for pasting into an AI chat.
       // Copies markup coordinates, not markup: ⌘C already does the node.
-      window.avb.onMenu('copySelection', async () => {
+      ipc.menu.on('copySelection', async () => {
         // The lines are read off the file on disk, and typing is saved on a
         // 300 ms debounce — land the pending edit first or they're one edit old.
         await flushSave();
@@ -2182,10 +2182,8 @@ export default function App() {
       return;
     }
     let live = true;
-    window.avb
-      .injectedRoutes({ projectPath: project.path })
-      .then((r) => live && setInjectedRoutes(r?.routes || []))
-      .catch(() => live && setInjectedRoutes([]));
+    ipc.project.injectedRoutes({ projectPath: project.path })
+      .then((r) => { if (live) setInjectedRoutes(r.ok ? (r.value?.routes || []) : []); });
     return () => {
       live = false;
     };
@@ -3445,7 +3443,7 @@ export default function App() {
             className="titlebar-btn"
             title="Open in browser"
             disabled={!liveUrl}
-            onClick={() => window.avb.openExternal(liveUrl)}
+            onClick={() => ipc.shell.openExternal(liveUrl)}
           >
             <ExternalIcon size={14} />
           </button>

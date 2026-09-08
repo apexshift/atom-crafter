@@ -24,7 +24,19 @@ export type DevErrorCode = 'dev/unknown';
 
 export type TerminalErrorCode = 'terminal/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode;
+export type RecentsErrorCode = 'recents/unknown';
+
+export type ShellErrorCode = 'shell/unknown';
+
+export type NativeErrorCode = 'native/unknown';
+
+export type SettingsErrorCode = 'settings/unknown';
+
+export type SelectionErrorCode = 'selection/unknown';
+
+export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -194,7 +206,7 @@ export interface AvbBridge {
   settings: (payload?: unknown) => Promise<any>;
 
   // Application menu events
-  onMenu: (channel: string, cb: (data: unknown) => void) => () => void;
+  onMenu: (channel: MenuChannel, cb: (data?: unknown) => void) => () => void;
 
   nativeCopy: (payload?: unknown) => Promise<any>;
   nativePaste: (payload?: unknown) => Promise<any>;
@@ -353,5 +365,36 @@ export const ipc = {
     onData:         (cb: (data: unknown) => void) => window.avb.onTerminalData(cb),
     onExit:         (cb: (data: unknown) => void) => window.avb.onTerminalExit(cb),
     onProcess:      (cb: (data: unknown) => void) => window.avb.onTerminalProcess(cb),
+  },
+  recents: {
+    list:           (payload?: unknown) => invoke(() => window.avb.listRecents(payload), 'recents/unknown'),
+    add:            (payload?: unknown) => invoke(() => window.avb.addRecent(payload), 'recents/unknown'),
+    remove:         (payload?: unknown) => invoke(() => window.avb.removeRecent(payload), 'recents/unknown'),
+    refreshThumb:   (payload?: unknown) => invoke(() => window.avb.refreshThumb(payload), 'recents/unknown'),
+    onThumbUpdated: (cb: (payload: unknown) => void) => window.avb.onThumbUpdated(cb),
+  },
+  shell: {
+    openExternal: (payload?: unknown) => invoke(() => window.avb.openExternal(payload), 'shell/unknown'),
+  },
+  native: {
+    copy:  (payload?: unknown) => invoke(() => window.avb.nativeCopy(payload), 'native/unknown'),
+    paste: (payload?: unknown) => invoke(() => window.avb.nativePaste(payload), 'native/unknown'),
+    undo:  (payload?: unknown) => invoke(() => window.avb.nativeUndo(payload), 'native/unknown'),
+    redo:  (payload?: unknown) => invoke(() => window.avb.nativeRedo(payload), 'native/unknown'),
+  },
+  settings: {
+    get: (payload?: unknown) => invoke(() => window.avb.settings(payload), 'settings/unknown'),
+  },
+  selection: {
+    copy: (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'selection/unknown'),
+  },
+  menu: {
+    on: (channel: MenuChannel, cb: (data?: unknown) => void) => window.avb.onMenu(channel, cb),
+  },
+  fs: {
+    onChanged: (cb: (data: unknown) => void) => window.avb.onFsChanged(cb),
+  },
+  get platform(): 'darwin' | 'win32' | 'linux' {
+    return window.avb.platform as 'darwin' | 'win32' | 'linux';
   },
 };
