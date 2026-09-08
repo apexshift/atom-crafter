@@ -2,7 +2,9 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 export type PageErrorCode = 'page/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode;
+export type ProjectErrorCode = 'project/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -187,6 +189,23 @@ declare global {
 }
 
 export const ipc = {
+  project: {
+    openDialog:     (payload?: unknown) => invoke(() => window.avb.openProjectDialog(payload), 'project/unknown'),
+    newDialog:      (payload?: unknown) => invoke(() => window.avb.newProjectDialog(payload), 'project/unknown'),
+    scaffold:       (payload?: unknown) => invoke(() => window.avb.scaffoldProject(payload), 'project/unknown'),
+    createAstro:    (payload?: unknown) => invoke(() => window.avb.createAstroProject(payload), 'project/unknown'),
+    parentDialog:   (payload?: unknown) => invoke(() => window.avb.parentDialog(payload), 'project/unknown'),
+    createStarter:  (payload?: unknown) => invoke(() => window.avb.createStarter(payload), 'project/unknown'),
+    hasNodeModules: (payload?: unknown) => invoke(() => window.avb.hasNodeModules(payload), 'project/unknown'),
+    installDeps:    (payload?: unknown) => invoke(() => window.avb.installDeps(payload), 'project/unknown'),
+    scan:           (payload?: unknown) => invoke(() => window.avb.scanProject(payload), 'project/unknown'),
+    listClasses:    (payload?: unknown) => invoke(() => window.avb.listProjectClasses(payload), 'project/unknown'),
+    watch:          (payload?: unknown) => invoke(() => window.avb.watchProject(payload), 'project/unknown'),
+    resolveImport:  (payload?: unknown) => invoke(() => window.avb.resolveImport(payload), 'project/unknown'),
+    injectedRoutes: (payload?: unknown) => invoke(() => window.avb.injectedRoutes(payload), 'project/unknown'),
+    pending:        (payload?: unknown) => invoke(() => window.avb.pendingProject(payload), 'project/unknown'),
+    close:          (payload?: unknown) => invoke(() => window.avb.closeProject(payload), 'project/unknown'),
+  },
   page: {
     read:          (payload?: unknown) => invoke(() => window.avb.readPage(payload), 'page/unknown'),
     write:         (payload?: unknown) => invoke(() => window.avb.writePage(payload), 'page/unknown'),
