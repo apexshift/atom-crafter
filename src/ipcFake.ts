@@ -181,6 +181,54 @@ export function makeTerminalFakes(overrides: Partial<TerminalChannels> = {}): Te
   };
 }
 
+type RecentsChannels = Pick<AvbBridge,
+  | 'listRecents' | 'addRecent' | 'removeRecent' | 'refreshThumb' | 'onThumbUpdated'
+>;
+
+export function makeRecentsFakes(overrides: Partial<RecentsChannels> = {}): RecentsChannels {
+  return {
+    listRecents: resolve, addRecent: resolve, removeRecent: resolve,
+    refreshThumb: resolve, onThumbUpdated: unsub,
+    ...overrides,
+  };
+}
+
+type ShellChannels = Pick<AvbBridge, 'openExternal'>;
+
+export function makeShellFakes(overrides: Partial<ShellChannels> = {}): ShellChannels {
+  return { openExternal: resolve, ...overrides };
+}
+
+type NativeChannels = Pick<AvbBridge, 'nativeCopy' | 'nativePaste' | 'nativeUndo' | 'nativeRedo'>;
+
+export function makeNativeFakes(overrides: Partial<NativeChannels> = {}): NativeChannels {
+  return { nativeCopy: resolve, nativePaste: resolve, nativeUndo: resolve, nativeRedo: resolve, ...overrides };
+}
+
+type SettingsChannels = Pick<AvbBridge, 'settings'>;
+
+export function makeSettingsFakes(overrides: Partial<SettingsChannels> = {}): SettingsChannels {
+  return { settings: resolve, ...overrides };
+}
+
+type SelectionChannels = Pick<AvbBridge, 'copySelection'>;
+
+export function makeSelectionFakes(overrides: Partial<SelectionChannels> = {}): SelectionChannels {
+  return { copySelection: resolve, ...overrides };
+}
+
+type MenuChannels = Pick<AvbBridge, 'onMenu'>;
+
+export function makeMenuFakes(overrides: Partial<MenuChannels> = {}): MenuChannels {
+  return { onMenu: () => noop, ...overrides };
+}
+
+type FsChannels = Pick<AvbBridge, 'onFsChanged'>;
+
+export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
+  return { onFsChanged: unsub, ...overrides };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 

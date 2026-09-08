@@ -1,0 +1,247 @@
+// @vitest-environment node
+// Unit tests for the ipc.recents/shell/native/settings/selection/menu/fs utility seam wrappers.
+
+import { describe, test, expect, beforeEach } from 'vitest';
+import { ipc } from '../src/ipc';
+import {
+  ipcFake,
+  makeRecentsFakes,
+  makeShellFakes,
+  makeNativeFakes,
+  makeSettingsFakes,
+  makeSelectionFakes,
+  makeMenuFakes,
+  makeFsFakes,
+} from '../src/ipcFake';
+
+beforeEach(() => {
+  (globalThis as any).window = { avb: { ...ipcFake } };
+});
+
+describe('ipc.recents — invoke normalisation', () => {
+  test('list success returns { ok: true, value }', async () => {
+    const data = [{ path: '/projects/site', name: 'site' }];
+    (window as any).avb.listRecents = () => Promise.resolve(data);
+    const result = await ipc.recents.list();
+    expect(result).toEqual({ ok: true, value: data });
+  });
+
+  test('list thrown error returns { ok: false, error: { code, message } }', async () => {
+    (window as any).avb.listRecents = () => Promise.reject(new Error('disk error'));
+    const result = await ipc.recents.list();
+    expect(result).toEqual({ ok: false, error: { code: 'recents/unknown', message: 'disk error' } });
+  });
+
+  test('add success returns { ok: true, value }', async () => {
+    (window as any).avb.addRecent = () => Promise.resolve(undefined);
+    const result = await ipc.recents.add('/projects/site');
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  test('remove thrown error returns { ok: false, error }', async () => {
+    (window as any).avb.removeRecent = () => Promise.reject(new Error('not found'));
+    const result = await ipc.recents.remove('/projects/site');
+    expect(result).toEqual({ ok: false, error: { code: 'recents/unknown', message: 'not found' } });
+  });
+
+  test('refreshThumb success returns { ok: true, value }', async () => {
+    (window as any).avb.refreshThumb = () => Promise.resolve({ ok: true });
+    const result = await ipc.recents.refreshThumb('/projects/site');
+    expect(result).toEqual({ ok: true, value: { ok: true } });
+  });
+});
+
+describe('ipc.recents — subscriptions', () => {
+  test('onThumbUpdated returns a callable unsubscribe function', () => {
+    let fired = false;
+    (window as any).avb.onThumbUpdated = (cb: (d: unknown) => void) => () => { fired = true; };
+    const off = ipc.recents.onThumbUpdated(() => {});
+    expect(typeof off).toBe('function');
+    off();
+    expect(fired).toBe(true);
+  });
+});
+
+describe('ipc.shell — invoke normalisation', () => {
+  test('openExternal success returns { ok: true, value }', async () => {
+    (window as any).avb.openExternal = () => Promise.resolve(undefined);
+    const result = await ipc.shell.openExternal('https://example.com');
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  test('openExternal thrown error returns { ok: false, error }', async () => {
+    (window as any).avb.openExternal = () => Promise.reject(new Error('blocked'));
+    const result = await ipc.shell.openExternal('https://example.com');
+    expect(result).toEqual({ ok: false, error: { code: 'shell/unknown', message: 'blocked' } });
+  });
+});
+
+describe('ipc.native — invoke normalisation', () => {
+  test('copy success returns { ok: true, value }', async () => {
+    (window as any).avb.nativeCopy = () => Promise.resolve(undefined);
+    const result = await ipc.native.copy();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  test('copy thrown error returns { ok: false, error }', async () => {
+    (window as any).avb.nativeCopy = () => Promise.reject(new Error('clipboard denied'));
+    const result = await ipc.native.copy();
+    expect(result).toEqual({ ok: false, error: { code: 'native/unknown', message: 'clipboard denied' } });
+  });
+
+  test('paste success returns { ok: true, value }', async () => {
+    (window as any).avb.nativePaste = () => Promise.resolve(undefined);
+    const result = await ipc.native.paste();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  test('undo success returns { ok: true, value }', async () => {
+    (window as any).avb.nativeUndo = () => Promise.resolve(undefined);
+    const result = await ipc.native.undo();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  test('redo success returns { ok: true, value }', async () => {
+    (window as any).avb.nativeRedo = () => Promise.resolve(undefined);
+    const result = await ipc.native.redo();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+});
+
+describe('ipc.settings — invoke normalisation', () => {
+  test('get success returns { ok: true, value }', async () => {
+    const data = { sound: true, theme: 'dark' };
+    (window as any).avb.settings = () => Promise.resolve(data);
+    const result = await ipc.settings.get();
+    expect(result).toEqual({ ok: true, value: data });
+  });
+
+  test('get thrown error returns { ok: false, error }', async () => {
+    (window as any).avb.settings = () => Promise.reject(new Error('prefs unavailable'));
+    const result = await ipc.settings.get();
+    expect(result).toEqual({ ok: false, error: { code: 'settings/unknown', message: 'prefs unavailable' } });
+  });
+});
+
+describe('ipc.selection — invoke normalisation', () => {
+  test('copy success returns { ok: true, value }', async () => {
+    const data = { ok: true, text: 'src/pages/index.astro:10' };
+    (window as any).avb.copySelection = () => Promise.resolve(data);
+    const result = await ipc.selection.copy({ projectPath: '/p', keys: [] });
+    expect(result).toEqual({ ok: true, value: data });
+  });
+
+  test('copy thrown error returns { ok: false, error }', async () => {
+    (window as any).avb.copySelection = () => Promise.reject(new Error('no selection'));
+    const result = await ipc.selection.copy({});
+    expect(result).toEqual({ ok: false, error: { code: 'selection/unknown', message: 'no selection' } });
+  });
+});
+
+describe('ipc.menu — subscriptions', () => {
+  test('on returns a callable unsubscribe function', () => {
+    let fired = false;
+    (window as any).avb.onMenu = (_ch: string, _cb: () => void) => () => { fired = true; };
+    const off = ipc.menu.on('undo', () => {});
+    expect(typeof off).toBe('function');
+    off();
+    expect(fired).toBe(true);
+  });
+
+  test('on forwards callback invocations', () => {
+    let received: unknown;
+    (window as any).avb.onMenu = (_ch: string, cb: (d: unknown) => void) => {
+      cb('payload');
+      return () => {};
+    };
+    ipc.menu.on('sound', (data) => { received = data; });
+    expect(received).toBe('payload');
+  });
+});
+
+describe('ipc.fs — subscriptions', () => {
+  test('onChanged returns a callable unsubscribe function', () => {
+    let fired = false;
+    (window as any).avb.onFsChanged = (cb: (d: unknown) => void) => () => { fired = true; };
+    const off = ipc.fs.onChanged(() => {});
+    expect(typeof off).toBe('function');
+    off();
+    expect(fired).toBe(true);
+  });
+});
+
+describe('ipc.platform — typed constant', () => {
+  test('reads window.avb.platform as a typed string', () => {
+    (window as any).avb.platform = 'darwin';
+    expect(ipc.platform).toBe('darwin');
+  });
+
+  test('reflects the current bridge value', () => {
+    (window as any).avb.platform = 'win32';
+    expect(ipc.platform).toBe('win32');
+  });
+});
+
+describe('makeRecentsFakes', () => {
+  test('override one stub without touching the others', async () => {
+    const stubs = makeRecentsFakes({
+      listRecents: () => Promise.resolve([{ path: '/p', name: 'p' }]),
+    });
+    expect(await stubs.listRecents()).toEqual([{ path: '/p', name: 'p' }]);
+    expect(await stubs.addRecent()).toBeUndefined();
+    expect(stubs.onThumbUpdated(() => {})).toBeInstanceOf(Function);
+  });
+});
+
+describe('makeShellFakes', () => {
+  test('override one stub without touching the others', async () => {
+    const stubs = makeShellFakes({
+      openExternal: () => Promise.resolve({ ok: true }),
+    });
+    expect(await stubs.openExternal('https://example.com')).toEqual({ ok: true });
+  });
+});
+
+describe('makeNativeFakes', () => {
+  test('all stubs resolve to undefined by default', async () => {
+    const stubs = makeNativeFakes();
+    expect(await stubs.nativeCopy()).toBeUndefined();
+    expect(await stubs.nativePaste()).toBeUndefined();
+    expect(await stubs.nativeUndo()).toBeUndefined();
+    expect(await stubs.nativeRedo()).toBeUndefined();
+  });
+});
+
+describe('makeSettingsFakes', () => {
+  test('override resolves with provided value', async () => {
+    const stubs = makeSettingsFakes({
+      settings: () => Promise.resolve({ sound: false }),
+    });
+    expect(await stubs.settings()).toEqual({ sound: false });
+  });
+});
+
+describe('makeSelectionFakes', () => {
+  test('default stub resolves to undefined', async () => {
+    const stubs = makeSelectionFakes();
+    expect(await stubs.copySelection()).toBeUndefined();
+  });
+});
+
+describe('makeMenuFakes', () => {
+  test('default onMenu returns a noop unsubscribe', () => {
+    const stubs = makeMenuFakes();
+    const off = stubs.onMenu('undo', () => {});
+    expect(typeof off).toBe('function');
+    expect(() => off()).not.toThrow();
+  });
+});
+
+describe('makeFsFakes', () => {
+  test('default onFsChanged returns a noop unsubscribe', () => {
+    const stubs = makeFsFakes();
+    const off = stubs.onFsChanged(() => {});
+    expect(typeof off).toBe('function');
+    expect(() => off()).not.toThrow();
+  });
+});
