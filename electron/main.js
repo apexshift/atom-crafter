@@ -59,6 +59,7 @@ const gitHistory = require('./gitHistory');
 const gitSnapshot = require('./gitSnapshot');
 const previewWorktree = require('./previewWorktree');
 const { registerTerminalHandlers, cleanupTerminals } = require('./terminal');
+const { registerWatch, cleanupWatch, markSelfWrite } = require('./watch');
 const { autoUpdater } = require('electron-updater');
 
 let mainWindow = null;
@@ -399,6 +400,7 @@ app.whenReady().then(() => {
   // Terminals open in the project the app has open — same reach as the asset
   // protocol, which is what `projectRoot()` already scopes.
   registerTerminalHandlers({ send, projectRoot, getWindow });
+  registerWatch({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -431,27 +433,7 @@ function cleanupAll() {
   stopAllServices();
   stopAllPreviews();
   cleanupTerminals();
-  if (watcher) {
-    try {
-      watcher.close();
-    } catch {
-      /* already closed */
-    }
-    watcher = null;
-  }
-  if (assetsWatcher) {
-    try {
-      assetsWatcher.close();
-    } catch {
-      /* already closed */
-    }
-    assetsWatcher = null;
-  }
-  cancelWatchTimers();
-  clearTimeout(pageChangeTimer);
-  pageChangeTimer = null;
-  pageChangeExternal = false;
-  selfWrites.clear();
+  cleanupWatch();
   clearTimeout(thumbTimer);
   thumbTimer = null;
   for (const t of styleNudges.values()) clearTimeout(t);
@@ -1808,162 +1790,8 @@ function resolveIdentifierDefaults(schema, source, filePath, projectPath) {
 }
 
 // ---------------------------------------------------------------------------
-// File watching — reflect external edits back into the app
-// ---------------------------------------------------------------------------
-
-let watcher = null;
-let watchFsTimer = null;
-let watchCmsTimer = null;
-let watchSrcAssetTimer = null;
-let watchCssTimer = null;
-let watchPublicTimer = null;
-let watchPending = new Set();
-const selfWrites = new Map(); // absolute path -> timestamp of app-made write
-
-function cancelWatchTimers() {
-  clearTimeout(watchFsTimer);
-  watchFsTimer = null;
-  clearTimeout(watchCmsTimer);
-  watchCmsTimer = null;
-  clearTimeout(watchSrcAssetTimer);
-  watchSrcAssetTimer = null;
-  clearTimeout(watchCssTimer);
-  watchCssTimer = null;
-  clearTimeout(watchPublicTimer);
-  watchPublicTimer = null;
-  watchPending = new Set();
-}
-
-// A compile error replaces the site with the dev server's own error screen, and
-// that screen carries no HMR client — so when the mistake is fixed, nothing in
-// the preview hears about it and it sits on the error until someone presses
-// refresh. The app's own writes are deliberately invisible to the watcher
-// below, so this is the one place that sees every one of them: say that the
-// site may have changed, and let the renderer go and ask (see `dev:probe`).
-// `external` — the change came from outside the app: an editor, a script, a
-// git checkout. The canvas hears about the app's own writes through the dev
-// server's HMR socket and patches itself; an outside change reaches it the
-// same way, when that socket is still listening. This flag is what lets the
-// app tell the canvas directly as well, so a socket that has gone quiet is no
-// longer the difference between seeing your edit and pressing refresh.
-let pageChangeTimer = null;
-let pageChangeExternal = false;
-function notePageMayHaveChanged(external = false) {
-  pageChangeExternal = pageChangeExternal || external;
-  clearTimeout(pageChangeTimer);
-  pageChangeTimer = setTimeout(() => {
-    const wasExternal = pageChangeExternal;
-    pageChangeExternal = false;
-    send('page:maybe-changed', { external: wasExternal });
-  }, 200);
-}
-
-function markSelfWrite(p) {
-  selfWrites.set(path.resolve(p), Date.now());
-  notePageMayHaveChanged();
-}
-
-ipcMain.handle('watch:start', async (_e, _projectPath) => {
-  const root = projectRoot();
-  if (!root) return { ok: false };
-  cancelWatchTimers();
-  if (watcher) {
-    try {
-      watcher.close();
-    } catch {
-      /* already closed */
-    }
-    watcher = null;
-  }
-  const srcDir = path.join(root, 'src');
-  if (!fs.existsSync(srcDir)) return { ok: false };
-
-  watcher = fs.watch(srcDir, { recursive: true }, (_event, filename) => {
-    if (!filename) return;
-    const name = filename.toString();
-    // ANYTHING under src/ can be the difference between a page and the dev
-    // server's error screen: a .ts a component imports, a JSON file it reads,
-    // an image an import points at. This used to be said only for the file
-    // kinds the app itself edits, so breaking a .ts in an editor and fixing it
-    // there left the preview on the error screen with nothing to nudge it —
-    // the poll that gets it back only starts once a probe has failed, and no
-    // probe was ever asked for.
-    //
-    // The app's own writes say it through markSelfWrite instead, which is why
-    // they are skipped here.
-    const changed = path.join(srcDir, name);
-    const mine = selfWrites.get(path.resolve(changed));
-    if (!(mine && Date.now() - mine < 1000)) notePageMayHaveChanged(true);
-    // JSON data files feed the CMS panel, not the page model.
-    if (/\.json$/i.test(name)) {
-      const full = path.join(srcDir, name);
-      const wrote = selfWrites.get(path.resolve(full));
-      if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(watchCmsTimer);
-      watchCmsTimer = setTimeout(() => send('cms:changed', {}), 200);
-      return;
-    }
-    // Media under src/ is listed by the Assets panel now, so it has to hear
-    // about changes there the same way it hears about public/.
-    if (MEDIA_EXT.test(name)) {
-      const full = path.join(srcDir, name);
-      const wrote = selfWrites.get(path.resolve(full));
-      if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(watchSrcAssetTimer);
-      watchSrcAssetTimer = setTimeout(() => send('assets:changed', {}), 200);
-      return;
-    }
-    if (/\.css$/i.test(name)) {
-      const full = path.join(srcDir, name);
-      const wrote = selfWrites.get(path.resolve(full));
-      if (wrote && Date.now() - wrote < 1000) return;
-      clearTimeout(watchCssTimer);
-      watchCssTimer = setTimeout(() => send('css:changed', {}), 200);
-      return;
-    }
-    if (!/\.(astro|md|mdx|html)$/i.test(name)) return;
-    const full = path.join(srcDir, name);
-    // Ignore events caused by the app's own recent writes.
-    const wrote = selfWrites.get(path.resolve(full));
-    if (wrote && Date.now() - wrote < 1000) return;
-    watchPending.add(full);
-    // The site changed, so its picture is out of date — but not urgently, and
-    // not while the user is still typing.
-    scheduleThumb(root, 60000);
-    clearTimeout(watchFsTimer);
-    watchFsTimer = setTimeout(() => {
-      const files = [...watchPending];
-      watchPending = new Set();
-      send('fs:changed', { files });
-    }, 150);
-  });
-
-  // Watch public/ too — external asset changes refresh the Assets panel.
-  if (assetsWatcher) {
-    assetsWatcher.close();
-    assetsWatcher = null;
-  }
-  const publicDir = path.join(root, 'public');
-  if (fs.existsSync(publicDir)) {
-    assetsWatcher = fs.watch(publicDir, { recursive: true }, (_event, filename) => {
-      if (filename && String(filename).startsWith('.')) return;
-      const full = filename ? path.join(publicDir, filename.toString()) : null;
-      if (full) {
-        const wrote = selfWrites.get(path.resolve(full));
-        if (wrote && Date.now() - wrote < 1000) return;
-      }
-      clearTimeout(watchPublicTimer);
-      watchPublicTimer = setTimeout(() => send('assets:changed', {}), 200);
-    });
-  }
-  return { ok: true };
-});
-
-// ---------------------------------------------------------------------------
 // Assets (public/) — list, upload, move, rename, folders
 // ---------------------------------------------------------------------------
-
-let assetsWatcher = null;
 
 const publicDirOf = (projectPath) => path.join(projectPath, 'public');
 
