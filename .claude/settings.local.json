@@ -54,7 +54,8 @@
       "Bash(sed -n '2840,2860p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
       "Bash(sed -n '1125,1145p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
       "Bash(sed -n '1337,1360p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
-      "Bash(sed -n '2385,2410p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)"
+      "Bash(sed -n '2385,2410p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(wait)"
     ]
   }
 }
