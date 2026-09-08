@@ -926,18 +926,18 @@ export default function App() {
   const startPreview = useCallback(
     async (projectPath) => {
       setDevStatus('starting');
-      const r = await ipc.dev.startServer(projectPath);
-      if (!r.ok) {
+      const result = await ipc.dev.startServer(projectPath);
+      if (!result.ok) {
         setDevStatus('off');
         setBusy(null);
         showToast(`Preview failed to start — see the log in the preview area.`, 'error');
-        const msg = cleanError(new Error(r.error.message));
+        const msg = cleanError(new Error(result.error.message));
         devLogRef.current = msg;
         setDevLog(msg);
         diagnose();
         return;
       }
-      const { url, external, trailingSlash: resolved } = r.value;
+      const { url, external, trailingSlash: resolved } = result.value;
       setDevUrl(url);
       if (resolved) setTrailingSlash(resolved);
       setDevStatus('on');

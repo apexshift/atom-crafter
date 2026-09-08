@@ -275,11 +275,14 @@ const TerminalPane = forwardRef(function TerminalPane(
       };
 
       ipc.terminal.start({ id: terminalId, cwd: projectPath, autoLaunch: autoLaunchRef.current })
-        .then((r) => {
-          if (!r.ok) {
-            term.writeln(`\r\n\x1b[31mFailed to start terminal: ${r.error.message}\x1b[0m\r\n`);
-          } else if (!r.value?.ok && r.value?.error) {
-            term.writeln(`\r\n\x1b[31m${r.value.error}\x1b[0m\r\n`);
+        .then((result) => {
+          if (!result.ok) {
+            term.writeln(`\r\n\x1b[31mFailed to start terminal: ${result.error.message}\x1b[0m\r\n`);
+          } else {
+            const bridgeResult = result.value;
+            if (!bridgeResult?.ok && bridgeResult?.error) {
+              term.writeln(`\r\n\x1b[31m${bridgeResult.error}\x1b[0m\r\n`);
+            }
           }
         });
     };
