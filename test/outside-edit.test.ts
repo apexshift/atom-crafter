@@ -68,10 +68,10 @@ describe('outside-edit — an edit the app did not make', () => {
   });
 
   test('who says it, and when', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    expect(/if \(!\(mine && Date\.now\(\) - mine < 1000\)\) notePageMayHaveChanged\(true\);/.test(main), ['a change the app did not make is marked as coming from outside', 'the app cannot tell an outside edit from its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/function markSelfWrite\(p\) \{[\s\S]*?notePageMayHaveChanged\(\);/.test(main), ['and the app’s own writes are not', 'every keystroke would ask the canvas for a fetch of its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/pageChangeExternal = pageChangeExternal \|\| external;/.test(main), ['the flag survives the debounce that batches them', 'an outside edit batched with an app write loses the flag'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const watch = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.js'), 'utf8');
+    expect(/if \(!isSelfWrite\(changed\)\) notePageMayHaveChanged\(true\);/.test(watch), ['a change the app did not make is marked as coming from outside', 'the app cannot tell an outside edit from its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/function markSelfWrite\(p\) \{[\s\S]*?notePageMayHaveChanged\(\);/.test(watch), ['and the app’s own writes are not', 'every keystroke would ask the canvas for a fetch of its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/pageChangeExternal = pageChangeExternal \|\| external;/.test(watch), ['the flag survives the debounce that batches them', 'an outside edit batched with an app write loses the flag'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
     expect(/if \(d\?\.external\) tellCanvas\(\{ type: 'avb:patch-now' \}\);/.test(app), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
