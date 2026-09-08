@@ -38,7 +38,23 @@
       "Bash(python3 -c \"import sys,json; fields=[f['name'] for f in json.load\\(sys.stdin\\)['data']['__schema']['mutationType']['fields']]; print\\('\\\\n'.join\\(f for f in fields if 'block' in f.lower\\(\\) or 'relat' in f.lower\\(\\) or 'issue' in f.lower\\(\\)\\)\\)\")",
       "Bash(python3 -c ' *)",
       "Bash(python3 -c \"import sys,json; fields=json.load\\(sys.stdin\\)['data']['__type']['fields']; print\\('\\\\n'.join\\(f['name'] for f in fields if 'block' in f['name'].lower\\(\\)\\)\\)\")",
-      "Bash(echo \"EXIT: $?\")"
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(sed -n '780,800p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '880,900p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1040,1060p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1370,1395p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '2190,2210p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '883,895p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1,20p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '784,796p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1430,1510p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1610,1635p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '2480,2560p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '2560,2625p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '2840,2860p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1125,1145p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '1337,1360p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(sed -n '2385,2410p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)"
     ]
   }
 }
