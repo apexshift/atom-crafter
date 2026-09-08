@@ -1384,7 +1384,8 @@ export default function App() {
       targetPath,
       projectPath: projectRef.current?.path,
     });
-    return pr.ok ? pr.value : null;
+    if (!pr.ok) throw new Error(pr.error.message);
+    return pr.value;
   }, []);
 
   // target: {parentId: string|null, index: number} | null (append at end)
@@ -2402,7 +2403,8 @@ export default function App() {
         targetPath: abs,
         projectPath: projectRef.current?.path,
       });
-      const paths = ipr.ok ? ipr.value : null;
+      if (!ipr.ok) return;
+      const paths = ipr.value;
       editModel((model) => {
         const node = findNodeById(model.nodes, nodeId);
         if (!node) return model;

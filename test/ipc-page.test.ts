@@ -19,7 +19,7 @@ describe('ipc.page — invoke normalisation', () => {
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.readPage = () => Promise.reject(new Error('file not found'));
     const result = await ipc.page.read('src/pages/missing.astro');
-    expect(result).toEqual({ ok: false, error: { code: 'ipc/unknown', message: 'file not found' } });
+    expect(result).toEqual({ ok: false, error: { code: 'page/unknown', message: 'file not found' } });
   });
 });
 
