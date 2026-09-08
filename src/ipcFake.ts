@@ -108,6 +108,22 @@ export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): Prev
   };
 }
 
+type CssChannels = Pick<AvbBridge,
+  | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
+  | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
+  | 'addCssSection' | 'moveCssHeading' | 'onCssChanged'
+>;
+
+export function makeCssFakes(overrides: Partial<CssChannels> = {}): CssChannels {
+  return {
+    cssVariables: resolve, setCssVariable: resolve, moveCssVariables: resolve,
+    addCssVariables: resolve, renameCssVariables: resolve, setCssSectionTitle: resolve,
+    removeCssSection: resolve, addCssSection: resolve, moveCssHeading: resolve,
+    onCssChanged: unsub,
+    ...overrides,
+  };
+}
+
 type CmsChannels = Pick<AvbBridge,
   | 'listCms' | 'readCms' | 'writeCms' | 'createCms' | 'deleteCms'
   | 'cmsUsage' | 'cmsMeta' | 'setCmsMeta' | 'onCmsChanged'

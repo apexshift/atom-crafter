@@ -18,7 +18,9 @@ export type CmsErrorCode = 'cms/unknown';
 
 export type ContentErrorCode = 'content/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode;
+export type CssErrorCode = 'css/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -302,6 +304,18 @@ export const ipc = {
     meta:      (payload?: unknown) => invoke(() => window.avb.cmsMeta(payload), 'cms/unknown'),
     setMeta:   (payload?: unknown) => invoke(() => window.avb.setCmsMeta(payload), 'cms/unknown'),
     onChanged: (cb: () => void) => window.avb.onCmsChanged(cb),
+  },
+  css: {
+    variables:       (payload?: unknown) => invoke(() => window.avb.cssVariables(payload), 'css/unknown'),
+    setVariable:     (payload?: unknown) => invoke(() => window.avb.setCssVariable(payload), 'css/unknown'),
+    moveVariables:   (payload?: unknown) => invoke(() => window.avb.moveCssVariables(payload), 'css/unknown'),
+    addVariables:    (payload?: unknown) => invoke(() => window.avb.addCssVariables(payload), 'css/unknown'),
+    renameVariables: (payload?: unknown) => invoke(() => window.avb.renameCssVariables(payload), 'css/unknown'),
+    setSectionTitle: (payload?: unknown) => invoke(() => window.avb.setCssSectionTitle(payload), 'css/unknown'),
+    removeSection:   (payload?: unknown) => invoke(() => window.avb.removeCssSection(payload), 'css/unknown'),
+    addSection:      (payload?: unknown) => invoke(() => window.avb.addCssSection(payload), 'css/unknown'),
+    moveHeading:     (payload?: unknown) => invoke(() => window.avb.moveCssHeading(payload), 'css/unknown'),
+    onChanged:       (cb: () => void) => window.avb.onCssChanged(cb),
   },
   content: {
     config:        (payload?: unknown) => invoke(() => window.avb.contentConfig(payload), 'content/unknown'),
