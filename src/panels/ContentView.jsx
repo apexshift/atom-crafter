@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ipc } from '../ipc';
 import {
   PlusIcon,
   CloseIcon,
@@ -95,13 +96,17 @@ function useTargets(projectPath, name) {
       return undefined;
     }
     let alive = true;
-    window.avb
-      .contentTargets({ projectPath, name })
-      .then(({ targets: list }) => {
-        targetCache.set(key, list || []);
-        if (alive) setTargets(list || []);
-      })
-      .catch(() => alive && setTargets([]));
+    ipc.content
+      .targets({ projectPath, name })
+      .then((r) => {
+        if (!r.ok) {
+          if (alive) setTargets([]);
+          return;
+        }
+        const list = r.value.targets || [];
+        targetCache.set(key, list);
+        if (alive) setTargets(list);
+      });
     return () => {
       alive = false;
     };
@@ -639,14 +644,19 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   const [rename, setRename] = useState(null); // { to } while typing, then { plan }
 
   const load = useCallback(async () => {
-    const result = await window.avb.contentEntries({ projectPath: project.path, name });
-    setState(result);
-    setSel((s) => Math.min(s, Math.max(0, (result.entries?.length || 1) - 1)));
-  }, [project.path, name]);
+    const result = await ipc.content.entries({ projectPath: project.path, name });
+    if (!result.ok) {
+      setState(null);
+      showToast?.(result.error.message, 'error');
+      return;
+    }
+    setState(result.value);
+    setSel((s) => Math.min(s, Math.max(0, (result.value.entries?.length || 1) - 1)));
+  }, [project.path, name, showToast]);
 
   useEffect(() => {
     load();
-    return window.avb.onCmsChanged(load);
+    return ipc.cms.onChanged(load);
   }, [load]);
 
   useEffect(() => {
@@ -686,12 +696,15 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
       const bodyChanged = next.body !== undefined && next.body !== entry.body;
       if (!edits.length && !bodyChanged) return;
       try {
-        await window.avb.writeContentEntry({
-          projectPath: project.path,
-          entry: { file: entry.file, locator: entry.locator },
-          edits,
-          body: bodyChanged ? next.body : undefined,
-        });
+        {
+          const writeResult = await ipc.content.writeEntry({
+            projectPath: project.path,
+            entry: { file: entry.file, locator: entry.locator },
+            edits,
+            body: bodyChanged ? next.body : undefined,
+          });
+          if (!writeResult.ok) throw new Error(writeResult.error.message);
+        }
         setSaved(true);
         setTimeout(() => setSaved(false), 1200);
         onSaved?.();
@@ -719,12 +732,12 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
       saveTimer.current = setTimeout(() => save(next), SAVE_DELAY);
       clearTimeout(checkTimer.current);
       checkTimer.current = setTimeout(async () => {
-        const result = await window.avb.validateContentEntry({
+        const result = await ipc.content.validateEntry({
           projectPath: project.path,
           collection: name,
           data: next.data,
         });
-        setIssues(result?.issues || []);
+        setIssues(result.ok ? result.value?.issues || [] : []);
       }, CHECK_DELAY);
     },
     [save, project.path, name]
@@ -854,13 +867,14 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                   disabled={!rename.to.trim() || rename.to === entry.id}
                   onClick={async () => {
                     try {
-                      const plan = await window.avb.contentRenamePlan({
+                      const planResult = await ipc.content.renamePlan({
                         projectPath: project.path,
                         name,
                         from: entry.id,
                         to: rename.to.trim(),
                       });
-                      setRename({ ...rename, plan, error: null });
+                      if (!planResult.ok) throw new Error(planResult.error.message);
+                      setRename({ ...rename, plan: planResult.value, error: null });
                     } catch (err) {
                       setRename({ ...rename, plan: null, error: cleanMessage(err) });
                     }
@@ -905,12 +919,15 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                     className="primary"
                     onClick={async () => {
                       try {
-                        await window.avb.renameContentEntry({
-                          projectPath: project.path,
-                          name,
-                          from: entry.id,
-                          to: rename.to.trim(),
-                        });
+                        {
+                          const renameResult = await ipc.content.renameEntry({
+                            projectPath: project.path,
+                            name,
+                            from: entry.id,
+                            to: rename.to.trim(),
+                          });
+                          if (!renameResult.ok) throw new Error(renameResult.error.message);
+                        }
                         setRename(null);
                         await load();
                         onSaved?.();

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ipc } from '../ipc';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
@@ -119,10 +120,14 @@ export default function CmsView({
 
   const load = useCallback(async () => {
     try {
-      const [{ data }, { meta }] = await Promise.all([
-        window.avb.readCms({ projectPath: project.path, rel }),
-        window.avb.cmsMeta(project.path),
+      const [readResult, metaResult] = await Promise.all([
+        ipc.cms.read({ projectPath: project.path, rel }),
+        ipc.cms.meta(project.path),
       ]);
+      if (!readResult.ok) throw new Error(readResult.error.message);
+      if (!metaResult.ok) throw new Error(metaResult.error.message);
+      const { data } = readResult.value;
+      const { meta } = metaResult.value;
       onDiskRef.current = data;
       setDeclared(meta?.[rel] || {});
       const name = rel.slice(rel.lastIndexOf('/') + 1);
@@ -154,7 +159,7 @@ export default function CmsView({
   // writes don't come back — the watcher ignores them, so an unsaved edit
   // still in the debounce window is written out before reloading.
   useEffect(
-    () => window.avb.onCmsChanged(() => (pending.current ? flushRef.current().then(load) : load())),
+    () => ipc.cms.onChanged(() => (pending.current ? flushRef.current().then(load) : load())),
     [load]
   );
 
@@ -166,13 +171,19 @@ export default function CmsView({
     try {
       const before = onDiskRef.current;
       const after = reassemble(collection, next);
-      await window.avb.writeCms({ projectPath: project.path, rel, data: after });
+      {
+        const writeResult = await ipc.cms.write({ projectPath: project.path, rel, data: after });
+        if (!writeResult.ok) throw new Error(writeResult.error.message);
+      }
       onDiskRef.current = after;
       // Content edits don't touch the page model, so they need their own undo
       // entry. One step per burst of typing in the same collection.
       if (before !== undefined && onRecordUndo) {
         const put = async (data) => {
-          await window.avb.writeCms({ projectPath: project.path, rel, data });
+          {
+            const writeResult = await ipc.cms.write({ projectPath: project.path, rel, data });
+            if (!writeResult.ok) throw new Error(writeResult.error.message);
+          }
           onDiskRef.current = data;
           await load();
           onSaved?.();
@@ -295,10 +306,8 @@ export default function CmsView({
 
   const saveDeclared = (next) => {
     setDeclared(next);
-    window.avb
-      .setCmsMeta({ projectPath: project.path, rel, fields: next })
-      .catch(() => {
-        /* the types just fall back to inference */
+    ipc.cms.setMeta({ projectPath: project.path, rel, fields: next }).then((r) => {
+      if (!r.ok) return; /* the types just fall back to inference */
       });
   };
 
@@ -574,7 +583,11 @@ async function deleteCollection(collection, project, showToast, onDeleted) {
     );
   let used;
   try {
-    used = (await window.avb.cmsUsage({ projectPath: project.path, rel: collection.rel })).files || [];
+    {
+      const usageResult = await ipc.cms.usage({ projectPath: project.path, rel: collection.rel });
+      if (!usageResult.ok) throw new Error(usageResult.error.message);
+      used = usageResult.value.files || [];
+    }
   } catch (err) {
     fail(err);
     return;
@@ -597,7 +610,10 @@ async function deleteCollection(collection, project, showToast, onDeleted) {
     return;
   }
   try {
-    await window.avb.deleteCms({ projectPath: project.path, rel: collection.rel });
+    {
+      const deleteResult = await ipc.cms.delete({ projectPath: project.path, rel: collection.rel });
+      if (!deleteResult.ok) throw new Error(deleteResult.error.message);
+    }
     onDeleted?.();
   } catch (err) {
     fail(err);

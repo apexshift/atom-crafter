@@ -171,7 +171,100 @@ export type PreviewErrorCode = 'preview/unknown';
 
 export type CmsErrorCode = 'cms/unknown';
 
+export type CmsFile = {
+  rel: string;
+  name?: string;
+  dir?: string;
+  [key: string]: unknown;
+};
+
+export type CmsListResult = { files: CmsFile[] };
+
+export type CmsProjectPath = { projectPath: string };
+
+/** Same wire shape as CMS; named separately so content APIs don’t read as CMS-owned. */
+export type ContentProjectPath = { projectPath: string };
+
+export type CmsRelRequest = CmsProjectPath & { rel: string };
+
+export type CmsOkResult = { ok: true };
+
+export type CmsReadResult = { data: unknown };
+
+export type CmsWriteRequest = CmsRelRequest & { data: unknown };
+
+export type CmsCreateRequest = CmsProjectPath & { name: string };
+
+export type CmsCreateResult = { rel: string };
+
+export type CmsMetaResult = { meta: Record<string, unknown> };
+
+export type CmsSetMetaRequest = CmsRelRequest & { fields: unknown };
+
+export type CmsUsageResult = { files: string[] };
+
+export type CmsSetMetaResult = { ok: true };
+
 export type ContentErrorCode = 'content/unknown';
+
+export type ContentCollectionSummary = {
+  name: string;
+  editable?: boolean;
+  loader?: unknown;
+  hasSchema?: boolean;
+  freeform?: boolean;
+  error?: string | null;
+  count?: number;
+  [key: string]: unknown;
+};
+
+export type ContentCollectionsResult = {
+  collections: ContentCollectionSummary[];
+  covered?: unknown;
+  configPath?: string;
+  missing?: boolean;
+  error?: string;
+  [key: string]: unknown;
+};
+
+export type ContentNameRequest = ContentProjectPath & { name: string };
+
+export type ContentEntriesResult = {
+  collection?: Record<string, unknown>;
+  entries?: Array<Record<string, unknown>>;
+  parsed?: boolean;
+  parserNote?: string;
+  [key: string]: unknown;
+};
+
+export type ContentWriteEntryRequest = ContentProjectPath & {
+  entry: { file: string; locator?: unknown };
+  edits: unknown[];
+  body?: unknown;
+};
+
+export type ContentWriteEntryResult = { ok: true; changed?: boolean };
+
+export type ContentRenameResult = { files?: string[]; [key: string]: unknown };
+
+export type ContentValidateRequest = ContentProjectPath & {
+  collection: string;
+  data: unknown;
+};
+
+export type ContentValidateResult = { issues?: unknown[] };
+
+export type ContentTargetsResult = { targets: Array<{ id: string; title?: string }> };
+
+export type ContentRenameRequest = ContentNameRequest & { from: string; to: string };
+
+export type ContentRenamePlanResult = {
+  move?: Record<string, unknown>;
+  pointers?: unknown[];
+  imageEdits?: unknown[];
+  entry?: { id: string; file: string };
+  [key: string]: unknown;
+};
 
 export type CssErrorCode = 'css/unknown';
 
@@ -241,14 +334,14 @@ export interface AvbBridge {
   copySelection: (payload?: unknown) => Promise<any>;
 
   // CMS (JSON data under src/)
-  listCms: (payload?: unknown) => Promise<any>;
-  readCms: (payload?: unknown) => Promise<any>;
-  writeCms: (payload?: unknown) => Promise<any>;
-  createCms: (payload?: unknown) => Promise<any>;
-  deleteCms: (payload?: unknown) => Promise<any>;
-  cmsUsage: (payload?: unknown) => Promise<any>;
+  listCms: (projectPath?: string) => Promise<CmsListResult>;
+  readCms: (payload: CmsRelRequest) => Promise<CmsReadResult>;
+  writeCms: (payload: CmsWriteRequest) => Promise<CmsOkResult>;
+  createCms: (payload: CmsCreateRequest) => Promise<CmsCreateResult>;
+  deleteCms: (payload: CmsRelRequest) => Promise<CmsOkResult>;
+  cmsUsage: (payload: CmsRelRequest) => Promise<CmsUsageResult>;
   resolveImport: (payload?: unknown) => Promise<any>;
-  cmsMeta: (payload?: unknown) => Promise<any>;
+  cmsMeta: (projectPath?: string) => Promise<CmsMetaResult>;
   contentConfig: (payload?: unknown) => Promise<any>;
 
   // Variables (CSS custom properties)
@@ -263,14 +356,14 @@ export interface AvbBridge {
   moveCssHeading: (payload?: unknown) => Promise<any>;
   onCssChanged: (cb: () => void) => () => void;
 
-  contentCollections: (payload?: unknown) => Promise<any>;
-  contentEntries: (payload?: unknown) => Promise<any>;
-  writeContentEntry: (payload?: unknown) => Promise<any>;
-  validateContentEntry: (payload?: unknown) => Promise<any>;
-  contentTargets: (payload?: unknown) => Promise<any>;
-  contentRenamePlan: (payload?: unknown) => Promise<any>;
-  renameContentEntry: (payload?: unknown) => Promise<any>;
-  setCmsMeta: (payload?: unknown) => Promise<any>;
+  contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;
+  contentEntries: (payload: ContentNameRequest) => Promise<ContentEntriesResult>;
+  writeContentEntry: (payload: ContentWriteEntryRequest) => Promise<ContentWriteEntryResult>;
+  validateContentEntry: (payload: ContentValidateRequest) => Promise<ContentValidateResult>;
+  contentTargets: (payload: ContentNameRequest) => Promise<ContentTargetsResult>;
+  contentRenamePlan: (payload: ContentRenameRequest) => Promise<ContentRenamePlanResult>;
+  renameContentEntry: (payload: ContentRenameRequest) => Promise<ContentRenameResult>;
+  setCmsMeta: (payload: CmsSetMetaRequest) => Promise<CmsSetMetaResult>;
   onCmsChanged: (cb: () => void) => () => void;
 
   // Recent projects
@@ -467,14 +560,14 @@ export const ipc = {
     stop:     (payload?: unknown) => invoke(() => window.avb.previewStop(payload), 'preview/unknown'),
   },
   cms: {
-    list:      (payload?: unknown) => invoke(() => window.avb.listCms(payload), 'cms/unknown'),
-    read:      (payload?: unknown) => invoke(() => window.avb.readCms(payload), 'cms/unknown'),
-    write:     (payload?: unknown) => invoke(() => window.avb.writeCms(payload), 'cms/unknown'),
-    create:    (payload?: unknown) => invoke(() => window.avb.createCms(payload), 'cms/unknown'),
-    delete:    (payload?: unknown) => invoke(() => window.avb.deleteCms(payload), 'cms/unknown'),
-    usage:     (payload?: unknown) => invoke(() => window.avb.cmsUsage(payload), 'cms/unknown'),
-    meta:      (payload?: unknown) => invoke(() => window.avb.cmsMeta(payload), 'cms/unknown'),
-    setMeta:   (payload?: unknown) => invoke(() => window.avb.setCmsMeta(payload), 'cms/unknown'),
+    list:      (projectPath?: string) => invoke(() => window.avb.listCms(projectPath), 'cms/unknown'),
+    read:      (payload: CmsRelRequest) => invoke(() => window.avb.readCms(payload), 'cms/unknown'),
+    write:     (payload: CmsWriteRequest) => invoke(() => window.avb.writeCms(payload), 'cms/unknown'),
+    create:    (payload: CmsCreateRequest) => invoke(() => window.avb.createCms(payload), 'cms/unknown'),
+    delete:    (payload: CmsRelRequest) => invoke(() => window.avb.deleteCms(payload), 'cms/unknown'),
+    usage:     (payload: CmsRelRequest) => invoke(() => window.avb.cmsUsage(payload), 'cms/unknown'),
+    meta:      (projectPath?: string) => invoke(() => window.avb.cmsMeta(projectPath), 'cms/unknown'),
+    setMeta:   (payload: CmsSetMetaRequest) => invoke(() => window.avb.setCmsMeta(payload), 'cms/unknown'),
     onChanged: (cb: () => void) => window.avb.onCmsChanged(cb),
   },
   css: {
@@ -491,13 +584,13 @@ export const ipc = {
   },
   content: {
     config:        (payload?: unknown) => invoke(() => window.avb.contentConfig(payload), 'content/unknown'),
-    collections:   (payload?: unknown) => invoke(() => window.avb.contentCollections(payload), 'content/unknown'),
-    entries:       (payload?: unknown) => invoke(() => window.avb.contentEntries(payload), 'content/unknown'),
-    writeEntry:    (payload?: unknown) => invoke(() => window.avb.writeContentEntry(payload), 'content/unknown'),
-    validateEntry: (payload?: unknown) => invoke(() => window.avb.validateContentEntry(payload), 'content/unknown'),
-    targets:       (payload?: unknown) => invoke(() => window.avb.contentTargets(payload), 'content/unknown'),
-    renamePlan:    (payload?: unknown) => invoke(() => window.avb.contentRenamePlan(payload), 'content/unknown'),
-    renameEntry:   (payload?: unknown) => invoke(() => window.avb.renameContentEntry(payload), 'content/unknown'),
+    collections:   (projectPath?: string) => invoke(() => window.avb.contentCollections(projectPath), 'content/unknown'),
+    entries:       (payload: ContentNameRequest) => invoke(() => window.avb.contentEntries(payload), 'content/unknown'),
+    writeEntry:    (payload: ContentWriteEntryRequest) => invoke(() => window.avb.writeContentEntry(payload), 'content/unknown'),
+    validateEntry: (payload: ContentValidateRequest) => invoke(() => window.avb.validateContentEntry(payload), 'content/unknown'),
+    targets:       (payload: ContentNameRequest) => invoke(() => window.avb.contentTargets(payload), 'content/unknown'),
+    renamePlan:    (payload: ContentRenameRequest) => invoke(() => window.avb.contentRenamePlan(payload), 'content/unknown'),
+    renameEntry:   (payload: ContentRenameRequest) => invoke(() => window.avb.renameContentEntry(payload), 'content/unknown'),
     sampleEntry:   (payload?: unknown) => invoke(() => window.avb.sampleEntry(payload), 'content/unknown'),
   },
   dev: {
