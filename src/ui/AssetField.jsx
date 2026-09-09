@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ipc } from '../ipc';
 import { ElementImageIcon } from './Icons.jsx';
 import AssetThumb from './AssetThumb.jsx';
 import { requestAsset } from '../assetPick.js';
@@ -95,13 +96,17 @@ export default function AssetField({
   const justPicked = React.useRef(false);
 
   const refresh = React.useCallback(async () => {
-    const { entries: list } = await window.avb.listAssets(projectPath);
-    setEntries(list || []);
+    const result = await ipc.assets.list(projectPath);
+    if (!result.ok) {
+      setEntries([]);
+      return;
+    }
+    setEntries(result.value.entries || []);
   }, [projectPath]);
 
   useEffect(() => {
     refresh();
-    const off = window.avb.onAssetsChanged(refresh);
+    const off = ipc.assets.onChanged(refresh);
     return off;
   }, [refresh]);
 

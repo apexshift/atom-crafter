@@ -11,14 +11,18 @@ beforeEach(() => {
 
 describe('ipc.assets — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.listAssets = () => Promise.resolve([{ name: 'logo.png', size: 1024 }]);
-    const result = await ipc.assets.list(undefined);
-    expect(result).toEqual({ ok: true, value: [{ name: 'logo.png', size: 1024 }] });
+    (window as any).avb.listAssets = () =>
+      Promise.resolve({ entries: [{ rel: 'public/logo.png', name: 'logo.png', parent: 'public', isDir: false, size: 1024 }], missing: false });
+    const result = await ipc.assets.list('/tmp/proj');
+    expect(result).toEqual({
+      ok: true,
+      value: { entries: [{ rel: 'public/logo.png', name: 'logo.png', parent: 'public', isDir: false, size: 1024 }], missing: false },
+    });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.listAssets = () => Promise.reject(new Error('disk read failed'));
-    const result = await ipc.assets.list(undefined);
+    const result = await ipc.assets.list('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'assets/unknown', message: 'disk read failed' } });
   });
 });
@@ -81,9 +85,16 @@ describe('ipc.style — invoke normalisation', () => {
 describe('makeAssetsFakes', () => {
   test('override one stub without touching the others', async () => {
     const stubs = makeAssetsFakes({
-      listAssets: () => Promise.resolve([{ name: 'bg.jpg' }]),
+      listAssets: () =>
+        Promise.resolve({
+          entries: [{ rel: 'public/bg.jpg', name: 'bg.jpg', parent: 'public', isDir: false }],
+          missing: false,
+        }),
     });
-    expect(await stubs.listAssets()).toEqual([{ name: 'bg.jpg' }]);
+    expect(await stubs.listAssets('/tmp/proj')).toEqual({
+      entries: [{ rel: 'public/bg.jpg', name: 'bg.jpg', parent: 'public', isDir: false }],
+      missing: false,
+    });
     expect(await stubs.readAssetText()).toBeUndefined();
   });
 });
