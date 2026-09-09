@@ -13,7 +13,7 @@ const fs = require('fs');
 const { spawn, execFile, spawnSync, execFileSync } = require('child_process');
 
 const { resolveNodeBin, nodeCliCommand } = require('./nodeBin');
-const { findFreePort, serverAlive } = require('./netProbe');
+const { findFreePort, portAnswers, serverAlive } = require('./netProbe');
 const { probeUrl } = require('./devProbe');
 const { readInjectedRoutes } = require('./injectedRoutes.js');
 const { ensurePreviewWorktree, removePreviewWorktree } = require('./git');
