@@ -92,6 +92,26 @@ describe('usePageModel — undo', () => {
     expect(result.current.pageState?.model?.nodes[0].props).toEqual({ class: str('title') });
     unmount();
   });
+
+  test('restores the prior model root by reference (no deep clone)', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    const afterFirst = result.current.pageState?.model;
+    act(() => {
+      result.current.setProp('h', 'class', str('title'));
+    });
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.pageState?.model).toBe(afterFirst);
+    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    unmount();
+  });
 });
 
 describe('usePageModel — persistPage', () => {
@@ -166,6 +186,26 @@ describe('usePageModel — redo', () => {
     await act(async () => {
       await result.current.redo();
     });
+    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    unmount();
+  });
+
+  test('restores the future model root by reference (no deep clone)', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    const afterEdit = result.current.pageState?.model;
+    await act(async () => {
+      await result.current.undo();
+    });
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect(result.current.pageState?.model).toBe(afterEdit);
     expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
     unmount();
   });
