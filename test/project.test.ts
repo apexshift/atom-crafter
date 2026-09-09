@@ -197,8 +197,11 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/ipcMain\.handle\('project:createStarter'/.test(main), 'createStarter moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('project:scaffold'/.test(main), 'scaffold moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('project:install'/.test(main), 'project:install moved off the host').toBe(true);
-    expect(/ipcMain\.handle\('project:hasNodeModules'/.test(main), 'hasNodeModules stays on the host').toBe(true);
-    expect(/ipcMain\.handle\('project:scan'/.test(main), 'scan stays on the host').toBe(true);
+    expect(!/ipcMain\.handle\('project:hasNodeModules'/.test(main), 'hasNodeModules moved off the host').toBe(true);
+    expect(!/ipcMain\.handle\('project:scan'/.test(main), 'scan moved off the host').toBe(true);
+    expect(!/ipcMain\.handle\('cms:/.test(main), 'cms:* moved off the host').toBe(true);
+    expect(!/ipcMain\.handle\('src:/.test(main), 'src:* moved off the host').toBe(true);
+    expect(!/ipcMain\.handle\('component:/.test(main), 'component:* moved off the host').toBe(true);
     const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.js'), 'utf8');
     expect(
       /require\('\.\/project'\)/.test(devSrc) && /await install\(\)/.test(devSrc),
@@ -207,10 +210,73 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/openProjectRoot\s*=/.test(projectSrc), 'Project never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(projectSrc), 'Project does not construct a window').toBe(true);
     expect(
-      !/ipcMain\.handle\('cms:/.test(projectSrc) &&
-        !/ipcMain\.handle\('src:/.test(projectSrc) &&
-        !/ipcMain\.handle\('component:/.test(projectSrc),
-      'cms:*/src:*/component:* stay on the host'
+      /ipcMain\.handle\('project:scan'/.test(projectSrc) &&
+        /ipcMain\.handle\('cms:list'/.test(projectSrc) &&
+        /ipcMain\.handle\('src:writeText'/.test(projectSrc) &&
+        /ipcMain\.handle\('component:create'/.test(projectSrc),
+      'scan/cms/src/component now bind on Project'
     ).toBe(true);
+  });
+
+  test('scan/cms/src/component ignore renderer projectPath and throw without identity', async () => {
+    registerProject(bag());
+    for (const channel of [
+      'project:hasNodeModules',
+      'project:scan',
+      'project:classes',
+      'cms:list',
+      'src:writeText',
+      'component:usage',
+    ]) {
+      await expect(
+        handlers[channel](null, { projectPath: '/somewhere/else', rel: 'x', text: 'x', name: 'X' }),
+        `${channel} throws when nothing is open`
+      ).rejects.toThrow();
+    }
+  });
+
+  test('project:scan calls Pages routeForPage() and Dev trailingSlash() by lazy require, not the renderer path', async () => {
+    const dir = tmpDir();
+    fs.mkdirSync(path.join(dir, 'src', 'pages'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'pages', 'index.astro'), '<h1>Hi</h1>');
+
+    // Pages and Dev both require('electron') at module scope, which isn't
+    // available under plain Node — so the fakes are injected straight into
+    // the module cache rather than loading the real files.
+    const pagesPath = require.resolve(path.join(__dirname, '..', 'electron', 'pages.js'));
+    const devPath = require.resolve(path.join(__dirname, '..', 'electron', 'dev.js'));
+    const calls: string[] = [];
+    require.cache[pagesPath] = {
+      id: pagesPath,
+      filename: pagesPath,
+      loaded: true,
+      exports: {
+        routeForPage: (_p: string) => {
+          calls.push('pages');
+          return '/fake-route';
+        },
+      },
+    } as any;
+    require.cache[devPath] = {
+      id: devPath,
+      filename: devPath,
+      loaded: true,
+      exports: {
+        trailingSlash: () => {
+          calls.push('dev');
+          return 'never';
+        },
+      },
+    } as any;
+    try {
+      registerProject(bag({ projectRoot: () => dir }));
+      const result = await handlers['project:scan'](null, '/a-different-path-entirely');
+      expect(result.pages).toEqual([expect.objectContaining({ name: 'index.astro', route: '/fake-route' })]);
+      expect(result.trailingSlash).toBe('never');
+      expect(calls).toEqual(['pages', 'dev']);
+    } finally {
+      delete require.cache[pagesPath];
+      delete require.cache[devPath];
+    }
   });
 });

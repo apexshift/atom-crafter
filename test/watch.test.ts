@@ -112,7 +112,12 @@ describe('watch — the project’s files, as a capability', () => {
     const watch = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.js'), 'utf8');
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/markSelfWrite/.test(main) && /require\('\.\/watch'\)/.test(main), ['remaining writers call the sibling', 'writers still stamp a local function'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    // Every writer has since moved off the host into its own capability —
+    // main.js no longer writes files directly, so the sibling is called from
+    // Project on disk (the last one folded in) rather than from here.
+    const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.js'), 'utf8');
+    expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);
+    expect(/markSelfWrite/.test(project) && /require\('\.\/watch'\)/.test(project), ['remaining writers call the sibling', 'writers still stamp a local function'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/scheduleThumb/.test(watch), ['Watch does not schedule recents thumbs', 'photographing leaked into Watch'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/openProjectRoot\s*=/.test(watch), 'Watch never writes identity').toBe(true);
   });

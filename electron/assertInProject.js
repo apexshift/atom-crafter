@@ -14,4 +14,8 @@ function assertInProject(filePath, root) {
   return abs;
 }
 
-module.exports = { assertInProject };
+// Shared with Project on disk's src:readSymbol — one cap for "too large to
+// edit as text" rather than two constants that can silently drift apart.
+const MAX_EDITABLE_BYTES = 5 * 1024 * 1024;
+
+module.exports = { assertInProject, MAX_EDITABLE_BYTES };

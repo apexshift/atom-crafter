@@ -1,4 +1,4 @@
-// Project on disk — create and install.
+// Project on disk — create, install, scan, cms, src, and component.
 //
 // Welcome-screen create (`project:createAstro`, `project:createStarter`,
 // `project:scaffold`) runs with identity `null`: nothing is open yet, so
@@ -6,10 +6,13 @@
 // other half — installing into the *open* project, exported for Dev server
 // to call when it finds `node_modules` missing or incomplete.
 //
-// Scan, classes, cms, src, and component handles stay on the host until a
-// later ticket folds them into this module.
+// Every other handle here — scan, classes, cms:*, src:*, component:* —
+// requires an open project: it ignores whatever `projectPath` the renderer
+// sent and reads `projectRoot()` instead, throwing when nothing is open.
+// JSON/JS collections stay here rather than moving to Content, which owns
+// only Astro content collections.
 
-const { ipcMain } = require('electron');
+const { ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -17,6 +20,13 @@ const { spawn } = require('child_process');
 const { ensureToolPath } = require('./run');
 const { scaffoldProject } = require('./scaffold');
 const { createStarter: buildStarter } = require('./starter');
+const { assertInProject, MAX_EDITABLE_BYTES } = require('./assertInProject');
+const { markSelfWrite } = require('./watch');
+const { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag } = require('./astroParser');
+const { findCollections, replaceCollection, readGeneral, writeGeneral, GENERAL } = require('./jsCollections');
+const { aliasMap, importersOf, resolveImport } = require('./cmsRefs');
+const { componentFile } = require('./componentFile');
+const { componentUsage, instancesIn } = require('./componentUsage');
 
 const isWin = process.platform === 'win32';
 
@@ -145,10 +155,367 @@ async function install() {
   return { ok: true };
 }
 
+function toPosix(p) {
+  return p.split(path.sep).join('/');
+}
+
+// The page formats Astro routes from a file: .astro, plus markdown when the
+// project has the integration for it (.md always, .mdx via @astrojs/mdx).
+const PAGE_MD_RE = /\.mdx?$/i;
+
+function listAstroFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  const walk = (d) => {
+    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name);
+      if (entry.isDirectory()) walk(full);
+      // Markdown only counts as a page. A .md under src/components isn't a
+      // component, it's a README.
+      else if (entry.name.endsWith('.astro') || (d.includes(`${path.sep}pages`) && PAGE_MD_RE.test(entry.name))) {
+        out.push(full);
+      }
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+// The declaration text for every type this file imports, so `type Props =
+// SeoProps` can be read when SeoProps lives in types.ts. One level deep and
+// only within the project — enough for the shape components actually use,
+// without turning this into a type checker.
+function importedTypes(source, filePath, projectPath) {
+  const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fm) return '';
+  const out = [];
+  const seen = new Set();
+  // `import type { A, B } from '…'`, `import { type A } from '…'`, and the
+  // default form — a type-only import is the common way to write this, but a
+  // plain `import { X }` of a type is legal too.
+  const re = /import\s+(?:type\s+)?(\{[^}]*\}|[\w$]+)\s*from\s*['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(fm[1])) !== null) {
+    const names = m[1]
+      .replace(/[{}]/g, '')
+      .split(',')
+      .map((n) => n.replace(/\btype\b/, '').split(/\s+as\s+/)[0].trim())
+      .filter(Boolean);
+    if (!names.length) continue;
+    const target = resolveImportPath(projectPath, filePath, m[2]);
+    if (!target || seen.has(target) || target.endsWith('.astro')) continue;
+    seen.add(target);
+    let text;
+    try {
+      text = fs.readFileSync(target, 'utf8');
+    } catch {
+      continue;
+    }
+    // Only the declarations that were actually imported, so an unrelated type
+    // in the same file can't shadow one the component declares itself.
+    for (const name of names) {
+      const decl = new RegExp(
+        `(?:^|\n)\\s*(?:export\\s+)?(?:type|interface)\\s+${name.replace(/[^\w$]/g, '')}\\b`
+      ).exec(text);
+      if (!decl) continue;
+      const from = decl.index;
+      // To the end of the declaration: an interface ends at its closing brace,
+      // a type alias at the semicolon that closes it.
+      let depth = 0;
+      let end = text.length;
+      for (let i = from; i < text.length; i++) {
+        const c = text[i];
+        if ('{(['.includes(c)) depth++;
+        else if ('})]'.includes(c)) {
+          depth--;
+          if (depth === 0 && /\{/.test(text.slice(from, i))) { end = i + 1; break; }
+        } else if (c === ';' && depth === 0 && from !== i) { end = i + 1; break; }
+      }
+      out.push(text.slice(from, end));
+    }
+  }
+  return out.join('\n');
+}
+
+function safeSchema(filePath, projectPath) {
+  try {
+    const source = fs.readFileSync(filePath, 'utf8');
+    const schema = parsePropSchema(source, importedTypes(source, filePath, projectPath));
+    resolveIdentifierDefaults(schema, source, filePath, projectPath);
+    return {
+      schema,
+      extendsTag: parseExtendsTag(source),
+      slots: parseSlots(source),
+      // Where that default slot sits decides whether a fresh instance
+      // arrives holding a word or empty — see defaultSlotInline.
+      slotText: defaultSlotInline(source),
+      // The HTML tag it renders as, so nesting rules apply through a
+      // component the same way they do through a plain element.
+      renderTag: rootTag(source),
+      // A `...rest` spread on Astro.props means the component forwards
+      // arbitrary attributes — the UI offers a free-form Attributes section.
+      // Anchored to the end of the destructure rather than scanning forward
+      // from its `{`: a rest element is always last, and looking forward
+      // tripped over any `}` in front of it (`containerAttrs = {}, ...rest`).
+      // The optional `: Type` covers an annotated destructure.
+      hasRest: /\.\.\.\s*\w+\s*\}\s*(?::[^=]+)?=\s*Astro\.props/.test(source),
+    };
+  } catch {
+    return { schema: [], extendsTag: null, slots: [], slotText: false, renderTag: null, hasRest: false };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Prop-default resolution: a default like `SITE_TITLE` is often an identifier
+// imported from another module (or a local const in the frontmatter). Follow
+// it to its literal value so the UI shows the real default.
+// ---------------------------------------------------------------------------
+
+function literalValue(raw) {
+  if (raw === undefined) return undefined;
+  const s = raw.trim();
+  if (/^(true|false)$/.test(s)) return s === 'true';
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  // Strings, including template literals without interpolation.
+  if (/^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`$]*`)$/s.test(s)) {
+    return s.slice(1, -1).replace(/\\(['"`\\])/g, '$1');
+  }
+  return undefined;
+}
+
+// Finds `export const NAME = <literal>` (or let/var, optional type note).
+function constLiteralIn(code, name) {
+  const re = new RegExp(
+    `(?:^|\\n)\\s*(?:export\\s+)?(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*` +
+      '("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|`[^`$]*`|-?\\d+(?:\\.\\d+)?|true|false)'
+  );
+  const m = code.match(re);
+  return m ? literalValue(m[1]) : undefined;
+}
+
+// Finds which module a named import binds `name` from: {orig, spec}.
+function findNamedImport(code, name) {
+  const re = /import\s+(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(code)) !== null) {
+    for (const part of m[1].split(',')) {
+      const seg = part.trim().replace(/^type\s+/, '');
+      if (!seg) continue;
+      const asMatch = seg.match(/^([\w$]+)\s+as\s+([\w$]+)$/);
+      const orig = asMatch ? asMatch[1] : seg;
+      const local = asMatch ? asMatch[2] : seg;
+      if (local === name) return { orig, spec: m[2] };
+    }
+  }
+  return null;
+}
+
+function resolveModuleFile(spec, fromFile, projectPath) {
+  let base;
+  if (spec.startsWith('.')) base = path.resolve(path.dirname(fromFile), spec);
+  else if (spec.startsWith('@/') || spec.startsWith('~/')) {
+    base = path.join(projectPath, 'src', spec.slice(2));
+  } else if (spec.startsWith('src/')) base = path.join(projectPath, spec);
+  else return null;
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.js`,
+    `${base}.mjs`,
+    `${base}.mts`,
+    path.join(base, 'index.ts'),
+    path.join(base, 'index.js'),
+  ];
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    } catch {
+      /* keep looking */
+    }
+  }
+  return null;
+}
+
+function resolveIdentifierDefaults(schema, source, filePath, projectPath) {
+  for (const field of schema) {
+    if (!field.defaultExpr) continue;
+    const ident = String(field.default).trim();
+    if (!/^[A-Za-z_$][\w$]*$/.test(ident)) continue;
+    // Local const in the component's own frontmatter first.
+    let value = constLiteralIn(source, ident);
+    if (value === undefined) {
+      const imp = findNamedImport(source, ident);
+      if (imp) {
+        const file = resolveModuleFile(imp.spec, filePath, projectPath);
+        if (file) {
+          try {
+            value = constLiteralIn(fs.readFileSync(file, 'utf8'), imp.orig);
+          } catch {
+            /* unreadable module — leave the identifier as-is */
+          }
+        }
+      }
+    }
+    if (value !== undefined) {
+      field.default = value;
+      delete field.defaultExpr;
+      if (field.type === 'other') {
+        field.type =
+          typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string';
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CMS — JSON data files under src/ edited as collections
+// ---------------------------------------------------------------------------
+
+const MAX_CMS_BYTES = 2 * 1024 * 1024;
+// Config files that happen to live in src/ aren't content.
+const CMS_SKIP = /^(tsconfig|jsconfig|package|package-lock|env\.d)\.json$/i;
+
+// How a page's frontmatter is scanned: no exports there, and a list of plain
+// strings is the content itself rather than a constant.
+const PAGE_SCAN = { requireExport: false, allowPlainLists: true };
+
+const isAstroRel = (rel) => /\.astro$/i.test(String(rel || ''));
+
+// The frontmatter's own span, so a page's data can be read and written without
+// the scanners ever seeing its markup.
+function frontmatterSpan(source) {
+  const open = /^---[ \t]*\r?\n/.exec(source);
+  if (!open) return null;
+  const start = open[0].length;
+  const close = source.slice(start).search(/\r?\n---[ \t]*(\r?\n|$)/);
+  if (close === -1) return null;
+  return { start, end: start + close };
+}
+
+function frontmatterOf(source) {
+  const span = frontmatterSpan(source);
+  return span ? source.slice(span.start, span.end) : null;
+}
+
+// A JS/TS collection is addressed as `path/to/file.ts#EXPORT_NAME` — the file
+// holds several, so the export name picks which one. A page's frontmatter uses
+// the same form: `pages/index.astro#rotatingWords`.
+function splitCmsRel(rel) {
+  const at = String(rel || '').lastIndexOf('#');
+  return at === -1
+    ? { fileRel: String(rel || ''), exportName: null }
+    : { fileRel: String(rel).slice(0, at), exportName: String(rel).slice(at + 1) };
+}
+
+// Refuses paths that escape src/.
+function cmsAbs(projectPath, rel) {
+  const root = path.resolve(projectPath, 'src');
+  const abs = path.resolve(root, rel || '');
+  if (abs !== root && !abs.startsWith(root + path.sep)) throw new Error('Invalid data path');
+  return abs;
+}
+
+// A field's type is inferred from its values, which can't tell a phone number
+// from a line of text — or anything at all from an empty field. Types the user
+// picked explicitly are remembered here, keyed by collection and field path.
+const cmsMetaPath = (projectPath) => path.join(projectPath, '.stacki', 'cms.json');
+
+function readCmsMeta(projectPath) {
+  try {
+    return JSON.parse(fs.readFileSync(cmsMetaPath(projectPath), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Source files behind a symbol
+// ---------------------------------------------------------------------------
+
+// tsconfig/jsconfig `paths` for the open project, as [prefix, [targets]] with
+// the trailing /* stripped. Astro's own config is extended, not read: only the
+// project's aliases matter here, and those live in its own file.
+function projectAliases(projectPath) {
+  for (const name of ['tsconfig.json', 'jsconfig.json']) {
+    const file = path.join(projectPath, name);
+    if (!fs.existsSync(file)) continue;
+    try {
+      // Config files allow comments and trailing commas; strip both rather
+      // than pulling in a JSON5 parser for one field.
+      const raw = fs
+        .readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:])\/\/.*$/gm, '$1')
+        .replace(/,(\s*[}\]])/g, '$1');
+      const json = JSON.parse(raw);
+      const paths = json?.compilerOptions?.paths;
+      if (!paths) continue;
+      return Object.entries(paths).map(([k, v]) => [
+        k.replace(/\*$/, ''),
+        (Array.isArray(v) ? v : [v]).map((t) => String(t).replace(/\*$/, '')),
+      ]);
+    } catch {
+      // A malformed config just means no aliases.
+    }
+  }
+  return [];
+}
+
+const SRC_EXTS = ['', '.ts', '.js', '.mjs', '.mts', '.tsx', '.jsx', '.json', '.astro'];
+
+function firstExisting(base) {
+  for (const ext of SRC_EXTS) {
+    const p = base + ext;
+    if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+  }
+  for (const ext of SRC_EXTS.slice(1)) {
+    const p = path.join(base, 'index' + ext);
+    if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+  }
+  return null;
+}
+
+// The file an import specifier points at: relative paths, project aliases
+// (`@/consts.ts`), and the usual extension guessing. Bare package names
+// resolve to nothing — node_modules isn't the user's code to edit.
+function resolveImportPath(projectPath, fromFile, spec) {
+  const s = String(spec || '');
+  if (!s) return null;
+  if (s.startsWith('.')) {
+    return firstExisting(path.resolve(path.dirname(fromFile), s));
+  }
+  for (const [prefix, targets] of projectAliases(projectPath)) {
+    if (!prefix || !s.startsWith(prefix)) continue;
+    const rest = s.slice(prefix.length);
+    for (const target of targets) {
+      const found = firstExisting(path.resolve(projectPath, target, rest));
+      if (found) return found;
+    }
+  }
+  if (s.startsWith('/')) return firstExisting(path.join(projectPath, s.slice(1)));
+  return null;
+}
+
+// 1-based line of `name`'s top-level declaration, so the editor can open on it.
+function declarationLine(text, name) {
+  if (!name) return 0;
+  const re = new RegExp(
+    // `[ \t]*`, not `\s*`: with the m flag `\s` eats the newlines before the
+    // declaration, and the match would start on a blank line above it.
+    `^[ \\t]*(?:export\\s+)?(?:const|let|var|function|class)\\s+${String(name).replace(/[^\w$]/g, '')}\\b`,
+    'm'
+  );
+  const m = re.exec(text);
+  if (!m) return 0;
+  return text.slice(0, m.index).split('\n').length;
+}
+
 /**
- * Called once at app ready. Binds the folder-creation handles and the
- * `project:install` adapter. Ignores `getWindow`; uses `send` and
- * `projectRoot()`.
+ * Called once at app ready. Binds the folder-creation handles, the
+ * `project:install` adapter, and every scan/cms/src/component handle.
+ * Ignores `getWindow`; uses `send` and `projectRoot()`. Every handle below
+ * `project:install` ignores whatever `projectPath` the renderer sent and
+ * reads `projectRoot()` instead, throwing when nothing is open.
  *
  * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
@@ -269,6 +636,474 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // Thin adapter: identity, not the renderer's path, decides what gets
   // installed into.
   ipcMain.handle('project:install', async () => install());
+
+  ipcMain.handle('project:hasNodeModules', async () => {
+    return fs.existsSync(path.join(requireRoot(), 'node_modules'));
+  });
+
+  ipcMain.handle('project:scan', async () => {
+    const projectPath = requireRoot();
+    const { routeForPage } = require('./pages');
+    // Dev and Project on disk call into each other (trailingSlash / install);
+    // lazy-required at the call so CommonJS never sees a half-built exports
+    // object from either side.
+    const { trailingSlash } = require('./dev');
+
+    const src = path.join(projectPath, 'src');
+    const pagesDir = path.join(src, 'pages');
+    const layoutsDir = path.join(src, 'layouts');
+    const componentsDir = path.join(src, 'components');
+
+    const pages = listAstroFiles(pagesDir).map((p) => ({
+      path: p,
+      name: toPosix(path.relative(pagesDir, p)),
+      route: routeForPage(p),
+    }));
+
+    // Folders under src/pages (including empty ones) for the pages tree.
+    const pageFolders = [];
+    if (fs.existsSync(pagesDir)) {
+      const walkDirs = (d) => {
+        for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+          if (!entry.isDirectory()) continue;
+          const full = path.join(d, entry.name);
+          pageFolders.push(toPosix(path.relative(pagesDir, full)));
+          walkDirs(full);
+        }
+      };
+      walkDirs(pagesDir);
+    }
+
+    // `folder` groups these in the components panel. Layouts are relative to
+    // src, so they read as the folder they're actually in ("layouts", or
+    // "layouts/marketing"); components are relative to src/components, whose
+    // own root is the ungrouped case.
+    const layouts = listAstroFiles(layoutsDir).map((p) => ({
+      path: p,
+      name: path.basename(p, '.astro'),
+      folder: toPosix(path.relative(src, path.dirname(p))),
+      isLayout: true,
+      ...safeSchema(p, projectPath),
+    }));
+
+    const components = listAstroFiles(componentsDir).map((p) => ({
+      path: p,
+      name: path.basename(p, '.astro'),
+      folder: toPosix(path.relative(componentsDir, path.dirname(p))),
+      ...safeSchema(p, projectPath),
+    }));
+
+    // Instance counts: how often each component is used across every .astro
+    // file in src (pages, layouts, and other components).
+    const allSources = listAstroFiles(src).map((file) => {
+      try {
+        return { file, text: fs.readFileSync(file, 'utf8') };
+      } catch {
+        return { file, text: '' };
+      }
+    });
+    // Layouts are counted too: they show up in the palette alongside
+    // components, so the instance line has to mean the same thing for both.
+    // Counted by the same function the "where is it used" list counts with —
+    // when the number and the list disagree, nothing says which one is wrong.
+    // That function counts under the name each FILE imports it as: a layout
+    // imported as `Layout` is never written `<BaseLayout>`, and counting the
+    // filename found none of them.
+    const importAliases = aliasMap(projectPath);
+    for (const comp of [...components, ...layouts]) {
+      comp.instances = allSources.reduce(
+        (n, { file, text }) =>
+          n +
+          (path.resolve(file) === path.resolve(comp.path)
+            ? 0 // a file is not one of its own users
+            : instancesIn(text, { file, targetPath: comp.path, name: comp.name, aliases: importAliases })),
+        0
+      );
+    }
+
+    return { pages, layouts, components, pageFolders, trailingSlash: trailingSlash() };
+  });
+
+  // Every CSS class name used anywhere under src/ — class attributes in markup
+  // plus selectors in stylesheets and <style> blocks — for the class-prop
+  // autocomplete in the props panel.
+  ipcMain.handle('project:classes', async () => {
+    const projectPath = requireRoot();
+    const out = new Set();
+    const exts = /\.(astro|css|scss|less|html|jsx|tsx|js|ts|vue|svelte)$/i;
+    const files = [];
+    const walk = (d) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(d, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        const full = path.join(d, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (exts.test(e.name)) files.push(full);
+      }
+    };
+    walk(path.join(projectPath, 'src'));
+
+    const addCssClasses = (css) => {
+      const re = /(?:^|[\s,{>~+()])\.(-?[A-Za-z_][A-Za-z0-9_-]*)/g;
+      let m;
+      while ((m = re.exec(css)) !== null) out.add(m[1]);
+    };
+    for (const f of files) {
+      let content;
+      try {
+        content = fs.readFileSync(f, 'utf8');
+      } catch {
+        continue;
+      }
+      if (/\.(css|scss|less)$/i.test(f)) {
+        addCssClasses(content);
+        continue;
+      }
+      const attrRe = /class(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+      let m;
+      while ((m = attrRe.exec(content)) !== null) {
+        for (const t of (m[1] ?? m[2] ?? '').split(/\s+/)) if (t) out.add(t);
+      }
+      const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+      let sm;
+      while ((sm = styleRe.exec(content)) !== null) addCssClasses(sm[1]);
+    }
+    return [...out].sort();
+  });
+
+  // Where an import in a page actually points. The tag name is only a local
+  // binding — `import Layout from '@/layouts/BaseLayout.astro'` renders as
+  // <Layout> — so drilling into a component has to follow the import, not the
+  // name.
+  ipcMain.handle('project:resolveImport', async (_e, { fromFile, spec }) => ({
+    path: resolveImport(requireRoot(), fromFile, spec),
+  }));
+
+  // Every .json under src/, with its parsed contents. Files are small enough
+  // that parsing them all up front is cheaper than a round trip per collection,
+  // and it lets the panel show item counts without opening anything.
+  ipcMain.handle('cms:list', async () => {
+    const projectPath = requireRoot();
+    const root = path.join(projectPath, 'src');
+    const files = [];
+    if (!fs.existsSync(root)) return { files };
+    const walk = (dir, rel) => {
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+        const full = path.join(dir, entry.name);
+        const entryRel = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          walk(full, entryRel);
+        } else if (/\.(ts|js|mjs|mts)$/i.test(entry.name) && !/\.d\.ts$/i.test(entry.name)) {
+          // Exported record arrays edit like a JSON collection. They're grouped
+          // under their file rather than their folder, since one file usually
+          // holds several and the folder alone wouldn't tell them apart.
+          let source = '';
+          try {
+            if (fs.statSync(full).size > MAX_CMS_BYTES) continue;
+            source = fs.readFileSync(full, 'utf8');
+          } catch {
+            continue;
+          }
+          if (!/export\s+const\s+[A-Za-z_$][\w$]*\s*(?::[^=]+)?=\s*\[/.test(source)) continue;
+          // Single values (site name, url, a count) have no rows to repeat, so
+          // they ride together as one "General" record at the top of the file's
+          // group rather than being invisible.
+          const general = readGeneral(source);
+          if (general) {
+            files.push({
+              rel: `${entryRel}#${GENERAL}`,
+              name: 'General',
+              dir: entryRel,
+              abs: full,
+              fromFile: true,
+              data: general,
+            });
+          }
+          for (const col of findCollections(source)) {
+            if (!col.data) continue; // computed contents — nothing safe to write back
+            files.push({
+              rel: `${entryRel}#${col.name}`,
+              name: col.name,
+              dir: entryRel, // the file is the group
+              abs: full,
+              fromFile: true,
+              data: col.data,
+            });
+          }
+        } else if (/\.astro$/i.test(entry.name)) {
+          // A page's own data — the lists and values declared in its
+          // frontmatter — edits like any other collection, grouped under the
+          // page. Nothing is exported there, and a list of plain strings is
+          // content rather than a constant, so the scan is told both.
+          let source = '';
+          try {
+            if (fs.statSync(full).size > MAX_CMS_BYTES) continue;
+            source = fs.readFileSync(full, 'utf8');
+          } catch {
+            continue;
+          }
+          const body = frontmatterOf(source);
+          if (!body) continue;
+          // Single values ride together as one "General" record, the same way a
+          // data file's do.
+          const general = readGeneral(body, PAGE_SCAN);
+          if (general) {
+            files.push({
+              rel: `${entryRel}#${GENERAL}`,
+              name: 'General',
+              dir: entryRel,
+              abs: full,
+              fromFile: true,
+              fromPage: true,
+              data: general,
+            });
+          }
+          for (const col of findCollections(body, PAGE_SCAN)) {
+            if (!col.data) continue;
+            files.push({
+              rel: `${entryRel}#${col.name}`,
+              name: col.name,
+              dir: entryRel,
+              abs: full,
+              fromFile: true,
+              fromPage: true,
+              data: col.data,
+            });
+          }
+        } else if (/\.json$/i.test(entry.name) && !CMS_SKIP.test(entry.name)) {
+          const file = { rel: entryRel, name: entry.name, dir: rel, abs: full };
+          try {
+            const stat = fs.statSync(full);
+            file.size = stat.size;
+            if (stat.size > MAX_CMS_BYTES) {
+              file.error = 'This file is too large to edit here (over 2 MB).';
+            } else {
+              file.data = JSON.parse(fs.readFileSync(full, 'utf8'));
+            }
+          } catch (err) {
+            file.error = `Not valid JSON — ${String(err.message || err).replace(/\s+in JSON.*$/, '')}`;
+          }
+          files.push(file);
+        }
+      }
+    };
+    walk(root, '');
+    files.sort((a, b) => a.rel.localeCompare(b.rel));
+    return { files };
+  });
+
+  ipcMain.handle('cms:read', async (_e, { rel }) => {
+    const projectPath = requireRoot();
+    const { fileRel, exportName } = splitCmsRel(rel);
+    const abs = cmsAbs(projectPath, fileRel);
+    if (!exportName) return { data: JSON.parse(fs.readFileSync(abs, 'utf8')) };
+    const file = fs.readFileSync(abs, 'utf8');
+    // A page's data lives in its frontmatter; everything below it is markup the
+    // scanners must never see.
+    const page = isAstroRel(fileRel);
+    const source = page ? frontmatterOf(file) : file;
+    if (source == null) throw new Error(`src/${fileRel} has no frontmatter.`);
+    const scan = page ? PAGE_SCAN : undefined;
+    if (exportName === GENERAL) {
+      const general = readGeneral(source, scan);
+      if (!general) throw new Error(`src/${fileRel} has no single values left to edit.`);
+      return { data: general };
+    }
+    const col = findCollections(source, scan).find((c) => c.name === exportName);
+    if (!col) {
+      throw new Error(
+        page
+          ? `${exportName} is no longer declared in src/${fileRel}.`
+          : `${exportName} is no longer exported from src/${fileRel}.`
+      );
+    }
+    if (!col.data) throw new Error(`${exportName} isn't plain data — ${col.reason}.`);
+    return { data: col.data };
+  });
+
+  // Writes the collection back, matching the file's existing indentation so
+  // the diff stays limited to what the user actually changed.
+  ipcMain.handle('cms:write', async (_e, { rel, data }) => {
+    const projectPath = requireRoot();
+    const { fileRel, exportName } = splitCmsRel(rel);
+    if (exportName) {
+      const abs = cmsAbs(projectPath, fileRel);
+      if (!fs.existsSync(abs)) throw new Error(`src/${fileRel} no longer exists.`);
+      // Only the edited span is rewritten — imports, comments and the file's
+      // other exports are left exactly as they were.
+      const file = fs.readFileSync(abs, 'utf8');
+      // Only the frontmatter is handed to the writer for a page, and only its
+      // span is spliced back — the markup below is never re-serialized.
+      const page = isAstroRel(fileRel);
+      const span = page ? frontmatterSpan(file) : null;
+      if (page && !span) throw new Error(`src/${fileRel} has no frontmatter.`);
+      const source = page ? file.slice(span.start, span.end) : file;
+      const scan = page ? PAGE_SCAN : undefined;
+      const written =
+        exportName === GENERAL
+          ? writeGeneral(source, data && typeof data === 'object' && !Array.isArray(data) ? data : {}, scan)
+          : replaceCollection(source, exportName, data, scan);
+      if (written == null) throw new Error(`Couldn't write ${exportName} back into src/${fileRel}.`);
+      const next = page ? file.slice(0, span.start) + written + file.slice(span.end) : written;
+      markSelfWrite(abs);
+      fs.writeFileSync(abs, next, 'utf8');
+      send('cms:changed', {});
+      // Editing a page's own frontmatter changes a file the editor may have
+      // open. Our writes are invisible to the watcher, so say so directly —
+      // otherwise the model would keep the old data and write it back over this.
+      if (page) send('fs:changed', { files: [abs] });
+      return { ok: true };
+    }
+    const abs = cmsAbs(projectPath, rel);
+    // A save still in flight when the collection is deleted must not recreate
+    // the file — the editor closes a moment after the delete lands.
+    if (!fs.existsSync(abs)) throw new Error(`src/${rel} no longer exists.`);
+    let indent = 2;
+    let trailingNewline = true;
+    const before = fs.readFileSync(abs, 'utf8');
+    const match = before.match(/\n([ \t]+)\S/);
+    if (match) indent = match[1] === '\t' ? '\t' : match[1].length;
+    trailingNewline = /\n$/.test(before);
+    markSelfWrite(abs);
+    fs.writeFileSync(abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''), 'utf8');
+    send('cms:changed', {});
+    return { ok: true };
+  });
+
+  // New collections land in src/data/, the conventional home for Astro content
+  // that isn't a content collection.
+  ipcMain.handle('cms:create', async (_e, { name }) => {
+    const projectPath = requireRoot();
+    const slug = String(name).trim().toLowerCase().replace(/\.json$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!slug) throw new Error('Give the collection a name.');
+    const rel = `data/${slug}.json`;
+    const abs = cmsAbs(projectPath, rel);
+    if (fs.existsSync(abs)) throw new Error(`src/${rel} already exists.`);
+    markSelfWrite(abs);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, '[]\n', 'utf8');
+    send('cms:changed', {});
+    return { rel };
+  });
+
+  ipcMain.handle('cms:meta', async () => ({ meta: readCmsMeta(requireRoot()) }));
+
+  ipcMain.handle('cms:setMeta', async (_e, { rel, fields }) => {
+    const projectPath = requireRoot();
+    const meta = readCmsMeta(projectPath);
+    if (fields && Object.keys(fields).length) meta[rel] = fields;
+    else delete meta[rel];
+    const file = cmsMetaPath(projectPath);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+    return { ok: true };
+  });
+
+  // Deleting a collection rewrites the pages that imported it (see cmsRefs.js):
+  // the import becomes `const clients = []`, which leaves every
+  // `clients.map(...)` on the page working and rendering nothing.
+
+  ipcMain.handle('cms:usage', async (_e, { rel }) => {
+    const projectPath = requireRoot();
+    const abs = cmsAbs(projectPath, splitCmsRel(rel).fileRel);
+    return { files: importersOf(projectPath, abs).map((h) => h.rel) };
+  });
+
+  ipcMain.handle('cms:delete', async (_e, { rel }) => {
+    const projectPath = requireRoot();
+    // An export shares its file with other code, so there's no file to trash and
+    // removing the statement is a code edit, not a content one.
+    if (splitCmsRel(rel).exportName) {
+      throw new Error('This collection is an export inside a source file — remove it in code.');
+    }
+    const abs = cmsAbs(projectPath, rel);
+    const hits = importersOf(projectPath, abs);
+    for (const hit of hits) {
+      markSelfWrite(hit.file);
+      fs.writeFileSync(hit.file, hit.next, 'utf8');
+    }
+    await shell.trashItem(abs);
+    const meta = readCmsMeta(projectPath);
+    if (meta[rel]) {
+      delete meta[rel];
+      fs.writeFileSync(cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n', 'utf8');
+    }
+    send('cms:changed', {});
+    // Our own writes are invisible to the watcher, so tell the app directly —
+    // an open page holding the old import needs to reload.
+    if (hits.length) send('fs:changed', { files: hits.map((h) => h.file) });
+    return { ok: true, rewritten: hits.map((h) => h.rel) };
+  });
+
+  // Turn a piece of a page into a component of its own. The file is worked out
+  // in componentFile.js; writing it belongs here, with every other write.
+  ipcMain.handle('component:create', async (_e, opts) => {
+    const { path: target, rel, text } = componentFile({ ...opts, projectPath: requireRoot() });
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    markSelfWrite(target);
+    fs.writeFileSync(target, text, 'utf8');
+    return { path: target, rel, name: opts.name };
+  });
+
+  // Which files hold instances of a component — the list behind the palette's
+  // "23 instances".
+  ipcMain.handle('component:usage', async (_e, { name, exclude }) =>
+    componentUsage({ projectPath: requireRoot(), name, exclude })
+  );
+
+  ipcMain.handle('src:readSymbol', async (_e, { fromFile, spec, name }) => {
+    const projectPath = requireRoot();
+    if (!fromFile) return { ok: false };
+    const abs = resolveImportPath(projectPath, path.resolve(fromFile), spec);
+    if (!abs) return { ok: false, reason: 'not-found' };
+    assertInProject(abs, projectPath);
+    const stat = fs.statSync(abs);
+    if (stat.size > MAX_EDITABLE_BYTES) return { ok: false, reason: 'too-large' };
+    const text = fs.readFileSync(abs, 'utf8');
+    return {
+      ok: true,
+      rel: path.relative(projectPath, abs),
+      text,
+      line: declarationLine(text, name),
+    };
+  });
+
+  // Where an import points, as a project-relative path. Same resolution as
+  // src:readSymbol, but it never reads the file — the callers here are asking
+  // about images, and their bytes are none of this channel's business.
+  ipcMain.handle('src:resolvePath', async (_e, { fromFile, spec }) => {
+    const projectPath = requireRoot();
+    if (!fromFile) return { ok: false };
+    const abs = resolveImportPath(projectPath, path.resolve(fromFile), spec);
+    if (!abs) return { ok: false };
+    assertInProject(abs, projectPath);
+    return { ok: true, rel: toPosix(path.relative(projectPath, abs)) };
+  });
+
+  ipcMain.handle('src:readText', async (_e, { rel }) => {
+    const projectPath = requireRoot();
+    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    return { text: fs.readFileSync(abs, 'utf8') };
+  });
+
+  ipcMain.handle('src:writeText', async (_e, { rel, text }) => {
+    const projectPath = requireRoot();
+    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    markSelfWrite(abs);
+    fs.writeFileSync(abs, text, 'utf8');
+    return { ok: true };
+  });
 }
 
 /**
