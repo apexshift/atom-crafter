@@ -141,11 +141,11 @@ describe('asset-delete — the ⋯ on a tile', () => {
   });
 
   test('the file goes somewhere it can be got back from', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const handler = main.slice(main.indexOf("ipcMain.handle('assets:delete'"), main.indexOf('// Text assets (css/js'));
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.js'), 'utf8');
+    const handler = assetsSrc.slice(assetsSrc.indexOf("ipcMain.handle('assets:delete'"), assetsSrc.indexOf("ipcMain.handle('assets:readText'"));
     expect(/shell\.trashItem\(abs\)/.test(handler), ['deleting sends the file to the bin', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/unlinkSync|rmSync/.test(handler), ['never unlinks it outright', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/assetAbs\(projectPath, rel\)/.test(handler), ['and only inside the asset roots', handler.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/assetAbs\(root, rel\)/.test(handler), ['and only inside the asset roots', handler.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'AssetsPanel.jsx'), 'utf8');
     expect(/moves to your Bin/.test(panel), ['the dialog says where it went', 'the confirm does not say what happens'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
