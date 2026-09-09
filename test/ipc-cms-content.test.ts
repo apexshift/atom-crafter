@@ -11,20 +11,20 @@ beforeEach(() => {
 
 describe('ipc.cms — invoke normalisation', () => {
   test('successful list returns { ok: true, value }', async () => {
-    (window as any).avb.listCms = () => Promise.resolve([{ id: 'posts' }]);
-    const result = await ipc.cms.list(undefined);
-    expect(result).toEqual({ ok: true, value: [{ id: 'posts' }] });
+    (window as any).avb.listCms = () => Promise.resolve({ files: [{ rel: 'data/posts.json' }] });
+    const result = await ipc.cms.list('/tmp/proj');
+    expect(result).toEqual({ ok: true, value: { files: [{ rel: 'data/posts.json' }] } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.listCms = () => Promise.reject(new Error('no cms'));
-    const result = await ipc.cms.list(undefined);
+    const result = await ipc.cms.list('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'cms/unknown', message: 'no cms' } });
   });
 
   test('setMeta successful invoke returns { ok: true, value }', async () => {
     (window as any).avb.setCmsMeta = () => Promise.resolve({ ok: true });
-    const result = await ipc.cms.setMeta({ collection: 'posts', meta: {} });
+    const result = await ipc.cms.setMeta({ projectPath: '/tmp/proj', rel: 'data/posts.json', fields: {} });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 });
@@ -76,10 +76,10 @@ describe('ipc.content — invoke normalisation', () => {
 describe('makeCmsFakes', () => {
   test('override one stub without touching the others', async () => {
     const stubs = makeCmsFakes({
-      listCms: () => Promise.resolve([{ id: 'articles' }]),
+      listCms: () => Promise.resolve({ files: [{ rel: 'data/articles.json' }] }),
     });
-    expect(await stubs.listCms()).toEqual([{ id: 'articles' }]);
-    expect(await stubs.readCms()).toBeUndefined();
+    expect(await stubs.listCms('/tmp/proj')).toEqual({ files: [{ rel: 'data/articles.json' }] });
+    expect(await stubs.readCms({ projectPath: '/tmp/proj', rel: 'data/articles.json' })).toBeUndefined();
   });
 });
 
@@ -88,7 +88,7 @@ describe('makeContentFakes', () => {
     const stubs = makeContentFakes({
       contentCollections: () => Promise.resolve({ collections: [{ name: 'posts' }] }),
     });
-    expect(await stubs.contentCollections()).toEqual({ collections: [{ name: 'posts' }] });
+    expect(await stubs.contentCollections('/tmp/proj')).toEqual({ collections: [{ name: 'posts' }] });
     expect(await stubs.sampleEntry()).toBeUndefined();
   });
 });
