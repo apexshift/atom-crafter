@@ -18,9 +18,21 @@ import {
   setNodeContent,
   setNodeInline,
   changeLayout,
+  insertNode,
+  insertComponent,
+  insertAstroAsset,
+  replaceWithComponent,
+  pasteSubtree,
+  stripBindingsAt,
+  addClass,
+  setSrcAssetProp,
+  removeDeadQueries,
+  ensureCollectionQuery,
   type PageModel,
   type Node,
 } from '../src/pageModel';
+import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../src/astroAssets.js';
+import { QUERY_MARK } from '../src/dataSuggest.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -543,5 +555,281 @@ describe('pageModel — changeLayout', () => {
     expect(next.extraFrontmatter).toBe('layout: ../../layouts/Base.astro\ntitle: Hello');
     expect(next.layoutPath).toBe('../../layouts/Base.astro');
     expect(next.nodes[0].kind).toBe('text');
+  });
+});
+
+describe('pageModel — insertNode', () => {
+  test('appends a node at the page root', () => {
+    const model = page([element('a', 'div')]);
+    const node = element('b', 'p');
+    const { model: next, nodeId } = insertNode(model, node, null);
+    expect(nodeId).toBe('b');
+    expect(next.nodes.map((n) => n.id)).toEqual(['a', 'b']);
+  });
+
+  test('inserts into a parent at an index', () => {
+    const model = page([element('p', 'div', {}, [element('a', 'span'), element('c', 'span')])]);
+    const { model: next } = insertNode(model, element('b', 'em'), { parentId: 'p', index: 1 });
+    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  test('does not mutate the input model', () => {
+    const model = page([element('a', 'div')]);
+    insertNode(model, element('b', 'p'), null);
+    expect(model.nodes.map((n) => n.id)).toEqual(['a']);
+  });
+});
+
+describe('pageModel — insertComponent', () => {
+  test('adds the import and inserts a component node', () => {
+    const model = page([element('a', 'div')]);
+    const { model: next, nodeId } = insertComponent(model, {
+      name: 'Card',
+      target: null,
+      importPaths: { relative: '../components/Card.astro' },
+      nodeId: 'c1',
+    });
+    expect(nodeId).toBe('c1');
+    expect(next.imports).toEqual([{ name: 'Card', path: '../components/Card.astro' }]);
+    expect(next.nodes[1]).toMatchObject({ id: 'c1', kind: 'component', name: 'Card', children: null });
+  });
+
+  test('seeds a text child when the default slot takes text', () => {
+    const model = page([]);
+    const { model: next } = insertComponent(model, {
+      name: 'Heading',
+      target: null,
+      importPaths: { relative: './Heading.astro' },
+      slots: ['default'],
+      slotText: true,
+      nodeId: 'h',
+    });
+    expect(next.nodes[0].children).toHaveLength(1);
+    expect(next.nodes[0].children![0]).toMatchObject({ kind: 'text', value: 'Text' });
+  });
+
+  test('does not duplicate an existing import', () => {
+    const model = page([], { imports: [{ name: 'Card', path: './Card.astro' }] });
+    const { model: next } = insertComponent(model, {
+      name: 'Card',
+      target: null,
+      importPaths: { relative: './Other.astro' },
+      nodeId: 'c',
+    });
+    expect(next.imports).toEqual([{ name: 'Card', path: './Card.astro' }]);
+  });
+});
+
+describe('pageModel — insertAstroAsset', () => {
+  test('adds a named astro:assets import and a placeholder Image', () => {
+    const model = page([]);
+    const { model: next, nodeId } = insertAstroAsset(model, {
+      name: 'Image',
+      target: null,
+      nodeId: 'img1',
+    });
+    expect(nodeId).toBe('img1');
+    expect(next.imports).toEqual([
+      { name: 'Image', imported: 'Image', path: ASTRO_ASSETS_MODULE, named: true },
+    ]);
+    expect(next.nodes[0]).toMatchObject({
+      id: 'img1',
+      kind: 'component',
+      name: 'Image',
+      props: PLACEHOLDER_PROPS,
+      children: null,
+    });
+  });
+});
+
+describe('pageModel — replaceWithComponent', () => {
+  test('swaps the node for a component instance and adds its import', () => {
+    const model = page([element('old', 'div', {}, [element('kid', 'span')])], {
+      imports: [],
+    });
+    const { model: next, newNodeId } = replaceWithComponent(model, {
+      nodeId: 'old',
+      name: 'Card',
+      props: ['title', 'body'],
+      importPaths: { relative: './Card.astro' },
+      newNodeId: 'inst',
+    });
+    expect(newNodeId).toBe('inst');
+    expect(next.nodes[0]).toEqual({
+      id: 'inst',
+      kind: 'component',
+      name: 'Card',
+      props: {
+        title: { type: 'expr', value: 'title' },
+        body: { type: 'expr', value: 'body' },
+      },
+      children: null,
+    });
+    expect(next.imports).toEqual([{ name: 'Card', path: './Card.astro' }]);
+  });
+});
+
+describe('pageModel — pasteSubtree', () => {
+  test('pastes after a void selection and brings imports and frontmatter', () => {
+    const model = page([element('sel', 'img', {}, null)], {
+      imports: [],
+      extraFrontmatter: '',
+    });
+    const clip = element('paste', 'section');
+    const { model: next, nodeId } = pasteSubtree(model, {
+      node: clip,
+      selectedId: 'sel',
+      resolvedImports: [{ name: 'Card', paths: { relative: './Card.astro' } }],
+      carriedImports: [{ name: 'hero', path: './hero.png' }],
+      statements: [{ name: 'jobs', statement: 'const jobs = ["a"];' }],
+      insertables: [],
+    });
+    expect(nodeId).toBe('paste');
+    expect(next.nodes.map((n) => n.id)).toEqual(['sel', 'paste']);
+    expect(next.imports).toEqual([
+      { name: 'Card', path: './Card.astro' },
+      { name: 'hero', path: './hero.png' },
+    ]);
+    expect(next.extraFrontmatter).toContain('const jobs = ["a"];');
+  });
+
+  test('pastes into a selection that accepts children', () => {
+    const model = page([element('parent', 'div', {}, [])]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('kid', 'p'),
+      selectedId: 'parent',
+      insertables: [],
+    });
+    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['kid']);
+  });
+});
+
+describe('pageModel — stripBindingsAt', () => {
+  test('drops expression props that read lost loop vars and toasts', () => {
+    const model = page([
+      {
+        id: 'n',
+        kind: 'element',
+        name: 'a',
+        props: { href: expr('item.url'), class: str('x') },
+        children: [],
+      },
+    ]);
+    const { model: next, toast, removed } = stripBindingsAt(model, 'n', ['item']);
+    expect(removed).toBe(1);
+    expect(next.nodes[0].props).toEqual({ class: str('x') });
+    expect(toast?.kind).toBe('info');
+    expect(toast?.msg).toMatch(/item/);
+  });
+});
+
+describe('pageModel — addClass', () => {
+  test('adds a class to a plain class attribute', () => {
+    const model = page([element('n', 'div', { class: str('a') })]);
+    const { model: next, toast } = addClass(model, 'n', 'b');
+    expect(toast).toBeUndefined();
+    expect(next.nodes[0].props!.class).toEqual(str('a b'));
+  });
+
+  test('returns a toast when the class expression cannot be edited safely', () => {
+    const model = page([element('n', 'div', { class: expr('props.className') })]);
+    const { model: next, toast } = addClass(model, 'n', 'x');
+    expect(next).toBe(model);
+    expect(toast?.msg).toMatch(/Add x to this element yourself/);
+  });
+
+  test('is a no-op when the class is already present', () => {
+    const model = page([element('n', 'div', { class: str('a b') })]);
+    const { model: next } = addClass(model, 'n', 'a');
+    expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — setSrcAssetProp', () => {
+  test('imports a src asset and binds an element prop to local.src', () => {
+    const model = page([element('img', 'img')]);
+    const { model: next } = setSrcAssetProp(model, {
+      nodeId: 'img',
+      propName: 'src',
+      paths: { relative: '../assets/hero.png' },
+      withoutRoot: 'assets/hero.png',
+    });
+    expect(next.imports).toEqual([{ name: 'hero', path: '../assets/hero.png' }]);
+    expect(next.nodes[0].props!.src).toEqual(expr('hero.src'));
+  });
+
+  test('binds a component prop to the import name itself', () => {
+    const model = page([{ id: 'i', kind: 'component', name: 'Image', props: {}, children: null }], {
+      imports: [{ name: 'Image', imported: 'Image', path: ASTRO_ASSETS_MODULE, named: true }],
+    });
+    const { model: next } = setSrcAssetProp(model, {
+      nodeId: 'i',
+      propName: 'src',
+      paths: { relative: './pic.png' },
+      withoutRoot: 'pic.png',
+    });
+    expect(next.nodes[0].props!.src).toEqual(expr('pic'));
+  });
+});
+
+describe('pageModel — removeDeadQueries', () => {
+  test('removes unused marked queries and the getCollection import', () => {
+    const model = page([element('a', 'div')], {
+      imports: [
+        { name: 'getCollection', imported: 'getCollection', path: 'astro:content', named: true },
+      ],
+      extraFrontmatter: `const posts = await getCollection('blog'); // ${QUERY_MARK}`,
+    });
+    const { model: next } = removeDeadQueries(model);
+    expect(next.extraFrontmatter || '').not.toMatch(/posts/);
+    expect(next.imports).toEqual([]);
+  });
+
+  test('keeps a query still named in the markup', () => {
+    const fm = `const posts = await getCollection('blog'); // ${QUERY_MARK}`;
+    const model = page(
+      [{ id: 'e', kind: 'expr', value: 'posts.map(p => p.title)' }],
+      {
+        imports: [
+          { name: 'getCollection', imported: 'getCollection', path: 'astro:content', named: true },
+        ],
+        extraFrontmatter: fm,
+      }
+    );
+    const { model: next } = removeDeadQueries(model);
+    expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — ensureCollectionQuery', () => {
+  test('adds getCollection import and a marked query', () => {
+    const model = page([]);
+    const { model: next, name } = ensureCollectionQuery(model, 'blog');
+    expect(name).toBe('blogEntries');
+    expect(next.imports).toEqual([
+      {
+        name: 'getCollection',
+        imported: 'getCollection',
+        path: 'astro:content',
+        quote: "'",
+        named: true,
+      },
+    ]);
+    expect(next.extraFrontmatter).toBe(
+      `const blogEntries = await getCollection('blog'); // ${QUERY_MARK}`
+    );
+  });
+
+  test('reuses an existing query for the same collection', () => {
+    const fm = `const posts = await getCollection('blog'); // ${QUERY_MARK}`;
+    const model = page([], {
+      imports: [
+        { name: 'getCollection', imported: 'getCollection', path: 'astro:content', named: true },
+      ],
+      extraFrontmatter: fm,
+    });
+    const { model: next, name } = ensureCollectionQuery(model, 'blog');
+    expect(name).toBe('posts');
+    expect(next).toBe(model);
   });
 });

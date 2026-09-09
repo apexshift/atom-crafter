@@ -9,9 +9,18 @@
 
 import { noteIndexAbove, noteValue, selectionAfterDelete } from './treeSelection.js';
 import { keepsSlot } from './slotAttr.js';
-import { unusedDeclarations, withoutDeclarations } from './frontmatterMove.js';
-import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE } from './astroAssets.js';
+import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
+import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from './astroAssets.js';
 import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from './elementSchemas.js';
+import { hasClass, withClass } from './classAttr.js';
+import {
+  autoQueryName,
+  markedQueries,
+  namesInScope,
+  QUERY_MARK,
+  queriesInScope,
+  removeMarkedQuery,
+} from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
@@ -46,6 +55,8 @@ export type PageImport = {
   path: string;
   named?: boolean;
   imported?: string;
+  quote?: string;
+  typeOnly?: boolean;
 };
 
 export type PageModel = {
@@ -73,6 +84,57 @@ export type ToggleElseBranchResult = { model: PageModel };
 export type SetNodeContentResult = { model: PageModel };
 export type SetNodeInlineResult = { model: PageModel };
 export type ChangeLayoutResult = { model: PageModel };
+export type InsertNodeResult = { model: PageModel; nodeId: string };
+export type InsertComponentResult = { model: PageModel; nodeId: string };
+export type InsertAstroAssetResult = { model: PageModel; nodeId: string };
+export type ReplaceWithComponentResult = { model: PageModel; newNodeId: string };
+export type PasteSubtreeResult = { model: PageModel; nodeId: string };
+export type StripBindingsAtResult = { model: PageModel; removed: number; toast?: Toast };
+export type AddClassResult = { model: PageModel; toast?: Toast };
+export type SetSrcAssetPropResult = { model: PageModel };
+export type RemoveDeadQueriesResult = { model: PageModel };
+export type EnsureCollectionQueryResult = { model: PageModel; name: string };
+
+export type ImportPaths = { relative?: string; srcRelative?: string };
+
+export type InsertComponentOptions = {
+  name: string;
+  target: MoveTarget;
+  importPaths?: ImportPaths | null;
+  slots?: string[];
+  slotText?: boolean;
+  nodeId?: string;
+};
+
+export type InsertAstroAssetOptions = {
+  name: string;
+  target: MoveTarget;
+  nodeId?: string;
+};
+
+export type ReplaceWithComponentOptions = {
+  nodeId: string;
+  name: string;
+  props: string[];
+  importPaths?: ImportPaths | null;
+  newNodeId?: string;
+};
+
+export type PasteSubtreeOptions = {
+  node: Node;
+  selectedId?: string | null;
+  resolvedImports?: { name: string; paths: ImportPaths }[];
+  carriedImports?: PageImport[];
+  statements?: { name?: string; statement: string }[];
+  insertables?: Insertable[];
+};
+
+export type SetSrcAssetPropOptions = {
+  nodeId: string;
+  propName: string;
+  paths: ImportPaths;
+  withoutRoot: string;
+};
 
 export type LayoutChoice = {
   name: string;
@@ -935,5 +997,278 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
       }
       pruneImports(draft);
     }),
+  };
+}
+
+// Paste placement only: into layout / non-void elements / components with a
+// default slot. Richer nesting rules live in insertTarget.js for the palette.
+function pasteHostAcceptsChildren(node: Node, insertables: Insertable[]): boolean {
+  if (node.id === 'layout') return true;
+  if (node.kind === 'element') return !VOID_TAGS.has(String(node.name).toLowerCase());
+  if (node.kind === 'component') {
+    return (insertables.find((c) => c.name === node.name)?.slots || []).includes('default');
+  }
+  return false;
+}
+
+export function insertNode(model: PageModel, node: Node, target: MoveTarget): InsertNodeResult {
+  return {
+    model: producePageModel(model, (draft) => {
+      insertIntoModel(draft, node, target);
+    }),
+    nodeId: node.id,
+  };
+}
+
+export function insertComponent(
+  model: PageModel,
+  options: InsertComponentOptions
+): InsertComponentResult {
+  const id = options.nodeId || newId();
+  const takesText = (options.slots || []).includes('default') && !!options.slotText;
+  return {
+    model: producePageModel(model, (draft) => {
+      if (!draft.imports.some((i) => i.name === options.name)) {
+        draft.imports.push({
+          name: options.name,
+          path: chooseImportPath(draft, options.importPaths || {}) as string,
+        });
+      }
+      const node: Node = {
+        id,
+        kind: 'component',
+        name: options.name,
+        props: {},
+        children: takesText ? [{ id: newId(), kind: 'text', value: 'Text' }] : null,
+      };
+      insertIntoModel(draft, node, options.target);
+    }),
+    nodeId: id,
+  };
+}
+
+export function insertAstroAsset(
+  model: PageModel,
+  options: InsertAstroAssetOptions
+): InsertAstroAssetResult {
+  const id = options.nodeId || newId();
+  return {
+    model: producePageModel(model, (draft) => {
+      if (!draft.imports.some((i) => i.name === options.name && !i.typeOnly)) {
+        draft.imports.push({
+          name: options.name,
+          imported: options.name,
+          path: ASTRO_ASSETS_MODULE,
+          named: true,
+        });
+      }
+      insertIntoModel(
+        draft,
+        {
+          id,
+          kind: 'component',
+          name: options.name,
+          props: { ...PLACEHOLDER_PROPS },
+          children: null,
+        },
+        options.target
+      );
+    }),
+    nodeId: id,
+  };
+}
+
+export function replaceWithComponent(
+  model: PageModel,
+  options: ReplaceWithComponentOptions
+): ReplaceWithComponentResult {
+  const id = options.newNodeId || newId();
+  return {
+    model: producePageModel(model, (draft) => {
+      const found = findParentList(draft, options.nodeId);
+      if (!found) return;
+      if (!draft.imports.some((i) => i.name === options.name)) {
+        draft.imports.push({
+          name: options.name,
+          path: chooseImportPath(draft, options.importPaths || {}) as string,
+        });
+      }
+      found.list[found.index] = {
+        id,
+        kind: 'component',
+        name: options.name,
+        props: Object.fromEntries(options.props.map((p) => [p, { type: 'expr', value: p }])),
+        children: null,
+      };
+    }),
+    newNodeId: id,
+  };
+}
+
+export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): PasteSubtreeResult {
+  const insertables = options.insertables || [];
+  const nodeId = options.node.id;
+  return {
+    model: producePageModel(model, (draft) => {
+      for (const r of options.resolvedImports || []) {
+        if (!draft.imports.some((i) => i.name === r.name)) {
+          draft.imports.push({
+            name: r.name,
+            path: chooseImportPath(draft, r.paths) as string,
+          });
+        }
+      }
+      for (const imp of options.carriedImports || []) {
+        if (!draft.imports.some((i) => i.name === imp.name)) draft.imports.push(imp);
+      }
+      if (options.statements?.length) {
+        draft.extraFrontmatter = withStatements(draft.extraFrontmatter, options.statements);
+      }
+      const selId = options.selectedId;
+      if (selId) {
+        const sel = findNodeById(draft.nodes, selId);
+        if (sel && pasteHostAcceptsChildren(sel, insertables)) {
+          if (!Array.isArray(sel.children)) sel.children = [];
+          sel.children.push(options.node);
+          return;
+        }
+        const found = findParentList(draft, selId);
+        if (found) {
+          found.list.splice(found.index + 1, 0, options.node);
+          return;
+        }
+      }
+      draft.nodes.push(options.node);
+    }),
+    nodeId,
+  };
+}
+
+export function stripBindingsAt(
+  model: PageModel,
+  nodeId: string,
+  lostVars: string[]
+): StripBindingsAtResult {
+  let removed = 0;
+  const next = producePageModel(model, (draft) => {
+    const landed = findNodeById(draft.nodes, nodeId);
+    if (!landed) return;
+    removed = stripLostBindings(landed, lostVars);
+  });
+  if (!removed) return { model: next, removed: 0 };
+  return {
+    model: next,
+    removed,
+    toast: {
+      msg: `Removed ${removed} binding${removed === 1 ? '' : 's'} that referenced ${lostVars.join(', ')}.`,
+      kind: 'info',
+    },
+  };
+}
+
+export function addClass(model: PageModel, nodeId: string, className: string): AddClassResult {
+  const clean = String(className || '').trim();
+  if (!nodeId || !clean) return { model };
+  const node = findNodeById(model.nodes, nodeId);
+  if (!node) return { model };
+  if (hasClass(node.props, clean)) return { model };
+  const edit = withClass(node.props, clean);
+  if (!edit) {
+    return {
+      model,
+      toast: {
+        msg: `Add ${clean} to this element yourself — its class comes from code Stacki can't edit safely.`,
+        kind: 'info',
+      },
+    };
+  }
+  return {
+    model: producePageModel(model, (draft) => {
+      const n = findNodeById(draft.nodes, nodeId);
+      if (!n) return;
+      if (!n.props) n.props = {};
+      n.props[edit.key] = edit.value;
+    }),
+  };
+}
+
+export function setSrcAssetProp(
+  model: PageModel,
+  options: SetSrcAssetPropOptions
+): SetSrcAssetPropResult {
+  return {
+    model: producePageModel(model, (draft) => {
+      const node = findNodeById(draft.nodes, options.nodeId);
+      if (!node) return;
+      const spec = chooseImportPath(draft, options.paths);
+      if (!spec) return;
+      let local = (draft.imports || []).find((i) => !i.named && i.path === spec)?.name;
+      if (!local) {
+        const base = options.withoutRoot.split('/').pop()!.replace(/\.[^.]+$/, '');
+        let candidate = base.replace(/[^A-Za-z0-9_$]/g, '_').replace(/^(\d)/, '_$1') || 'asset';
+        const taken = new Set((draft.imports || []).map((i) => i.name));
+        let n = 2;
+        while (taken.has(candidate)) candidate = `${base}${n++}`;
+        local = candidate;
+        draft.imports.push({ name: local, path: spec });
+      }
+      if (!node.props) node.props = {};
+      node.props[options.propName] = {
+        type: 'expr',
+        value: node.kind === 'element' ? `${local}.src` : local,
+      };
+      pruneImports(draft);
+    }),
+  };
+}
+
+export function removeDeadQueries(model: PageModel): RemoveDeadQueriesResult {
+  const fm = model.extraFrontmatter || '';
+  if (!fm.includes(QUERY_MARK)) return { model };
+  const markup = JSON.stringify(model.nodes || []);
+  const dead = markedQueries(fm).filter((q: { name: string; start: number; end: number }) => {
+    const word = new RegExp(`\\b${q.name}\\b`);
+    const elsewhere = fm.slice(0, q.start) + fm.slice(q.end);
+    return !word.test(elsewhere) && !word.test(markup);
+  });
+  if (!dead.length) return { model };
+  return {
+    model: producePageModel(model, (draft) => {
+      let next = draft.extraFrontmatter || '';
+      for (const q of dead) next = removeMarkedQuery(next, q.name);
+      draft.extraFrontmatter = next;
+      if (!/\bgetCollection\b/.test(next) && !/\bgetCollection\b/.test(JSON.stringify(draft.nodes || []))) {
+        draft.imports = draft.imports.filter(
+          (i) => !(i.name === 'getCollection' && i.path === 'astro:content')
+        );
+      }
+    }),
+  };
+}
+
+export function ensureCollectionQuery(
+  model: PageModel,
+  collection: string
+): EnsureCollectionQueryResult {
+  const fm = model.extraFrontmatter || '';
+  const existing = queriesInScope(fm).get(collection);
+  if (existing) return { model, name: existing };
+  const name = autoQueryName(collection, namesInScope(fm, model.imports));
+  return {
+    model: producePageModel(model, (draft) => {
+      if (!draft.imports.some((i) => i.name === 'getCollection' && i.path === 'astro:content')) {
+        draft.imports.push({
+          name: 'getCollection',
+          imported: 'getCollection',
+          path: 'astro:content',
+          quote: "'",
+          named: true,
+        });
+      }
+      const cur = draft.extraFrontmatter || '';
+      const gap = cur && !cur.endsWith('\n') ? '\n' : '';
+      draft.extraFrontmatter = `${cur}${gap}const ${name} = await getCollection('${collection}'); // ${QUERY_MARK}`;
+    }),
+    name,
   };
 }
