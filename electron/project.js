@@ -127,8 +127,7 @@ async function withCreateGuard(fn) {
 /**
  * Installs into the open project. Throws without identity. Waits on (rather
  * than duplicates) an install already in flight — called directly here, and
- * by Dev server (still on the host, until #49) when `node_modules` is
- * missing or incomplete.
+ * lazily by Dev server when `node_modules` is missing or incomplete.
  */
 async function install() {
   const root = requireRoot();

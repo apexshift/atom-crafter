@@ -199,9 +199,10 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/ipcMain\.handle\('project:install'/.test(main), 'project:install moved off the host').toBe(true);
     expect(/ipcMain\.handle\('project:hasNodeModules'/.test(main), 'hasNodeModules stays on the host').toBe(true);
     expect(/ipcMain\.handle\('project:scan'/.test(main), 'scan stays on the host').toBe(true);
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.js'), 'utf8');
     expect(
-      /await installProject\(\)/.test(main),
-      'Dev server (still on the host until #49) calls install() when astro is missing'
+      /require\('\.\/project'\)/.test(devSrc) && /await install\(\)/.test(devSrc),
+      'Dev server lazy-requires Project and calls install() when astro is missing'
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(projectSrc), 'Project never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(projectSrc), 'Project does not construct a window').toBe(true);

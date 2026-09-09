@@ -166,7 +166,9 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     expect(/registerGit\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Git at ready with the full bag', 'Git is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupGit\(\)/.test(main), ['and tears leftover checkouts down through cleanupAll', 'the host still removes worktrees itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/async function git\(/.test(main), ['there is no host git() wrapper', 'the host still wraps git'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/ipcMain\.handle\('preview:atCommit'/.test(main) && /ensurePreviewWorktree\(ref\)/.test(main), ['preview Astro spawn stays on the host and asks Git for the checkout', 'preview servers moved onto Git'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.js'), 'utf8');
+    expect(!/ipcMain\.handle\('preview:atCommit'/.test(main), 'preview Astro spawn moved off the host onto Dev server').toBe(true);
+    expect(/ipcMain\.handle\('preview:atCommit'/.test(devSrc) && /ensurePreviewWorktree\(ref\)/.test(devSrc), ['Dev server spawns the preview and asks Git for the checkout', 'preview servers did not move onto Dev'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/ipcMain\.handle\('preview:/.test(gitSrc) && !/ipcMain\.handle\('shell:openExternal'/.test(gitSrc), ['Git does not bind preview:* or shell:openExternal', gitSrc.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/openProjectRoot\s*=/.test(gitSrc), 'Git never writes identity').toBe(true);
     expect(!/markSelfWrite/.test(gitSrc) && !/send\('.*:changed'/.test(gitSrc), ['Git does not stamp writes or send *:changed', 'a git operation looked like an in-app write'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
