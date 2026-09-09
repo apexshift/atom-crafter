@@ -3,7 +3,7 @@ import { cleanError } from '../cleanError.js';
 import { LayersIcon, CloseIcon } from '../ui/Icons.jsx';
 import StackiLogo from '../ui/StackiLogo.jsx';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
-import { ipc } from '../ipc.ts';
+import { ipc } from '../ipc';
 
 export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   const [error, setError] = useState(null);
@@ -17,10 +17,10 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   const [refreshing, setRefreshing] = useState({});
 
   useEffect(() => {
-    window.avb
-      .listRecents()
-      .then((list) => setRecents(list || []))
-      .catch(() => {});
+    ipc.recents.list().then((r) => {
+      if (!r.ok) return;
+      setRecents(r.value || []);
+    });
   }, []);
 
   // A card whose site has changed since its picture was taken quietly gets a
@@ -37,11 +37,14 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
         if (!live) return;
         setRefreshing((r) => ({ ...r, [project.path]: true }));
         try {
-          const result = await window.avb.refreshThumb(project.path);
-          if (live && result?.thumb) {
+          const result = await ipc.recents.refreshThumb(project.path);
+          if (!result.ok) continue;
+          if (live && result.value?.thumb) {
             setRecents((prev) =>
               prev.map((p) =>
-                p.path === project.path ? { ...p, thumb: result.thumb, stale: !!result.stale } : p
+                p.path === project.path
+                  ? { ...p, thumb: result.value.thumb, stale: !!result.value.stale }
+                  : p
               )
             );
           }
@@ -62,7 +65,12 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
 
   const openExisting = async () => {
     setError(null);
-    const result = await window.avb.openProjectDialog();
+    const openResult = await ipc.project.openDialog();
+    if (!openResult.ok) {
+      setError(openResult.error.message);
+      return;
+    }
+    const result = openResult.value;
     if (result.canceled) return;
     if (result.error) {
       setError(result.error);
@@ -75,7 +83,12 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   // astro@latest` would ask for in the terminal; the wizard runs the real CLI.
   const createNew = async () => {
     setError(null);
-    const result = await window.avb.newProjectDialog();
+    const newResult = await ipc.project.newDialog();
+    if (!newResult.ok) {
+      setError(newResult.error.message);
+      return;
+    }
+    const result = newResult.value;
     if (result.canceled) return;
     if (result.error) {
       setError(result.error);
@@ -89,7 +102,12 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   // is untouched — this is the other way in, not a replacement for it.
   const startFromLumos = async () => {
     setError(null);
-    const result = await window.avb.parentDialog();
+    const parentResult = await ipc.project.parentDialog();
+    if (!parentResult.ok) {
+      setError(parentResult.error.message);
+      return;
+    }
+    const result = parentResult.value;
     if (result.canceled) return;
     if (result.error) {
       setError(result.error);
@@ -146,8 +164,13 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
                   title="Remove from recent projects"
                   onClick={(e) => {
                     e.stopPropagation();
-                    window.avb.removeRecent(r.path);
-                    setRecents((prev) => prev.filter((p) => p.path !== r.path));
+                    void ipc.recents.remove(r.path).then((res) => {
+                      if (!res.ok) {
+                        showToast?.(res.error.message, 'error');
+                        return;
+                      }
+                      setRecents((prev) => prev.filter((p) => p.path !== r.path));
+                    });
                   }}
                 >
                   <CloseIcon size={11} />
@@ -229,11 +252,13 @@ function StarterWizard({ parentPath, onClose, onDone }) {
     setFailed(null);
     setLog('');
     try {
-      const { projectPath } = await window.avb.createStarter({
+      const starterResult = await ipc.project.createStarter({
         starter: 'lumos',
         parentPath,
         name: name.trim(),
       });
+      if (!starterResult.ok) throw new Error(starterResult.error.message);
+      const { projectPath } = starterResult.value;
       onDone(projectPath);
     } catch (err) {
       setRunning(false);
@@ -315,7 +340,10 @@ function NewProjectWizard({ dir, onClose, onDone }) {
     setFailed(null);
     setLog('');
     try {
-      await window.avb.createAstroProject({ dir, template, install, git, ai });
+      {
+        const createResult = await ipc.project.createAstro({ dir, template, install, git, ai });
+        if (!createResult.ok) throw new Error(createResult.error.message);
+      }
       onDone(dir);
     } catch (err) {
       setRunning(false);
