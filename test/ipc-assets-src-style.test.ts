@@ -70,14 +70,14 @@ describe('ipc.src — invoke normalisation', () => {
 
 describe('ipc.style — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.readStyleFile = () => Promise.resolve('body { color: red; }');
-    const result = await ipc.style.readFile(undefined);
-    expect(result).toEqual({ ok: true, value: 'body { color: red; }' });
+    (window as any).avb.readStyleFile = () => Promise.resolve({ css: 'body { color: red; }' });
+    const result = await ipc.style.readFile('/tmp/proj/styles.css');
+    expect(result).toEqual({ ok: true, value: { css: 'body { color: red; }' } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.readStyleFile = () => Promise.reject(new Error('style not found'));
-    const result = await ipc.style.readFile(undefined);
+    const result = await ipc.style.readFile('/tmp/proj/styles.css');
     expect(result).toEqual({ ok: false, error: { code: 'style/unknown', message: 'style not found' } });
   });
 });
@@ -112,9 +112,9 @@ describe('makeSrcFakes', () => {
 describe('makeStyleFakes', () => {
   test('override one stub without touching the others', async () => {
     const stubs = makeStyleFakes({
-      readStyleFile: () => Promise.resolve('h1 { font-size: 2rem; }'),
+      readStyleFile: () => Promise.resolve({ css: 'h1 { font-size: 2rem; }' }),
     });
-    expect(await stubs.readStyleFile()).toBe('h1 { font-size: 2rem; }');
-    expect(await stubs.writeStyleFile()).toBeUndefined();
+    expect(await stubs.readStyleFile('/tmp/proj/a.css')).toEqual({ css: 'h1 { font-size: 2rem; }' });
+    expect(await stubs.writeStyleFile({ filePath: '/tmp/proj/a.css', css: 'x' })).toBeUndefined();
   });
 });

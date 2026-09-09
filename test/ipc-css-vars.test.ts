@@ -11,22 +11,22 @@ beforeEach(() => {
 
 describe('ipc.css — invoke normalisation', () => {
   test('successful variables returns { ok: true, value }', async () => {
-    const data = [{ name: '--color-primary', value: '#fff' }];
+    const data = { files: [], values: { '--color-primary': '#fff' } };
     (window as any).avb.cssVariables = () => Promise.resolve(data);
-    const result = await ipc.css.variables(undefined);
+    const result = await ipc.css.variables('/tmp/proj');
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.cssVariables = () => Promise.reject(new Error('no css file'));
-    const result = await ipc.css.variables(undefined);
+    const result = await ipc.css.variables('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'css/unknown', message: 'no css file' } });
   });
 
   test('setVariable successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.setCssVariable = () => Promise.resolve({ written: true });
+    (window as any).avb.setCssVariable = () => Promise.resolve({ ok: true });
     const result = await ipc.css.setVariable({ name: '--color-primary', value: '#000' });
-    expect(result).toEqual({ ok: true, value: { written: true } });
+    expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 
   test('addSection thrown error returns { ok: false, error }', async () => {
@@ -55,10 +55,10 @@ describe('ipc.css — onChanged subscription', () => {
 describe('makeCssFakes', () => {
   test('override one stub without touching the others', async () => {
     const stubs = makeCssFakes({
-      cssVariables: () => Promise.resolve([{ name: '--spacing', value: '8px' }]),
+      cssVariables: () => Promise.resolve({ files: [], values: { '--spacing': '8px' } }),
     });
-    expect(await stubs.cssVariables()).toEqual([{ name: '--spacing', value: '8px' }]);
-    expect(await stubs.setCssVariable()).toBeUndefined();
-    expect(await stubs.addCssSection()).toBeUndefined();
+    expect(await stubs.cssVariables('/tmp/proj')).toEqual({ files: [], values: { '--spacing': '8px' } });
+    expect(await stubs.setCssVariable({ file: 'a.css', name: '--x', value: '1' })).toBeUndefined();
+    expect(await stubs.addCssSection({ file: 'a.css', title: 'T' })).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ipc } from '../ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../ui/Icons.jsx';
 
 // The left rail's variables panel: the project's stylesheets, and what each one
@@ -13,14 +14,19 @@ export default function VariablesPanel({ project, selected, onSelect }) {
   const [openFile, setOpenFile] = useState(null);
 
   const refresh = useCallback(async () => {
-    const result = await window.avb.cssVariables(project.path);
-    setFiles(result?.files || []);
-    setError(result?.error || null);
+    const result = await ipc.css.variables(project.path);
+    if (!result.ok) {
+      setFiles([]);
+      setError(result.error.message);
+      return;
+    }
+    setFiles(result.value?.files || []);
+    setError(result.value?.error || null);
   }, [project.path]);
 
   useEffect(() => {
     refresh();
-    return window.avb.onCssChanged(refresh);
+    return ipc.css.onChanged(refresh);
   }, [refresh]);
 
   // A stylesheet with one group in it has no inside worth showing: the list of

@@ -33,6 +33,7 @@ import type {
 import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvasQuery.js'
 import type { NativeStyleOptions } from './native-styles'
+import { ipc } from '../../ipc'
 
 type AnyEl = unknown
 
@@ -378,8 +379,9 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
 
 async function readSource(source: EmbedSource): Promise<string> {
   if (source.origin.kind === 'file' || source.origin.kind === 'astro') {
-    const res = await window.avb.readStyleFile(source.origin.path)
-    return res?.css ?? ''
+    const res = await ipc.style.readFile(source.origin.path)
+    if (!res.ok) return ''
+    return res.value?.css ?? ''
   }
   const node = nodeById(source.origin.nodeId)
   return String(node?.inner ?? '')
@@ -439,7 +441,10 @@ export async function writeEmbedDoc(
   try {
     if (doc.source.origin.kind === 'file' || doc.source.origin.kind === 'astro') {
       const { path } = doc.source.origin
-      await window.avb.writeStyleFile({ filePath: path, css: code })
+      {
+        const writeResult = await ipc.style.writeFile({ filePath: path, css: code })
+        if (!writeResult.ok) throw new Error(writeResult.error.message)
+      }
       // A <style> node's write goes through the page model, which the app
       // already snapshots — only stylesheets need their own history entry.
       if (before !== code) {
@@ -479,7 +484,10 @@ export function onDocsReloaded(fn: () => void): () => void {
 }
 
 async function writeStyleFileAndReload(doc: EmbedDoc, path: string, text: string): Promise<void> {
-  await window.avb.writeStyleFile({ filePath: path, css: text })
+  {
+    const writeResult = await ipc.style.writeFile({ filePath: path, css: text })
+    if (!writeResult.ok) throw new Error(writeResult.error.message)
+  }
   // Re-derive the doc from what the file now holds, the same way it was first
   // read — for a component file that means re-splitting its markup, not
   // treating the whole file as one region of CSS.
@@ -849,8 +857,8 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   let files = host.files
   if (!files.length && host.projectPath) {
     try {
-      const res = await window.avb.listStyleFiles(host.projectPath)
-      files = res?.files || []
+      const res = await ipc.style.listFiles(host.projectPath)
+      files = (res.ok ? res.value?.files || [] : []) as typeof host.files
     } catch {
       files = []
     }
@@ -862,8 +870,9 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   const read = await Promise.all(
     files.map(async (f) => {
       try {
-        const res = await window.avb.readStyleFile(f.path)
-        return { label: f.rel, css: res?.css ?? '' }
+        const res = await ipc.style.readFile(f.path)
+        if (!res.ok) return null
+        return { label: f.rel, css: res.value?.css ?? '' }
       } catch {
         return null // unreadable — skip it rather than fail the whole scan
       }
@@ -875,8 +884,8 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   let astro = host.astroFiles
   if (!astro.length && host.projectPath) {
     try {
-      const res = await window.avb.listAstroStyleFiles(host.projectPath)
-      astro = res?.files || []
+      const res = await ipc.style.listAstroFiles(host.projectPath)
+      astro = (res.ok ? res.value?.files || [] : []) as typeof host.astroFiles
     } catch {
       astro = []
     }
@@ -884,8 +893,9 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   const readAstro = await Promise.all(
     astro.map(async (f) => {
       try {
-        const res = await window.avb.readStyleFile(f.path)
-        return { name: f.name, css: res?.css ?? '' }
+        const res = await ipc.style.readFile(f.path)
+        if (!res.ok) return null
+        return { name: f.name, css: res.value?.css ?? '' }
       } catch {
         return null // unreadable — skip it rather than fail the whole scan
       }
@@ -1002,7 +1012,9 @@ export async function getImageAssets(): Promise<ImageAsset[]> {
   const host = getHost()
   if (!host.projectPath) return []
   try {
-    const { entries } = await window.avb.listAssets(host.projectPath)
+    const listResult = await ipc.assets.list(host.projectPath)
+    if (!listResult.ok) return []
+    const { entries } = listResult.value
     return (entries || [])
       .filter((e: { isDir: boolean; name: string }) => !e.isDir && /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(e.name))
       .map((e: { rel: string; name: string }) => ({ id: e.rel, name: e.name, url: `/${e.rel}` }))

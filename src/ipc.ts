@@ -268,6 +268,36 @@ export type ContentRenamePlanResult = {
 
 export type CssErrorCode = 'css/unknown';
 
+export type CssProjectPath = { projectPath: string };
+
+export type CssVariablesResult = {
+  files?: unknown[];
+  values?: Record<string, unknown>;
+  error?: string | null;
+  [key: string]: unknown;
+};
+
+/** Domain result from css:* mutation handlers (`{ ok: true }` / `{ ok: false, error }`). */
+export type CssMutationResult = {
+  ok: boolean;
+  error?: string;
+  [key: string]: unknown;
+};
+
+export type StyleFileInfo = {
+  path: string;
+  rel?: string;
+  name?: string;
+  size?: number;
+  [key: string]: unknown;
+};
+
+export type StyleFilesResult = { files: StyleFileInfo[] };
+
+export type StyleReadResult = { css: string };
+
+export type StyleWriteRequest = { filePath: string; css: string };
+
 export type DevErrorCode = 'dev/unknown';
 
 export type TerminalErrorCode = 'terminal/unknown';
@@ -345,15 +375,15 @@ export interface AvbBridge {
   contentConfig: (payload?: unknown) => Promise<any>;
 
   // Variables (CSS custom properties)
-  cssVariables: (payload?: unknown) => Promise<any>;
-  setCssVariable: (payload?: unknown) => Promise<any>;
-  moveCssVariables: (payload?: unknown) => Promise<any>;
-  addCssVariables: (payload?: unknown) => Promise<any>;
-  renameCssVariables: (payload?: unknown) => Promise<any>;
-  setCssSectionTitle: (payload?: unknown) => Promise<any>;
-  removeCssSection: (payload?: unknown) => Promise<any>;
-  addCssSection: (payload?: unknown) => Promise<any>;
-  moveCssHeading: (payload?: unknown) => Promise<any>;
+  cssVariables: (projectPath?: string) => Promise<CssVariablesResult>;
+  setCssVariable: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
+  moveCssVariables: (payload: CssProjectPath & { moves: unknown[] }) => Promise<CssMutationResult>;
+  addCssVariables: (payload: CssProjectPath & { adds: unknown[] }) => Promise<CssMutationResult>;
+  renameCssVariables: (payload: CssProjectPath & { renames: unknown[] }) => Promise<CssMutationResult>;
+  setCssSectionTitle: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
+  removeCssSection: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
+  addCssSection: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
+  moveCssHeading: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
   onCssChanged: (cb: () => void) => () => void;
 
   contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;
@@ -398,10 +428,10 @@ export interface AvbBridge {
   probeDevPage: (payload?: unknown) => Promise<any>;
 
   // Style panel targets
-  listStyleFiles: (payload?: unknown) => Promise<any>;
-  listAstroStyleFiles: (payload?: unknown) => Promise<any>;
-  readStyleFile: (payload?: unknown) => Promise<any>;
-  writeStyleFile: (payload?: unknown) => Promise<any>;
+  listStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
+  listAstroStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
+  readStyleFile: (filePath: string) => Promise<StyleReadResult>;
+  writeStyleFile: (payload: StyleWriteRequest) => Promise<{ ok: true }>;
 
   // Git
   gitInfo: (projectPath?: string) => Promise<GitInfo>;
@@ -528,10 +558,10 @@ export const ipc = {
     copySelection:    (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'src/unknown'),
   },
   style: {
-    listFiles:      (payload?: unknown) => invoke(() => window.avb.listStyleFiles(payload), 'style/unknown'),
-    listAstroFiles: (payload?: unknown) => invoke(() => window.avb.listAstroStyleFiles(payload), 'style/unknown'),
-    readFile:       (payload?: unknown) => invoke(() => window.avb.readStyleFile(payload), 'style/unknown'),
-    writeFile:      (payload?: unknown) => invoke(() => window.avb.writeStyleFile(payload), 'style/unknown'),
+    listFiles:      (projectPath?: string) => invoke(() => window.avb.listStyleFiles(projectPath), 'style/unknown'),
+    listAstroFiles: (projectPath?: string) => invoke(() => window.avb.listAstroStyleFiles(projectPath), 'style/unknown'),
+    readFile:       (filePath: string) => invoke(() => window.avb.readStyleFile(filePath), 'style/unknown'),
+    writeFile:      (payload: StyleWriteRequest) => invoke(() => window.avb.writeStyleFile(payload), 'style/unknown'),
   },
   git: {
     info:           (projectPath?: string) => invoke(() => window.avb.gitInfo(projectPath), 'git/unknown'),
@@ -571,15 +601,15 @@ export const ipc = {
     onChanged: (cb: () => void) => window.avb.onCmsChanged(cb),
   },
   css: {
-    variables:       (payload?: unknown) => invoke(() => window.avb.cssVariables(payload), 'css/unknown'),
-    setVariable:     (payload?: unknown) => invoke(() => window.avb.setCssVariable(payload), 'css/unknown'),
-    moveVariables:   (payload?: unknown) => invoke(() => window.avb.moveCssVariables(payload), 'css/unknown'),
-    addVariables:    (payload?: unknown) => invoke(() => window.avb.addCssVariables(payload), 'css/unknown'),
-    renameVariables: (payload?: unknown) => invoke(() => window.avb.renameCssVariables(payload), 'css/unknown'),
-    setSectionTitle: (payload?: unknown) => invoke(() => window.avb.setCssSectionTitle(payload), 'css/unknown'),
-    removeSection:   (payload?: unknown) => invoke(() => window.avb.removeCssSection(payload), 'css/unknown'),
-    addSection:      (payload?: unknown) => invoke(() => window.avb.addCssSection(payload), 'css/unknown'),
-    moveHeading:     (payload?: unknown) => invoke(() => window.avb.moveCssHeading(payload), 'css/unknown'),
+    variables:       (projectPath?: string) => invoke(() => window.avb.cssVariables(projectPath), 'css/unknown'),
+    setVariable:     (payload: Record<string, unknown>) => invoke(() => window.avb.setCssVariable(payload), 'css/unknown'),
+    moveVariables:   (payload: CssProjectPath & { moves: unknown[] }) => invoke(() => window.avb.moveCssVariables(payload), 'css/unknown'),
+    addVariables:    (payload: CssProjectPath & { adds: unknown[] }) => invoke(() => window.avb.addCssVariables(payload), 'css/unknown'),
+    renameVariables: (payload: CssProjectPath & { renames: unknown[] }) => invoke(() => window.avb.renameCssVariables(payload), 'css/unknown'),
+    setSectionTitle: (payload: Record<string, unknown>) => invoke(() => window.avb.setCssSectionTitle(payload), 'css/unknown'),
+    removeSection:   (payload: Record<string, unknown>) => invoke(() => window.avb.removeCssSection(payload), 'css/unknown'),
+    addSection:      (payload: Record<string, unknown>) => invoke(() => window.avb.addCssSection(payload), 'css/unknown'),
+    moveHeading:     (payload: Record<string, unknown>) => invoke(() => window.avb.moveCssHeading(payload), 'css/unknown'),
     onChanged:       (cb: () => void) => window.avb.onCssChanged(cb),
   },
   content: {
