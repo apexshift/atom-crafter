@@ -1,0 +1,142 @@
+// @vitest-environment node
+// Pages as a capability: register, routeForPage, cleanup. The seam is the
+// three exports plus a plain Host bag — ipcMain is stubbed so register does
+// not throw, and is not the thing under test.
+
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { afterEach, describe, expect, test } from 'vitest';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const require = createRequire(import.meta.url);
+const Module = require('module') as typeof import('module');
+
+const electronStub = {
+  ipcMain: {
+    handle() {},
+    on() {},
+  },
+};
+const realRequire = Module.prototype.require;
+Module.prototype.require = function (id: string) {
+  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+};
+const {
+  registerPages,
+  cleanupPages,
+  routeForPage,
+} = require('../electron/pages.js') as {
+  registerPages: (bag: {
+    send: (channel: string, payload?: unknown) => void;
+    projectRoot: () => string | null;
+    getWindow: () => null;
+  }) => void;
+  cleanupPages: () => void;
+  routeForPage: (pagePath: string) => string;
+};
+Module.prototype.require = realRequire;
+
+function bag(overrides: Partial<{
+  send: (channel: string, payload?: unknown) => void;
+  projectRoot: () => string | null;
+  getWindow: () => null;
+}> = {}) {
+  return {
+    send: overrides.send || (() => {}),
+    projectRoot: overrides.projectRoot || (() => null),
+    getWindow: overrides.getWindow || (() => null),
+  };
+}
+
+const dirs: string[] = [];
+
+function project() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-pages-cap-'));
+  dirs.push(dir);
+  fs.mkdirSync(path.join(dir, 'src', 'pages', 'blog'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'pages', 'index.astro'), '<h1>home</h1>\n');
+  fs.writeFileSync(path.join(dir, 'src', 'pages', 'blog', 'index.astro'), '<h1>blog</h1>\n');
+  fs.writeFileSync(path.join(dir, 'src', 'pages', 'blog', 'post.astro'), '<h1>post</h1>\n');
+  fs.writeFileSync(path.join(dir, 'outside.astro'), '<h1>nope</h1>\n');
+  return dir;
+}
+
+afterEach(() => {
+  cleanupPages();
+  for (const dir of dirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('pages — page:* and pagefolder:* handles, as a capability', () => {
+  test('register and cleanup do not need a window or a live project', () => {
+    registerPages(bag());
+    expect(() => cleanupPages(), 'cleanup after register does not throw').not.toThrow();
+    expect(() => cleanupPages(), 'and a second call is still safe').not.toThrow();
+  });
+
+  test('cleanup without register is also fine', () => {
+    expect(() => cleanupPages(), 'afterEach may call cleanup with nobody registered').not.toThrow();
+  });
+
+  test('routeForPage throws when nothing is open', () => {
+    registerPages(bag());
+    expect(() => routeForPage('/tmp/whatever/src/pages/index.astro'), 'no route is invented for a closed session').toThrow();
+  });
+
+  test('routeForPage throws for a file outside src/pages', () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    expect(() => routeForPage(path.join(dir, 'outside.astro')), 'a file outside src/pages is not a page').toThrow();
+  });
+
+  test('routeForPage throws for a file outside the open project', () => {
+    const dir = project();
+    const other = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    expect(() => routeForPage(path.join(other, 'src', 'pages', 'index.astro')), 'a file outside the open project is refused').toThrow();
+  });
+
+  test('routeForPage formats index and nested routes', () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    expect(routeForPage(path.join(dir, 'src', 'pages', 'index.astro'))).toBe('/');
+    expect(routeForPage(path.join(dir, 'src', 'pages', 'blog', 'index.astro'))).toBe('/blog');
+    expect(routeForPage(path.join(dir, 'src', 'pages', 'blog', 'post.astro'))).toBe('/blog/post');
+  });
+
+  test('the host registers it, and Pages stays off Dev, selection and injected routes', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const pagesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'pages.js'), 'utf8');
+    expect(
+      /registerPages\(\{ send, projectRoot, getWindow \}\)/.test(main),
+      ['the host registers Pages at ready with the full bag', 'Pages is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
+    expect(
+      /cleanupPages\(\)/.test(main),
+      ['and tears nudge timers down through cleanupAll', 'the host still cancels nudges itself'].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
+    expect(
+      !/ipcMain\.handle\('project:injectedRoutes'/.test(pagesSrc) && !/ipcMain\.handle\('selection:copy'/.test(pagesSrc),
+      ['Pages does not bind project:injectedRoutes or selection:copy', pagesSrc.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
+    expect(
+      !/injectedRoutes\(/.test(pagesSrc),
+      'Pages does not call Dev injectedRoutes()'
+    ).toBe(true);
+    expect(
+      !/ipcMain\.handle\('component:create'/.test(pagesSrc) && !/ipcMain\.handle\('component:usage'/.test(pagesSrc),
+      'component:create and component:usage stay off Pages'
+    ).toBe(true);
+    expect(!/openProjectRoot\s*=/.test(pagesSrc), 'Pages never writes identity').toBe(true);
+    expect(!/BrowserWindow/.test(pagesSrc), 'Pages does not construct a window').toBe(true);
+    expect(
+      /function cleanupPages\(\) \{\n  for \(const t of styleNudges\.values\(\)\) clearTimeout\(t\);\n  styleNudges\.clear\(\);\n\}/.test(pagesSrc),
+      ['cleanupPages cancels nudge timers without flushing them', 'a flush snuck into cleanup'].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
+  });
+});
