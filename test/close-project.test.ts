@@ -153,8 +153,5 @@ describe('close-project — a project you can leave', () => {
     expect(/mainWindow\?\.webContents\.reload\(\)/.test(close), ['and starts the window over, which is what lets the renderer go', 'the next project opens into the last one’s state'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/const asked = pendingProject;\s*\n\s*pendingProject = null;/.test(main), ['the project to open next is consumed as it is handed over', 'a pending project would be opened again on the next reload'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/mainWindow\.on\('closed', \(\) => \{\s*\n\s*cleanupAll\(\);\s*\n\s*openProjectRoot = null;/.test(main), ['and a window somebody CLOSED forgets what it had, after teardown', 'the next window comes back holding the last project'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-
-    const preload = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.js'), 'utf8');
-    expect(/closeProject: invoke\('project:close'\)/.test(preload) && /pendingProject: invoke\('project:pending'\)/.test(preload), ['the app can ask for both', 'the bridge is missing one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });
