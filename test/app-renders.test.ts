@@ -157,6 +157,8 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
     expect(source).not.toMatch(/const dropPageHistory = useCallback/);
     expect(source).toMatch(/const setAssetProp = useCallback/);
     expect(source).toMatch(/const pasteNode = useCallback/);
+    expect(source).not.toMatch(/\beditModel\b/);
+    expect(source).not.toMatch(/producePageModel/);
   });
 
   test('no native confirm() or alert() survives in the app', () => {

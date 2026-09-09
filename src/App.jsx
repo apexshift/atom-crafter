@@ -22,8 +22,6 @@ import PageSwitcher from './ui/PageSwitcher.jsx';
 import DynamicPicker from './ui/DynamicPicker.jsx';
 import {
   ASTRO_ASSETS,
-  ASTRO_ASSETS_MODULE,
-  PLACEHOLDER_PROPS,
   astroAsset as astroAssetDef,
 } from './astroAssets.js';
 import InsertSearch from './ui/InsertSearch.jsx';
@@ -40,33 +38,36 @@ import { onAssetRequest, clearAssetRequest } from './assetPick.js';
 import { isDataBound } from './bindings.js';
 import { thenBranch } from './branches.js';
 import { keepsSlot } from './slotAttr.js';
-import {
-  namesUsedIn,
-  neededFrontmatter,
-  unusedDeclarations,
-  withStatements,
-  withoutDeclarations,
-} from './frontmatterMove.js';
-import { hasClass, namesIn, withClass } from './classAttr.js';
+import { namesUsedIn, neededFrontmatter } from './frontmatterMove.js';
+import { namesIn } from './classAttr.js';
 import { toComponentName } from './componentName.js';
 import { resolveInstanceProps } from './instanceProps.js';
 import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
 import { usePageModel } from './usePageModel';
-import { producePageModel } from './pageModelProduce';
+import {
+  insertNode,
+  insertComponent,
+  insertAstroAsset,
+  replaceWithComponent,
+  pasteSubtree,
+  stripBindingsAt,
+  addClass,
+  setSrcAssetProp,
+  removeDeadQueries,
+  ensureCollectionQuery as ensureCollectionQueryModel,
+} from './pageModel';
 import { ipc } from './ipc';
 import { elementLabel } from './classNames.js';
 import {
   autoQueryName,
   collectionsInScope,
   findImportOf,
-  markedQueries,
   namesInScope,
   queriesInScope,
   QUERY_MARK,
   referencesInScope,
-  removeMarkedQuery,
 } from './dataSuggest.js';
 import {
   PreviewIcon,
@@ -321,55 +322,6 @@ function outermostNode(nodes) {
   return list.find((n) => n.kind === 'element' || n.kind === 'component') || list[0] || null;
 }
 
-function collectUsedNames(model) {
-  const used = new Set();
-  const walk = (list) => {
-    for (const node of list) {
-      if (node.name) used.add(node.name);
-      if (Array.isArray(node.children)) walk(node.children);
-    }
-  };
-  walk(model.nodes);
-  return used;
-}
-
-// Comments in the frontmatter are prose about the page, and prose names the
-// things the page is built from — `// Hero copy` is talk about <Hero>, not a
-// use of it. Only whole-line `//` comments go: a trailing one can't be told
-// from the `//` inside a URL without really parsing, and cutting a string in
-// half there would hide a reference that is real.
-function stripComments(code) {
-  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-}
-
-// Everything in the file that is code rather than markup: the frontmatter, a
-// loop's head, a condition's test, an expression node, and any prop whose
-// value is an expression. An imported name can be used in any of them without
-// ever appearing as a tag.
-//
-// <style> and <script> bodies are pointedly not code for this purpose. Both
-// are their own scope in Astro — CSS never sees a frontmatter binding, and a
-// <script> is a separate module — so a name inside one is a coincidence, not
-// a use. Reading them meant a `.Hero` class or a `/* Hero */` note pinned
-// <Hero>'s import in place for good. What those blocks genuinely share comes
-// in through `define:vars`, which is a prop expression and is still read.
-function codeText(model) {
-  const parts = [stripComments(model.extraFrontmatter || '')];
-  const walk = (list) => {
-    for (const node of list) {
-      if (node.kind === 'expr' || node.kind === 'raw-line') parts.push(node.value || '');
-      if (node.kind === 'map') parts.push(node.head || '');
-      if (node.kind === 'cond') parts.push(node.test || '');
-      for (const v of Object.values(node.props || {})) {
-        if (v && (v.type === 'expr' || v.type === 'spread')) parts.push(String(v.value ?? ''));
-      }
-      if (Array.isArray(node.children)) walk(node.children);
-    }
-  };
-  walk(model.nodes);
-  return parts.join('\n');
-}
-
 // A route is stored the way it identifies a page — slashless, so /de/hotel
 // and /de/hotel/ are the same entry however a link was typed. A URL is a
 // different thing: Astro's dev server serves exactly one of those spellings,
@@ -382,39 +334,6 @@ function routeToPath(route, trailingSlash) {
   if (trailingSlash === 'always') return /\.[^/]+$/.test(route) ? route : route + '/';
   if (trailingSlash === 'never') return route.replace(/\/$/, '');
   return route; // 'ignore' — the default, and it serves either
-}
-
-// Imports the app is willing to remove once nothing refers to them: a
-// component file of any flavour Astro renders, an image, and Astro's own
-// <Image>/<Picture>. All three are reachable only as a tag or from an
-// expression, both of which the check below reads in full. A stylesheet, a
-// data module or a utility is left alone — those get imported for effects
-// this file can't see, and dropping one that is still doing its job breaks
-// the page.
-const COMPONENT_IMPORT_RE = /\.(astro|jsx|tsx|vue|svelte)$/i;
-const ASSET_IMPORT_RE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
-
-function prunableImport(i) {
-  return (
-    COMPONENT_IMPORT_RE.test(i.path) ||
-    ASSET_IMPORT_RE.test(i.path) ||
-    i.path === ASTRO_ASSETS_MODULE
-  );
-}
-
-function pruneImports(model) {
-  const used = collectUsedNames(model);
-  // A name can be referenced as code rather than as a tag — inside a
-  // `<Fragment set:html>` chunk, a frontmatter const, a prop expression. The
-  // test is deliberately loose (a bare word anywhere in the code counts),
-  // because the cost of a false positive is a stray import and the cost of a
-  // false negative is deleting something the page still needs.
-  const code = codeText(model);
-  const mentioned = (name) =>
-    new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(code);
-  model.imports = model.imports.filter(
-    (i) => !prunableImport(i) || used.has(i.name) || mentioned(i.name)
-  );
 }
 
 // Chooses an import path matching the page's existing style: if it already
@@ -442,43 +361,6 @@ function parseLoopHead(head) {
   return m ? { data: m[1].trim(), item: m[2], index: m[3] || '' } : null;
 }
 
-// Whether `expr` reads from the variable `v` (`service`, `service.tags`) —
-// not merely contains its letters (`services`, `x.service`).
-const readsVar = (expr, v) =>
-  new RegExp(`(^|[^\\w$.])${v}\\b`).test(String(expr || ''));
-
-// Switching a loop's data source orphans any loop beneath it that reads from
-// the item — `service.tags.map(...)` under `services.map((service) => …)`
-// would call .map on undefined once the parent points somewhere else. Those
-// loops are repointed at an empty array: still valid code, renders nothing,
-// and the child markup is preserved for re-pointing by hand.
-function disconnectDependentLoops(list, vars) {
-  for (const n of list || []) {
-    if (!Array.isArray(n.children)) continue;
-    if (n.kind === 'map') {
-      const h = parseLoopHead(n.head);
-      if (h && vars.some((v) => readsVar(h.data, v))) {
-        n.head = `[].map((${h.item}${h.index ? `, ${h.index}` : ''}) => (`;
-      }
-      // The declarations are left alone: an empty list never calls the
-      // callback, so nothing in there can run, and the code is still what the
-      // user wrote for when they point it at data again.
-      // A nested loop that reuses the name shadows it, so anything deeper
-      // refers to the inner one and is still valid.
-      const shadowed = new Set([h?.item, h?.index].filter(Boolean));
-      const rest = vars.filter((v) => !shadowed.has(v));
-      if (rest.length) disconnectDependentLoops(n.children, rest);
-    } else if (n.kind === 'cond') {
-      // Same for a condition reading the item: false renders the else branch
-      // instead of throwing.
-      if (vars.some((v) => readsVar(n.test, v))) n.test = 'false';
-      disconnectDependentLoops(n.children, vars);
-    } else {
-      disconnectDependentLoops(n.children, vars);
-    }
-  }
-}
-
 // The loop variables in scope at a node: every enclosing map's item/index.
 function loopVarsAt(nodes, id) {
   const vars = [];
@@ -500,82 +382,6 @@ function loopVarsAt(nodes, id) {
   };
   walk(nodes, []);
   return [...new Set(vars)];
-}
-
-// What a dropped binding is replaced with, so the element keeps rendering
-// something you can select and retype.
-const UNBOUND_TEXT = 'content';
-
-// Moving or pasting a node out of its loop leaves its bindings pointing at a
-// variable that no longer exists — `{service.text}` becomes a hard
-// ReferenceError that blanks the whole page. Replace exactly those bindings:
-// `{…}` children and interpolations become placeholder text, expression props
-// are dropped (a stale `href="content"` would just be a broken link), and
-// nested loops that read from the departed item are pointed at an empty
-// array.
-function stripLostBindings(node, vars) {
-  if (!vars.length) return 0;
-  let removed = 0;
-  const walk = (n) => {
-    for (const [k, v] of Object.entries(n.props || {})) {
-      if (v?.type === 'expr' && vars.some((x) => readsVar(v.value, x))) {
-        delete n.props[k];
-        removed++;
-      }
-    }
-    // A dropped binding leaves placeholder text rather than a hole, so the
-    // element stays visible and editable on the canvas.
-    if (n.kind === 'expr' && vars.some((x) => readsVar(n.value, x))) {
-      removed++;
-      n.kind = 'text';
-      n.value = UNBOUND_TEXT;
-      delete n.head;
-      delete n.children;
-      return;
-    }
-    if (n.kind === 'text' && n.value.includes('{')) {
-      const next = n.value.replace(/\{([^{}]*)\}/g, (whole, inner) =>
-        vars.some((x) => readsVar(inner, x)) ? UNBOUND_TEXT : whole
-      );
-      if (next !== n.value) {
-        removed++;
-        n.value = next;
-      }
-    }
-    if (n.kind === 'map') {
-      const h = parseLoopHead(n.head);
-      if (h && vars.some((x) => readsVar(h.data, x))) {
-        n.head = `[].map((${h.item}${h.index ? `, ${h.index}` : ''}) => (`;
-        removed++;
-      }
-      if (Array.isArray(n.body)) {
-        // This loop can still run (its own data may be fine), so a
-        // declaration reading a lost variable would throw. Dropping the line
-        // would orphan whatever reads the name it declares — so keep the
-        // binding and swap what it's assigned, the same placeholder a lost
-        // text binding gets.
-        n.body = n.body.map((line) => {
-          if (!vars.some((x) => readsVar(line, x))) return line;
-          const decl = line.match(/^((?:const|let)\s+[^=]+=\s*)/);
-          if (!decl) return line;
-          removed++;
-          return `${decl[1]}'${UNBOUND_TEXT}';`;
-        });
-      }
-    }
-    // A condition on a variable that's gone would throw; false keeps the
-    // markup and renders the else branch.
-    if (n.kind === 'cond' && vars.some((x) => readsVar(n.test, x))) {
-      n.test = 'false';
-      removed++;
-    }
-    if (Array.isArray(n.children)) {
-      n.children.forEach(walk);
-      n.children = n.children.filter((c) => !c.__drop);
-    }
-  };
-  walk(node);
-  return removed;
 }
 
 // Whether the props panel would offer this node a Content field — the rich
@@ -833,23 +639,6 @@ export default function App() {
 
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
-
-  const editModel = useCallback(
-    (fn, immediate = false, coalesceKey = null) => {
-      applyMutation(
-        (model) => ({
-          model: producePageModel(model, (draft) => {
-            fn(draft);
-          }),
-        }),
-        {
-          immediate,
-          coalesceKey,
-        }
-      );
-    },
-    [applyMutation]
-  );
 
   useEffect(() => {
     const offProgress = ipc.dev.onProgress(({ message }) => setBusy(message || null));
@@ -1410,32 +1199,28 @@ export default function App() {
       const page = pageStateRef.current.currentPage;
       if (!comp || !page) return;
       const paths = await resolveImportPath(comp.path);
-      const id = newId();
-      editModel((model) => {
-        if (!model.imports.some((i) => i.name === comp.name)) {
-          model.imports.push({
+      // A component whose default slot sits in a text context arrives with a
+      // word in it, the way an inserted <h1> or <p> does — something on the
+      // canvas to aim at. A wrapper whose slot holds blocks (ButtonWrapper,
+      // Section) comes in empty: a stray "Text" there is only ever deleted.
+      let nodeId = null;
+      applyMutation(
+        (model) => {
+          const result = insertComponent(model, {
             name: comp.name,
-            path: chooseImportPath(model, paths),
+            target,
+            importPaths: paths,
+            slots: comp.slots,
+            slotText: !!comp.slotText,
           });
-        }
-        // A component whose default slot sits in a text context arrives with a
-        // word in it, the way an inserted <h1> or <p> does — something on the
-        // canvas to aim at. A wrapper whose slot holds blocks (ButtonWrapper,
-        // Section) comes in empty: a stray "Text" there is only ever deleted.
-        const takesText = (comp.slots || []).includes('default') && !!comp.slotText;
-        const node = {
-          id,
-          kind: 'component',
-          name: comp.name,
-          props: {},
-          children: takesText ? [{ id: newId(), kind: 'text', value: 'Text' }] : null,
-        };
-        insertIntoModel(model, node, target);
-        return model;
-      }, true);
-      setSelectedId(id);
+          nodeId = result.nodeId;
+          return result;
+        },
+        { immediate: true }
+      );
+      if (nodeId) setSelectedId(nodeId);
     },
-    [insertables, editModel, resolveImportPath]
+    [insertables, applyMutation, resolveImportPath]
   );
 
   // The page values a subtree reads — the props it would need once it's a file
@@ -1516,26 +1301,24 @@ export default function App() {
         projectPath: projectRef.current?.path,
       });
       const paths = pr.ok ? pr.value : null;
-      const id = newId();
-      editModel((m) => {
-        const found = findParentList(m, node.id);
-        if (!found) return m;
-        if (!m.imports.some((i) => i.name === name)) {
-          m.imports.push({ name, path: chooseImportPath(m, paths) });
-        }
-        // The instance passes each value straight back in under its own name.
-        // That's what reconnects it: `title` meant the page's title where this
-        // markup used to sit, and it still does, one level out.
-        found.list[found.index] = {
-          id,
-          kind: 'component',
-          name,
-          props: Object.fromEntries(props.map((p) => [p, { type: 'expr', value: p }])),
-          children: null,
-        };
-        return m;
-      }, true);
-      setSelectedId(id);
+      // The instance passes each value straight back in under its own name.
+      // That's what reconnects it: `title` meant the page's title where this
+      // markup used to sit, and it still does, one level out.
+      let newNodeId = null;
+      applyMutation(
+        (m) => {
+          const result = replaceWithComponent(m, {
+            nodeId: node.id,
+            name,
+            props,
+            importPaths: paths,
+          });
+          newNodeId = result.newNodeId;
+          return result;
+        },
+        { immediate: true }
+      );
+      if (newNodeId) setSelectedId(newNodeId);
       await rescan(projectRef.current.path);
       // Anything left reading the page's scope can't be reconnected on its own
       // — an expression naming something that isn't a value the page holds, or
@@ -1549,7 +1332,7 @@ export default function App() {
             : `Created ${created.rel}`
       );
     },
-    [editModel, propsNeededFor, rescan, showToast]
+    [applyMutation, propsNeededFor, rescan, showToast]
   );
 
   // ----------------------------------------------------------------
@@ -1649,58 +1432,25 @@ export default function App() {
 
     const clone = cloneWithNewIds(clip.node);
     const selId = selectedIdRef.current;
-    const acceptsChildren = (n) => {
-      if (n.id === 'layout') return true;
-      if (n.kind === 'element') return !VOID_ELEMENTS.has(String(n.name).toLowerCase());
-      if (n.kind === 'component') {
-        return (insertables.find((c) => c.name === n.name)?.slots || []).includes('default');
-      }
-      return false;
-    };
-    editModel((model) => {
-      for (const r of resolved) {
-        if (!model.imports.some((i) => i.name === r.name)) {
-          model.imports.push({ name: r.name, path: chooseImportPath(model, r.paths) });
-        }
-      }
-      for (const imp of carriedImports) {
-        if (!model.imports.some((i) => i.name === imp.name)) model.imports.push(imp);
-      }
-      if (carried.statements.length) {
-        model.extraFrontmatter = withStatements(model.extraFrontmatter, carried.statements);
-      }
-      if (selId) {
-        const sel = findNodeById(model.nodes, selId);
-        if (sel && acceptsChildren(sel)) {
-          if (!Array.isArray(sel.children)) sel.children = [];
-          sel.children.push(clone);
-          return model;
-        }
-        const found = findParentList(model, selId);
-        if (found) {
-          found.list.splice(found.index + 1, 0, clone);
-          return model;
-        }
-      }
-      model.nodes.push(clone);
-      return model;
-    }, true);
+    applyMutation(
+      (model) =>
+        pasteSubtree(model, {
+          node: clone,
+          selectedId: selId,
+          resolvedImports: resolved,
+          carriedImports,
+          statements: carried.statements,
+          insertables,
+        }),
+      { immediate: true }
+    );
 
     // Pasted outside the loop it was copied from? Its bindings would throw.
-    editModel((model) => {
-      const landed = findNodeById(model.nodes, clone.id);
-      if (!landed) return model;
+    applyMutation((model) => {
       const inScope = loopVarsAt(model.nodes, clone.id);
       const lost = (clip.vars || []).filter((v) => !inScope.includes(v));
-      const removed = stripLostBindings(landed, lost);
-      if (removed) {
-        showToast(
-          `Removed ${removed} binding${removed === 1 ? '' : 's'} that referenced ${lost.join(', ')}.`,
-          'info'
-        );
-      }
-      return model;
-    }, true);
+      return stripBindingsAt(model, clone.id, lost);
+    }, { immediate: true });
     setSelectedId(clone.id);
     const brought = [...carriedImports.map((i) => i.name), ...carried.statements.map((s) => s.name)];
     if (brought.length) {
@@ -1709,7 +1459,7 @@ export default function App() {
         'info'
       );
     }
-  }, [editModel, insertables, resolveImportPath, showToast]);
+  }, [applyMutation, insertables, resolveImportPath, showToast]);
 
   // ----------------------------------------------------------------
   // Insert palette (⌘F / ⌘E) — quick-add components, tags, loops, …
@@ -1814,35 +1564,23 @@ export default function App() {
 
       // <Image>/<Picture> need `import { … } from 'astro:assets'` — a named
       // import of a virtual module, so there is no file path to resolve the
-      // way a project component's is.
+      // way a project component's is. Self-closing and already valid: Astro
+      // throws on an <Image> with no src, so a bare one would swap the canvas
+      // for a stack trace the moment it landed.
       if (item.type === 'astroAsset') {
-        const assetId = newId();
-        editModel((model) => {
-          if (!model.imports.some((i) => i.name === item.name && !i.typeOnly)) {
-            model.imports.push({
+        let assetId = null;
+        applyMutation(
+          (model) => {
+            const result = insertAstroAsset(model, {
               name: item.name,
-              imported: item.name,
-              path: ASTRO_ASSETS_MODULE,
-              named: true,
+              target,
             });
-          }
-          insertIntoModel(
-            model,
-            // Self-closing, and already valid: Astro throws on an <Image>
-            // with no src, so a bare one would swap the canvas for a stack
-            // trace the moment it landed. See PLACEHOLDER_PROPS.
-            {
-              id: assetId,
-              kind: 'component',
-              name: item.name,
-              props: { ...PLACEHOLDER_PROPS },
-              children: null,
-            },
-            target
-          );
-          return model;
-        }, true);
-        setSelectedId(assetId);
+            assetId = result.nodeId;
+            return result;
+          },
+          { immediate: true }
+        );
+        if (assetId) setSelectedId(assetId);
         return;
       }
 
@@ -1894,13 +1632,10 @@ export default function App() {
         node = { id, kind: 'raw', name: item.type, props: {}, inner: '' };
       }
       if (!node) return;
-      editModel((model) => {
-        insertIntoModel(model, node, target);
-        return model;
-      }, true);
+      applyMutation((model) => insertNode(model, node, target), { immediate: true });
       setSelectedId(id);
     },
-    [insertTargetFor, addComponent, editModel]
+    [insertTargetFor, addComponent, applyMutation]
   );
 
   // True while the CMS covers the canvas: the page-editing shortcuts below
@@ -2312,31 +2047,14 @@ export default function App() {
       const focused = document.activeElement;
       if (focused?.closest?.('.props-field, .rich-content, .bind-input, .expr-input, .attr-editor'))
         return;
-      const fm = current.extraFrontmatter || '';
-      const markup = JSON.stringify(current.nodes || []);
-      const dead = markedQueries(fm).filter((q) => {
-        const word = new RegExp(`\\b${q.name}\\b`);
-        const elsewhere = fm.slice(0, q.start) + fm.slice(q.end);
-        return !word.test(elsewhere) && !word.test(markup);
-      });
-      if (!dead.length) return;
-      editModel((m) => {
-        let next = m.extraFrontmatter || '';
-        for (const q of dead) next = removeMarkedQuery(next, q.name);
-        m.extraFrontmatter = next;
-        // The import goes with the last query that needed it — but only when
-        // nothing else in the file mentions it, so an import someone else put
-        // there and still uses stays put.
-        if (!/\bgetCollection\b/.test(next) && !/\bgetCollection\b/.test(JSON.stringify(m.nodes || []))) {
-          m.imports = m.imports.filter(
-            (i) => !(i.name === 'getCollection' && i.path === 'astro:content')
-          );
-        }
-        return m;
-      });
+      // Detection and prune live in pageModel; skip apply when nothing is dead
+      // so we do not push a no-op history entry.
+      const peek = removeDeadQueries(current);
+      if (peek.model === current) return;
+      applyMutation((m) => removeDeadQueries(m));
     }, 2000);
     return () => clearTimeout(timer);
-  }, [pageState?.model, editModel]);
+  }, [pageState?.model, applyMutation]);
 
   // The welcome screen's thumbnails are taken in the main process now, from
   // the project's home page rendered in a window of its own (see
@@ -2366,25 +2084,9 @@ export default function App() {
     (nodeId, className) => {
       const clean = String(className || '').trim();
       if (!nodeId || !clean) return;
-      let refused = false;
-      editModel((model) => {
-        const node = findNodeById(model.nodes, nodeId);
-        if (!node) return model;
-        if (hasClass(node.props, clean)) return model;
-        const edit = withClass(node.props, clean);
-        if (!edit) {
-          refused = true;
-          return model;
-        }
-        if (!node.props) node.props = {};
-        node.props[edit.key] = edit.value;
-        return model;
-      }, true);
-      if (refused) {
-        showToast(`Add ${clean} to this element yourself — its class comes from code Stacki can't edit safely.`);
-      }
+      applyMutation((model) => addClass(model, nodeId, clean), { immediate: true });
     },
-    [editModel, showToast]
+    [applyMutation]
   );
 
   // Writes an asset pick into a prop. The root decides the form:
@@ -2413,34 +2115,22 @@ export default function App() {
       });
       if (!ipr.ok) return;
       const paths = ipr.value;
-      editModel((model) => {
-        const node = findNodeById(model.nodes, nodeId);
-        if (!node) return model;
-        const spec = chooseImportPath(model, paths);
-        // Reuse the binding if this file is already imported — importing the
-        // same asset twice under two names is just noise.
-        let local = (model.imports || []).find((i) => !i.named && i.path === spec)?.name;
-        if (!local) {
-          const base = withoutRoot.split('/').pop().replace(/\.[^.]+$/, '');
-          let candidate = base.replace(/[^A-Za-z0-9_$]/g, '_').replace(/^(\d)/, '_$1') || 'asset';
-          const taken = new Set((model.imports || []).map((i) => i.name));
-          let n = 2;
-          while (taken.has(candidate)) candidate = `${base}${n++}`;
-          local = candidate;
-          model.imports.push({ name: local, path: spec });
-        }
-        if (!node.props) node.props = {};
-        node.props[propName] = {
-          type: 'expr',
-          value: node.kind === 'element' ? `${local}.src` : local,
-        };
-        // Picking a second image over a first leaves the first one's import
-        // behind with nothing pointing at it.
-        pruneImports(model);
-        return model;
-      }, true);
+      // Reuse the binding if this file is already imported — importing the
+      // same asset twice under two names is just noise. Picking a second
+      // image over a first leaves the first one's import behind with nothing
+      // pointing at it (pruneImports inside the mutation).
+      applyMutation(
+        (model) =>
+          setSrcAssetProp(model, {
+            nodeId,
+            propName,
+            paths,
+            withoutRoot,
+          }),
+        { immediate: true }
+      );
     },
-    [editModel, setProp]
+    [applyMutation, setProp]
   );
 
   const changeNodeKind = useCallback(
@@ -2662,28 +2352,18 @@ export default function App() {
   // A query already targeting that collection is reused — one page asking the
   // same content twice is a page doing the same work twice.
   const ensureCollectionQuery = (collection) => {
-    const fm = model?.extraFrontmatter || '';
-    const existing = queriesInScope(fm).get(collection);
-    if (existing) return existing;
-    const name = autoQueryName(collection, namesInScope(fm, model?.imports));
-    editModel((m) => {
-      if (!m.imports.some((i) => i.name === 'getCollection' && i.path === 'astro:content')) {
-        m.imports.push({
-          name: 'getCollection',
-          imported: 'getCollection',
-          path: 'astro:content',
-          quote: "'",
-          named: true,
-        });
-      }
-      const cur = m.extraFrontmatter || '';
-      const gap = cur && !cur.endsWith('\n') ? '\n' : '';
-      // No trailing newline: the serializer ends the line, and one added here
-      // would be left behind as a blank line when the query is taken back.
-      m.extraFrontmatter = `${cur}${gap}const ${name} = await getCollection('${collection}'); // ${QUERY_MARK}`;
-      return m;
-    });
-    return name;
+    // Peek for the name (and skip work when the query already exists), then
+    // apply through the page-model seam so App does not own the recipe body.
+    // When there is no model yet, still return the auto name the binding would
+    // use — same as the pre-relocate helper.
+    if (!model) {
+      return autoQueryName(collection, namesInScope('', []));
+    }
+    const peek = ensureCollectionQueryModel(model, collection);
+    if (peek.model !== model) {
+      applyMutation((m) => ensureCollectionQueryModel(m, collection));
+    }
+    return peek.name;
   };
 
   const selectedNode =
@@ -4059,22 +3739,6 @@ export default function App() {
       <ConfirmHost />
     </div>
   );
-}
-
-function insertIntoModel(model, node, target) {
-  if (!target || target.parentId == null) {
-    const index = target ? Math.min(target.index, model.nodes.length) : model.nodes.length;
-    model.nodes.splice(index, 0, node);
-    return;
-  }
-  const parent = findNodeById(model.nodes, target.parentId);
-  if (!parent) {
-    model.nodes.push(node);
-    return;
-  }
-  if (!Array.isArray(parent.children)) parent.children = [];
-  const index = Math.min(target.index, parent.children.length);
-  parent.children.splice(index, 0, node);
 }
 
 function BusyOverlay({ message }) {
