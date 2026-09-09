@@ -948,6 +948,13 @@ export default function App() {
           'info'
         );
       }
+      // Keep the start screen's picture of this project current in the
+      // background, using the server that just came up rather than asking
+      // for a second one — a few seconds in, so it doesn't compete with the
+      // canvas's own first load for the same server.
+      setTimeout(() => {
+        ipc.recents.refreshThumb({ projectPath, url, background: true });
+      }, 6000);
     },
     [showToast, diagnose]
   );
