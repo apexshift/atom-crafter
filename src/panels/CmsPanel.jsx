@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ipc } from '../ipc';
 import {
   CmsIcon,
   PlusIcon,
@@ -65,13 +66,13 @@ export default function CmsPanel({
     // Two independent questions, asked independently. A project with no content
     // config, an older preload, a config that will not load — none of those are
     // reasons to show an empty panel to somebody whose src/ is full of JSON.
-    const [files, contentResult] = await Promise.allSettled([
-      window.avb.listCms(project.path),
-      window.avb.contentCollections?.(project.path),
+    const [filesResult, contentResult] = await Promise.all([
+      ipc.cms.list(project.path),
+      ipc.content.collections(project.path),
     ]);
-    setFiles(files.status === 'fulfilled' ? files.value?.files || [] : []);
+    setFiles(filesResult.ok ? filesResult.value?.files || [] : []);
     setContent(
-      contentResult.status === 'fulfilled' && contentResult.value
+      contentResult.ok && contentResult.value
         ? contentResult.value
         : { collections: [], covered: null }
     );
@@ -81,7 +82,7 @@ export default function CmsPanel({
   // through the watcher, so the item counts would otherwise go stale.
   useEffect(() => {
     refresh();
-    return window.avb.onCmsChanged(refresh);
+    return ipc.cms.onChanged(refresh);
   }, [refresh, refreshKey]);
 
   const act = async (fn) => {
@@ -138,7 +139,11 @@ export default function CmsPanel({
   const create = async (name) => {
     setCreating(false);
     if (!name.trim()) return;
-    const res = await act(() => window.avb.createCms({ projectPath: project.path, name }));
+    const res = await act(async () => {
+      const r = await ipc.cms.create({ projectPath: project.path, name });
+      if (!r.ok) throw new Error(r.error.message);
+      return r.value;
+    });
     await refresh(); // don't wait on the watcher to show what we just made
     if (res?.rel) {
       // Show it where it landed, not wherever we happened to be.
