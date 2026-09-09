@@ -9,6 +9,7 @@ import '../style-panel/embed-editor.css';
 import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
+import { ipc } from '../ipc';
 
 // Host for the style panel.
 //
@@ -42,10 +43,10 @@ export default function StylePanel({
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
-    window.avb
-      .listStyleFiles(project.path)
-      .then((r) => live && setFiles(r?.files || []))
-      .catch(() => live && setFiles([]));
+    ipc.style.listFiles(project.path).then((r) => {
+      if (!live) return;
+      setFiles(r.ok ? r.value?.files || [] : []);
+    });
     return () => {
       live = false;
     };
@@ -57,10 +58,10 @@ export default function StylePanel({
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
-    window.avb
-      .listAstroStyleFiles(project.path)
-      .then((r) => live && setAstroFiles(r?.files || []))
-      .catch(() => live && setAstroFiles([]));
+    ipc.style.listAstroFiles(project.path).then((r) => {
+      if (!live) return;
+      setAstroFiles(r.ok ? r.value?.files || [] : []);
+    });
     return () => {
       live = false;
     };

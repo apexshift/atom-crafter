@@ -34,8 +34,8 @@ import {
   valueFromParts,
   valueModeOf,
 } from '../bindings.js';
+import { ipc } from '../ipc';
 import {
-
   ResetIcon,
   FieldNumberIcon,
   ComponentPropertiesIcon,
@@ -480,10 +480,9 @@ export default function PropsPanel({
     let live = true;
     const fromRel = (rel) =>
       rel &&
-      window.avb
-        .assetDimensions({ projectPath, rel })
-        .then((r) => live && r?.dims && setSrcDims(r.dims))
-        .catch(() => {});
+      ipc.assets
+        .dimensions({ projectPath, rel })
+        .then((r) => live && r.ok && r.value?.dims && setSrcDims(r.value.dims));
 
     if (srcProp.type === 'string') {
       const value = String(srcProp.value || '');
@@ -494,10 +493,9 @@ export default function PropsPanel({
     }
     const binding = assetImportOf(srcProp.value, dataCtx?.imports);
     if (!binding || !filePath) return undefined;
-    window.avb
-      .resolveSourcePath({ projectPath, fromFile: filePath, spec: binding.spec })
-      .then((r) => live && r?.ok && fromRel(r.rel))
-      .catch(() => {});
+    ipc.src
+      .resolvePath({ projectPath, fromFile: filePath, spec: binding.spec })
+      .then((r) => live && r.ok && r.value?.ok && fromRel(r.value.rel));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcKey, projectPath, filePath]);
@@ -2264,14 +2262,13 @@ function AssetImportField({ binding, name, assetCtx, onChange }) {
   useEffect(() => {
     let live = true;
     setRel(null);
-    window.avb
-      .resolveSourcePath({
+    ipc.src
+      .resolvePath({
         projectPath: assetCtx.projectPath,
         fromFile: assetCtx.filePath,
         spec: binding.spec,
       })
-      .then((r) => live && setRel(r?.ok ? r.rel : null))
-      .catch(() => live && setRel(null));
+      .then((r) => live && setRel(r.ok && r.value?.ok ? r.value.rel : null));
     return () => {
       live = false;
     };
