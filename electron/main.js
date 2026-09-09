@@ -41,7 +41,6 @@ const {
 const { aliasMap, importersOf, resolveImport } = require('./cmsRefs');
 const { readContentConfig, validateEntry, stopAllServices } = require('./contentConfig');
 const thumbs = require('./thumbs');
-const cssVars = require('./cssVars');
 const { readInjectedRoutes } = require('./injectedRoutes.js');
 const { createStarter } = require('./starter');
 const { openingBounds } = require('./windowBounds');
@@ -56,6 +55,7 @@ const { registerWatch, cleanupWatch, markSelfWrite } = require('./watch');
 const { registerGit, cleanupGit, ensurePreviewWorktree, removePreviewWorktree } = require('./git');
 const { registerPages, cleanupPages } = require('./pages');
 const { registerAssets, cleanupAssets } = require('./assets');
+const { registerStyles, cleanupStyles } = require('./styles');
 const { assertInProject: sharedAssertInProject } = require('./assertInProject');
 const { autoUpdater } = require('electron-updater');
 
@@ -401,6 +401,7 @@ app.whenReady().then(() => {
   registerGit({ send, projectRoot, getWindow });
   registerPages({ send, projectRoot, getWindow });
   registerAssets({ send, projectRoot, getWindow });
+  registerStyles({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -437,6 +438,7 @@ function cleanupAll() {
   cleanupGit();
   cleanupPages();
   cleanupAssets();
+  cleanupStyles();
   clearTimeout(thumbTimer);
   thumbTimer = null;
 }
@@ -1942,96 +1944,6 @@ const collectionOf = async (projectPath, name) => {
 };
 
 // The collections themselves, with counts, for the panel that lists them.
-// Every CSS custom property in the project, grouped the way the stylesheets
-// themselves group them — see cssVars.js for what "the way" means.
-ipcMain.handle('css:variables', async (_e, projectPath) => {
-  try {
-    return cssVars.readVariables(projectPath);
-  } catch (err) {
-    return { files: [], error: String(err.message || err) };
-  }
-});
-
-// A variable added at the bottom of a group. One call carries several: a row in
-// a table of modes is one name in every mode, and a row in a family is one
-// property of every member.
-ipcMain.handle('css:addVariables', async (_e, { projectPath, adds }) => {
-  let last = { ok: true };
-  for (const add of adds || []) {
-    markSelfWrite(path.resolve(projectPath, add.file));
-    last = cssVars.addVariable(projectPath, add);
-    if (!last.ok) break;
-  }
-  if (last.ok) send('css:changed', {});
-  return last;
-});
-
-// A row dragged to a new place: the declaration moves inside its rule, which is
-// where the order actually lives.
-ipcMain.handle('css:moveVariables', async (_e, { projectPath, moves }) => {
-  let last = { ok: true };
-  for (const move of moves || []) {
-    markSelfWrite(path.resolve(projectPath, move.file));
-    // A group carries its heading and every line under it; a row is one line.
-    last = move.names ? cssVars.moveSection(projectPath, move) : cssVars.moveVariable(projectPath, move);
-    if (!last.ok) break;
-  }
-  if (last.ok) send('css:changed', {});
-  return last;
-});
-
-// A heading that is a comment rather than a shared name: renaming it rewrites
-// the comment, in place, the same way a value is written.
-ipcMain.handle('css:setSectionTitle', async (_e, { projectPath, ...edit }) => {
-  markSelfWrite(path.resolve(projectPath, edit.file));
-  const result = cssVars.setSectionTitle(projectPath, edit);
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
-// A heading is a line between declarations: removing it joins the runs either
-// side, and adding one splits them.
-ipcMain.handle('css:removeSection', async (_e, { projectPath, ...edit }) => {
-  markSelfWrite(path.resolve(projectPath, edit.file));
-  const result = cssVars.removeSection(projectPath, edit);
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
-ipcMain.handle('css:moveHeading', async (_e, { projectPath, ...edit }) => {
-  markSelfWrite(path.resolve(projectPath, edit.file));
-  const result = cssVars.moveHeading(projectPath, edit);
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
-ipcMain.handle('css:addSection', async (_e, { projectPath, ...edit }) => {
-  markSelfWrite(path.resolve(projectPath, edit.file));
-  const result = cssVars.addSection(projectPath, edit);
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
-// Renaming reaches every file that mentions the name, so it is one call rather
-// than one per file: the panel says which names become which, and either all of
-// them move or none does.
-ipcMain.handle('css:renameVariables', async (_e, { projectPath, renames }) => {
-  const result = cssVars.renameVariables(projectPath, { renames, markWrite: markSelfWrite });
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
-// One value, replaced where it sits. The old value is sent back with the new
-// one: if the file no longer says what the panel was showing, somebody else has
-// edited it and the offsets are meaningless.
-ipcMain.handle('css:setVariable', async (_e, { projectPath, ...edit }) => {
-  const abs = path.resolve(projectPath, edit.file);
-  markSelfWrite(abs);
-  const result = cssVars.setVariable(projectPath, edit);
-  if (result.ok) send('css:changed', {});
-  return result;
-});
-
 ipcMain.handle('content:collections', async (_e, projectPath) => {
   const config = await readContentConfig(projectPath);
   if (config.missing || config.error) return { ...config, collections: [] };
@@ -3159,125 +3071,10 @@ async function doDevStart(projectPath) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Style sources
-//
-// Where the style panel can author CSS: every stylesheet in the project, plus
-// (added on the renderer side) the <style> blocks on the current page and in
-// its components. Anything under node_modules, dist or the app's own generated
-// config is skipped — those aren't the author's to edit.
-// ---------------------------------------------------------------------------
-
-// Same containment rule the asset protocol uses: the style panel writes only
-// inside the project that is currently open.
+// Same containment rule the asset protocol uses.
 function assertInProject(filePath) {
   return sharedAssertInProject(filePath, openProjectRoot);
 }
-
-const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
-
-function listCssFiles(root) {
-  const out = [];
-  const walk = (dir, rel) => {
-    let entries;
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (entry.name.startsWith('.') && entry.name !== '.') continue;
-      const full = path.join(dir, entry.name);
-      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) {
-        if (CSS_SKIP_DIRS.has(entry.name)) continue;
-        walk(full, relPath);
-      } else if (/\.(css|scss|sass|less)$/i.test(entry.name)) {
-        let size = 0;
-        try {
-          size = fs.statSync(full).size;
-        } catch {
-          /* unreadable — still list it, the read will report the error */
-        }
-        out.push({ rel: toPosix(relPath), name: entry.name, path: full, size });
-      }
-    }
-  };
-  walk(root, '');
-  // Shallow paths first (src/styles/global.css before a deeply nested partial),
-  // then alphabetical — the file you want is usually near the top of the tree.
-  return out.sort((a, b) => {
-    const da = a.rel.split('/').length;
-    const db = b.rel.split('/').length;
-    return da - db || a.rel.localeCompare(b.rel);
-  });
-}
-
-ipcMain.handle('style:listFiles', async (_e, projectPath) => {
-  if (!projectPath) return { files: [] };
-  return { files: listCssFiles(projectPath) };
-});
-
-// A component's `<style is:global>` is page CSS. Astro leaves those rules
-// unhashed, so they style whatever the page renders — including elements that
-// live in a different file from the one being edited, which is exactly the case
-// the style panel used to be blind to. Scoped `<style>` blocks are deliberately
-// left out: Astro hashes them to their own component's elements, so their rules
-// can't reach a selection made from another file.
-const ASTRO_GLOBAL_STYLE = /<style\b[^>]*\bis:global\b[^>]*>/i;
-const ASTRO_SCAN_LIMIT = 512 * 1024; // a .astro file this big isn't a component
-
-function listAstroStyleFiles(root) {
-  const out = [];
-  const walk = (dir, rel) => {
-    let entries;
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (entry.name.startsWith('.')) continue;
-      const full = path.join(dir, entry.name);
-      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) {
-        if (CSS_SKIP_DIRS.has(entry.name)) continue;
-        walk(full, relPath);
-        continue;
-      }
-      if (!/\.astro$/i.test(entry.name)) continue;
-      try {
-        const { size } = fs.statSync(full);
-        if (size > ASTRO_SCAN_LIMIT) continue;
-        if (!ASTRO_GLOBAL_STYLE.test(fs.readFileSync(full, 'utf8'))) continue;
-        out.push({ rel: toPosix(relPath), name: entry.name, path: full, size });
-      } catch {
-        /* unreadable — nothing to offer for it */
-      }
-    }
-  };
-  // Only src/: components elsewhere aren't part of the page's CSS, and this
-  // keeps the scan off node_modules and build output entirely.
-  walk(path.join(root, 'src'), 'src');
-  return out.sort((a, b) => a.rel.localeCompare(b.rel));
-}
-
-ipcMain.handle('style:listAstroStyles', async (_e, projectPath) => {
-  if (!projectPath) return { files: [] };
-  return { files: listAstroStyleFiles(projectPath) };
-});
-
-ipcMain.handle('style:readFile', async (_e, filePath) => {
-  const abs = assertInProject(filePath);
-  return { css: fs.readFileSync(abs, 'utf8') };
-});
-
-ipcMain.handle('style:writeFile', async (_e, { filePath, css }) => {
-  const abs = assertInProject(filePath);
-  markSelfWrite(abs); // the watcher must not treat our own write as external
-  fs.writeFileSync(abs, css, 'utf8');
-  return { ok: true };
-});
 
 // ---------------------------------------------------------------------------
 // Source files behind a symbol
