@@ -17,6 +17,7 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const pty = require('node-pty');
+const { fixNodePtyPermissions } = require('../scripts/fix-node-pty-permissions');
 
 const isWin = process.platform === 'win32';
 
@@ -150,6 +151,22 @@ const SPAWN_RETRIES = 3;
 const SPAWN_RETRY_DELAY_MS = 150;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// node-pty's prebuilt spawn-helper ships without the exec bit (see
+// scripts/fix-node-pty-permissions.js), which throws this exact message with
+// no `err.code` — so it isn't caught by RETRIABLE_SPAWN_CODES above. Repair
+// it once per process life and retry, rather than requiring a re-run of
+// `npm install` any time the bit gets lost after the fact.
+const SPAWN_HELPER_ERROR = /posix_spawnp failed/i;
+let permissionsRepairAttempted = false;
+
+function nodePtyDir() {
+  try {
+    return path.dirname(require.resolve('node-pty/package.json'));
+  } catch {
+    return null;
+  }
+}
+
 async function spawnWithRetry(shell, args, options) {
   let lastErr;
   for (let attempt = 0; attempt <= SPAWN_RETRIES; attempt++) {
@@ -157,6 +174,16 @@ async function spawnWithRetry(shell, args, options) {
       return { proc: pty.spawn(shell, args, options) };
     } catch (err) {
       lastErr = err;
+      if (!permissionsRepairAttempted && SPAWN_HELPER_ERROR.test(err?.message || '')) {
+        permissionsRepairAttempted = true;
+        const dir = nodePtyDir();
+        try {
+          if (dir) fixNodePtyPermissions(dir);
+        } catch {
+          /* couldn't repair — fall through to the normal error path below */
+        }
+        continue; // retry immediately regardless of repair outcome
+      }
       if (!RETRIABLE_SPAWN_CODES.has(err?.code) || attempt === SPAWN_RETRIES) break;
       await sleep(SPAWN_RETRY_DELAY_MS);
     }
