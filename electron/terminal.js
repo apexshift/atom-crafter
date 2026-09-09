@@ -240,8 +240,9 @@ function stopPolling() {
 /**
  * @param send        (channel, payload) => void — posts to the renderer
  * @param projectRoot () => string|null — the open project, for the cwd check
+ * @param getWindow   unused — Terminal owns no window, accepted so callers pass one Host bag
  */
-function registerTerminalHandlers({ send, projectRoot }) {
+function registerTerminal({ send, projectRoot, getWindow }) {
   ipcMain.handle('terminal:start', async (_e, { id, cwd, autoLaunch } = {}) => {
     // The shell can go anywhere the user takes it, but the app only ever opens
     // one *at* the project it has open — same reach as the asset protocol.
@@ -438,7 +439,7 @@ function registerTerminalHandlers({ send, projectRoot }) {
 
 // Kill every pty. Called on quit — an orphaned shell would otherwise outlive
 // the window that owned it.
-function cleanupTerminals() {
+function cleanupTerminal() {
   for (const [, entry] of terminals) {
     try {
       entry.proc.kill();
@@ -452,4 +453,4 @@ function cleanupTerminals() {
   stopPolling();
 }
 
-module.exports = { registerTerminalHandlers, cleanupTerminals };
+module.exports = { registerTerminal, cleanupTerminal };

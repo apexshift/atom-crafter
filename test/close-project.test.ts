@@ -146,7 +146,7 @@ describe('close-project — a project you can leave', () => {
     expect(/label: 'Close Project'/.test(main), ['and a way out', 'no Close Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const close = main.slice(main.indexOf("ipcMain.handle('project:close'"), main.indexOf("app.on('window-all-closed'"));
     expect(/cleanupDev\(\)/.test(close), ['letting go stops the dev server', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/cleanupTerminals\(\)/.test(close), ['and the shells, which outlive a window', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/cleanupTerminal\(\)/.test(close), ['and the shells, which outlive a window', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(close), ['and the watcher', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupGit\(\)/.test(close), ['and leftover preview checkouts', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/openProjectRoot = null/.test(close), ['and puts the project out of reach', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
