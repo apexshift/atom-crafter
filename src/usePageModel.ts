@@ -77,7 +77,8 @@ type MutationResult = {
 
 function snapshotOf(state: NonNullable<EditorPageState>): HistoryEntry {
   if (state.editable && state.model) {
-    return { kind: 'model', model: structuredClone(state.model) };
+    // Immutable model roots — stack by reference; no deep clone on history.
+    return { kind: 'model', model: state.model };
   }
   return { kind: 'source', source: state.source ?? '' };
 }
@@ -190,7 +191,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       if (!state) return;
       const next: NonNullable<EditorPageState> =
         entry.kind === 'model'
-          ? { ...state, editable: true, model: structuredClone(entry.model), dirty: true }
+          ? { ...state, editable: true, model: entry.model, dirty: true }
           : { ...state, source: entry.source, dirty: true };
       pageStateRef.current = next;
       setPageState(next);
