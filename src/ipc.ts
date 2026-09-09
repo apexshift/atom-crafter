@@ -431,7 +431,7 @@ export interface AvbBridge {
   listStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
   listAstroStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
   readStyleFile: (filePath: string) => Promise<StyleReadResult>;
-  writeStyleFile: (payload: StyleWriteRequest) => Promise<unknown>;
+  writeStyleFile: (payload: StyleWriteRequest) => Promise<{ ok: true }>;
 
   // Git
   gitInfo: (projectPath?: string) => Promise<GitInfo>;
