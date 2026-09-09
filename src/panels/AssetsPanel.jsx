@@ -12,6 +12,7 @@ import {
 import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
+import { ipc } from '../ipc';
 
 const parentOf = (rel) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 
@@ -54,7 +55,13 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   cwdRef.current = cwd;
 
   const refresh = useCallback(async () => {
-    const { entries: list, missing: none } = await window.avb.listAssets(project.path);
+    const result = await ipc.assets.list(project.path);
+    if (!result.ok) {
+      setEntries([]);
+      setMissing(false);
+      return;
+    }
+    const { entries: list, missing: none } = result.value;
     setEntries(list || []);
     setMissing(!!none);
     // If the folder we're in vanished, walk up to the nearest survivor.
@@ -65,7 +72,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
 
   useEffect(() => {
     refresh();
-    const off = window.avb.onAssetsChanged(refresh);
+    const off = ipc.assets.onChanged(refresh);
     return off;
   }, [refresh]);
 
@@ -122,7 +129,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     if (rel) return { kind: 'asset', rel };
     if (e.dataTransfer.files?.length) {
       const paths = [...e.dataTransfer.files]
-        .map((f) => window.avb.getFilePath(f))
+        .map((f) => ipc.assets.getFilePath(f))
         .filter(Boolean);
       if (paths.length) return { kind: 'os', paths };
     }
@@ -143,8 +150,11 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       const fromDir = parentOf(payload.rel);
       const name = payload.rel.slice(payload.rel.lastIndexOf('/') + 1);
       const landedRel = destRel ? `${destRel}/${name}` : name;
-      const move = (fromRel, toDirRel) =>
-        window.avb.moveAsset({ projectPath: project.path, fromRel, toDirRel });
+      const move = async (fromRel, toDirRel) => {
+        const r = await ipc.assets.move({ projectPath: project.path, fromRel, toDirRel });
+        if (!r.ok) throw new Error(r.error.message);
+        return r.value;
+      };
       act(async () => {
         await move(payload.rel, destRel);
         onRecordUndo?.({
@@ -154,9 +164,10 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
         });
       });
     } else {
-      act(() =>
-        window.avb.uploadAssets({ projectPath: project.path, destRel, filePaths: payload.paths })
-      );
+      act(async () => {
+        const r = await ipc.assets.upload({ projectPath: project.path, destRel, filePaths: payload.paths });
+        if (!r.ok) throw new Error(r.error.message);
+      });
     }
   };
 
@@ -176,7 +187,11 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     if (!clean || clean === entry.name) return;
     const dir = parentOf(entry.rel);
     const toRel = dir ? `${dir}/${clean}` : clean;
-    const rename = (rel, newName) => window.avb.renameAsset({ projectPath: project.path, rel, newName });
+    const rename = async (rel, newName) => {
+      const r = await ipc.assets.rename({ projectPath: project.path, rel, newName });
+      if (!r.ok) throw new Error(r.error.message);
+      return r.value;
+    };
     act(async () => {
       await rename(entry.rel, clean);
       onRecordUndo?.({
@@ -205,8 +220,9 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
         danger: true,
       });
       if (!yes) return;
-      const result = await window.avb.deleteAsset({ projectPath: project.path, rel: file.rel });
-      if (result?.ok === false) showToast(`${file.name} was already gone.`, 'error');
+      const result = await ipc.assets.delete({ projectPath: project.path, rel: file.rel });
+      if (!result.ok) throw new Error(result.error.message);
+      if (result.value?.ok === false) showToast(`${file.name} was already gone.`, 'error');
     });
   };
 
@@ -232,9 +248,10 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
           <div style={{ marginTop: 10 }}>
             <button
               onClick={() =>
-                act(() =>
-                  window.avb.mkdirAssets({ projectPath: project.path, parentRel: '', name: '' })
-                )
+                act(async () => {
+                  const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: '', name: '' });
+                  if (!r.ok) throw new Error(r.error.message);
+                })
               }
               style={{ display: 'none' }}
             />
@@ -242,7 +259,8 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
               className="primary"
               onClick={() =>
                 act(async () => {
-                  await window.avb.pickUploadAssets({ projectPath: project.path, destRel: '' });
+                  const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: '' });
+                  if (!r.ok) throw new Error(r.error.message);
                 })
               }
             >
@@ -272,7 +290,10 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
             title={cwd ? 'Upload assets' : 'Open public/ or src/ first'}
             disabled={!cwd}
             onClick={() =>
-              act(() => window.avb.pickUploadAssets({ projectPath: project.path, destRel: cwd }))
+              act(async () => {
+                const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: cwd });
+                if (!r.ok) throw new Error(r.error.message);
+              })
             }
           >
             <UploadCloudIcon size={14} />
@@ -328,9 +349,10 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
                 setNewFolder(false);
                 const name = e.target.value.trim();
                 if (name) {
-                  act(() =>
-                    window.avb.mkdirAssets({ projectPath: project.path, parentRel: cwd, name })
-                  );
+                  act(async () => {
+                    const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: cwd, name });
+                    if (!r.ok) throw new Error(r.error.message);
+                  });
                 }
               }}
               onKeyDown={(e) => {
