@@ -6,6 +6,7 @@ import { forgetComputedStyles } from '../style-panel/lib/computed-style';
 import { hoverIsSelection, onePerPlace, sameCopy } from '../outlineBoxes.js';
 import { spacingBands } from '../spacingBands.js';
 import { setModifiers } from '../style-panel/lib/host.ts';
+import { ipc } from '../ipc';
 import {
   DesktopIcon,
   TabletIcon,
@@ -691,7 +692,14 @@ function DevOffline({ devLog, devDiag, onRestart }) {
       <div className="offline-actions">
         <button onClick={onRestart}>Start dev server</button>
         {action && (
-          <button className="ghost" onClick={() => window.avb.openExternal(action.url)}>
+          <button
+            className="ghost"
+            onClick={() => {
+              void ipc.shell.openExternal(action.url).then((r) => {
+                if (!r.ok) console.error(r.error.message);
+              });
+            }}
+          >
             {action.label}
           </button>
         )}

@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from '../terminalPaste.js';
 import { ArrowDownIcon } from '../ui/Icons.jsx';
-import { ipc } from '../ipc.ts';
+import { ipc } from '../ipc';
 
 // One xterm instance bound to one pty. The dock owns the tabs; this owns a
 // single pane's whole lifecycle.
@@ -38,8 +38,8 @@ const THEME = {
   brightWhite: '#ffffff',
 };
 
-const isWindows = () => window.avb.platform === 'win32';
-const isMac = () => window.avb.platform === 'darwin';
+const isWindows = () => ipc.platform === 'win32';
+const isMac = () => ipc.platform === 'darwin';
 
 const TerminalPane = forwardRef(function TerminalPane(
   { terminalId, projectPath, autoLaunch, onTitleChange },
@@ -130,7 +130,7 @@ const TerminalPane = forwardRef(function TerminalPane(
       const action = decideTerminalPaste(
         Array.from(data.items),
         data.getData('text/plain'),
-        window.avb.getFilePath,
+        ipc.assets.getFilePath,
         isWindows()
       );
       if (action.kind === 'text') return; // xterm handles it
@@ -159,7 +159,7 @@ const TerminalPane = forwardRef(function TerminalPane(
       const action = decideTerminalPaste(
         Array.from(data.items),
         data.getData('text/plain'),
-        window.avb.getFilePath,
+        ipc.assets.getFilePath,
         isWindows()
       );
       if (action.kind === 'paths') termRef.current?.paste(action.text);
@@ -184,7 +184,7 @@ const TerminalPane = forwardRef(function TerminalPane(
       if (!wantsPaste || e.key.toLowerCase() !== 'v') return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      window.avb.nativePaste();
+      void ipc.native.paste();
     };
 
     host.addEventListener('keydown', onKeyDown, true);
