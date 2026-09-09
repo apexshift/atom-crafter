@@ -6,6 +6,42 @@ export type ProjectErrorCode = 'project/unknown';
 
 export type AssetsErrorCode = 'assets/unknown';
 
+export type AssetEntry = {
+  rel: string;
+  name: string;
+  parent: string;
+  isDir: boolean;
+  root?: string;
+  isRoot?: boolean;
+  size?: number;
+  abs?: string;
+};
+
+export type AssetsListResult = {
+  entries: AssetEntry[];
+  missing: boolean;
+};
+
+export type AssetsProjectPath = { projectPath: string };
+
+export type AssetsDestRequest = AssetsProjectPath & { destRel: string };
+
+export type AssetsUploadRequest = AssetsDestRequest & { filePaths: string[] };
+
+export type AssetsMoveRequest = AssetsProjectPath & { fromRel: string; toDirRel: string };
+
+export type AssetsRenameRequest = AssetsProjectPath & { rel: string; newName: string };
+
+export type AssetsRelRequest = AssetsProjectPath & { rel: string };
+
+export type AssetsMkdirRequest = AssetsProjectPath & { parentRel: string; name: string };
+
+/** move / rename / delete / mkdir */
+export type AssetsMutationResult = { ok: boolean };
+
+/** upload / pickUpload — host returns a count, not `{ ok }`. */
+export type AssetsUploadResult = { added: number };
+
 export type SrcErrorCode = 'src/unknown';
 
 export type StyleErrorCode = 'style/unknown';
@@ -185,13 +221,13 @@ export interface AvbBridge {
   watchProject: (payload?: unknown) => Promise<any>;
 
   // Assets (public/)
-  listAssets: (payload?: unknown) => Promise<any>;
-  pickUploadAssets: (payload?: unknown) => Promise<any>;
-  uploadAssets: (payload?: unknown) => Promise<any>;
-  moveAsset: (payload?: unknown) => Promise<any>;
-  renameAsset: (payload?: unknown) => Promise<any>;
-  deleteAsset: (payload?: unknown) => Promise<any>;
-  mkdirAssets: (payload?: unknown) => Promise<any>;
+  listAssets: (projectPath?: string) => Promise<AssetsListResult>;
+  pickUploadAssets: (payload: AssetsDestRequest) => Promise<AssetsUploadResult>;
+  uploadAssets: (payload: AssetsUploadRequest) => Promise<AssetsUploadResult>;
+  moveAsset: (payload: AssetsMoveRequest) => Promise<AssetsMutationResult>;
+  renameAsset: (payload: AssetsRenameRequest) => Promise<AssetsMutationResult>;
+  deleteAsset: (payload: AssetsRelRequest) => Promise<AssetsMutationResult>;
+  mkdirAssets: (payload: AssetsMkdirRequest) => Promise<AssetsMutationResult>;
   readAssetText: (payload?: unknown) => Promise<any>;
   writeAssetText: (payload?: unknown) => Promise<any>;
   readSymbolSource: (payload?: unknown) => Promise<any>;
@@ -377,13 +413,14 @@ export const ipc = {
     usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload), 'page/unknown'),
   },
   assets: {
-    list:        (payload?: unknown) => invoke(() => window.avb.listAssets(payload), 'assets/unknown'),
-    pickUpload:  (payload?: unknown) => invoke(() => window.avb.pickUploadAssets(payload), 'assets/unknown'),
-    upload:      (payload?: unknown) => invoke(() => window.avb.uploadAssets(payload), 'assets/unknown'),
-    move:        (payload?: unknown) => invoke(() => window.avb.moveAsset(payload), 'assets/unknown'),
-    rename:      (payload?: unknown) => invoke(() => window.avb.renameAsset(payload), 'assets/unknown'),
-    delete:      (payload?: unknown) => invoke(() => window.avb.deleteAsset(payload), 'assets/unknown'),
-    mkdir:       (payload?: unknown) => invoke(() => window.avb.mkdirAssets(payload), 'assets/unknown'),
+    list:        (projectPath?: string) => invoke(() => window.avb.listAssets(projectPath), 'assets/unknown'),
+    pickUpload:  (payload: AssetsDestRequest) => invoke(() => window.avb.pickUploadAssets(payload), 'assets/unknown'),
+    upload:      (payload: AssetsUploadRequest) => invoke(() => window.avb.uploadAssets(payload), 'assets/unknown'),
+    move:        (payload: AssetsMoveRequest) => invoke(() => window.avb.moveAsset(payload), 'assets/unknown'),
+    rename:      (payload: AssetsRenameRequest) => invoke(() => window.avb.renameAsset(payload), 'assets/unknown'),
+    delete:      (payload: AssetsRelRequest) => invoke(() => window.avb.deleteAsset(payload), 'assets/unknown'),
+    mkdir:       (payload: AssetsMkdirRequest) => invoke(() => window.avb.mkdirAssets(payload), 'assets/unknown'),
+    // readText/writeText/dimensions stay loosely typed — not used by this migrate wave.
     readText:    (payload?: unknown) => invoke(() => window.avb.readAssetText(payload), 'assets/unknown'),
     writeText:   (payload?: unknown) => invoke(() => window.avb.writeAssetText(payload), 'assets/unknown'),
     dimensions:  (payload?: unknown) => invoke(() => window.avb.assetDimensions(payload), 'assets/unknown'),
