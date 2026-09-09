@@ -23,9 +23,6 @@ const { spawn, spawnSync, execFile, execFileSync } = require('child_process');
 const {
   parsePage,
   locateSelection,
-  serializePage,
-  parseTemplate,
-  serializeNodes,
   resolveChunks,
   parsePropSchema,
   parseExtendsTag,
@@ -33,7 +30,6 @@ const {
   defaultSlotInline,
   rootTag,
 } = require('./astroParser');
-const { parseMarkdownPage, serializeMarkdownPage } = require('./markdownParser');
 const { scaffoldProject } = require('./scaffold');
 const {
   findCollections,
@@ -58,6 +54,8 @@ const { run, ensureToolPath } = require('./run');
 const { registerTerminalHandlers, cleanupTerminals } = require('./terminal');
 const { registerWatch, cleanupWatch, markSelfWrite } = require('./watch');
 const { registerGit, cleanupGit, ensurePreviewWorktree, removePreviewWorktree } = require('./git');
+const { registerPages, cleanupPages } = require('./pages');
+const { assertInProject: sharedAssertInProject } = require('./assertInProject');
 const { autoUpdater } = require('electron-updater');
 
 let mainWindow = null;
@@ -400,6 +398,7 @@ app.whenReady().then(() => {
   registerTerminalHandlers({ send, projectRoot, getWindow });
   registerWatch({ send, projectRoot, getWindow });
   registerGit({ send, projectRoot, getWindow });
+  registerPages({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -434,10 +433,9 @@ function cleanupAll() {
   cleanupTerminals();
   cleanupWatch();
   cleanupGit();
+  cleanupPages();
   clearTimeout(thumbTimer);
   thumbTimer = null;
-  for (const t of styleNudges.values()) clearTimeout(t);
-  styleNudges.clear();
 }
 
 app.on('window-all-closed', () => {
@@ -806,8 +804,6 @@ function findFreePort(start) {
 // project has the integration for it (.md always, .mdx via @astrojs/mdx).
 // Kept as one place so discovery, routing and reading can't drift apart.
 const PAGE_MD_RE = /\.mdx?$/i;
-const isMarkdownPage = (p) => PAGE_MD_RE.test(p);
-const isMdx = (p) => /\.mdx$/i.test(p);
 
 function listAstroFiles(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -2377,208 +2373,6 @@ ipcMain.handle('cms:delete', async (_e, { projectPath, rel }) => {
   return { ok: true, rewritten: hits.map((h) => h.rel) };
 });
 
-// ---------------------------------------------------------------------------
-// HTML chunks — resolution lives in astroParser so the dev server's marker
-// config can reuse it (see writeMarkerConfig).
-// ---------------------------------------------------------------------------
-
-// Writes any edited chunk subtrees back to their .html files. Compares
-// normalized (reparsed) forms so untouched chunks aren't rewritten just for
-// formatting differences.
-function writeChunks(model) {
-  const walk = (list) => {
-    for (const node of list) {
-      if (node.chunkFile && Array.isArray(node.children)) {
-        const next = serializeNodes(node.children);
-        let unchanged = false;
-        try {
-          const disk = fs.readFileSync(node.chunkFile, 'utf8');
-          const parsed = parseTemplate(disk);
-          unchanged = parsed.clean && serializeNodes(parsed.nodes) === next;
-        } catch {
-          /* file missing — write it */
-        }
-        if (!unchanged) {
-          markSelfWrite(node.chunkFile);
-          fs.writeFileSync(node.chunkFile, next, 'utf8');
-        }
-      }
-      if (Array.isArray(node.children)) walk(node.children);
-    }
-  };
-  walk(model.nodes);
-}
-
-// ---------------------------------------------------------------------------
-// Page IPC
-// ---------------------------------------------------------------------------
-
-ipcMain.handle('page:read', async (_e, pagePath) => {
-  const source = fs.readFileSync(pagePath, 'utf8');
-  // Markdown builds the same tree from a different syntax, so everything
-  // downstream — navigator, props, text editing, undo — is unchanged. Only
-  // the writer has to know which one it is; model.format carries that.
-  if (isMarkdownPage(pagePath)) {
-    return { ...parseMarkdownPage(source, { mdx: isMdx(pagePath) }), source };
-  }
-  const parsed = parsePage(source);
-  if (parsed.editable) resolveChunks(parsed.model, pagePath);
-  return { ...parsed, source };
-});
-
-// Astro's dev server serves a page's <style> block ONE EDIT BEHIND: after the file
-// changes it re-renders the HTML correctly, but hands the browser the *previous*
-// transform of `…?astro&type=style&…`, and that module overwrites the (correct) CSS
-// inlined in the SSR'd HTML. So a style edit only appeared on the canvas once the NEXT
-// edit pushed the stale transform along — which read as "the panel writes the wrong
-// value". Writing the same bytes a second time flushes it. Plain .css files transform
-// correctly, so this is only for .astro files that carry a <style> block.
-const STYLE_NUDGE_MS = 150;
-const styleNudges = new Map(); // path -> pending timer
-
-function writePageText(pagePath, text) {
-  markSelfWrite(pagePath);
-  fs.writeFileSync(pagePath, text, 'utf8');
-  if (!/<style[\s>]/i.test(text)) return;
-  clearTimeout(styleNudges.get(pagePath)); // a newer edit supersedes this one's nudge
-  styleNudges.set(
-    pagePath,
-    setTimeout(() => {
-      styleNudges.delete(pagePath);
-      try {
-        // Skip it if anything has changed the file since — the nudge must never
-        // resurrect text that's already been superseded.
-        if (fs.readFileSync(pagePath, 'utf8') !== text) return;
-        markSelfWrite(pagePath);
-        fs.writeFileSync(pagePath, text, 'utf8');
-      } catch {
-        /* file moved or deleted — nothing to flush */
-      }
-    }, STYLE_NUDGE_MS)
-  );
-}
-
-ipcMain.handle('page:write', async (_e, { pagePath, model }) => {
-  if (isMarkdownPage(pagePath)) {
-    writePageText(pagePath, serializeMarkdownPage(model));
-    return { ok: true };
-  }
-  writePageText(pagePath, serializePage(model));
-  writeChunks(model);
-  return { ok: true };
-});
-
-ipcMain.handle('page:writeRaw', async (_e, { pagePath, source }) => {
-  writePageText(pagePath, source);
-  return { ok: true };
-});
-
-ipcMain.handle('page:create', async (_e, { projectPath, name, layout }) => {
-  const pagesDir = path.join(projectPath, 'src', 'pages');
-  let fileName = name.trim().replace(/\.astro$/i, '');
-  fileName = fileName.replace(/[^a-zA-Z0-9/_-]+/g, '-');
-  if (!fileName) throw new Error('Invalid page name');
-  const pagePath = path.join(pagesDir, fileName + '.astro');
-  if (fs.existsSync(pagePath)) throw new Error('A page with that name already exists.');
-  fs.mkdirSync(path.dirname(pagePath), { recursive: true });
-
-  const model = { imports: [], extraFrontmatter: '', nodes: [] };
-  if (layout) {
-    const rel = toPosix(path.relative(path.dirname(pagePath), layout.path));
-    model.imports.push({ name: layout.name, path: rel.startsWith('.') ? rel : './' + rel });
-    model.nodes.push({ id: 'layout', kind: 'component', name: layout.name, props: {}, children: [] });
-  }
-  markSelfWrite(pagePath);
-  fs.writeFileSync(pagePath, serializePage(model), 'utf8');
-  return { pagePath };
-});
-
-ipcMain.handle('page:delete', async (_e, pagePath) => {
-  markSelfWrite(pagePath);
-  fs.rmSync(pagePath);
-  return { ok: true };
-});
-
-// Moves/renames a page within src/pages. `to` is the new path relative to
-// the pages dir (with extension). When the folder changes, relative imports
-// in the file's frontmatter are rewritten so they keep resolving.
-ipcMain.handle('page:move', async (_e, { projectPath, from, to }) => {
-  const pagesDir = path.join(projectPath, 'src', 'pages');
-  const dest = path.resolve(pagesDir, to);
-  if (!dest.startsWith(pagesDir + path.sep)) throw new Error('Invalid destination.');
-  if (path.resolve(from) === dest) return { newPath: dest };
-  if (fs.existsSync(dest)) throw new Error('A page with that name already exists there.');
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-
-  let source = fs.readFileSync(from, 'utf8');
-  const fromDir = path.dirname(from);
-  const toDir = path.dirname(dest);
-  if (path.resolve(fromDir) !== path.resolve(toDir)) {
-    source = source.replace(
-      /(import\s[^'"]*?from\s*['"])(\.\.?\/[^'"]+)(['"])/g,
-      (m, pre, spec, post) => {
-        const abs = path.resolve(fromDir, spec);
-        let rel = toPosix(path.relative(toDir, abs));
-        if (!rel.startsWith('.')) rel = './' + rel;
-        return pre + rel + post;
-      }
-    );
-  }
-  markSelfWrite(from);
-  markSelfWrite(dest);
-  fs.writeFileSync(dest, source, 'utf8');
-  fs.rmSync(from);
-  return { newPath: dest };
-});
-
-// Folder management under src/pages. Renames are same-parent only (from the
-// UI), so contained files keep their relative-import depth.
-const resolvePagesDir = (projectPath, rel) => {
-  const pagesDir = path.join(projectPath, 'src', 'pages');
-  const full = path.resolve(pagesDir, rel);
-  if (full !== pagesDir && !full.startsWith(pagesDir + path.sep)) {
-    throw new Error('Invalid folder.');
-  }
-  return full;
-};
-
-ipcMain.handle('pagefolder:create', async (_e, { projectPath, dir }) => {
-  fs.mkdirSync(resolvePagesDir(projectPath, dir), { recursive: true });
-  return { ok: true };
-});
-
-ipcMain.handle('pagefolder:rename', async (_e, { projectPath, from, to }) => {
-  const a = resolvePagesDir(projectPath, from);
-  const b = resolvePagesDir(projectPath, to);
-  if (fs.existsSync(b)) throw new Error('A folder with that name already exists.');
-  fs.renameSync(a, b);
-  return { ok: true };
-});
-
-ipcMain.handle('pagefolder:delete', async (_e, { projectPath, dir }) => {
-  const full = resolvePagesDir(projectPath, dir);
-  const pagesDir = path.join(projectPath, 'src', 'pages');
-  if (full === pagesDir) throw new Error('Invalid folder.');
-  fs.rmSync(full, { recursive: true, force: true });
-  return { ok: true };
-});
-
-// Fill a route pattern in with one entry's params: /posts/[slug] + {slug:'a'}
-// → /posts/a. A rest param ([...path]) holds a whole segment run, and an
-// undefined one collapses rather than writing "undefined" into the URL.
-function fillRoute(pattern, params) {
-  const filled = pattern.replace(/\[(\.\.\.)?([^\]]+)\]/g, (_m, rest, name) => {
-    const value = params?.[name];
-    if (value == null) return '';
-    return String(value)
-      .split('/')
-      .map((s) => encodeURIComponent(s))
-      .join('/');
-  });
-  // A dropped rest param leaves a double slash or a trailing one behind.
-  return filled.replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
-}
-
 // Routes the project serves that are NOT files under src/pages — pages an
 // integration injected (issue #7). The site's own repo may have none of its
 // own at all, in which case these are the only pages there are. Preview only:
@@ -2587,35 +2381,6 @@ function fillRoute(pattern, params) {
 ipcMain.handle('project:injectedRoutes', async (_e, { projectPath }) => ({
   routes: readInjectedRoutes(projectPath),
 }));
-
-// The concrete URLs a dynamic page stands for, by asking the dev server to run
-// its getStaticPaths. Returns [] for a static page, and for any failure — a
-// page that can't answer is previewed at its own pattern, exactly as before.
-ipcMain.handle('page:dynamicPaths', async (_e, { projectPath, pagePath, devUrl }) => {
-  const pattern = routeForPage(projectPath, pagePath);
-  if (!pattern.includes('[') || !devUrl) return { entries: [] };
-  const rel = toPosix(path.relative(projectPath, pagePath));
-  try {
-    const res = await fetch(`${devUrl}/__avb/paths?p=${encodeURIComponent(rel)}`);
-    if (!res.ok) return { entries: [], error: `Dev server returned ${res.status}` };
-    const data = await res.json();
-    const entries = (data.entries || []).map((e) => {
-      // A dev server started before this app was updated still answers with
-      // bare params objects — read both shapes rather than break its preview.
-      const params = e && e.params ? e.params : e;
-      return {
-        params,
-        props: (e && e.props) || null,
-        route: fillRoute(pattern, params),
-        // The values themselves read better in a picker than "slug=hello-world".
-        label: Object.values(params).map(String).join(' / ') || pattern,
-      };
-    });
-    return { entries, error: data.error || null };
-  } catch (err) {
-    return { entries: [], error: String(err?.message || err) };
-  }
-});
 
 // One entry of a collection, sampled — what a picker shows beside the fields
 // of a page that lists them. Answered by the dev server because only it can
@@ -2648,34 +2413,6 @@ ipcMain.handle('component:usage', async (_e, { projectPath, name, exclude }) =>
   componentUsage({ projectPath, name, exclude })
 );
 
-ipcMain.handle('page:importPathFor', async (_e, { pagePath, targetPath, projectPath }) => {
-  const rel = toPosix(path.relative(path.dirname(pagePath), targetPath));
-  const relative = rel.startsWith('.') ? rel : './' + rel;
-  let srcRelative = null;
-  if (projectPath) {
-    const srcDir = path.join(projectPath, 'src');
-    if (targetPath.startsWith(srcDir + path.sep)) {
-      srcRelative = toPosix(path.relative(srcDir, targetPath));
-    }
-  }
-  return { relative, srcRelative };
-});
-
-// The same import, written for another page.
-//
-// A relative specifier says where a file is FROM WHERE IT IS WRITTEN, so
-// `../assets/hero.png` copied from src/pages/index.astro into
-// src/pages/blog/post.astro points at nothing. Anything else — an alias, a bare
-// package, `astro:content` — means the same thing wherever it is written, and
-// is handed back untouched.
-ipcMain.handle('page:rebaseImport', async (_e, { fromPagePath, toPagePath, spec }) => {
-  const text = String(spec || '');
-  if (!text.startsWith('.')) return { path: text };
-  if (!fromPagePath || !toPagePath) return { path: text };
-  const abs = path.resolve(path.dirname(fromPagePath), text);
-  const rel = toPosix(path.relative(path.dirname(toPagePath), abs));
-  return { path: rel.startsWith('.') ? rel : './' + rel };
-});
 
 // ---------------------------------------------------------------------------
 // Copy Selection (⇧⌘C)
@@ -3661,11 +3398,7 @@ async function doDevStart(projectPath) {
 // Same containment rule the asset protocol uses: the style panel writes only
 // inside the project that is currently open.
 function assertInProject(filePath) {
-  const abs = path.resolve(String(filePath || ""));
-  if (!openProjectRoot || !(abs + path.sep).startsWith(openProjectRoot + path.sep)) {
-    throw new Error("Refusing to touch a file outside the open project.");
-  }
-  return abs;
+  return sharedAssertInProject(filePath, openProjectRoot);
 }
 
 const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
