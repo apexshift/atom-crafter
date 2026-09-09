@@ -39,15 +39,12 @@ const {
   GENERAL,
 } = require('./jsCollections');
 const { aliasMap, importersOf, resolveImport } = require('./cmsRefs');
-const { readContentConfig, validateEntry, stopAllServices } = require('./contentConfig');
 const thumbs = require('./thumbs');
 const { readInjectedRoutes } = require('./injectedRoutes.js');
 const { createStarter } = require('./starter');
 const { openingBounds } = require('./windowBounds');
 const { componentFile } = require('./componentFile');
 const { componentUsage, instancesIn } = require('./componentUsage');
-const { listEntries, writeEntry, countEntries, coveredPaths } = require('./contentEntries');
-const { planRename, applyRename } = require('./contentRefs');
 const { probeUrl } = require('./devProbe');
 const { run, ensureToolPath } = require('./run');
 const { registerTerminalHandlers, cleanupTerminals } = require('./terminal');
@@ -56,6 +53,7 @@ const { registerGit, cleanupGit, ensurePreviewWorktree, removePreviewWorktree } 
 const { registerPages, cleanupPages } = require('./pages');
 const { registerAssets, cleanupAssets } = require('./assets');
 const { registerStyles, cleanupStyles } = require('./styles');
+const { registerContent, cleanupContent } = require('./content');
 const { assertInProject: sharedAssertInProject } = require('./assertInProject');
 const { autoUpdater } = require('electron-updater');
 
@@ -402,6 +400,7 @@ app.whenReady().then(() => {
   registerPages({ send, projectRoot, getWindow });
   registerAssets({ send, projectRoot, getWindow });
   registerStyles({ send, projectRoot, getWindow });
+  registerContent({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -431,7 +430,6 @@ ipcMain.handle('project:close', async (_e, next) => {
 // then quit, or closed then window-all-closed, both hit this.
 function cleanupAll() {
   stopDevServer();
-  stopAllServices();
   stopAllPreviews();
   cleanupTerminals();
   cleanupWatch();
@@ -439,6 +437,7 @@ function cleanupAll() {
   cleanupPages();
   cleanupAssets();
   cleanupStyles();
+  cleanupContent();
   clearTimeout(thumbTimer);
   thumbTimer = null;
 }
@@ -1925,87 +1924,6 @@ function readCmsMeta(projectPath) {
 
 ipcMain.handle('cms:meta', async (_e, projectPath) => ({ meta: readCmsMeta(projectPath) }));
 
-// What the project's content config declares: every collection, where its
-// entries live, whether they can be written at all, and the JSON Schema its
-// zod schema amounts to. Read from the config itself rather than inferred from
-// the data, so the editor enforces the same rules the build does — see
-// contentConfig.js for how, and why it happens in a child process.
-ipcMain.handle('content:config', async (_e, { projectPath, force } = {}) =>
-  readContentConfig(projectPath, { force: !!force })
-);
-
-// One collection's entries: where each one lives, what it holds, and what
-// identifies it. A collection whose loader builds its entries has none to give.
-const collectionOf = async (projectPath, name) => {
-  const config = await readContentConfig(projectPath);
-  const collection = (config.collections || []).find((c) => c.name === name);
-  if (!collection) throw new Error(`${name} is not a collection in this project.`);
-  return { config, collection };
-};
-
-// The collections themselves, with counts, for the panel that lists them.
-ipcMain.handle('content:collections', async (_e, projectPath) => {
-  const config = await readContentConfig(projectPath);
-  if (config.missing || config.error) return { ...config, collections: [] };
-  const collections = (config.collections || []).map((collection) => ({
-    name: collection.name,
-    editable: collection.editable,
-    loader: collection.loader,
-    hasSchema: !!collection.schema,
-    freeform: !!collection.freeform,
-    error: collection.error || null,
-    count: countEntries(projectPath, collection),
-  }));
-  return { collections, covered: coveredPaths(config.collections || []), configPath: config.configPath };
-});
-
-ipcMain.handle('content:entries', async (_e, { projectPath, name }) => {
-  const { collection } = await collectionOf(projectPath, name);
-  return { collection, ...listEntries(projectPath, collection) };
-});
-
-// A save is a list of edits against one entry, not a new copy of the file: see
-// contentEntries.js and ./formats for what that protects.
-ipcMain.handle('content:writeEntry', async (_e, { projectPath, entry, edits, body }) => {
-  const result = writeEntry(projectPath, entry, edits || [], { body });
-  markSelfWrite(path.resolve(projectPath, entry.file));
-  send('cms:changed', {});
-  return result;
-});
-
-ipcMain.handle('content:validate', async (_e, { projectPath, collection, data }) =>
-  validateEntry(projectPath, { collection, data })
-);
-
-// What renaming an entry's id would change, and then changing it. Two calls,
-// because an id is what every reference to the entry holds: the plan is shown
-// before anything is written, so a rename that would touch six other entries
-// says so first.
-ipcMain.handle('content:renamePlan', async (_e, { projectPath, name, from, to }) => {
-  const config = await readContentConfig(projectPath);
-  const plan = planRename(projectPath, config.collections || [], { collection: name, from, to });
-  // The entry data itself is big and the renderer only needs the shape of the
-  // change.
-  return { ...plan, entry: { id: plan.entry.id, file: plan.entry.file } };
-});
-
-ipcMain.handle('content:rename', async (_e, { projectPath, name, from, to }) => {
-  const config = await readContentConfig(projectPath);
-  const plan = planRename(projectPath, config.collections || [], { collection: name, from, to });
-  const result = applyRename(projectPath, plan);
-  for (const file of result.files) markSelfWrite(path.resolve(projectPath, file));
-  send('cms:changed', {});
-  return result;
-});
-
-// Every entry of a collection something can point at, as id and label — what a
-// reference field offers instead of asking the user to remember ids.
-ipcMain.handle('content:targets', async (_e, { projectPath, name }) => {
-  const { collection } = await collectionOf(projectPath, name);
-  const { entries } = listEntries(projectPath, collection);
-  return { targets: entries.map((e) => ({ id: e.id, title: e.title })) };
-});
-
 // Where an import in a page actually points. The tag name is only a local
 // binding — `import Layout from '@/layouts/BaseLayout.astro'` renders as
 // <Layout> — so drilling into a component has to follow the import, not the
@@ -2066,21 +1984,6 @@ ipcMain.handle('cms:delete', async (_e, { projectPath, rel }) => {
 ipcMain.handle('project:injectedRoutes', async (_e, { projectPath }) => ({
   routes: readInjectedRoutes(projectPath),
 }));
-
-// One entry of a collection, sampled — what a picker shows beside the fields
-// of a page that lists them. Answered by the dev server because only it can
-// run the project's loaders; without one there is simply no sample.
-ipcMain.handle('content:sampleEntry', async (_e, { devUrl, name, id }) => {
-  if (!devUrl || !name) return { entry: null };
-  try {
-    const q = `c=${encodeURIComponent(name)}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
-    const res = await fetch(`${devUrl}/__avb/data?${q}`);
-    if (!res.ok) return { entry: null, error: `Dev server returned ${res.status}` };
-    return await res.json();
-  } catch (err) {
-    return { entry: null, error: String(err?.message || err) };
-  }
-});
 
 // Turn a piece of a page into a component of its own. The file is worked out
 // in componentFile.js; writing it belongs here, with every other write.
