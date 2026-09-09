@@ -57,12 +57,21 @@ export function loadPreload(win: Window = window) {
   };
 
   const g = globalThis as any;
-  const prev = {
-    window: g.window,
-    document: g.document,
-  };
+  // Vitest 5 jsdom installs a populateGlobal setter that write-throughs onto
+  // Window.document (getter-only / LegacyUnforgeable). Assigning throws —
+  // skip no-op rebinds; retarget via defineProperty and restore the descriptor.
+  const prevWindow = g.window;
+  const prevDocumentDesc = Object.getOwnPropertyDescriptor(g, 'document');
+  const retargetDocument = win.document !== g.document;
+
   g.window = win;
-  g.document = win.document;
+  if (retargetDocument) {
+    Object.defineProperty(g, 'document', {
+      configurable: true,
+      enumerable: true,
+      value: win.document,
+    });
+  }
   Object.defineProperty(g, 'location', { value: win.location, configurable: true, writable: true });
   Object.defineProperty(g, 'navigator', { value: win.navigator, configurable: true, writable: true });
   g.MutationObserver = win.MutationObserver;
@@ -88,8 +97,10 @@ export function loadPreload(win: Window = window) {
     post,
     window: win,
     restore() {
-      g.window = prev.window;
-      g.document = prev.document;
+      g.window = prevWindow;
+      if (retargetDocument && prevDocumentDesc) {
+        Object.defineProperty(g, 'document', prevDocumentDesc);
+      }
     },
   };
 }
