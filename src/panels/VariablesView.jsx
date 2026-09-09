@@ -364,12 +364,13 @@ export default function VariablesView({ project, selected, hidden, onClose, show
       setFiles([]);
       setValues({});
       setDrafts({});
+      showToast?.(result.error.message, 'error');
       return;
     }
     setFiles(result.value?.files || []);
     setValues(result.value?.values || {});
     setDrafts({});
-  }, [project.path]);
+  }, [project.path, showToast]);
 
   useEffect(() => {
     refresh();
