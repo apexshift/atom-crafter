@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ipc } from '../ipc';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
 import useListReorder from '../ui/useListReorder.js';
@@ -59,15 +60,26 @@ export function friendlyError(err) {
 }
 
 async function bridge(name, payload) {
-  const call = window.avb?.[name];
-  if (typeof call !== 'function') {
+  const invoke = {
+    readStyleFile: () => ipc.style.readFile(payload),
+    writeStyleFile: () => ipc.style.writeFile(payload),
+    setCssVariable: () => ipc.css.setVariable(payload),
+    moveCssVariables: () => ipc.css.moveVariables(payload),
+    moveCssHeading: () => ipc.css.moveHeading(payload),
+    addCssVariables: () => ipc.css.addVariables(payload),
+    renameCssVariables: () => ipc.css.renameVariables(payload),
+    setCssSectionTitle: () => ipc.css.setSectionTitle(payload),
+    addCssSection: () => ipc.css.addSection(payload),
+    removeCssSection: () => ipc.css.removeSection(payload),
+  }[name];
+  if (!invoke) {
     return { ok: false, error: RESTART };
   }
-  try {
-    return (await call(payload)) || { ok: true };
-  } catch (err) {
-    return { ok: false, error: friendlyError(err) };
+  const result = await invoke();
+  if (!result.ok) {
+    return { ok: false, error: friendlyError(new Error(result.error.message)) };
   }
+  return result.value || { ok: true };
 }
 
 
@@ -347,15 +359,21 @@ export default function VariablesView({ project, selected, hidden, onClose, show
 
 
   const refresh = useCallback(async () => {
-    const result = await window.avb.cssVariables(project.path);
-    setFiles(result?.files || []);
-    setValues(result?.values || {});
+    const result = await ipc.css.variables(project.path);
+    if (!result.ok) {
+      setFiles([]);
+      setValues({});
+      setDrafts({});
+      return;
+    }
+    setFiles(result.value?.files || []);
+    setValues(result.value?.values || {});
     setDrafts({});
   }, [project.path]);
 
   useEffect(() => {
     refresh();
-    return window.avb.onCssChanged(refresh);
+    return ipc.css.onChanged(refresh);
   }, [refresh]);
 
   // The variable picker inside a field reads the project from the style panel's
