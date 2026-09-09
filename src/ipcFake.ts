@@ -1,7 +1,8 @@
 import type { AvbBridge } from './ipc';
 
 const noop = () => {};
-const resolve = () => Promise.resolve(undefined);
+/** Default stub: resolves undefined for any AvbBridge return type. */
+const resolve = (..._args: unknown[]): Promise<any> => Promise.resolve(undefined);
 const unsub = () => noop;
 
 type ProjectChannels = Pick<AvbBridge,

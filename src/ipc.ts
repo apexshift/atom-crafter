@@ -12,6 +12,125 @@ export type StyleErrorCode = 'style/unknown';
 
 export type GitErrorCode = 'git/unknown';
 
+/** Chip / History panel view of `git:info`. Soft fields omitted when `isRepo` is false. */
+export type GitInfo = {
+  isRepo: boolean;
+  branch?: string;
+  branches?: string[];
+  remote?: string | null;
+  dirty?: boolean;
+  dirtyFiles?: string[];
+  ahead?: number;
+  parked?: string[];
+  head?: string | null;
+  userEmail?: string | null;
+  trunk?: string | null;
+  hasUpstream?: boolean;
+};
+
+export type GitGhStatus = {
+  installed: boolean;
+  authed: boolean;
+  user?: string | null;
+};
+
+export type GitDescribedFile = {
+  path: string;
+  status?: string | null;
+  staged?: boolean;
+  kind?: string;
+  label?: string;
+  from?: string;
+};
+
+export type GitProjectPath = { projectPath: string };
+
+export type GitCheckoutRequest = GitProjectPath & {
+  branch: string;
+  create?: boolean;
+  parkFirst?: boolean;
+};
+
+export type GitCheckoutResult = {
+  ok?: boolean;
+  blocked?: boolean;
+  files?: string[];
+  error?: string;
+  restored?: boolean;
+  parked?: boolean;
+  parkedFrom?: string | null;
+  from?: string;
+  [key: string]: unknown;
+};
+
+export type GitLogRequest = GitProjectPath & {
+  ref?: string;
+  limit?: number;
+  skip?: number;
+  withFiles?: boolean;
+};
+
+export type GitLogResult = {
+  commits?: Array<Record<string, unknown>>;
+  atEnd?: boolean;
+};
+
+export type GitCommitRequest = GitProjectPath & {
+  message: string;
+  paths?: string[];
+};
+
+export type GitMergeRequest = GitProjectPath & { branch: string };
+
+export type GitMergeResult = {
+  dirty?: boolean;
+  files?: string[];
+  conflicted?: boolean;
+  changed?: boolean;
+  into?: string;
+  branch?: string;
+  from?: string;
+  [key: string]: unknown;
+};
+
+export type GitResolveMergeRequest = GitProjectPath & {
+  branch: string;
+  choices: Record<string, 'ours' | 'theirs'>;
+};
+
+export type GitDeleteBranchRequest = GitProjectPath & {
+  branch: string;
+  force?: boolean;
+};
+
+export type GitDeleteBranchResult = {
+  unmerged?: boolean;
+  message?: string;
+  [key: string]: unknown;
+};
+
+export type GitParkResult = {
+  ok?: boolean;
+  parked?: unknown;
+  branch?: string;
+  error?: string;
+  restored?: boolean;
+  [key: string]: unknown;
+};
+
+export type GitPublishRequest = GitProjectPath & {
+  repoName: string;
+  isPrivate: boolean;
+};
+
+export type GitPublishResult = {
+  ok?: boolean;
+  url?: string | null;
+  output?: string;
+};
+
+export type GitPushRequest = GitProjectPath & { branch: string };
+
 export type PreviewErrorCode = 'preview/unknown';
 
 export type CmsErrorCode = 'cms/unknown';
@@ -156,30 +275,30 @@ export interface AvbBridge {
   writeStyleFile: (payload?: unknown) => Promise<any>;
 
   // Git
-  gitInfo: (payload?: unknown) => Promise<any>;
-  ghStatus: (payload?: unknown) => Promise<any>;
-  gitInit: (payload?: unknown) => Promise<any>;
-  gitCheckout: (payload?: unknown) => Promise<any>;
+  gitInfo: (projectPath?: string) => Promise<GitInfo>;
+  ghStatus: (projectPath?: string) => Promise<GitGhStatus>;
+  gitInit: (projectPath?: string) => Promise<{ ok: true }>;
+  gitCheckout: (payload: GitCheckoutRequest) => Promise<GitCheckoutResult>;
   previewAtCommit: (payload?: unknown) => Promise<any>;
   previewStop: (payload?: unknown) => Promise<any>;
-  gitLog: (payload?: unknown) => Promise<any>;
+  gitLog: (payload: GitLogRequest) => Promise<GitLogResult>;
   gitCommitFiles: (payload?: unknown) => Promise<any>;
-  gitAllFiles: (payload?: unknown) => Promise<any>;
-  gitStatus: (payload?: unknown) => Promise<any>;
+  gitAllFiles: (payload: GitProjectPath) => Promise<GitDescribedFile[]>;
+  gitStatus: (payload: GitProjectPath) => Promise<GitDescribedFile[]>;
   gitFileAt: (payload?: unknown) => Promise<any>;
-  gitWorktrees: (payload?: unknown) => Promise<any>;
-  gitPark: (payload?: unknown) => Promise<any>;
-  gitUnpark: (payload?: unknown) => Promise<any>;
-  gitMerge: (payload?: unknown) => Promise<any>;
-  gitResolveMerge: (payload?: unknown) => Promise<any>;
-  gitDeleteBranch: (payload?: unknown) => Promise<any>;
-  gitCommit: (payload?: unknown) => Promise<any>;
+  gitWorktrees: (payload: GitProjectPath) => Promise<Array<Record<string, unknown>>>;
+  gitPark: (payload: GitProjectPath) => Promise<GitParkResult>;
+  gitUnpark: (payload: GitProjectPath) => Promise<GitParkResult>;
+  gitMerge: (payload: GitMergeRequest) => Promise<GitMergeResult>;
+  gitResolveMerge: (payload: GitResolveMergeRequest) => Promise<GitMergeResult>;
+  gitDeleteBranch: (payload: GitDeleteBranchRequest) => Promise<GitDeleteBranchResult>;
+  gitCommit: (payload: GitCommitRequest) => Promise<{ ok: true; files?: number | null }>;
   gitRestoreFile: (payload?: unknown) => Promise<any>;
   gitRestoreProject: (payload?: unknown) => Promise<any>;
-  gitPush: (payload?: unknown) => Promise<any>;
-  gitPublish: (payload?: unknown) => Promise<any>;
+  gitPush: (payload: GitPushRequest) => Promise<{ ok: true }>;
+  gitPublish: (payload: GitPublishRequest) => Promise<GitPublishResult>;
 
-  openExternal: (payload?: unknown) => Promise<any>;
+  openExternal: (url: string) => Promise<unknown>;
   pendingProject: (payload?: unknown) => Promise<any>;
   closeProject: (payload?: unknown) => Promise<any>;
 
@@ -285,26 +404,26 @@ export const ipc = {
     writeFile:      (payload?: unknown) => invoke(() => window.avb.writeStyleFile(payload), 'style/unknown'),
   },
   git: {
-    info:           (payload?: unknown) => invoke(() => window.avb.gitInfo(payload), 'git/unknown'),
-    ghStatus:       (payload?: unknown) => invoke(() => window.avb.ghStatus(payload), 'git/unknown'),
-    init:           (payload?: unknown) => invoke(() => window.avb.gitInit(payload), 'git/unknown'),
-    checkout:       (payload?: unknown) => invoke(() => window.avb.gitCheckout(payload), 'git/unknown'),
-    log:            (payload?: unknown) => invoke(() => window.avb.gitLog(payload), 'git/unknown'),
+    info:           (projectPath?: string) => invoke(() => window.avb.gitInfo(projectPath), 'git/unknown'),
+    ghStatus:       (projectPath?: string) => invoke(() => window.avb.ghStatus(projectPath), 'git/unknown'),
+    init:           (projectPath?: string) => invoke(() => window.avb.gitInit(projectPath), 'git/unknown'),  // { ok: true }
+    checkout:       (payload: GitCheckoutRequest) => invoke(() => window.avb.gitCheckout(payload), 'git/unknown'),
+    log:            (payload: GitLogRequest) => invoke(() => window.avb.gitLog(payload), 'git/unknown'),
     commitFiles:    (payload?: unknown) => invoke(() => window.avb.gitCommitFiles(payload), 'git/unknown'),
-    allFiles:       (payload?: unknown) => invoke(() => window.avb.gitAllFiles(payload), 'git/unknown'),
-    status:         (payload?: unknown) => invoke(() => window.avb.gitStatus(payload), 'git/unknown'),
+    allFiles:       (payload: GitProjectPath) => invoke(() => window.avb.gitAllFiles(payload), 'git/unknown'),
+    status:         (payload: GitProjectPath) => invoke(() => window.avb.gitStatus(payload), 'git/unknown'),
     fileAt:         (payload?: unknown) => invoke(() => window.avb.gitFileAt(payload), 'git/unknown'),
-    worktrees:      (payload?: unknown) => invoke(() => window.avb.gitWorktrees(payload), 'git/unknown'),
-    park:           (payload?: unknown) => invoke(() => window.avb.gitPark(payload), 'git/unknown'),
-    unpark:         (payload?: unknown) => invoke(() => window.avb.gitUnpark(payload), 'git/unknown'),
-    merge:          (payload?: unknown) => invoke(() => window.avb.gitMerge(payload), 'git/unknown'),
-    resolveMerge:   (payload?: unknown) => invoke(() => window.avb.gitResolveMerge(payload), 'git/unknown'),
-    deleteBranch:   (payload?: unknown) => invoke(() => window.avb.gitDeleteBranch(payload), 'git/unknown'),
-    commit:         (payload?: unknown) => invoke(() => window.avb.gitCommit(payload), 'git/unknown'),
+    worktrees:      (payload: GitProjectPath) => invoke(() => window.avb.gitWorktrees(payload), 'git/unknown'),
+    park:           (payload: GitProjectPath) => invoke(() => window.avb.gitPark(payload), 'git/unknown'),
+    unpark:         (payload: GitProjectPath) => invoke(() => window.avb.gitUnpark(payload), 'git/unknown'),
+    merge:          (payload: GitMergeRequest) => invoke(() => window.avb.gitMerge(payload), 'git/unknown'),
+    resolveMerge:   (payload: GitResolveMergeRequest) => invoke(() => window.avb.gitResolveMerge(payload), 'git/unknown'),
+    deleteBranch:   (payload: GitDeleteBranchRequest) => invoke(() => window.avb.gitDeleteBranch(payload), 'git/unknown'),
+    commit:         (payload: GitCommitRequest) => invoke(() => window.avb.gitCommit(payload), 'git/unknown'),
     restoreFile:    (payload?: unknown) => invoke(() => window.avb.gitRestoreFile(payload), 'git/unknown'),
     restoreProject: (payload?: unknown) => invoke(() => window.avb.gitRestoreProject(payload), 'git/unknown'),
-    push:           (payload?: unknown) => invoke(() => window.avb.gitPush(payload), 'git/unknown'),
-    publish:        (payload?: unknown) => invoke(() => window.avb.gitPublish(payload), 'git/unknown'),
+    push:           (payload: GitPushRequest) => invoke(() => window.avb.gitPush(payload), 'git/unknown'),
+    publish:        (payload: GitPublishRequest) => invoke(() => window.avb.gitPublish(payload), 'git/unknown'),
   },
   preview: {
     atCommit: (payload?: unknown) => invoke(() => window.avb.previewAtCommit(payload), 'preview/unknown'),
@@ -374,7 +493,7 @@ export const ipc = {
     onThumbUpdated: (cb: (payload: unknown) => void) => window.avb.onThumbUpdated(cb),
   },
   shell: {
-    openExternal: (payload?: unknown) => invoke(() => window.avb.openExternal(payload), 'shell/unknown'),
+    openExternal: (url: string) => invoke(() => window.avb.openExternal(url), 'shell/unknown'),
   },
   native: {
     copy:  (payload?: unknown) => invoke(() => window.avb.nativeCopy(payload), 'native/unknown'),
