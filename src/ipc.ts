@@ -4,6 +4,50 @@ export type PageErrorCode = 'page/unknown';
 
 export type ProjectErrorCode = 'project/unknown';
 
+export type ProjectDialogResult = {
+  canceled?: boolean;
+  error?: string;
+  projectPath?: string;
+  [key: string]: unknown;
+};
+
+export type ProjectCreateStarterRequest = {
+  starter?: string;
+  parentPath: string;
+  name: string;
+};
+
+export type ProjectCreateStarterResult = { projectPath: string };
+
+export type RecentsRefreshResult = {
+  thumb?: string;
+  stale?: boolean;
+  [key: string]: unknown;
+};
+
+export type SrcResolveRequest = {
+  projectPath: string;
+  fromFile: string;
+  spec: string;
+};
+
+export type SrcResolveResult = {
+  ok?: boolean;
+  rel?: string | null;
+  [key: string]: unknown;
+};
+
+export type AssetsDimensionsRequest = {
+  projectPath: string;
+  rel: string;
+};
+
+export type AssetsDimensionsResult = {
+  dims?: { w?: number; h?: number; width?: number; height?: number };
+  [key: string]: unknown;
+};
+
+
 export type AssetsErrorCode = 'assets/unknown';
 
 export type AssetEntry = {
@@ -331,12 +375,12 @@ export interface AvbBridge {
   platform: string;
 
   // Project
-  openProjectDialog: (payload?: unknown) => Promise<any>;
-  newProjectDialog: (payload?: unknown) => Promise<any>;
+  openProjectDialog: (payload?: unknown) => Promise<ProjectDialogResult>;
+  newProjectDialog: (payload?: unknown) => Promise<ProjectDialogResult>;
   scaffoldProject: (payload?: unknown) => Promise<any>;
-  createAstroProject: (payload?: unknown) => Promise<any>;
-  parentDialog: (payload?: unknown) => Promise<any>;
-  createStarter: (payload?: unknown) => Promise<any>;
+  createAstroProject: (payload?: unknown) => Promise<unknown>;
+  parentDialog: (payload?: unknown) => Promise<ProjectDialogResult>;
+  createStarter: (payload: ProjectCreateStarterRequest) => Promise<ProjectCreateStarterResult>;
   hasNodeModules: (payload?: unknown) => Promise<any>;
   installDeps: (payload?: unknown) => Promise<any>;
   scanProject: (payload?: unknown) => Promise<any>;
@@ -354,8 +398,8 @@ export interface AvbBridge {
   readAssetText: (payload?: unknown) => Promise<any>;
   writeAssetText: (payload?: unknown) => Promise<any>;
   readSymbolSource: (payload?: unknown) => Promise<any>;
-  resolveSourcePath: (payload?: unknown) => Promise<any>;
-  assetDimensions: (payload?: unknown) => Promise<any>;
+  resolveSourcePath: (payload: SrcResolveRequest) => Promise<SrcResolveResult>;
+  assetDimensions: (payload: AssetsDimensionsRequest) => Promise<AssetsDimensionsResult>;
   readSourceText: (payload?: unknown) => Promise<any>;
   writeSourceText: (payload?: unknown) => Promise<any>;
   getFilePath: (file: File) => string | null;
@@ -397,10 +441,10 @@ export interface AvbBridge {
   onCmsChanged: (cb: () => void) => () => void;
 
   // Recent projects
-  listRecents: (payload?: unknown) => Promise<any>;
+  listRecents: (payload?: unknown) => Promise<unknown[]>;
   addRecent: (payload?: unknown) => Promise<any>;
-  removeRecent: (payload?: unknown) => Promise<any>;
-  refreshThumb: (payload?: unknown) => Promise<any>;
+  removeRecent: (payload?: unknown) => Promise<unknown>;
+  refreshThumb: (payload?: unknown) => Promise<RecentsRefreshResult>;
   onThumbUpdated: (cb: (payload: unknown) => void) => () => void;
 
   // Pages
@@ -487,7 +531,7 @@ export interface AvbBridge {
   onMenu: (channel: MenuChannel, cb: (data?: unknown) => void) => () => void;
 
   nativeCopy: (payload?: unknown) => Promise<any>;
-  nativePaste: (payload?: unknown) => Promise<any>;
+  nativePaste: (payload?: unknown) => Promise<unknown>;
   nativeUndo: (payload?: unknown) => Promise<any>;
   nativeRedo: (payload?: unknown) => Promise<any>;
 }
@@ -505,7 +549,7 @@ export const ipc = {
     scaffold:       (payload?: unknown) => invoke(() => window.avb.scaffoldProject(payload), 'project/unknown'),
     createAstro:    (payload?: unknown) => invoke(() => window.avb.createAstroProject(payload), 'project/unknown'),
     parentDialog:   (payload?: unknown) => invoke(() => window.avb.parentDialog(payload), 'project/unknown'),
-    createStarter:  (payload?: unknown) => invoke(() => window.avb.createStarter(payload), 'project/unknown'),
+    createStarter:  (payload: ProjectCreateStarterRequest) => invoke(() => window.avb.createStarter(payload), 'project/unknown'),
     hasNodeModules: (payload?: unknown) => invoke(() => window.avb.hasNodeModules(payload), 'project/unknown'),
     installDeps:    (payload?: unknown) => invoke(() => window.avb.installDeps(payload), 'project/unknown'),
     scan:           (payload?: unknown) => invoke(() => window.avb.scanProject(payload), 'project/unknown'),
@@ -546,13 +590,13 @@ export const ipc = {
     // readText/writeText/dimensions stay loosely typed — not used by this migrate wave.
     readText:    (payload?: unknown) => invoke(() => window.avb.readAssetText(payload), 'assets/unknown'),
     writeText:   (payload?: unknown) => invoke(() => window.avb.writeAssetText(payload), 'assets/unknown'),
-    dimensions:  (payload?: unknown) => invoke(() => window.avb.assetDimensions(payload), 'assets/unknown'),
+    dimensions:  (payload: AssetsDimensionsRequest) => invoke(() => window.avb.assetDimensions(payload), 'assets/unknown'),
     getFilePath: (file: File) => window.avb.getFilePath(file),
     onChanged:   (cb: () => void) => window.avb.onAssetsChanged(cb),
   },
   src: {
     readSymbolSource: (payload?: unknown) => invoke(() => window.avb.readSymbolSource(payload), 'src/unknown'),
-    resolvePath:      (payload?: unknown) => invoke(() => window.avb.resolveSourcePath(payload), 'src/unknown'),
+    resolvePath:      (payload: SrcResolveRequest) => invoke(() => window.avb.resolveSourcePath(payload), 'src/unknown'),
     readText:         (payload?: unknown) => invoke(() => window.avb.readSourceText(payload), 'src/unknown'),
     writeText:        (payload?: unknown) => invoke(() => window.avb.writeSourceText(payload), 'src/unknown'),
     copySelection:    (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'src/unknown'),
