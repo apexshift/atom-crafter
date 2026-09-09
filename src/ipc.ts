@@ -587,7 +587,7 @@ export const ipc = {
     rename:      (payload: AssetsRenameRequest) => invoke(() => window.avb.renameAsset(payload), 'assets/unknown'),
     delete:      (payload: AssetsRelRequest) => invoke(() => window.avb.deleteAsset(payload), 'assets/unknown'),
     mkdir:       (payload: AssetsMkdirRequest) => invoke(() => window.avb.mkdirAssets(payload), 'assets/unknown'),
-    // readText/writeText/dimensions stay loosely typed — not used by this migrate wave.
+    // readText/writeText stay loosely typed — not used by panel migrate waves yet.
     readText:    (payload?: unknown) => invoke(() => window.avb.readAssetText(payload), 'assets/unknown'),
     writeText:   (payload?: unknown) => invoke(() => window.avb.writeAssetText(payload), 'assets/unknown'),
     dimensions:  (payload: AssetsDimensionsRequest) => invoke(() => window.avb.assetDimensions(payload), 'assets/unknown'),
