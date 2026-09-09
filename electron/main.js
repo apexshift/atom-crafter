@@ -30,7 +30,6 @@ const {
   defaultSlotInline,
   rootTag,
 } = require('./astroParser');
-const { scaffoldProject } = require('./scaffold');
 const {
   findCollections,
   replaceCollection,
@@ -41,12 +40,11 @@ const {
 const { aliasMap, importersOf, resolveImport } = require('./cmsRefs');
 const thumbs = require('./thumbs');
 const { readInjectedRoutes } = require('./injectedRoutes.js');
-const { createStarter } = require('./starter');
 const { openingBounds } = require('./windowBounds');
 const { componentFile } = require('./componentFile');
 const { componentUsage, instancesIn } = require('./componentUsage');
 const { probeUrl } = require('./devProbe');
-const { run, ensureToolPath } = require('./run');
+const { ensureToolPath } = require('./run');
 const { registerTerminalHandlers, cleanupTerminals } = require('./terminal');
 const { registerWatch, cleanupWatch, markSelfWrite } = require('./watch');
 const { registerGit, cleanupGit, ensurePreviewWorktree, removePreviewWorktree } = require('./git');
@@ -54,6 +52,7 @@ const { registerPages, cleanupPages } = require('./pages');
 const { registerAssets, cleanupAssets } = require('./assets');
 const { registerStyles, cleanupStyles } = require('./styles');
 const { registerContent, cleanupContent } = require('./content');
+const { registerProject, cleanupProject, install: installProject } = require('./project');
 const { assertInProject: sharedAssertInProject } = require('./assertInProject');
 const { autoUpdater } = require('electron-updater');
 
@@ -401,6 +400,7 @@ app.whenReady().then(() => {
   registerAssets({ send, projectRoot, getWindow });
   registerStyles({ send, projectRoot, getWindow });
   registerContent({ send, projectRoot, getWindow });
+  registerProject({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -438,6 +438,7 @@ function cleanupAll() {
   cleanupAssets();
   cleanupStyles();
   cleanupContent();
+  cleanupProject();
   clearTimeout(thumbTimer);
   thumbTimer = null;
 }
@@ -1193,111 +1194,6 @@ ipcMain.handle('project:newDialog', async () => {
   return { canceled: false, projectPath: dir };
 });
 
-// Detects the project's package manager from its lockfile.
-function detectPackageManager(dir) {
-  if (fs.existsSync(path.join(dir, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (fs.existsSync(path.join(dir, 'yarn.lock'))) return 'yarn';
-  if (fs.existsSync(path.join(dir, 'bun.lockb')) || fs.existsSync(path.join(dir, 'bun.lock')))
-    return 'bun';
-  return 'npm';
-}
-
-async function installDependencies(dir) {
-  ensureToolPath(); // npm/pnpm/yarn are Node shims — same PATH problem as astro
-  const pm = detectPackageManager(dir);
-  send('progress', { message: `Installing dependencies (${pm} install)…` });
-  const args = pm === 'npm' ? ['install', '--no-audit', '--no-fund'] : ['install'];
-  try {
-    await run(isWin ? `${pm}.cmd` : pm, args, dir, {
-      timeout: 10 * 60 * 1000,
-      shell: isWin,
-    });
-  } catch (err) {
-    if (err.code === 'ENOENT') {
-      throw new Error(
-        `This project uses ${pm} (found its lockfile), but ${pm} is not installed. Install it and try again.`
-      );
-    }
-    throw new Error(`${pm} install failed: ${(err.stderr || err.message || '').slice(-400)}`);
-  }
-}
-
-// Runs the real `npm create astro@latest`, answering the questions the CLI
-// would ask interactively with the choices collected in the app's wizard.
-// Output is streamed to the renderer so the user sees the same progress the
-// terminal would show. The chosen folder is the cwd and "." the target, so
-// create-astro never has to guess a name from a parent directory.
-ipcMain.handle('project:createAstro', async (_e, opts) => {
-  const { dir, template = 'basics', install = true, git = true, ai = false } = opts || {};
-  if (!dir || !fs.existsSync(dir)) throw new Error('Choose a folder for the new project first.');
-  ensureToolPath(); // npm is a Node shim — same PATH problem as astro
-
-  const args = [
-    'create',
-    'astro@latest',
-    '.',
-    '--',
-    '--template',
-    template,
-    install ? '--install' : '--no-install',
-    git ? '--git' : '--no-git',
-    ...(ai ? [] : ['--no-ai']),
-    '--skip-houston',
-    '--yes', // accept defaults for anything not covered above
-  ];
-
-  send('create:log', `> npm ${args.join(' ')}\n\n`);
-
-  return new Promise((resolve, reject) => {
-    let proc;
-    try {
-      proc = spawn(isWin ? 'npm.cmd' : 'npm', args, {
-        cwd: dir,
-        shell: isWin,
-        env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' },
-      });
-    } catch (err) {
-      reject(new Error(`Could not run npm: ${err.message}`));
-      return;
-    }
-
-    let tail = '';
-    const onOut = (d) => {
-      // create-astro animates with cursor moves and line clears; strip the
-      // escape codes so the log pane reads as plain text.
-      const text = d
-        .toString()
-        .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
-        .replace(/\r/g, '\n');
-      tail = (tail + text).slice(-4000);
-      send('create:log', text);
-    };
-    proc.stdout.on('data', onOut);
-    proc.stderr.on('data', onOut);
-    proc.on('error', (err) => {
-      reject(
-        new Error(
-          err.code === 'ENOENT'
-            ? 'npm could not be found. Install Node.js (which includes npm) and try again.'
-            : `Could not run npm: ${err.message}`
-        )
-      );
-    });
-    proc.on('exit', (code) => {
-      if (code === 0) {
-        // Sanity-check that a project actually landed.
-        if (!fs.existsSync(path.join(dir, 'package.json'))) {
-          reject(new Error(`create-astro finished but no package.json appeared.\n\n${tail}`));
-          return;
-        }
-        resolve({ ok: true, installed: install });
-      } else {
-        reject(new Error(`create-astro exited with code ${code}.\n\n${tail}`));
-      }
-    });
-  });
-});
-
 // A folder to put a new project IN, rather than the project's own folder: the
 // starter arrives as a directory of its own, named by the user.
 ipcMain.handle('project:parentDialog', async () => {
@@ -1309,36 +1205,8 @@ ipcMain.handle('project:parentDialog', async () => {
   return { canceled: false, parentPath: result.filePaths[0] };
 });
 
-// Starting from a starter. The scaffolder, the first commit and the package's
-// name are in ./starter.js; what is here is the install that follows and the
-// log the wizard reads.
-ipcMain.handle('project:createStarter', async (_e, { starter = 'lumos', parentPath, name }) => {
-  ensureToolPath(); // npm and git are both on the PATH the Dock does not have
-  const result = await createStarter({
-    starter,
-    parentPath,
-    name,
-    onLog: (text) => send('create:log', text),
-  });
-  send('create:log', '\n> installing dependencies\n');
-  await installDependencies(result.projectPath);
-  send('progress', { message: null });
-  return result;
-});
-
-ipcMain.handle('project:scaffold', async (_e, { dir, name }) => {
-  scaffoldProject(dir, name);
-  await installDependencies(dir);
-  return { ok: true };
-});
-
 ipcMain.handle('project:hasNodeModules', async (_e, projectPath) => {
   return fs.existsSync(path.join(projectPath, 'node_modules'));
-});
-
-ipcMain.handle('project:install', async (_e, projectPath) => {
-  await installDependencies(projectPath);
-  return { ok: true };
 });
 
 ipcMain.handle('project:scan', async (_e, projectPath) => {
@@ -2923,7 +2791,7 @@ async function doDevStart(projectPath) {
   const localBin = path.join(projectPath, 'node_modules', '.bin', binName);
   if (!fs.existsSync(localBin)) {
     // Dependencies missing or incomplete — install with the right PM first.
-    await installDependencies(projectPath);
+    await installProject();
     send('progress', { message: null });
     if (!fs.existsSync(localBin)) {
       throw new Error('astro is not installed in this project (no node_modules/.bin/astro after install). Is astro listed in package.json dependencies?');
