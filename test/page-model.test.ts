@@ -68,6 +68,14 @@ describe('pageModel — setProp', () => {
     expect(model.nodes[0].props).toEqual({ class: str('title') });
   });
 
+  test('rejects in-place writes on the returned model (DEV freeze)', () => {
+    const model = page([element('h', 'h1', { class: str('title') })]);
+    const { model: next } = setProp(model, 'h', 'id', str('hero'));
+    expect(() => {
+      next.nodes[0].props!.class = str('mutated');
+    }).toThrow();
+  });
+
   test('leaves the model unchanged when the node is missing', () => {
     const model = page([element('h', 'h1')]);
     const { model: next } = setProp(model, 'missing', 'id', str('x'));

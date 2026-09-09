@@ -54,6 +54,7 @@ import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
 import { usePageModel } from './usePageModel';
+import { producePageModel } from './pageModelProduce';
 import { ipc } from './ipc';
 import { elementLabel } from './classNames.js';
 import {
@@ -835,10 +836,17 @@ export default function App() {
 
   const editModel = useCallback(
     (fn, immediate = false, coalesceKey = null) => {
-      applyMutation((model) => ({ model: fn(structuredClone(model)) }), {
-        immediate,
-        coalesceKey,
-      });
+      applyMutation(
+        (model) => ({
+          model: producePageModel(model, (draft) => {
+            fn(draft);
+          }),
+        }),
+        {
+          immediate,
+          coalesceKey,
+        }
+      );
     },
     [applyMutation]
   );
