@@ -48,9 +48,13 @@ const realRequire = Module.prototype.require;
 const realChildProcess = realRequire.call(module, 'child_process') as typeof import('child_process');
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  // Real fs/execFile stay real (run.js's PATH probe needs them); only the
-  // direct spawn this module makes for create/install is faked.
+  // Only the create/install spawn is faked. Stub ensureToolPath too — a real
+  // interactive login-shell PATH probe (≤5s) races Vitest's default timeout.
   if (id === 'child_process') return { ...realChildProcess, spawn: fakeSpawn };
+  if (id === './run') {
+    const real = realRequire.apply(this, arguments as any);
+    return { ...real, ensureToolPath() {} };
+  }
   return realRequire.apply(this, arguments as any);
 };
 const {
