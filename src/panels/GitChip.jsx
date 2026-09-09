@@ -7,6 +7,7 @@ import Code from '../ui/Code.jsx';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
+import { ipc } from '../ipc';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
 const repoSlug = (url) => {
@@ -42,9 +43,10 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   const wrapRef = useRef(null);
 
   const refresh = async () => {
-    const result = await window.avb.gitInfo(project.path);
-    setInfo(result);
-    return result;
+    const result = await ipc.git.info(project.path);
+    if (!result.ok) return null;
+    setInfo(result.value);
+    return result.value;
   };
 
   useEffect(() => {
@@ -66,15 +68,17 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   // file missing from this list is a file that silently cannot be saved.
   useEffect(() => {
     if (!picking || !open) return;
-    window.avb
-      .gitStatus({ projectPath: project.path })
-      .then((f) => {
-        setChanged(f || []);
-        // Everything ticked to begin with, so opening the list and pressing
-        // save does what pressing save without opening it would have done.
-        setPicked((cur) => (cur === null ? (f || []).map((x) => x.path) : cur));
-      })
-      .catch(() => setChanged([]));
+    ipc.git.status({ projectPath: project.path }).then((r) => {
+      if (!r.ok) {
+        setChanged([]);
+        return;
+      }
+      const f = r.value || [];
+      setChanged(f);
+      // Everything ticked to begin with, so opening the list and pressing
+      // save does what pressing save without opening it would have done.
+      setPicked((cur) => (cur === null ? f.map((x) => x.path) : cur));
+    });
   }, [picking, open, project.path, info?.dirty, info?.head]);
 
   const act = async (fn, successMsg, label = 'Working…') => {
@@ -123,7 +127,9 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     setOpen(false);
     act(
       async () => {
-        const r = await window.avb.gitCheckout({ projectPath: project.path, branch });
+        const checkoutResult = await ipc.git.checkout({ projectPath: project.path, branch });
+        if (!checkoutResult.ok) throw new Error(checkoutResult.error.message);
+        const r = checkoutResult.value;
         if (r?.blocked) {
           // These files differ between the branches, so the work genuinely
           // cannot come along. Now there is something to decide.
@@ -143,7 +149,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
   const switchNow = (branch) =>
     act(
-      () => window.avb.gitCheckout({ projectPath: project.path, branch }),
+      async () => {
+        const r = await ipc.git.checkout({ projectPath: project.path, branch });
+        if (!r.ok) throw new Error(r.error.message);
+        return r.value;
+      },
       `Switched to ${branch}`,
       'Switching…'
     );
@@ -154,11 +164,13 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     const from = info.branch;
     return act(
       async () => {
-        const r = await window.avb.gitCheckout({
+        const checkoutResult = await ipc.git.checkout({
           projectPath: project.path,
           branch,
           parkFirst: true,
         });
+        if (!checkoutResult.ok) throw new Error(checkoutResult.error.message);
+        const r = checkoutResult.value;
         // The switch worked; anything else to say is about the changes.
         if (r?.error) showToast(r.error, 'error');
         else if (r?.restored) showToast(`Picked your changes back up on ${branch}`, 'success');
@@ -199,8 +211,10 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     const from = info.branch;
     return act(
       async () => {
-        await window.avb.gitCommit({ projectPath: project.path, message });
-        await window.avb.gitCheckout({ projectPath: project.path, branch });
+        const commitResult = await ipc.git.commit({ projectPath: project.path, message });
+        if (!commitResult.ok) throw new Error(commitResult.error.message);
+        const checkoutResult = await ipc.git.checkout({ projectPath: project.path, branch });
+        if (!checkoutResult.ok) throw new Error(checkoutResult.error.message);
       },
       `Committed to ${from}, now on ${branch}`,
       'Committing…'
@@ -216,17 +230,20 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
       const state = await refresh();
       if (state.dirty || state.branch === '(no commits yet)') {
         onStep('Committing changes…');
-        await window.avb.gitCommit({
+        const initialCommit = await ipc.git.commit({
           projectPath: project.path,
           message: 'Initial commit from Stacki',
         });
+        if (!initialCommit.ok) throw new Error(initialCommit.error.message);
       }
       onStep('Creating repository and pushing…');
-      const res = await window.avb.gitPublish({
+      const publishResult = await ipc.git.publish({
         projectPath: project.path,
         repoName,
         isPrivate,
       });
+      if (!publishResult.ok) throw new Error(publishResult.error.message);
+      const res = publishResult.value;
       await refresh();
       return res?.url || null;
     } finally {
@@ -243,7 +260,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
         disabled={working}
         onClick={() =>
           act(
-            () => window.avb.gitInit(project.path),
+            async () => {
+              const r = await ipc.git.init(project.path);
+              if (!r.ok) throw new Error(r.error.message);
+              return r.value;
+            },
             'Initialized git repository',
             'Initializing…'
           )
@@ -263,7 +284,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     const paths = allPicked ? undefined : picked;
     setCommitMsg('');
     act(
-      () => window.avb.gitCommit({ projectPath: project.path, message, paths }),
+      async () => {
+        const r = await ipc.git.commit({ projectPath: project.path, message, paths });
+        if (!r.ok) throw new Error(r.error.message);
+        return r.value;
+      },
       paths ? `Saved ${paths.length} file${paths.length === 1 ? '' : 's'}` : 'Changes committed',
       'Committing…'
     ).then(() => {
@@ -362,11 +387,15 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                   setNewBranch('');
                   act(
                     () =>
-                      window.avb.gitCheckout({
-                        projectPath: project.path,
-                        branch: name,
-                        create: true,
-                      }),
+                      (async () => {
+                        const r = await ipc.git.checkout({
+                          projectPath: project.path,
+                          branch: name,
+                          create: true,
+                        });
+                        if (!r.ok) throw new Error(r.error.message);
+                        return r.value;
+                      })(),
                     `Created branch ${name}`,
                     'Creating branch…'
                   );
@@ -441,7 +470,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                 <button
                   className="repo-link"
                   title={`Open ${repoSlug(info.remote)} on GitHub`}
-                  onClick={() => window.avb.openExternal(webUrl(info.remote))}
+                  onClick={() => {
+                    void ipc.shell.openExternal(webUrl(info.remote)).then((r) => {
+                      if (!r.ok) showToast(r.error.message, 'error');
+                    });
+                  }}
                 >
                   <span className="repo-slug">{repoSlug(info.remote)}</span>
                   <ExternalIcon size={11} />
@@ -452,7 +485,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                   onClick={() =>
                     act(
                       () =>
-                        window.avb.gitPush({ projectPath: project.path, branch: info.branch }),
+                        (async () => {
+                          const r = await ipc.git.push({ projectPath: project.path, branch: info.branch });
+                          if (!r.ok) throw new Error(r.error.message);
+                          return r.value;
+                        })(),
                       `Pushed ${info.branch} to origin`,
                       'Pushing…'
                     )
@@ -495,11 +532,13 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
           onResolve={async (choices) => {
             const done = await act(
               async () => {
-                const r = await window.avb.gitResolveMerge({
+                const resolveResult = await ipc.git.resolveMerge({
                   projectPath: project.path,
                   branch: conflict.branch,
                   choices,
                 });
+                if (!resolveResult.ok) throw new Error(resolveResult.error.message);
+                const r = resolveResult.value;
                 // The tidy-up was chosen back when the merge was started, before
                 // anyone knew it would clash. It still applies now it is settled.
                 if (conflict.deleteAfter) {
@@ -544,7 +583,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
           branch={info.branch}
           onClose={() => setShowPublish(false)}
           onPublish={publish}
-          openExternal={(u) => window.avb.openExternal(u)}
+          openExternal={(u) => {
+            void ipc.shell.openExternal(u).then((r) => {
+              if (!r.ok) showToast(r.error.message, 'error');
+            });
+          }}
         />
       )}
     </div>
@@ -904,10 +947,14 @@ function PublishModal({ defaultName, branch, onClose, onPublish, openExternal })
   // bothers filling anything in.
   useEffect(() => {
     let alive = true;
-    window.avb
-      .ghStatus()
-      .then((s) => alive && setGh(s))
-      .catch(() => alive && setGh({ installed: false, authed: false }));
+    ipc.git.ghStatus().then((r) => {
+      if (!alive) return;
+      if (!r.ok) {
+        setGh({ installed: false, authed: false });
+        return;
+      }
+      setGh(r.value);
+    });
     return () => {
       alive = false;
     };
