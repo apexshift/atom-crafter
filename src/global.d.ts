@@ -1,5 +1,16 @@
 // Ambient declarations for globals the tsc gate must know about.
 
+// Vite injects import.meta.env; we don't pull in vite/client types repo-wide.
+interface ImportMetaEnv {
+  readonly DEV: boolean;
+  readonly PROD: boolean;
+  readonly MODE: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 // jsdom exposes DOM constructors on the window object; TypeScript's Window
 // interface doesn't model them as indexed properties, so we add the ones
 // our test helpers need.
