@@ -11,14 +11,14 @@ beforeEach(() => {
 
 describe('ipc.git — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.gitInfo = () => Promise.resolve({ branch: 'main', ahead: 0 });
-    const result = await ipc.git.info(undefined);
-    expect(result).toEqual({ ok: true, value: { branch: 'main', ahead: 0 } });
+    (window as any).avb.gitInfo = () => Promise.resolve({ isRepo: true, branch: 'main', ahead: 0 });
+    const result = await ipc.git.info('/tmp/proj');
+    expect(result).toEqual({ ok: true, value: { isRepo: true, branch: 'main', ahead: 0 } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.gitInfo = () => Promise.reject(new Error('not a git repo'));
-    const result = await ipc.git.info(undefined);
+    const result = await ipc.git.info('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'not a git repo' } });
   });
 });
@@ -26,7 +26,7 @@ describe('ipc.git — invoke normalisation', () => {
 describe('ipc.git — checkout error normalisation', () => {
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
     (window as any).avb.gitCheckout = () => Promise.reject(new Error('checkout failed'));
-    const result = await ipc.git.checkout(undefined);
+    const result = await ipc.git.checkout({ projectPath: '/tmp/proj', branch: 'main' });
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'checkout failed' } });
   });
 });
@@ -48,10 +48,10 @@ describe('ipc.preview — invoke normalisation', () => {
 describe('makeGitFakes', () => {
   test('override one stub without touching the others', async () => {
     const stubs = makeGitFakes({
-      gitInfo: () => Promise.resolve({ branch: 'feature/x', ahead: 1 }),
+      gitInfo: () => Promise.resolve({ isRepo: true, branch: 'feature/x', ahead: 1 }),
     });
-    expect(await stubs.gitInfo()).toEqual({ branch: 'feature/x', ahead: 1 });
-    expect(await stubs.gitStatus()).toBeUndefined();
+    expect(await stubs.gitInfo()).toEqual({ isRepo: true, branch: 'feature/x', ahead: 1 });
+    expect(await stubs.gitStatus({ projectPath: '/tmp/proj' })).toBeUndefined();
   });
 });
 

@@ -11,6 +11,7 @@
 // in what words.
 
 import { confirmDialog } from './ui/ConfirmDialog.jsx';
+import { ipc } from './ipc';
 
 /**
  * Fold `branch` into the branch currently checked out.
@@ -53,7 +54,9 @@ export async function mergeBranchAction({
   if (!answer) return;
   const deleteAfter = !isTrunk && !!answer.checked;
   run(async () => {
-    const r = await window.avb.gitMerge({ projectPath, branch });
+    const mergeResult = await ipc.git.merge({ projectPath, branch });
+    if (!mergeResult.ok) throw new Error(mergeResult.error.message);
+    const r = mergeResult.value;
     // Both branches changed the same files. That is a question for the user,
     // not a failure — it comes back with both versions of each file so the app
     // can ask which to keep. Telling someone to open a terminal here would be
@@ -69,16 +72,22 @@ export async function mergeBranchAction({
         confirmLabel: 'Set it aside and merge',
       });
       if (!park) return;
-      const parked = await window.avb.gitPark({ projectPath });
+      const parkResult = await ipc.git.park({ projectPath });
+      if (!parkResult.ok) throw new Error(parkResult.error.message);
+      const parked = parkResult.value;
       if (!parked?.ok) {
         showToast(parked?.error || 'Could not set your work aside.', 'error');
         return;
       }
-      const again = await window.avb.gitMerge({ projectPath, branch });
+      const againResult = await ipc.git.merge({ projectPath, branch });
+      if (!againResult.ok) throw new Error(againResult.error.message);
+      const again = againResult.value;
       // Whatever happens next, the work comes back out — including when the
       // merge then clashes, since the clash is resolved against the files
       // rather than the working tree.
-      const back = await window.avb.gitUnpark({ projectPath });
+      const backResult = await ipc.git.unpark({ projectPath });
+      if (!backResult.ok) throw new Error(backResult.error.message);
+      const back = backResult.value;
       if (again?.conflicted) {
         onConflict?.({ ...again, deleteAfter });
         return;
@@ -134,7 +143,9 @@ export async function tidyUp({ projectPath, branch, into, changed, showToast }) 
     ? `Merged ${branch} into ${into}`
     : `${into} already had everything from ${branch}`;
   try {
-    const r = await window.avb.gitDeleteBranch({ projectPath, branch });
+    const delResult = await ipc.git.deleteBranch({ projectPath, branch });
+    if (!delResult.ok) throw new Error(delResult.error.message);
+    const r = delResult.value;
     if (r?.unmerged) {
       // Should not happen straight after a merge, and if it does the branch is
       // holding something the merge did not take — which is a thing to say,
@@ -170,7 +181,9 @@ export async function deleteBranchAction({ projectPath, branch, parked, run, sho
   });
   if (!yes) return;
   run(async () => {
-    const r = await window.avb.gitDeleteBranch({ projectPath, branch });
+    const delResult = await ipc.git.deleteBranch({ projectPath, branch });
+    if (!delResult.ok) throw new Error(delResult.error.message);
+    const r = delResult.value;
     if (r?.unmerged) {
       // A different question from the first — "this loses work" rather than
       // "are you sure" — so it is asked in those terms and in its own dialog.
@@ -181,7 +194,8 @@ export async function deleteBranchAction({ projectPath, branch, parked, run, sho
         danger: true,
       });
       if (!anyway) return;
-      await window.avb.gitDeleteBranch({ projectPath, branch, force: true });
+      const forceResult = await ipc.git.deleteBranch({ projectPath, branch, force: true });
+      if (!forceResult.ok) throw new Error(forceResult.error.message);
     }
     showToast(`Deleted ${branch}`, 'success');
   }, 'Deleting branch…');

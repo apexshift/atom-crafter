@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ipc } from '../ipc';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import FileStatus from '../ui/FileStatus.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
@@ -144,12 +145,17 @@ export default function HistoryPanel({
       setError(null);
       try {
         const skip = append ? commits.length : 0;
-        const r = await window.avb.gitLog({
+        const result = await ipc.git.log({
           projectPath: project.path,
           limit: PAGE,
           skip,
           withFiles: true,
         });
+        if (!result.ok) {
+          setError(result.error.message);
+          return;
+        }
+        const r = result.value;
         setCommits((prev) => (append ? [...prev, ...(r?.commits || [])] : r?.commits || []));
         setAtEnd(!!r?.atEnd);
       } catch (err) {
@@ -176,18 +182,24 @@ export default function HistoryPanel({
   // true now rather than what was true when the panel was first shown.
   useEffect(() => {
     if (!project || !open.files) return;
-    window.avb
-      .gitAllFiles({ projectPath: project.path })
-      .then((f) => setAllFiles(f || []))
-      .catch(() => setAllFiles([]));
+    ipc.git.allFiles({ projectPath: project.path }).then((r) => {
+      if (!r.ok) {
+        setAllFiles([]);
+        return;
+      }
+      setAllFiles(r.value || []);
+    });
   }, [project, open.files, branch, gitInfo?.head, gitInfo?.dirty]);
 
   useEffect(() => {
     if (!project || !open.worktrees) return;
-    window.avb
-      .gitWorktrees({ projectPath: project.path })
-      .then((w) => setWorktrees(w || []))
-      .catch(() => setWorktrees([]));
+    ipc.git.worktrees({ projectPath: project.path }).then((r) => {
+      if (!r.ok) {
+        setWorktrees([]);
+        return;
+      }
+      setWorktrees(r.value || []);
+    });
   }, [project, open.worktrees, branch]);
 
   const toggle = (id) => setOpen((o) => ({ ...o, [id]: !o[id] }));
