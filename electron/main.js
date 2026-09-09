@@ -22,7 +22,7 @@ const { spawn, execFile } = require('child_process');
 const { locateSelection } = require('./astroParser');
 const thumbs = require('./thumbs');
 const { openingBounds } = require('./windowBounds');
-const { registerTerminalHandlers, cleanupTerminals } = require('./terminal');
+const { registerTerminal, cleanupTerminal } = require('./terminal');
 const { registerWatch, cleanupWatch } = require('./watch');
 const { registerGit, cleanupGit } = require('./git');
 const { registerPages, cleanupPages } = require('./pages');
@@ -371,7 +371,7 @@ app.whenReady().then(() => {
   startAutoUpdateChecks();
   // Terminals open in the project the app has open — same reach as the asset
   // protocol, which is what `projectRoot()` already scopes.
-  registerTerminalHandlers({ send, projectRoot, getWindow });
+  registerTerminal({ send, projectRoot, getWindow });
   registerWatch({ send, projectRoot, getWindow });
   registerGit({ send, projectRoot, getWindow });
   registerPages({ send, projectRoot, getWindow });
@@ -409,7 +409,7 @@ ipcMain.handle('project:close', async (_e, next) => {
 // then quit, or closed then window-all-closed, both hit this.
 function cleanupAll() {
   cleanupDev();
-  cleanupTerminals();
+  cleanupTerminal();
   cleanupWatch();
   cleanupGit();
   cleanupPages();
