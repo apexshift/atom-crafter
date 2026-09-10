@@ -88,6 +88,7 @@ export type InsertNodeResult = { model: PageModel; nodeId: string };
 export type InsertComponentResult = { model: PageModel; nodeId: string };
 export type InsertAstroAssetResult = { model: PageModel; nodeId: string };
 export type ReplaceWithComponentResult = { model: PageModel; newNodeId: string };
+export type ReplaceSubtreeResult = { model: PageModel };
 export type PasteSubtreeResult = { model: PageModel; nodeId: string };
 export type StripBindingsAtResult = { model: PageModel; removed: number; toast?: Toast };
 export type AddClassResult = { model: PageModel; toast?: Toast };
@@ -1102,6 +1103,21 @@ export function replaceWithComponent(
       };
     }),
     newNodeId: id,
+  };
+}
+
+/** Replace one node in the tree with `next`, keeping callers responsible for id stability. */
+export function replaceSubtree(
+  model: PageModel,
+  nodeId: string,
+  next: Node
+): ReplaceSubtreeResult {
+  return {
+    model: producePageModel(model, (draft) => {
+      const found = findParentList(draft, nodeId);
+      if (!found) return;
+      found.list[found.index] = next;
+    }),
   };
 }
 
