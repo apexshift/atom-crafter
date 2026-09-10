@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import {
   ChevronDownIcon,
@@ -11,12 +11,15 @@ import {
   ALL_PANES,
   collapsePane,
   expandPane,
-  initialAccordion,
   isOpen,
   isSolo,
+  localAccordionStore,
+  nudgePane,
+  readAccordion,
   toggleMaximize,
+  writeAccordion,
 } from '../codeDockAccordion.ts';
-import { paneViews } from '../codeDockBinding.ts';
+import { paneViews, routeSelectionToPane } from '../codeDockBinding.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
 // the terminal's slot. All four panes are live CodeMirror via the binding.
@@ -35,6 +38,8 @@ const PANE_LANG = {
   js: 'javascript',
 };
 
+const accordionStore = localAccordionStore();
+
 export default function CodeDock({
   open,
   onClose,
@@ -44,26 +49,43 @@ export default function CodeDock({
   selection,
   /** Selection-driven focus from Enter / Edit code: `{ pane, seq }`. */
   nudge = null,
+  /** Drill-in / layout chrome: `{ name, path }` or null for pages. */
+  editTarget = null,
   codec = null,
   onApplyPane,
 }) {
-  const [accordion, setAccordion] = useState(initialAccordion);
+  const [accordion, setAccordion] = useState(() => readAccordion(accordionStore));
   const [dragging, setDragging] = useState(false);
   // HTML mid-edit can refuse (bail / multi-root / empty). Keep the draft in
   // the editor and show the reason inline instead of resetting to last-good.
   const [htmlDraft, setHtmlDraft] = useState(null);
   const [htmlError, setHtmlError] = useState(null);
+  const wasOpenRef = useRef(open);
 
   const views = useMemo(
     () => (model ? paneViews(model, selection ?? { type: 'none' }, codec) : null),
     [model, selection, codec]
   );
 
-  // Context nudge on Enter / Edit code routing (#104): expand if collapsed.
+  // Persist open set across dock toggles / remounts (#105).
+  useEffect(() => {
+    writeAccordion(accordionStore, accordion);
+  }, [accordion]);
+
+  // Context nudge on Enter / Edit code routing (#104 / #105).
   useEffect(() => {
     if (!nudge?.pane) return;
-    setAccordion((s) => expandPane(s, nudge.pane));
+    setAccordion((s) => nudgePane(s, nudge.pane));
   }, [nudge?.pane, nudge?.seq]);
+
+  // Opening the dock also nudges the pane for the current selection (#105).
+  useEffect(() => {
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
+    const pane = routeSelectionToPane(selection ?? { type: 'none' });
+    if (pane) setAccordion((s) => nudgePane(s, pane));
+  }, [open, selection]);
 
   // Stable editor identity for the selected node so switching targets resets
   // history; frontmatter stays a single doc for the edit target.
@@ -153,6 +175,13 @@ export default function CodeDock({
           <ChevronDownIcon size={13} />
         </button>
       </div>
+
+      {editTarget ? (
+        <div className="code-dock-edit-target" title={editTarget.path}>
+          <span className="code-dock-edit-target-name">{editTarget.name}</span>
+          <span className="code-dock-edit-target-path">{editTarget.path}</span>
+        </div>
+      ) : null}
 
       <div className="code-dock-panes">
         {ALL_PANES.map((pane) => {
