@@ -53,6 +53,7 @@ import {
   writeDockHeight,
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './codeDockBinding.ts';
+import { editTargetChrome } from './codeDockEditTarget.ts';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
@@ -3751,6 +3752,12 @@ export default function App() {
         model={model}
         selection={dockSelection}
         nudge={dockNudge}
+        editTarget={editTargetChrome({
+          kind: currentPage?.kind,
+          name: currentPage?.name || '',
+          path: currentPage?.path,
+          projectPath: project?.path,
+        })}
         codec={getTemplateCodec()}
         onApplyPane={(pane, value) => {
           if (!model) return { ok: false, reason: REFUSE.missingTarget };
