@@ -10,9 +10,13 @@ import {
   initialAccordion,
   isOpen,
   isSolo,
+  nudgePane,
+  readAccordion,
   soloPane,
   toggleMaximize,
+  writeAccordion,
   type AccordionState,
+  type AccordionStore,
   type DockPaneId,
 } from '../src/codeDockAccordion';
 
@@ -86,5 +90,71 @@ describe('code dock accordion — identity', () => {
       state = expandPane(state, pane);
     }
     expect(state.open).toEqual(['frontmatter', 'html', 'css', 'js']);
+  });
+});
+
+function memoryStore(initial: string | null = null): AccordionStore & { value: string | null } {
+  const store = {
+    value: initial,
+    read: () => store.value,
+    write: (value: string) => {
+      store.value = value;
+    },
+  };
+  return store;
+}
+
+describe('code dock accordion — context nudge (#105)', () => {
+  test('expands a collapsed pane without closing others', () => {
+    const collapsed = collapsePane(initialAccordion(), 'css');
+    expect(nudgePane(collapsed, 'css').open).toEqual(['frontmatter', 'html', 'css', 'js']);
+  });
+
+  test('is a no-op when the pane is already open in a multi set', () => {
+    const state = collapsePane(initialAccordion(), 'js');
+    expect(nudgePane(state, 'html')).toEqual(state);
+  });
+
+  test('switches solo to the nudged pane when another pane was solo', () => {
+    const solo = soloPane(initialAccordion(), 'html');
+    expect(nudgePane(solo, 'css').open).toEqual(['css']);
+  });
+
+  test('keeps solo when the nudged pane is already the solo pane', () => {
+    const solo = soloPane(initialAccordion(), 'css');
+    expect(nudgePane(solo, 'css')).toEqual(solo);
+  });
+});
+
+describe('code dock accordion — persist open set (#105)', () => {
+  test('first open with nothing stored expands all four panes', () => {
+    expect(readAccordion(memoryStore())).toEqual(initialAccordion());
+  });
+
+  test('restores a previously written open set', () => {
+    const store = memoryStore();
+    writeAccordion(store, { open: ['html', 'css'] });
+    expect(readAccordion(store).open).toEqual(['html', 'css']);
+  });
+
+  test('restores a solo set', () => {
+    const store = memoryStore();
+    writeAccordion(store, { open: ['js'] });
+    expect(readAccordion(store).open).toEqual(['js']);
+    expect(isSolo(readAccordion(store))).toBe(true);
+  });
+
+  test('ignores corrupt, empty, or unknown pane ids', () => {
+    expect(readAccordion(memoryStore('nope'))).toEqual(initialAccordion());
+    expect(readAccordion(memoryStore('[]'))).toEqual(initialAccordion());
+    expect(readAccordion(memoryStore(JSON.stringify(['html', 'nope'])))).toEqual(
+      initialAccordion()
+    );
+  });
+
+  test('write normalizes pane order left-to-right', () => {
+    const store = memoryStore();
+    writeAccordion(store, { open: ['js', 'frontmatter'] as DockPaneId[] });
+    expect(readAccordion(store).open).toEqual(['frontmatter', 'js']);
   });
 });
