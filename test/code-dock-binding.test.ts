@@ -105,6 +105,15 @@ describe('code dock binding — HTML matrix', () => {
     expect(view.value).toContain('Hi');
   });
 
+  test('element without a codec gets an honest empty reason (not “select an element”)', () => {
+    const node = element('h', 'div');
+    const view = paneViews(page([node]), sel(node), null).html;
+    expect(view).toEqual({
+      status: 'empty',
+      reason: 'HTML source for this selection isn’t available yet.',
+    });
+  });
+
   test('empty reasons for non-element selections', () => {
     const model = page([]);
     const cases: Array<[DockSelection, string]> = [

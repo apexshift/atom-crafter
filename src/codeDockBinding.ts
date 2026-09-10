@@ -34,6 +34,7 @@ const SELECT_ELEMENT = 'Select an HTML element in the navigator.';
 
 export const EMPTY = {
   htmlElement: SELECT_ELEMENT,
+  htmlNoCodec: 'HTML source for this selection isn’t available yet.',
   openComponent: 'Component instances aren’t editable as HTML here — open the component file.',
   text: SELECT_ELEMENT,
   rawStyle: 'Select a <style> block in the navigator.',
@@ -71,7 +72,7 @@ function htmlView(selection: DockSelection, codec: TemplateCodec | null): PaneVi
   const node = selection.node;
   switch (node.kind) {
     case 'element':
-      if (!codec) return empty(EMPTY.htmlElement);
+      if (!codec) return empty(EMPTY.htmlNoCodec);
       return value(codec.serializeNodes([node]));
     case 'component':
       return empty(EMPTY.openComponent);

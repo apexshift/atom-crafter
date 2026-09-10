@@ -556,6 +556,14 @@ export const MaximizeIcon = (p) => (
   </I>
 );
 
+/** Collapse an accordion pane to a vertical rail. */
+export const PanelCollapseIcon = (p) => (
+  <I {...p}>
+    <rect x="2.5" y="2.5" width="3" height="11" rx="0.8" />
+    <path d="M8 5.5h5.5M8 8h5.5M8 10.5h5.5" />
+  </I>
+);
+
 export const DesktopIcon = (p) => (
   <I {...p}>
     <rect x="2" y="3" width="12" height="8.5" rx="1.2" />
