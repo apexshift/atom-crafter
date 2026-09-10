@@ -1,5 +1,6 @@
-// Code dock binding: pane show/apply over the page model (spec #99 / ticket #100).
-// Pure — no React, no IPC. HTML serialize/parse is injected via TemplateCodec.
+// Code dock binding: pane show/apply + Enter routing over the page model
+// (spec #99 / tickets #100, #104). Pure — no React, no IPC. HTML serialize/parse
+// is injected via TemplateCodec.
 
 import {
   setFrontmatter,
@@ -112,6 +113,20 @@ export function paneViews(
     css: rawInnerView(selection, 'style', EMPTY.css),
     js: rawInnerView(selection, 'script', EMPTY.js),
   };
+}
+
+/**
+ * Enter / “Edit code” routing (#104): which dock pane to open or focus for
+ * this selection. Empty-matrix selections return null (Enter no-op).
+ */
+export function routeSelectionToPane(selection: DockSelection): PaneId | null {
+  if (selection.type === 'frontmatter') return 'frontmatter';
+  if (selection.type !== 'node') return null;
+  const node = selection.node;
+  if (node.kind === 'element') return 'html';
+  if (node.kind === 'raw' && node.name === 'style') return 'css';
+  if (node.kind === 'raw' && node.name === 'script') return 'js';
+  return null;
 }
 
 export const REFUSE = {

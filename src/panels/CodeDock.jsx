@@ -42,6 +42,8 @@ export default function CodeDock({
   onHeightChange,
   model,
   selection,
+  /** Selection-driven focus from Enter / Edit code: `{ pane, seq }`. */
+  nudge = null,
   codec = null,
   onApplyPane,
 }) {
@@ -56,6 +58,12 @@ export default function CodeDock({
     () => (model ? paneViews(model, selection ?? { type: 'none' }, codec) : null),
     [model, selection, codec]
   );
+
+  // Context nudge on Enter / Edit code routing (#104): expand if collapsed.
+  useEffect(() => {
+    if (!nudge?.pane) return;
+    setAccordion((s) => expandPane(s, nudge.pane));
+  }, [nudge?.pane, nudge?.seq]);
 
   // Stable editor identity for the selected node so switching targets resets
   // history; frontmatter stays a single doc for the edit target.

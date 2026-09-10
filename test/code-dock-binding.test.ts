@@ -6,6 +6,7 @@ import type { Node, PageModel, PropValue } from '../src/pageModel';
 import {
   applyPane,
   paneViews,
+  routeSelectionToPane,
   type DockSelection,
   type TemplateCodec,
 } from '../src/codeDockBinding';
@@ -177,6 +178,39 @@ describe('code dock binding — HTML apply', () => {
     expect(result.model.nodes[0].name).toBe('Widget');
     expect(result.model.nodes[0].id).toBe('h');
     expect(result.model.imports).toEqual([]);
+  });
+});
+
+describe('code dock binding — Enter / Edit code routing (#104)', () => {
+  test('routes frontmatter, style, script, and HTML element to matching panes', () => {
+    expect(routeSelectionToPane({ type: 'frontmatter' })).toBe('frontmatter');
+    expect(
+      routeSelectionToPane(
+        sel({ id: 's', kind: 'raw', name: 'style', inner: '', props: {}, children: null })
+      )
+    ).toBe('css');
+    expect(
+      routeSelectionToPane(
+        sel({ id: 'j', kind: 'raw', name: 'script', inner: '', props: {}, children: null })
+      )
+    ).toBe('js');
+    expect(routeSelectionToPane(sel(element('e', 'div')))).toBe('html');
+  });
+
+  test('empty-matrix selections are Enter no-ops (including host component instances)', () => {
+    const noOps: DockSelection[] = [
+      { type: 'none' },
+      { type: 'multi' },
+      sel({ id: 'c', kind: 'component', name: 'Hero', props: {}, children: null }),
+      sel({ id: 't', kind: 'text', value: 'hi' }),
+      sel({ id: 'r', kind: 'raw', name: 'svg', inner: '', props: {}, children: null }),
+      sel({ id: 'b', kind: 'branch', children: [] }),
+      sel({ id: 'm', kind: 'map', head: 'items.map((i) => (', children: [] }),
+      sel({ id: 'g', kind: 'chunk-group', children: [] }),
+    ];
+    for (const selection of noOps) {
+      expect(routeSelectionToPane(selection)).toBe(null);
+    }
   });
 });
 

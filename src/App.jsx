@@ -52,7 +52,7 @@ import {
   readDockHeight,
   writeDockHeight,
 } from './bottomDockHeight.ts';
-import { applyPane, EMPTY, REFUSE } from './codeDockBinding.ts';
+import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './codeDockBinding.ts';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
@@ -475,13 +475,16 @@ export default function App() {
   const livePathRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
+  // Selection-driven focus into the dock (#104): expand the matching pane.
+  // `seq` bumps so re-routing the same pane still nudges after collapse.
+  const [dockNudge, setDockNudge] = useState(null); // { pane, seq }
   const [dockHeight, setDockHeight] = useState(() => readDockHeight(dockHeightStore));
   const setSharedDockHeight = useCallback((next) => {
     setDockHeight(next);
     writeDockHeight(dockHeightStore, next, window.innerHeight);
   }, []);
-  const [codeWin, setCodeWin] = useState(null); // {targetId|kind:'file', title, language}
-  const openCodeWindowRef = useRef(null); // latest openCodeWindow, for the Enter shortcut
+  const [codeWin, setCodeWin] = useState(null); // file-only: { kind:'file', rel, title, language, … }
+  const openCodeDockRef = useRef(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef([]); // node keys ⇧⌘C resolves to file:line
   const [fileText, setFileText] = useState(''); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
@@ -1747,15 +1750,15 @@ export default function App() {
       const selId = selectedIdRef.current;
       const hasNodeSel = !!selId && selId !== 'frontmatter';
 
-      // Enter opens the floating editor for a selection that has one
-      // (frontmatter, <style>, <script>) — same as its "Edit code" button.
-      // Not gated on hasNodeSel: frontmatter is exactly one of these.
+      // Enter opens or focuses the matching code-dock pane (frontmatter,
+      // <style>, <script>, HTML element) — same as "Edit code". Empty-matrix
+      // selections stay no-ops. Not gated on hasNodeSel: frontmatter is one.
       if (!mod && !e.altKey && !e.shiftKey && e.key === 'Enter') {
         // On a focused control Enter means "activate this", not "open the
         // selection" — leave those alone (including the Edit code button
         // itself, which would otherwise fire twice).
         if (t instanceof HTMLElement && t.closest('button, a, [role="button"]')) return;
-        if (openCodeWindowRef.current?.()) e.preventDefault();
+        if (openCodeDockRef.current?.()) e.preventDefault();
         return;
       }
 
@@ -2671,43 +2674,23 @@ export default function App() {
         return n.name;
     }
   };
-  // Floating code window target value: page frontmatter, a raw node's inner
-  // content, or a text file from public/ (loaded into fileText).
+  // Floating CodeWindow is file-only (assets / imported symbols). .astro
+  // frontmatter / style / script / HTML route into the code dock (#104).
   const isFileWin = codeWin?.kind === 'file';
-  const codeWinNode =
-    codeWin && !isFileWin && codeWin.targetId !== 'frontmatter' && model
-      ? findNodeById(model.nodes, codeWin.targetId)
-      : null;
-  const codeWinValue = !codeWin
-    ? null
-    : isFileWin
-      ? fileText
-      : codeWin.targetId === 'frontmatter'
-        ? model
-          ? frontmatterCode
-          : null
-        : codeWinNode?.inner ?? null;
+  const codeWinValue = isFileWin ? fileText : null;
 
-  // Returns whether the selection actually has a code editor, so the Enter
-  // shortcut below knows whether it handled the key.
-  const openCodeWindow = () => {
-    if (!selectedNode) return false;
-    if (selectedNode.kind === 'frontmatter') {
-      setCodeWin({ targetId: 'frontmatter', title: 'Frontmatter', language: 'javascript' });
-      return true;
-    }
-    if (selectedNode.kind === 'raw') {
-      setCodeWin({
-        targetId: selectedNode.id,
-        title: `<${selectedNode.name}>`,
-        language: selectedNode.name === 'style' ? 'css' : 'javascript',
-      });
-      return true;
-    }
-    return false;
+  // Enter / “Edit code”: open or focus the matching dock pane. Returns whether
+  // the key/action was handled so Enter can stay a no-op on empty-matrix sels.
+  const openOrFocusCodeDock = () => {
+    const pane = routeSelectionToPane(dockSelection);
+    if (!pane) return false;
+    setTermOpen(false);
+    setCodeOpen(true);
+    setDockNudge((prev) => ({ pane, seq: (prev?.seq ?? 0) + 1 }));
+    return true;
   };
   // Read by the keydown effect, which is set up long before this exists.
-  openCodeWindowRef.current = openCodeWindow;
+  openCodeDockRef.current = openOrFocusCodeDock;
 
   // Opens a public/ text file in the floating editor.
   const openAssetFile = useCallback(
@@ -2787,11 +2770,6 @@ export default function App() {
     },
     [codeWin, project, showToast]
   );
-
-  // Close the window if its target disappears (page switch, node deleted).
-  useEffect(() => {
-    if (codeWin && !isFileWin && codeWinValue === null) setCodeWin(null);
-  }, [codeWin, isFileWin, codeWinValue]);
 
   const editedRel =
     editStack.length > 1 && project?.path
@@ -3741,7 +3719,7 @@ export default function App() {
               }
               onSetContent={(value) => setNodeContent(selectedId, value)}
               onSetInline={(kids) => setNodeInline(selectedId, kids)}
-              onOpenCode={openCodeWindow}
+              onOpenCode={openOrFocusCodeDock}
               onSetFrontmatter={setExtraFrontmatter}
               frontmatterSource={frontmatterCode}
               onOpenSymbol={openSymbolFile}
@@ -3772,6 +3750,7 @@ export default function App() {
         onHeightChange={setSharedDockHeight}
         model={model}
         selection={dockSelection}
+        nudge={dockNudge}
         codec={getTemplateCodec()}
         onApplyPane={(pane, value) => {
           if (!model) return { ok: false, reason: REFUSE.missingTarget };
@@ -3813,20 +3792,14 @@ export default function App() {
         }}
       />
 
-      {codeWin && codeWinValue !== null && (
+      {isFileWin && codeWinValue !== null && (
         <CodeWindow
           title={codeWin.title}
           language={codeWin.language}
           value={codeWinValue}
-          editorKey={isFileWin ? `file:${codeWin.rel}` : codeWin.targetId}
+          editorKey={`file:${codeWin.rel}`}
           revealLine={codeWin.revealLine}
-          onChange={(value) =>
-            isFileWin
-              ? setAssetFileText(value)
-              : codeWin.targetId === 'frontmatter'
-                ? setFrontmatter(value)
-                : setNodeText(codeWin.targetId, value)
-          }
+          onChange={setAssetFileText}
           onClose={() => setCodeWin(null)}
         />
       )}

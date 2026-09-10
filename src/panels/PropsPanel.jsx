@@ -148,7 +148,7 @@ export default function PropsPanel({
     );
   }
 
-  // The page frontmatter (imports, consts, data) opens in a floating editor.
+  // The page frontmatter (imports, consts, data) opens in the code dock.
   if (node.kind === 'frontmatter') {
     return (
       <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
@@ -161,8 +161,8 @@ export default function PropsPanel({
             <CodeIcon size={13} /> Edit code
           </button>
           <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
-            Imports, constants, and data for this page. Opens in a floating
-            editor you can move and resize while working with the canvas.
+            Imports, constants, and data for this page. Opens the Frontmatter
+            pane in the code dock.
           </div>
         </div>
       </div>
@@ -368,15 +368,17 @@ export default function PropsPanel({
             onRenameProp={onRenameProp}
           />
         </div>
-        <div className="props-field" style={{ marginTop: 4 }}>
-          <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
-            <CodeIcon size={13} /> Edit code
-          </button>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
-            Opens the {language} in a floating editor you can move and resize
-            while working with the canvas.
+        {(node.name === 'style' || node.name === 'script') && (
+          <div className="props-field" style={{ marginTop: 4 }}>
+            <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
+              <CodeIcon size={13} /> Edit code
+            </button>
+            <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
+              Opens the {language === 'css' ? 'CSS' : 'JavaScript'} pane in the
+              code dock.
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }
