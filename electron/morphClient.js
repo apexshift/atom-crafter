@@ -414,22 +414,52 @@ function runScripts(added) {
 // match nothing now, and it is already in hand for the moment the variant is
 // switched back.
 const loadedStyles = new Set();
+function styleModuleBase(src) {
+  return String(src || '').replace(/([?&])avbReload=\d+/g, '').replace(/[?&]$/, '');
+}
 function noteStyles(doc) {
   const list = doc.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
     const src = list[i].getAttribute('src');
-    if (isStyleModule(src)) loadedStyles.add(src);
+    if (isStyleModule(src)) loadedStyles.add(styleModuleBase(src));
   }
 }
 function loadStyles(doc) {
   const list = doc.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
     const src = list[i].getAttribute('src');
-    if (!isStyleModule(src) || loadedStyles.has(src)) continue;
-    loadedStyles.add(src);
+    const base = styleModuleBase(src);
+    if (!isStyleModule(src) || loadedStyles.has(base)) continue;
+    loadedStyles.add(base);
     const el = document.createElement('script');
     el.type = 'module';
-    el.src = src;
+    el.src = base;
+    document.head.appendChild(el);
+  }
+}
+
+// full-reload is rewritten to avb:page-changed (see avb-morph). That path
+// patches markup but leaves already-loaded `?astro&type=style` modules in
+// place — so CSS dock / CodeWindow edits updated the model and styles panel
+// while the canvas kept the previous background until a hard refresh.
+// Re-fetch those modules (cache-busted) so live CSS reaches the preview.
+function reloadStyleModules() {
+  const scripts = document.querySelectorAll('script[type="module"]');
+  const bases = [];
+  for (let i = 0; i < scripts.length; i++) {
+    const src = scripts[i].getAttribute('src') || '';
+    if (!isStyleModule(src)) continue;
+    const base = styleModuleBase(src);
+    bases.push(base);
+    scripts[i].remove();
+    loadedStyles.delete(base);
+  }
+  for (let i = 0; i < bases.length; i++) {
+    const base = bases[i];
+    loadedStyles.add(base);
+    const el = document.createElement('script');
+    el.type = 'module';
+    el.src = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'avbReload=' + Date.now();
     document.head.appendChild(el);
   }
 }
@@ -508,7 +538,12 @@ async function update() {
 // The app watches the file system itself, for its own reasons, so it knows
 // about every change either way — and it can say so straight to this frame.
 // Patching twice for one edit costs a fetch and a diff that finds nothing.
-if (import.meta.hot) import.meta.hot.on('avb:page-changed', update);
+if (import.meta.hot) {
+  import.meta.hot.on('avb:page-changed', update);
+  import.meta.hot.on('avb:styles-changed', reloadStyleModules);
+}
 window.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'avb:patch-now') update();
+  if (!e.data) return;
+  if (e.data.type === 'avb:patch-now') update();
+  if (e.data.type === 'avb:reload-styles') reloadStyleModules();
 });

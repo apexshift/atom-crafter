@@ -25,11 +25,12 @@ function makeScriptHelpers(doc: Document) {
   const sigEnd = morphSource.indexOf('function fetchDoc');
   return new Function(
     'document',
-    `${morphSource.slice(sigStart, sigEnd)}\nreturn { scriptSignature, isStyleModule, loadStyles, addedScripts, runScripts };`
+    `${morphSource.slice(sigStart, sigEnd)}\nreturn { scriptSignature, isStyleModule, loadStyles, reloadStyleModules, addedScripts, runScripts };`
   )(doc) as {
     scriptSignature: (doc: Document) => string;
     isStyleModule: (src: string) => boolean;
     loadStyles: (doc: Document) => void;
+    reloadStyleModules: () => void;
     addedScripts: (prev: Document, next: Document) => any[] | null;
     runScripts: (scripts: any[]) => void;
   };
@@ -194,6 +195,36 @@ describe('morph — patching a page whose own JS marks things', () => {
       helpers.loadStyles(withIcon);
       expect(loaded().length === count, ['and not loaded twice', `${loaded().length} vs ${count}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!loaded().some((src) => /type=script/.test(src ?? '')), ['a real script is never loaded this way', loaded().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    });
+
+    test('reloadStyleModules re-fetches already-loaded style modules', () => {
+      // Fresh helpers so prior tests' loadedStyles set does not skip the seed.
+      const local = makeScriptHelpers(document);
+      document.head.innerHTML = script('Nav');
+      local.loadStyles(head(style('MegaNav')));
+      expect(
+        [...document.querySelectorAll('script[src*="MegaNav"][src*="type=style"]')].length === 1,
+        'style module present before reload'
+      ).toBe(true);
+      expect(
+        [...document.querySelectorAll('script[src*="type=script"]')].length === 1,
+        'component script also present'
+      ).toBe(true);
+
+      local.reloadStyleModules();
+
+      const styles = [...document.querySelectorAll('script[src*="MegaNav"][src*="type=style"]')].map((n) =>
+        n.getAttribute('src')
+      );
+      const scripts = [...document.querySelectorAll('script[src*="type=script"]')].map((n) =>
+        n.getAttribute('src')
+      );
+      expect(styles.length === 1, ['still one style module after reload', styles.join('|')].filter(Boolean).join('\n    ')).toBe(true);
+      expect(/avbReload=\d+/.test(styles[0] ?? ''), [
+        'reload cache-busts so the browser re-fetches CSS',
+        styles[0],
+      ].filter(Boolean).join('\n    ')).toBe(true);
+      expect(scripts.length === 1 && /Nav/.test(scripts[0] ?? ''), 'component scripts are not touched').toBe(true);
     });
 
     test('runScripts puts the module in the page without duplication', () => {

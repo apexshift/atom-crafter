@@ -487,6 +487,9 @@ export default function App() {
   const [codeWin, setCodeWin] = useState(null); // file-only: { kind:'file', rel, title, language, … }
   const openCodeDockRef = useRef(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef([]); // node keys ⇧⌘C resolves to file:line
+  // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
+  // (morph's page-changed path otherwise keeps the previous stylesheet).
+  const cssCanvasReloadRef = useRef(null);
   const [fileText, setFileText] = useState(''); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
@@ -3786,17 +3789,27 @@ export default function App() {
               return { model: result.model };
             },
             {
-              // Match style-panel / former CodeWindow snappiness for raw CSS/JS;
-              // other panes keep the typing debounce.
-              immediate: pane === 'css' || pane === 'js' ? 'live' : false,
-              coalesceKey: `code-dock:${pane}`,
+              // Same debounce as the old CodeWindow path for CSS/JS (300ms).
+              // 'live' (120ms) raced Astro's style-module transform and made
+              // the canvas one edit behind more often.
+              immediate: false,
+              coalesceKey: pane === 'css' || pane === 'js' ? `text:dock-${pane}` : `code-dock:${pane}`,
             }
           );
           if (refused) return refused;
           if (!applied) return { ok: false, reason: REFUSE.missingTarget };
           // After the model commit — bumping inside the mutation ran a styles
           // panel rescan against the previous host.nodes and left it stale.
-          if (pane === 'css') bumpHistoryTick();
+          if (pane === 'css') {
+            bumpHistoryTick();
+            // Persist is debounced 300ms; style nudge is +150ms. Reload modules
+            // after both so the canvas picks up the written CSS without a
+            // manual refresh (styles panel already reads the in-memory model).
+            clearTimeout(cssCanvasReloadRef.current);
+            cssCanvasReloadRef.current = setTimeout(() => {
+              tellCanvas({ type: 'avb:reload-styles' });
+            }, 500);
+          }
           return { ok: true };
         }}
       />
