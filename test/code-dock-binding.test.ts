@@ -1,0 +1,183 @@
+// @vitest-environment node
+// Code dock binding seam: pane show/apply over the page model (#100).
+
+import { createRequire } from 'module';
+import type { Node, PageModel, PropValue } from '../src/pageModel';
+import {
+  applyPane,
+  paneViews,
+  type DockSelection,
+  type TemplateCodec,
+} from '../src/codeDockBinding';
+
+const require = createRequire(import.meta.url);
+const { serializeNodes, parseTemplate } = require('../electron/astroParser.js') as TemplateCodec;
+
+const codec: TemplateCodec = { serializeNodes, parseTemplate };
+
+const str = (value: string): PropValue => ({ type: 'string', value });
+
+function element(
+  id: string,
+  name: string,
+  props: Node['props'] = {},
+  children: Node[] | null = []
+): Node {
+  return { id, kind: 'element', name, props, children };
+}
+
+function page(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
+  return { nodes, imports: extra.imports ?? [], ...extra };
+}
+
+function sel(node: Node): DockSelection {
+  return { type: 'node', node };
+}
+
+describe('code dock binding — Frontmatter', () => {
+  test('shows inner body only (imports + extra, no --- fences)', () => {
+    const model = page([], {
+      imports: [{ name: 'Base', path: '../layouts/Base.astro' }],
+      extraFrontmatter: 'const title = "Home";',
+    });
+    const views = paneViews(model, { type: 'none' });
+    expect(views.frontmatter).toEqual({
+      status: 'value',
+      value: "import Base from '../layouts/Base.astro';\n\nconst title = \"Home\";",
+    });
+    expect(views.frontmatter.status === 'value' && views.frontmatter.value).not.toMatch(/---/);
+  });
+
+  test('apply writes frontmatter via setFrontmatter (re-extracts imports)', () => {
+    const model = page([], { imports: [], extraFrontmatter: '' });
+    const result = applyPane(
+      model,
+      'frontmatter',
+      "import Hero from '../components/Hero.astro';\n\nconst n = 1;",
+      { type: 'none' },
+      codec
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.model.imports).toEqual([{ name: 'Hero', path: '../components/Hero.astro' }]);
+    expect(result.model.extraFrontmatter).toBe('const n = 1;');
+  });
+});
+
+describe('code dock binding — CSS / JS', () => {
+  test('shows style/script inner only for the matching raw selection', () => {
+    const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.x{color:red}', props: {}, children: null };
+    const script: Node = { id: 'j', kind: 'raw', name: 'script', inner: 'console.log(1)', props: {}, children: null };
+    const model = page([style, script]);
+
+    expect(paneViews(model, sel(style)).css).toEqual({ status: 'value', value: '.x{color:red}' });
+    expect(paneViews(model, sel(style)).js.status).toBe('empty');
+    expect(paneViews(model, sel(script)).js).toEqual({ status: 'value', value: 'console.log(1)' });
+    expect(paneViews(model, sel(script)).css.status).toBe('empty');
+    expect(paneViews(model, sel(element('e', 'div'))).css.status).toBe('empty');
+    expect(paneViews(model, { type: 'none' }).css.status).toBe('empty');
+  });
+
+  test('apply updates raw.inner via setNodeText; refuses wrong selection', () => {
+    const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.a{}', props: {}, children: null };
+    const model = page([style]);
+    const ok = applyPane(model, 'css', '.b{}', sel(style), codec);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.model.nodes[0].inner).toBe('.b{}');
+
+    const refused = applyPane(model, 'css', '.c{}', sel(element('e', 'div')), codec);
+    expect(refused).toEqual({ ok: false, reason: 'Nothing to write for this selection.' });
+  });
+});
+
+describe('code dock binding — HTML matrix', () => {
+  test('element shows serialized whole subtree', () => {
+    const node = element('h', 'section', { class: str('hero') }, [
+      element('t', 'h1', {}, [{ id: 'x', kind: 'text', value: 'Hi' }]),
+    ]);
+    const model = page([node]);
+    const view = paneViews(model, sel(node), codec).html;
+    expect(view.status).toBe('value');
+    if (view.status !== 'value') return;
+    expect(view.value).toContain('<section');
+    expect(view.value).toContain('class="hero"');
+    expect(view.value).toContain('<h1>');
+    expect(view.value).toContain('Hi');
+  });
+
+  test('empty reasons for non-element selections', () => {
+    const model = page([]);
+    const cases: Array<[DockSelection, string]> = [
+      [{ type: 'none' }, 'Select an HTML element in the navigator.'],
+      [{ type: 'multi' }, 'Select a single HTML element in the navigator.'],
+      [{ type: 'frontmatter' }, 'Select an HTML element in the navigator.'],
+      [sel({ id: 'c', kind: 'component', name: 'Hero', props: {}, children: null }), 'Component instances aren’t editable as HTML here — open the component file.'],
+      [sel({ id: 't', kind: 'text', value: 'hi' }), 'Select an HTML element in the navigator.'],
+      [sel({ id: 's', kind: 'raw', name: 'style', inner: '', props: {}, children: null }), 'Select a <style> block in the navigator.'],
+      [sel({ id: 'j', kind: 'raw', name: 'script', inner: '', props: {}, children: null }), 'Select a <script> block in the navigator.'],
+      [sel({ id: 'b', kind: 'branch', children: [] }), 'Select an HTML element in the navigator.'],
+      [sel({ id: 'm', kind: 'map', head: 'items.map((i) => (', children: [] }), 'Select an HTML element in the navigator.'],
+      [sel({ id: 'g', kind: 'chunk-group', children: [] }), 'Select an HTML element in the navigator.'],
+    ];
+    for (const [selection, reason] of cases) {
+      expect(paneViews(model, selection, codec).html).toEqual({ status: 'empty', reason });
+    }
+  });
+});
+
+describe('code dock binding — HTML apply', () => {
+  test('replaces subtree, keeps selection id, does not invent imports', () => {
+    const node = element('h', 'div', { class: str('a') }, []);
+    const model = page([node], { imports: [] });
+    const result = applyPane(model, 'html', '<section class="b"><p>Hi</p></section>\n', sel(node), codec);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const root = result.model.nodes[0];
+    expect(root.id).toBe('h');
+    expect(root.kind).toBe('element');
+    expect(root.name).toBe('section');
+    expect(root.props?.class).toEqual(str('b'));
+    expect(root.children?.[0]?.name).toBe('p');
+    expect(result.model.imports).toEqual([]);
+  });
+
+  test('refuses bail, multi-root, and empty markup', () => {
+    const node = element('h', 'div', {}, []);
+    const model = page([node]);
+
+    const bail = applyPane(model, 'html', '<div>unclosed', sel(node), codec);
+    expect(bail.ok).toBe(false);
+
+    const multi = applyPane(model, 'html', '<p>a</p><p>b</p>\n', sel(node), codec);
+    expect(multi).toEqual({ ok: false, reason: 'HTML pane edits must be a single root element.' });
+
+    const empty = applyPane(model, 'html', '   \n', sel(node), codec);
+    expect(empty).toEqual({ ok: false, reason: 'HTML pane edits can’t be empty.' });
+
+    const wrong = applyPane(model, 'html', '<p>x</p>\n', { type: 'none' }, codec);
+    expect(wrong.ok).toBe(false);
+  });
+
+  test('new capitalized tag replaces without adding an import', () => {
+    const node = element('h', 'div', {}, []);
+    const model = page([node], { imports: [] });
+    const result = applyPane(model, 'html', '<Widget />\n', sel(node), codec);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.model.nodes[0].kind).toBe('component');
+    expect(result.model.nodes[0].name).toBe('Widget');
+    expect(result.model.nodes[0].id).toBe('h');
+    expect(result.model.imports).toEqual([]);
+  });
+});
+
+describe('pageModel — replaceSubtree', () => {
+  test('swaps the named node in place', async () => {
+    const { replaceSubtree } = await import('../src/pageModel');
+    const model = page([element('a', 'div', {}, [element('b', 'span', {}, [])])]);
+    const { model: next } = replaceSubtree(model, 'b', element('b', 'strong', {}, []));
+    expect(next.nodes[0].children?.[0].name).toBe('strong');
+    expect(model.nodes[0].children?.[0].name).toBe('span');
+  });
+});
+
