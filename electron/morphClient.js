@@ -438,29 +438,83 @@ function loadStyles(doc) {
   }
 }
 
+// Vite's style HMR helper writes `const __vite__css = "..."` then
+// `updateStyle(id, css)` into a `style[data-vite-dev-id]` tag. Pull the
+// compiled CSS out so we can patch that tag without re-importing (an extra
+// query param on `?astro&type=style` often 404s or misses the transform).
+function cssFromViteStyleModule(js) {
+  const src = String(js || '');
+  const m = src.match(/\b(?:const|let|var)\s+__vite__css\s*=\s*("(?:\\.|[^"\\])*")/);
+  if (m) {
+    try {
+      return JSON.parse(m[1]);
+    } catch {
+      /* fall through */
+    }
+  }
+  const u = src.match(/\bupdateStyle\s*\(\s*[^,]+,\s*("(?:\\.|[^"\\])*")/);
+  if (u) {
+    try {
+      return JSON.parse(u[1]);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function viteStyleId(js, fallback) {
+  const m = String(js || '').match(/\b(?:const|let|var)\s+__vite__id\s*=\s*("(?:\\.|[^"\\])*")/);
+  if (m) {
+    try {
+      return JSON.parse(m[1]);
+    } catch {
+      /* ignore */
+    }
+  }
+  return fallback;
+}
+
+function applyCompiledCss(id, css) {
+  if (css == null || css === '') return;
+  const styles = document.querySelectorAll('style[data-vite-dev-id]');
+  let tag = null;
+  for (let i = 0; i < styles.length; i++) {
+    const did = styles[i].getAttribute('data-vite-dev-id') || '';
+    if (did === id || (id && did.indexOf(id.split('?')[0]) !== -1)) {
+      tag = styles[i];
+      break;
+    }
+  }
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.setAttribute('type', 'text/css');
+    if (id) tag.setAttribute('data-vite-dev-id', id);
+    document.head.appendChild(tag);
+  }
+  tag.textContent = css;
+}
+
 // full-reload is rewritten to avb:page-changed (see avb-morph). That path
 // patches markup but leaves already-loaded `?astro&type=style` modules in
-// place — so CSS dock / CodeWindow edits updated the model and styles panel
+// place — so CSS dock / styles-panel edits updated the in-memory model
 // while the canvas kept the previous background until a hard refresh.
-// Re-fetch those modules (cache-busted) so live CSS reaches the preview.
 function reloadStyleModules() {
+  const urls = [];
   const scripts = document.querySelectorAll('script[type="module"]');
-  const bases = [];
   for (let i = 0; i < scripts.length; i++) {
     const src = scripts[i].getAttribute('src') || '';
-    if (!isStyleModule(src)) continue;
-    const base = styleModuleBase(src);
-    bases.push(base);
-    scripts[i].remove();
-    loadedStyles.delete(base);
+    if (isStyleModule(src)) urls.push(styleModuleBase(src));
   }
-  for (let i = 0; i < bases.length; i++) {
-    const base = bases[i];
-    loadedStyles.add(base);
-    const el = document.createElement('script');
-    el.type = 'module';
-    el.src = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'avbReload=' + Date.now();
-    document.head.appendChild(el);
+  const seen = {};
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
+    if (seen[url]) continue;
+    seen[url] = true;
+    fetch(url, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : Promise.reject()))
+      .then((js) => applyCompiledCss(viteStyleId(js, url), cssFromViteStyleModule(js)))
+      .catch(() => {});
   }
 }
 

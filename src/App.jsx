@@ -723,6 +723,10 @@ export default function App() {
       // stops updating and the only way to see an edit is the refresh button.
       // The app's own watcher saw this change, so it says it directly too.
       if (d?.external) tellCanvas({ type: 'avb:patch-now' });
+      // `<style>` text changed in a persisted .astro file (dock or styles
+      // panel). Morph does not re-fetch already-loaded style modules, so
+      // ask the canvas to patch them from a fresh no-store fetch.
+      if (d?.styles) tellCanvas({ type: 'avb:reload-styles' });
     });
     return () => {
       offWrite();
