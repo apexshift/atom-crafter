@@ -19,8 +19,8 @@ import {
 import { paneViews } from '../codeDockBinding.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
-// the terminal's slot. Frontmatter is live CodeMirror via the binding seam;
-// other panes show binding empty/value stubs until later tickets wire them.
+// the terminal's slot. Frontmatter / CSS / JS are live CodeMirror via the
+// binding seam; HTML stays a value stub until #103.
 
 const PANE_LABELS = {
   frontmatter: 'Frontmatter',
@@ -29,7 +29,14 @@ const PANE_LABELS = {
   js: 'JavaScript',
 };
 
-const FRONTMATTER_LANG = 'javascript';
+const PANE_LANG = {
+  frontmatter: 'javascript',
+  css: 'css',
+  js: 'javascript',
+};
+
+// Panes with live CodeMirror via the binding seam. HTML stays a stub until #103.
+const LIVE_PANES = new Set(['frontmatter', 'css', 'js']);
 
 export default function CodeDock({
   open,
@@ -47,6 +54,13 @@ export default function CodeDock({
     () => (model ? paneViews(model, selection ?? { type: 'none' }, null) : null),
     [model, selection]
   );
+
+  // Stable editor identity for the selected raw node so switching style/script
+  // blocks resets history; frontmatter stays a single doc for the edit target.
+  const editorKey =
+    selection?.type === 'node' && selection.node?.id
+      ? selection.node.id
+      : 'frontmatter';
 
   const onHandleDown = (e) => {
     e.preventDefault();
@@ -129,10 +143,10 @@ export default function CodeDock({
                   <div className="code-dock-empty">Open a page to edit code.</div>
                 ) : view.status === 'empty' ? (
                   <div className="code-dock-empty">{view.reason}</div>
-                ) : pane === 'frontmatter' ? (
+                ) : LIVE_PANES.has(pane) ? (
                   <CodeEditor
-                    key="frontmatter"
-                    language={FRONTMATTER_LANG}
+                    key={pane === 'frontmatter' ? 'frontmatter' : `${pane}:${editorKey}`}
+                    language={PANE_LANG[pane]}
                     value={view.value}
                     onChange={(value) => onApplyPane?.(pane, value)}
                   />

@@ -206,11 +206,18 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [scheduleSave]
   );
 
+  // Force the styles panel to re-read its PostCSS cache. Undo/redo always bump
+  // this; code-dock CSS writes must too — otherwise the panel can clobber a
+  // fresh <style> edit from a stale AST (#102 / research #94).
+  const bumpHistoryTick = useCallback(() => {
+    setHistoryTick((n: number) => n + 1);
+  }, []);
+
   // Undo and redo rewrite files and the page model under whatever is reading
   // them; bumping historyTick tells the style panel to re-read rather than
   // wait for its own polling to notice.
   const undo = useCallback(async () => {
-    setHistoryTick((n: number) => n + 1);
+    bumpHistoryTick();
     const h = historyRef.current;
     if (!h.past.length) return;
     h.lastKey = null;
@@ -232,10 +239,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     if (!state) return;
     h.future.push(snapshotOf(state));
     applySnapshot(entry);
-  }, [applySnapshot]);
+  }, [applySnapshot, bumpHistoryTick]);
 
   const redo = useCallback(async () => {
-    setHistoryTick((n: number) => n + 1);
+    bumpHistoryTick();
     const h = historyRef.current;
     if (!h.future.length) return;
     h.lastKey = null;
@@ -257,7 +264,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     if (!state) return;
     h.past.push(snapshotOf(state));
     applySnapshot(entry);
-  }, [applySnapshot]);
+  }, [applySnapshot, bumpHistoryTick]);
 
   // Records an already-performed change from outside the page model. `undo`
   // and `redo` are async and do the work themselves (rewrite the file, restore
@@ -522,6 +529,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     undo,
     redo,
     historyTick,
+    bumpHistoryTick,
     pushCommand,
     flushSave,
     dropPageHistory,

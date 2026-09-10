@@ -231,6 +231,23 @@ describe('usePageModel — historyTick', () => {
     expect(result.current.historyTick).toBe(2);
     unmount();
   });
+
+  // Code-dock CSS writes mutate raw <style> outside the styles panel's PostCSS
+  // cache; bumping historyTick is the same force-rescan signal undo/redo use
+  // (#102 / research #94).
+  test('bumpHistoryTick increments without undoing', () => {
+    const { result, unmount } = mount();
+    expect(result.current.historyTick).toBe(0);
+    act(() => {
+      result.current.bumpHistoryTick();
+    });
+    expect(result.current.historyTick).toBe(1);
+    act(() => {
+      result.current.bumpHistoryTick();
+    });
+    expect(result.current.historyTick).toBe(2);
+    unmount();
+  });
 });
 
 describe('usePageModel — toast', () => {

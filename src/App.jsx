@@ -644,6 +644,7 @@ export default function App() {
     undo,
     redo,
     historyTick,
+    bumpHistoryTick,
     pushCommand,
     flushSave,
     dropPageHistory,
@@ -3785,6 +3786,9 @@ export default function App() {
               if (!result.ok) {
                 return { model: m, toast: { kind: 'error', msg: result.reason } };
               }
+              // Styles panel keeps a PostCSS AST; force-rescan after CSS dock writes
+              // so the next panel edit cannot clobber fresh <style> text (#102).
+              if (pane === 'css') bumpHistoryTick();
               return { model: result.model };
             },
             { coalesceKey: `code-dock:${pane}` }
