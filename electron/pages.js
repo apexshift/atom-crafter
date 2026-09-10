@@ -20,6 +20,8 @@ const { assertInProject } = require('./assertInProject');
 
 /** @type {() => string | null} */
 let projectRoot = () => null;
+/** @type {(channel: string, payload?: unknown) => void} */
+let send = () => {};
 
 function toPosix(p) {
   return p.split(path.sep).join('/');
@@ -114,10 +116,28 @@ function writeChunks(model) {
 const STYLE_NUDGE_MS = 150;
 const styleNudges = new Map(); // path -> pending timer
 
+function styleBlocks(text) {
+  return (String(text).match(/<style[\s>][\s\S]*?<\/style>/gi) || []).join('\n');
+}
+
+function notifyStylesChanged(pagePath) {
+  send('page:maybe-changed', { styles: true, path: pagePath });
+}
+
 function writePageText(pagePath, text) {
+  let prev = '';
+  try {
+    prev = fs.readFileSync(pagePath, 'utf8');
+  } catch {
+    /* new file */
+  }
+  const stylesChanged = styleBlocks(prev) !== styleBlocks(text);
   markSelfWrite(pagePath);
   fs.writeFileSync(pagePath, text, 'utf8');
-  if (!/<style[\s>]/i.test(text)) return;
+  if (!/<style[\s>]/i.test(text)) {
+    if (stylesChanged) notifyStylesChanged(pagePath);
+    return;
+  }
   clearTimeout(styleNudges.get(pagePath)); // a newer edit supersedes this one's nudge
   styleNudges.set(
     pagePath,
@@ -132,6 +152,11 @@ function writePageText(pagePath, text) {
       } catch {
         /* file moved or deleted — nothing to flush */
       }
+      // After the nudge so Astro's style transform is current. Morph's
+      // page-changed path does not re-fetch ?astro&type=style modules, so
+      // the renderer must tell the canvas to reload them (dock AND styles
+      // panel both persist through this write).
+      if (stylesChanged) notifyStylesChanged(pagePath);
     }, STYLE_NUDGE_MS)
   );
 }
@@ -153,12 +178,14 @@ function fillRoute(pattern, params) {
 }
 
 /**
- * Called once at app ready. Binds every page:* / pagefolder:* handle. Ignores
- * `send` and `getWindow`; uses `projectRoot()` and Watch's `markSelfWrite`.
+ * Called once at app ready. Binds every page:* / pagefolder:* handle.
+ * Uses `send` to tell the renderer when `<style>` text changed (canvas
+ * style-module reload). `getWindow` unused.
  *
  * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerPages({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
+function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+  send = typeof s === 'function' ? s : () => {};
   projectRoot = pr;
 
   // Sync template codec for the code dock HTML pane (#103). sendSync so the
@@ -371,4 +398,4 @@ function cleanupPages() {
   styleNudges.clear();
 }
 
-module.exports = { registerPages, cleanupPages, routeForPage };
+module.exports = { registerPages, cleanupPages, routeForPage, writePageText, styleBlocks };

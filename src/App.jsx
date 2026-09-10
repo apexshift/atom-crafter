@@ -487,6 +487,9 @@ export default function App() {
   const [codeWin, setCodeWin] = useState(null); // file-only: { kind:'file', rel, title, language, … }
   const openCodeDockRef = useRef(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef([]); // node keys ⇧⌘C resolves to file:line
+  // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
+  // (morph's page-changed path otherwise keeps the previous stylesheet).
+  const cssCanvasReloadRef = useRef(null);
   const [fileText, setFileText] = useState(''); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
@@ -720,6 +723,10 @@ export default function App() {
       // stops updating and the only way to see an edit is the refresh button.
       // The app's own watcher saw this change, so it says it directly too.
       if (d?.external) tellCanvas({ type: 'avb:patch-now' });
+      // `<style>` text changed in a persisted .astro file (dock or styles
+      // panel). Morph does not re-fetch already-loaded style modules, so
+      // ask the canvas to patch them from a fresh no-store fetch.
+      if (d?.styles) tellCanvas({ type: 'avb:reload-styles' });
     });
     return () => {
       offWrite();
@@ -3762,19 +3769,16 @@ export default function App() {
         onApplyPane={(pane, value) => {
           if (!model) return { ok: false, reason: REFUSE.missingTarget };
           const codec = getTemplateCodec();
-          if (!codec) {
-            return {
-              ok: false,
-              reason: pane === 'html' ? EMPTY.htmlNoCodec : REFUSE.missingTarget,
-            };
+          // Codec is only required for HTML round-trip. Frontmatter / CSS / JS
+          // must not refuse when the bridge is briefly unavailable.
+          if (pane === 'html' && !codec) {
+            return { ok: false, reason: EMPTY.htmlNoCodec };
           }
 
-          // HTML refuses must not toast (inline error in the pane) or push
-          // history — validate first, then mutate only on a clean apply.
-          if (pane === 'html') {
-            const preview = applyPane(model, pane, value, dockSelection, codec);
-            if (!preview.ok) return preview;
-          }
+          // Validate before mutating so HTML refuses stay inline (no toast /
+          // history). Same applyPane path CodeWindow used via setNodeText.
+          const preview = applyPane(model, pane, value, dockSelection, codec);
+          if (!preview.ok) return preview;
 
           let applied = false;
           let refused = null;
@@ -3785,16 +3789,31 @@ export default function App() {
                 refused = result;
                 return { model: m, toast: { kind: 'error', msg: result.reason } };
               }
-              // Styles panel keeps a PostCSS AST; force-rescan after CSS dock writes
-              // so the next panel edit cannot clobber fresh <style> text (#102).
-              if (pane === 'css') bumpHistoryTick();
               applied = true;
               return { model: result.model };
             },
-            { coalesceKey: `code-dock:${pane}` }
+            {
+              // Same debounce as the old CodeWindow path for CSS/JS (300ms).
+              // 'live' (120ms) raced Astro's style-module transform and made
+              // the canvas one edit behind more often.
+              immediate: false,
+              coalesceKey: pane === 'css' || pane === 'js' ? `text:dock-${pane}` : `code-dock:${pane}`,
+            }
           );
           if (refused) return refused;
           if (!applied) return { ok: false, reason: REFUSE.missingTarget };
+          // After the model commit — bumping inside the mutation ran a styles
+          // panel rescan against the previous host.nodes and left it stale.
+          if (pane === 'css') {
+            bumpHistoryTick();
+            // Persist is debounced 300ms; style nudge is +150ms. Reload modules
+            // after both so the canvas picks up the written CSS without a
+            // manual refresh (styles panel already reads the in-memory model).
+            clearTimeout(cssCanvasReloadRef.current);
+            cssCanvasReloadRef.current = setTimeout(() => {
+              tellCanvas({ type: 'avb:reload-styles' });
+            }, 500);
+          }
           return { ok: true };
         }}
       />

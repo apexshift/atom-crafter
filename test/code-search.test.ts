@@ -139,6 +139,10 @@ describe('code-search — find, inside a code block', () => {
     ] as [string, string][]) {
       expect(/search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), [`${what} opens find at the top`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
+    expect(
+      /indentWithTab/.test(read('src/ui/CodeEditor.jsx')),
+      'Tab indents in the code dock / CodeWindow rather than moving focus'
+    ).toBe(true);
     expect(panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())), ['and the top panel is the one the divider goes under', 'a panel at the top needs its line below it, not above'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.jsx'],
