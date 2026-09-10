@@ -1982,7 +1982,7 @@ contextBridge.exposeInMainWorld('avb', {
 
   // Events
   onPageMaybeChanged: (cb) => {
-    const listener = () => cb();
+    const listener = (_e, data) => cb(data);
     ipcRenderer.on('page:maybe-changed', listener);
     return () => ipcRenderer.removeListener('page:maybe-changed', listener);
   },
