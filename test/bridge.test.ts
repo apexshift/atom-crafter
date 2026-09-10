@@ -148,6 +148,32 @@ describe('bridge — everything the app asks for, against everything that answer
     }
   });
 
+  // Standing allowlist from map #69: raw window.avb only in the seam files.
+  // Test fixtures may still mention window.avb when asserting the seam.
+  test('no raw window.avb outside the ipc seam files', () => {
+    const allow = new Set([
+      path.join(root, 'src', 'ipc.ts'),
+      path.join(root, 'src', 'ipcFake.ts'),
+      path.join(root, 'src', 'global.d.ts'),
+    ]);
+    const leaks: string[] = [];
+    for (const file of sources) {
+      if (allow.has(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      if (!/\bwindow\.avb\b/.test(text)) continue;
+      leaks.push(path.relative(root, file));
+    }
+    expect(
+      leaks,
+      [
+        'renderer code reaches the bridge only through src/ipc.ts',
+        leaks.length ? `raw window.avb in:\n      ${leaks.join('\n      ')}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n    ')
+    ).toEqual([]);
+  });
+
   test('what the app hands its panels', () => {
     let wired = 0;
     for (const file of sources) {
