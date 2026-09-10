@@ -114,7 +114,7 @@ export function paneViews(
   };
 }
 
-const REFUSE = {
+export const REFUSE = {
   htmlDirty: 'Markup the page model can’t represent.',
   htmlArity: 'HTML pane edits must be a single root element.',
   htmlEmpty: 'HTML pane edits can’t be empty.',

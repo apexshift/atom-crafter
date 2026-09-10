@@ -1883,6 +1883,18 @@ contextBridge.exposeInMainWorld('avb', {
     return () => ipcRenderer.removeListener('recents:thumb', listener);
   },
 
+  // Template codec — sync for the code dock HTML pane (#103).
+  serializeNodes: (nodes) => {
+    const res = ipcRenderer.sendSync('template:serializeNodes', nodes);
+    if (!res?.ok) throw new Error(res?.error || 'serializeNodes failed');
+    return res.value;
+  },
+  parseTemplate: (source) => {
+    const res = ipcRenderer.sendSync('template:parseTemplate', source);
+    if (!res?.ok) throw new Error(res?.error || 'parseTemplate failed');
+    return res.value;
+  },
+
   // Pages
   readPage: invoke('page:read'),
   writePage: invoke('page:write'),

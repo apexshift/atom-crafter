@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import {
   ChevronDownIcon,
@@ -19,8 +19,7 @@ import {
 import { paneViews } from '../codeDockBinding.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
-// the terminal's slot. Frontmatter / CSS / JS are live CodeMirror via the
-// binding seam; HTML stays a value stub until #103.
+// the terminal's slot. All four panes are live CodeMirror via the binding.
 
 const PANE_LABELS = {
   frontmatter: 'Frontmatter',
@@ -31,12 +30,10 @@ const PANE_LABELS = {
 
 const PANE_LANG = {
   frontmatter: 'javascript',
+  html: 'html',
   css: 'css',
   js: 'javascript',
 };
-
-// Panes with live CodeMirror via the binding seam. HTML stays a stub until #103.
-const LIVE_PANES = new Set(['frontmatter', 'css', 'js']);
 
 export default function CodeDock({
   open,
@@ -45,22 +42,34 @@ export default function CodeDock({
   onHeightChange,
   model,
   selection,
+  codec = null,
   onApplyPane,
 }) {
   const [accordion, setAccordion] = useState(initialAccordion);
   const [dragging, setDragging] = useState(false);
+  // HTML mid-edit can refuse (bail / multi-root / empty). Keep the draft in
+  // the editor and show the reason inline instead of resetting to last-good.
+  const [htmlDraft, setHtmlDraft] = useState(null);
+  const [htmlError, setHtmlError] = useState(null);
 
   const views = useMemo(
-    () => (model ? paneViews(model, selection ?? { type: 'none' }, null) : null),
-    [model, selection]
+    () => (model ? paneViews(model, selection ?? { type: 'none' }, codec) : null),
+    [model, selection, codec]
   );
 
-  // Stable editor identity for the selected raw node so switching style/script
-  // blocks resets history; frontmatter stays a single doc for the edit target.
+  // Stable editor identity for the selected node so switching targets resets
+  // history; frontmatter stays a single doc for the edit target.
   const editorKey =
     selection?.type === 'node' && selection.node?.id
       ? selection.node.id
       : 'frontmatter';
+
+  // Hold HTML draft for the current selection so a refuse (or a re-serialize
+  // after a clean write) does not yank the caret back to last-good markup.
+  useEffect(() => {
+    setHtmlDraft(null);
+    setHtmlError(null);
+  }, [editorKey]);
 
   const onHandleDown = (e) => {
     e.preventDefault();
@@ -77,6 +86,47 @@ export default function CodeDock({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+  };
+
+  const renderPaneBody = (pane, view) => {
+    if (!view) {
+      return <div className="code-dock-empty">Open a page to edit code.</div>;
+    }
+    if (view.status === 'empty') {
+      return <div className="code-dock-empty">{view.reason}</div>;
+    }
+
+    const isHtml = pane === 'html';
+    const value = isHtml && htmlDraft != null ? htmlDraft : view.value;
+
+    return (
+      <>
+        <CodeEditor
+          key={pane === 'frontmatter' ? 'frontmatter' : `${pane}:${editorKey}`}
+          language={PANE_LANG[pane]}
+          value={value}
+          onChange={(next) => {
+            if (isHtml) setHtmlDraft(next);
+            const result = onApplyPane?.(pane, next);
+            if (isHtml) {
+              if (result && result.ok === false) {
+                setHtmlError(result.reason);
+              } else {
+                // Follow the model after a clean write so undo / external
+                // edits stay coherent with navigator and settings.
+                setHtmlError(null);
+                setHtmlDraft(null);
+              }
+            }
+          }}
+        />
+        {isHtml && htmlError ? (
+          <div className="code-dock-inline-error" role="alert">
+            {htmlError}
+          </div>
+        ) : null}
+      </>
+    );
   };
 
   return (
@@ -138,22 +188,7 @@ export default function CodeDock({
                   <PanelCollapseIcon size={12} />
                 </button>
               </div>
-              <div className="code-dock-pane-body">
-                {!view ? (
-                  <div className="code-dock-empty">Open a page to edit code.</div>
-                ) : view.status === 'empty' ? (
-                  <div className="code-dock-empty">{view.reason}</div>
-                ) : LIVE_PANES.has(pane) ? (
-                  <CodeEditor
-                    key={pane === 'frontmatter' ? 'frontmatter' : `${pane}:${editorKey}`}
-                    language={PANE_LANG[pane]}
-                    value={view.value}
-                    onChange={(value) => onApplyPane?.(pane, value)}
-                  />
-                ) : (
-                  <pre className="code-dock-stub">{view.value}</pre>
-                )}
-              </div>
+              <div className="code-dock-pane-body">{renderPaneBody(pane, view)}</div>
             </div>
           );
         })}

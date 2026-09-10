@@ -1,0 +1,27 @@
+// Sync template codec bridge for the code dock HTML pane (#103).
+// Reaches Electron only through ipc.template.* (bridge test gate).
+
+import type { TemplateCodec } from './codeDockBinding';
+import type { Node } from './pageModel';
+import { ipc } from './ipc';
+
+let cached: TemplateCodec | null = null;
+
+/** Live codec from the Electron bridge, or null when `window` is unavailable. */
+export function getTemplateCodec(): TemplateCodec | null {
+  if (cached) return cached;
+  if (typeof window === 'undefined') return null;
+  cached = {
+    serializeNodes: (nodes) => ipc.template.serializeNodes(nodes),
+    parseTemplate: (source) => {
+      const parsed = ipc.template.parseTemplate(source);
+      return { nodes: parsed.nodes as Node[], clean: parsed.clean };
+    },
+  };
+  return cached;
+}
+
+/** Test helper — drop the memo so a new bridge binding is picked up. */
+export function resetTemplateCodecCache() {
+  cached = null;
+}
