@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
+import { keymap } from '@codemirror/view';
+import { indentWithTab } from '@codemirror/commands';
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
@@ -143,6 +145,9 @@ export default function CodeEditor({ value, language, onChange, revealLine }) {
         doc: value ?? '',
         extensions: [
           basicSetup,
+          // CodeMirror 6 leaves Tab for focus movement. In a code pane Tab
+          // should indent (and Shift-Tab outdent), matching the style-panel editor.
+          keymap.of([indentWithTab]),
           // ⌘F opens at the TOP of the editor. The panel takes a couple of rows
           // wherever it goes; at the bottom it lands over the end of the file,
           // which is where a search that has run puts you.
