@@ -569,14 +569,24 @@ const avbMorph = {
   // animation it defines starts over — once per keystroke while typing into a
   // text field, which is exactly the thing this feature exists to stop. When
   // the style blocks in the file are byte for byte what they were, the
-  // stylesheet updates are dropped and only the page patch goes out. A real
-  // CSS edit compares differently and takes Vite's own path, untouched.
+  // stylesheet updates are dropped and only the page patch goes out.
+  //
+  // When the CSS *did* change, we must not fall through to Astro's full-reload:
+  // configureServer rewrites full-reload → avb:page-changed, and that morph
+  // path never re-fetches already-loaded ?astro&type=style modules (canvas
+  // stays on the previous background while the styles panel shows the new one).
+  // Return the modules for HMR and ping the canvas to reload style modules.
   handleHotUpdate(ctx) {
     if (!/\\.(astro|md|mdx)$/i.test(ctx.file)) return;
     const before = avbStyleText.get(ctx.file);
     const now = avbStyleTextOf(avbReadFile(ctx.file));
     avbStyleText.set(ctx.file, now);
-    if (before === undefined || before !== now) return;
+    if (before === undefined) return;
+    if (before !== now) {
+      try { ctx.server.hot.send({ type: 'custom', event: 'avb:styles-changed' }); } catch (_) {}
+      try { ctx.server.ws.send({ type: 'custom', event: 'avb:styles-changed' }); } catch (_) {}
+      return ctx.modules;
+    }
     const rest = ctx.modules.filter((m) => !avbIsStyleModule(m));
     return rest.length === ctx.modules.length ? undefined : rest;
   },
