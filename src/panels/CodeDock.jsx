@@ -19,7 +19,7 @@ import {
   toggleMaximize,
   writeAccordion,
 } from '../codeDockAccordion.ts';
-import { paneViews, routeSelectionToPane } from '../codeDockBinding.ts';
+import { paneViews, resolveRawTarget, routeSelectionToPane } from '../codeDockBinding.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
 // the terminal's slot. All four panes are live CodeMirror via the binding.
@@ -87,19 +87,20 @@ export default function CodeDock({
     if (pane) setAccordion((s) => nudgePane(s, pane));
   }, [open, selection]);
 
-  // Stable editor identity for the selected node so switching targets resets
-  // history; frontmatter stays a single doc for the edit target.
-  const editorKey =
-    selection?.type === 'node' && selection.node?.id
-      ? selection.node.id
-      : 'frontmatter';
+  // Stable editor identity: HTML follows the selected element; CSS/JS follow
+  // the resolved raw target (selection or sole file block) so drill-in markup
+  // selection does not remount those editors on every navigator click.
+  const htmlEditorKey =
+    selection?.type === 'node' && selection.node?.id ? selection.node.id : 'html';
+  const cssTarget = model ? resolveRawTarget(model, selection ?? { type: 'none' }, 'style') : null;
+  const jsTarget = model ? resolveRawTarget(model, selection ?? { type: 'none' }, 'script') : null;
 
   // Hold HTML draft for the current selection so a refuse (or a re-serialize
   // after a clean write) does not yank the caret back to last-good markup.
   useEffect(() => {
     setHtmlDraft(null);
     setHtmlError(null);
-  }, [editorKey]);
+  }, [htmlEditorKey]);
 
   const onHandleDown = (e) => {
     e.preventDefault();
@@ -129,10 +130,19 @@ export default function CodeDock({
     const isHtml = pane === 'html';
     const value = isHtml && htmlDraft != null ? htmlDraft : view.value;
 
+    const editorKey =
+      pane === 'frontmatter'
+        ? 'frontmatter'
+        : pane === 'css'
+          ? `css:${cssTarget?.id ?? 'none'}`
+          : pane === 'js'
+            ? `js:${jsTarget?.id ?? 'none'}`
+            : `html:${htmlEditorKey}`;
+
     return (
       <>
         <CodeEditor
-          key={pane === 'frontmatter' ? 'frontmatter' : `${pane}:${editorKey}`}
+          key={editorKey}
           language={PANE_LANG[pane]}
           value={value}
           onChange={(next) => {
