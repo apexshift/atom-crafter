@@ -94,11 +94,41 @@ function htmlView(selection: DockSelection, codec: TemplateCodec | null): PaneVi
   }
 }
 
-function rawInnerView(selection: DockSelection, tag: 'style' | 'script', reason: string): PaneView {
-  if (selection.type !== 'node') return empty(reason);
-  const node = selection.node;
-  if (node.kind === 'raw' && node.name === tag) return value(node.inner ?? '');
-  return empty(reason);
+function collectRaw(nodes: Node[] | null | undefined, tag: 'style' | 'script', out: Node[]): void {
+  for (const n of nodes || []) {
+    if (n.kind === 'raw' && n.name === tag) out.push(n);
+    if (Array.isArray(n.children)) collectRaw(n.children, tag, out);
+  }
+}
+
+/**
+ * CSS / JS target: the selected raw block when it matches, otherwise the sole
+ * matching `<style>` / `<script>` in the edit-target file (typical component
+ * drill-in — selection lands on markup, not the sibling raw blocks).
+ */
+export function resolveRawTarget(
+  model: PageModel,
+  selection: DockSelection,
+  tag: 'style' | 'script'
+): Node | null {
+  if (selection.type === 'node') {
+    const node = selection.node;
+    if (node.kind === 'raw' && node.name === tag) return node;
+  }
+  const matches: Node[] = [];
+  collectRaw(model.nodes, tag, matches);
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function rawInnerView(
+  model: PageModel,
+  selection: DockSelection,
+  tag: 'style' | 'script',
+  reason: string
+): PaneView {
+  const node = resolveRawTarget(model, selection, tag);
+  if (!node) return empty(reason);
+  return value(node.inner ?? '');
 }
 
 /** What each dock pane should show for this model + selection. */
@@ -110,8 +140,8 @@ export function paneViews(
   return {
     frontmatter: value(frontmatterSource(model)),
     html: htmlView(selection, codec),
-    css: rawInnerView(selection, 'style', EMPTY.css),
-    js: rawInnerView(selection, 'script', EMPTY.js),
+    css: rawInnerView(model, selection, 'style', EMPTY.css),
+    js: rawInnerView(model, selection, 'script', EMPTY.js),
   };
 }
 
@@ -142,23 +172,21 @@ export function applyPane(
   pane: PaneId,
   nextValue: string,
   selection: DockSelection,
-  codec: TemplateCodec
+  codec: TemplateCodec | null = null
 ): ApplyResult {
   if (pane === 'frontmatter') {
     return { ok: true, model: setFrontmatter(model, nextValue).model };
   }
 
   if (pane === 'css' || pane === 'js') {
-    if (selection.type !== 'node') return { ok: false, reason: REFUSE.missingTarget };
-    const node = selection.node;
     const want = pane === 'css' ? 'style' : 'script';
-    if (node.kind !== 'raw' || node.name !== want) {
-      return { ok: false, reason: REFUSE.missingTarget };
-    }
+    const node = resolveRawTarget(model, selection, want);
+    if (!node) return { ok: false, reason: REFUSE.missingTarget };
     return { ok: true, model: setNodeText(model, node.id, nextValue).model };
   }
 
   // HTML
+  if (!codec) return { ok: false, reason: EMPTY.htmlNoCodec };
   if (selection.type !== 'node' || selection.node.kind !== 'element') {
     return { ok: false, reason: REFUSE.missingTarget };
   }

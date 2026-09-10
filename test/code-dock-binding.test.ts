@@ -66,28 +66,73 @@ describe('code dock binding — Frontmatter', () => {
 });
 
 describe('code dock binding — CSS / JS', () => {
-  test('shows style/script inner only for the matching raw selection', () => {
+  test('shows style/script inner for the matching raw selection', () => {
     const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.x{color:red}', props: {}, children: null };
     const script: Node = { id: 'j', kind: 'raw', name: 'script', inner: 'console.log(1)', props: {}, children: null };
     const model = page([style, script]);
 
     expect(paneViews(model, sel(style)).css).toEqual({ status: 'value', value: '.x{color:red}' });
-    expect(paneViews(model, sel(style)).js.status).toBe('empty');
+    // Sole script still binds even while a style node is selected.
+    expect(paneViews(model, sel(style)).js).toEqual({ status: 'value', value: 'console.log(1)' });
     expect(paneViews(model, sel(script)).js).toEqual({ status: 'value', value: 'console.log(1)' });
-    expect(paneViews(model, sel(script)).css.status).toBe('empty');
-    expect(paneViews(model, sel(element('e', 'div'))).css.status).toBe('empty');
-    expect(paneViews(model, { type: 'none' }).css.status).toBe('empty');
+    expect(paneViews(model, sel(script)).css).toEqual({ status: 'value', value: '.x{color:red}' });
   });
 
-  test('apply updates raw.inner via setNodeText; refuses wrong selection', () => {
+  test('falls back to the sole style/script in the file when selection is elsewhere', () => {
+    // Drill-in opens on the first markup node; components typically have one
+    // <style> and one <script> as siblings — those panes should still bind.
+    const div = element('e', 'div');
+    const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.hero{}', props: {}, children: null };
+    const script: Node = { id: 'j', kind: 'raw', name: 'script', inner: 'ready()', props: {}, children: null };
+    const model = page([div, style, script]);
+
+    expect(paneViews(model, sel(div)).css).toEqual({ status: 'value', value: '.hero{}' });
+    expect(paneViews(model, sel(div)).js).toEqual({ status: 'value', value: 'ready()' });
+    expect(paneViews(model, { type: 'none' }).css).toEqual({ status: 'value', value: '.hero{}' });
+  });
+
+  test('stays empty when multiple style/script blocks exist and none is selected', () => {
+    const div = element('e', 'div');
+    const a: Node = { id: 's1', kind: 'raw', name: 'style', inner: '.a{}', props: {}, children: null };
+    const b: Node = { id: 's2', kind: 'raw', name: 'style', inner: '.b{}', props: {}, children: null };
+    const model = page([div, a, b]);
+
+    expect(paneViews(model, sel(div)).css.status).toBe('empty');
+    expect(paneViews(model, sel(a)).css).toEqual({ status: 'value', value: '.a{}' });
+  });
+
+  test('apply updates raw.inner; sole-file fallback writes without a raw selection', () => {
+    const div = element('e', 'div');
     const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.a{}', props: {}, children: null };
-    const model = page([style]);
+    const model = page([div, style]);
+
     const ok = applyPane(model, 'css', '.b{}', sel(style), codec);
     expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.model.nodes[0].inner).toBe('.b{}');
+    if (ok.ok) expect(ok.model.nodes.find((n) => n.id === 's')?.inner).toBe('.b{}');
 
-    const refused = applyPane(model, 'css', '.c{}', sel(element('e', 'div')), codec);
+    const viaFallback = applyPane(model, 'css', '.c{}', sel(div), codec);
+    expect(viaFallback.ok).toBe(true);
+    if (viaFallback.ok) {
+      expect(viaFallback.model.nodes.find((n) => n.id === 's')?.inner).toBe('.c{}');
+    }
+  });
+
+  test('apply refuses when there is no unambiguous style/script target', () => {
+    const div = element('e', 'div');
+    const a: Node = { id: 's1', kind: 'raw', name: 'style', inner: '.a{}', props: {}, children: null };
+    const b: Node = { id: 's2', kind: 'raw', name: 'style', inner: '.b{}', props: {}, children: null };
+    const refused = applyPane(page([div, a, b]), 'css', '.c{}', sel(div), codec);
     expect(refused).toEqual({ ok: false, reason: 'Nothing to write for this selection.' });
+
+    const none = applyPane(page([div]), 'css', '.c{}', sel(div), codec);
+    expect(none).toEqual({ ok: false, reason: 'Nothing to write for this selection.' });
+  });
+
+  test('CSS / JS apply does not require a template codec', () => {
+    const style: Node = { id: 's', kind: 'raw', name: 'style', inner: '.a{}', props: {}, children: null };
+    const ok = applyPane(page([style]), 'css', '.b{}', sel(style), null);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.model.nodes[0].inner).toBe('.b{}');
   });
 });
 

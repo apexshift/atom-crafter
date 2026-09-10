@@ -8,7 +8,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +32,7 @@ const {
   registerPages,
   cleanupPages,
   routeForPage,
+  writePageText,
 } = require('../electron/pages.js') as {
   registerPages: (bag: {
     send: (channel: string, payload?: unknown) => void;
@@ -40,6 +41,7 @@ const {
   }) => void;
   cleanupPages: () => void;
   routeForPage: (pagePath: string) => string;
+  writePageText: (pagePath: string, text: string) => void;
 };
 Module.prototype.require = realRequire;
 
@@ -123,6 +125,63 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     const other = project();
     registerPages(bag({ projectRoot: () => dir }));
     expect(() => routeForPage(path.join(other, 'src', 'pages', 'index.astro')), 'a file outside the open project is refused').toThrow();
+  });
+
+  test('a <style> text change notifies the renderer after the Astro nudge', () => {
+    vi.useFakeTimers();
+    const sent: Array<{ channel: string; payload?: unknown }> = [];
+    const dir = project();
+    registerPages(
+      bag({
+        send: (channel, payload) => sent.push({ channel, payload }),
+        projectRoot: () => dir,
+      })
+    );
+    const file = path.join(dir, 'src', 'pages', 'index.astro');
+    fs.writeFileSync(
+      file,
+      '<div class="bar"></div>\n<style>\n.bar { background: white; }\n</style>\n'
+    );
+    writePageText(
+      file,
+      '<div class="bar"></div>\n<style>\n.bar { background: red; }\n</style>\n'
+    );
+    expect(sent.some((s) => s.channel === 'page:maybe-changed' && (s.payload as { styles?: boolean })?.styles)).toBe(
+      false
+    );
+    vi.advanceTimersByTime(150);
+    expect(
+      sent.some((s) => s.channel === 'page:maybe-changed' && (s.payload as { styles?: boolean })?.styles === true),
+      ['style change is announced after the 150ms Astro nudge', JSON.stringify(sent)].join('\n    ')
+    ).toBe(true);
+    vi.useRealTimers();
+  });
+
+  test('an HTML-only write does not announce a style change', () => {
+    vi.useFakeTimers();
+    const sent: Array<{ channel: string; payload?: unknown }> = [];
+    const dir = project();
+    registerPages(
+      bag({
+        send: (channel, payload) => sent.push({ channel, payload }),
+        projectRoot: () => dir,
+      })
+    );
+    const file = path.join(dir, 'src', 'pages', 'index.astro');
+    fs.writeFileSync(
+      file,
+      '<div class="bar">a</div>\n<style>\n.bar { color: blue; }\n</style>\n'
+    );
+    writePageText(
+      file,
+      '<div class="bar">b</div>\n<style>\n.bar { color: blue; }\n</style>\n'
+    );
+    vi.advanceTimersByTime(150);
+    expect(
+      sent.some((s) => (s.payload as { styles?: boolean })?.styles),
+      ['HTML-only persist must not reload canvas styles', JSON.stringify(sent)].join('\n    ')
+    ).toBe(false);
+    vi.useRealTimers();
   });
 
   test('routeForPage formats index and nested routes', () => {

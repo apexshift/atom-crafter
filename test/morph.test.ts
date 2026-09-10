@@ -25,11 +25,13 @@ function makeScriptHelpers(doc: Document) {
   const sigEnd = morphSource.indexOf('function fetchDoc');
   return new Function(
     'document',
-    `${morphSource.slice(sigStart, sigEnd)}\nreturn { scriptSignature, isStyleModule, loadStyles, addedScripts, runScripts };`
+    `${morphSource.slice(sigStart, sigEnd)}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`
   )(doc) as {
     scriptSignature: (doc: Document) => string;
     isStyleModule: (src: string) => boolean;
     loadStyles: (doc: Document) => void;
+    cssFromViteStyleModule: (js: string) => string | null;
+    applyCompiledCss: (id: string, css: string) => void;
     addedScripts: (prev: Document, next: Document) => any[] | null;
     runScripts: (scripts: any[]) => void;
   };
@@ -194,6 +196,29 @@ describe('morph — patching a page whose own JS marks things', () => {
       helpers.loadStyles(withIcon);
       expect(loaded().length === count, ['and not loaded twice', `${loaded().length} vs ${count}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!loaded().some((src) => /type=script/.test(src ?? '')), ['a real script is never loaded this way', loaded().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    });
+
+    test('cssFromViteStyleModule reads compiled CSS from a Vite style module', () => {
+      const js = [
+        'import { updateStyle as __vite__updateStyle } from "/@vite/client";',
+        'const __vite__id = "/src/components/MegaNav.astro?astro&type=style&index=0&lang.css";',
+        'const __vite__css = ".mega-nav__bar[data-astro-cid-x]{background:red}";',
+        '__vite__updateStyle(__vite__id, __vite__css);',
+      ].join('\n');
+      expect(helpers.cssFromViteStyleModule(js)).toBe(
+        '.mega-nav__bar[data-astro-cid-x]{background:red}'
+      );
+    });
+
+    test('applyCompiledCss patches the live Vite style tag', () => {
+      const id = '/src/components/MegaNav.astro?astro&type=style&index=0&lang.css';
+      const tag = document.createElement('style');
+      tag.setAttribute('data-vite-dev-id', id);
+      tag.textContent = '.mega-nav__bar{background:white}';
+      document.head.appendChild(tag);
+      helpers.applyCompiledCss(id, '.mega-nav__bar[data-astro-cid-x]{background:red}');
+      expect(tag.textContent).toBe('.mega-nav__bar[data-astro-cid-x]{background:red}');
+      tag.remove();
     });
 
     test('runScripts puts the module in the page without duplication', () => {

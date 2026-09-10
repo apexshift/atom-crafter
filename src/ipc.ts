@@ -521,7 +521,7 @@ export interface AvbBridge {
   onTerminalProcess: (cb: (data: unknown) => void) => () => void;
 
   // Events
-  onPageMaybeChanged: (cb: () => void) => () => void;
+  onPageMaybeChanged: (cb: (data?: unknown) => void) => () => void;
   onDevLog: (cb: (data: unknown) => void) => () => void;
   onDevExit: (cb: (data: unknown) => void) => () => void;
   onProgress: (cb: (data: unknown) => void) => () => void;
