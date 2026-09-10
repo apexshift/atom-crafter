@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { css } from '@codemirror/lang-css';
+import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxHighlighting, HighlightStyle, LanguageDescription } from '@codemirror/language';
@@ -112,26 +113,30 @@ export default function CodeEditor({ value, language, onChange, revealLine }) {
     const lang =
       language === 'css'
         ? css()
-        : language === 'markdown'
-          ? // GFM as the base, and the languages a fenced block is likely to
-            // hold. An .mdx body's imports and JSX read as prose to the
-            // markdown parser — the headings, fences, links and emphasis
-            // around them are what there is to colour, and the alternative
-            // (a JS parser over a document that is mostly prose) colours the
-            // prose wrongly instead.
-            markdown({
-              base: markdownLanguage,
-              codeLanguages: [
-                LanguageDescription.of({ name: 'css', extensions: ['css'], load: async () => css() }),
-                LanguageDescription.of({
-                  name: 'javascript',
-                  alias: ['js', 'jsx', 'ts', 'tsx', 'typescript'],
-                  extensions: ['js', 'ts'],
-                  load: async () => javascript({ typescript: true, jsx: true }),
-                }),
-              ],
-            })
-          : javascript({ typescript: true });
+        : language === 'html'
+          ? // Astro markup is mostly HTML tags/attrs; matchClosingTags off so
+            // incomplete mid-edit markup does not fight the cursor.
+            html({ matchClosingTags: false })
+          : language === 'markdown'
+            ? // GFM as the base, and the languages a fenced block is likely to
+              // hold. An .mdx body's imports and JSX read as prose to the
+              // markdown parser — the headings, fences, links and emphasis
+              // around them are what there is to colour, and the alternative
+              // (a JS parser over a document that is mostly prose) colours the
+              // prose wrongly instead.
+              markdown({
+                base: markdownLanguage,
+                codeLanguages: [
+                  LanguageDescription.of({ name: 'css', extensions: ['css'], load: async () => css() }),
+                  LanguageDescription.of({
+                    name: 'javascript',
+                    alias: ['js', 'jsx', 'ts', 'tsx', 'typescript'],
+                    extensions: ['js', 'ts'],
+                    load: async () => javascript({ typescript: true, jsx: true }),
+                  }),
+                ],
+              })
+            : javascript({ typescript: true });
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({

@@ -161,6 +161,23 @@ function fillRoute(pattern, params) {
 function registerPages({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
   projectRoot = pr;
 
+  // Sync template codec for the code dock HTML pane (#103). sendSync so the
+  // renderer can keep TemplateCodec synchronous on the typing path.
+  ipcMain.on('template:serializeNodes', (event, nodes) => {
+    try {
+      event.returnValue = { ok: true, value: serializeNodes(nodes ?? []) };
+    } catch (err) {
+      event.returnValue = { ok: false, error: String(err?.message || err) };
+    }
+  });
+  ipcMain.on('template:parseTemplate', (event, source) => {
+    try {
+      event.returnValue = { ok: true, value: parseTemplate(String(source ?? '')) };
+    } catch (err) {
+      event.returnValue = { ok: false, error: String(err?.message || err) };
+    }
+  });
+
   ipcMain.handle('page:read', async (_e, pagePath) => {
     const abs = assertInProject(pagePath, requireRoot());
     const source = fs.readFileSync(abs, 'utf8');

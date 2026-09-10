@@ -52,7 +52,8 @@ import {
   readDockHeight,
   writeDockHeight,
 } from './bottomDockHeight.ts';
-import { applyPane } from './codeDockBinding.ts';
+import { applyPane, EMPTY, REFUSE } from './codeDockBinding.ts';
+import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
   insertComponent,
@@ -3771,28 +3772,44 @@ export default function App() {
         onHeightChange={setSharedDockHeight}
         model={model}
         selection={dockSelection}
+        codec={getTemplateCodec()}
         onApplyPane={(pane, value) => {
-          if (!model) return;
+          if (!model) return { ok: false, reason: REFUSE.missingTarget };
+          const codec = getTemplateCodec();
+          if (!codec) {
+            return {
+              ok: false,
+              reason: pane === 'html' ? EMPTY.htmlNoCodec : REFUSE.missingTarget,
+            };
+          }
+
+          // HTML refuses must not toast (inline error in the pane) or push
+          // history — validate first, then mutate only on a clean apply.
+          if (pane === 'html') {
+            const preview = applyPane(model, pane, value, dockSelection, codec);
+            if (!preview.ok) return preview;
+          }
+
+          let applied = false;
+          let refused = null;
           applyMutation(
             (m) => {
-              const result = applyPane(
-                m,
-                pane,
-                value,
-                dockSelection,
-                // HTML codec lands with the HTML pane ticket; frontmatter/css/js ignore it.
-                { serializeNodes: () => '', parseTemplate: () => ({ nodes: [], clean: false }) }
-              );
+              const result = applyPane(m, pane, value, dockSelection, codec);
               if (!result.ok) {
+                refused = result;
                 return { model: m, toast: { kind: 'error', msg: result.reason } };
               }
               // Styles panel keeps a PostCSS AST; force-rescan after CSS dock writes
               // so the next panel edit cannot clobber fresh <style> text (#102).
               if (pane === 'css') bumpHistoryTick();
+              applied = true;
               return { model: result.model };
             },
             { coalesceKey: `code-dock:${pane}` }
           );
+          if (refused) return refused;
+          if (!applied) return { ok: false, reason: REFUSE.missingTarget };
+          return { ok: true };
         }}
       />
 

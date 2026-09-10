@@ -447,6 +447,10 @@ export interface AvbBridge {
   refreshThumb: (payload?: unknown) => Promise<RecentsRefreshResult>;
   onThumbUpdated: (cb: (payload: unknown) => void) => () => void;
 
+  // Template codec (sync — code dock HTML pane)
+  serializeNodes: (nodes: unknown[]) => string;
+  parseTemplate: (source: string) => { nodes: unknown[]; clean: boolean; trailingBlank?: number };
+
   // Pages
   readPage: (payload?: unknown) => Promise<any>;
   writePage: (payload?: unknown) => Promise<any>;
@@ -559,6 +563,11 @@ export const ipc = {
     injectedRoutes: (payload?: unknown) => invoke(() => window.avb.injectedRoutes(payload), 'project/unknown'),
     pending:        (payload?: unknown) => invoke(() => window.avb.pendingProject(payload), 'project/unknown'),
     close:          (payload?: unknown) => invoke(() => window.avb.closeProject(payload), 'project/unknown'),
+  },
+  // Sync template codec for the code dock HTML pane (#103).
+  template: {
+    serializeNodes: (nodes: unknown[]) => window.avb.serializeNodes(nodes),
+    parseTemplate: (source: string) => window.avb.parseTemplate(source),
   },
   page: {
     read:          (payload?: unknown) => invoke(() => window.avb.readPage(payload), 'page/unknown'),

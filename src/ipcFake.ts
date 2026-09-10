@@ -306,6 +306,10 @@ export const ipcFake: AvbBridge = {
   refreshThumb: resolve,
   onThumbUpdated: unsub,
 
+  // Template codec (sync)
+  serializeNodes: () => '',
+  parseTemplate: () => ({ nodes: [], clean: false }),
+
   // Pages
   readPage: resolve,
   writePage: resolve,

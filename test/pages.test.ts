@@ -15,10 +15,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
 
+const templateHandlers: Record<string, (event: { returnValue?: unknown }, ...args: unknown[]) => void> = {};
 const electronStub = {
   ipcMain: {
     handle() {},
-    on() {},
+    on(channel: string, fn: (event: { returnValue?: unknown }, ...args: unknown[]) => void) {
+      templateHandlers[channel] = fn;
+    },
   },
 };
 const realRequire = Module.prototype.require;
@@ -77,6 +80,27 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     registerPages(bag());
     expect(() => cleanupPages(), 'cleanup after register does not throw').not.toThrow();
     expect(() => cleanupPages(), 'and a second call is still safe').not.toThrow();
+  });
+
+  test('template:serializeNodes / parseTemplate sync handlers round-trip a fragment', () => {
+    registerPages(bag());
+    const serialize = templateHandlers['template:serializeNodes'];
+    const parse = templateHandlers['template:parseTemplate'];
+    expect(typeof serialize).toBe('function');
+    expect(typeof parse).toBe('function');
+
+    const parseEvent: { returnValue?: any } = {};
+    parse(parseEvent, '<div class="x">hi</div>');
+    expect(parseEvent.returnValue?.ok).toBe(true);
+    expect(parseEvent.returnValue?.value?.clean).toBe(true);
+    expect(parseEvent.returnValue?.value?.nodes?.[0]?.name).toBe('div');
+
+    const serEvent: { returnValue?: any } = {};
+    serialize(serEvent, parseEvent.returnValue.value.nodes);
+    expect(serEvent.returnValue?.ok).toBe(true);
+    expect(serEvent.returnValue?.value).toContain('<div');
+    expect(serEvent.returnValue?.value).toContain('class="x"');
+    expect(serEvent.returnValue?.value).toContain('hi');
   });
 
   test('cleanup without register is also fine', () => {
