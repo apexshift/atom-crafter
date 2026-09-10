@@ -1,5 +1,5 @@
 // Horizontal accordion layout state for the code dock (#101).
-// Pure — open set only; persistence / context nudge live in later tickets.
+// Pure — open set only. Persistence lives in #105; Enter routing nudges via expandPane (#104).
 
 import type { PaneId } from './codeDockBinding';
 
