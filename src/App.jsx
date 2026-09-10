@@ -44,8 +44,15 @@ import { toComponentName } from './componentName.js';
 import { resolveInstanceProps } from './instanceProps.js';
 import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
+import CodeDock from './panels/CodeDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
 import { usePageModel } from './usePageModel';
+import {
+  localDockHeightStore,
+  readDockHeight,
+  writeDockHeight,
+} from './bottomDockHeight.ts';
+import { applyPane } from './codeDockBinding.ts';
 import {
   insertNode,
   insertComponent,
@@ -76,7 +83,10 @@ import {
   ChevronLeftIcon,
   ElementComponentIcon,
   TerminalIcon,
+  CodeIcon,
 } from './ui/Icons.jsx';
+
+const dockHeightStore = localDockHeightStore();
 
 let idCounter = 1000;
 const newId = () => `c${idCounter++}`;
@@ -463,6 +473,12 @@ export default function App() {
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
+  const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
+  const [dockHeight, setDockHeight] = useState(() => readDockHeight(dockHeightStore));
+  const setSharedDockHeight = useCallback((next) => {
+    setDockHeight(next);
+    writeDockHeight(dockHeightStore, next, window.innerHeight);
+  }, []);
   const [codeWin, setCodeWin] = useState(null); // {targetId|kind:'file', title, language}
   const openCodeWindowRef = useRef(null); // latest openCodeWindow, for the Enter shortcut
   const selectionKeysRef = useRef([]); // node keys ⇧⌘C resolves to file:line
@@ -1465,18 +1481,31 @@ export default function App() {
   // Insert palette (⌘F / ⌘E) — quick-add components, tags, loops, …
   // ----------------------------------------------------------------
 
-  // ⌘J / ⌃` toggle the terminal dock, the two bindings people already have in
-  // their fingers. Both carry a modifier, so they still work while a text field
-  // or the terminal itself has focus — unlike the rail's bare-letter shortcuts.
+  // ⌘J / ⌃` toggle the terminal dock; ⌘⇧J toggles the code dock. Opening one
+  // closes the other (shared bottom slot). Modifiers mean these still work
+  // while a text field or the dock itself has focus.
   useEffect(() => {
     const onKey = (e) => {
       const mod = e.metaKey || e.ctrlKey;
-      const isToggle =
-        (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j') ||
-        (e.ctrlKey && !e.metaKey && !e.altKey && e.key === '`');
-      if (!isToggle) return;
+      if (!mod || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'j' && e.shiftKey) {
+        e.preventDefault();
+        setCodeOpen((v) => {
+          if (!v) setTermOpen(false);
+          return !v;
+        });
+        return;
+      }
+      const isTermToggle =
+        (key === 'j' && !e.shiftKey) ||
+        (e.ctrlKey && !e.metaKey && e.key === '`');
+      if (!isTermToggle) return;
       e.preventDefault();
-      setTermOpen((v) => !v);
+      setTermOpen((v) => {
+        if (!v) setCodeOpen(false);
+        return !v;
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -2372,6 +2401,15 @@ export default function App() {
         ? { id: 'frontmatter', kind: 'frontmatter', value: frontmatterCode }
         : findNodeById(model.nodes, selectedId)
       : null;
+
+  // Navigator selection as the code dock binding understands it.
+  const dockSelection =
+    !selectedId || !selectedNode
+      ? { type: 'none' }
+      : selectedId === 'frontmatter' || selectedNode.kind === 'frontmatter'
+        ? { type: 'frontmatter' }
+        : { type: 'node', node: selectedNode };
+
   // What the Components panel's create button would act on: the name to suggest
   // for the selected element, or why there's nothing to make a component from.
   const createFrom = useMemo(() => {
@@ -3128,9 +3166,26 @@ export default function App() {
         {/* Both ways of viewing the site, kept together. */}
         <div className="titlebar-actions">
           <button
+            className={`titlebar-btn ${codeOpen ? 'on' : ''}`}
+            title={codeOpen ? 'Hide code (⌘⇧J)' : 'Show code (⌘⇧J)'}
+            onClick={() => {
+              setCodeOpen((v) => {
+                if (!v) setTermOpen(false);
+                return !v;
+              });
+            }}
+          >
+            <CodeIcon size={14} />
+          </button>
+          <button
             className={`titlebar-btn ${termOpen ? 'on' : ''}`}
             title={termOpen ? 'Hide terminal (⌘J)' : 'Show terminal (⌘J)'}
-            onClick={() => setTermOpen((v) => !v)}
+            onClick={() => {
+              setTermOpen((v) => {
+                if (!v) setCodeOpen(false);
+                return !v;
+              });
+            }}
           >
             <TerminalIcon size={14} />
           </button>
@@ -3698,13 +3753,43 @@ export default function App() {
       </div>
 
       {/* Below `.main`, so it spans the full window rather than being boxed in
-          by the panels. Always mounted but inert until opened: it spawns no
-          shell until then, and once open it hides rather than unmounting, so
-          toggling it doesn't discard the scrollback — see TerminalDock. */}
+          by the panels. Always mounted but inert until opened: terminal spawns
+          no shell until then; both docks hide rather than unmount so state
+          (scrollback / editors) survives toggles. Mutually exclusive. */}
       <TerminalDock
         projectPath={project.path}
         open={termOpen}
         onClose={() => setTermOpen(false)}
+        height={dockHeight}
+        onHeightChange={setSharedDockHeight}
+      />
+      <CodeDock
+        open={codeOpen}
+        onClose={() => setCodeOpen(false)}
+        height={dockHeight}
+        onHeightChange={setSharedDockHeight}
+        model={model}
+        selection={dockSelection}
+        onApplyPane={(pane, value) => {
+          if (!model) return;
+          applyMutation(
+            (m) => {
+              const result = applyPane(
+                m,
+                pane,
+                value,
+                dockSelection,
+                // HTML codec lands with the HTML pane ticket; frontmatter/css/js ignore it.
+                { serializeNodes: () => '', parseTemplate: () => ({ nodes: [], clean: false }) }
+              );
+              if (!result.ok) {
+                return { model: m, toast: { kind: 'error', msg: result.reason } };
+              }
+              return { model: result.model };
+            },
+            { coalesceKey: `code-dock:${pane}` }
+          );
+        }}
       />
 
       {codeWin && codeWinValue !== null && (

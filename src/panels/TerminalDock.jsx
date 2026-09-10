@@ -3,6 +3,7 @@ import TerminalPane from './TerminalPane.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../ui/Icons.jsx';
 import { ipc } from '../ipc.ts';
+import { clampDockHeight } from '../bottomDockHeight.ts';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //
@@ -13,13 +14,9 @@ import { ipc } from '../ipc.ts';
 // Ported from Meno's TabbedTerminal, with its zustand store replaced by local
 // state and its per-project keying dropped: Stacki has one project open at a
 // time, so a project switch retires the dock's terminals instead.
+//
+// Height is owned by App and shared with the code dock (same bottom slot).
 
-const MIN_HEIGHT = 120;
-const DEFAULT_HEIGHT = 280;
-// Leave the canvas usable however hard the handle is dragged.
-const MIN_TOP_GAP = 180;
-
-const HEIGHT_KEY = 'stacki.terminal.height';
 const MODE_KEY = 'stacki.terminal.autoLaunch';
 const CUSTOM_KEY = 'stacki.terminal.autoLaunchCustom';
 
@@ -95,7 +92,7 @@ export function tabLabels(tabs) {
 
 // ---------------------------------------------------------------------------
 
-export default function TerminalDock({ projectPath, open, onClose }) {
+export default function TerminalDock({ projectPath, open, onClose, height, onHeightChange }) {
   const [tabs, setTabs] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const nextNumber = useRef(1);
@@ -104,10 +101,6 @@ export default function TerminalDock({ projectPath, open, onClose }) {
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
 
-  const [height, setHeight] = useState(() => {
-    const stored = parseInt(readStored(HEIGHT_KEY, ''), 10);
-    return Number.isFinite(stored) && stored >= MIN_HEIGHT ? stored : DEFAULT_HEIGHT;
-  });
   const [dragging, setDragging] = useState(false);
 
   const [mode, setMode] = useState(() => readStored(MODE_KEY, 'none'));
@@ -190,21 +183,16 @@ export default function TerminalDock({ projectPath, open, onClose }) {
     e.preventDefault();
     const startY = e.clientY;
     const startHeight = height;
-    const maxHeight = Math.max(MIN_HEIGHT, window.innerHeight - MIN_TOP_GAP);
     setDragging(true);
 
     // Dragging up (a smaller clientY) makes the dock taller.
     const onMove = (ev) =>
-      setHeight(Math.min(maxHeight, Math.max(MIN_HEIGHT, startHeight + (startY - ev.clientY))));
+      onHeightChange(clampDockHeight(startHeight + (startY - ev.clientY), window.innerHeight));
     const onUp = (ev) => {
       onMove(ev);
       setDragging(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      store(
-        HEIGHT_KEY,
-        String(Math.min(maxHeight, Math.max(MIN_HEIGHT, startHeight + (startY - ev.clientY))))
-      );
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
