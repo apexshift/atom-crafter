@@ -23,7 +23,7 @@ import DynamicPicker from './ui/DynamicPicker.jsx';
 import {
   ASTRO_ASSETS,
   astroAsset as astroAssetDef,
-} from './astroAssets.js';
+} from './asset/astroAssets.js';
 import InsertSearch from './ui/InsertSearch.jsx';
 import AssetsPanel from './panels/AssetsPanel.jsx';
 import CmsPanel from './panels/CmsPanel.jsx';
@@ -34,7 +34,7 @@ import VariablesView from './panels/VariablesView.jsx';
 import { getElementSchema, GLOBAL_ATTRS, HTML_TAGS, VOID_TAGS, canContainTag } from './schema/elementSchemas.js';
 import { insertTargetFor as placeInsert } from './insertTarget.js';
 import { isInlineOnly } from './ui/RichContent.jsx';
-import { onAssetRequest, clearAssetRequest } from './assetPick.js';
+import { onAssetRequest, clearAssetRequest } from './asset/assetPick.js';
 import { isDataBound } from './bindings.js';
 import { thenBranch } from './git/branches.js';
 import { keepsSlot } from './slotAttr.js';

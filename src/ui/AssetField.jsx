@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ipc } from '../ipc';
 import { ElementImageIcon } from './Icons.jsx';
 import AssetThumb from './AssetThumb.jsx';
-import { requestAsset } from '../assetPick.js';
-import { assetRelCandidates, assetValueFor, isExternalAsset } from '../assetPath.js';
+import { requestAsset } from '../asset/assetPick.js';
+import { assetRelCandidates, assetValueFor, isExternalAsset } from '../asset/assetPath.js';
 
 const kindLabel = { image: 'Image', video: 'Video', audio: 'Audio', asset: 'Asset' };
 

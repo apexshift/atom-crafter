@@ -31,7 +31,7 @@ import {
   type PageModel,
   type Node,
 } from '../../src/page/pageModel';
-import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/astroAssets.js';
+import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/asset/astroAssets.js';
 import { QUERY_MARK } from '../../src/dataSuggest.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
