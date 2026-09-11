@@ -19,8 +19,8 @@ import {
   readAccordion,
   toggleMaximize,
   writeAccordion,
-} from '../codeDockAccordion.ts';
-import { paneViews, resolveRawTarget, routeSelectionToPane } from '../codeDockBinding.ts';
+} from '../code-dock/codeDockAccordion.ts';
+import { paneViews, resolveRawTarget, routeSelectionToPane } from '../code-dock/codeDockBinding.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
 // the terminal's slot. All four panes are live CodeMirror via the binding.

@@ -2,17 +2,17 @@
 // Code dock binding seam: pane show/apply over the page model (#100).
 
 import { createRequire } from 'module';
-import type { Node, PageModel, PropValue } from '../src/pageModel';
+import type { Node, PageModel, PropValue } from '../../src/pageModel';
 import {
   applyPane,
   paneViews,
   routeSelectionToPane,
   type DockSelection,
   type TemplateCodec,
-} from '../src/codeDockBinding';
+} from '../../src/code-dock/codeDockBinding';
 
 const require = createRequire(import.meta.url);
-const { serializeNodes, parseTemplate } = require('../electron/astroParser.js') as TemplateCodec;
+const { serializeNodes, parseTemplate } = require('../../electron/astroParser.js') as TemplateCodec;
 
 const codec: TemplateCodec = { serializeNodes, parseTemplate };
 
@@ -261,7 +261,7 @@ describe('code dock binding — Enter / Edit code routing (#104)', () => {
 
 describe('pageModel — replaceSubtree', () => {
   test('swaps the named node in place', async () => {
-    const { replaceSubtree } = await import('../src/pageModel');
+    const { replaceSubtree } = await import('../../src/pageModel');
     const model = page([element('a', 'div', {}, [element('b', 'span', {}, [])])]);
     const { model: next } = replaceSubtree(model, 'b', element('b', 'strong', {}, []));
     expect(next.nodes[0].children?.[0].name).toBe('strong');

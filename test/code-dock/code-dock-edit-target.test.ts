@@ -2,7 +2,7 @@
 // Code dock edit-target chrome (#105).
 
 import { describe, expect, test } from 'vitest';
-import { editTargetChrome } from '../src/codeDockEditTarget';
+import { editTargetChrome } from '../../src/code-dock/codeDockEditTarget';
 
 describe('code dock edit-target chrome', () => {
   test('hides chrome for a page edit target', () => {

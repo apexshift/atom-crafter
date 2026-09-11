@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import {
   isCodeFullscreenEscape,
   isCodeFullscreenToggle,
-} from '../src/codeDockFullscreen';
+} from '../../src/code-dock/codeDockFullscreen';
 
 function key(partial: {
   key: string;
