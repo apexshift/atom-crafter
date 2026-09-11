@@ -54,6 +54,22 @@ open-ended axis, growing with every command added, where the scope vocabulary is
 closed.
 _Avoid_: scope, availability
 
+**Matcher**:
+The single seam that decides whether a keypress belongs to a **command** — the one
+place accelerator notation is reconciled against a keyboard event, which every
+**app-wide listener** carrying a **global shortcut** asks instead of comparing keys
+itself. It owns both halves of that question: the key comparison and the command's
+**scope**. It never answers **applicability**, so "this keypress is `⌘C`, and `⌘C`
+can be heard here" is its business, while "there is a node selected to copy" is the
+handler's. Scope terms it can derive from the keypress and the document it derives;
+terms describing app mode are told to it.
+
+Deliberately one function rather than a rule enforced across many listeners: the
+translation is the part that is hard to get right, so it is concentrated where it can
+be tested directly. See
+[ADR-0004](docs/adr/0004-accelerator-matching-key-vs-code.md).
+_Avoid_: dispatcher, router (it decides, it does not deliver), key handler
+
 **Collision**:
 Two commands collide when, on some supported platform, their accelerators resolve to
 the same physical key combination **and** their scopes intersect. Scopes intersect
