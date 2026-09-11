@@ -24,7 +24,7 @@ const { assertInProject, MAX_EDITABLE_BYTES } = require('./assertInProject');
 const { markSelfWrite } = require('./watch');
 const { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag } = require('./astroParser');
 const { findCollections, replaceCollection, readGeneral, writeGeneral, GENERAL } = require('./jsCollections');
-const { aliasMap, importersOf, resolveImport } = require('./cmsRefs');
+const { aliasMap, importersOf, resolveImport } = require('./content/cmsRefs');
 const { componentFile } = require('./componentFile');
 const { componentUsage, instancesIn } = require('./componentUsage');
 

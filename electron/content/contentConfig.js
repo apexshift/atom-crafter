@@ -69,7 +69,7 @@ function stageRunner(projectPath, configAbs) {
   for (const name of ['stub-astro-content.mjs', 'stub-astro-loaders.mjs', 'introspect.mjs']) {
     fs.writeFileSync(
       path.join(dir, name),
-      fs.readFileSync(path.join(__dirname, 'contentConfigStubs', name), 'utf8'),
+      fs.readFileSync(path.join(__dirname, 'content-config-stubs', name), 'utf8'),
       'utf8'
     );
   }

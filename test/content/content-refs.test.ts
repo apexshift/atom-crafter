@@ -8,20 +8,20 @@ import os from 'os';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices } = require('../electron/contentConfig.js') as {
+const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.js') as {
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
 };
-const { listEntries } = require('../electron/contentEntries.js') as {
+const { listEntries } = require('../../electron/content/contentEntries.js') as {
   listEntries: (root: string, collection: any) => any;
 };
-const { planRename, applyRename, rewriteRelative } = require('../electron/contentRefs.js') as {
+const { planRename, applyRename, rewriteRelative } = require('../../electron/content/contentRefs.js') as {
   planRename: (root: string, collections: any, spec: any) => any;
   applyRename: (root: string, plan: any) => void;
   rewriteRelative: (value: string, fromDir: string, toDir: string) => string;
 };
-const frontmatter = require('../electron/formats/frontmatter.js') as any;
-const jsonFormat = require('../electron/formats/json.js') as any;
+const frontmatter = require('../../electron/formats/frontmatter.js') as any;
+const jsonFormat = require('../../electron/formats/json.js') as any;
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));

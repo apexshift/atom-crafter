@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { aliasMap, boundNames, resolveSpec } = require('./cmsRefs');
+const { aliasMap, boundNames, resolveSpec } = require('./content/cmsRefs');
 
 const toPosix = (p) => p.split(path.sep).join('/');
 

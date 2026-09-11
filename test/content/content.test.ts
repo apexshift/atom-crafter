@@ -27,7 +27,7 @@ Module.prototype.require = function (id: string) {
 const {
   registerContent,
   cleanupContent,
-} = require('../electron/content.js') as {
+} = require('../../electron/content/content.js') as {
   registerContent: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -70,8 +70,8 @@ describe('content — content:* handles, as a capability', () => {
   });
 
   test('the host registers it, cleanup tears down config children, and cms:* stays off Content', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'content.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.js'), 'utf8');
+    const contentSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'content', 'content.js'), 'utf8');
     expect(
       /registerContent\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Content at ready with the full bag', 'Content is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -93,7 +93,7 @@ describe('content — content:* handles, as a capability', () => {
   });
 
   test('every handle ignores renderer projectPath and reads identity through requireRoot()', () => {
-    const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'content.js'), 'utf8');
+    const contentSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'content', 'content.js'), 'utf8');
     expect(
       !/\{\s*projectPath/.test(contentSrc),
       ['no handle destructures renderer projectPath', 'a handle still trusts the renderer path'].filter((x) => x != null && x !== '').join('\n    ')
@@ -107,7 +107,7 @@ describe('content — content:* handles, as a capability', () => {
   });
 
   test('content:writeEntry sends cms:changed only when the write actually changed the file; no content:changed channel exists', () => {
-    const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'content.js'), 'utf8');
+    const contentSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'content', 'content.js'), 'utf8');
     expect(!/content:changed/.test(contentSrc), 'no new content:changed channel').toBe(true);
     const writeEntryHandle = contentSrc.slice(
       contentSrc.indexOf("'content:writeEntry'"),

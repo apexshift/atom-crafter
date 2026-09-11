@@ -1,12 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const frontmatter = require('./formats/frontmatter');
-const jsonFormat = require('./formats/json');
-const yamlFormat = require('./formats/yaml');
-const tomlFormat = require('./formats/toml');
-const csvFormat = require('./formats/csv');
-const ndjsonFormat = require('./formats/ndjson');
+const frontmatter = require('../formats/frontmatter');
+const jsonFormat = require('../formats/json');
+const yamlFormat = require('../formats/yaml');
+const tomlFormat = require('../formats/toml');
+const csvFormat = require('../formats/csv');
+const ndjsonFormat = require('../formats/ndjson');
 
 // Finding, reading and writing the entries of a content collection.
 //
