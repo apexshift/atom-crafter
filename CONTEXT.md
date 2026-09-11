@@ -28,6 +28,47 @@ show. Every other entry in `keys` is an **alternate binding**, shown only in the
 shortcuts panel.
 _Avoid_: default binding, main shortcut
 
+**Scope**:
+The conditions under which a command can **hear** its accelerator at all. A property
+of the command, not of a binding, so it holds for every entry in `keys` — two
+bindings wanting different scopes are two commands. Written as a set drawn from one
+closed vocabulary, each term carried positively or negatively, a term left unstated
+meaning the command does not care. The vocabulary has two axes:
+
+- **Focus context** — `not-in-text-field`, `not-in-code-editor`, `not-on-activatable`.
+  These only ever subtract: nothing is scoped _into_ a focus context, because a
+  command that fires only inside one is **widget-local** and not registry material.
+- **App mode** — `preview`, `cms`, `code-dock`, `code-fullscreen`, `drilled-in`,
+  `modal`. Either polarity.
+
+Deliberately coarser than the guard a handler actually runs. Scope says what could
+make two commands hear the same key; it never says what either would do with it.
+_Avoid_: context, when, enabled (each suggests **applicability**, which scope excludes)
+
+**Applicability**:
+Whether a command has anything to act on right now — a node selected, the page
+editable, the clipboard filled, history to undo. Distinct from **scope** and
+deliberately outside it: two commands that both need a node selected are no less in
+conflict for it, so applicability can never excuse a **collision**. It is also the
+open-ended axis, growing with every command added, where the scope vocabulary is
+closed.
+_Avoid_: scope, availability
+
+**Collision**:
+Two commands collide when, on some supported platform, their accelerators resolve to
+the same physical key combination **and** their scopes intersect. Scopes intersect
+unless some term appears in both with opposite polarity. Sharing an accelerator is
+not itself a collision — three handlers share `Escape` legitimately, separated by
+app mode (see [ADR-0003](docs/adr/0003-escape-precedence-by-declared-scope.md)).
+
+A collision is always a defect, never an acknowledged exception, and has exactly two
+resolutions: separate the scopes, or merge the pair into the one command it was.
+Main-process accelerators share this single space: the native menu consumes the key
+before the DOM sees it, so a menu accelerator declares the empty scope and therefore
+collides with any renderer command on the same combination — the silent kind, where
+the renderer handler is simply dead.
+_Avoid_: conflict, clash, duplicate binding
+
 **Global shortcut**:
 A key binding that belongs to the app as a whole and is therefore registry
 material. Contrast **widget-local** handling — Enter/Escape/arrows scoped to one
