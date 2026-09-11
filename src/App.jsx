@@ -46,7 +46,7 @@ import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import CodeDock from './panels/CodeDock.jsx';
 import { cleanError, stripAnsi } from './cleanError.js';
-import { usePageModel } from './usePageModel';
+import { usePageModel } from './page/usePageModel';
 import {
   localDockHeightStore,
   readDockHeight,
@@ -67,7 +67,7 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
-} from './pageModel';
+} from './page/pageModel';
 import { ipc } from './ipc';
 import { elementLabel } from './classNames.js';
 import {

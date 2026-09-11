@@ -30,9 +30,9 @@ import {
   ensureCollectionQuery,
   type PageModel,
   type Node,
-} from '../src/pageModel';
-import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../src/astroAssets.js';
-import { QUERY_MARK } from '../src/dataSuggest.js';
+} from '../../src/page/pageModel';
+import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/astroAssets.js';
+import { QUERY_MARK } from '../../src/dataSuggest.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -52,7 +52,7 @@ function page(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
 
 describe('pageModel — public seam', () => {
   test('does not export tree-walking helpers', async () => {
-    const mod: Record<string, unknown> = await import('../src/pageModel');
+    const mod: Record<string, unknown> = await import('../../src/page/pageModel');
     expect(mod.findNodeById).toBeUndefined();
     expect(mod.loopVarsAt).toBeUndefined();
     expect(mod.stripLostBindings).toBeUndefined();
