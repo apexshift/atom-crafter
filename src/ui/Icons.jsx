@@ -556,6 +556,13 @@ export const MaximizeIcon = (p) => (
   </I>
 );
 
+/** Inward corners — restore the code dock from workspace fullscreen. */
+export const RestoreDockIcon = (p) => (
+  <I {...p}>
+    <path d="M2.5 5.5h3v-3M13.5 5.5h-3v-3M2.5 10.5h3v3M13.5 10.5h-3v3" />
+  </I>
+);
+
 /** Collapse an accordion pane to a vertical rail. */
 export const PanelCollapseIcon = (p) => (
   <I {...p}>
