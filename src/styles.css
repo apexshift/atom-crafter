@@ -5648,6 +5648,14 @@ textarea::selection {
 }
 .code-dock:not(.on) { border-top-width: 0; visibility: hidden; }
 
+/* Workspace fullscreen (#110): fill below the app titlebar; .main is hidden. */
+.app.code-fullscreen .main { display: none; }
+.app.code-fullscreen .code-dock.on {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
 .code-dock-bar {
   display: flex;
   align-items: center;
@@ -5734,6 +5742,32 @@ textarea::selection {
   border-right: 1px solid var(--border);
 }
 .code-dock-pane:last-child { border-right: none; }
+
+.code-dock.is-fullscreen .code-dock-panes {
+  flex-direction: column;
+}
+.code-dock.is-fullscreen .code-dock-pane {
+  min-width: 0;
+  min-height: 0;
+  border-right: none;
+  border-bottom: 1px solid var(--border);
+}
+.code-dock.is-fullscreen .code-dock-pane:last-child { border-bottom: none; }
+.code-dock.is-fullscreen .code-dock-rail {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-right: none;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: flex-start;
+}
+.code-dock.is-fullscreen .code-dock-rail-label {
+  writing-mode: horizontal-tb;
+  transform: none;
+}
 
 .code-dock-pane-head {
   display: flex;
