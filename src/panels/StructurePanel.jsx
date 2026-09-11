@@ -4,7 +4,7 @@ import { isDataBound } from '../bindings.js';
 import { setDrag, clearDrag, getDrag } from '../dragState.js';
 import { elementLabel } from '../classNames.js';
 import { hidesChildRows, noteText } from '../treeSelection.js';
-import { thenBranch, rowChildren, rowHost } from '../branches.js';
+import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
 import {
   LayoutIcon,
   ElementComponentIcon,

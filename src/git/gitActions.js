@@ -10,8 +10,8 @@
 // here is the asking: which questions get put to the user, in what order, and
 // in what words.
 
-import { confirmDialog } from './ui/ConfirmDialog.jsx';
-import { ipc } from './ipc';
+import { confirmDialog } from '../ui/ConfirmDialog.jsx';
+import { ipc } from '../ipc';
 
 /**
  * Fold `branch` into the branch currently checked out.
