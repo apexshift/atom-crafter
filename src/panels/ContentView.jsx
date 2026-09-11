@@ -23,7 +23,7 @@ import {
   hintFor,
   labelize,
   memberFor,
-} from '../contentSchema.js';
+} from '../schema/contentSchema.js';
 
 // The editor for an Astro content collection.
 //

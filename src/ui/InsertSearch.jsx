@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { HTML_TAGS } from '../elementSchemas.js';
+import { HTML_TAGS } from '../schema/elementSchemas.js';
 import { rankInsertItems } from '../insertRank.js';
 import { ASTRO_ASSETS } from '../astroAssets.js';
 import {

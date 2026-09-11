@@ -11,7 +11,7 @@ import { noteIndexAbove, noteValue, selectionAfterDelete } from './treeSelection
 import { keepsSlot } from './slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from './astroAssets.js';
-import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from './elementSchemas.js';
+import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from './schema/elementSchemas.js';
 import { hasClass, withClass } from './classAttr.js';
 import {
   autoQueryName,
