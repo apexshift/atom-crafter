@@ -7,7 +7,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/branches.js';
+import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.js';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

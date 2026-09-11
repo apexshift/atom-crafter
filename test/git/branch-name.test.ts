@@ -1,4 +1,4 @@
-import { sanitizeBranchName as clean, branchNameError as why, isValidBranchName as ok } from '../src/branchName.js';
+import { sanitizeBranchName as clean, branchNameError as why, isValidBranchName as ok } from '../../src/git/branchName.js';
 
 describe('branch-name — the name a new branch is given', () => {
   describe('what typing can produce', () => {
