@@ -4,8 +4,8 @@
 
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { usePageModel } from '../src/usePageModel';
-import type { PageModel, Node, PropValue, Insertable } from '../src/pageModel';
+import { usePageModel } from '../../src/page/usePageModel';
+import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 

@@ -7,12 +7,12 @@
 // save can apply them. Deliberate detaches (e.g. duplicate-with-new-ids) still
 // use structuredClone.
 
-import { noteIndexAbove, noteValue, selectionAfterDelete } from './treeSelection.js';
-import { keepsSlot } from './slotAttr.js';
-import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
-import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from './astroAssets.js';
-import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from './schema/elementSchemas.js';
-import { hasClass, withClass } from './classAttr.js';
+import { noteIndexAbove, noteValue, selectionAfterDelete } from '../treeSelection.js';
+import { keepsSlot } from '../slotAttr.js';
+import { unusedDeclarations, withoutDeclarations, withStatements } from '../frontmatterMove.js';
+import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../astroAssets.js';
+import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from '../schema/elementSchemas.js';
+import { hasClass, withClass } from '../classAttr.js';
 import {
   autoQueryName,
   markedQueries,
@@ -20,7 +20,7 @@ import {
   QUERY_MARK,
   queriesInScope,
   removeMarkedQuery,
-} from './dataSuggest.js';
+} from '../dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };

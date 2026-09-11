@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { comparePageNames, isCollectionRoute, leadsFolders } from '../pageOrder.js';
+import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
 import Dropdown from '../ui/Dropdown.jsx';
 import {
   FileIcon,

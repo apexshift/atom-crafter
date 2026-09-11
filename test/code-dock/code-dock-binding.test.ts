@@ -2,7 +2,7 @@
 // Code dock binding seam: pane show/apply over the page model (#100).
 
 import { createRequire } from 'module';
-import type { Node, PageModel, PropValue } from '../../src/pageModel';
+import type { Node, PageModel, PropValue } from '../../src/page/pageModel';
 import {
   applyPane,
   paneViews,
@@ -261,7 +261,7 @@ describe('code dock binding — Enter / Edit code routing (#104)', () => {
 
 describe('pageModel — replaceSubtree', () => {
   test('swaps the named node in place', async () => {
-    const { replaceSubtree } = await import('../../src/pageModel');
+    const { replaceSubtree } = await import('../../src/page/pageModel');
     const model = page([element('a', 'div', {}, [element('b', 'span', {}, [])])]);
     const { model: next } = replaceSubtree(model, 'b', element('b', 'strong', {}, []));
     expect(next.nodes[0].children?.[0].name).toBe('strong');

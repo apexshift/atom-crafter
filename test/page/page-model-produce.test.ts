@@ -1,8 +1,8 @@
 // @vitest-environment node
 // Shared Mutative producer: next model + DEV freeze contract.
 
-import { producePageModel } from '../src/pageModelProduce';
-import type { PageModel, Node } from '../src/pageModel';
+import { producePageModel } from '../../src/page/pageModelProduce';
+import type { PageModel, Node } from '../../src/page/pageModel';
 
 function element(id: string, name: string): Node {
   return { id, kind: 'element', name, props: {}, children: [] };

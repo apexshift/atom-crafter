@@ -27,7 +27,7 @@ import {
   type MoveTarget,
   type LayoutChoice,
 } from './pageModel';
-import { cleanError } from './cleanError.js';
+import { cleanError } from '../cleanError.js';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
 export type PersistSource = (path: string, source: string) => Promise<void>;

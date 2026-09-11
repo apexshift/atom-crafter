@@ -2,7 +2,7 @@
 // Reaches Electron only through ipc.template.* (bridge test gate).
 
 import type { TemplateCodec } from './code-dock/codeDockBinding';
-import type { Node } from './pageModel';
+import type { Node } from './page/pageModel';
 import { ipc } from './ipc';
 
 let cached: TemplateCodec | null = null;

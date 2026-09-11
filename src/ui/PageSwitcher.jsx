@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { comparePageNames, isCollectionRoute } from '../pageOrder.js';
+import { comparePageNames, isCollectionRoute } from '../page/pageOrder.js';
 import { FileIcon, CollectionIcon, ChevronDownIcon, CheckIcon } from './Icons.jsx';
 
 // Generated routes read the same here as in the Pages panel — same glyph,
