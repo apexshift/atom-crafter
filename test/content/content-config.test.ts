@@ -8,7 +8,7 @@ import os from 'os';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices } = require('../electron/contentConfig.js') as {
+const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.js') as {
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
 };

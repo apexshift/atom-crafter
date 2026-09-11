@@ -29,7 +29,7 @@ import {
 //
 // Everything it draws comes from the project's own content config: which
 // collections exist, what each entry may hold, and which of them can be written
-// at all (see electron/contentConfig.js). That is the difference between this
+// at all (see electron/content/contentConfig.js). That is the difference between this
 // and the JSON editor next door — there, the shape is guessed from the data,
 // and a field is whatever the values look like. Here the schema is the truth,
 // so a field can be required, bounded, referenced, one of twelve kinds of
@@ -640,7 +640,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   const saveTimer = useRef(null);
   const checkTimer = useRef(null);
   // A rename is shown before it is done: the id is what other entries point at,
-  // so the plan says how many of them this touches (see electron/contentRefs.js).
+  // so the plan says how many of them this touches (see electron/content/contentRefs.js).
   const [rename, setRename] = useState(null); // { to } while typing, then { plan }
 
   const load = useCallback(async () => {

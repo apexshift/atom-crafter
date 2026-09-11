@@ -9,7 +9,7 @@ const path = require('path');
 const { readContentConfig, validateEntry, stopAllServices } = require('./contentConfig');
 const { listEntries, writeEntry, countEntries, coveredPaths } = require('./contentEntries');
 const { planRename, applyRename } = require('./contentRefs');
-const { markSelfWrite } = require('./watch');
+const { markSelfWrite } = require('../watch');
 
 /** @type {(channel: string, payload?: unknown) => void} */
 let send = () => {};
@@ -74,7 +74,7 @@ function registerContent({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   });
 
   // A save is a list of edits against one entry, not a new copy of the file: see
-  // contentEntries.js and ./formats for what that protects.
+  // contentEntries.js and ../formats for what that protects.
   ipcMain.handle('content:writeEntry', async (_e, { entry, edits, body }) => {
     const root = requireRoot();
     const abs = path.resolve(root, entry.file);
