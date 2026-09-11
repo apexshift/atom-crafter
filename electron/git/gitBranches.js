@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { parseConflict, renderResolved } = require('./conflicts');
+const { parseConflict, renderResolved } = require('../conflicts');
 
 // Merging a branch and deleting one.
 //

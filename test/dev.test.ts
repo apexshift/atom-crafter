@@ -144,7 +144,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
     expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .avb is not a watch root').toBe(true);
     expect(/require\('\.\/nodeBin'\)/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc), 'Dev requires the host PATH surface rather than patching PATH itself').toBe(true);
-    expect(/require\('\.\/git'\)/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc), 'Dev calls Git worktree siblings').toBe(true);
+    expect(/require\('\.\/git\/git'\)/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc), 'Dev calls Git worktree siblings').toBe(true);
     expect(!/BrowserWindow/.test(devSrc), 'Dev does not construct a window').toBe(true);
     const cleanupBody = devSrc.slice(devSrc.indexOf('function cleanupDev'), devSrc.indexOf('module.exports'));
     expect(!/removePreviewWorktree/.test(cleanupBody), 'cleanupDev does not remove the preview worktree — Git force-removes leftovers').toBe(true);

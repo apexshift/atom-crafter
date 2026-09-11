@@ -8,11 +8,11 @@ const { ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-const { run } = require('./run');
+const { run } = require('../run');
 const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('./gitBranches');
 const gitHistory = require('./gitHistory');
 const gitSnapshot = require('./gitSnapshot');
-const previewWorktree = require('./previewWorktree');
+const previewWorktree = require('../previewWorktree');
 
 /** @type {() => string | null} */
 let projectRoot = () => null;
