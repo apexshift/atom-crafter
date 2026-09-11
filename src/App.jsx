@@ -52,9 +52,9 @@ import {
   readDockHeight,
   writeDockHeight,
 } from './bottomDockHeight.ts';
-import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './codeDockBinding.ts';
-import { editTargetChrome } from './codeDockEditTarget.ts';
-import { isCodeFullscreenEscape, isCodeFullscreenToggle } from './codeDockFullscreen.ts';
+import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
+import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
+import { isCodeFullscreenEscape, isCodeFullscreenToggle } from './code-dock/codeDockFullscreen.ts';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,

@@ -18,7 +18,7 @@ import {
   type AccordionState,
   type AccordionStore,
   type DockPaneId,
-} from '../src/codeDockAccordion';
+} from '../../src/code-dock/codeDockAccordion';
 
 describe('code dock accordion — first open', () => {
   test('starts with all four panes expanded, not solo', () => {

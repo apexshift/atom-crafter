@@ -8,7 +8,7 @@ import {
   replaceSubtree,
   type Node,
   type PageModel,
-} from './pageModel';
+} from '../pageModel';
 
 export type PaneId = 'frontmatter' | 'html' | 'css' | 'js';
 
