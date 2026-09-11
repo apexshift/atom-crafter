@@ -5,6 +5,7 @@ import {
   LayoutIcon,
   MaximizeIcon,
   PanelCollapseIcon,
+  RestoreDockIcon,
 } from '../ui/Icons.jsx';
 import { clampDockHeight } from '../bottomDockHeight.ts';
 import {
@@ -42,6 +43,8 @@ const accordionStore = localAccordionStore();
 
 export default function CodeDock({
   open,
+  fullscreen = false,
+  onToggleFullscreen,
   onClose,
   height,
   onHeightChange,
@@ -171,16 +174,29 @@ export default function CodeDock({
 
   return (
     // Kept mounted while hidden so editor docs / accordion state survive toggles.
-    <div className={`code-dock ${open ? 'on' : ''}`} style={{ height: open ? height : 0 }}>
-      <div
-        className={`term-resize ${dragging ? 'on' : ''}`}
-        onPointerDown={onHandleDown}
-        title="Drag to resize"
-      />
+    <div
+      className={`code-dock ${open ? 'on' : ''} ${open && fullscreen ? 'is-fullscreen' : ''}`}
+      style={open && fullscreen ? undefined : { height: open ? height : 0 }}
+    >
+      {fullscreen ? null : (
+        <div
+          className={`term-resize ${dragging ? 'on' : ''}`}
+          onPointerDown={onHandleDown}
+          title="Drag to resize"
+        />
+      )}
 
       <div className="code-dock-bar">
         <span className="code-dock-title">Code</span>
         <span className="spacer" />
+        <button
+          type="button"
+          className="ghost"
+          title={fullscreen ? 'Restore dock (⌘⇧Enter)' : 'Full screen (⌘⇧Enter)'}
+          onClick={() => onToggleFullscreen?.()}
+        >
+          {fullscreen ? <RestoreDockIcon size={13} /> : <MaximizeIcon size={13} />}
+        </button>
         <button className="ghost" title="Hide code (⌘⇧J)" onClick={onClose}>
           <ChevronDownIcon size={13} />
         </button>

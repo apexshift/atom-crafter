@@ -54,6 +54,7 @@ import {
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './codeDockBinding.ts';
 import { editTargetChrome } from './codeDockEditTarget.ts';
+import { isCodeFullscreenEscape, isCodeFullscreenToggle } from './codeDockFullscreen.ts';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
@@ -476,6 +477,8 @@ export default function App() {
   const livePathRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
+  // Session-only workspace fill (#110). Dropped whenever the dock hides.
+  const [codeFullscreen, setCodeFullscreen] = useState(false);
   // Selection-driven focus into the dock (#104): expand the matching pane.
   // `seq` bumps so re-routing the same pane still nudges after collapse.
   const [dockNudge, setDockNudge] = useState(null); // { pane, seq }
@@ -1494,13 +1497,24 @@ export default function App() {
   // Insert palette (⌘F / ⌘E) — quick-add components, tags, loops, …
   // ----------------------------------------------------------------
 
+  // Drop workspace fullscreen whenever the dock hides (⌘⇧J, Terminal, hide).
+  useEffect(() => {
+    if (!codeOpen) setCodeFullscreen(false);
+  }, [codeOpen]);
+
   // ⌘J / ⌃` toggle the terminal dock; ⌘⇧J toggles the code dock. Opening one
-  // closes the other (shared bottom slot). Modifiers mean these still work
+  // closes the other (shared bottom slot). ⌘⇧Enter toggles code fullscreen
+  // only while the dock is already open. Modifiers mean these still work
   // while a text field or the dock itself has focus.
   useEffect(() => {
     const onKey = (e) => {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod || e.altKey) return;
+      if (isCodeFullscreenToggle(e, codeOpen)) {
+        e.preventDefault();
+        setCodeFullscreen((f) => !f);
+        return;
+      }
       const key = e.key.toLowerCase();
       if (key === 'j' && e.shiftKey) {
         e.preventDefault();
@@ -1522,7 +1536,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [codeOpen]);
 
   const [insertOpen, setInsertOpen] = useState(false);
 
@@ -1943,6 +1957,31 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [inPreview, exitPreview, previewRef, exitCommitPreview]);
+
+  // Escape restores code-dock fullscreen even from an editor. Preview still
+  // wins (handler above). ⌘F find (`.cm-panel`) keeps Esc first.
+  useEffect(() => {
+    if (!codeFullscreen) return undefined;
+    const onKey = (e) => {
+      const findOpen = !!document.querySelector('.code-dock.on .cm-panel');
+      if (
+        !isCodeFullscreenEscape(e, {
+          fullscreen: true,
+          inPreview: !!(inPreview || previewRef),
+          findOpen,
+        })
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setCodeFullscreen(false);
+    };
+    // Capture so CodeMirror cannot swallow Esc (simplifySelection) before
+    // we restore. Skip when `.cm-panel` is open so find still gets Esc first.
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [codeFullscreen, inPreview, previewRef]);
 
   // Escape backs out of a drilled-into component, one level at a time.
   useEffect(() => {
@@ -3083,7 +3122,7 @@ export default function App() {
   const oldVersionUrl = previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
 
   return (
-    <div className="app">
+    <div className={`app${codeOpen && codeFullscreen ? ' code-fullscreen' : ''}`}>
       <div className="titlebar">
         <span className="app-title">{project.name}</span>
         <span className="spacer" />
@@ -3753,6 +3792,8 @@ export default function App() {
       />
       <CodeDock
         open={codeOpen}
+        fullscreen={codeFullscreen}
+        onToggleFullscreen={() => setCodeFullscreen((f) => !f)}
         onClose={() => setCodeOpen(false)}
         height={dockHeight}
         onHeightChange={setSharedDockHeight}
