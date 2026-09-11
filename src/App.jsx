@@ -5,7 +5,7 @@ import PalettePanel from './panels/PalettePanel.jsx';
 import StructurePanel from './panels/StructurePanel.jsx';
 import { isInlineRun, noteIndexAbove, noteText, noteValue, selectionAfterDelete } from './treeSelection.js';
 import { canvasClickAction } from './canvasClick.js';
-import { liveClassesById as classesByNodeId, rendersOwnElement } from './liveClasses.js';
+import { liveClassesById as classesByNodeId, rendersOwnElement } from './class/liveClasses.js';
 import { setSoundEnabled } from './ui/sound.js';
 import { createPreviewWatch } from './previewRecovery.js';
 import { tellCanvas } from './canvasQuery.js';
@@ -39,7 +39,7 @@ import { isDataBound } from './bindings.js';
 import { thenBranch } from './git/branches.js';
 import { keepsSlot } from './slotAttr.js';
 import { namesUsedIn, neededFrontmatter } from './frontmatterMove.js';
-import { namesIn } from './classAttr.js';
+import { namesIn } from './class/classAttr.js';
 import { toComponentName } from './componentName.js';
 import { resolveInstanceProps } from './instanceProps.js';
 import { propsForExtraction } from './extractProps.js';
@@ -69,7 +69,7 @@ import {
   ensureCollectionQuery as ensureCollectionQueryModel,
 } from './page/pageModel';
 import { ipc } from './ipc';
-import { elementLabel } from './classNames.js';
+import { elementLabel } from './class/classNames.js';
 import {
   autoQueryName,
   collectionsInScope,
