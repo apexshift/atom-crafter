@@ -12,7 +12,7 @@ import { keepsSlot } from '../slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from '../frontmatterMove.js';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
 import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from '../schema/elementSchemas.js';
-import { hasClass, withClass } from '../classAttr.js';
+import { hasClass, withClass } from '../class/classAttr.js';
 import {
   autoQueryName,
   markedQueries,

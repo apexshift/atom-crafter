@@ -1,4 +1,4 @@
-import { withClass, hasClass } from '../src/classAttr.js';
+import { withClass, hasClass } from '../../src/class/classAttr.js';
 
 const expr = (value: string) => ({ type: 'expr', value });
 const str = (value: string) => ({ type: 'string', value });

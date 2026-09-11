@@ -4,14 +4,14 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { rendersOwnElement, liveClassesById } from '../src/liveClasses.js';
-import StructurePanel from '../src/panels/StructurePanel.jsx';
+import { rendersOwnElement, liveClassesById } from '../../src/class/liveClasses.js';
+import StructurePanel from '../../src/panels/StructurePanel.jsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 describe('fragment-identity — a Fragment is not what it holds', () => {
   test('what renders something of its own', () => {
     expect(rendersOwnElement({ kind: 'element', name: 'div' } as any) === true, 'a div does').toBe(true);
