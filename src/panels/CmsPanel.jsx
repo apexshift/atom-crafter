@@ -10,7 +10,7 @@ import {
   CollectionIcon,
   HideIcon,
 } from '../ui/Icons.jsx';
-import { collectionOf, labelize } from '../cmsSchema.js';
+import { collectionOf, labelize } from '../schema/cmsSchema.js';
 
 // The one group that is not a folder of files.
 const CONTENT_KEY = '\u0000content';

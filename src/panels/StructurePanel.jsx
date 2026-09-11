@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { canContainTag } from '../elementSchemas.js';
+import { canContainTag } from '../schema/elementSchemas.js';
 import { isDataBound } from '../bindings.js';
 import { setDrag, clearDrag, getDrag } from '../dragState.js';
 import { elementLabel } from '../classNames.js';

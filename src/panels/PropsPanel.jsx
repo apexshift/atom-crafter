@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { HTML_TAGS, VOID_TAGS } from '../elementSchemas.js';
+import { HTML_TAGS, VOID_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon } from '../ui/Icons.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';

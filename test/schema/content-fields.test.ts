@@ -9,12 +9,12 @@ import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices, validateEntry } = require('../electron/contentConfig.js') as {
+const { readContentConfig, stopAllServices, validateEntry } = require('../../electron/contentConfig.js') as {
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
   validateEntry: (projectPath: string, spec: any) => Promise<any>;
 };
-const { listEntries } = require('../electron/contentEntries.js') as {
+const { listEntries } = require('../../electron/contentEntries.js') as {
   listEntries: (root: string, collection: any) => any;
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
@@ -36,7 +36,7 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
   let config: any;
 
   beforeAll(async () => {
-    const schema = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'contentSchema.js')).href);
+    const schema = await import(pathToFileURL(path.join(__dirname, '..', '..', 'src', 'schema', 'contentSchema.js')).href);
     collectionFields = schema.collectionFields;
     describeField = schema.describeField;
     fieldIssue = schema.fieldIssue;

@@ -49,7 +49,7 @@ import {
   isExpr,
   EXPR_KEY,
   reassemble,
-} from '../cmsSchema.js';
+} from '../schema/cmsSchema.js';
 
 const SAVE_DELAY = 400;
 

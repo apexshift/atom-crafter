@@ -1,4 +1,4 @@
-import { canContainTag, VOID_TAGS } from './elementSchemas.js';
+import { canContainTag, VOID_TAGS } from './schema/elementSchemas.js';
 
 // Where a new node goes: inside the selection when it accepts children,
 // otherwise right after it; with no selection, at the end of the page.
