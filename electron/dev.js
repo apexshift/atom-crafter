@@ -16,7 +16,7 @@ const { resolveNodeBin, nodeCliCommand } = require('./nodeBin');
 const { findFreePort, portAnswers, serverAlive } = require('./netProbe');
 const { probeUrl } = require('./devProbe');
 const { readInjectedRoutes } = require('./injectedRoutes.js');
-const { ensurePreviewWorktree, removePreviewWorktree } = require('./git');
+const { ensurePreviewWorktree, removePreviewWorktree } = require('./git/git');
 
 const isWin = process.platform === 'win32';
 

@@ -67,7 +67,7 @@ for (const line of ipcObj.split('\n')) {
 const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8');
 const handled = new Set<string>();
 const mainSide = [main];
-for (const m of main.matchAll(/require\(\s*'\.\/([\w.-]+?)(?:\.js)?'\s*\)/g)) {
+for (const m of main.matchAll(/require\(\s*'\.\/([\w./-]+?)(?:\.js)?'\s*\)/g)) {
   try {
     mainSide.push(fs.readFileSync(path.join(root, 'electron', `${m[1]}.js`), 'utf8'));
   } catch {

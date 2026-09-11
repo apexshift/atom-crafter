@@ -25,7 +25,7 @@ import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const snap = require('../electron/gitSnapshot.js') as any;
+const snap = require('../../electron/git/gitSnapshot.js') as any;
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
