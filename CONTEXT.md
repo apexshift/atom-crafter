@@ -85,6 +85,21 @@ collides with any renderer command on the same combination — the silent kind, 
 the renderer handler is simply dead.
 _Avoid_: conflict, clash, duplicate binding
 
+**Registry validation**:
+The check over the registry's declared data — every rule that can be decided without
+reading a line of app source. It holds **collision** detection alongside the accelerator
+notation rules, since both take the same input, fail at the same moment, and answer the
+same question: is what we have declared coherent? Contrast the **declaration lint**,
+which is the check that must read source.
+_Avoid_: collision guard, registry validator (name the check, not a component)
+
+**Declaration lint**:
+The check that every **app-wide listener** declares what its binding is, carrying either
+`// global-shortcut:` or `// widget-local:` with a reason. It asks the source to declare
+itself rather than inferring: it never reads a handler body, and an undeclared listener
+is a failure. See [ADR-0005](docs/adr/0005-shortcut-enforcement-by-declaration-marker.md).
+_Avoid_: listener lint, shortcut lint (it checks declarations, not listeners or keys)
+
 **Global shortcut**:
 A key binding that belongs to the app as a whole and is therefore registry
 material. Contrast **widget-local** handling — Enter/Escape/arrows scoped to one
