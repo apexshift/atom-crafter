@@ -28,4 +28,15 @@ jobs:
       # Frozen: the lockfile is the input under test, and an install that
       # silently resolves something newer tests a tree nobody has.
       - run: pnpm install --frozen-lockfile
+      # `electron/starter.js` makes the new site's first commit with a plain
+      # `git commit`, so test/starter.test.ts needs an identity git will
+      # accept. A dev machine has one globally and a runner has none, which is
+      # the whole of why that test is green locally and was red here. The app
+      # being fragile on a machine with no identity is a real bug, filed as
+      # #165; giving the runner one keeps this workflow testing the app rather
+      # than the runner's config.
+      - name: Give git an identity, for the starter's first commit
+        run: |
+          git config --global user.email "ci@stacki.invalid"
+          git config --global user.name "Stacki CI"
       - run: pnpm test
