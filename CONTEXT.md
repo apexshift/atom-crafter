@@ -53,6 +53,19 @@ Deliberately coarser than the guard a handler actually runs. Scope says what cou
 make two commands hear the same key; it never says what either would do with it.
 _Avoid_: context, when, enabled (each suggests **applicability**, which scope excludes)
 
+**Focus context**:
+Where keyboard focus sits when a key is pressed, as the negative-only axis of the
+**scope** vocabulary — `not-in-text-field`, `not-in-code-editor`, `not-on-activatable`.
+The one axis a **command** shares with **widget-local** handling: the **matcher** derives
+these terms on a command's behalf, and a widget-local handler asks the same question of
+the same element before acting on a bare key. Because both need the same answer, there is
+one answer, and neither owns it.
+
+Being *in* a focus context is what makes handling widget-local, which is why the axis
+never appears positively in a command's scope. See
+[ADR-0006](docs/adr/0006-focus-context-shared-module.md).
+_Avoid_: focus state, typing check, input focus
+
 **Applicability**:
 Whether a command has anything to act on right now — a node selected, the page
 editable, the clipboard filled, history to undo. Distinct from **scope** and
