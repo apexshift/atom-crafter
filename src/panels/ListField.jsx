@@ -37,7 +37,7 @@ function ItemEditor({ item, pos, onChange, onClose }) {
       if (e.key === 'Escape') { e.stopPropagation(); onClose() }
     };
     document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the item editor.
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);

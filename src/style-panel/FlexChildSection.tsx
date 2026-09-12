@@ -235,7 +235,7 @@ function SizingControl(props: Props) {
     const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setMenuOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the flex sizing menu.
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [menuOpen])
 

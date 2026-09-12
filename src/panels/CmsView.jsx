@@ -1072,7 +1072,7 @@ function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange,
       e.preventDefault();
       onClose();
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey); // widget-local: Escape closes the innermost of the stacked entry dialogs.
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
@@ -1156,7 +1156,7 @@ function NewFieldDialog({ onAdd, onClose }) {
       e.preventDefault();
       onClose();
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey); // widget-local: Escape closes the new-field dialog.
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 

@@ -92,7 +92,7 @@ export default function LayerPopover({ anchorEl, onClose, ariaLabel, children }:
       onClose()
     }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the layer popover.
     window.addEventListener('scroll', onScroll, true)
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true) }
   }, [onClose, anchorEl])

@@ -1363,7 +1363,7 @@ function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, dataCtx, on
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the attribute editor.
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
@@ -2434,7 +2434,7 @@ function FieldDataPicker({ pos, bindCtx, current, tree, onPick, onWrite, onClose
       onClose();
     };
     document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the binding menu.
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onClose);
     return () => {
@@ -2618,7 +2618,7 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
     };
     const onResize = () => setMenu(null);
     document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the expression picker.
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onResize);
     return () => {
@@ -2745,7 +2745,7 @@ function ValueCodeEditor({ pos, name, value, scope, chipsOf, bindCtx, onChange, 
     };
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the value code editor.
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);
@@ -2872,7 +2872,7 @@ function VarSourceEditor({ pos, name, code, onChangeCode, onClose }) {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the declaration editor.
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);
@@ -3791,7 +3791,7 @@ function ResetMenu({ pos, onReset, onUnbind, unbindLabel, onClose }) {
       onClose();
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the reset menu.
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onClose);
     return () => {

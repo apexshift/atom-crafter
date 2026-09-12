@@ -48,7 +48,7 @@ export default function HelpPopover({ title, children, label = 'Help', className
       if (event.key === 'Escape') setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the help popover.
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)

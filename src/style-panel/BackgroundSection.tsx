@@ -208,7 +208,7 @@ const PlusIcon = () => (
 function LayerEditorModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey) // widget-local: Escape closes the layer editor.
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 

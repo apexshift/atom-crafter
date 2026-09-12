@@ -227,7 +227,7 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     const onScroll = () => onClose()
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the track popover.
     window.addEventListener('scroll', onScroll, true)
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true) }
   }, [onClose, anchorEl])
@@ -739,7 +739,7 @@ function AreasSection({ setProp, labels }: { setProp: SetProp; labels: LabelProp
 function Modal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey) // widget-local: Escape closes the grid editor modal.
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return createPortal(

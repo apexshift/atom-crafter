@@ -335,7 +335,7 @@ function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
     const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the overflow menu.
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
@@ -573,7 +573,7 @@ function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
     const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the box-sizing menu.
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
@@ -1032,7 +1032,7 @@ function PosInput({ value, busy, label, onLive, onCommit }: {
 function PositionModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey) // widget-local: Escape closes the position modal.
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return createPortal(

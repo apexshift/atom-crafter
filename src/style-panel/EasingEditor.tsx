@@ -179,7 +179,7 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
   const playRaf = useRef<number | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey) // widget-local: Escape closes the easing editor.
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   useEffect(() => () => { if (playRaf.current != null) cancelAnimationFrame(playRaf.current) }, [])

@@ -180,6 +180,8 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
   useEffect(() => {
     if (!hovering || hoverSurface.current === 'label') return
     const sync = (event: KeyboardEvent) => setModifierHeld(event.altKey || event.shiftKey)
+    // widget-local: Shift and Option as held, while a scrub field is hovered. The
+    // keyup below is the other half of the same binding.
     window.addEventListener('keydown', sync)
     window.addEventListener('keyup', sync)
     return () => {

@@ -308,7 +308,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
     }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('pointerdown', onDown, true)
-    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('keydown', onKey, true) // widget-local: Escape closes the variable picker.
     return () => {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('keydown', onKey, true)

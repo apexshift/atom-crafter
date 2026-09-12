@@ -113,6 +113,8 @@ export default function StructurePanel({
       }
       if (next) onSelect(next.id);
     };
+    // widget-local: arrow-key navigation within the structure tree — an ambient
+    // convention of the tree, not a command anyone would look up.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pageState, selectedId, toggled, onSelect]);
@@ -374,7 +376,7 @@ function ContextMenu({ pos, canPaste, onClose, onAction }) {
       onClose();
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the node context menu.
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onClose);
     return () => {

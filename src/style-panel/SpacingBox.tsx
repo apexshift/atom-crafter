@@ -307,6 +307,8 @@ function useSideDrag({
     // Read off any key event, not just the modifiers themselves, and through
     // the shared store — see the hover hook below for both reasons.
     const onKey = (event: KeyboardEvent) => setModifiers(event.shiftKey, event.altKey)
+    // widget-local: Shift and Option as held, followed through a live drag — the
+    // keyup below is the other half of the same binding.
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKey, true)
     const offModifiers = onModifiers(follow)
@@ -443,6 +445,8 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
     // are pressed is the canvas — see setModifiers.
     const onKey = (event: KeyboardEvent) => setModifiers(event.shiftKey, event.altKey)
     const onBlur = () => setModifiers(false, false)
+    // widget-local: Shift and Option as held, followed while a box side is hovered
+    // — the keyup below is the other half of the same binding.
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKey, true)
     window.addEventListener('blur', onBlur)

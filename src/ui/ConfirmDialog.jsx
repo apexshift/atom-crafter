@@ -97,7 +97,7 @@ export function ConfirmHost() {
     };
     // Capture, so the app's own Escape and Enter handling does not act on a
     // key that was meant for this.
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); // widget-local: Escape answers no, Enter answers yes — the dialog's own keys.
     return () => document.removeEventListener('keydown', onKey, true);
   });
 
