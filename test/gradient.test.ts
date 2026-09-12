@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { parseGradient, serializeGradient, blankGradientOf } from '../src/style-panel/lib/gradient.js';
 
 const switchKind = (css: string, next: 'linear' | 'radial' | 'conic') => {

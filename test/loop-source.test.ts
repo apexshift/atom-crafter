@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The loop's data field: a source you can type past.
 // Ported from test/loop-source.js
 

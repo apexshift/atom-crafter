@@ -1,3 +1,4 @@
+// @vitest-environment node
 // What ⌘Z reaches.
 
 import fs from 'fs';

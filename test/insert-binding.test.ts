@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { insertBinding, replacesWholeValue } from '../src/style-panel/lib/insert-binding.js';
 
 const V = 'var(--brand)';

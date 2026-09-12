@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { fluidCheck, resolveValue } from '../src/fluid.js';
 
 const fluid = (min: string | number, max: string | number, vpMin = 320, vpMax = 1440) =>
