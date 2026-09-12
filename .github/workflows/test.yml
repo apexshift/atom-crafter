@@ -1,0 +1,31 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+# A push that supersedes an earlier one on the same ref makes the earlier run
+# moot — the suite only ever gates the tip.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm before setup-node: `cache: pnpm` resolves the store path by
+      # running pnpm, so pnpm has to be on PATH by then. Same pin as
+      # release.yml; keep the two in step with the pnpm used locally.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # Frozen: the lockfile is the input under test, and an install that
+      # silently resolves something newer tests a tree nobody has.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
