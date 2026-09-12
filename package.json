@@ -79,6 +79,7 @@
     "afterPack": "./scripts/afterPack.js",
     "files": [
       "electron/**/*",
+      "shared/**/*",
       "dist/**/*",
       "scripts/fix-node-pty-permissions.js",
       "package.json",

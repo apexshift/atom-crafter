@@ -1,0 +1,396 @@
+// The shortcut registry (#147): the one place an accelerator string is written.
+//
+// Both processes read this file directly — `require(esm)` from the CommonJS main
+// process, a plain import from the Vite renderer — so there is no IPC round trip
+// and no second copy to drift. That is why it lives in a top-level `shared/`
+// tree rather than in `src/`: `src/` is not in `build.files`, so a registry
+// there resolves in dev and throws on launch in a packaged build.
+//
+// It holds data and nothing else. Anything needing a `KeyboardEvent`, platform
+// detection, or the checks over this data lives renderer-side in
+// `src/shortcuts/`, which is not packaged — `validateRegistry` is a development
+// check and has no business shipping to a user.
+//
+// Entries are **commands, not combinations**. Redo is one command with two
+// bindings; the four breakpoint keys are four commands, because their bindings
+// are not interchangeable (CONTEXT.md, **Command**).
+
+/**
+ * A single user-facing command that has one or more key bindings.
+ *
+ * @typedef {object} Shortcut
+ * @property {string}   id           camelCase, aligned with `MenuChannel` where they overlap.
+ * @property {string}   label        Menu-ready text, verbatim — title case, ellipsis included.
+ * @property {string}   description  One sentence, for the shortcuts panel.
+ * @property {string[]} keys         Electron accelerator strings. `keys[0]` is the primary binding.
+ * @property {string}   category     An id from `CATEGORIES`.
+ * @property {string[]} [scope]      Polarity-tagged terms from the closed vocabulary. Absent means unscoped.
+ * @property {boolean}  [devOnly]    Present only on commands that exist in dev builds.
+ */
+
+/**
+ * A group of commands, for display. Ordered; the shortcuts panel renders them in
+ * this order and regroups the flat array at render time.
+ *
+ * `help` is listed with no commands under it yet. Its only member is
+ * `showShortcuts` (`⌘/`), which opens the shortcuts panel — and the registry and
+ * the code implementing it ship as one unit, so the entry lands with the panel
+ * (#123) rather than sitting here describing a key that does nothing.
+ *
+ * @type {{ id: string, label: string }[]}
+ */
+export const CATEGORIES = [
+  { id: 'project', label: 'Project' },
+  { id: 'editing', label: 'Editing' },
+  { id: 'structure', label: 'Structure' },
+  { id: 'docks', label: 'Docks' },
+  { id: 'rightPanel', label: 'Right Panel' },
+  { id: 'leftRail', label: 'Left Rail' },
+  { id: 'canvas', label: 'Canvas' },
+  { id: 'preview', label: 'Preview' },
+  { id: 'developer', label: 'Developer' },
+  { id: 'help', label: 'Help' },
+];
+
+/**
+ * Every command in the app, flat and in `CATEGORIES` order.
+ *
+ * On `scope`: it says what could let two commands **hear** the same key, never
+ * what either would do with it. A node being selected, the page being editable,
+ * the clipboard holding something — that is **applicability**, it lives in the
+ * handler, and it can never excuse a collision.
+ *
+ * Modifier order is transcribed as each source wrote it, inconsistencies and
+ * all (`Shift+CmdOrCtrl+W` beside `CmdOrCtrl+Shift+A`). Electron treats the
+ * order as insignificant and so does the check over this data; normalising by
+ * hand here would only hide that the comparison has to.
+ *
+ * @type {Shortcut[]}
+ */
+export const SHORTCUTS = [
+  // `project` — menu-delivered, so unscoped: the native menu consumes the key
+  // before the DOM sees it, under every condition.
+  {
+    id: 'openProject',
+    label: 'Open Project…',
+    description: 'Open a different project.',
+    keys: ['CmdOrCtrl+O'],
+    category: 'project',
+  },
+  {
+    id: 'closeProject',
+    label: 'Close Project',
+    description: 'Close the current project and return to the welcome screen.',
+    keys: ['Shift+CmdOrCtrl+W'],
+    category: 'project',
+  },
+
+  // `editing` — the first four are unscoped because they are heard everywhere
+  // and then *routed*: a focused field is handed back its own undo, copy and
+  // paste. That routing is behaviour, not scope; the command hears the key
+  // either way.
+  {
+    id: 'undo',
+    label: 'Undo',
+    description:
+      "Undo the last change — the focused text field's own undo when one is focused, otherwise the app's history.",
+    keys: ['CmdOrCtrl+Z'],
+    category: 'editing',
+  },
+  {
+    id: 'redo',
+    label: 'Redo',
+    description: 'Redo the last undone change.',
+    keys: ['Shift+CmdOrCtrl+Z', 'CmdOrCtrl+Y'],
+    category: 'editing',
+  },
+  {
+    id: 'copy',
+    label: 'Copy',
+    description: 'Copy the selected text, or the selected element when no text is selected.',
+    keys: ['CmdOrCtrl+C'],
+    category: 'editing',
+  },
+  {
+    id: 'paste',
+    label: 'Paste',
+    description: 'Paste text, or the copied element onto the canvas.',
+    keys: ['CmdOrCtrl+V'],
+    category: 'editing',
+  },
+  {
+    id: 'copySelection',
+    label: 'Copy Selection',
+    description: "Copy the selection's file and line reference, for pasting into an AI chat.",
+    keys: ['Shift+CmdOrCtrl+C'],
+    category: 'editing',
+  },
+
+  // `structure`
+  {
+    id: 'insert',
+    label: 'Insert Element…',
+    description: 'Open the insert palette.',
+    keys: ['CmdOrCtrl+E', 'CmdOrCtrl+F'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-code-editor', '!preview'],
+  },
+  {
+    id: 'makeComponent',
+    label: 'Make Component…',
+    description: 'Turn the selected element into a reusable component.',
+    keys: ['CmdOrCtrl+Shift+A'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-code-editor'],
+  },
+  {
+    id: 'editCodeForSelection',
+    label: 'Edit Code',
+    description: "Open the code dock on the selection's frontmatter, style, script, or markup.",
+    keys: ['Enter'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor', 'not-on-activatable'],
+  },
+  {
+    id: 'deleteElement',
+    label: 'Delete Element',
+    description: 'Remove the selected element.',
+    keys: ['Delete', 'Backspace'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'duplicateElement',
+    label: 'Duplicate Element',
+    description: 'Duplicate the selected element in place.',
+    keys: ['CmdOrCtrl+D'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'backOutOfComponent',
+    label: 'Back Out of Component',
+    description: 'Step back up one level after drilling into a component.',
+    keys: ['Escape'],
+    category: 'structure',
+    scope: ['drilled-in', '!preview', '!modal', '!code-fullscreen', 'not-in-text-field'],
+  },
+
+  // `docks` — the two toggles are deliberately unscoped. Their modifiers mean
+  // they are meant to work with a text field or the dock itself focused, which
+  // is what the listener they replace says it intends.
+  {
+    id: 'toggleTerminal',
+    label: 'Toggle Terminal',
+    description: 'Show or hide the terminal dock.',
+    keys: ['CmdOrCtrl+J', 'Ctrl+`'],
+    category: 'docks',
+  },
+  {
+    id: 'toggleCodeDock',
+    label: 'Toggle Code Dock',
+    description: 'Show or hide the code dock.',
+    keys: ['CmdOrCtrl+Shift+J'],
+    category: 'docks',
+  },
+  {
+    id: 'toggleCodeFullscreen',
+    label: 'Toggle Code Fullscreen',
+    description: 'Expand the open code dock to fill the window, or restore it.',
+    keys: ['CmdOrCtrl+Shift+Enter'],
+    category: 'docks',
+    scope: ['code-dock'],
+  },
+  {
+    id: 'exitCodeFullscreen',
+    label: 'Exit Code Fullscreen',
+    description: 'Restore the code dock from fullscreen.',
+    keys: ['Escape'],
+    category: 'docks',
+    scope: ['code-fullscreen', '!preview', '!modal'],
+  },
+
+  // `rightPanel`
+  {
+    id: 'showStylePanel',
+    label: 'Show Style Panel',
+    description: 'Switch the right panel to Style.',
+    keys: ['S'],
+    category: 'rightPanel',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'showSettingsPanel',
+    label: 'Show Settings Panel',
+    description: 'Switch the right panel to Settings.',
+    keys: ['D'],
+    category: 'rightPanel',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'focusClassField',
+    label: 'Focus Class Field',
+    description: 'Switch to the Settings panel and focus the class input.',
+    keys: ['CmdOrCtrl+Enter'],
+    category: 'rightPanel',
+    scope: ['!cms', 'not-in-code-editor'],
+  },
+
+  // `leftRail` — bare letters, so every one of them stands down while typing.
+  // CodeMirror is `contentEditable` and `not-in-text-field` already catches it;
+  // `not-in-code-editor` is declared as well because the stand-down is meant
+  // rather than incidental, and the matcher should enforce the intent even if
+  // the other predicate is rewritten.
+  {
+    id: 'togglePagesPanel',
+    label: 'Pages',
+    description: 'Show or hide the Pages panel.',
+    keys: ['P'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleNavigatorPanel',
+    label: 'Navigator',
+    description: 'Show or hide the Navigator panel.',
+    keys: ['Z'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleComponentsPanel',
+    label: 'Components',
+    description: 'Show or hide the Components panel.',
+    keys: ['Shift+A'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleAssetsPanel',
+    label: 'Assets',
+    description: 'Show or hide the Assets panel.',
+    keys: ['J'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleCmsPanel',
+    label: 'CMS',
+    description: 'Show or hide the CMS panel.',
+    keys: ['Alt+C'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleVariablesPanel',
+    label: 'Variables',
+    description: 'Show or hide the Variables panel.',
+    keys: ['Alt+V'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleHistoryPanel',
+    label: 'History',
+    description: 'Show or hide the History panel.',
+    keys: ['Alt+H'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+
+  // `canvas` — `!preview` is declared rather than relied upon: these keys are
+  // dead during preview only because the preview iframe swallows the keypress,
+  // which is a fact about focus and one iframe change away from being false.
+  {
+    id: 'showDesktopBreakpoint',
+    label: 'Desktop',
+    description: 'Show the canvas at desktop width.',
+    keys: ['1'],
+    category: 'canvas',
+    scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
+  },
+  {
+    id: 'showTabletBreakpoint',
+    label: 'Tablet',
+    description: 'Show the canvas at tablet width (768px).',
+    keys: ['2'],
+    category: 'canvas',
+    scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
+  },
+  {
+    id: 'showPhoneBreakpoint',
+    label: 'Phone',
+    description: 'Show the canvas at phone width (375px).',
+    keys: ['3'],
+    category: 'canvas',
+    scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
+  },
+  {
+    id: 'showAllBreakpoints',
+    label: 'All Breakpoints',
+    description: 'Show every breakpoint at once, side by side.',
+    keys: ['4'],
+    category: 'canvas',
+    scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
+  },
+
+  // `preview`
+  {
+    id: 'exitPreview',
+    label: 'Exit Preview',
+    description: 'Leave interactive preview and return to editing.',
+    keys: ['Escape'],
+    category: 'preview',
+    scope: ['preview', '!modal'],
+  },
+
+  // `developer` — menu-delivered, and installed only in dev builds. `devOnly`
+  // is a visibility flag and never a scope one: these accelerators are reserved
+  // in production too, so nothing else may claim ⌘R or ⇧⌘R.
+  {
+    id: 'reloadAllCode',
+    label: 'Reload All Code',
+    description: 'Restart the whole app so main-process changes take effect.',
+    keys: ['CmdOrCtrl+R'],
+    category: 'developer',
+    devOnly: true,
+  },
+  {
+    id: 'reloadWindow',
+    label: 'Reload Window Only',
+    description: 'Reload just the renderer.',
+    keys: ['Shift+CmdOrCtrl+R'],
+    category: 'developer',
+    devOnly: true,
+  },
+];
+
+/**
+ * Every command by id.
+ *
+ * @type {Record<string, Shortcut>}
+ */
+export const BY_ID = Object.fromEntries(SHORTCUTS.map((command) => [command.id, command]));
+
+/**
+ * A command's primary binding — `keys[0]`, the one the native menu and the
+ * shortcut tooltip show.
+ *
+ * Throws on an unknown id rather than returning undefined: every caller is
+ * building a menu item or a tooltip out of the answer, so a typo should fail
+ * where it is written and not render a menu item with no accelerator on it.
+ *
+ * @param {string} id
+ * @returns {string}
+ */
+export function acceleratorFor(id) {
+  const command = BY_ID[id];
+  if (!command) {
+    throw new Error(
+      `acceleratorFor("${id}"): no such command in the shortcut registry. ` +
+        `Ids are the registry's own, listed in shared/shortcuts/registry.mjs — ` +
+        `check the spelling, or add the command before asking for its accelerator.`
+    );
+  }
+  return command.keys[0];
+}
