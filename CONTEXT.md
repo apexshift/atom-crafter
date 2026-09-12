@@ -115,10 +115,14 @@ which is the check that must read source.
 _Avoid_: collision guard, registry validator (name the check, not a component)
 
 **Declaration lint**:
-The check that every **app-wide listener** declares what its binding is, carrying either
-`// global-shortcut:` or `// widget-local:` with a reason. It asks the source to declare
-itself rather than inferring: it never reads a handler body, and an undeclared listener
-is a failure. See [ADR-0005](docs/adr/0005-shortcut-enforcement-by-declaration-marker.md).
+The check that every **app-wide listener** declares what its binding is, carrying
+`// global-shortcut:` or `// widget-local:` with a reason — or, in `electron/` only,
+`// key-relay:`, for the one listener that declares no binding at all. It asks the source
+to declare itself rather than inferring: it never reads a handler body, and an undeclared
+listener is a failure, as is a `key-relay:` marker under `src/**`, where every listener
+does carry a binding. See
+[ADR-0005](docs/adr/0005-shortcut-enforcement-by-declaration-marker.md) and
+[ADR-0007](docs/adr/0007-canvas-keys-relayed-not-matched.md).
 _Avoid_: listener lint, shortcut lint (it checks declarations, not listeners or keys)
 
 **Global shortcut**:
