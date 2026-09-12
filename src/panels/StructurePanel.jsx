@@ -5,6 +5,7 @@ import { setDrag, clearDrag, getDrag } from '../dragState.js';
 import { elementLabel } from '../class/classNames.js';
 import { hidesChildRows, noteText } from '../treeSelection.js';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
+import { isInTextField } from '../shortcuts/focus-context.ts';
 import {
   LayoutIcon,
   ElementComponentIcon,
@@ -91,13 +92,7 @@ export default function StructurePanel({
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-      const t = e.target;
-      if (
-        t instanceof HTMLElement &&
-        (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
-      ) {
-        return;
-      }
+      if (isInTextField(e.target)) return;
       const found = findWithParent(pageState.model.nodes, selectedId, null);
       if (!found) return;
       e.preventDefault(); // keep arrows from scrolling the panel

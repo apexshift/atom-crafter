@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { CodeEditor, type CodeEditorTokenHighlight } from '../components/CodeEditor'
 import SegmentedControl from '../components/SegmentedControl'
 import ClassPicker from '../components/ClassPicker'
+import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
 
 type Point = { x: number; y: number }
@@ -7125,15 +7126,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (target && (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'SELECT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.isContentEditable
-      )) {
-        return
-      }
+      if (isInTextField(e.target)) return
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
 
@@ -7193,21 +7186,14 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   }, [])
 
   useEffect(() => {
-    const shouldIgnoreTarget = (target: HTMLElement | null) => Boolean(target && (
-      target.tagName === 'INPUT' ||
-      target.tagName === 'SELECT' ||
-      target.tagName === 'TEXTAREA' ||
-      target.isContentEditable
-    ))
-
     const onKeyDown = (e: KeyboardEvent) => {
       if (handledKeyboardEventsRef.current.has(e)) return
       if (e.metaKey || e.ctrlKey || isPresetOpenRef.current) return
 
-      const target = e.target as HTMLElement | null
+      const target = e.target
       const handle = selectedHandleRef.current
       const shapeSelected = isShapeTransformSelectedRef.current
-      const shouldIgnore = shouldIgnoreTarget(target) && !dragTargetRef.current
+      const shouldIgnore = isInTextField(target) && !dragTargetRef.current
       const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
 
       if (isRadiusUnlockKey(e.key, e.code)) {
