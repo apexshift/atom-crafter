@@ -1,8 +1,22 @@
 name: Test
 
+# The suite gates the tip of main and every pull request — not every push on
+# every branch. A feature branch mid-development gets no run until its PR
+# exists, which is where waiting on a suite is worth the wait; and a PR from a
+# branch here would otherwise fire twice, once as `push` and once as
+# `pull_request`, on identical commits.
+#
+# Docs carry no test. Eleven of the last forty commits on this repo touched
+# only `docs/**` or a `.md` — ADRs and CONTEXT.md, which is how this codebase
+# records decisions — and each waited on 147 test files that could not fail.
+# Verified before narrowing: no test reads a `.md` or anything under `docs/`,
+# and the declaration lint walks `src/` and `electron/` only.
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
 
 # A push that supersedes an earlier one on the same ref makes the earlier run
 # moot — the suite only ever gates the tip.
