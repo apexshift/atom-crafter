@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { withClass, hasClass } from '../../src/class/classAttr.js';
 
 const expr = (value: string) => ({ type: 'expr', value });

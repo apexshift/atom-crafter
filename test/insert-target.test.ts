@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Where a new node lands.
 // Ported from test/insert-target.js — pure logic plus an optional real-project scan.
 

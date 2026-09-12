@@ -1,3 +1,4 @@
+// @vitest-environment node
 // How the history panel says things.
 // Ported from test/history-panel.js
 

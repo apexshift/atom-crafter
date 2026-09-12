@@ -1,3 +1,4 @@
+// @vitest-environment node
 // What an expression field offers while it is typed.
 // Ported from test/scope-completions.js
 

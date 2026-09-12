@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../src/arrayValue.js';
 
 const texts = (src: string) => (arrayItems(src) ?? []).map((i: any) => i.text);

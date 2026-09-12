@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { sanitizeBranchName as clean, branchNameError as why, isValidBranchName as ok } from '../../src/git/branchName.js';
 
 describe('branch-name — the name a new branch is given', () => {

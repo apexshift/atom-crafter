@@ -1,3 +1,4 @@
+// @vitest-environment node
 // What a component is being given, where it is being edited.
 // Ported from test/instance-props.js
 

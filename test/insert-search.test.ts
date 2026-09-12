@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Searching the insert palette.
 // Ported from test/insert-search.js — ranks items without a DOM.
 

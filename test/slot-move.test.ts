@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { keepsSlot } from '../src/slotAttr.js';
 
 const wrapper = { kind: 'component', name: 'ContentWrapper' };
