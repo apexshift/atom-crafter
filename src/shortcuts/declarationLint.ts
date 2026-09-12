@@ -5,8 +5,12 @@
 // It is a census, not an analysis (ADR-0005). It never reads a handler body, so
 // it stays a line scan needing no parser — which matters because most of the
 // files holding app-wide listeners are .tsx, and only TypeScript itself could
-// parse those. The one thing it infers is where a registration starts; what the
-// binding *is* comes from the marker, because only a person knows that.
+// parse those. The one thing it works out is where a registration starts; what
+// the binding *is* comes from the marker, because only a person knows that.
+//
+// It fails closed. A registration it cannot read is reported rather than
+// skipped: a lint that silently misses cases is worse than none, because it is
+// trusted.
 
 /** What a marker says the listener carries. `key-relay` is legal only in `electron/`. */
 export type Marker = 'global-shortcut' | 'widget-local' | 'key-relay';
@@ -14,10 +18,12 @@ export type Marker = 'global-shortcut' | 'widget-local' | 'key-relay';
 export type DeclarationProblemKind =
   /** An app-wide `keydown` registration nobody classified. */
   | 'undeclared'
-  /** A marker with nothing after the colon — a checkbox, not information. */
+  /** A marker with nothing after it — a checkbox, not information. */
   | 'reason-missing'
   /** `key-relay` under a tree where every listener does carry a binding. */
-  | 'relay-outside-electron';
+  | 'relay-outside-electron'
+  /** A registration whose event is not a literal, so the census cannot place it. */
+  | 'event-unreadable';
 
 export type DeclarationProblem = {
   path: string;
@@ -29,15 +35,26 @@ export type DeclarationProblem = {
 };
 
 /**
- * A registration on the app's own `window` or `document`. A receiver reached
- * through anything else — an element, another frame's window — is element-bound
- * and none of this check's business, which is the whole reason "app-wide
- * listener" is a separate term from "global shortcut".
+ * A registration on the app's own `window` or `document` — including the
+ * `document` reached through `window`. A receiver reached through anything else
+ * — an element, another frame's window — is element-bound and none of this
+ * check's business, which is the whole reason "app-wide listener" is a separate
+ * term from "global shortcut".
  */
-const REGISTRATION = /(?<![\w$.])(window|document)\s*\.\s*addEventListener\s*\(/g;
+const REGISTRATION =
+  /(?<![\w$.])(?:window\s*\??\.\s*)?(?:window|document)\s*\??\.\s*addEventListener\s*\(/g;
 
-/** The marker and its reason, wherever it sits in a comment. */
-const MARKER = /\b(global-shortcut|widget-local|key-relay)\s*:([^\n]*)/;
+const MARKERS: readonly Marker[] = ['global-shortcut', 'widget-local', 'key-relay'];
+
+/**
+ * A marker and what follows it. The colon is optional here so that a bare
+ * marker word is caught as a marker missing its reason rather than as no
+ * marker at all — both fail, but only one of them says the useful thing.
+ */
+const MARKER = new RegExp(`(?<![\\w-])(${MARKERS.join('|')})(:?)([^\\n]*)`);
+
+/** A line comment opener, discounting the `//` of a URL. */
+const LINE_COMMENT = /(?<!:)\/\//;
 
 /** `keyup` is deliberately out of scope — see ADR-0005. */
 const SCANNED_EVENT = 'keydown';
@@ -55,11 +72,16 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
     const at = match.index ?? 0;
     const index = lineIndexOf(starts, at);
     if (isCommentedOut(source.slice(starts[index], at))) continue;
-    if (firstArgument(source, at + match[0].length) !== SCANNED_EVENT) continue;
+
+    const event = eventNameAt(source, at + match[0].length);
+    const line = index + 1;
+    if (event === null) {
+      problems.push({ path, line, kind: 'event-unreadable', message: EVENT_UNREADABLE });
+      continue;
+    }
+    if (event !== SCANNED_EVENT) continue;
 
     const declaration = markerFor(lines, index);
-    const line = index + 1;
-
     if (!declaration) {
       problems.push({ path, line, kind: 'undeclared', message: undeclared(relayAllowed) });
     } else if (!declaration.reason) {
@@ -70,7 +92,7 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
         message: reasonMissing(declaration.marker),
       });
     } else if (declaration.marker === 'key-relay' && !relayAllowed) {
-      problems.push({ path, line, kind: 'relay-outside-electron', message: relayOutside() });
+      problems.push({ path, line, kind: 'relay-outside-electron', message: RELAY_OUTSIDE });
     }
   }
 
@@ -87,7 +109,10 @@ function markerFor(lines: string[], index: number): { marker: Marker; reason: st
   for (let i = index; i >= 0; i--) {
     if (i < index && !isCommentLine(lines[i])) break;
     const found = MARKER.exec(lines[i]);
-    if (found) return { marker: found[1] as Marker, reason: reasonOf(found[2]) };
+    if (found) {
+      const [, marker, colon, rest] = found;
+      return { marker: marker as Marker, reason: colon ? reasonOf(rest) : '' };
+    }
   }
   return null;
 }
@@ -99,22 +124,33 @@ function reasonOf(raw: string): string {
 
 function isCommentLine(line: string): boolean {
   const trimmed = line.trim();
-  return trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*');
+  return LINE_COMMENT.test(trimmed) ? trimmed.startsWith('//') : /^[*]|^\/\*/.test(trimmed);
 }
 
 /** Whether the registration is itself inside a comment on its line. */
 function isCommentedOut(before: string): boolean {
-  return before.includes('//') || isCommentLine(before);
+  return LINE_COMMENT.test(before) || /^\s*(\*|\/\*)/.test(before);
 }
 
-/** The first argument's string literal, which may sit lines below the paren. */
-function firstArgument(source: string, from: number): string | null {
-  const found = /^\s*(['"`])([A-Za-z]+)\1/.exec(source.slice(from, from + ARGUMENT_WINDOW));
-  return found ? found[2] : null;
+/**
+ * The event name: the first argument's string literal, which may sit lines
+ * below the paren, with a comment of its own in between. Null when the name is
+ * one the census cannot follow — a variable, or an interpolated string.
+ */
+function eventNameAt(source: string, from: number): string | null {
+  const ahead = source.slice(from, from + ARGUMENT_WINDOW).replace(/\/\/[^\n]*/g, '');
+  const found = /^\s*(['"`])([^'"`\n]*)\1/.exec(ahead);
+  if (!found) return null;
+  // An interpolated name is a name the census cannot follow either.
+  return found[2].includes('${') ? null : found[2];
 }
 
+/**
+ * The `electron/` tree itself, anchored: a nested `src/ui/electron/` is still
+ * `src/**`, where every listener does carry a binding.
+ */
 function isElectronTree(path: string): boolean {
-  return /(^|\/)electron\//.test(path.replace(/\\/g, '/'));
+  return /^electron\//.test(path.replace(/\\/g, '/').replace(/^\.\//, ''));
 }
 
 function lineStarts(lines: string[]): number[] {
@@ -152,16 +188,20 @@ function undeclared(relayAllowed: boolean): string {
 
 function reasonMissing(marker: Marker): string {
   return [
-    `"// ${marker}:" with nothing after the colon.`,
+    `"${marker}" with no reason after it, written as "// ${marker}: <reason>".`,
     'The reason is what makes the marker information rather than a checkbox —',
     'say what the binding is, not what the code does.',
   ].join(' ');
 }
 
-function relayOutside(): string {
-  return [
-    '"// key-relay:" is legal only in electron/, where a listener can exist to carry keys',
-    'across a focus boundary it does not own. Every listener here carries a binding of its own,',
-    'so declare which: "// global-shortcut: <reason>" or "// widget-local: <reason>".',
-  ].join(' ');
-}
+const RELAY_OUTSIDE = [
+  '"// key-relay:" is legal only in electron/, where a listener can exist to carry keys',
+  'across a focus boundary it does not own. Every listener here carries a binding of its own,',
+  'so declare which: "// global-shortcut: <reason>" or "// widget-local: <reason>".',
+].join(' ');
+
+const EVENT_UNREADABLE = [
+  'a listener registered on the app-wide window or document whose event is not a literal,',
+  'so this census cannot tell whether it is a key listener. It reads what is written and never',
+  `a handler body, so name the event in the call — "${SCANNED_EVENT}" and the rest — rather than passing it in.`,
+].join(' ');

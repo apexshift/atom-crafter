@@ -64,10 +64,19 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
   });
 
-  test('the marker word without a colon declares nothing', () => {
+  test('the marker word without a colon is a marker missing its reason', () => {
     const problems = scanDeclarations(
       'src/ui/PageSwitcher.jsx',
       src(`// widget-local Escape closes the switcher.\ndocument.addEventListener('keydown', onKey);`)
+    );
+    expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
+    expect(problems[0].message).toContain('// widget-local: <reason>');
+  });
+
+  test('a hyphenated word ending in a marker is not a marker', () => {
+    const problems = scanDeclarations(
+      'src/ui/PageSwitcher.jsx',
+      src(`// not-widget-local: something else entirely.\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
   });
@@ -80,6 +89,14 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     expect(problems).toHaveLength(1);
     expect(problems[0].kind).toBe('relay-outside-electron');
     expect(problems[0].message).toContain('electron/');
+  });
+
+  test('key-relay is the electron tree itself, not a nested electron directory', () => {
+    const relay = `// key-relay: carries canvas keys out to the app, declaring no binding.\nwindow.addEventListener('keydown', forward, true);`;
+    expect(scanDeclarations('./electron/preload.js', src(relay))).toEqual([]);
+    expect(scanDeclarations('src/ui/electron/Frame.tsx', src(relay)).map((p) => p.kind)).toEqual([
+      'relay-outside-electron',
+    ]);
   });
 
   test('an element-bound registration is ignored', () => {
@@ -100,6 +117,60 @@ describe('declaration lint — app-wide listeners must declare their binding', (
       )
     );
     expect(problems).toEqual([]);
+  });
+
+  test('the app’s own document reached through window is app-wide', () => {
+    const problems = scanDeclarations(
+      'src/App.jsx',
+      src(`window.document.addEventListener('keydown', onKey);`)
+    );
+    expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
+  });
+
+  test('an optional-chained registration is still a registration', () => {
+    const problems = scanDeclarations(
+      'src/App.jsx',
+      src(`window?.addEventListener('keydown', onKey);`)
+    );
+    expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
+  });
+
+  test('a URL earlier on the line does not read as a comment', () => {
+    const problems = scanDeclarations(
+      'src/App.jsx',
+      src(`if (url.startsWith('https://')) window.addEventListener('keydown', onKey);`)
+    );
+    expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
+  });
+
+  test('a comment between the paren and the event name does not hide it', () => {
+    const source = src(
+      `window.addEventListener(\n  // capture, so page handlers never fire first\n  'keydown',\n  onKey,\n  true\n);`
+    );
+    expect(scanDeclarations('src/App.jsx', source).map((p) => p.kind)).toEqual(['undeclared']);
+  });
+
+  test('a custom event name is read, not mistaken for something unreadable', () => {
+    const problems = scanDeclarations(
+      'electron/preload.js',
+      src(`document.addEventListener('avb:morphed', () => collectRegions());`)
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('an interpolated event name is reported', () => {
+    const problems = scanDeclarations('src/App.jsx', src('window.addEventListener(`key${up}`, onKey);'));
+    expect(problems.map((p) => p.kind)).toEqual(['event-unreadable']);
+  });
+
+  test('an event name the census cannot read is reported, not skipped', () => {
+    const problems = scanDeclarations(
+      'src/App.jsx',
+      src(`window.addEventListener(EVENT, onKey);`)
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0].kind).toBe('event-unreadable');
+    expect(problems[0].message).toContain('keydown');
   });
 
   test('an onKeyDown prop is ignored', () => {
