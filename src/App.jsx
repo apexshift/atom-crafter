@@ -1534,6 +1534,8 @@ export default function App() {
         return !v;
       });
     };
+    // global-shortcut: the dock commands — toggleTerminal, toggleCodeDock and
+    // toggleCodeFullscreen.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [codeOpen]);
@@ -1816,6 +1818,9 @@ export default function App() {
         pasteNode();
       }
     };
+    // global-shortcut: the editing, structure and right-panel commands — undo,
+    // redo, copy, paste, deleteElement, duplicateElement, insert, makeComponent,
+    // editCodeForSelection, focusClassField, showStylePanel, showSettingsPanel.
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [removeNode, copyNode, duplicateNode, pasteNode, undo, redo, canUndo, canRedo]);
@@ -1954,7 +1959,7 @@ export default function App() {
         else exitPreview();
       }
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // global-shortcut: exitPreview.
     return () => document.removeEventListener('keydown', onKey);
   }, [inPreview, exitPreview, previewRef, exitCommitPreview]);
 
@@ -1979,7 +1984,7 @@ export default function App() {
     };
     // Capture so CodeMirror cannot swallow Esc (simplifySelection) before
     // we restore. Skip when `.cm-panel` is open so find still gets Esc first.
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); // global-shortcut: exitCodeFullscreen.
     return () => document.removeEventListener('keydown', onKey, true);
   }, [codeFullscreen, inPreview, previewRef]);
 
@@ -2000,7 +2005,7 @@ export default function App() {
       e.preventDefault();
       closeComponent();
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // global-shortcut: backOutOfComponent.
     return () => document.removeEventListener('keydown', onKey);
   }, [inPreview, editStack.length, closeComponent]);
 

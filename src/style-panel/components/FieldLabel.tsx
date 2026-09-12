@@ -65,7 +65,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
       if (event.key === 'Escape') setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the label's menu.
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)

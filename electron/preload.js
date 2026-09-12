@@ -90,12 +90,17 @@ if (!process.isMainFrame) {
     // Any key event, not just the modifiers themselves — see the style panel's
     // hover hook: what matters is the state now, so a keyup missed while this
     // frame was out of focus is corrected by whatever happens next.
+    // key-relay: which modifiers are held, carried out of the frame for the app to
+    // read — the keyup below is the other half of the same relay. It declares no
+    // binding of its own.
     window.addEventListener('keydown', tellModifiers, true);
-    window.addEventListener('keyup', tellModifiers, true);
+    window.addEventListener('keyup', tellModifiers, true); // key-relay: as above.
     // Nothing is held once the page stops receiving keys.
     window.addEventListener('blur', () => tellModifiers({ shiftKey: false, altKey: false }));
     // Forward app shortcuts when the canvas has keyboard focus — otherwise
     // ⌘F/⌘E die inside the iframe and the insert palette never opens.
+    // key-relay: every key pressed while the canvas holds focus, carried out to the
+    // app so the app resolves it. The relay declares no binding of its own.
     window.addEventListener(
       'keydown',
       (e) => {

@@ -427,6 +427,9 @@ export default function PreviewPane({
       const key = { 1: 'desktop', 2: 'tablet', 3: 'phone', 4: 'canvas' }[e.key];
       if (key) selectDevice(key);
     };
+    // global-shortcut: the four canvas breakpoint commands —
+    // showDesktopBreakpoint, showTabletBreakpoint, showPhoneBreakpoint,
+    // showAllBreakpoints.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

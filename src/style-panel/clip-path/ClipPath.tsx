@@ -7039,7 +7039,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     }
 
     document.addEventListener('mousedown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown) // widget-local: Escape closes the shortcut help.
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
@@ -7153,6 +7153,10 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         redo()
       }
     }
+    // widget-local: the clip-path editor's own point editing — undo, redo,
+    // duplicate and delete of polygon points. It shadows the app's commands on the
+    // same keys while the editor is open, which makes it a widget binding on a
+    // command's accelerator rather than a command of its own.
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -7259,6 +7263,9 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       setActiveInsetModifierMode('single')
     }
 
+    // widget-local: keyboard nudging of the selected clip-path handle — arrows to
+    // move, Space to drag, Option and Shift to modify. The keyup below is the
+    // other half of the same binding.
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)

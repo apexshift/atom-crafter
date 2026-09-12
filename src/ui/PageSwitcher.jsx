@@ -47,7 +47,7 @@ export default function PageSwitcher({ pages, currentPage, onSelect }) {
     };
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape closes the page switcher.
     return () => {
       clearTimeout(t);
       document.removeEventListener('mousedown', onDown);

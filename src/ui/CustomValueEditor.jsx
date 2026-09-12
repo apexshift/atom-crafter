@@ -148,7 +148,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, onCancel, onSave
       }
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // widget-local: Escape cancels the edit, Enter saves it.
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);

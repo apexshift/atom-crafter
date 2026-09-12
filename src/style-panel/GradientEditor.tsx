@@ -268,6 +268,8 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
       e.preventDefault()
       removeStop(sel)
     }
+    // widget-local: Delete removes the selected gradient stop — the stop handle
+    // cannot hold focus, so the binding reaches for the window to hear the key.
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, sel, stops])

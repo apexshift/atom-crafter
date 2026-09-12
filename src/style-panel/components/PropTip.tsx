@@ -63,7 +63,7 @@ export function useHoverTip<T extends HTMLElement>(content: ReactNode) {
     const close = () => hide()
     document.addEventListener('pointermove', away, true)
     document.addEventListener('pointerdown', close, true)
-    document.addEventListener('keydown', close, true)
+    document.addEventListener('keydown', close, true) // widget-local: any keypress dismisses the hover tooltip.
     window.addEventListener('scroll', close, true)
     window.addEventListener('blur', close)
     return () => {

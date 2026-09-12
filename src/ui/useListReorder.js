@@ -62,7 +62,7 @@ export default function useListReorder({ count, onMove, disabled = false }) {
     window.addEventListener('pointermove', onMoveEvent);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', finish);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey); // widget-local: Escape abandons a list drag in progress.
     return () => {
       window.removeEventListener('pointermove', onMoveEvent);
       window.removeEventListener('pointerup', onUp);

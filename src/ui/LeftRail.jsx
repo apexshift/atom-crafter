@@ -77,6 +77,10 @@ export default function LeftRail({ active, onSelect }) {
         onSelect(id);
       }
     };
+    // global-shortcut: the rail's panel toggles are commands, not widget keys —
+    // togglePagesPanel, toggleNavigatorPanel, toggleComponentsPanel,
+    // toggleAssetsPanel, toggleCmsPanel, toggleHistoryPanel. (⌥V is advertised in
+    // TABS and unhandled here; toggleVariablesPanel is #129, not this sweep.)
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);

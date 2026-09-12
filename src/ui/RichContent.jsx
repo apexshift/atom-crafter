@@ -487,7 +487,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     };
     const onKey = (e) => e.key === "Escape" && setChipMenu(null);
     document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey); // widget-local: Escape closes the chip's expression menu.
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", onKey);

@@ -198,7 +198,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
     }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keydown', onKey, true) // widget-local: Escape closes the colour picker.
     return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey, true) }
   }, [onClose, trigger])
 
