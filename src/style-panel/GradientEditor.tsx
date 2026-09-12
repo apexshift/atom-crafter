@@ -6,6 +6,7 @@ import VariableConnect from './VariableConnect'
 import { handleArrowStep } from './lib/number-step'
 import { angleToDegrees, degreesToAngle, gradientCenter, serializeGradient, stopPercent, stopsBarCss, type Gradient, type GradientStop } from './lib/gradient'
 import { commitInPlace } from './lib/commit-in-place'
+import { isInTextField } from '../shortcuts/focus-context'
 import { PositionGrid, NumField } from './components/PositionGrid'
 
 // Webflow-style visual gradient editor: a position grid + size presets (radial),
@@ -259,8 +260,10 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (busy || (e.key !== 'Delete' && e.key !== 'Backspace')) return
-      const el = document.activeElement as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      // The event target, not `document.activeElement`: the key belongs to
+      // whatever it was pressed on, which is the only one of the two that is
+      // still right once a key is relayed from somewhere else.
+      if (isInTextField(e.target)) return
       if (sel < 0 || sel >= stops.length || stops.length <= 2) return
       e.preventDefault()
       removeStop(sel)
