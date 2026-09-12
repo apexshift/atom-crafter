@@ -7,6 +7,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { covers } from './buildPatterns';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = path.join('electron', 'astroParser.js');
 
@@ -25,19 +26,6 @@ function closureOf(rel: string, seen = new Set<string>()) {
   }
   return seen;
 }
-
-const covers = (pattern: string, rel: string) => {
-  if (pattern === rel) return true;
-  const re = new RegExp(
-    '^' +
-      pattern
-        .split('**')
-        .map((part) => part.split('*').map((p) => p.replace(/[.+^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
-        .join('.*') +
-      '$'
-  );
-  return re.test(rel);
-};
 
 describe('unpacked-parser — what the dev server loads is on disk', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
