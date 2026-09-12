@@ -135,12 +135,30 @@ registers on `window` too and is widget-local. See
 _Avoid_: app shortcut, system shortcut (means something else — an OS-level binding)
 
 **App-wide listener**:
-A `keydown` listener registered on `window` or `document`, as opposed to one bound
-to a specific element. A structural property, and deliberately **not** a synonym for
-**global shortcut** — most app-wide listeners in this codebase are widget-local
-handlers that simply reach for the document. It is the property the declaration lint
-scans, not the property that decides registry membership.
+A `keydown` listener registered on the app's own `window` or `document`, as opposed to
+one bound to a specific element. A structural property, and deliberately **not** a
+synonym for **global shortcut** — most app-wide listeners in this codebase are
+widget-local handlers that simply reach for the document. It is the property the
+declaration lint scans, not the property that decides registry membership.
+
+"The app's own" is the load-bearing half. A listener on a **key relay**'s `window` is
+structurally identical and semantically the opposite: that window belongs to the
+previewed site, and the listener exists precisely because it is not the app's.
 _Avoid_: global listener (invites conflation with **global shortcut**)
+
+**Key relay**:
+A listener whose only job is to re-inject keys across a focus boundary it does not own,
+carrying no binding of its own. The canvas iframe is the only one: keyboard focus lands
+inside the previewed site, so keys pressed there never reach the app, and the relay
+forwards them out to be replayed on the app's `document`.
+
+A relay is neither a **global shortcut** nor **widget-local** — those name what a
+binding *is*, and a relay declares no binding. It resolves nothing and matches nothing:
+it decides only whether a keypress is worth carrying, and the app's own **app-wide
+listeners** decide what it means on arrival. That ignorance is the point — a relay that
+named commands would be a second **matcher**, drifting silently against the registry.
+See [ADR-0007](docs/adr/0007-canvas-keys-relayed-not-matched.md).
+_Avoid_: forwarder, bridge, proxy listener, canvas shortcut handler
 
 **Breakpoint**:
 Which width the editing canvas renders the page at — Desktop, Tablet or Phone, or all
