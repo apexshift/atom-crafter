@@ -14,6 +14,14 @@ Terms are added lazily, as they get resolved. An empty section is not a gap.
 A single user-facing action that has at least one key binding — the unit the
 shortcut registry stores. Distinct from the keys that invoke it: Redo is one
 command with two bindings, not two shortcuts.
+
+The bindings of one command are **interchangeable** — every entry in `keys` does the
+same thing, which is what makes `keys[0]` merely the **primary binding** rather than a
+different action. It follows that a control offering a fixed set of choices, one key
+each, is that many commands and not one command holding that many bindings: the four
+canvas **breakpoint** keys are four entries, as `showStylePanel` / `showSettingsPanel`
+already were. The seam that forces it is the **shortcut tooltip**, which resolves a
+label and a binding from one command id and so cannot serve two buttons.
 _Avoid_: shortcut (ambiguous — it names both the action and the keys), action, hotkey
 
 **Accelerator**:
@@ -120,6 +128,19 @@ to a specific element. A structural property, and deliberately **not** a synonym
 handlers that simply reach for the document. It is the property the declaration lint
 scans, not the property that decides registry membership.
 _Avoid_: global listener (invites conflation with **global shortcut**)
+
+**Breakpoint**:
+Which width the editing canvas renders the page at — Desktop, Tablet or Phone, or all
+of them at once. A property of the canvas, not of the project: it changes what the
+editor shows, never what is written to disk.
+
+The codebase calls this a *device* (`DEVICES`, `selectDevice`, `.device-btns`), and that
+word is **not** the one to use, in deliberate exception to the rule that the app's own
+vocabulary wins. Showing every width at once is not a device, so the fourth choice has
+to be described as something other than what the other three are; *breakpoint* covers
+all four, and matches the CSS bands the choices actually are. Distinct from the
+**canvas**, which is the region of the UI, whatever breakpoint it is showing.
+_Avoid_: device, viewport, screen size, canvas (the region, not the width)
 
 **Shortcuts panel**:
 The in-app dialog listing every registry command, grouped by category and
