@@ -1112,16 +1112,26 @@ if (!process.isMainFrame) {
   const sendStates = (rendered) => {
     const hidden = [];
     const inert = [];
-    for (const p of rendered) {
-      const el = firstElementFor(p);
-      if (!el) continue;
-      try {
-        const cs = window.getComputedStyle(el);
-        if (cs.display === 'none') hidden.push(p);
-        if (cs.pointerEvents === 'none') inert.push(p);
-      } catch {
-        /* an element that cannot be measured says nothing about itself */
+    // The design sheet injects `pointer-events: none !important` on `*` to
+    // suppress page-side hover handlers. Lift it while reading computed styles
+    // so elements with page-level `pointer-events: none` are still correctly
+    // classified as inert, and ordinary elements are not falsely included.
+    const designStyle = document.getElementById('avb-design-style');
+    try {
+      if (designStyle) designStyle.disabled = true;
+      for (const p of rendered) {
+        const el = firstElementFor(p);
+        if (!el) continue;
+        try {
+          const cs = window.getComputedStyle(el);
+          if (cs.display === 'none') hidden.push(p);
+          if (cs.pointerEvents === 'none') inert.push(p);
+        } catch {
+          /* an element that cannot be measured says nothing about itself */
+        }
       }
+    } finally {
+      if (designStyle) designStyle.disabled = false;
     }
     const key = `${hidden.join(' ')}|${inert.join(' ')}`;
     if (key === lastStatesKey) return;
