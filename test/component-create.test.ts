@@ -503,10 +503,10 @@ describe('component-create — making a component out of what is selected', () =
 
       const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
       const binding = appSource.slice(
-        appSource.indexOf("e.key.toLowerCase() === 'a'") - 200,
-        appSource.indexOf("e.key.toLowerCase() === 'a'") + 400
+        appSource.indexOf("case 'makeComponent':") - 50,
+        appSource.indexOf("case 'makeComponent':") + 400
       );
-      expect(/mod && e\.shiftKey[\s\S]*'a'/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/case 'makeComponent':/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/setLeftTab\('components'\)/.test(binding), ['to the Components panel', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/setCreateRequest/.test(binding), ['and to the request this panel answers', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

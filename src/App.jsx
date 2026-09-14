@@ -55,7 +55,7 @@ import {
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
 import { isCodeFullscreenEscape } from './code-dock/codeDockFullscreen.ts';
-import { matchEvent } from './shortcuts/matcher';
+import { matchEvent, commandIsActive } from './shortcuts/matcher';
 import { AppModeContext } from './shortcuts/appModeContext';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
@@ -1556,15 +1556,15 @@ export default function App() {
 
   // iframes (which forward ⌘F/⌘E when they hold keyboard focus).
   useEffect(() => {
-    const openIfEditable = () => {
-      if (pageStateRef.current.pageState?.editable && !inPreviewRef.current) {
-        setInsertOpen(true);
-      }
+    const openViaScope = () => {
+      if (!pageStateRef.current.pageState?.editable) return;
+      if (!commandIsActive('insert', document.activeElement, appModeRef.current)) return;
+      setInsertOpen(true);
     };
-    const offMenu = ipc.menu.on('insert', openIfEditable);
+    const offMenu = ipc.menu.on('insert', openViaScope);
     const onMsg = (e) => {
       if (e.data?.type !== 'avb:shortcut') return;
-      if (e.data.name === 'insert') openIfEditable();
+      if (e.data.name === 'insert') openViaScope();
       // Arrow keys pressed while the canvas iframe holds focus: replay them
       // on the app window so tree navigation behaves the same whether the
       // selection was made on the canvas or in the navigator.
@@ -1733,47 +1733,63 @@ export default function App() {
         return;
       }
 
+      switch (matchEvent(e, appModeRef.current)) {
+        case 'insert': {
+          if (!pageStateRef.current.pageState?.editable) return;
+          e.preventDefault();
+          setInsertOpen(true);
+          return;
+        }
+        case 'makeComponent': {
+          if (!pageStateRef.current.pageState?.editable) return;
+          if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter') return;
+          e.preventDefault();
+          setLeftTab('components');
+          setCreateRequest((n) => n + 1);
+          return;
+        }
+        case 'focusClassField': {
+          if (!selectedIdRef.current) return;
+          e.preventDefault();
+          setRightTab('settings');
+          setClassFocus((n) => n + 1);
+          return;
+        }
+        case 'editCodeForSelection': {
+          if (!pageStateRef.current.pageState?.editable) return;
+          if (openCodeDockRef.current?.()) e.preventDefault();
+          return;
+        }
+        case 'showStylePanel': {
+          e.preventDefault();
+          setRightTab('style');
+          return;
+        }
+        case 'showSettingsPanel': {
+          e.preventDefault();
+          setRightTab('settings');
+          return;
+        }
+        case 'deleteElement': {
+          const selId = selectedIdRef.current;
+          if (!selId || selId === 'frontmatter') return;
+          if (!pageStateRef.current.pageState?.editable) return;
+          e.preventDefault();
+          removeNode(selId);
+          return;
+        }
+        case 'duplicateElement': {
+          const selId = selectedIdRef.current;
+          if (!selId || selId === 'frontmatter') return;
+          if (!pageStateRef.current.pageState?.editable) return;
+          e.preventDefault();
+          duplicateNode(selId);
+          return;
+        }
+      }
+
+      // Copy and paste — to be migrated in the next ticket.
       if (cmsOpenRef.current) return;
-
-      // ⌘F / ⌘E open the insert palette (works from anywhere except the
-      // code editor, which keeps its own find).
-      if (mod && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'e')) {
-        if (!pageStateRef.current.pageState?.editable) return;
-        const el = e.target;
-        if (el instanceof HTMLElement && el.closest('.cm-editor')) return;
-        e.preventDefault();
-        setInsertOpen(true);
-        return;
-      }
-
-      // ⌘⇧A makes a component out of the selection: the Components panel opens
-      // with the naming dialog up, the same thing its create button does.
-      // Before the "am I typing" guard, so it works wherever focus happens to
-      // be — it acts on the selected element, not on the field.
-      if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
-        if (!pageStateRef.current.pageState?.editable) return;
-        if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter') return;
-        const el = e.target;
-        if (el instanceof HTMLElement && el.closest('.cm-editor')) return;
-        e.preventDefault();
-        setLeftTab('components');
-        setCreateRequest((n) => n + 1);
-        return;
-      }
-
-      // ⌘Enter goes straight to the class field: Settings tab, Settings group
-      // open, caret in the class input. Before the "am I typing" guard below,
-      // so it also works from another field in the panel.
-      if (mod && !e.altKey && !e.shiftKey && e.key === 'Enter') {
-        if (!selectedIdRef.current) return;
-        const el = e.target;
-        if (el instanceof HTMLElement && el.closest('.cm-editor')) return;
-        e.preventDefault();
-        setRightTab('settings');
-        setClassFocus((n) => n + 1);
-        return;
-      }
-
       const t = e.target;
       if (
         t instanceof HTMLElement &&
@@ -1786,44 +1802,11 @@ export default function App() {
       const selId = selectedIdRef.current;
       const hasNodeSel = !!selId && selId !== 'frontmatter';
 
-      // Enter opens or focuses the matching code-dock pane (frontmatter,
-      // <style>, <script>, HTML element) — same as "Edit code". Empty-matrix
-      // selections stay no-ops. Not gated on hasNodeSel: frontmatter is one.
-      if (!mod && !e.altKey && !e.shiftKey && e.key === 'Enter') {
-        // On a focused control Enter means "activate this", not "open the
-        // selection" — leave those alone (including the Edit code button
-        // itself, which would otherwise fire twice).
-        if (t instanceof HTMLElement && t.closest('button, a, [role="button"]')) return;
-        if (openCodeDockRef.current?.()) e.preventDefault();
-        return;
-      }
-
-      // S / D swap the right panel — plain keys, so they only fire outside
-      // fields (the check above) and never collide with ⌘D (duplicate).
-      if (!mod && !e.altKey && (e.key === 's' || e.key === 'S')) {
-        e.preventDefault();
-        setRightTab('style');
-        return;
-      }
-      if (!mod && !e.altKey && (e.key === 'd' || e.key === 'D')) {
-        e.preventDefault();
-        setRightTab('settings');
-        return;
-      }
-
-      if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) {
-        if (!hasNodeSel) return;
-        e.preventDefault();
-        removeNode(selId);
-      } else if (mod && e.key.toLowerCase() === 'c') {
+      if (mod && e.key.toLowerCase() === 'c') {
         // Let native copy win when actual text is selected.
         if (!hasNodeSel || String(window.getSelection() || '')) return;
         e.preventDefault();
         copyNode(selId);
-      } else if (mod && e.key.toLowerCase() === 'd') {
-        if (!hasNodeSel) return;
-        e.preventDefault();
-        duplicateNode(selId);
       } else if (mod && e.key.toLowerCase() === 'v') {
         if (!nodeClipboardRef.current) return;
         e.preventDefault();
