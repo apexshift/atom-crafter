@@ -60,7 +60,9 @@
       "Skill(to-tickets)",
       "Bash(grep -rn \"toggleTerminal\\\\|toggleCodeDock\\\\|toggleCodeFullscreen\\\\|exitCodeFullscreen\\\\|isCodeFullscreenToggle\\\\|CmdOrCtrl+J\\\\|Ctrl+\\\\`\\\\|CmdOrCtrl+Shift+J\\\\|bottomDock\\\\|BottomDock\" /Users/aaron/Sites/apex/stackiwp.local/src --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.jsx\" --include=\"*.js\" -l)",
       "Bash(grep -n \"CmdOrCtrl+J\\\\|Ctrl+\\\\`\\\\|CmdOrCtrl+Shift+J\\\\|toggleTerminal\\\\|toggleCodeDock\\\\|isCodeFullscreenToggle\\\\|keydown\\\\|bottomDock\\\\|BottomDock\" /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(grep -E '\\\\.\\(ts|tsx\\)$')",
+      "Bash(node_modules/.bin/vitest run *)"
     ]
   }
 }
