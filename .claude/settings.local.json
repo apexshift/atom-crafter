@@ -62,7 +62,8 @@
       "Bash(grep -n \"CmdOrCtrl+J\\\\|Ctrl+\\\\`\\\\|CmdOrCtrl+Shift+J\\\\|toggleTerminal\\\\|toggleCodeDock\\\\|isCodeFullscreenToggle\\\\|keydown\\\\|bottomDock\\\\|BottomDock\" /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
       "Bash(node *)",
       "Bash(grep -E '\\\\.\\(ts|tsx\\)$')",
-      "Bash(node_modules/.bin/vitest run *)"
+      "Bash(node_modules/.bin/vitest run *)",
+      "Bash(./node_modules/.bin/vitest run *)"
     ]
   }
 }
