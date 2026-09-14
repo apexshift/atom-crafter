@@ -7,6 +7,8 @@ import { hoverIsSelection, onePerPlace, sameCopy } from '../outlineBoxes.js';
 import { spacingBands } from '../spacingBands.js';
 import { setModifiers } from '../style-panel/lib/host.ts';
 import { ipc } from '../ipc';
+import { matchEvent } from '../shortcuts/matcher';
+import { AppModeContext } from '../shortcuts/appModeContext';
 import {
   DesktopIcon,
   TabletIcon,
@@ -374,6 +376,10 @@ export default function PreviewPane({
 
   const selectDevice = (key) => setDevice(key);
 
+  const appMode = React.useContext(AppModeContext);
+  const appModeRef = React.useRef(appMode);
+  appModeRef.current = appMode;
+
   // Which breakpoint the canvas is actually sitting in. Picking Tablet or
   // Phone pins a width, so those agree with themselves; Desktop fills the
   // pane and a drag sets its own width, and in both cases the window is what
@@ -412,20 +418,16 @@ export default function PreviewPane({
     // the highlight to whichever breakpoint the canvas now falls in.
   }, [activeDevice]);
 
-  // 1 / 2 / 3 switch to the desktop / tablet / phone breakpoints (ignored
-  // while typing in a field so prop values can still contain digits).
+  // Breakpoint keys dispatch through the matcher (#154). appModeRef is always
+  // current, so the effect registers once and never re-registers on mode changes.
   React.useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target;
-      if (
-        t instanceof HTMLElement &&
-        (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
-      ) {
-        return;
+      switch (matchEvent(e, appModeRef.current)) {
+        case 'showDesktopBreakpoint': selectDevice('desktop'); return;
+        case 'showTabletBreakpoint':  selectDevice('tablet');  return;
+        case 'showPhoneBreakpoint':   selectDevice('phone');   return;
+        case 'showAllBreakpoints':    selectDevice('canvas');  return;
       }
-      const key = { 1: 'desktop', 2: 'tablet', 3: 'phone', 4: 'canvas' }[e.key];
-      if (key) selectDevice(key);
     };
     // global-shortcut: the four canvas breakpoint commands —
     // showDesktopBreakpoint, showTabletBreakpoint, showPhoneBreakpoint,
