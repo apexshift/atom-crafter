@@ -56,6 +56,7 @@ import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/code
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
 import { isCodeFullscreenEscape } from './code-dock/codeDockFullscreen.ts';
 import { matchEvent, commandIsActive } from './shortcuts/matcher';
+import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
@@ -662,8 +663,6 @@ export default function App() {
     flushSave,
     dropPageHistory,
     applyMutation,
-    canUndo,
-    canRedo,
     setSource: setRawSource,
   } = usePageModel({ insertables, showToast, persistPage, persistSource });
 
@@ -1713,27 +1712,21 @@ export default function App() {
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
 
-  // Keyboard: ⌘Z undoes, ⇧⌘Z / ⌘Y redoes (app-wide, even inside fields —
-  // field edits live in the same history); Delete/Backspace removes, ⌘C
-  // copies, ⌘D duplicates, ⌘V pastes — unless the user is typing in a field.
+  // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
+  // removes, ⌘D duplicates — unless the user is typing in a field.
+  // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
   useEffect(() => {
     const onKeyDown = (e) => {
-      const mod = e.metaKey || e.ctrlKey;
-
-      // Undo/redo take priority over native field undo so history stays
-      // consistent no matter where focus is. Handled before the CMS check
-      // below and without requiring an open page: the stack also holds CSS,
-      // CMS and asset changes, which are undoable from anywhere.
-      if (mod && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
-        const wantsRedo = e.key.toLowerCase() === 'y' || e.shiftKey;
-        if (!(wantsRedo ? canRedo() : canUndo())) return; // let the field's own undo have it
-        e.preventDefault();
-        if (wantsRedo) void redo();
-        else void undo();
-        return;
-      }
-
       switch (matchEvent(e, appModeRef.current)) {
+        case 'redo': {
+          e.preventDefault();
+          if (isInTextField(e.target)) {
+            void ipc.native.redo();
+          } else {
+            void redo();
+          }
+          return;
+        }
         case 'insert': {
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
@@ -1787,51 +1780,19 @@ export default function App() {
           return;
         }
       }
-
-      // Copy and paste — to be migrated in the next ticket.
-      if (cmsOpenRef.current) return;
-      const t = e.target;
-      if (
-        t instanceof HTMLElement &&
-        (t.closest('input, textarea, select, [contenteditable="true"]') || t.isContentEditable)
-      ) {
-        return;
-      }
-      const state = pageStateRef.current.pageState;
-      if (!state?.editable) return;
-      const selId = selectedIdRef.current;
-      const hasNodeSel = !!selId && selId !== 'frontmatter';
-
-      if (mod && e.key.toLowerCase() === 'c') {
-        // Let native copy win when actual text is selected.
-        if (!hasNodeSel || String(window.getSelection() || '')) return;
-        e.preventDefault();
-        copyNode(selId);
-      } else if (mod && e.key.toLowerCase() === 'v') {
-        if (!nodeClipboardRef.current) return;
-        e.preventDefault();
-        pasteNode();
-      }
     };
-    // global-shortcut: the editing, structure and right-panel commands — undo,
-    // redo, copy, paste, deleteElement, duplicateElement, insert, makeComponent,
-    // editCodeForSelection, focusClassField, showStylePanel, showSettingsPanel.
+    // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
+    // makeComponent, editCodeForSelection, focusClassField, showStylePanel,
+    // showSettingsPanel — dispatched through the matcher.
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [removeNode, copyNode, duplicateNode, pasteNode, undo, redo, canUndo, canRedo]);
+  }, [removeNode, duplicateNode, redo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
-  // before the DOM sees them, so those arrive here via IPC instead. Copy and
-  // paste route to the focused text field when one is active, otherwise to
-  // the selected node.
+  // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.
+  // ⌘Y is the one binding with no menu item and reaches the keyboard handler
+  // instead. The focus check uses isInTextField so SELECT is included (#152).
   useEffect(() => {
-    const inEditable = () => {
-      const el = document.activeElement;
-      return (
-        el &&
-        (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-      );
-    };
     const offs = [
       // ⌘Z is a menu accelerator, so the key never reaches the page: whatever
       // this decides is the only undo there is.
@@ -1847,21 +1808,21 @@ export default function App() {
       // page — and a snapshot without one is dropped rather than applied, which
       // undo already does.
       ipc.menu.on('undo', () => {
-        if (inEditable()) {
+        if (isInTextField(document.activeElement)) {
           ipc.native.undo();
           return;
         }
         undo();
       }),
       ipc.menu.on('redo', () => {
-        if (inEditable()) {
+        if (isInTextField(document.activeElement)) {
           ipc.native.redo();
           return;
         }
         redo();
       }),
       ipc.menu.on('copy', () => {
-        if (inEditable() || String(window.getSelection() || '')) {
+        if (isInTextField(document.activeElement) || String(window.getSelection() || '')) {
           ipc.native.copy();
           return;
         }
@@ -1871,7 +1832,7 @@ export default function App() {
         }
       }),
       ipc.menu.on('paste', () => {
-        if (inEditable()) {
+        if (isInTextField(document.activeElement)) {
           ipc.native.paste();
           return;
         }
