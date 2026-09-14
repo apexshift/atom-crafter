@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   PagePanelIcon,
   NavigatorIcon,
@@ -8,6 +8,8 @@ import {
   VariableIcon,
   HistoryIcon,
 } from './Icons.jsx';
+import { matchEvent } from '../shortcuts/matcher';
+import { AppModeContext } from '../shortcuts/appModeContext';
 
 const TABS = [
   { id: 'pages', title: 'Pages', shortcut: 'P', Icon: PagePanelIcon },
@@ -43,44 +45,27 @@ export default function LeftRail({ active, onSelect }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  // P / Z / ⇧A / J / ⌥C / ⌥H toggle the panels (ignored while typing in a field).
+  const appMode = useContext(AppModeContext);
+  const appModeRef = useRef(appMode);
+  appModeRef.current = appMode;
+
+  // Panel toggles dispatch through the matcher (#154). appModeRef is always
+  // current, so the effect registers once and never re-registers on mode changes.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey) return;
-      const t = e.target;
-      if (
-        t instanceof HTMLElement &&
-        (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.altKey) {
-        // Matched on the physical key: Option rewrites e.key ("ç" for C,
-        // "˙" for H), so e.key would never equal the letter.
-        if (e.code === 'KeyC') {
-          e.preventDefault();
-          onSelect('cms');
-        } else if (e.code === 'KeyH') {
-          e.preventDefault();
-          onSelect('history');
-        }
-        return;
-      }
-      const k = e.key.toLowerCase();
-      let id = null;
-      if (k === 'p' && !e.shiftKey) id = 'pages';
-      else if (k === 'z' && !e.shiftKey) id = 'navigator';
-      else if (k === 'a' && e.shiftKey) id = 'components';
-      else if (k === 'j' && !e.shiftKey) id = 'assets';
-      if (id) {
-        e.preventDefault();
-        onSelect(id);
+      switch (matchEvent(e, appModeRef.current)) {
+        case 'togglePagesPanel':      e.preventDefault(); onSelect('pages');     return;
+        case 'toggleNavigatorPanel':  e.preventDefault(); onSelect('navigator'); return;
+        case 'toggleComponentsPanel': e.preventDefault(); onSelect('components');return;
+        case 'toggleAssetsPanel':     e.preventDefault(); onSelect('assets');    return;
+        case 'toggleCmsPanel':        e.preventDefault(); onSelect('cms');       return;
+        case 'toggleVariablesPanel':  e.preventDefault(); onSelect('variables'); return;
+        case 'toggleHistoryPanel':    e.preventDefault(); onSelect('history');   return;
       }
     };
-    // global-shortcut: the rail's panel toggles are commands, not widget keys —
-    // togglePagesPanel, toggleNavigatorPanel, toggleComponentsPanel,
-    // toggleAssetsPanel, toggleCmsPanel, toggleHistoryPanel. (⌥V is advertised in
-    // TABS and unhandled here; toggleVariablesPanel is #129, not this sweep.)
+    // global-shortcut: the rail's seven panel toggles — togglePagesPanel,
+    // toggleNavigatorPanel, toggleComponentsPanel, toggleAssetsPanel,
+    // toggleCmsPanel, toggleVariablesPanel, toggleHistoryPanel.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);
