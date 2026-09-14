@@ -1,21 +1,5 @@
 // Workspace fullscreen for the code dock (#110).
-// Pure key policy — App owns the boolean; this only answers "did this key mean that".
-
-export type ModKey = {
-  key: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-};
-
-/** ⌘⇧Enter / Ctrl+Shift+Enter toggles expand ↔ restore only while the dock is open. */
-export function isCodeFullscreenToggle(e: ModKey, codeOpen: boolean): boolean {
-  if (!codeOpen) return false;
-  const mod = e.metaKey || e.ctrlKey;
-  if (!mod || !e.shiftKey || e.altKey) return false;
-  return e.key === 'Enter';
-}
+// isCodeFullscreenToggle was absorbed into the matcher seam (#150).
 
 export type EscContext = {
   fullscreen: boolean;

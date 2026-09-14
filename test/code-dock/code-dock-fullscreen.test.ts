@@ -1,11 +1,9 @@
 // @vitest-environment node
 // Code dock workspace fullscreen key policy (#110).
+// isCodeFullscreenToggle tests moved to test/matcher.test.ts (#150).
 
 import { describe, expect, test } from 'vitest';
-import {
-  isCodeFullscreenEscape,
-  isCodeFullscreenToggle,
-} from '../../src/code-dock/codeDockFullscreen';
+import { isCodeFullscreenEscape } from '../../src/code-dock/codeDockFullscreen';
 
 function key(partial: {
   key: string;
@@ -24,28 +22,6 @@ function key(partial: {
     ...partial,
   };
 }
-
-describe('code dock fullscreen — ⌘⇧Enter', () => {
-  test('toggles when the dock is already open', () => {
-    expect(
-      isCodeFullscreenToggle(key({ key: 'Enter', metaKey: true, shiftKey: true }), true)
-    ).toBe(true);
-    expect(
-      isCodeFullscreenToggle(key({ key: 'Enter', ctrlKey: true, shiftKey: true }), true)
-    ).toBe(true);
-  });
-
-  test('does nothing when the dock is closed', () => {
-    expect(
-      isCodeFullscreenToggle(key({ key: 'Enter', metaKey: true, shiftKey: true }), false)
-    ).toBe(false);
-  });
-
-  test('does not steal ⌘Enter (class field) or plain Enter', () => {
-    expect(isCodeFullscreenToggle(key({ key: 'Enter', metaKey: true }), true)).toBe(false);
-    expect(isCodeFullscreenToggle(key({ key: 'Enter' }), true)).toBe(false);
-  });
-});
 
 describe('code dock fullscreen — Esc', () => {
   test('restores when fullscreen, even if the event came from an editor', () => {

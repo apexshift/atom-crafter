@@ -54,7 +54,9 @@ import {
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
-import { isCodeFullscreenEscape, isCodeFullscreenToggle } from './code-dock/codeDockFullscreen.ts';
+import { isCodeFullscreenEscape } from './code-dock/codeDockFullscreen.ts';
+import { matchEvent } from './shortcuts/matcher';
+import { AppModeContext } from './shortcuts/appModeContext';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
@@ -1502,43 +1504,37 @@ export default function App() {
     if (!codeOpen) setCodeFullscreen(false);
   }, [codeOpen]);
 
-  // ⌘J / ⌃` toggle the terminal dock; ⌘⇧J toggles the code dock. Opening one
-  // closes the other (shared bottom slot). ⌘⇧Enter toggles code fullscreen
-  // only while the dock is already open. Modifiers mean these still work
-  // while a text field or the dock itself has focus.
+  // Dock toggle listener dispatches through the matcher (#150). Opening one
+  // dock closes the other (shared bottom slot). ⌘⇧Enter toggles fullscreen
+  // only while the dock is already open (scope: ['code-dock'] in registry).
+  // Unscoped modifiers mean these still work while a text field or the dock
+  // itself has focus.
   useEffect(() => {
     const onKey = (e) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod || e.altKey) return;
-      if (isCodeFullscreenToggle(e, codeOpen)) {
+      const id = matchEvent(e, appModeRef.current);
+      if (id === 'toggleCodeFullscreen') {
         e.preventDefault();
         setCodeFullscreen((f) => !f);
-        return;
-      }
-      const key = e.key.toLowerCase();
-      if (key === 'j' && e.shiftKey) {
+      } else if (id === 'toggleCodeDock') {
         e.preventDefault();
         setCodeOpen((v) => {
           if (!v) setTermOpen(false);
           return !v;
         });
-        return;
+      } else if (id === 'toggleTerminal') {
+        e.preventDefault();
+        setTermOpen((v) => {
+          if (!v) setCodeOpen(false);
+          return !v;
+        });
       }
-      const isTermToggle =
-        (key === 'j' && !e.shiftKey) ||
-        (e.ctrlKey && !e.metaKey && e.key === '`');
-      if (!isTermToggle) return;
-      e.preventDefault();
-      setTermOpen((v) => {
-        if (!v) setCodeOpen(false);
-        return !v;
-      });
     };
     // global-shortcut: the dock commands — toggleTerminal, toggleCodeDock and
-    // toggleCodeFullscreen.
+    // toggleCodeFullscreen. appModeRef is always current, so the effect
+    // registers once and never needs to re-register on mode changes.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [codeOpen]);
+  }, []);
 
   const [insertOpen, setInsertOpen] = useState(false);
 
@@ -1700,6 +1696,22 @@ export default function App() {
   // would act on a selection the user can't see.
   const cmsOpenRef = useRef(false);
   cmsOpenRef.current = leftTab === 'cms' && (!!cmsRel || !!contentName);
+
+  const cmsOpen = leftTab === 'cms' && (!!cmsRel || !!contentName);
+  const appMode = useMemo(
+    () => ({
+      preview: inPreview,
+      cms: cmsOpen,
+      codeDock: codeOpen,
+      codeFullscreen,
+      drilledIn: editStack.length > 1,
+    }),
+    [inPreview, cmsOpen, codeOpen, codeFullscreen, editStack.length]
+  );
+  // Kept current every render so the dock-toggle listener closure can always
+  // read the latest mode without needing to re-register on every state change.
+  const appModeRef = useRef(appMode);
+  appModeRef.current = appMode;
 
   // Keyboard: ⌘Z undoes, ⇧⌘Z / ⌘Y redoes (app-wide, even inside fields —
   // field edits live in the same history); Delete/Backspace removes, ⌘C
@@ -3127,6 +3139,7 @@ export default function App() {
   const oldVersionUrl = previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
 
   return (
+    <AppModeContext.Provider value={appMode}>
     <div className={`app${codeOpen && codeFullscreen ? ' code-fullscreen' : ''}`}>
       <div className="titlebar">
         <span className="app-title">{project.name}</span>
@@ -3889,6 +3902,7 @@ export default function App() {
       {toast && <Toast toast={toast} />}
       <ConfirmHost />
     </div>
+    </AppModeContext.Provider>
   );
 }
 
