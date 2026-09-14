@@ -97,23 +97,14 @@ if (!process.isMainFrame) {
     window.addEventListener('keyup', tellModifiers, true); // key-relay: as above.
     // Nothing is held once the page stops receiving keys.
     window.addEventListener('blur', () => tellModifiers({ shiftKey: false, altKey: false }));
-    // Forward app shortcuts when the canvas has keyboard focus — otherwise
-    // ⌘F/⌘E die inside the iframe and the insert palette never opens.
-    // key-relay: every key pressed while the canvas holds focus, carried out to the
-    // app so the app resolves it. The relay declares no binding of its own.
+    // key-relay: every keydown while the canvas holds focus, carried out so the
+    // app can replay it through its own listeners. The relay declares no binding.
     window.addEventListener(
       'keydown',
       (e) => {
-        const mod = e.metaKey || e.ctrlKey;
-        if (mod && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'e')) {
-          e.preventDefault();
-          try {
-            window.parent.postMessage({ type: 'avb:shortcut', name: 'insert' }, '*');
-          } catch {
-            /* ignore */
-          }
-          return;
-        }
+        // Mirror of isInTextField from src/shortcuts/focus-context.ts — the
+        // renderer is sandboxed and its preload cannot require a path outside
+        // electron/, so the spelling stays here.
         const t = e.target;
         const typing =
           t &&
@@ -123,45 +114,23 @@ if (!process.isMainFrame) {
             t.tagName === 'SELECT' ||
             t.isContentEditable);
         if (typing) return;
-
-        // Clicking the canvas puts keyboard focus inside this frame, so the
-        // app's own arrow-key navigation would never see the keys. Forward
-        // them (and swallow them here, so the page doesn't scroll instead).
-        if (
-          !mod &&
-          !e.altKey &&
-          !e.shiftKey &&
-          ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)
-        ) {
-          e.preventDefault();
-          try {
-            window.parent.postMessage({ type: 'avb:shortcut', name: 'arrow', key: e.key }, '*');
-          } catch {
-            /* ignore */
-          }
-          return;
-        }
-
-        // Editing the selected node from the canvas. Undo, copy and paste
-        // already survive an iframe-focused canvas because they're native
-        // menu accelerators, which fire whatever holds focus; delete and
-        // duplicate have no menu item, so without this they only work when
-        // the selection was made in the navigator.
-        const isDelete = !mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace');
-        const isDuplicate = mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'd';
-        // ⌘Enter jumps to the class field. The canvas is where the selection is
-        // usually made, so it has to reach the app from in here too.
-        const isClassJump = mod && !e.altKey && !e.shiftKey && e.key === 'Enter';
-        if (isDelete || isDuplicate || isClassJump) {
-          e.preventDefault();
-          try {
-            window.parent.postMessage(
-              { type: 'avb:shortcut', name: 'key', key: e.key, meta: mod },
-              '*'
-            );
-          } catch {
-            /* ignore */
-          }
+        // Bare keys scroll the page — suppress that. Modifier combinations do not.
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) e.preventDefault();
+        try {
+          window.parent.postMessage(
+            {
+              type: 'avb:keydown',
+              key: e.key,
+              code: e.code,
+              metaKey: e.metaKey,
+              ctrlKey: e.ctrlKey,
+              altKey: e.altKey,
+              shiftKey: e.shiftKey,
+            },
+            '*'
+          );
+        } catch {
+          /* ignore */
         }
       },
       true

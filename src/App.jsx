@@ -1552,7 +1552,6 @@ export default function App() {
     };
   }, []);
 
-  // iframes (which forward ⌘F/⌘E when they hold keyboard focus).
   useEffect(() => {
     const openViaScope = () => {
       if (!pageStateRef.current.pageState?.editable) return;
@@ -1560,32 +1559,24 @@ export default function App() {
       setInsertOpen(true);
     };
     const offMenu = ipc.menu.on('insert', openViaScope);
+    // Keys pressed while the canvas holds focus are relayed as avb:keydown.
+    // Replay on document so existing listeners resolve them through the matcher —
+    // a document-dispatched event bubbles to window, so window listeners see it too.
     const onMsg = (e) => {
-      if (e.data?.type !== 'avb:shortcut') return;
-      if (e.data.name === 'insert') openViaScope();
-      // Arrow keys pressed while the canvas iframe holds focus: replay them
-      // on the app window so tree navigation behaves the same whether the
-      // selection was made on the canvas or in the navigator.
-      else if (e.data.name === 'arrow' && e.data.key) {
-        window.dispatchEvent(
-          new KeyboardEvent('keydown', { key: e.data.key, bubbles: true, cancelable: true })
-        );
-      }
-      // Delete / ⌘D from the canvas. Replayed on the document rather than
-      // handled here so they go through the same guards as a keypress in the
-      // app — one definition of what those keys do, and the handler's own
-      // "am I typing in a field" check still sees a non-field target.
-      else if (e.data.name === 'key' && e.data.key) {
-        document.dispatchEvent(
-          new KeyboardEvent('keydown', {
-            key: e.data.key,
-            metaKey: !!e.data.meta,
-            ctrlKey: !!e.data.meta,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-      }
+      if (e.data?.type !== 'avb:keydown') return;
+      const d = e.data;
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: d.key,
+          code: d.code,
+          metaKey: !!d.metaKey,
+          ctrlKey: !!d.ctrlKey,
+          altKey: !!d.altKey,
+          shiftKey: !!d.shiftKey,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
     };
     window.addEventListener('message', onMsg);
     return () => {
