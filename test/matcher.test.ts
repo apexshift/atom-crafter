@@ -445,6 +445,50 @@ describe('dock toggles', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Escape three-handler precedence (absorbed from isCodeFullscreenEscape, #153).
+// Scopes: exitPreview=['preview','!modal'], exitCodeFullscreen=['code-fullscreen','!preview','!modal'],
+//         backOutOfComponent=['drilled-in','!preview','!modal','!code-fullscreen','not-in-text-field'].
+// ---------------------------------------------------------------------------
+
+describe('Escape handler precedence by declared scope', () => {
+  test('preview wins over code-fullscreen — exitPreview resolves, not exitCodeFullscreen', () => {
+    expect(
+      matchEvent(key({ key: 'Escape' }), mode({ preview: true, codeFullscreen: true }))
+    ).toBe('exitPreview');
+  });
+
+  test('preview wins over drilled-in — exitPreview resolves, not backOutOfComponent', () => {
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: mount('<div data-t></div>') }),
+        mode({ preview: true, drilledIn: true }),
+      )
+    ).toBe('exitPreview');
+  });
+
+  test('code-fullscreen gates out drilled-in — exitCodeFullscreen resolves, not backOutOfComponent', () => {
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: mount('<div data-t></div>') }),
+        mode({ codeFullscreen: true, drilledIn: true }),
+      )
+    ).toBe('exitCodeFullscreen');
+  });
+
+  test('modal blocks all three — none resolve when modal is open', () => {
+    document.body.innerHTML = '<div class="modal-overlay"></div><div data-t></div>';
+    const target = document.querySelector('[data-t]')!;
+    expect(matchEvent(key({ key: 'Escape', target }), mode({ preview: true }))).toBeNull();
+    expect(matchEvent(key({ key: 'Escape', target }), mode({ codeFullscreen: true }))).toBeNull();
+    expect(matchEvent(key({ key: 'Escape', target }), mode({ drilledIn: true }))).toBeNull();
+  });
+
+  test('inert when no Escape mode is active', () => {
+    expect(matchEvent(key({ key: 'Escape' }), noMode)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Absorbed fullscreen-toggle predicate — previously isCodeFullscreenToggle.
 // ---------------------------------------------------------------------------
 

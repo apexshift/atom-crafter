@@ -54,7 +54,6 @@ import {
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
-import { isCodeFullscreenEscape } from './code-dock/codeDockFullscreen.ts';
 import { matchEvent, commandIsActive } from './shortcuts/matcher';
 import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
@@ -1699,13 +1698,13 @@ export default function App() {
   const cmsOpen = leftTab === 'cms' && (!!cmsRel || !!contentName);
   const appMode = useMemo(
     () => ({
-      preview: inPreview,
+      preview: inPreview || !!previewRef,
       cms: cmsOpen,
       codeDock: codeOpen,
       codeFullscreen,
       drilledIn: editStack.length > 1,
     }),
-    [inPreview, cmsOpen, codeOpen, codeFullscreen, editStack.length]
+    [inPreview, previewRef, cmsOpen, codeOpen, codeFullscreen, editStack.length]
   );
   // Kept current every render so the dock-toggle listener closure can always
   // read the latest mode without needing to re-register on every state change.
@@ -1904,66 +1903,44 @@ export default function App() {
 
   // Escape exits preview mode.
   useEffect(() => {
-    // Escape leaves either kind of looking-not-working. An older version takes
-    // precedence: it is the one covering everything, so it is the one Escape
-    // is about while it is up.
-    if (!inPreview && !previewRef) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        if (previewRef) exitCommitPreview();
-        else exitPreview();
-      }
+      if (matchEvent(e, appModeRef.current) !== 'exitPreview') return;
+      e.preventDefault();
+      if (previewRef) exitCommitPreview();
+      else exitPreview();
     };
     document.addEventListener('keydown', onKey); // global-shortcut: exitPreview.
     return () => document.removeEventListener('keydown', onKey);
-  }, [inPreview, exitPreview, previewRef, exitCommitPreview]);
+  }, [exitPreview, exitCommitPreview, previewRef]);
 
   // Escape restores code-dock fullscreen even from an editor. Preview still
-  // wins (handler above). ⌘F find (`.cm-panel`) keeps Esc first.
+  // wins (scope). ⌘F find (`.cm-panel`) keeps Esc first — stays with the
+  // listener, not the matcher, so the find panel does not need a scope term.
   useEffect(() => {
-    if (!codeFullscreen) return undefined;
     const onKey = (e) => {
       const findOpen = !!document.querySelector('.code-dock.on .cm-panel');
-      if (
-        !isCodeFullscreenEscape(e, {
-          fullscreen: true,
-          inPreview: !!(inPreview || previewRef),
-          findOpen,
-        })
-      ) {
-        return;
-      }
+      if (findOpen) return;
+      if (matchEvent(e, appModeRef.current) !== 'exitCodeFullscreen') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       setCodeFullscreen(false);
     };
     // Capture so CodeMirror cannot swallow Esc (simplifySelection) before
-    // we restore. Skip when `.cm-panel` is open so find still gets Esc first.
+    // we restore.
     document.addEventListener('keydown', onKey, true); // global-shortcut: exitCodeFullscreen.
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [codeFullscreen, inPreview, previewRef]);
+  }, []);
 
   // Escape backs out of a drilled-into component, one level at a time.
   useEffect(() => {
-    if (inPreview || editStack.length < 2) return;
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      const t = e.target;
-      // Let fields, menus, and dialogs consume their own Escape first.
-      if (
-        t instanceof HTMLElement &&
-        (t.closest('input, textarea, select, [contenteditable="true"]') ||
-          t.closest('.modal-overlay, .dd-popup, .insert-overlay, .code-window'))
-      ) {
-        return;
-      }
+      if (matchEvent(e, appModeRef.current) !== 'backOutOfComponent') return;
       e.preventDefault();
       closeComponent();
     };
     document.addEventListener('keydown', onKey); // global-shortcut: backOutOfComponent.
     return () => document.removeEventListener('keydown', onKey);
-  }, [inPreview, editStack.length, closeComponent]);
+  }, [closeComponent]);
 
   // The route list is written by the dev server as it resolves its routes, so
   // it is read once the server is up — and again after a rescan, since adding
