@@ -56,7 +56,11 @@
       "Bash(sed -n '1337,1360p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
       "Bash(sed -n '2385,2410p' /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
       "Bash(wait)",
-      "Skill(implement)"
+      "Skill(implement)",
+      "Skill(to-tickets)",
+      "Bash(grep -rn \"toggleTerminal\\\\|toggleCodeDock\\\\|toggleCodeFullscreen\\\\|exitCodeFullscreen\\\\|isCodeFullscreenToggle\\\\|CmdOrCtrl+J\\\\|Ctrl+\\\\`\\\\|CmdOrCtrl+Shift+J\\\\|bottomDock\\\\|BottomDock\" /Users/aaron/Sites/apex/stackiwp.local/src --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.jsx\" --include=\"*.js\" -l)",
+      "Bash(grep -n \"CmdOrCtrl+J\\\\|Ctrl+\\\\`\\\\|CmdOrCtrl+Shift+J\\\\|toggleTerminal\\\\|toggleCodeDock\\\\|isCodeFullscreenToggle\\\\|keydown\\\\|bottomDock\\\\|BottomDock\" /Users/aaron/Sites/apex/stackiwp.local/src/App.jsx)",
+      "Bash(node *)"
     ]
   }
 }
