@@ -63,7 +63,8 @@
       "Bash(node *)",
       "Bash(grep -E '\\\\.\\(ts|tsx\\)$')",
       "Bash(node_modules/.bin/vitest run *)",
-      "Bash(./node_modules/.bin/vitest run *)"
+      "Bash(./node_modules/.bin/vitest run *)",
+      "Bash(npm run *)"
     ]
   }
 }
