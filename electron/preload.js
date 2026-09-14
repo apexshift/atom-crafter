@@ -29,7 +29,7 @@ if (!process.isMainFrame) {
       const style = document.createElement('style');
       style.id = 'avb-design-style';
       style.textContent =
-        '*, *::before, *::after { cursor: default !important; }';
+        '*, *::before, *::after { cursor: default !important; pointer-events: none !important; }';
       (document.head || document.documentElement)?.appendChild(style);
     };
     if (document.readyState === 'loading') {
