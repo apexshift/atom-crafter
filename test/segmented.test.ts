@@ -16,8 +16,11 @@ const TRACK = 320;
 const PAD = 4;
 const SEG = (TRACK - PAD * 2) / 4;
 
-const index = (el: Element) =>
-  [...(el.parentElement?.children ?? [])].filter((n) => n.tagName === 'BUTTON').indexOf(el as HTMLElement);
+const index = (el: Element) => {
+  const track = el.parentElement?.closest('[class*="embed-editor_display"]');
+  const segs = [...(track?.querySelectorAll('.embed-editor_display-seg') ?? [])];
+  return segs.indexOf(el as HTMLElement);
+};
 
 describe('segmented — display bar, sliding pill', () => {
   let host: HTMLDivElement;
