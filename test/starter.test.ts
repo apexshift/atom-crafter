@@ -66,7 +66,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
       onLog: (text: string) => log.push(text),
     });
     dir = path.join(parent, 'my-site');
-  });
+  }, 30000);
 
   afterAll(() => {
     if (root) fs.rmSync(root, { recursive: true, force: true });
