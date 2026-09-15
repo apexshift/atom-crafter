@@ -146,7 +146,7 @@ describe('acceleratorParts — order normalisation', () => {
     expect(a).toEqual(b);
   });
 
-  test('CmdOrCtrl+Shift+A and CmdOrCtrl+Shift+A (makeComponent) produce correct mac output', () => {
+  test('registry order CmdOrCtrl+Shift+A produces ⇧⌘A regardless of token order', () => {
     // registry writes CmdOrCtrl+Shift+A — display must be ⇧⌘A
     expect(acceleratorParts('CmdOrCtrl+Shift+A', 'darwin')).toEqual(['⇧', '⌘', 'A']);
   });
@@ -159,5 +159,9 @@ describe('acceleratorParts — error cases', () => {
 
   test('bare unrecognised token also throws', () => {
     expect(() => acceleratorParts('VolumeMute', 'darwin')).toThrow(/VolumeMute/);
+  });
+
+  test('Super throws on macOS — it is not a Mac modifier', () => {
+    expect(() => acceleratorParts('Super+Z', 'darwin')).toThrow(/Super/);
   });
 });

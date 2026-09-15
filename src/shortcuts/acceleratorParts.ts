@@ -17,13 +17,15 @@ const MODIFIER_TOKENS = new Set([
   'Super',
 ]);
 
-// Modifier token → display glyph, macOS
+// Modifier token → display glyph, macOS.
+// `Super` (the Windows key) is not a Mac modifier — it is absent so any
+// accelerator containing it throws, matching the "unrecognised token is an
+// error" rule.
 const MAC_MODIFIER: Record<string, string> = {
   CmdOrCtrl: '⌘', Command: '⌘', Cmd: '⌘',
   Control: '⌃',  Ctrl: '⌃',
   Option: '⌥',   Alt: '⌥',  AltGr: '⌥',
   Shift: '⇧',
-  Super: '⊞',
 };
 
 // Modifier token → display text, Windows / Linux
@@ -35,11 +37,11 @@ const WIN_MODIFIER: Record<string, string> = {
   Super: 'Win',
 };
 
-// macOS convention: ⌃ ⌥ ⇧ ⌘ ⊞
-const MAC_MOD_ORDER = ['⌃', '⌥', '⇧', '⌘', '⊞'];
+// macOS convention: ⌃ ⌥ ⇧ ⌘
+const MAC_MOD_ORDER = ['⌃', '⌥', '⇧', '⌘'];
 
-// Windows/Linux convention: Ctrl AltGr Alt Shift Win
-const WIN_MOD_ORDER = ['Ctrl', 'AltGr', 'Alt', 'Shift', 'Win'];
+// Windows/Linux convention: Ctrl Alt AltGr Shift Win
+const WIN_MOD_ORDER = ['Ctrl', 'Alt', 'AltGr', 'Shift', 'Win'];
 
 // Named key token → display, macOS
 const MAC_KEY: Record<string, string> = {
@@ -96,7 +98,13 @@ export function acceleratorParts(accelerator: string, platform: Platform): strin
 
   for (const token of tokens) {
     if (MODIFIER_TOKENS.has(token)) {
-      mods.add(modMap[token]);
+      const display = modMap[token];
+      if (!display) {
+        throw new Error(
+          `acceleratorParts: modifier "${token}" is not available on ${platform}`
+        );
+      }
+      mods.add(display);
     } else {
       key = resolveKey(token, platform);
     }
