@@ -49,7 +49,7 @@ export type AppMode = {
 // Modal detection.
 // ---------------------------------------------------------------------------
 
-const MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window';
+const MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window, .shortcuts-overlay';
 
 function isModalOpen(): boolean {
   return document.querySelector(MODAL_SELECTOR) !== null;

@@ -344,6 +344,18 @@ export const SHORTCUTS = [
     scope: ['preview', '!modal'],
   },
 
+  // `help`
+  {
+    id: 'showShortcuts',
+    label: 'Keyboard Shortcuts',
+    description: 'Show or hide the keyboard shortcuts panel.',
+    keys: ['CmdOrCtrl+/'],
+    category: 'help',
+    // No scope terms, deliberately: this command must be hearable while a modal
+    // dialog is open because it toggles one. Refusing to open on top of another
+    // dialog is an applicability condition in the handler, not a scope term.
+  },
+
   // `developer` — menu-delivered, and installed only in dev builds. `devOnly`
   // is a visibility flag and never a scope one: these accelerators are reserved
   // in production too, so nothing else may claim ⌘R or ⇧⌘R.
