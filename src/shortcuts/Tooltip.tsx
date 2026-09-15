@@ -100,7 +100,7 @@ export default function Tooltip({
 
   return (
     <>
-      {cloneElement(children, getReferenceProps({ ref: refs.setReference, ...(children.props as object) }))}
+      {cloneElement(children, getReferenceProps({ ...(children.props as object), ref: refs.setReference }))}
       {open && content != null && (
         <FloatingPortal>
           <div
