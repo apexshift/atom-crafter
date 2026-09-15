@@ -21,6 +21,7 @@ const { spawn, execFile } = require('child_process');
 
 const { locateSelection } = require('./astroParser');
 const thumbs = require('./thumbs');
+const { menuTemplate } = require('./menuTemplate');
 const { openingBounds } = require('./windowBounds');
 const { registerTerminal, cleanupTerminal } = require('./terminal');
 const { registerWatch, cleanupWatch } = require('./watch');
@@ -197,99 +198,26 @@ function createWindow() {
 // sees them, so Undo/Redo/Copy/Paste forward to the renderer, which decides
 // between app-level actions (nodes) and native ones (text fields).
 function buildMenu() {
-  const isMac = process.platform === 'darwin';
-  const template = [
-    ...(isMac ? [{ role: 'appMenu' }] : []),
-    {
-      // Spelled out rather than `role: 'fileMenu'`, which takes no additions.
-      // What that role provides is one item — Close Window on macOS, Quit
-      // everywhere else — so the menu keeps exactly what it had, with the
-      // update check above it.
-      label: 'File',
-      submenu: [
-        {
-          label: 'Interface Sounds',
-          type: 'checkbox',
-          checked: !!settings.sound,
-          // The menu owns the setting: it is the only place it can be changed,
-          // so the tick is the state rather than a copy of it.
-          click: (item) => {
-            settings = { ...settings, sound: item.checked };
-            writeSettings();
-            send('menu:sound', item.checked);
-          },
-        },
-        { type: 'separator' },
-        // Until now the only way out of a project was to close the app, and on
-        // macOS closing the app is not what people think it is: the window goes
-        // and the process stays, so coming back lands on the same project and
-        // there is nothing to press that says otherwise.
-        {
-          label: 'Open Project…',
-          accelerator: 'CmdOrCtrl+O',
-          click: () => send('menu:openProject'),
-        },
-        {
-          label: 'Close Project',
-          accelerator: 'Shift+CmdOrCtrl+W',
-          click: () => send('menu:closeProject'),
-        },
-        { type: 'separator' },
-        { label: 'Check for Updates…', click: () => void checkForUpdatesFromMenu() },
-        { type: 'separator' },
-        isMac ? { role: 'close' } : { role: 'quit' },
-      ],
-    },
-    {
-      label: 'Edit',
-      submenu: [
-        { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: () => send('menu:undo') },
-        { label: 'Redo', accelerator: 'Shift+CmdOrCtrl+Z', click: () => send('menu:redo') },
-        { type: 'separator' },
-        { role: 'cut' },
-        { label: 'Copy', accelerator: 'CmdOrCtrl+C', click: () => send('menu:copy') },
-        { label: 'Paste', accelerator: 'CmdOrCtrl+V', click: () => send('menu:paste') },
-        { role: 'selectAll' },
-        { type: 'separator' },
-        {
-          label: 'Copy Selection',
-          accelerator: 'Shift+CmdOrCtrl+C',
-          click: () => send('menu:copySelection'),
-        },
-        { label: 'Insert Element…', accelerator: 'CmdOrCtrl+E', click: () => send('menu:insert') },
-      ],
-    },
-    // In dev ⌘R has to mean "restart the process". main.js, astroParser.js and
-    // the rest of this side are bound in at require time, so the stock reload
-    // repaints the renderer while silently going on running the old code —
-    // the failure mode is an edit that appears to do nothing. The plain window
-    // reload keeps its usual behaviour one item down. A packaged build has no
-    // supervisor to restart it and no source to pick up, so it keeps the stock
-    // menu.
-    isDev
-      ? {
-          label: 'View',
-          submenu: [
-            { label: 'Reload All Code', accelerator: 'CmdOrCtrl+R', click: () => relaunchApp() },
-            {
-              label: 'Reload Window Only',
-              accelerator: 'Shift+CmdOrCtrl+R',
-              click: () => mainWindow?.webContents.reload(),
-            },
-            { type: 'separator' },
-            { role: 'toggleDevTools' },
-            { type: 'separator' },
-            { role: 'resetZoom' },
-            { role: 'zoomIn' },
-            { role: 'zoomOut' },
-            { type: 'separator' },
-            { role: 'togglefullscreen' },
-          ],
-        }
-      : { role: 'viewMenu' },
-    { role: 'windowMenu' },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      menuTemplate(process.platform === 'darwin', isDev, settings.sound, menuSend, {
+        onUpdateCheck: () => void checkForUpdatesFromMenu(),
+        onRelaunch: () => relaunchApp(),
+        onReload: () => mainWindow?.webContents.reload(),
+      })
+    )
+  );
+}
+
+// The menu owns the sound setting: it is the only place it can be changed,
+// so the tick is the state rather than a copy of it. Other channels are
+// forwarded straight to the renderer.
+function menuSend(channel, payload) {
+  if (channel === 'menu:sound') {
+    settings = { ...settings, sound: payload };
+    writeSettings();
+  }
+  send(channel, payload);
 }
 
 // A project the app has been asked to open in the window it is about to load —
