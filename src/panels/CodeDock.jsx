@@ -203,7 +203,7 @@ export default function CodeDock({
             </button>
           </ShortcutTooltip>
           <ShortcutTooltip commandId="toggleCodeDock" label="Hide Code" placement="bottom">
-            <button className="ghost" aria-label="Hide Code" onClick={onClose}>
+            <button type="button" className="ghost" aria-label="Hide Code" onClick={onClose}>
               <ChevronDownIcon size={13} />
             </button>
           </ShortcutTooltip>
