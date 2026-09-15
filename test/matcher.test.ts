@@ -293,12 +293,12 @@ describe('app-mode scope terms', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Modal — derived from the document.
+// Modal — derived from the document (role + aria-modal, ADR-0008).
 // ---------------------------------------------------------------------------
 
 describe('modal derived from the document', () => {
-  test('!modal blocks backOutOfComponent when a modal overlay is present', () => {
-    document.body.innerHTML = '<div class="modal-overlay"></div><div data-t></div>';
+  test('role=dialog with aria-modal is modal', () => {
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div><div data-t></div>';
     expect(
       matchEvent(
         key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
@@ -307,7 +307,76 @@ describe('modal derived from the document', () => {
     ).toBeNull();
   });
 
-  test('!modal allows backOutOfComponent when no overlay is present', () => {
+  test('role=dialog without aria-modal is NOT modal (floating code window case)', () => {
+    // The floating code window is a non-modal dialog — draggable, no backdrop,
+    // canvas behind it stays live. Declaring aria-modal would be false.
+    document.body.innerHTML = '<div role="dialog"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBe('backOutOfComponent');
+  });
+
+  test('role=alertdialog with aria-modal is modal', () => {
+    document.body.innerHTML = '<div role="alertdialog" aria-modal="true"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBeNull();
+  });
+
+  test('role=menu is NOT modal (dropdown popup case)', () => {
+    // A dropdown should not stop Escape from exiting preview.
+    document.body.innerHTML = '<div role="menu"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBe('backOutOfComponent');
+  });
+
+  test('style-panel popover (role=dialog, no aria-modal) is NOT modal', () => {
+    // Named behaviour change 1 corollary: the nine style-panel popovers carry
+    // role="dialog" but not aria-modal="true", so they do not silence Escape.
+    document.body.innerHTML = '<div role="dialog"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBe('backOutOfComponent');
+  });
+
+  test('style-panel modal dialog (role=dialog, aria-modal=true) IS modal', () => {
+    // Named behaviour change 1: the five style-panel modal dialogs (clip-path,
+    // object-position, grid-settings, background-layer, easing) now block Escape.
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBeNull();
+  });
+
+  test('floating code window open, focus outside it — Escape backs out of component', () => {
+    // Named behaviour change 2: code window is role=dialog without aria-modal, so
+    // focus outside it sees no modal guard and backOutOfComponent resolves.
+    document.body.innerHTML = '<div role="dialog"></div><div data-t></div>';
+    expect(
+      matchEvent(
+        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
+        mode({ drilledIn: true }),
+      )
+    ).toBe('backOutOfComponent');
+  });
+
+  test('!modal allows backOutOfComponent when nothing is open', () => {
     expect(
       matchEvent(
         key({ key: 'Escape', target: mount('<div data-t></div>') }),
@@ -316,18 +385,8 @@ describe('modal derived from the document', () => {
     ).toBe('backOutOfComponent');
   });
 
-  test('reports the insert-overlay as modal', () => {
-    document.body.innerHTML = '<div class="insert-overlay"></div><div data-t></div>';
-    expect(
-      matchEvent(
-        key({ key: 'Escape', target: document.querySelector('[data-t]')! }),
-        mode({ drilledIn: true }),
-      )
-    ).toBeNull();
-  });
-
   test('commandIsActive also sees the modal overlay', () => {
-    document.body.innerHTML = '<div class="modal-overlay"></div>';
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div>';
     // backOutOfComponent scope: ['drilled-in', '!preview', '!modal', ...]
     expect(
       commandIsActive('backOutOfComponent', document, mode({ drilledIn: true }))
@@ -475,8 +534,8 @@ describe('Escape handler precedence by declared scope', () => {
     ).toBe('exitCodeFullscreen');
   });
 
-  test('modal blocks all three — none resolve when modal is open', () => {
-    document.body.innerHTML = '<div class="modal-overlay"></div><div data-t></div>';
+  test('modal blocks all three — none resolve when a modal dialog is open', () => {
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div><div data-t></div>';
     const target = document.querySelector('[data-t]')!;
     expect(matchEvent(key({ key: 'Escape', target }), mode({ preview: true }))).toBeNull();
     expect(matchEvent(key({ key: 'Escape', target }), mode({ codeFullscreen: true }))).toBeNull();

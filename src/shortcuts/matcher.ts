@@ -16,11 +16,12 @@
 // rewritten glyph. Modifier comparison is exact.
 //
 // `modal` is derived from the document rather than the target, because it asks
-// "is an overlay up", not "did this press come from inside one". The existing
-// class list is concentrated here rather than one per handler. ADR-0001's
-// `[role="dialog"]` query stays with map #123 — the app-level overlays carry
-// no roles yet, and querying for it today would report a modal open whenever a
-// colour picker (which already has role="dialog") is up.
+// "is an overlay up", not "did this press come from inside one". ADR-0001 and
+// ADR-0008: the derivation is a role-plus-`aria-modal` query — an overlay is
+// modal when it declares both what it is (role="dialog" or role="alertdialog")
+// and that it has taken the screen (aria-modal="true"). The conjunction
+// separates modal dialogs from popovers that carry role="dialog" without
+// aria-modal, and from menus that carry role="menu".
 
 import { SHORTCUTS } from '../../shared/shortcuts/registry.mjs';
 import { isInTextField, isInCodeEditor, isOnActivatable } from './focus-context';
@@ -49,14 +50,13 @@ export type AppMode = {
 // Modal detection.
 // ---------------------------------------------------------------------------
 
-const MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window, .shortcuts-overlay';
+// Role-plus-aria-modal: a modal dialog declares what it is (role) and that it
+// has taken the screen (aria-modal). The conjunction separates a real modal
+// from a popover that happens to carry role="dialog" without aria-modal, and
+// from menus. See ADR-0008.
+const MODAL_SELECTOR = '[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]';
 
-/**
- * Modals other than the shortcuts panel itself — used by the `showShortcuts`
- * handler to decide whether opening is applicable. The shortcuts panel cannot
- * appear in this list because the handler has already confirmed it is not open.
- */
-export const OTHER_MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window';
+export { MODAL_SELECTOR };
 
 function isModalOpen(): boolean {
   return document.querySelector(MODAL_SELECTOR) !== null;

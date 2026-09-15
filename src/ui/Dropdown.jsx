@@ -255,6 +255,7 @@ export default function Dropdown({
       {open && pos && (
         <div
           ref={popupRef}
+          role="menu"
           className={`dd-popup ${searchable ? 'dd-searchable' : ''} ${menuClassName || ''}`}
           style={{
             left: pos.left,

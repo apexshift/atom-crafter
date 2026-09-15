@@ -1,6 +1,6 @@
 # Modal Escape precedence is decided by ARIA role, not class name
 
-**Status:** accepted — decided while resolving [#128](https://github.com/apexshift/stackiwp/issues/128), implemented alongside the shortcuts panel.
+**Status:** accepted — decided while resolving [#128](https://github.com/apexshift/stackiwp/issues/128), implemented alongside the shortcuts panel. **Amended by [ADR-0008](0008-modal-query-role-plus-aria-modal.md)**: the query is `[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]` (role conjoined with `aria-modal`), not bare role — see ADR-0008 for the measurement and the reasoning that overturns the rejection below.
 
 The app has three independent `Escape` handlers in `src/App.jsx` (exit preview, restore
 the code dock from fullscreen, back out of a drilled-into component), and each decides
@@ -64,7 +64,11 @@ with its own regression surface.
   overlay in `src/ui/` that *is* correctly marked up. Matching on `aria-modal="true"`
   instead was considered and rejected: nothing else in the app sets it today, so it would
   encode an attribute we would have to remember to add rather than one that describes
-  what the element is.
+  what the element is. **Amendment (ADR-0008):** both halves of this premise became false
+  — the style panel already carries five `role="dialog"` elements with `aria-modal="true"`
+  and six total at the time of the audit, and the attribute cleanly separates modal
+  dialogs from the nine popovers that also carry `role="dialog"`. The query was refined to
+  the conjunction; see [ADR-0008](0008-modal-query-role-plus-aria-modal.md).
 - `.dd-popup` is a menu rather than a dialog, so it wants `role="menu"` and correctly
   stays *outside* the modal query — a dropdown should not stop Escape from exiting
   preview. Working out which of the four classes is a dialog and which is a menu is the

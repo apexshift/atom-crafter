@@ -1082,7 +1082,7 @@ function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange,
       className="modal-overlay cms-modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="modal cms-modal">
+      <div className="modal cms-modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-header cms-modal-header">
           <span>{title}</span>
           <button className="ghost" title="Close" onClick={onClose}>

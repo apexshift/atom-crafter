@@ -271,7 +271,7 @@ function StarterWizard({ parentPath, onClose, onDone }) {
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !running && onClose()}
     >
-      <div className="modal new-project-modal">
+      <div className="modal new-project-modal" role="dialog" aria-modal="true" aria-label="Start from Lumos">
         <div className="modal-header">Start from Lumos</div>
         <div className="modal-body">
           <label className="starter-field">
@@ -356,7 +356,7 @@ function NewProjectWizard({ dir, onClose, onDone }) {
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !running && onClose()}
     >
-      <div className="modal new-project-modal">
+      <div className="modal new-project-modal" role="dialog" aria-modal="true" aria-label="New Astro Project">
         <div className="modal-header">New Astro Project</div>
         <div className="modal-body">
           <div className="new-project-dir" title={dir}>
