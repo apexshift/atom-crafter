@@ -51,6 +51,13 @@ export type AppMode = {
 
 const MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window, .shortcuts-overlay';
 
+/**
+ * Modals other than the shortcuts panel itself — used by the `showShortcuts`
+ * handler to decide whether opening is applicable. The shortcuts panel cannot
+ * appear in this list because the handler has already confirmed it is not open.
+ */
+export const OTHER_MODAL_SELECTOR = '.modal-overlay, .dd-popup, .insert-overlay, .code-window';
+
 function isModalOpen(): boolean {
   return document.querySelector(MODAL_SELECTOR) !== null;
 }
