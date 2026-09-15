@@ -60,6 +60,7 @@ import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
 import ShortcutTooltip from './shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from './shortcuts/Tooltip.tsx';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from './shortcuts/tooltipTimings.ts';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
@@ -93,6 +94,7 @@ import {
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
+  KeyboardIcon,
 } from './ui/Icons.jsx';
 
 const dockHeightStore = localDockHeightStore();
@@ -481,6 +483,7 @@ export default function App() {
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef(null);
+  const liveUrlRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
@@ -1564,7 +1567,9 @@ export default function App() {
 
   useEffect(() => {
     return ipc.menu.on('showShortcuts', () => {
-      if (!shortcutsOpenRef.current && !document.querySelector(MODAL_SELECTOR)) {
+      if (shortcutsOpenRef.current) {
+        setShortcutsOpen(false);
+      } else if (!document.querySelector(MODAL_SELECTOR)) {
         setShortcutsOpen(true);
       }
     });
@@ -1937,6 +1942,22 @@ export default function App() {
     document.addEventListener('keydown', onKey); // global-shortcut: exitPreview.
     return () => document.removeEventListener('keydown', onKey);
   }, [exitPreview, exitCommitPreview, previewRef]);
+
+  // global-shortcut: enterPreview (⌘⇧V) and openInBrowser (⌘⇧B).
+  useEffect(() => {
+    const onKey = (e) => {
+      const id = matchEvent(e, appModeRef.current);
+      if (id === 'enterPreview') {
+        e.preventDefault();
+        enterPreview();
+      } else if (id === 'openInBrowser') {
+        e.preventDefault();
+        if (liveUrlRef.current) ipc.shell.openExternal(liveUrlRef.current);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [enterPreview]);
 
   // Escape restores code-dock fullscreen even from an editor. Preview still
   // wins (scope). ⌘F find (`.cm-panel`) keeps Esc first — stays with the
@@ -3080,6 +3101,7 @@ export default function App() {
   const pageUrlPath = pageRoute ? routeToPath(pageRoute, trailingSlash) : null;
   livePathRef.current = pageUrlPath;
   const liveUrl = devUrl && pageUrlPath ? devUrl + pageUrlPath : null;
+  liveUrlRef.current = liveUrl;
   // The old version is served by its own dev server, on the same route the
   // editor is on, so switching in and out is a like-for-like comparison.
   const oldVersionUrl = previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
@@ -3158,7 +3180,7 @@ export default function App() {
         <span className="spacer" />
         {/* Both ways of viewing the site, kept together. */}
         <div className="titlebar-actions">
-          <FloatingDelayGroup>
+          <FloatingDelayGroup delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }} timeoutMs={TOOLTIP_WARMUP_MS}>
             <ShortcutTooltip commandId="toggleCodeDock" label={codeOpen ? 'Hide Code' : 'Show Code'} placement="bottom">
               <button
                 className={`titlebar-btn ${codeOpen ? 'on' : ''}`}
@@ -3188,34 +3210,47 @@ export default function App() {
               </button>
             </ShortcutTooltip>
           </FloatingDelayGroup>
-          <button
-            className="titlebar-btn"
-            title="Open in browser"
-            disabled={!liveUrl}
-            onClick={() => ipc.shell.openExternal(liveUrl)}
-          >
-            <ExternalIcon size={14} />
-          </button>
+          <ShortcutTooltip commandId="showShortcuts" placement="bottom">
+            <button
+              className={`titlebar-btn ${shortcutsOpen ? 'on' : ''}`}
+              aria-label="Keyboard Shortcuts"
+              onClick={() => setShortcutsOpen((v) => !v)}
+            >
+              <KeyboardIcon size={14} />
+            </button>
+          </ShortcutTooltip>
+          <ShortcutTooltip commandId="openInBrowser" placement="bottom">
+            <button
+              className="titlebar-btn"
+              aria-label="Open in Browser"
+              disabled={!liveUrl}
+              onClick={() => ipc.shell.openExternal(liveUrl)}
+            >
+              <ExternalIcon size={14} />
+            </button>
+          </ShortcutTooltip>
           {/* Two things put the canvas into a state you are looking at rather
               than working in — the interactive preview, and an older version —
               and this button is where both of them end. Lit for either, so it
               is never on while the only button that turns it off looks idle. */}
-          <button
-            className={`titlebar-btn preview-btn ${inPreview || previewRef ? 'on' : ''}`}
-            title={
-              previewRef
-                ? 'Back to now'
-                : inPreview
-                  ? 'Exit preview'
-                  : 'Preview the site'
-            }
-            disabled={!devUrl}
-            onClick={() =>
-              previewRef ? exitCommitPreview() : inPreview ? exitPreview() : enterPreview()
-            }
+          <ShortcutTooltip
+            commandId="enterPreview"
+            label={previewRef ? 'Back to now' : inPreview ? 'Exit preview' : undefined}
+            placement="bottom"
           >
-            <PreviewIcon size={15} />
-          </button>
+            <button
+              className={`titlebar-btn preview-btn ${inPreview || previewRef ? 'on' : ''}`}
+              aria-label={
+                previewRef ? 'Back to now' : inPreview ? 'Exit preview' : 'Preview the site'
+              }
+              disabled={!devUrl}
+              onClick={() =>
+                previewRef ? exitCommitPreview() : inPreview ? exitPreview() : enterPreview()
+              }
+            >
+              <PreviewIcon size={15} />
+            </button>
+          </ShortcutTooltip>
         </div>
         <GitChip
           project={project}
@@ -3641,17 +3676,18 @@ export default function App() {
             <div className="right-tabs">
               {rightTabInd && <span className="right-tabs-indicator" style={rightTabInd} />}
               {[
-                { id: 'style', label: 'Style' },
-                { id: 'settings', label: 'Settings' },
+                { id: 'style', label: 'Style', commandId: 'showStylePanel' },
+                { id: 'settings', label: 'Settings', commandId: 'showSettingsPanel' },
               ].map((t) => (
-                <button
-                  key={t.id}
-                  ref={(el) => (rightTabRefs.current[t.id] = el)}
-                  className={rightTab === t.id ? 'on' : ''}
-                  onClick={() => setRightTab(t.id)}
-                >
-                  {t.label}
-                </button>
+                <ShortcutTooltip key={t.id} commandId={t.commandId} placement="bottom">
+                  <button
+                    ref={(el) => (rightTabRefs.current[t.id] = el)}
+                    className={rightTab === t.id ? 'on' : ''}
+                    onClick={() => setRightTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                </ShortcutTooltip>
               ))}
             </div>
             {rightTab === 'style' && (

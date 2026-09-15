@@ -80,6 +80,7 @@ export default function Tooltip({
   // Wraps children in a display:contents span so we have a stable DOM anchor
   // without altering layout. firstElementChild gives us the real element rect.
   const wrapRef = useRef<HTMLSpanElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<React.CSSProperties>({ position: 'fixed', top: 0, left: 0 });
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -117,6 +118,24 @@ export default function Tooltip({
       window.removeEventListener('resize', onUpdate);
     };
   }, [open, updatePos]);
+
+  // Clamp the rendered tooltip to the viewport — runs after pos is applied so
+  // the element has its real dimensions. Direct DOM write avoids a third render.
+  useLayoutEffect(() => {
+    if (!open || !tooltipRef.current) return;
+    const el = tooltipRef.current;
+    const tr = el.getBoundingClientRect();
+    const MARGIN = 8;
+    if (tr.right > window.innerWidth - MARGIN) {
+      el.style.left = `${Math.max(MARGIN, window.innerWidth - MARGIN - tr.width)}px`;
+    }
+    if (tr.left < MARGIN) {
+      el.style.left = `${MARGIN}px`;
+    }
+    if (tr.bottom > window.innerHeight - MARGIN) {
+      el.style.top = `${Math.max(MARGIN, window.innerHeight - MARGIN - tr.height)}px`;
+    }
+  }, [open, pos]);
 
   const doOpen = useCallback((source: TooltipSource) => {
     clearTimeout(closeTimer.current);
@@ -179,7 +198,7 @@ export default function Tooltip({
         {children}
       </span>
       {open && content != null && createPortal(
-        <div className="s-tooltip" style={pos} role="tooltip">
+        <div ref={tooltipRef} className="s-tooltip" style={pos} role="tooltip">
           {content}
         </div>,
         document.body,

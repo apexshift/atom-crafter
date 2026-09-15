@@ -336,6 +336,22 @@ export const SHORTCUTS = [
 
   // `preview`
   {
+    id: 'enterPreview',
+    label: 'Preview Site',
+    description: 'Enter interactive full-site preview.',
+    keys: ['CmdOrCtrl+Shift+V'],
+    category: 'preview',
+    scope: ['!preview', '!modal'],
+  },
+  {
+    id: 'openInBrowser',
+    label: 'Open in Browser',
+    description: 'Open the current page in the default browser.',
+    keys: ['CmdOrCtrl+Shift+B'],
+    category: 'preview',
+    scope: ['!modal'],
+  },
+  {
     id: 'exitPreview',
     label: 'Exit Preview',
     description: 'Leave interactive preview and return to editing.',

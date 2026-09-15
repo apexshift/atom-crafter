@@ -885,6 +885,13 @@ export const TerminalIcon = (p) => (
   </I>
 );
 
+export const KeyboardIcon = (p) => (
+  <I {...p}>
+    <rect x="1.75" y="4.75" width="12.5" height="6.5" rx="1.5" />
+    <path d="M4.5 7.5h1M7.5 7.5h1M10.5 7.5h1M4.5 9.5h7" />
+  </I>
+);
+
 export const ArrowDownIcon = (p) => (
   <I {...p}>
     <path d="M8 3v10M4.25 9.25 8 13l3.75-3.75" />
