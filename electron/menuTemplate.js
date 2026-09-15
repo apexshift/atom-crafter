@@ -97,6 +97,19 @@ function menuTemplate(isMac, isDev, soundEnabled, send, handlers = {}) {
         }
       : { role: 'viewMenu' },
     { role: 'windowMenu' },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'Keyboard Shortcuts',
+          // No accelerator, deliberately: ⌘/ has to be a renderer binding
+          // because it toggles the panel. A native menu accelerator is consumed
+          // by the menu before the DOM sees it, so the close gesture would be
+          // dead. The panel lists ⌘/ itself.
+          click: () => send('menu:showShortcuts'),
+        },
+      ],
+    },
   ];
 }
 

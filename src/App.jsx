@@ -25,6 +25,7 @@ import {
   astroAsset as astroAssetDef,
 } from './asset/astroAssets.js';
 import InsertSearch from './ui/InsertSearch.jsx';
+import ShortcutsPanel from './panels/ShortcutsPanel.tsx';
 import AssetsPanel from './panels/AssetsPanel.jsx';
 import CmsPanel from './panels/CmsPanel.jsx';
 import CmsView from './panels/CmsView.jsx';
@@ -1535,6 +1536,36 @@ export default function App() {
   }, []);
 
   const [insertOpen, setInsertOpen] = useState(false);
+
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutsOpenRef = useRef(false);
+  shortcutsOpenRef.current = shortcutsOpen;
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const id = matchEvent(e, appModeRef.current);
+      if (id !== 'showShortcuts') return;
+      e.preventDefault();
+      if (shortcutsOpenRef.current) {
+        setShortcutsOpen(false);
+      } else {
+        // Applicability: decline to open on top of another modal dialog.
+        const other = document.querySelector('.modal-overlay, .dd-popup, .insert-overlay, .code-window');
+        if (!other) setShortcutsOpen(true);
+      }
+    };
+    // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
+    // showShortcuts declares no scope terms so it matches regardless of modal state.
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    return ipc.menu.on('showShortcuts', () => {
+      const other = document.querySelector('.modal-overlay, .dd-popup, .insert-overlay, .code-window');
+      if (!other) setShortcutsOpen(true);
+    });
+  }, []);
 
   // Open requests from the app menu (⌘E accelerator) and from canvas
   // Interface sound. The menu owns the setting, so the app reads it once on
@@ -3808,6 +3839,10 @@ export default function App() {
           onInsert={insertItem}
           onClose={() => setInsertOpen(false)}
         />
+      )}
+
+      {shortcutsOpen && (
+        <ShortcutsPanel onClose={() => setShortcutsOpen(false)} />
       )}
 
       {busy && <BusyOverlay message={busy} />}
