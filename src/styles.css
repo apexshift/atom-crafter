@@ -2021,35 +2021,47 @@ body > .embed-editor_provenance {
 .palette-instances:disabled { cursor: default; }
 
 /* Collapsible accordion group in the palette panels. */
-.palette-accordion { margin: 2px 0; }
+.palette-accordion { margin: 0; }
 
 .palette-accordion-header {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
-  padding: 5px 8px;
-  border-radius: 6px;
+  /* Tight left pad — the chevron sits flush, label aligns with item icons below */
+  padding: 4px 6px 4px 3px;
+  border-radius: 4px;
   background: none;
   border: none;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-dim);
   cursor: pointer;
   text-align: left;
 }
-.palette-accordion-header:hover { background: var(--bg-hover); color: var(--text-dim); }
+.palette-accordion-header:hover { background: var(--bg-hover); color: var(--text); }
 
 .palette-accordion-chevron {
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  /* Fixed width so every label starts at the same x — proximity/alignment */
+  width: 14px;
+  color: var(--text-faint);
 }
 
-.palette-accordion-body { padding-bottom: 2px; }
+.palette-accordion-body {
+  padding: 0 0 4px;
+}
+
+/* Items inside accordion bodies indent under the folder label — hierarchy via
+   proximity and common region, not just whitespace. */
+.palette-accordion-body .palette-item {
+  padding-left: 20px;
+}
 
 /* Where a component is used — pages and components, each a way in. */
 .instances-popup {
