@@ -267,6 +267,14 @@ export const SHORTCUTS = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'toggleLayoutsPanel',
+    label: 'Layouts',
+    description: 'Show or hide the Layouts panel.',
+    keys: ['Shift+L'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'toggleComponentsPanel',
     label: 'Components',
     description: 'Show or hide the Components panel.',
