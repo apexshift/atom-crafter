@@ -253,31 +253,6 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     }
   };
 
-  if (!info) return null;
-
-  if (!info.isRepo) {
-    return (
-      <button
-        className="git-chip"
-        disabled={working}
-        onClick={() =>
-          act(
-            async () => {
-              const r = await ipc.git.init(project.path);
-              if (!r.ok) throw new Error(r.error.message);
-              return r.value;
-            },
-            'Initialized git repository',
-            'Initializing…'
-          )
-        }
-      >
-        {working ? <span className="mini-spinner" /> : <BranchIcon size={12} />}
-        {working ? busy : 'Initialize Git'}
-      </button>
-    );
-  }
-
   // Everything is `paths: undefined` — the same call the button has always
   // made. Only a list narrowed by hand is sent as one.
   const allPicked = !picking || picked === null || picked.length === changed.length;
@@ -304,10 +279,37 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   commitRef.current = commit;
 
   // global-shortcut: ⌘⇧G triggers a commit when the tree is dirty and idle.
+  // Must be before the early returns so React calls the same number of hooks
+  // on every render (Rules of Hooks).
   useEffect(() => {
     if (!commitRequest || !info?.dirty || working) return;
     commitRef.current();
   }, [commitRequest, info?.dirty, working]);
+
+  if (!info) return null;
+
+  if (!info.isRepo) {
+    return (
+      <button
+        className="git-chip"
+        disabled={working}
+        onClick={() =>
+          act(
+            async () => {
+              const r = await ipc.git.init(project.path);
+              if (!r.ok) throw new Error(r.error.message);
+              return r.value;
+            },
+            'Initialized git repository',
+            'Initializing…'
+          )
+        }
+      >
+        {working ? <span className="mini-spinner" /> : <BranchIcon size={12} />}
+        {working ? busy : 'Initialize Git'}
+      </button>
+    );
+  }
 
   // Three distinct states, because "0 commits ahead" and "never pushed" mean
   // very different things — see hasUpstream in git:info.
