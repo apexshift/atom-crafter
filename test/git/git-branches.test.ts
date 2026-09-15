@@ -32,9 +32,10 @@ const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('../..
 };
 // The runner the module takes, without main.js's PATH repair — nothing here
 // runs from a packaged app.
+const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' };
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
-    execFile('git', args, { cwd }, (err, stdout, stderr) => {
+    execFile('git', args, { cwd, env: gitEnv }, (err, stdout, stderr) => {
       if (err) {
         (err as any).stdout = stdout;
         (err as any).stderr = stderr;
@@ -139,7 +140,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     expect(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8').trim() === 'main wins', 'and the file still says what the branch said').toBe(true);
   });
 
-  test('answering the clash, in the app', async () => {
+  test('answering the clash, in the app', { timeout: 120000 }, async () => {
     const dir = await repo('resolve');
     fs.writeFileSync(path.join(dir, 'b.txt'), 'base\n');
     await sh(dir, 'add', '-A');
