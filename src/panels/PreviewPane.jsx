@@ -9,6 +9,14 @@ import { setModifiers } from '../style-panel/lib/host.ts';
 import { ipc } from '../ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import {
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_WARMUP_MS,
+} from '../shortcuts/tooltipTimings.ts';
+import { BY_ID } from '../../shared/shortcuts/registry.mjs';
 import {
   DesktopIcon,
   TabletIcon,
@@ -66,10 +74,10 @@ function outlineIcon(info) {
 // The bands are the usual CSS ones — under 768 is phone, 768–1023 tablet,
 // 1024 and up desktop — which is where a project's own media queries sit.
 const DEVICES = [
-  { key: 'desktop', Icon: DesktopIcon, title: 'Desktop — 1', width: null, from: 1024 },
-  { key: 'tablet', Icon: TabletIcon, title: 'Tablet (768px) — 2', width: 768, from: 768 },
-  { key: 'phone', Icon: PhoneIcon, title: 'Phone (375px) — 3', width: 375, from: 0 },
-  { key: 'canvas', Icon: CanvasIcon, title: 'Canvas — all breakpoints — 4', width: null },
+  { key: 'desktop', commandId: 'showDesktopBreakpoint', Icon: DesktopIcon, width: null, from: 1024 },
+  { key: 'tablet', commandId: 'showTabletBreakpoint',   Icon: TabletIcon,  width: 768,  from: 768  },
+  { key: 'phone',  commandId: 'showPhoneBreakpoint',    Icon: PhoneIcon,   width: 375,  from: 0    },
+  { key: 'canvas', commandId: 'showAllBreakpoints',     Icon: CanvasIcon,  width: null              },
 ];
 
 // Which band a canvas of this width is in. Exported so the rule can be
@@ -514,17 +522,23 @@ export default function PreviewPane({
         </div>
         <div className="device-btns">
           {indicator && <span className="device-indicator" style={indicator} />}
-          {DEVICES.map(({ key, Icon, title }) => (
-            <button
-              key={key}
-              ref={(el) => (btnRefs.current[key] = el)}
-              className={activeDevice === key ? 'on' : ''}
-              title={title}
-              onClick={() => selectDevice(key)}
-            >
-              <Icon size={13} />
-            </button>
-          ))}
+          <FloatingDelayGroup
+            delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+            timeoutMs={TOOLTIP_WARMUP_MS}
+          >
+            {DEVICES.map(({ key, commandId, Icon }) => (
+              <ShortcutTooltip key={key} commandId={commandId} placement="bottom">
+                <button
+                  ref={(el) => (btnRefs.current[key] = el)}
+                  className={activeDevice === key ? 'on' : ''}
+                  aria-label={BY_ID[commandId].label}
+                  onClick={() => selectDevice(key)}
+                >
+                  <Icon size={13} />
+                </button>
+              </ShortcutTooltip>
+            ))}
+          </FloatingDelayGroup>
         </div>
       </div>
 

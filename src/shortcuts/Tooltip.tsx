@@ -59,11 +59,12 @@ export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelay
 // ---------------------------------------------------------------------------
 
 export type TooltipSource = 'hover' | 'focus';
+export type TooltipPlacement = 'right-start' | 'right' | 'left-start' | 'left' | 'bottom' | 'top';
 
 interface TooltipProps {
   children: ReactElement;
   content: ReactNode;
-  placement?: string;
+  placement?: TooltipPlacement;
   delay?: number | { open: number; close: number };
   onOpenChange?: (open: boolean, source: TooltipSource) => void;
   id?: string;
