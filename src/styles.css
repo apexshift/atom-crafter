@@ -6016,11 +6016,10 @@ textarea::selection {
 
 @media (prefers-reduced-motion: no-preference) {
   .s-tooltip {
-    transition: opacity var(--transition-fast);
-    opacity: 0;
+    animation: s-tooltip-in var(--transition-fast) both;
   }
-  .s-tooltip[data-status='open'],
-  .s-tooltip[data-status='close'] {
-    opacity: 1;
+  @keyframes s-tooltip-in {
+    from { opacity: 0; transform: translateX(-2px); }
+    to   { opacity: 1; transform: translateX(0); }
   }
 }
