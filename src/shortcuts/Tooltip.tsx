@@ -68,6 +68,7 @@ export default function Tooltip({
 
   const { refs, floatingStyles, context } = useFloating({
     placement,
+    strategy: 'fixed',
     open,
     onOpenChange: handleOpenChange,
     whileElementsMounted: autoUpdate,
