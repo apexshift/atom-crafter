@@ -383,9 +383,10 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the setting is a menu item', () => {
+      const template = fs.readFileSync(path.join(ROOT, 'electron', 'menuTemplate.js'), 'utf8');
       const main = fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8');
-      expect(/label: 'Interface Sounds'/.test(main), 'the setting is a menu item').toBe(true);
-      expect(/type: 'checkbox'/.test(main), 'a checkbox, so it reads as a toggle').toBe(true);
+      expect(/label: 'Interface Sounds'/.test(template), 'the setting is a menu item').toBe(true);
+      expect(/type: 'checkbox'/.test(template), 'a checkbox, so it reads as a toggle').toBe(true);
       expect(/SETTINGS_DEFAULTS = \{ sound: false \}/.test(main), 'off unless it has been turned on').toBe(true);
       expect(/writeSettings\(\)/.test(main) && /settings:get/.test(main), 'and remembered across launches').toBe(true);
     });

@@ -142,8 +142,9 @@ describe('close-project — a project you can leave', () => {
 
   test('what main does with it', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    expect(/label: 'Open Project…'/.test(main), ['the File menu offers a way in', 'no Open Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/label: 'Close Project'/.test(main), ['and a way out', 'no Close Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const template = fs.readFileSync(path.join(__dirname, '..', 'electron', 'menuTemplate.js'), 'utf8');
+    expect(/label: 'Open Project…'/.test(template), ['the File menu offers a way in', 'no Open Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/label: 'Close Project'/.test(template), ['and a way out', 'no Close Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const close = main.slice(main.indexOf("ipcMain.handle('project:close'"), main.indexOf("app.on('window-all-closed'"));
     expect(/cleanupDev\(\)/.test(close), ['letting go stops the dev server', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupTerminal\(\)/.test(close), ['and the shells, which outlive a window', close.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
