@@ -536,6 +536,8 @@ export default function App() {
   const tabBeforePick = useRef(null);
   // Bumped by ⌘⇧A: the Components panel opens its naming dialog when it changes.
   const [createRequest, setCreateRequest] = useState(0);
+  // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
+  const [commitRequest, setCommitRequest] = useState(0);
 
   // A layout is just a component that lives in src/layouts — it can be
   // placed on a page like any other. Every lookup that answers "what do we
@@ -1943,7 +1945,8 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKey);
   }, [exitPreview, exitCommitPreview, previewRef]);
 
-  // global-shortcut: enterPreview (⌘⇧V) and openInBrowser (⌘⇧B).
+  // global-shortcut: enterPreview (⌘⇧V), openInBrowser (⌘⇧B),
+  // reloadPreview (⌥R), gitCommit (⌘⇧G).
   useEffect(() => {
     const onKey = (e) => {
       const id = matchEvent(e, appModeRef.current);
@@ -1953,9 +1956,15 @@ export default function App() {
       } else if (id === 'openInBrowser') {
         e.preventDefault();
         if (liveUrlRef.current) ipc.shell.openExternal(liveUrlRef.current);
+      } else if (id === 'reloadPreview') {
+        e.preventDefault();
+        setRefreshKey((k) => k + 1);
+      } else if (id === 'gitCommit') {
+        e.preventDefault();
+        setCommitRequest((n) => n + 1);
       }
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // global-shortcut: enterPreview, openInBrowser, reloadPreview, gitCommit.
     return () => document.removeEventListener('keydown', onKey);
   }, [enterPreview]);
 
@@ -3133,14 +3142,15 @@ export default function App() {
             className={`status-dot ${devStatus === 'on' ? 'on' : devStatus === 'starting' ? 'starting' : 'off'}`}
             title={`Dev server: ${devStatus}`}
           />
-          <button
-            className="ghost"
-            title="Reload preview"
-            disabled={!liveUrl}
-            onClick={() => setRefreshKey((k) => k + 1)}
-          >
-            <RefreshIcon size={13} />
-          </button>
+          <ShortcutTooltip commandId="reloadPreview" placement="bottom">
+            <button
+              className="ghost"
+              disabled={!liveUrl}
+              onClick={() => setRefreshKey((k) => k + 1)}
+            >
+              <RefreshIcon size={13} />
+            </button>
+          </ShortcutTooltip>
           {/* A real input, not a label: the URL is something you copy out and
               something you type a route into. Focus selects it all, so one
               click and ⌘C gets the whole thing. */}
@@ -3257,6 +3267,7 @@ export default function App() {
           showToast={showToast}
           flushSave={flushSave}
           onWorktreeChanged={reloadFromDisk}
+          commitRequest={commitRequest}
         />
       </div>
 

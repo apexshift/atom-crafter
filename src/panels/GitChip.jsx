@@ -8,6 +8,7 @@ import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
 import { ipc } from '../ipc';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
 const repoSlug = (url) => {
@@ -21,7 +22,7 @@ const webUrl = (url) => {
 
 // Branch/status chip in the title bar. Opens a dropdown with branch
 // switching, branch creation, commit + push, and GitHub publishing.
-export default function GitChip({ project, showToast, flushSave, onWorktreeChanged }) {
+export default function GitChip({ project, showToast, flushSave, onWorktreeChanged, commitRequest }) {
   const [info, setInfo] = useState(null);
   const [open, setOpen] = useState(false);
   const [commitMsg, setCommitMsg] = useState('');
@@ -41,6 +42,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   const [changed, setChanged] = useState([]);
   const [picking, setPicking] = useState(false);
   const wrapRef = useRef(null);
+  const commitRef = useRef(null);
 
   const refresh = async () => {
     const result = await ipc.git.info(project.path);
@@ -297,6 +299,16 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     });
   };
 
+  // Keep commitRef in sync with the latest render-scope commit closure, so the
+  // shortcut effect below can call it without a stale capture.
+  commitRef.current = commit;
+
+  // global-shortcut: ⌘⇧G triggers a commit when the tree is dirty and idle.
+  useEffect(() => {
+    if (!commitRequest || !info?.dirty || working) return;
+    commitRef.current();
+  }, [commitRequest, info?.dirty, working]);
+
   // Three distinct states, because "0 commits ahead" and "never pushed" mean
   // very different things — see hasUpstream in git:info.
   const pushLabel = !info.hasUpstream
@@ -445,21 +457,23 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
               </div>
             )}
 
-            <button
-              className="primary"
-              disabled={working || !info.dirty || (picking && !(picked || []).length)}
-              onClick={commit}
-            >
-              {/* When the list is open and everything happens to be ticked,
-                  "Commit all changes" is true but reads as if the picking was
-                  ignored. Say the count instead — it matches what is on
-                  screen. */}
-              {!info.dirty
-                ? 'Nothing to commit'
-                : !picking
-                  ? 'Commit all changes'
-                  : `Commit ${(picked || []).length} file${(picked || []).length === 1 ? '' : 's'}`}
-            </button>
+            <ShortcutTooltip commandId="gitCommit" placement="top">
+              <button
+                className="primary"
+                disabled={working || !info.dirty || (picking && !(picked || []).length)}
+                onClick={commit}
+              >
+                {/* When the list is open and everything happens to be ticked,
+                    "Commit all changes" is true but reads as if the picking was
+                    ignored. Say the count instead — it matches what is on
+                    screen. */}
+                {!info.dirty
+                  ? 'Nothing to commit'
+                  : !picking
+                    ? 'Commit all changes'
+                    : `Commit ${(picked || []).length} file${(picked || []).length === 1 ? '' : 's'}`}
+              </button>
+            </ShortcutTooltip>
           </div>
 
           <div className="divider" />
