@@ -80,7 +80,9 @@
       "Bash(grep -v \"^$\")",
       "Bash(!info)",
       "Bash(return null *)",
-      "Bash(git revert *)"
+      "Bash(git revert *)",
+      "Bash(30000)",
+      "Bash(beforeAll)"
     ]
   }
 }
