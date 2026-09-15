@@ -3,6 +3,7 @@
 export interface FrameworkColorToken {
   slug: string;
   value: string;
+  category?: string;         // grouping label (Brand, Background, …) — not emitted
   shadeCount?: number;       // 1–12 shades toward black
   tintCount?: number;        // 1–12 tints toward white
   generateTransparent?: boolean; // 9 alpha steps at 10–90%
@@ -216,19 +217,19 @@ export function generateFrameworkCss(settings: FrameworkSettings): string {
 
 export const CORE_FRAMEWORK_PRESET: FrameworkSettings = {
   colors: [
-    { slug: 'primary',        value: '#2563EB', shadeCount: 3, tintCount: 3, generateTransparent: true },
-    { slug: 'secondary',      value: '#DC2626', shadeCount: 3, tintCount: 3, generateTransparent: true },
-    { slug: 'tertiary',       value: '#06B6D4', shadeCount: 3, tintCount: 3, generateTransparent: true },
-    { slug: 'bg-body',        value: '#FFFFFF' },
-    { slug: 'bg-surface',     value: '#F8F9FA' },
-    { slug: 'text-body',      value: '#374151' },
-    { slug: 'text-title',     value: '#111827' },
-    { slug: 'border-primary', value: '#E5E7EB' },
-    { slug: 'shadow-primary', value: '#000000' },
-    { slug: 'light',          value: '#F9FAFB' },
-    { slug: 'dark',           value: '#111827' },
-    { slug: 'success',        value: '#16A34A' },
-    { slug: 'error',          value: '#DC2626' },
+    { slug: 'primary',        value: '#2563EB', category: 'Brand',      shadeCount: 3, tintCount: 3, generateTransparent: true },
+    { slug: 'secondary',      value: '#DC2626', category: 'Brand',      shadeCount: 3, tintCount: 3, generateTransparent: true },
+    { slug: 'tertiary',       value: '#06B6D4', category: 'Brand',      shadeCount: 3, tintCount: 3, generateTransparent: true },
+    { slug: 'bg-body',        value: '#FFFFFF', category: 'Background' },
+    { slug: 'bg-surface',     value: '#F8F9FA', category: 'Background' },
+    { slug: 'text-body',      value: '#374151', category: 'Text' },
+    { slug: 'text-title',     value: '#111827', category: 'Text' },
+    { slug: 'border-primary', value: '#E5E7EB', category: 'Base' },
+    { slug: 'shadow-primary', value: '#000000', category: 'Base' },
+    { slug: 'light',          value: '#F9FAFB', category: 'Neutral' },
+    { slug: 'dark',           value: '#111827', category: 'Neutral' },
+    { slug: 'success',        value: '#16A34A', category: 'Status' },
+    { slug: 'error',          value: '#DC2626', category: 'Status' },
   ],
   typography: [
     {
