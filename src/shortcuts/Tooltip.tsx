@@ -68,6 +68,7 @@ interface TooltipProps {
   delay?: number | { open: number; close: number };
   onOpenChange?: (open: boolean, source: TooltipSource) => void;
   id?: string;
+  className?: string;
 }
 
 export default function Tooltip({
@@ -76,6 +77,7 @@ export default function Tooltip({
   placement = 'right-start',
   delay,
   onOpenChange: onChangeProp,
+  className = 's-tooltip',
 }: TooltipProps) {
   // Wraps children in a display:contents span so we have a stable DOM anchor
   // without altering layout. firstElementChild gives us the real element rect.
@@ -198,7 +200,7 @@ export default function Tooltip({
         {children}
       </span>
       {open && content != null && createPortal(
-        <div ref={tooltipRef} className="s-tooltip" style={pos} role="tooltip">
+        <div ref={tooltipRef} className={className} style={pos} role="tooltip">
           {content}
         </div>,
         document.body,

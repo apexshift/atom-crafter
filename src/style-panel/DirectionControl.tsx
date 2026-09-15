@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
+import Tooltip from '../shortcuts/Tooltip'
 
 // The flex Direction / flow control — shown only when `display` is flex. Two fixed
 // segments (→ single row, ↓ single column) plus a third slot that shows whichever
@@ -112,7 +113,6 @@ const COLUMN = ALL.find((f) => f.value === 'column')!
 const NONSTANDARD = ALL.filter((f) => !f.primary)
 const DEFAULT_THIRD = NONSTANDARD[0] // Left to right, wrap down
 
-const TOOLTIP_DELAY_MS = 500
 
 // ─────────────────────────── Custom value helpers ───────────────────────────
 
@@ -202,38 +202,20 @@ export default function DirectionControl({ value, rawDirection, important, busy,
   const pick = (next: Flow) => { setOpen(false); if (customMode || next.value !== current) onCommit(next.direction, next.wrap) }
   const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommitCustom('unset', false) }
 
-  // Delayed segment tooltip (right-anchored, arrow pointing to the hovered button).
-  const [tip, setTip] = useState<{ text: string; arrowRight: number } | null>(null)
-  const tipTimer = useRef<number | null>(null)
-  const clearTipTimer = () => { if (tipTimer.current != null) { window.clearTimeout(tipTimer.current); tipTimer.current = null } }
-  useEffect(() => clearTipTimer, [])
-  const startTip = (text: string, el: HTMLElement) => {
-    clearTipTimer()
-    tipTimer.current = window.setTimeout(() => {
-      tipTimer.current = null
-      const root = rootRef.current
-      if (!root) return
-      const track = root.getBoundingClientRect()
-      const button = el.getBoundingClientRect()
-      setTip({ text, arrowRight: track.right - (button.left + button.width / 2) })
-    }, TOOLTIP_DELAY_MS)
-  }
-  const endTip = () => { clearTipTimer(); setTip(null) }
-
   const seg = (f: Flow, active: boolean) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      className={`embed-editor_display-seg ${active ? 'is-selected' : ''}`}
-      disabled={busy}
-      aria-label={tipFor(f)}
-      onClick={() => { endTip(); pick(f) }}
-      onMouseEnter={(event) => startTip(tipFor(f), event.currentTarget)}
-      onMouseLeave={endTip}
-    >
-      {f.icon}
-    </button>
+    <Tooltip content={tipFor(f)} className="u-segmented-popup" placement="right-start" delay={500}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={active}
+        className={`embed-editor_display-seg ${active ? 'is-selected' : ''}`}
+        disabled={busy}
+        aria-label={tipFor(f)}
+        onClick={() => pick(f)}
+      >
+        {f.icon}
+      </button>
+    </Tooltip>
   )
 
   return (
@@ -308,12 +290,6 @@ export default function DirectionControl({ value, rawDirection, important, busy,
         </div>
       ) : null}
 
-      {tip ? (
-        <div className="u-segmented-tooltip" role="tooltip" style={{ '--tip-arrow-right': `${tip.arrowRight}px` } as CSSProperties}>
-          {tip.text}
-          <span className="u-segmented-tooltip-arrow" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   )
 }

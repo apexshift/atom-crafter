@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
+import Tooltip from '../shortcuts/Tooltip'
 
 // The value editor for `display`. For values we can represent it shows a
 // segmented bar (Block / Flex / Grid + a 4th slot for the inline set, None and
@@ -43,8 +44,6 @@ const FULL: Record<string, string> = {
   'inline-grid': 'Inline-grid',
 }
 
-// Delayed hover tooltips per display value (reuses the segmented-control tooltip CSS).
-const TOOLTIP_DELAY_MS = 500
 const TOOLTIPS: Record<string, ReactNode> = {
   block: <><strong>Block</strong> elements start on a new line and take up the full available width.</>,
   flex: <><strong>Flex</strong> lays out its child elements on a horizontal or vertical axis.</>,
@@ -201,29 +200,6 @@ export default function DisplayControl({
     onCommit('unset', false)
   }
 
-  // Delayed hover tooltip for the segments (reuses the segmented-control tooltip,
-  // right-anchored with a down-arrow to the hovered segment).
-  const [hoveredValue, setHoveredValue] = useState<string | null>(null)
-  const [arrowRight, setArrowRight] = useState(0)
-  const hoverTimer = useRef<number | null>(null)
-  const clearHoverTimer = () => { if (hoverTimer.current != null) { window.clearTimeout(hoverTimer.current); hoverTimer.current = null } }
-  useEffect(() => clearHoverTimer, [])
-  const startHover = (segValue: string, el: HTMLElement) => {
-    if (!TOOLTIPS[segValue]) return
-    clearHoverTimer()
-    hoverTimer.current = window.setTimeout(() => {
-      hoverTimer.current = null
-      const root = rootRef.current
-      if (root) {
-        const trackRect = root.getBoundingClientRect()
-        const buttonRect = el.getBoundingClientRect()
-        setArrowRight(trackRect.right - (buttonRect.left + buttonRect.width / 2))
-      }
-      setHoveredValue(segValue)
-    }, TOOLTIP_DELAY_MS)
-  }
-  const endHover = () => { clearHoverTimer(); setHoveredValue(null) }
-
   return (
     <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Display">
       {customMode ? (
@@ -232,32 +208,31 @@ export default function DisplayControl({
         <>
           <SegmentPill />
           {PRIMARY.map((option) => (
+            <Tooltip key={option} content={TOOLTIPS[option]} className="u-segmented-popup" placement="right-start" delay={500}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={current === option}
+                className={`embed-editor_display-seg ${current === option ? 'is-selected' : ''}`}
+                disabled={busy}
+                onClick={() => pick(option)}
+              >
+                {cap(option)}
+              </button>
+            </Tooltip>
+          ))}
+          <Tooltip content={TOOLTIPS[fourth]} className="u-segmented-popup" placement="right-start" delay={500}>
             <button
-              key={option}
               type="button"
               role="radio"
-              aria-checked={current === option}
-              className={`embed-editor_display-seg ${current === option ? 'is-selected' : ''}`}
+              aria-checked={!isPrimary}
+              className={`embed-editor_display-seg ${!isPrimary ? 'is-selected' : ''}`}
               disabled={busy}
-              onClick={() => { endHover(); pick(option) }}
-              onMouseEnter={(event) => startHover(option, event.currentTarget)}
-              onMouseLeave={endHover}
+              onClick={() => pick(fourth)}
             >
-              {cap(option)}
+              {SHORT[fourth]}
             </button>
-          ))}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={!isPrimary}
-            className={`embed-editor_display-seg ${!isPrimary ? 'is-selected' : ''}`}
-            disabled={busy}
-            onClick={() => { endHover(); pick(fourth) }}
-            onMouseEnter={(event) => startHover(fourth, event.currentTarget)}
-            onMouseLeave={endHover}
-          >
-            {SHORT[fourth]}
-          </button>
+          </Tooltip>
         </>
       )}
 
@@ -307,12 +282,6 @@ export default function DisplayControl({
         </div>
       ) : null}
 
-      {hoveredValue && TOOLTIPS[hoveredValue] ? (
-        <div className="u-segmented-tooltip" role="tooltip" style={{ '--tip-arrow-right': `${arrowRight}px` } as CSSProperties}>
-          {TOOLTIPS[hoveredValue]}
-          <span className="u-segmented-tooltip-arrow" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   )
 }

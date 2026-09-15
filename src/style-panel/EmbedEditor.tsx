@@ -29,6 +29,7 @@ import FlexChildSection from './FlexChildSection'
 import EffectsSection from './EffectsSection'
 import ProvenanceList, { ProvenanceEmbedNav } from './ProvenanceList'
 import VariableConnect from './VariableConnect'
+import Tooltip from '../shortcuts/Tooltip'
 import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } from './lib/cascade'
 import { groupDeclarations, groupProps } from './lib/sections'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
@@ -281,10 +282,11 @@ function SaveIndicator({ busy, error, pending }: { busy: boolean; error: string 
         ? { cls: 'is-unsaved', tip: pending, icon: <UnsavedIcon /> }
         : { cls: 'is-saved', tip: 'All changes saved', icon: <CheckIcon /> }
   const node = (
-    <span className={`embed-editor_save ${state.cls}`} tabIndex={0} aria-label={state.tip}>
-      {state.icon}
-      <span className="embed-editor_tip" role="tooltip">{state.tip}</span>
-    </span>
+    <Tooltip content={state.tip} className="u-segmented-popup" placement="bottom" delay={0}>
+      <span className={`embed-editor_save ${state.cls}`} tabIndex={0} aria-label={state.tip}>
+        {state.icon}
+      </span>
+    </Tooltip>
   )
   return createPortal(node, target)
 }

@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
+import Tooltip from '../shortcuts/Tooltip.tsx';
 
 // What a fluid clamp() costs a reader who zooms.
 //
@@ -14,18 +14,11 @@ import { createPortal } from 'react-dom';
 // explanation. Both are reachable from the keyboard and say what they are to a
 // screen reader — the message shows on focus as well as hover, since a
 // hover-only warning is one more thing a keyboard reader cannot read.
-//
-// The message is drawn in a portal, not inside the badge. The badge sits in a
-// scrolling column of values, and anything drawn inside that column is cropped
-// by it — which is exactly what a message wider than the column would be.
 
 const COPY = {
   error: 'Does not reach 2x of its original size at a 500% zoom. Reduce difference between max and min variable size.',
   warning: 'Shrinks when increasing zoom. Increase difference between max and min viewport size.',
 };
-
-const TIP_WIDTH = 260;
-const TIP_MARGIN = 10;
 
 const ErrorIcon = () => (
   <svg viewBox="0 0 15 15" fill="none" aria-hidden="true">
@@ -45,74 +38,40 @@ const WarningIcon = () => (
   </svg>
 );
 
-// Beside the badge, on whichever side has room, and never off the top or
-// bottom of the window.
-function Tip({ anchor, error, message, link }) {
-  const ref = useRef(null);
-  const [pos, setPos] = useState(null);
-
-  useLayoutEffect(() => {
-    const height = ref.current?.offsetHeight || 90;
-    const left =
-      anchor.left - TIP_WIDTH - TIP_MARGIN >= TIP_MARGIN
-        ? anchor.left - TIP_WIDTH - TIP_MARGIN
-        : Math.min(anchor.right + TIP_MARGIN, window.innerWidth - TIP_WIDTH - TIP_MARGIN);
-    const top = Math.min(
-      Math.max(TIP_MARGIN, anchor.top + anchor.height / 2 - height / 2),
-      window.innerHeight - height - TIP_MARGIN
-    );
-    setPos({ left, top });
-  }, [anchor]);
-
-  return createPortal(
-    <div
-      ref={ref}
-      className={`fluid-tip ${error ? 'is-error' : 'is-warning'}`}
-      role="tooltip"
-      style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: TIP_WIDTH }}
-    >
-      {message}
-      {error && link && <span className="fluid-tip-more">Read why</span>}
-    </div>,
-    document.body
-  );
-}
-
 export default function FluidBadge({ fluid }) {
-  const ref = useRef(null);
-  const [anchor, setAnchor] = useState(null);
-
   if (!fluid || fluid.status === 'ok') return null;
   const error = fluid.status === 'error';
   const message = COPY[fluid.status];
   const label = `${error ? 'Accessibility error' : 'Accessibility warning'}: ${message}`;
+  const tipContent = (
+    <>
+      {message}
+      {error && fluid.link && <span className="fluid-tip-more">Read why</span>}
+    </>
+  );
+  const icon = <span className="fluid-badge-icon">{error ? <ErrorIcon /> : <WarningIcon />}</span>;
 
   // No `title`: the browser's own tooltip would say the same thing again, a
   // second later, somewhere else.
-  const props = {
-    ref,
-    className: `fluid-badge ${error ? 'is-error' : 'is-warning'}`,
-    'aria-label': label,
-    onMouseEnter: () => setAnchor(ref.current?.getBoundingClientRect() || null),
-    onMouseLeave: () => setAnchor(null),
-    onFocus: () => setAnchor(ref.current?.getBoundingClientRect() || null),
-    onBlur: () => setAnchor(null),
-  };
-
-  const icon = <span className="fluid-badge-icon">{error ? <ErrorIcon /> : <WarningIcon />}</span>;
+  const badge = error ? (
+    <a
+      className="fluid-badge is-error"
+      href={fluid.link}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+    >
+      {icon}
+    </a>
+  ) : (
+    <span className="fluid-badge is-warning" tabIndex={0} role="img" aria-label={label}>
+      {icon}
+    </span>
+  );
 
   return (
-    <>
-      {error ? (
-        <a {...props} href={fluid.link} target="_blank" rel="noreferrer">
-          {icon}
-        </a>
-      ) : (
-        <span {...props} tabIndex={0} role="img">
-          {icon}
-        </span>
-      )}
-      {anchor && <Tip anchor={anchor} error={error} message={message} link={fluid.link} />}
-    </>
+    <Tooltip content={tipContent} className="fluid-tip" placement="left" delay={0}>
+      {badge}
+    </Tooltip>
   );
 }
