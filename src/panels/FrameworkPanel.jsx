@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ipc } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
-import { CORE_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
+import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
 import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 
 // The left-rail Framework panel: design-token settings for the open project.
@@ -75,7 +75,7 @@ export default function FrameworkPanel({ project }) {
     return result;
   };
 
-  const loadDefaults = () => persist(structuredClone(CORE_FRAMEWORK_PRESET));
+  const loadDefaults = () => persist(structuredClone(ATOM_FRAMEWORK_PRESET));
   const startFromScratch = () => persist(structuredClone(EMPTY_FRAMEWORK_SETTINGS));
 
   return (
@@ -98,7 +98,7 @@ export default function FrameworkPanel({ project }) {
               This project has no design-token framework yet.
             </p>
             <button type="button" className="framework-chooser-option" onClick={loadDefaults}>
-              <strong>Load Core Framework defaults</strong>
+              <strong>Load Atom Framework defaults</strong>
               <span>A production-ready palette with type and spacing scales.</span>
             </button>
             <button type="button" className="framework-chooser-option" onClick={startFromScratch}>

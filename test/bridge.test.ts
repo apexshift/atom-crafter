@@ -148,6 +148,12 @@ describe('bridge — everything the app asks for, against everything that answer
     }
   });
 
+  test('every window.avb call in ipc.ts is exposed on the preload', () => {
+    for (const method of [...avbCalls].sort()) {
+      expect(exposed.has(method), [`window.avb.${method} is on the preload`, `src/ipc.ts calls window.avb.${method}, which electron/preload.js never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    }
+  });
+
   // Standing allowlist from map #69: raw window.avb only in the seam files.
   // Test fixtures may still mention window.avb when asserting the seam.
   test('no raw window.avb outside the ipc seam files', () => {

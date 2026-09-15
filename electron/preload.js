@@ -1945,6 +1945,10 @@ contextBridge.exposeInMainWorld("avb", {
     return () => ipcRenderer.removeListener("css:changed", listener);
   },
 
+  // Framework (design-token settings)
+  frameworkRead: invoke("framework:read"),
+  frameworkWrite: invoke("framework:write"),
+
   contentCollections: invoke("content:collections"),
   contentEntries: invoke("content:entries"),
   writeContentEntry: invoke("content:writeEntry"),

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { generateFrameworkCss, CORE_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
+import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import type { FrameworkSettings } from '../src/framework-engine.ts';
 
 describe('framework-engine', () => {
@@ -95,8 +95,8 @@ describe('framework-engine', () => {
     expect(css).toContain(':root {');
   });
 
-  test('CORE_FRAMEWORK_PRESET round-trips to a non-empty string containing --primary', () => {
-    const css = generateFrameworkCss(CORE_FRAMEWORK_PRESET);
+  test('ATOM_FRAMEWORK_PRESET round-trips to a non-empty string containing --primary', () => {
+    const css = generateFrameworkCss(ATOM_FRAMEWORK_PRESET);
     expect(typeof css).toBe('string');
     expect(css.length).toBeGreaterThan(0);
     expect(css).toContain('--primary');
