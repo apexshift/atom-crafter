@@ -1,6 +1,6 @@
 import React from 'react';
 import { LayoutIcon } from '../ui/Icons.jsx';
-import AccordionGroup from '../ui/AccordionGroup.jsx';
+import SectionBlock from '../ui/SectionBlock.tsx';
 import { rankInsertItems } from '../insertRank.js';
 import { setDrag, clearDrag } from '../dragState.js';
 
@@ -46,7 +46,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
 
       <div className="panel-body">
         {groups.map(([folder, items]) => (
-          <AccordionGroup key={folder || '__root'} label={folder || 'Layouts'}>
+          <SectionBlock key={folder || '__root'} label={folder || 'Layouts'} defaultOpen={false}>
             {items.map((layout) => (
               <div
                 key={layout.path}
@@ -66,7 +66,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
                 <span className="label">{prettyName(layout.name)}</span>
               </div>
             ))}
-          </AccordionGroup>
+          </SectionBlock>
         ))}
         {filteredLayouts.length === 0 && (
           <div className="props-empty">
