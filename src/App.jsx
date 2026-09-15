@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import WelcomeScreen from './panels/WelcomeScreen.jsx';
 import PagesPanel from './panels/PagesPanel.jsx';
 import PalettePanel from './panels/PalettePanel.jsx';
+import LayoutsPanel from './panels/LayoutsPanel.jsx';
 import StructurePanel from './panels/StructurePanel.jsx';
 import { isInlineRun, noteIndexAbove, noteText, noteValue, selectionAfterDelete } from './treeSelection.js';
 import { canvasClickAction } from './canvasClick.js';
@@ -3319,6 +3320,13 @@ export default function App() {
                 onPasteNode={pasteNode}
                 hasClipboard={() => !!nodeClipboardRef.current}
                 onRawChange={setRawSource}
+              />
+            )}
+            {leftTab === 'layouts' && (
+              <LayoutsPanel
+                layouts={scan.layouts}
+                onInsert={(name) => addComponent(name, null)}
+                onDragBegin={() => setLeftTab('navigator')}
               />
             )}
             {leftTab === 'components' && (
