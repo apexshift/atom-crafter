@@ -5,3 +5,5 @@ allowBuilds:
   node-pty: true
 minimumReleaseAgeExclude:
   - electron-to-chromium@1.5.424
+overrides:
+  "@codemirror/state": "$@codemirror/state"
