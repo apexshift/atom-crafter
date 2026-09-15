@@ -52,7 +52,7 @@ if (!process.isMainFrame) {
     // above, and what a page's own keyboard handlers listen from. It is the
     // ELEMENT focus, and the scroll that comes with it, that goes.
     window.addEventListener(
-      "mousedown",
+      'mousedown',
       (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -73,7 +73,7 @@ if (!process.isMainFrame) {
         return;
       held = next;
       try {
-        window.parent.postMessage({ type: "avb:modifiers", ...held }, "*");
+        window.parent.postMessage({ type: 'avb:modifiers', ...held }, "*");
       } catch {
         /* no parent to tell */
       }
@@ -824,8 +824,7 @@ if (!process.isMainFrame) {
     "stacki-designer",
     "stacki-preview",
   ]);
-  const ownClasses = (el) =>
-    [...el.classList].filter((c) => !STACKI_CLASSES.has(c));
+  const ownClasses = (el) => [...el.classList].filter((c) => !STACKI_CLASSES.has(c));
 
   const classesForPath = (p) => {
     const out = [];
@@ -2114,6 +2113,6 @@ contextBridge.exposeInMainWorld("avb", {
   },
   nativeCopy: invoke("native:copy"),
   nativePaste: invoke("native:paste"),
-  nativeUndo: invoke("native:undo"),
-  nativeRedo: invoke("native:redo"),
+  nativeUndo: invoke('native:undo'),
+  nativeRedo: invoke('native:redo'),
 });
