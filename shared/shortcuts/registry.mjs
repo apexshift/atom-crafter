@@ -68,8 +68,9 @@ export const CATEGORIES = [
  * @type {Shortcut[]}
  */
 export const SHORTCUTS = [
-  // `project` — menu-delivered, so unscoped: the native menu consumes the key
-  // before the DOM sees it, under every condition.
+  // `project` — the first two are menu-delivered, so unscoped: the native menu
+  // consumes the key before the DOM sees it, under every condition.
+  // `gitCommit` is renderer-delivered; `!modal` stands it down when a dialog is open.
   {
     id: 'openProject',
     label: 'Open Project…',
@@ -83,6 +84,14 @@ export const SHORTCUTS = [
     description: 'Close the current project and return to the welcome screen.',
     keys: ['Shift+CmdOrCtrl+W'],
     category: 'project',
+  },
+  {
+    id: 'gitCommit',
+    label: 'Commit',
+    description: 'Commit all pending changes with the current commit message (or a default).',
+    keys: ['CmdOrCtrl+Shift+G'],
+    category: 'project',
+    scope: ['!modal'],
   },
 
   // `editing` — the first four are unscoped because they are heard everywhere
@@ -348,6 +357,14 @@ export const SHORTCUTS = [
     label: 'Open in Browser',
     description: 'Open the current page in the default browser.',
     keys: ['CmdOrCtrl+Shift+B'],
+    category: 'preview',
+    scope: ['!modal'],
+  },
+  {
+    id: 'reloadPreview',
+    label: 'Reload Preview',
+    description: 'Reload the preview pane.',
+    keys: ['Alt+R'],
     category: 'preview',
     scope: ['!modal'],
   },
