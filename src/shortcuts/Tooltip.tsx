@@ -66,7 +66,7 @@ export default function Tooltip({
     onOpenChangeProp?.(nextOpen, source);
   };
 
-  const { refs, floatingStyles, context, middlewareData } = useFloating({
+  const { refs, floatingStyles, context } = useFloating({
     placement,
     open,
     onOpenChange: handleOpenChange,

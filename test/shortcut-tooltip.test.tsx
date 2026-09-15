@@ -15,14 +15,12 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import ShortcutTooltip from '../src/shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
+  TOOLTIP_OPEN_DELAY as OPEN_DELAY,
+  TOOLTIP_CLOSE_DELAY as CLOSE_DELAY,
   TOOLTIP_STAGE2_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../src/shortcuts/tooltipTimings.ts';
 import { FloatingDelayGroup } from '../src/shortcuts/Tooltip.tsx';
-import {
-  TOOLTIP_OPEN_DELAY as OPEN_DELAY,
-  TOOLTIP_CLOSE_DELAY as CLOSE_DELAY,
-} from '../src/shortcuts/tooltipTimings.ts';
 
 // ---------------------------------------------------------------------------
 // Bridge stub — ShortcutTooltip reads ipc.platform
