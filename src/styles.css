@@ -2020,7 +2020,17 @@ body > .embed-editor_provenance {
 .palette-instances:hover:not(:disabled) { text-decoration: underline; color: var(--text-dim); }
 .palette-instances:disabled { cursor: default; }
 
-/* Shared collapsible section block — palette panels and style panel. */
+/* Shared collapsible section block — palette panels and style panel.
+   Defaults match the style panel's visual weight; the embed-editor overrides
+   only the token-variable names and border direction. */
+
+/* Sections inside .panel-body need to bleed past its 8px side padding so
+   their borders run edge-to-edge like the style panel. Header and body
+   content get the 8px back as their own padding. */
+.panel-body .section-block { margin: 0 -8px; }
+.panel-body .section-block-header { padding-left: 8px; padding-right: 8px; }
+.panel-body .section-block-body   { padding-left: 8px; padding-right: 8px; }
+
 .section-block + .section-block { border-top: 1px solid var(--border); }
 
 .section-block-header {
@@ -2028,7 +2038,7 @@ body > .embed-editor_provenance {
   align-items: center;
   gap: 4px;
   width: 100%;
-  padding: 8px 0;
+  padding: 12px 0;
 }
 
 /* The title button fills the row so the click target is wide. Only the chevron
@@ -2049,8 +2059,8 @@ body > .embed-editor_provenance {
 .section-block-toggle:focus-visible:not(:disabled) { background: transparent; }
 
 .section-block-title {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--text);
 }
 
@@ -2060,13 +2070,12 @@ body > .embed-editor_provenance {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 0;
   border: 0;
   background: transparent;
-  border-radius: 3px;
   cursor: pointer;
 }
-.section-block-chevron-btn:hover { background: var(--bg-hover); }
+.section-block-chevron-btn:hover { background: transparent; }
 
 .section-block-chevron {
   flex-shrink: 0;
@@ -2084,9 +2093,8 @@ body > .embed-editor_provenance {
   padding-bottom: 8px;
 }
 
-/* Items inside a section body indent under the folder label — proximity and
-   common region establish the parent/child relationship without extra chrome. */
-.section-block-body .palette-item { padding-left: 20px; }
+/* Items inside a section body indent under the folder label. */
+.section-block-body .palette-item { padding-left: 12px; }
 
 /* Where a component is used — pages and components, each a way in. */
 .instances-popup {
