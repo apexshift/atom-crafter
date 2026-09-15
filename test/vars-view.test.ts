@@ -206,7 +206,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!steep?.classList.contains('is-error'), ['as an error', steep?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/does not reach 2x of its original size at a 500% zoom/i.test(steep?.getAttribute('aria-label') || ''), ['saying what is wrong, in the words the rule uses', steep?.getAttribute('aria-label') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
-      steep!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      steep!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+      steep!.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }));
       await settle(20);
     });
     const tip = document.querySelector('body > .fluid-tip');
@@ -214,10 +215,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(/reduce difference between max and min variable size/i.test(tip?.textContent || ''), ['with the whole message in it', tip?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/read why/i.test(tip?.textContent || ''), 'and a way to read why').toBe(true);
     await act(async () => {
-      steep!.dispatchEvent(
-        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })
-      );
-      await settle(20);
+      steep!.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }));
+      await settle(250);
     });
     expect(!document.querySelector('body > .fluid-tip'), 'it goes away again').toBe(true);
     expect(!!steep?.getAttribute('href')?.includes('smashingmagazine.com'), ['and linking to why', steep?.getAttribute('href') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
