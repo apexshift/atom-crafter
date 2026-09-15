@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon } from '../ui/Icons.jsx';
 import { rankInsertItems } from '../insertRank.js';
+import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../dragState.js';
 import { componentNameError, toComponentName } from '../componentName.js';
 import useDismiss from '../ui/useDismiss.js';
@@ -158,57 +159,54 @@ export default function PalettePanel({
 
       <div className="panel-body" onMouseLeave={cancelPreview}>
         {groups.map(([folder, items]) => (
-          <React.Fragment key={folder || '__root'}>
-            {folder && <div className="palette-folder">{folder}</div>}
+          <SectionBlock key={folder || '__root'} label={folder || 'Components'} defaultOpen={false}>
             {items.map((comp) => (
-          <div
-            key={comp.path}
-            className="palette-item"
-            draggable
-            title="Drag into the Navigator, or double-click to add to the page"
-            onMouseEnter={schedulePreview(comp)}
-            onMouseLeave={cancelPreview}
-            onDragStart={(e) => {
-              cancelPreview();
-              e.dataTransfer.setData('avb/component', comp.name);
-              e.dataTransfer.effectAllowed = 'copy';
-              // Components render unknown markup, so nothing blocks them —
-              // recorded anyway so stale state can't linger between drags.
-              setDrag({ kind: 'component', name: comp.name });
-              // Switch the left panel to the Navigator so the component can
-              // be dropped into the tree. Deferred so the browser captures
-              // the drag before this row unmounts.
-              if (onDragBegin) setTimeout(onDragBegin, 0);
-            }}
-            onDragEnd={clearDrag}
-            onDoubleClick={() => onInsert(comp.name)}
-          >
-            <span className="icon">
-              {comp.isLayout ? <LayoutIcon size={14} /> : <ElementComponentIcon size={14} />}
-            </span>
-            <span className="label">
-              {prettyName(comp.name)}
-              {comp.instances != null && (
-                <div className="sub">
-                  {/* The count is the answer to half a question — 23 instances
-                      WHERE — so it opens the other half. */}
-                  <button
-                    type="button"
-                    className="palette-instances"
-                    disabled={!comp.instances}
-                    onClick={(e) => { e.stopPropagation(); openUsage(comp, e.currentTarget) }}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onDoubleClick={(e) => e.stopPropagation()}
-                    onDragStart={(e) => e.preventDefault()}
-                  >
-                    {comp.instances} instance{comp.instances === 1 ? '' : 's'}
-                  </button>
-                </div>
-              )}
-            </span>
-          </div>
+              <div
+                key={comp.path}
+                className="palette-item"
+                draggable
+                title="Drag into the Navigator, or double-click to add to the page"
+                onMouseEnter={schedulePreview(comp)}
+                onMouseLeave={cancelPreview}
+                onDragStart={(e) => {
+                  cancelPreview();
+                  e.dataTransfer.setData('avb/component', comp.name);
+                  e.dataTransfer.effectAllowed = 'copy';
+                  // Components render unknown markup, so nothing blocks them —
+                  // recorded anyway so stale state can't linger between drags.
+                  setDrag({ kind: 'component', name: comp.name });
+                  // Switch the left panel to the Navigator so the component can
+                  // be dropped into the tree. Deferred so the browser captures
+                  // the drag before this row unmounts.
+                  if (onDragBegin) setTimeout(onDragBegin, 0);
+                }}
+                onDragEnd={clearDrag}
+                onDoubleClick={() => onInsert(comp.name)}
+              >
+                <span className="icon"><ElementComponentIcon size={14} /></span>
+                <span className="label">
+                  {prettyName(comp.name)}
+                  {comp.instances != null && (
+                    <div className="sub">
+                      {/* The count is the answer to half a question — 23 instances
+                          WHERE — so it opens the other half. */}
+                      <button
+                        type="button"
+                        className="palette-instances"
+                        disabled={!comp.instances}
+                        onClick={(e) => { e.stopPropagation(); openUsage(comp, e.currentTarget) }}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onDragStart={(e) => e.preventDefault()}
+                      >
+                        {comp.instances} instance{comp.instances === 1 ? '' : 's'}
+                      </button>
+                    </div>
+                  )}
+                </span>
+              </div>
             ))}
-          </React.Fragment>
+          </SectionBlock>
         ))}
         {list.length === 0 && (
           <div className="props-empty">
