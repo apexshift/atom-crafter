@@ -1464,6 +1464,89 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   padding: 2px 8px 12px;
 }
 
+.framework-save {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.framework-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 4px 8px;
+}
+
+.framework-chooser-lead {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.framework-chooser-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+}
+
+.framework-chooser-option strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.framework-chooser-option span {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.framework-import-notice {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--amber);
+  padding: 4px 4px 8px;
+}
+
+.framework-import-notice code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.framework-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 0 8px;
+}
+
+.framework-tabs button {
+  flex: 1;
+  padding: 5px 6px;
+  font-size: 11px;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-radius: 6px;
+}
+
+.framework-tabs button.on,
+.framework-tabs button[aria-selected='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.framework-tab-body {
+  min-height: 24px;
+}
+
 .center { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); position: relative; }
 
 /* ------------------------------------------------------------------ */

@@ -961,6 +961,16 @@ export const FieldSwitchIcon = (p) => (
   </I>
 );
 
+// Framework — the panel that authors design-token settings.
+export const FrameworkIcon = (p) => (
+  <I24 {...p}>
+    <rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.4" />
+    <rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor" />
+    <rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor" />
+    <circle cx="16.5" cy="16.5" r="3.5" fill="currentColor" opacity="0.4" />
+  </I24>
+);
+
 // Variables — the panel that reads a project's CSS custom properties.
 export const VariableIcon = ({ size = 24, className, style }) => (
   <svg

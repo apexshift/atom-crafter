@@ -1,0 +1,137 @@
+import React, { useEffect, useState } from 'react';
+import { ipc } from '../ipc';
+import { tellFrameworkPreview } from '../canvasQuery.js';
+import { CORE_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
+
+// The left-rail Framework panel: design-token settings for the open project.
+// This scaffold owns load/save, the first-use chooser, and the three-tab shell.
+// Token editing UI lands in later tickets.
+
+const TABS = [
+  { id: 'colors', label: 'Colors' },
+  { id: 'typography', label: 'Typography' },
+  { id: 'spacing', label: 'Spacing' },
+];
+
+const EMPTY_FRAMEWORK_SETTINGS = {
+  colors: [],
+  typography: [],
+  spacing: [],
+  preferences: {
+    rootFontSize: 10,
+    minScreenWidth: 320,
+    maxScreenWidth: 1400,
+    isRem: true,
+  },
+};
+
+export default function FrameworkPanel({ project }) {
+  const [settings, setSettings] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState('colors');
+  const [manualImport, setManualImport] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    setLoaded(false);
+    setSettings(null);
+    setManualImport(false);
+    setLoadError(null);
+    (async () => {
+      const result = await ipc.framework.read();
+      if (!live) return;
+      if (!result.ok) {
+        setLoadError(result.error.message);
+        setLoaded(true);
+        return;
+      }
+      const value = result.value;
+      if (value == null) {
+        setSettings(null);
+      } else if (value.error) {
+        setLoadError(value.error);
+      } else {
+        setSettings(value);
+      }
+      setLoaded(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [project.path]);
+
+  useEffect(() => {
+    if (!settings) return;
+    tellFrameworkPreview(generateFrameworkCss(settings));
+  }, [settings]);
+
+  const persist = async (next) => {
+    const css = generateFrameworkCss(next);
+    const result = await ipc.framework.write({ settings: next, css });
+    setSettings(next);
+    if (result.ok && result.value?.needsManualImport) setManualImport(true);
+    return result;
+  };
+
+  const loadDefaults = () => persist(structuredClone(CORE_FRAMEWORK_PRESET));
+  const startFromScratch = () => persist(structuredClone(EMPTY_FRAMEWORK_SETTINGS));
+
+  return (
+    <div className="panel-section grow">
+      <div className="panel-header">
+        <h2>Framework</h2>
+        {settings && (
+          <button type="button" className="ghost framework-save" onClick={() => persist(settings)}>
+            Save
+          </button>
+        )}
+      </div>
+      <div className="panel-body">
+        {loaded && loadError && (
+          <p className="framework-import-notice">Could not read stacki.framework.json. {loadError}</p>
+        )}
+        {loaded && !settings && !loadError && (
+          <div className="framework-chooser">
+            <p className="framework-chooser-lead">
+              This project has no design-token framework yet.
+            </p>
+            <button type="button" className="framework-chooser-option" onClick={loadDefaults}>
+              <strong>Load Core Framework defaults</strong>
+              <span>A production-ready palette with type and spacing scales.</span>
+            </button>
+            <button type="button" className="framework-chooser-option" onClick={startFromScratch}>
+              <strong>Start from scratch</strong>
+              <span>Empty colours, typography, and spacing.</span>
+            </button>
+          </div>
+        )}
+        {manualImport && (
+          <p className="framework-import-notice">
+            No base layout was found. Add{' '}
+            <code>@import '../framework.css';</code> to a global stylesheet.
+          </p>
+        )}
+        {settings && (
+          <>
+            <div className="framework-tabs" role="tablist">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  className={tab === t.id ? 'on' : ''}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="framework-tab-body" role="tabpanel" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -32,6 +32,7 @@ import CmsPanel from './panels/CmsPanel.jsx';
 import CmsView from './panels/CmsView.jsx';
 import ContentView from './panels/ContentView.jsx';
 import VariablesPanel from './panels/VariablesPanel.jsx';
+import FrameworkPanel from './panels/FrameworkPanel.jsx';
 import VariablesView from './panels/VariablesView.jsx';
 import { getElementSchema, GLOBAL_ATTRS, HTML_TAGS, VOID_TAGS, canContainTag } from './schema/elementSchemas.js';
 import { insertTargetFor as placeInsert } from './insertTarget.js';
@@ -469,7 +470,7 @@ export default function App() {
   const sampleAskedRef = useRef(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState(null);
-  const [leftTab, setLeftTab] = useState('navigator'); // pages | navigator | layouts | components | assets | cms | null
+  const [leftTab, setLeftTab] = useState('navigator'); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
   const [cmsRel, setCmsRel] = useState(null); // JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
@@ -3383,6 +3384,9 @@ export default function App() {
             )}
             {leftTab === 'variables' && (
               <VariablesPanel project={project} selected={varsGroup} onSelect={setVarsGroup} />
+            )}
+            {leftTab === 'framework' && (
+              <FrameworkPanel project={project} />
             )}
             {leftTab === 'history' && (
               <HistoryPanel
