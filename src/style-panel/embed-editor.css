@@ -276,100 +276,52 @@
 
 /* ── Section blocks (Layout / Size / … grouped, canonically ordered) ── */
 
-.embed-editor_section-block {
-  display: flex;
-  flex-direction: column;
-}
+/* Style-panel overrides for the shared section-block component. The shared
+   CSS uses compact palette-scale values; these restore the Webflow-style
+   prominence that the style panel needs. */
 
-/* Divider between sections. The last one is skipped — the decls container's own
-   bottom border separates the last section from "Add property". */
-.embed-editor_section-block:not(:last-child) {
+/* Sections divide with a bottom border here (the last is separated by the
+   decls container's own border), so suppress the shared top-border rule. */
+.embed-editor_decls .section-block + .section-block { border-top: none; }
+.embed-editor_decls .section-block:not(:last-child) {
   border-bottom: var(--border-width-thin) solid var(--color-border-default);
 }
 
-/* Header ROW: title toggle (fills), an optional action, then the chevron toggle.
-   Split into separate buttons so an action can sit by the chevron. */
-.embed-editor_section-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  /* Roomier, uniform vertical padding — this is the space above/below every
-     section divider (and the top/bottom edges). */
-  padding: var(--space-5) 0;
-}
-.embed-editor_section-toggle {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.embed-editor_section-chevron-btn {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
+.embed-editor_decls .section-block-header { padding: var(--space-5) 0; }
 
-/* Prominent section title — full opacity, bold, like Webflow's panel headings. */
-/* The title button spans the whole row, so the app's default button hover
-   would paint a full-width bar behind the group name. Only the chevron and
-   header actions get a hover fill. `:not(:disabled)` is there to outrank
-   the global `button:hover:not(:disabled)` rule, not to select anything. */
-.embed-editor_section-toggle:hover:not(:disabled),
-.embed-editor_section-toggle:focus-visible:not(:disabled) {
-  background: transparent;
-}
-
-.embed-editor_section-title {
+.embed-editor_decls .section-block-title {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+}
+
+.embed-editor_decls .section-block-chevron {
+  color: var(--color-text-tertiary);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+.embed-editor_decls .section-block-chevron-btn:hover .section-block-chevron {
+  color: var(--color-text-secondary);
+  background: transparent;
+}
+.embed-editor_decls .section-block-chevron-btn:hover { background: transparent; }
+
+.embed-editor_decls .section-block-body {
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
 }
 
 /* What is inside a section, said at its right edge. Orange = something styles
    this element from another selector; blue = the selector you have picked is
    one of them. The same two colours as the property labels inside, so the dot
    summarises them instead of being a third thing to learn. */
-.embed-editor_section-dot {
+.section-block-dot {
   flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--color-prop-orange);
 }
-.embed-editor_section-dot.is-own { background: var(--color-info); }
-
-/* Chevron pinned to the right. */
-.embed-editor_section-chevron {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  color: var(--color-text-tertiary);
-  transition: transform var(--transition-fast), color var(--transition-fast);
-}
-.embed-editor_section-chevron-btn:hover .embed-editor_section-chevron { color: var(--color-text-secondary); }
-.embed-editor_section-block.is-collapsed .embed-editor_section-chevron {
-  transform: rotate(-90deg);
-}
-
-.embed-editor_section-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  /* Match the header's vertical padding so the space above the divider equals
-     the space below it (the next header's padding-top). */
-  padding-bottom: var(--space-4);
-}
+.section-block-dot.is-own { background: var(--color-info); }
 
 /* Text-labelled segments (Order → First / Last) reuse the segmented bar; keep the
    glyph on one line and sized like the surrounding control. */

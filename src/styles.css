@@ -2020,48 +2020,73 @@ body > .embed-editor_provenance {
 .palette-instances:hover:not(:disabled) { text-decoration: underline; color: var(--text-dim); }
 .palette-instances:disabled { cursor: default; }
 
-/* Collapsible accordion group in the palette panels. */
-.palette-accordion { margin: 0; }
+/* Shared collapsible section block — palette panels and style panel. */
+.section-block + .section-block { border-top: 1px solid var(--border); }
 
-.palette-accordion-header {
+.section-block-header {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
-  /* Tight left pad — the chevron sits flush, label aligns with item icons below */
-  padding: 4px 6px 4px 3px;
-  border-radius: 4px;
-  background: none;
-  border: none;
-  font: inherit;
+  padding: 8px 0;
+}
+
+/* The title button fills the row so the click target is wide. Only the chevron
+   and any header action get a hover fill — the global button:hover rule would
+   otherwise paint a bar behind the group name. */
+.section-block-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.section-block-toggle:hover:not(:disabled),
+.section-block-toggle:focus-visible:not(:disabled) { background: transparent; }
+
+.section-block-title {
   font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  text-align: left;
+  color: var(--text);
 }
-.palette-accordion-header:hover { background: var(--bg-hover); color: var(--text); }
 
-.palette-accordion-chevron {
-  display: flex;
+/* Chevron pinned to the right; rotates -90° when the block is collapsed. */
+.section-block-chevron-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.section-block-chevron-btn:hover { background: var(--bg-hover); }
+
+.section-block-chevron {
   flex-shrink: 0;
-  /* Fixed width so every label starts at the same x — proximity/alignment */
   width: 14px;
+  height: 14px;
   color: var(--text-faint);
+  transition: transform 120ms cubic-bezier(0.4, 0, 0.2, 1), color 120ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.section-block-chevron-btn:hover .section-block-chevron { color: var(--text-dim); }
+.section-block.is-collapsed .section-block-chevron { transform: rotate(-90deg); }
+
+.section-block-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
 }
 
-.palette-accordion-body {
-  padding: 0 0 4px;
-}
-
-/* Items inside accordion bodies indent under the folder label — hierarchy via
-   proximity and common region, not just whitespace. */
-.palette-accordion-body .palette-item {
-  padding-left: 20px;
-}
+/* Items inside a section body indent under the folder label — proximity and
+   common region establish the parent/child relationship without extra chrome. */
+.section-block-body .palette-item { padding-left: 20px; }
 
 /* Where a component is used — pages and components, each a way in. */
 .instances-popup {

@@ -29,6 +29,7 @@ import FlexChildSection from './FlexChildSection'
 import EffectsSection from './EffectsSection'
 import ProvenanceList, { ProvenanceEmbedNav } from './ProvenanceList'
 import VariableConnect from './VariableConnect'
+import SectionBlock from '../ui/SectionBlock'
 import Tooltip from '../shortcuts/Tooltip'
 import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } from './lib/cascade'
 import { groupDeclarations, groupProps } from './lib/sections'
@@ -700,53 +701,6 @@ function AddPropertyRow({ busy, onAdd }: { busy: boolean; onAdd: (prop: string, 
         aria-label="New value"
       />
       <button className="embed-editor_icon-btn" type="button" onClick={submit} disabled={busy || !ready} title="Add property" aria-label="Add property">+</button>
-    </div>
-  )
-}
-
-// ─────────────────────────── Section block ───────────────────────────
-
-// A collapsible section header (Webflow's chevron + label) wrapping a group of
-// controls. Open by default; collapse state is local to the block.
-function SectionBlock({ label, headerAction, defaultOpen = true, mark = null, children }: { label: string; headerAction?: ReactNode; defaultOpen?: boolean; mark?: 'own' | 'other' | null; children: ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen)
-  const toggle = () => setOpen((value) => !value)
-  return (
-    <div className={`embed-editor_section-block ${open ? '' : 'is-collapsed'}`}>
-      {/* A row (not one big button) so an optional action can sit next to the chevron
-          without nesting a button inside a button. */}
-      <div className="embed-editor_section-header">
-        <button type="button" className="embed-editor_section-toggle" aria-expanded={open} onClick={toggle}>
-          <span className="embed-editor_section-title">{label}</span>
-        </button>
-        {headerAction}
-        {/* Only while closed, and beside the chevron rather than the label, so the
-            right edge of every header reads as one column: what is in here, then
-            open/closed. Open, the property labels inside are already saying it in
-            these same two colours — orange for anything reaching the element at
-            all, blue once the picked selector is one of the things setting it —
-            and the dot would only be repeating them. */}
-        {!open && mark ? (
-          <span
-            className={`embed-editor_section-dot ${mark === 'own' ? 'is-own' : ''}`}
-            role="img"
-            aria-label={mark === 'own' ? `${label} has styles on this selector` : `${label} has styles from another selector`}
-            title={mark === 'own' ? 'Set on this selector' : 'Set on another selector'}
-          />
-        ) : null}
-        <button
-          type="button"
-          className="embed-editor_section-chevron-btn"
-          aria-expanded={open}
-          aria-label={`${open ? 'Collapse' : 'Expand'} ${label}`}
-          onClick={toggle}
-        >
-          <svg className="embed-editor_section-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4.2 6.2 8 10l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
-      {open ? <div className="embed-editor_section-body">{children}</div> : null}
     </div>
   )
 }
