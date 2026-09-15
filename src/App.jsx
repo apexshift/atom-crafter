@@ -55,7 +55,7 @@ import {
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
-import { matchEvent, commandIsActive } from './shortcuts/matcher';
+import { matchEvent, commandIsActive, OTHER_MODAL_SELECTOR } from './shortcuts/matcher';
 import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
 import { getTemplateCodec } from './templateCodec.ts';
@@ -1550,8 +1550,7 @@ export default function App() {
         setShortcutsOpen(false);
       } else {
         // Applicability: decline to open on top of another modal dialog.
-        const other = document.querySelector('.modal-overlay, .dd-popup, .insert-overlay, .code-window');
-        if (!other) setShortcutsOpen(true);
+        if (!document.querySelector(OTHER_MODAL_SELECTOR)) setShortcutsOpen(true);
       }
     };
     // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
@@ -1562,8 +1561,9 @@ export default function App() {
 
   useEffect(() => {
     return ipc.menu.on('showShortcuts', () => {
-      const other = document.querySelector('.modal-overlay, .dd-popup, .insert-overlay, .code-window');
-      if (!other) setShortcutsOpen(true);
+      if (!shortcutsOpenRef.current && !document.querySelector(OTHER_MODAL_SELECTOR)) {
+        setShortcutsOpen(true);
+      }
     });
   }, []);
 
