@@ -5958,3 +5958,69 @@ textarea::selection {
   white-space: nowrap;
   user-select: none;
 }
+
+/* ─── Shortcut Tooltip (#161) ───────────────────────────────────────────── */
+
+.s-tooltip {
+  background: var(--color-bg-surface-raised);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  z-index: var(--z-tooltip);
+  white-space: nowrap;
+}
+
+.s-tooltip[data-expanded] {
+  white-space: normal;
+}
+
+.s-tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.s-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.s-tooltip-label {
+  flex: 1;
+}
+
+.s-tooltip-divider {
+  height: 1px;
+  background: var(--color-border-default);
+}
+
+.s-tooltip-desc {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+  max-width: var(--size-tooltip-reading);
+  line-height: var(--line-height-normal);
+  margin: 0;
+  white-space: normal;
+}
+
+.s-tooltip-arrow {
+  fill: var(--color-bg-surface-raised);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-tooltip {
+    transition: opacity var(--transition-fast);
+    opacity: 0;
+  }
+  .s-tooltip[data-status='open'],
+  .s-tooltip[data-status='close'] {
+    opacity: 1;
+  }
+}

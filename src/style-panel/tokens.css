@@ -191,6 +191,7 @@
   /* Layout */
   --size-sidebar: 280px;
   --size-content-max: 720px;
+  --size-tooltip-reading: 240px;  /* max-width for the tooltip's description tier */
 
   /* ──────────────────────────── Shadows ──────────────────────────── */
 

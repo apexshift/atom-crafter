@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import {
   PagePanelIcon,
   NavigatorIcon,
@@ -10,41 +10,27 @@ import {
 } from './Icons.jsx';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import {
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_WARMUP_MS,
+} from '../shortcuts/tooltipTimings.ts';
 
 const TABS = [
-  { id: 'pages', title: 'Pages', shortcut: 'P', Icon: PagePanelIcon },
-  { id: 'navigator', title: 'Navigator', shortcut: 'Z', Icon: NavigatorIcon },
-  { id: 'components', title: 'Components', shortcut: '⇧A', Icon: ComponentFillIcon },
-  { id: 'assets', title: 'Assets', shortcut: 'J', Icon: AssetManagerIcon },
-  { id: 'cms', title: 'CMS', shortcut: '⌥C', Icon: CmsIcon },
-  { id: 'variables', title: 'Variables', shortcut: '⌥V', Icon: VariableIcon },
-  { id: 'history', title: 'History', shortcut: '⌥H', Icon: HistoryIcon },
+  { id: 'pages',      commandId: 'togglePagesPanel',      Icon: PagePanelIcon      },
+  { id: 'navigator',  commandId: 'toggleNavigatorPanel',  Icon: NavigatorIcon      },
+  { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
+  { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
+  { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
+  { id: 'variables',  commandId: 'toggleVariablesPanel',  Icon: VariableIcon       },
+  { id: 'history',    commandId: 'toggleHistoryPanel',    Icon: HistoryIcon        },
 ];
 
-const TOOLTIP_DELAY = 500;
-
 // Webflow-style icon rail. Clicking the active tab collapses the panel.
-// Hovering a button for a moment shows a tooltip with its keyboard shortcut.
+// Hovering a button for a moment shows a two-stage shortcut tooltip.
 export default function LeftRail({ active, onSelect }) {
-  const [tip, setTip] = useState(null); // {id, left, top}
-  const timerRef = useRef(null);
-
-  const showSoon = (id) => (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(
-      () => setTip({ id, left: rect.right + 10, top: rect.top + rect.height / 2 }),
-      TOOLTIP_DELAY
-    );
-  };
-
-  const hide = () => {
-    clearTimeout(timerRef.current);
-    setTip(null);
-  };
-
-  useEffect(() => () => clearTimeout(timerRef.current), []);
-
   const appMode = useContext(AppModeContext);
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
@@ -70,29 +56,23 @@ export default function LeftRail({ active, onSelect }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);
 
-  const tipTab = tip && TABS.find((t) => t.id === tip.id);
-
   return (
     <div className="rail">
-      {TABS.map(({ id, Icon }) => (
-        <button
-          key={id}
-          className={`rail-btn ${active === id ? 'on' : ''}`}
-          onMouseEnter={showSoon(id)}
-          onMouseLeave={hide}
-          onClick={() => {
-            hide();
-            onSelect(id);
-          }}
-        >
-          <Icon size={20} />
-        </button>
-      ))}
-      {tipTab && (
-        <div className="rail-tooltip" style={{ left: tip.left, top: tip.top }}>
-          {tipTab.title} ({tipTab.shortcut})
-        </div>
-      )}
+      <FloatingDelayGroup
+        delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+        timeoutMs={TOOLTIP_WARMUP_MS}
+      >
+        {TABS.map(({ id, commandId, Icon }) => (
+          <ShortcutTooltip key={id} commandId={commandId}>
+            <button
+              className={`rail-btn ${active === id ? 'on' : ''}`}
+              onClick={() => onSelect(id)}
+            >
+              <Icon size={20} />
+            </button>
+          </ShortcutTooltip>
+        ))}
+      </FloatingDelayGroup>
     </div>
   );
 }
