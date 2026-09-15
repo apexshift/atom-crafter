@@ -213,9 +213,9 @@ export function generateFrameworkCss(settings: FrameworkSettings): string {
   return `:root {\n${allVars}\n}`;
 }
 
-// ─── Core Framework Preset ────────────────────────────────────────────────────
+// ─── Atom Framework Preset ────────────────────────────────────────────────────
 
-export const CORE_FRAMEWORK_PRESET: FrameworkSettings = {
+export const ATOM_FRAMEWORK_PRESET: FrameworkSettings = {
   colors: [
     { slug: 'primary',        value: '#2563EB', category: 'Brand',      shadeCount: 3, tintCount: 3, generateTransparent: true },
     { slug: 'secondary',      value: '#DC2626', category: 'Brand',      shadeCount: 3, tintCount: 3, generateTransparent: true },

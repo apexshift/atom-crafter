@@ -7,7 +7,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
 import LeftRail from '../src/ui/LeftRail.jsx';
-import { CORE_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
+import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
@@ -66,25 +66,25 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     stored = null;
     await render();
     const text = host.textContent || '';
-    expect(text).toContain('Load Core Framework defaults');
+    expect(text).toContain('Load Atom Framework defaults');
     expect(text).toContain('Start from scratch');
     expect(host.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
   });
 
-  test('Load Core Framework defaults populates the panel with the preset and saves both files', async () => {
+  test('Load Atom Framework defaults populates the panel with the preset and saves both files', async () => {
     stored = null;
     await render();
     const btn = [...host.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Load Core Framework defaults')
+      b.textContent?.includes('Load Atom Framework defaults')
     );
     await click(btn);
     expect(writes).toHaveLength(1);
-    expect(writes[0].settings).toEqual(CORE_FRAMEWORK_PRESET);
+    expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
     expect(writes[0].css).toContain('--primary');
     expect(host.textContent).toContain('Colors');
     expect(host.textContent).toContain('Typography');
     expect(host.textContent).toContain('Spacing');
-    expect(host.textContent).not.toContain('Load Core Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Framework defaults');
   });
 
   test('Start from scratch populates empty colours, typography, and spacing, then saves', async () => {
@@ -120,7 +120,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.textContent).toContain('Colors');
     expect(host.textContent).toContain('Typography');
     expect(host.textContent).toContain('Spacing');
-    expect(host.textContent).not.toContain('Load Core Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Framework defaults');
     expect(writes).toHaveLength(0);
   });
 
@@ -166,7 +166,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     stored = { error: 'Unexpected token' };
     await render();
     expect(host.textContent).toMatch(/could not read/i);
-    expect(host.textContent).not.toContain('Load Core Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Framework defaults');
     expect(writes).toHaveLength(0);
   });
 
