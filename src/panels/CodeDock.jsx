@@ -8,6 +8,8 @@ import {
   RestoreDockIcon,
 } from '../ui/Icons.jsx';
 import { clampDockHeight } from '../bottomDockHeight.ts';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
 import {
   ALL_PANES,
   collapsePane,
@@ -189,17 +191,23 @@ export default function CodeDock({
       <div className="code-dock-bar">
         <span className="code-dock-title">Code</span>
         <span className="spacer" />
-        <button
-          type="button"
-          className="ghost"
-          title={fullscreen ? 'Restore dock (⌘⇧Enter)' : 'Full screen (⌘⇧Enter)'}
-          onClick={() => onToggleFullscreen?.()}
-        >
-          {fullscreen ? <RestoreDockIcon size={13} /> : <MaximizeIcon size={13} />}
-        </button>
-        <button className="ghost" title="Hide code (⌘⇧J)" onClick={onClose}>
-          <ChevronDownIcon size={13} />
-        </button>
+        <FloatingDelayGroup>
+          <ShortcutTooltip commandId="toggleCodeFullscreen" label={fullscreen ? 'Restore Dock' : 'Full Screen'} placement="bottom">
+            <button
+              type="button"
+              className="ghost"
+              aria-label={fullscreen ? 'Restore Dock' : 'Full Screen'}
+              onClick={() => onToggleFullscreen?.()}
+            >
+              {fullscreen ? <RestoreDockIcon size={13} /> : <MaximizeIcon size={13} />}
+            </button>
+          </ShortcutTooltip>
+          <ShortcutTooltip commandId="toggleCodeDock" label="Hide Code" placement="bottom">
+            <button className="ghost" aria-label="Hide Code" onClick={onClose}>
+              <ChevronDownIcon size={13} />
+            </button>
+          </ShortcutTooltip>
+        </FloatingDelayGroup>
       </div>
 
       {editTarget ? (

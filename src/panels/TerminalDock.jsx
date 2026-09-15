@@ -4,6 +4,7 @@ import Dropdown from '../ui/Dropdown.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../ui/Icons.jsx';
 import { ipc } from '../ipc.ts';
 import { clampDockHeight } from '../bottomDockHeight.ts';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //
@@ -281,9 +282,11 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
               store(MODE_KEY, v);
             }}
           />
-          <button className="ghost" title="Hide terminal (⌘J)" onClick={onClose}>
-            <ChevronDownIcon size={13} />
-          </button>
+          <ShortcutTooltip commandId="toggleTerminal" label="Hide Terminal" placement="bottom">
+            <button className="ghost" aria-label="Hide Terminal" onClick={onClose}>
+              <ChevronDownIcon size={13} />
+            </button>
+          </ShortcutTooltip>
         </div>
       </div>
 
