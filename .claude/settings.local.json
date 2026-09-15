@@ -76,7 +76,10 @@
       "Bash(pnpm test *)",
       "Bash(find /Users/aaron/Sites/apex/stackiwp.local/node_modules/.pnpm/@floating-ui+react*/node_modules/@floating-ui/react/dist -name \"*.mjs\")",
       "Bash(pnpm exec *)",
-      "Bash(getBoundingClientRect)"
+      "Bash(getBoundingClientRect)",
+      "Bash(grep -v \"^$\")",
+      "Bash(!info)",
+      "Bash(return null *)"
     ]
   }
 }
