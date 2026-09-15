@@ -88,7 +88,9 @@
       "Bash(xxd /Users/aaron/Sites/apex/stackiwp.local/node_modules/node-pty/prebuilds/darwin-x64/pty.node)",
       "Bash(gh run *)",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('pnpm',{}\\), indent=2\\)\\)\")",
-      "Bash(pnpm install *)"
+      "Bash(pnpm install *)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ]
   }
 }
