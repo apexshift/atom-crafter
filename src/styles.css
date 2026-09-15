@@ -2020,6 +2020,37 @@ body > .embed-editor_provenance {
 .palette-instances:hover:not(:disabled) { text-decoration: underline; color: var(--text-dim); }
 .palette-instances:disabled { cursor: default; }
 
+/* Collapsible accordion group in the palette panels. */
+.palette-accordion { margin: 2px 0; }
+
+.palette-accordion-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  cursor: pointer;
+  text-align: left;
+}
+.palette-accordion-header:hover { background: var(--bg-hover); color: var(--text-dim); }
+
+.palette-accordion-chevron {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.palette-accordion-body { padding-bottom: 2px; }
+
 /* Where a component is used — pages and components, each a way in. */
 .instances-popup {
   position: fixed;
