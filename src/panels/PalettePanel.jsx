@@ -286,7 +286,7 @@ function CreateComponentModal({ suggested, taken, from, props = [], onClose, onC
 
   return (
     <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Create component">
         <div className="modal-header">Create component</div>
         <div className="modal-body">
           <div>

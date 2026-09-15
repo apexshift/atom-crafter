@@ -55,7 +55,7 @@ import {
 } from './bottomDockHeight.ts';
 import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
 import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
-import { matchEvent, commandIsActive, OTHER_MODAL_SELECTOR } from './shortcuts/matcher';
+import { matchEvent, commandIsActive, MODAL_SELECTOR } from './shortcuts/matcher';
 import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
 import ShortcutTooltip from './shortcuts/ShortcutTooltip.tsx';
@@ -1553,7 +1553,7 @@ export default function App() {
         setShortcutsOpen(false);
       } else {
         // Applicability: decline to open on top of another modal dialog.
-        if (!document.querySelector(OTHER_MODAL_SELECTOR)) setShortcutsOpen(true);
+        if (!document.querySelector(MODAL_SELECTOR)) setShortcutsOpen(true);
       }
     };
     // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
@@ -1564,7 +1564,7 @@ export default function App() {
 
   useEffect(() => {
     return ipc.menu.on('showShortcuts', () => {
-      if (!shortcutsOpenRef.current && !document.querySelector(OTHER_MODAL_SELECTOR)) {
+      if (!shortcutsOpenRef.current && !document.querySelector(MODAL_SELECTOR)) {
         setShortcutsOpen(true);
       }
     });

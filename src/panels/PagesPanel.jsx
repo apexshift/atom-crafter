@@ -405,7 +405,7 @@ function NewPageModal({ layouts, onClose, onCreate }) {
 
   return (
     <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="New Page">
         <div className="modal-header">New Page</div>
         <div className="modal-body">
           <div>

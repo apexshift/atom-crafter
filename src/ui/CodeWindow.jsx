@@ -81,6 +81,8 @@ export default function CodeWindow({ title, language, value, onChange, onClose, 
   return (
     <div
       className="code-window"
+      role="dialog"
+      aria-label="Code editor"
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     >
       <div className="code-window-header" onPointerDown={startDrag}>

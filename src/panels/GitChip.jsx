@@ -678,7 +678,7 @@ function MergeConflictModal({ conflict, busy, onCancel, onResolve }) {
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !working && onCancel()}
     >
-      <div className="modal conflict-modal">
+      <div className="modal conflict-modal" role="dialog" aria-modal="true" aria-label="Merge conflict">
         <div className="modal-header">Both branches changed the same thing</div>
         <div className="conflict-intro hint-text">
           {totalContested === 0 ? (
@@ -868,7 +868,7 @@ function SwitchBranchModal({ from, to, files, busy, onCancel, onLeaveHere, onCom
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !working && onCancel()}
     >
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Switch branch">
         <div className="modal-header">These changes can’t come with you</div>
         <div className="modal-body">
           <div className="hint-text">
@@ -986,7 +986,7 @@ function PublishModal({ defaultName, branch, onClose, onPublish, openExternal })
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !publishing && onClose()}
     >
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Publish to GitHub">
         <div className="modal-header">
           {phase === 'done' ? 'Published to GitHub' : 'Publish to GitHub'}
         </div>
