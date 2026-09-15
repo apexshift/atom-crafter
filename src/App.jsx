@@ -3331,7 +3331,7 @@ export default function App() {
             )}
             {leftTab === 'components' && (
               <PalettePanel
-                components={insertables}
+                components={scan.components}
                 devUrl={devUrl}
                 onInsert={(name) => addComponent(name, null)}
                 onDragBegin={() => setLeftTab('navigator')}
