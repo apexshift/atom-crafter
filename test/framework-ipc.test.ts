@@ -1,0 +1,268 @@
+// @vitest-environment node
+// Tests for electron/framework.js — the IPC module that reads/writes
+// stacki.framework.json and framework.css, and auto-injects the @import on
+// first write. ipcMain is stubbed; the real fs is exercised under os.tmpdir().
+
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const Module = require('module') as typeof import('module');
+
+// --- stubs -----------------------------------------------------------------
+
+const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
+const selfWritten: string[] = [];
+
+const electronStub = {
+  ipcMain: {
+    handle(channel: string, fn: (e: null, payload?: unknown) => Promise<unknown>) {
+      handlers[channel] = fn;
+    },
+  },
+};
+
+const watchStub = {
+  markSelfWrite(p: string) { selfWritten.push(p); },
+};
+
+const realRequire = Module.prototype.require;
+Module.prototype.require = function (id: string) {
+  if (id === 'electron') return electronStub;
+  if (id === './watch') return watchStub;
+  return realRequire.apply(this, arguments as any);
+};
+
+const {
+  registerFramework,
+  cleanupFramework,
+} = require('../electron/framework.js') as {
+  registerFramework: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
+  cleanupFramework: () => void;
+};
+
+Module.prototype.require = realRequire;
+
+// --- helpers ---------------------------------------------------------------
+
+let projectDir: string;
+
+function bag(overrides: Partial<{ projectRoot: () => string | null }> = {}) {
+  return {
+    send: () => {},
+    projectRoot: overrides.projectRoot ?? (() => projectDir),
+    getWindow: () => null,
+  };
+}
+
+async function callHandle(channel: string, payload?: unknown) {
+  const fn = handlers[channel];
+  if (!fn) throw new Error(`No handler registered for ${channel}`);
+  return fn(null, payload);
+}
+
+// --- setup / teardown ------------------------------------------------------
+
+beforeEach(() => {
+  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fw-test-'));
+  selfWritten.length = 0;
+  registerFramework(bag());
+});
+
+afterEach(() => {
+  cleanupFramework();
+  fs.rmSync(projectDir, { recursive: true, force: true });
+});
+
+// --- framework:read --------------------------------------------------------
+
+describe('framework:read', () => {
+  test('returns null when stacki.framework.json is absent', async () => {
+    const result = await callHandle('framework:read');
+    expect(result).toBeNull();
+  });
+
+  test('returns parsed settings when the file exists', async () => {
+    const settings = { colors: [{ slug: 'primary', value: '#ff0000' }] };
+    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), JSON.stringify(settings), 'utf8');
+    const result = await callHandle('framework:read');
+    expect(result).toEqual(settings);
+  });
+
+  test('returns an error object when the file is malformed JSON', async () => {
+    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), '{bad json', 'utf8');
+    const result = await callHandle('framework:read') as any;
+    expect(result).toHaveProperty('error');
+    expect(typeof result.error).toBe('string');
+  });
+});
+
+// --- framework:write -------------------------------------------------------
+
+describe('framework:write — file output', () => {
+  test('writes stacki.framework.json and framework.css to the project root', async () => {
+    const settings = { colors: [{ slug: 'brand', value: '#123456' }] };
+    const css = ':root { --brand: #123456; }';
+
+    // Create layout so the auto-import path doesn't return needsManualImport
+    const layoutDir = path.join(projectDir, 'src', 'layouts');
+    fs.mkdirSync(layoutDir, { recursive: true });
+    fs.writeFileSync(path.join(layoutDir, 'Layout.astro'), '<style is:global>\n</style>\n', 'utf8');
+
+    await callHandle('framework:write', { settings, css });
+
+    const written = JSON.parse(fs.readFileSync(path.join(projectDir, 'stacki.framework.json'), 'utf8'));
+    expect(written).toEqual(settings);
+
+    const writtenCss = fs.readFileSync(path.join(projectDir, 'framework.css'), 'utf8');
+    expect(writtenCss).toBe(css);
+  });
+
+  test('calls markSelfWrite for both json and css files before writing', async () => {
+    const layoutDir = path.join(projectDir, 'src', 'layouts');
+    fs.mkdirSync(layoutDir, { recursive: true });
+    fs.writeFileSync(path.join(layoutDir, 'Layout.astro'), '<style is:global></style>', 'utf8');
+
+    selfWritten.length = 0;
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+
+    const jsonPath = path.join(projectDir, 'stacki.framework.json');
+    const cssPath = path.join(projectDir, 'framework.css');
+    expect(selfWritten).toContain(jsonPath);
+    expect(selfWritten).toContain(cssPath);
+  });
+
+  test('returns { ok: true } on success', async () => {
+    const layoutDir = path.join(projectDir, 'src', 'layouts');
+    fs.mkdirSync(layoutDir, { recursive: true });
+    fs.writeFileSync(path.join(layoutDir, 'Layout.astro'), '<style is:global></style>', 'utf8');
+
+    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+    expect(result).toMatchObject({ ok: true });
+  });
+});
+
+describe('framework:write — first-write import injection', () => {
+  function layoutPath() {
+    return path.join(projectDir, 'src', 'layouts', 'Layout.astro');
+  }
+  function makeLayout(content: string) {
+    const dir = path.join(projectDir, 'src', 'layouts');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(layoutPath(), content, 'utf8');
+  }
+
+  test('injects @import into existing <style is:global> block on first write', async () => {
+    makeLayout('---\n---\n<style is:global>\nbody { margin: 0; }\n</style>\n');
+
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+
+    const layout = fs.readFileSync(layoutPath(), 'utf8');
+    expect(layout).toContain("@import '../framework.css';");
+  });
+
+  test('creates a <style is:global> block if none exists', async () => {
+    makeLayout('---\n---\n<html></html>\n');
+
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+
+    const layout = fs.readFileSync(layoutPath(), 'utf8');
+    expect(layout).toContain('<style is:global>');
+    expect(layout).toContain("@import '../framework.css';");
+  });
+
+  test('does not inject a duplicate import on subsequent writes', async () => {
+    makeLayout('<style is:global>\n</style>\n');
+
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+    await callHandle('framework:write', { settings: { colors: [] }, css: '/* updated */' });
+
+    const layout = fs.readFileSync(layoutPath(), 'utf8');
+    const occurrences = (layout.match(/@import '\.\.\/framework\.css';/g) || []).length;
+    expect(occurrences).toBe(1);
+  });
+
+  test('markSelfWrite is called for the layout on first write', async () => {
+    makeLayout('<style is:global></style>');
+    selfWritten.length = 0;
+
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+
+    expect(selfWritten).toContain(layoutPath());
+  });
+
+  test('does NOT call markSelfWrite for the layout on subsequent writes', async () => {
+    makeLayout('<style is:global></style>');
+    await callHandle('framework:write', { settings: { colors: [] }, css: '' });
+
+    selfWritten.length = 0;
+    await callHandle('framework:write', { settings: { colors: [] }, css: '/* v2 */' });
+
+    expect(selfWritten).not.toContain(layoutPath());
+  });
+});
+
+describe('framework:write — needsManualImport', () => {
+  test('returns needsManualImport: true when no src/layouts/ directory exists', async () => {
+    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' }) as any;
+    expect(result).toMatchObject({ ok: true, needsManualImport: true });
+  });
+
+  test('returns needsManualImport: true when layouts dir is empty', async () => {
+    fs.mkdirSync(path.join(projectDir, 'src', 'layouts'), { recursive: true });
+    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' }) as any;
+    expect(result).toMatchObject({ ok: true, needsManualImport: true });
+  });
+
+  test('still writes the JSON and CSS even when needsManualImport is true', async () => {
+    await callHandle('framework:write', { settings: { colors: [] }, css: '/* css */' });
+    expect(fs.existsSync(path.join(projectDir, 'stacki.framework.json'))).toBe(true);
+    expect(fs.existsSync(path.join(projectDir, 'framework.css'))).toBe(true);
+  });
+});
+
+// --- registration in main.js -----------------------------------------------
+
+describe('module registration', () => {
+  test('main.js registers and cleans up the framework module', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    expect(/registerFramework\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
+    expect(/cleanupFramework\(\)/.test(main)).toBe(true);
+  });
+});
+
+// --- ipc.ts wrappers -------------------------------------------------------
+
+describe('ipc.framework wrappers', () => {
+  test('framework:read wrapper resolves value on success', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { frameworkRead: () => Promise.resolve({ colors: [] }) },
+    };
+    const result = await ipc.framework.read();
+    expect(result).toEqual({ ok: true, value: { colors: [] } });
+  });
+
+  test('framework:read wrapper returns error on failure', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { frameworkRead: () => Promise.reject(new Error('no project')) },
+    };
+    const result = await ipc.framework.read();
+    expect(result).toEqual({ ok: false, error: { code: 'framework/unknown', message: 'no project' } });
+  });
+
+  test('framework:write wrapper resolves value on success', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { frameworkWrite: () => Promise.resolve({ ok: true }) },
+    };
+    const result = await ipc.framework.write({ settings: { colors: [] }, css: '' });
+    expect(result).toEqual({ ok: true, value: { ok: true } });
+  });
+});

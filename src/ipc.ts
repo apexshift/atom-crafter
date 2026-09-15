@@ -358,7 +358,19 @@ export type SelectionErrorCode = 'selection/unknown';
 
 export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert' | 'showShortcuts';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode;
+export type FrameworkErrorCode = 'framework/unknown';
+
+export type FrameworkWriteRequest = {
+  settings: import('./framework-engine').FrameworkSettings;
+  css: string;
+};
+
+export type FrameworkWriteResult = {
+  ok: true;
+  needsManualImport?: boolean;
+};
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -504,6 +516,10 @@ export interface AvbBridge {
   gitRestoreProject: (payload?: unknown) => Promise<any>;
   gitPush: (payload: GitPushRequest) => Promise<{ ok: true }>;
   gitPublish: (payload: GitPublishRequest) => Promise<GitPublishResult>;
+
+  // Framework
+  frameworkRead: () => Promise<import('./framework-engine').FrameworkSettings | null>;
+  frameworkWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
 
   openExternal: (url: string) => Promise<unknown>;
   pendingProject: (payload?: unknown) => Promise<any>;
@@ -716,6 +732,10 @@ export const ipc = {
   },
   settings: {
     get: (payload?: unknown) => invoke(() => window.avb.settings(payload), 'settings/unknown'),
+  },
+  framework: {
+    read:  () => invoke(() => window.avb.frameworkRead(), 'framework/unknown'),
+    write: (payload: FrameworkWriteRequest) => invoke(() => window.avb.frameworkWrite(payload), 'framework/unknown'),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'selection/unknown'),
