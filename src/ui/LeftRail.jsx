@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef } from 'react';
 import {
   PagePanelIcon,
   NavigatorIcon,
+  LayoutIcon,
   ComponentFillIcon,
   AssetManagerIcon,
   CmsIcon,
@@ -21,6 +22,7 @@ import {
 const TABS = [
   { id: 'pages',      commandId: 'togglePagesPanel',      Icon: PagePanelIcon      },
   { id: 'navigator',  commandId: 'toggleNavigatorPanel',  Icon: NavigatorIcon      },
+  { id: 'layouts',    commandId: 'toggleLayoutsPanel',    Icon: LayoutIcon         },
   { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
   { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
   { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
@@ -42,6 +44,7 @@ export default function LeftRail({ active, onSelect }) {
       switch (matchEvent(e, appModeRef.current)) {
         case 'togglePagesPanel':      e.preventDefault(); onSelect('pages');     return;
         case 'toggleNavigatorPanel':  e.preventDefault(); onSelect('navigator'); return;
+        case 'toggleLayoutsPanel':    e.preventDefault(); onSelect('layouts');   return;
         case 'toggleComponentsPanel': e.preventDefault(); onSelect('components');return;
         case 'toggleAssetsPanel':     e.preventDefault(); onSelect('assets');    return;
         case 'toggleCmsPanel':        e.preventDefault(); onSelect('cms');       return;
@@ -49,9 +52,9 @@ export default function LeftRail({ active, onSelect }) {
         case 'toggleHistoryPanel':    e.preventDefault(); onSelect('history');   return;
       }
     };
-    // global-shortcut: the rail's seven panel toggles — togglePagesPanel,
-    // toggleNavigatorPanel, toggleComponentsPanel, toggleAssetsPanel,
-    // toggleCmsPanel, toggleVariablesPanel, toggleHistoryPanel.
+    // global-shortcut: the rail's eight panel toggles — togglePagesPanel,
+    // toggleNavigatorPanel, toggleLayoutsPanel, toggleComponentsPanel,
+    // toggleAssetsPanel, toggleCmsPanel, toggleVariablesPanel, toggleHistoryPanel.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);

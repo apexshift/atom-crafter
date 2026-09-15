@@ -468,7 +468,7 @@ export default function App() {
   const sampleAskedRef = useRef(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState(null);
-  const [leftTab, setLeftTab] = useState('navigator'); // pages | navigator | components | assets | cms | null
+  const [leftTab, setLeftTab] = useState('navigator'); // pages | navigator | layouts | components | assets | cms | null
   const [cmsRel, setCmsRel] = useState(null); // JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
