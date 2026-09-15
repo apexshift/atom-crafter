@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ipc } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
 import { CORE_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
+import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 
 // The left-rail Framework panel: design-token settings for the open project.
-// This scaffold owns load/save, the first-use chooser, and the three-tab shell.
-// Token editing UI lands in later tickets.
+// Owns load/save, the first-use chooser, and the three-tab shell. The Colors
+// tab is the first family with a real editor; Typography and Spacing follow.
 
 const TABS = [
   { id: 'colors', label: 'Colors' },
@@ -128,7 +129,14 @@ export default function FrameworkPanel({ project }) {
                 </button>
               ))}
             </div>
-            <div className="framework-tab-body" role="tabpanel" />
+            <div className="framework-tab-body" role="tabpanel">
+              {tab === 'colors' && (
+                <FrameworkColorsTab
+                  colors={settings.colors ?? []}
+                  onChange={(colors) => setSettings({ ...settings, colors })}
+                />
+              )}
+            </div>
           </>
         )}
       </div>
