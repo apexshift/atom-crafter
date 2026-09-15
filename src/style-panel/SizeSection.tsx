@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropTip, ProvenanceLabel } from './components/PropTip'
 import { useHighlight } from './lib/computed-style'
@@ -14,6 +14,7 @@ import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
+import Tooltip from '../shortcuts/Tooltip'
 
 // The Size section of the style panel. Every control is always rendered (Webflow
 // parity), driven by the resolved model: a property is blue when the picked
@@ -303,8 +304,6 @@ function OverflowCustomInput({ value, busy, inputRef, onCommit, onLiveCommit, on
   )
 }
 
-// Delayed hover tooltips per overflow value (reuses the segmented-control tooltip CSS).
-const TOOLTIP_DELAY_MS = 500
 const OVERFLOW_TOOLTIPS: Record<string, ReactNode> = {
   visible: <><strong>Visible</strong> shows content that overflows its container.</>,
   hidden: <><strong>Hidden</strong> hides overflowing content without adding a scrollbar.</>,
@@ -350,28 +349,6 @@ function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
   const pick = (next: string) => { setOpen(false); if (next !== current) onCommit(next, false) }
   const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommit('unset', false) }
 
-  // Delayed hover tooltip, right-anchored with a down-arrow to the hovered segment.
-  const [hoveredValue, setHoveredValue] = useState<string | null>(null)
-  const [arrowRight, setArrowRight] = useState(0)
-  const hoverTimer = useRef<number | null>(null)
-  const clearHoverTimer = () => { if (hoverTimer.current != null) { window.clearTimeout(hoverTimer.current); hoverTimer.current = null } }
-  useEffect(() => clearHoverTimer, [])
-  const startHover = (segValue: string, el: HTMLElement) => {
-    if (!OVERFLOW_TOOLTIPS[segValue]) return
-    clearHoverTimer()
-    hoverTimer.current = window.setTimeout(() => {
-      hoverTimer.current = null
-      const root = rootRef.current
-      if (root) {
-        const trackRect = root.getBoundingClientRect()
-        const buttonRect = el.getBoundingClientRect()
-        setArrowRight(trackRect.right - (buttonRect.left + buttonRect.width / 2))
-      }
-      setHoveredValue(segValue)
-    }, TOOLTIP_DELAY_MS)
-  }
-  const endHover = () => { clearHoverTimer(); setHoveredValue(null) }
-
   return (
     <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Overflow">
       <SegmentPill />
@@ -379,20 +356,19 @@ function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} />
       ) : (
         OVERFLOW_SEGS.map((seg) => (
-          <button
-            key={seg.value}
-            type="button"
-            role="radio"
-            aria-checked={current === seg.value}
-            className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-            disabled={busy}
-            aria-label={seg.label}
-            onClick={() => { endHover(); pick(seg.value) }}
-            onMouseEnter={(event) => startHover(seg.value, event.currentTarget)}
-            onMouseLeave={endHover}
-          >
-            {seg.icon ?? seg.label}
-          </button>
+          <Tooltip key={seg.value} content={OVERFLOW_TOOLTIPS[seg.value]} className="u-segmented-popup" placement="right-start" delay={500}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={current === seg.value}
+              className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
+              disabled={busy}
+              aria-label={seg.label}
+              onClick={() => pick(seg.value)}
+            >
+              {seg.icon ?? seg.label}
+            </button>
+          </Tooltip>
         ))
       )}
       <button
@@ -414,12 +390,6 @@ function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         </div>
       ) : null}
 
-      {hoveredValue && OVERFLOW_TOOLTIPS[hoveredValue] ? (
-        <div className="u-segmented-tooltip" role="tooltip" style={{ '--tip-arrow-right': `${arrowRight}px` } as CSSProperties}>
-          {OVERFLOW_TOOLTIPS[hoveredValue]}
-          <span className="u-segmented-tooltip-arrow" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -588,28 +558,6 @@ function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
   const pick = (next: string) => { setOpen(false); if (next !== current) onCommit(next, false) }
   const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommit('unset', false) }
 
-  // Delayed hover tooltip, right-anchored with a down-arrow to the hovered segment.
-  const [hoveredValue, setHoveredValue] = useState<string | null>(null)
-  const [arrowRight, setArrowRight] = useState(0)
-  const hoverTimer = useRef<number | null>(null)
-  const clearHoverTimer = () => { if (hoverTimer.current != null) { window.clearTimeout(hoverTimer.current); hoverTimer.current = null } }
-  useEffect(() => clearHoverTimer, [])
-  const startHover = (segValue: string, el: HTMLElement) => {
-    if (!BOX_TOOLTIPS[segValue]) return
-    clearHoverTimer()
-    hoverTimer.current = window.setTimeout(() => {
-      hoverTimer.current = null
-      const root = rootRef.current
-      if (root) {
-        const trackRect = root.getBoundingClientRect()
-        const buttonRect = el.getBoundingClientRect()
-        setArrowRight(trackRect.right - (buttonRect.left + buttonRect.width / 2))
-      }
-      setHoveredValue(segValue)
-    }, TOOLTIP_DELAY_MS)
-  }
-  const endHover = () => { clearHoverTimer(); setHoveredValue(null) }
-
   return (
     <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Box sizing">
       <SegmentPill />
@@ -617,20 +565,19 @@ function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} ariaLabel="Box sizing value" />
       ) : (
         BOX_OPTIONS.map((seg) => (
-          <button
-            key={seg.value}
-            type="button"
-            role="radio"
-            aria-checked={current === seg.value}
-            className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-            disabled={busy}
-            aria-label={seg.ariaLabel}
-            onClick={() => { endHover(); pick(seg.value) }}
-            onMouseEnter={(event) => startHover(seg.value, event.currentTarget)}
-            onMouseLeave={endHover}
-          >
-            {seg.label}
-          </button>
+          <Tooltip key={seg.value} content={BOX_TOOLTIPS[seg.value]} className="u-segmented-popup" placement="right-start" delay={500}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={current === seg.value}
+              className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
+              disabled={busy}
+              aria-label={seg.ariaLabel}
+              onClick={() => pick(seg.value)}
+            >
+              {seg.label}
+            </button>
+          </Tooltip>
         ))
       )}
       <button
@@ -652,12 +599,6 @@ function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         </div>
       ) : null}
 
-      {hoveredValue && BOX_TOOLTIPS[hoveredValue] ? (
-        <div className="u-segmented-tooltip" role="tooltip" style={{ '--tip-arrow-right': `${arrowRight}px` } as CSSProperties}>
-          {BOX_TOOLTIPS[hoveredValue]}
-          <span className="u-segmented-tooltip-arrow" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   )
 }

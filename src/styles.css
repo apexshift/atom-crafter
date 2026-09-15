@@ -4169,42 +4169,6 @@ body > .embed-editor_provenance {
 .prop-tip-icon:hover, .prop-tip-icon:focus-visible { color: var(--text-dim); }
 .prop-tip-icon:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 
-.prop-tip {
-  position: fixed;
-  z-index: 600;
-  transform: translate(-50%, -100%);
-  max-width: 260px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #2e2e2e;
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  color: var(--text);
-  font-size: 11.5px;
-  font-weight: 400;
-  line-height: 1.45;
-  white-space: normal;
-  pointer-events: none;
-}
-.prop-tip.below { transform: translate(-50%, 0); }
-/* The pointer, on whichever side the bubble ended up. */
-.prop-tip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  /* Slides with the bubble when it's pushed off an edge, so it keeps
-     pointing at the icon rather than at wherever the bubble landed. */
-  margin-left: calc(-5px + var(--tip-arrow, 0px));
-  border: 5px solid transparent;
-  border-top-color: #2e2e2e;
-  top: 100%;
-}
-.prop-tip.below::after {
-  top: auto;
-  bottom: 100%;
-  border-top-color: transparent;
-  border-bottom-color: #2e2e2e;
-}
 
 /* Boolean prop: True / False segments rather than a checkbox, so the field
    states which value is in effect instead of leaving "unchecked" to mean both
@@ -5362,8 +5326,7 @@ textarea::selection {
 .fluid-badge-icon svg { display: block; width: 100%; height: 100%; }
 
 .fluid-tip {
-  position: fixed;
-  z-index: 500;
+  width: 260px;
   padding: 8px 11px;
   border-radius: 8px;
   background: #2f2f2f;

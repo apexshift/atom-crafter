@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import Tooltip from '../shortcuts/Tooltip'
 import ColorSwatch from './components/ColorSwatch'
 import useScrub from './components/useScrub'
 import VariableConnect from './VariableConnect'
@@ -69,53 +70,25 @@ const RADIAL_SIZE_ICONS: Record<string, ReactNode> = {
 
 // Radial extent presets with Webflow's icons + delayed description tooltips.
 function RadialSizeControl({ value, busy, onChange }: { value: string; busy: boolean; onChange: (v: string) => void }) {
-  const rootRef = useRef<HTMLDivElement>(null)
-  const [hovered, setHovered] = useState<string | null>(null)
-  const [arrowRight, setArrowRight] = useState(0)
-  const timer = useRef<number | null>(null)
-  const clearT = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => clearT, [])
-  const start = (v: string, el: HTMLElement) => {
-    clearT()
-    timer.current = window.setTimeout(() => {
-      timer.current = null
-      const root = rootRef.current
-      if (root) {
-        const track = root.getBoundingClientRect()
-        const btn = el.getBoundingClientRect()
-        setArrowRight(track.right - (btn.left + btn.width / 2))
-      }
-      setHovered(v)
-    }, 500)
-  }
-  const end = () => { clearT(); setHovered(null) }
-  const tip = RADIAL_SIZES.find((s) => s.value === hovered)?.tip
   return (
-    <div ref={rootRef} className="embed-editor_grad-sizes" role="group" aria-label="Gradient size">
+    <div className="embed-editor_grad-sizes" role="group" aria-label="Gradient size">
       {RADIAL_SIZES.map((s) => {
         const active = value === s.value
         return (
-          <button
-            key={s.value}
-            type="button"
-            className={`embed-editor_grad-size ${active ? 'is-active' : ''}`}
-            disabled={busy}
-            aria-label={s.label}
-            aria-pressed={active}
-            onClick={() => { end(); onChange(s.value) }}
-            onMouseEnter={(e) => start(s.value, e.currentTarget)}
-            onMouseLeave={end}
-          >
-            {RADIAL_SIZE_ICONS[s.value]}
-          </button>
+          <Tooltip key={s.value} content={s.tip} className="u-segmented-popup" placement="right-start" delay={500}>
+            <button
+              type="button"
+              className={`embed-editor_grad-size ${active ? 'is-active' : ''}`}
+              disabled={busy}
+              aria-label={s.label}
+              aria-pressed={active}
+              onClick={() => onChange(s.value)}
+            >
+              {RADIAL_SIZE_ICONS[s.value]}
+            </button>
+          </Tooltip>
         )
       })}
-      {hovered && tip ? (
-        <div className="u-segmented-tooltip" role="tooltip" style={{ '--tip-arrow-right': `${arrowRight}px` } as CSSProperties}>
-          {tip}
-          <span className="u-segmented-tooltip-arrow" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   )
 }

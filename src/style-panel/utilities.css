@@ -478,10 +478,9 @@ body.is-scrubbing * {
 /* Center icon-only segments (e.g. grid/list toggle). */
 .u-segmented-button svg { display: block; margin: 0 auto; width: 14px; height: 14px; }
 
-/* Shared tooltip surface — used by the legacy anchored tooltip (`.u-segmented-tooltip`,
-   still used by the hand-rolled overflow / display / direction bars) and the newer
-   body-portaled popup (`.u-segmented-popup`, from SegmentedControl). Visual only. */
-.u-segmented-tooltip,
+/* Shared tooltip surface — body-portaled popup (`.u-segmented-popup`) used by
+   SegmentedControl's HoverTooltip and as the className for content tooltips
+   rendered by the Tooltip positioning primitive. Visual only. */
 .u-segmented-popup {
   z-index: var(--z-tooltip);
   width: max-content;
@@ -496,7 +495,6 @@ body.is-scrubbing * {
   line-height: var(--line-height-normal);
   pointer-events: none;
 }
-.u-segmented-tooltip strong,
 .u-segmented-popup strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 
 /* Property-name tooltip (PropTip.tsx): the CSS property in mono, with an optional
@@ -510,27 +508,11 @@ body.is-scrubbing * {
   margin-top: var(--space-2);
   color: var(--color-text-tertiary);
 }
-.u-segmented-tooltip-arrow,
-.u-segmented-popup-arrow { position: absolute; border: 6px solid transparent; }
-
-/* Legacy: absolute, right-anchored to the track and extending left, with a
-   down-arrow centered on the hovered segment (`--tip-arrow-right`). */
-.u-segmented-tooltip {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-3));
-}
-.u-segmented-tooltip-arrow {
-  top: 100%;
-  right: var(--tip-arrow-right, 50%);
-  transform: translateX(50%);
-  border-top-color: var(--color-bg-surface-overlay);
-}
-
-/* Popup: fixed position set inline from the segment's rect (portaled to <body>, so
+/* Popup: position set inline by the Tooltip primitive (portaled to <body>, so
    no ancestor `overflow: hidden` can clip it). The arrow (`--tip-arrow-left`, offset
    from the tooltip's left edge) points at the segment center and flips sides when the
-   tooltip is placed below. */
+   tooltip is placed below. Used by HoverTooltip; plain content tooltips omit the arrow. */
+.u-segmented-popup-arrow { position: absolute; border: 6px solid transparent; }
 .u-segmented-popup { position: fixed; }
 .u-segmented-popup-arrow {
   left: var(--tip-arrow-left, 50%);
