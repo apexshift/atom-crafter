@@ -160,6 +160,21 @@ g('-c', 'user.email=t@t', '-c', 'user.name=T', 'commit', '-m', 'Initial commit f
     expect(git(own.projectPath, ['rev-list', '--count', 'HEAD']).trim() === '1', 'and is still the only one').toBe(true);
   });
 
+  test('a git failure leaves no .git directory behind', async () => {
+    const brokenGit = fakeNpm(root, 'git-fails', `console.error('git: command not found'); process.exit(127);`);
+    let logged = '';
+    const result = await createStarter({
+      npm,
+      gitCmd: brokenGit,
+      parentPath: parent,
+      name: 'git-broken',
+      onLog: (text: string) => { logged += text; },
+    });
+    expect(fs.existsSync(result.projectPath), 'the site directory exists').toBe(true);
+    expect(!fs.existsSync(path.join(result.projectPath, '.git')), 'no partial .git left behind').toBe(true);
+    expect(logged.includes('could not start a git history'), ['the log mentions the failure', logged].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
   test('a second site from the same starter is a second site, not a conflict', async () => {
     const second = await createStarter({ npm, parentPath: parent, name: 'another-site' });
     expect(fs.existsSync(second.projectPath), 'a second site is made alongside the first').toBe(true);

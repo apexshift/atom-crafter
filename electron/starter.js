@@ -87,7 +87,7 @@ const run = (cmd, args, cwd, onLog) =>
  * `npm` is the command to run, so a test can hand it one that does not need the
  * network.
  */
-async function createStarter({ starter = 'lumos', parentPath, name, npm, onLog } = {}) {
+async function createStarter({ starter = 'lumos', parentPath, name, npm, gitCmd, onLog } = {}) {
   const template = STARTERS[starter];
   if (!template) throw new Error(`${starter} is not a starter this app knows.`);
   if (!parentPath || !fs.existsSync(parentPath)) {
@@ -128,11 +128,17 @@ async function createStarter({ starter = 'lumos', parentPath, name, npm, onLog }
   // its first commit is the one to keep.
   if (!fs.existsSync(path.join(dir, '.git'))) {
     onLog?.('\n> starting a history for this site\n');
+    const git = gitCmd || 'git';
     try {
-      await run('git', ['init', '-b', 'main'], dir);
-      await run('git', ['add', '-A'], dir);
-      await run('git', ['commit', '-m', `Start ${folder} from ${template.label}`], dir);
+      await run(git, ['init', '-b', 'main'], dir);
+      await run(git, ['add', '-A'], dir);
+      // Pass a fallback identity so the commit lands on machines with no
+      // global git config (the normal state for a designer's fresh Mac).
+      await run(git, ['-c', 'user.name=Stacki', '-c', 'user.email=noreply@stackiwp.com', 'commit', '-m', `Start ${folder} from ${template.label}`], dir);
     } catch (err) {
+      // Remove the partial .git so there is no half-state: a repo with no HEAD
+      // is worse than no repo, because every git surface in the app breaks on it.
+      try { fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true }); } catch {}
       // A site with no git still runs; say so rather than throwing it away.
       onLog?.(`\n(could not start a git history: ${err.message})\n`);
     }
