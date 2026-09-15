@@ -1,47 +1,71 @@
 // Tooltip positioning primitive (#161).
-// Knows nothing about the shortcut registry. Provides anchor tracking,
-// arrow, flip, shift, portal and delay-group integration. The four
-// hand-rolled content tooltips can move here later without this ticket.
-//
+// Uses getBoundingClientRect + createPortal directly — no floating-ui React hooks.
 // Import tokens.css directly so the CSS variables are available regardless
 // of whether StylePanel has mounted.
 
-import React, { useRef, useState, cloneElement } from 'react';
-import {
-  useFloating,
-  useHover,
-  useFocus,
-  useDismiss,
-  useRole,
-  useInteractions,
-  useDelayGroup,
-  FloatingPortal,
-  FloatingArrow,
-  arrow,
-  autoUpdate,
-  flip,
-  shift,
-  offset,
-  type Placement,
-  type OpenChangeReason,
-} from '@floating-ui/react';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  createContext,
+  useContext,
+  type ReactNode,
+  type ReactElement,
+} from 'react';
+import { createPortal } from 'react-dom';
 import '../style-panel/tokens.css';
 
-export { FloatingDelayGroup } from '@floating-ui/react';
+// ---------------------------------------------------------------------------
+// Delay-group — warm-up window shared across sibling tooltips
+// ---------------------------------------------------------------------------
+
+interface GroupCtxShape {
+  getOpenDelay(): number;
+  notifyClosed(): void;
+}
+
+const DelayGroupCtx = createContext<GroupCtxShape | null>(null);
+
+interface FloatingDelayGroupProps {
+  children: ReactNode;
+  delay: { open: number; close: number };
+  timeoutMs: number;
+}
+
+export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelayGroupProps) {
+  const isWarm = useRef(false);
+  const warmTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const opts = useRef({ delay, timeoutMs });
+  opts.current = { delay, timeoutMs };
+
+  const ctx = useRef<GroupCtxShape>({
+    getOpenDelay: () => (isWarm.current ? 0 : opts.current.delay.open),
+    notifyClosed: () => {
+      isWarm.current = true;
+      clearTimeout(warmTimer.current);
+      warmTimer.current = setTimeout(() => {
+        isWarm.current = false;
+      }, opts.current.timeoutMs);
+    },
+  }).current;
+
+  return <DelayGroupCtx.Provider value={ctx}>{children}</DelayGroupCtx.Provider>;
+}
+
+// ---------------------------------------------------------------------------
+// Tooltip
+// ---------------------------------------------------------------------------
 
 export type TooltipSource = 'hover' | 'focus';
 
 interface TooltipProps {
-  /** The trigger element. Must accept ref, pointer and focus event handlers. */
-  children: React.ReactElement;
-  /** Floating content. When null/undefined the floating element is not rendered. */
-  content: React.ReactNode;
-  placement?: Placement;
-  /** Delay when not inside a FloatingDelayGroup. */
+  children: ReactElement;
+  content: ReactNode;
+  placement?: string;
   delay?: number | { open: number; close: number };
-  /** Called whenever the tooltip opens or closes, with the interaction source. */
   onOpenChange?: (open: boolean, source: TooltipSource) => void;
-  /** Stable id for FloatingDelayGroup — pass commandId or similar. */
   id?: string;
 }
 
@@ -50,69 +74,114 @@ export default function Tooltip({
   content,
   placement = 'right-start',
   delay,
-  onOpenChange: onOpenChangeProp,
-  id = '',
+  onOpenChange: onChangeProp,
 }: TooltipProps) {
+  // Wraps children in a display:contents span so we have a stable DOM anchor
+  // without altering layout. firstElementChild gives us the real element rect.
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
-  const arrowRef = useRef<SVGSVGElement>(null);
+  const [pos, setPos] = useState<React.CSSProperties>({ position: 'fixed', top: 0, left: 0 });
+  const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const group = useContext(DelayGroupCtx);
 
-  const handleOpenChange = (
-    nextOpen: boolean,
-    _event: Event | undefined,
-    reason: OpenChangeReason | undefined,
-  ) => {
-    const source: TooltipSource = reason === 'focus' ? 'focus' : 'hover';
-    setOpen(nextOpen);
-    onOpenChangeProp?.(nextOpen, source);
-  };
+  const openDelay = typeof delay === 'object' ? delay.open : (delay ?? 500);
+  const closeDelay = typeof delay === 'object' ? delay.close : 200;
 
-  const { refs, floatingStyles, context } = useFloating({
-    placement,
-    strategy: 'fixed',
-    open,
-    onOpenChange: handleOpenChange,
-    whileElementsMounted: autoUpdate,
-    middleware: [
-      offset(8),
-      flip(),
-      shift({ padding: 8 }),
-      arrow({ element: arrowRef }),
-    ],
-  });
+  const updatePos = useCallback(() => {
+    const el = wrapRef.current?.firstElementChild;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const GAP = 8;
+    if (placement.startsWith('right')) {
+      setPos({ position: 'fixed', top: r.top, left: r.right + GAP });
+    } else if (placement.startsWith('left')) {
+      setPos({ position: 'fixed', top: r.top, left: r.left - GAP, transform: 'translateX(-100%)' });
+    } else if (placement.startsWith('bottom')) {
+      setPos({ position: 'fixed', top: r.bottom + GAP, left: r.left });
+    } else {
+      setPos({ position: 'fixed', top: r.top - GAP, left: r.left, transform: 'translateY(-100%)' });
+    }
+  }, [placement]);
 
-  // useDelayGroup registers this tooltip with any wrapping FloatingDelayGroup.
-  // timeoutMs > 0 means we're inside a real group and should use the group delay
-  // (which handles warm-up). Otherwise fall back to the delay prop.
-  const groupCtx = useDelayGroup(context, { id });
-  const hoverDelay = groupCtx.timeoutMs > 0 ? groupCtx.delay : delay;
+  // Recompute position after open transitions to true (synchronously before paint).
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePos();
+    const onUpdate = () => updatePos();
+    window.addEventListener('scroll', onUpdate, true);
+    window.addEventListener('resize', onUpdate);
+    return () => {
+      window.removeEventListener('scroll', onUpdate, true);
+      window.removeEventListener('resize', onUpdate);
+    };
+  }, [open, updatePos]);
 
-  const hover  = useHover(context,   { delay: hoverDelay, move: false });
-  const focus  = useFocus(context);
-  const dismiss = useDismiss(context);
-  const role   = useRole(context, { role: 'tooltip' });
+  const doOpen = useCallback((source: TooltipSource) => {
+    clearTimeout(closeTimer.current);
+    setOpen(true);
+    onChangeProp?.(true, source);
+  }, [onChangeProp]);
 
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    hover,
-    focus,
-    dismiss,
-    role,
-  ]);
+  const doClose = useCallback(() => {
+    clearTimeout(openTimer.current);
+    setOpen(false);
+    onChangeProp?.(false, 'hover');
+    group?.notifyClosed();
+  }, [onChangeProp, group]);
+
+  const handlePointerEnter = useCallback(() => {
+    clearTimeout(closeTimer.current);
+    const d = group ? group.getOpenDelay() : openDelay;
+    openTimer.current = setTimeout(() => doOpen('hover'), d);
+  }, [openDelay, doOpen, group]);
+
+  const handlePointerLeave = useCallback(() => {
+    clearTimeout(openTimer.current);
+    closeTimer.current = setTimeout(doClose, closeDelay);
+  }, [closeDelay, doClose]);
+
+  const handleFocus = useCallback(() => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    doOpen('focus');
+  }, [doOpen]);
+
+  const handleBlur = useCallback(() => doClose(), [doClose]);
+
+  // Native event listeners on the child element. This approach works in both
+  // the browser and jsdom test environment, bypassing React's synthetic event
+  // delegation which uses different underlying events (mouseover vs mouseenter).
+  useEffect(() => {
+    const el = wrapRef.current?.firstElementChild;
+    if (!el) return;
+    el.addEventListener('pointerenter', handlePointerEnter);
+    el.addEventListener('pointerleave', handlePointerLeave);
+    el.addEventListener('focus', handleFocus as EventListener);
+    el.addEventListener('blur', handleBlur as EventListener);
+    return () => {
+      el.removeEventListener('pointerenter', handlePointerEnter);
+      el.removeEventListener('pointerleave', handlePointerLeave);
+      el.removeEventListener('focus', handleFocus as EventListener);
+      el.removeEventListener('blur', handleBlur as EventListener);
+    };
+  }, [handlePointerEnter, handlePointerLeave, handleFocus, handleBlur]);
+
+  useEffect(() => () => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+  }, []);
 
   return (
     <>
-      {cloneElement(children, getReferenceProps({ ...(children.props as object), ref: refs.setReference }))}
-      {open && content != null && (
-        <FloatingPortal>
-          <div
-            ref={refs.setFloating}
-            style={floatingStyles}
-            className="s-tooltip"
-            {...getFloatingProps()}
-          >
-            {content}
-            <FloatingArrow ref={arrowRef} context={context} className="s-tooltip-arrow" />
-          </div>
-        </FloatingPortal>
+      <span ref={wrapRef} style={{ display: 'contents' }}>
+        {children}
+      </span>
+      {open && content != null && createPortal(
+        <div className="s-tooltip" style={pos} role="tooltip">
+          {content}
+        </div>,
+        document.body,
       )}
     </>
   );
