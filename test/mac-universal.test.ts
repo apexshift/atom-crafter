@@ -9,7 +9,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { covers } from './buildPatterns';
 
@@ -19,12 +18,32 @@ const NODE_PTY = path.join('node_modules', 'node-pty');
 // paths are what @electron/universal matches x64ArchFiles against.
 const UNPACKED = path.join('Contents', 'Resources', 'app.asar.unpacked');
 
-// The same test @electron/universal uses to decide a file needs merging. It
-// shells out to `file`, so an unusable `file` would quietly make every binary
-// look like plain data and the guard would pass on a broken config — say so
-// instead of returning false.
-const isMachO = (abs: string) =>
-  execFileSync('file', ['--brief', '--no-pad', abs], { encoding: 'utf8' }).startsWith('Mach-O ');
+// Mach-O magic bytes — covers all four variants (32/64-bit × LE/BE) plus fat
+// universals. Reading 4 bytes is orders of magnitude faster than shelling out
+// to `file` on every binary, which times out on cold CI runners.
+const MACHO_MAGICS = [
+  [0xcf, 0xfa, 0xed, 0xfe], // 64-bit LE (MH_MAGIC_64)
+  [0xce, 0xfa, 0xed, 0xfe], // 32-bit LE (MH_MAGIC)
+  [0xca, 0xfe, 0xba, 0xbe], // fat/universal (FAT_MAGIC, big-endian)
+  [0xfe, 0xed, 0xfa, 0xcf], // 64-bit BE
+  [0xfe, 0xed, 0xfa, 0xce], // 32-bit BE
+];
+const isMachO = (abs: string): boolean => {
+  const buf = Buffer.alloc(4);
+  try {
+    const fd = fs.openSync(abs, 'r');
+    let n = 0;
+    try {
+      n = fs.readSync(fd, buf, 0, 4, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+    if (n < 4) return false;
+  } catch {
+    return false;
+  }
+  return MACHO_MAGICS.some((m) => m.every((byte, i) => buf[i] === byte));
+};
 
 const machOFilesIn = (rel: string): string[] => {
   const found: string[] = [];

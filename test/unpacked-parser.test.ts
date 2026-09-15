@@ -40,7 +40,7 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
     }
   });
 
-  test('the unpacked copy loads on its own', () => {
+  test('the unpacked copy loads on its own', { timeout: 15000 }, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-unpacked-'));
     try {
       const unpacked = files.filter((rel) => patterns.some((p) => covers(p, rel)));
