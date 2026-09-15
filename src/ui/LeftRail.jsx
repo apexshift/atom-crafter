@@ -7,6 +7,7 @@ import {
   AssetManagerIcon,
   CmsIcon,
   VariableIcon,
+  FrameworkIcon,
   HistoryIcon,
 } from './Icons.jsx';
 import { matchEvent } from '../shortcuts/matcher';
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
   { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
   { id: 'variables',  commandId: 'toggleVariablesPanel',  Icon: VariableIcon       },
+  { id: 'framework',  commandId: 'toggleFrameworkPanel',  Icon: FrameworkIcon      },
   { id: 'history',    commandId: 'toggleHistoryPanel',    Icon: HistoryIcon        },
 ];
 
@@ -49,12 +51,14 @@ export default function LeftRail({ active, onSelect }) {
         case 'toggleAssetsPanel':     e.preventDefault(); onSelect('assets');    return;
         case 'toggleCmsPanel':        e.preventDefault(); onSelect('cms');       return;
         case 'toggleVariablesPanel':  e.preventDefault(); onSelect('variables'); return;
+        case 'toggleFrameworkPanel':  e.preventDefault(); onSelect('framework'); return;
         case 'toggleHistoryPanel':    e.preventDefault(); onSelect('history');   return;
       }
     };
-    // global-shortcut: the rail's eight panel toggles — togglePagesPanel,
+    // global-shortcut: the rail's nine panel toggles — togglePagesPanel,
     // toggleNavigatorPanel, toggleLayoutsPanel, toggleComponentsPanel,
-    // toggleAssetsPanel, toggleCmsPanel, toggleVariablesPanel, toggleHistoryPanel.
+    // toggleAssetsPanel, toggleCmsPanel, toggleVariablesPanel,
+    // toggleFrameworkPanel, toggleHistoryPanel.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);
@@ -69,6 +73,7 @@ export default function LeftRail({ active, onSelect }) {
           <ShortcutTooltip key={id} commandId={commandId}>
             <button
               className={`rail-btn ${active === id ? 'on' : ''}`}
+              data-tab={id}
               onClick={() => onSelect(id)}
             >
               <Icon size={20} />

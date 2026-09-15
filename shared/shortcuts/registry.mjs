@@ -307,6 +307,14 @@ export const SHORTCUTS = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'toggleFrameworkPanel',
+    label: 'Framework',
+    description: 'Show or hide the Framework panel.',
+    keys: ['Alt+F'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'toggleHistoryPanel',
     label: 'History',
     description: 'Show or hide the History panel.',

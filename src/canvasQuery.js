@@ -53,6 +53,16 @@ export function tellCanvas(message) {
   }
 }
 
+// The last generated framework CSS. Held here so a canvas that was not yet
+// listening (or that just reloaded) can be given it again without the panel
+// having to know when the frame is ready.
+let frameworkPreviewCss = null;
+
+export function tellFrameworkPreview(css) {
+  frameworkPreviewCss = css;
+  return tellCanvas({ type: 'avb:framework-preview', css });
+}
+
 // Ask the page about one node: what it renders as, which of `selectors` target
 // it, what `compute` values resolve to on it, and its computed style for `props`.
 // Resolves null when the canvas can't answer — the caller then falls back rather
@@ -87,6 +97,7 @@ export function queryCanvas(path, selectors = [], compute = [], props = []) {
 // resolved finds no pending entry and is ignored.
 export function noteCanvasReady() {
   for (const entry of pending.values()) send(entry);
+  if (frameworkPreviewCss != null) tellCanvas({ type: 'avb:framework-preview', css: frameworkPreviewCss });
 }
 
 // PreviewPane hands replies over; it already owns the message listener and

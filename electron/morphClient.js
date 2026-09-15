@@ -116,7 +116,8 @@ const pinned = (n) =>
   (n.tagName === 'NOSCRIPT' ||
     n.tagName === 'TEMPLATE' ||
     (n.tagName === 'SCRIPT' && !!n.getAttribute('src')) ||
-    (n.tagName === 'STYLE' && n.hasAttribute('data-vite-dev-id')));
+    (n.tagName === 'STYLE' && n.hasAttribute('data-vite-dev-id')) ||
+    (n.tagName === 'STYLE' && n.id === 'stacki-framework-preview'));
 
 // An id, and deliberately nothing else. `data-avb-p` looks like a better key —
 // it is the editor's own node path — but the canvas stamps it onto live
@@ -518,6 +519,16 @@ function reloadStyleModules() {
   }
 }
 
+function applyFrameworkPreview(css) {
+  let tag = document.getElementById('stacki-framework-preview');
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.id = 'stacki-framework-preview';
+    document.head.appendChild(tag);
+  }
+  tag.textContent = css || '';
+}
+
 function fetchDoc() {
   return fetch(location.href, { cache: 'no-store' })
     .then((r) => {
@@ -600,4 +611,5 @@ window.addEventListener('message', (e) => {
   if (!e.data) return;
   if (e.data.type === 'avb:patch-now') update();
   if (e.data.type === 'avb:reload-styles') reloadStyleModules();
+  if (e.data.type === 'avb:framework-preview') applyFrameworkPreview(e.data.css);
 });
