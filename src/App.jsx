@@ -58,6 +58,9 @@ import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
 import { matchEvent, commandIsActive, OTHER_MODAL_SELECTOR } from './shortcuts/matcher';
 import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
+import ShortcutTooltip from './shortcuts/ShortcutTooltip.tsx';
+import { FloatingDelayGroup } from './shortcuts/Tooltip.tsx';
+import { BY_ID } from '../shared/shortcuts/registry.mjs';
 import { getTemplateCodec } from './templateCodec.ts';
 import {
   insertNode,
@@ -3088,16 +3091,18 @@ export default function App() {
         <span className="app-title">{project.name}</span>
         <span className="spacer" />
         {editStack.length > 1 ? (
-          <button
-            className="page-switch-btn comp-back"
-            title="Back (Esc)"
-            onClick={closeComponent}
-          >
-            <ChevronLeftIcon size={13} />
-            <span className="comp-back-sep" />
-            <ElementComponentIcon size={13} />
-            <span className="page-switch-label">{currentPage?.name}</span>
-          </button>
+          <ShortcutTooltip commandId="backOutOfComponent" placement="bottom">
+            <button
+              className="page-switch-btn comp-back"
+              aria-label={BY_ID['backOutOfComponent'].label}
+              onClick={closeComponent}
+            >
+              <ChevronLeftIcon size={13} />
+              <span className="comp-back-sep" />
+              <ElementComponentIcon size={13} />
+              <span className="page-switch-label">{currentPage?.name}</span>
+            </button>
+          </ShortcutTooltip>
         ) : (
           <PageSwitcher pages={scan.pages} currentPage={currentPage} onSelect={selectPage} />
         )}
@@ -3153,30 +3158,36 @@ export default function App() {
         <span className="spacer" />
         {/* Both ways of viewing the site, kept together. */}
         <div className="titlebar-actions">
-          <button
-            className={`titlebar-btn ${codeOpen ? 'on' : ''}`}
-            title={codeOpen ? 'Hide code (⌘⇧J)' : 'Show code (⌘⇧J)'}
-            onClick={() => {
-              setCodeOpen((v) => {
-                if (!v) setTermOpen(false);
-                return !v;
-              });
-            }}
-          >
-            <CodeIcon size={14} />
-          </button>
-          <button
-            className={`titlebar-btn ${termOpen ? 'on' : ''}`}
-            title={termOpen ? 'Hide terminal (⌘J)' : 'Show terminal (⌘J)'}
-            onClick={() => {
-              setTermOpen((v) => {
-                if (!v) setCodeOpen(false);
-                return !v;
-              });
-            }}
-          >
-            <TerminalIcon size={14} />
-          </button>
+          <FloatingDelayGroup>
+            <ShortcutTooltip commandId="toggleCodeDock" label={codeOpen ? 'Hide Code' : 'Show Code'} placement="bottom">
+              <button
+                className={`titlebar-btn ${codeOpen ? 'on' : ''}`}
+                aria-label={codeOpen ? 'Hide Code' : 'Show Code'}
+                onClick={() => {
+                  setCodeOpen((v) => {
+                    if (!v) setTermOpen(false);
+                    return !v;
+                  });
+                }}
+              >
+                <CodeIcon size={14} />
+              </button>
+            </ShortcutTooltip>
+            <ShortcutTooltip commandId="toggleTerminal" label={termOpen ? 'Hide Terminal' : 'Show Terminal'} placement="bottom">
+              <button
+                className={`titlebar-btn ${termOpen ? 'on' : ''}`}
+                aria-label={termOpen ? 'Hide Terminal' : 'Show Terminal'}
+                onClick={() => {
+                  setTermOpen((v) => {
+                    if (!v) setCodeOpen(false);
+                    return !v;
+                  });
+                }}
+              >
+                <TerminalIcon size={14} />
+              </button>
+            </ShortcutTooltip>
+          </FloatingDelayGroup>
           <button
             className="titlebar-btn"
             title="Open in browser"
@@ -3193,9 +3204,9 @@ export default function App() {
             className={`titlebar-btn preview-btn ${inPreview || previewRef ? 'on' : ''}`}
             title={
               previewRef
-                ? 'Back to now (Esc)'
+                ? 'Back to now'
                 : inPreview
-                  ? 'Exit preview (Esc)'
+                  ? 'Exit preview'
                   : 'Preview the site'
             }
             disabled={!devUrl}
