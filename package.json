@@ -69,11 +69,6 @@
   "overrides": {
     "@codemirror/state": "$@codemirror/state"
   },
-  "pnpm": {
-    "overrides": {
-      "@codemirror/state": "$@codemirror/state"
-    }
-  },
   "build": {
     "appId": "com.stacki.editor",
     "productName": "Stacki",
