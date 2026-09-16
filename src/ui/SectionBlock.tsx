@@ -11,7 +11,7 @@ type Props = {
   renameAriaLabel?: string
 }
 
-export default function SectionBlock({ label, children, defaultOpen = true, headerAction, mark = null, onRename, renameAriaLabel = 'Section name' }: Props) {
+export default function SectionBlock({ label, children, defaultOpen = false, headerAction, mark = null, onRename, renameAriaLabel = 'Section name' }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   const toggle = () => setOpen((v) => !v)
 

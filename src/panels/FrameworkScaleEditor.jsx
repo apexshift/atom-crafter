@@ -326,7 +326,7 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
       )}
 
       {onChangePreferences && (
-        <SectionBlock label="Preferences" defaultOpen>
+        <SectionBlock label="Preferences">
           <div className="framework-scale-prefs">
             <Field label="Root font size (px)">
               <input
