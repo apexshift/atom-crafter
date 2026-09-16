@@ -61,12 +61,17 @@ function Check({ label, caption, on, onToggle }) {
   );
 }
 
-function Ramp({ colors }) {
+function Ramp({ colors, names }) {
   if (!colors.length) return null;
   return (
     <div className="framework-color-ramp">
       {colors.map((c, i) => (
-        <span key={i} className="framework-color-ramp-swatch" style={{ background: c }} />
+        <span
+          key={i}
+          className="framework-color-ramp-swatch"
+          style={{ background: c }}
+          title={names[i]}
+        />
       ))}
     </div>
   );
@@ -175,7 +180,12 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
               }
             />
           </div>
-          {token.generateTransparent ? <Ramp colors={ramp.transparents} /> : null}
+          {token.generateTransparent ? (
+            <Ramp
+              colors={ramp.transparents}
+              names={ramp.transparents.map((_, i) => `--${slug}-${(i + 1) * 10}`)}
+            />
+          ) : null}
           <div className="framework-color-extra">
             <Check
               label="Shades"
@@ -200,7 +210,12 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
               />
             ) : null}
           </div>
-          {token.shadeCount ? <Ramp colors={ramp.shades} /> : null}
+          {token.shadeCount ? (
+            <Ramp
+              colors={ramp.shades}
+              names={ramp.shades.map((_, i) => `--${slug}-d-${i + 1}`)}
+            />
+          ) : null}
           <div className="framework-color-extra">
             <Check
               label="Tints"
@@ -225,7 +240,12 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
               />
             ) : null}
           </div>
-          {token.tintCount ? <Ramp colors={ramp.tints} /> : null}
+          {token.tintCount ? (
+            <Ramp
+              colors={ramp.tints}
+              names={ramp.tints.map((_, i) => `--${slug}-l-${i + 1}`)}
+            />
+          ) : null}
         </div>
       )}
       {token.slug && (slugCounts.get(token.slug) ?? 0) > 1 ? (

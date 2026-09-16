@@ -272,6 +272,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await click(host.querySelector('[aria-label="Extra options for brand"]'));
     await click(host.querySelector('[aria-label="Shades"]'));
     expect(lastPreview()).toContain('--brand-d-1:');
+    const shadeSwatch = host.querySelector('.framework-color-ramp-swatch') as HTMLElement;
+    expect(shadeSwatch.title).toBe('--brand-d-1');
     await click(host.querySelector('[aria-label="Tints"]'));
     expect(lastPreview()).toContain('--brand-l-1:');
     await click(host.querySelector('[aria-label="Transparent steps"]'));
