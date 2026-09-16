@@ -1681,8 +1681,7 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 }
 .framework-color-copy:hover { color: var(--text); }
 
-.framework-color-row:not(.is-open) .framework-color-value,
-.framework-color-row:not(.is-open) .framework-color-copy {
+.framework-color-row:not(.is-open) .framework-color-value {
   display: none;
 }
 
