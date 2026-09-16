@@ -593,6 +593,21 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).not.toMatch(/--text-m:\s*clamp\(.*rem/);
   });
 
+  test('typography can add and remove extra type scales', async () => {
+    await openTypography();
+    await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Create a type scale')));
+    const namings = [...host.querySelectorAll('input[aria-label="Naming convention"]')] as HTMLInputElement[];
+    expect(namings).toHaveLength(2);
+    expect(namings[1].value).toBe('text-2');
+    expect(lastPreview()).toContain('--text-m:');
+    expect(lastPreview()).toContain('--text-2-m:');
+
+    await click(host.querySelector('[aria-label="Options for text-2"]'));
+    await click([...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent?.trim() === 'Delete'));
+    expect(host.querySelectorAll('input[aria-label="Naming convention"]')).toHaveLength(1);
+    expect(lastPreview()).not.toContain('--text-2-m:');
+  });
+
   test('saving writes the updated typography settings to the framework files', async () => {
     await openTypography();
     const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
