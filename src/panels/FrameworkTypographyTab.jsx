@@ -14,7 +14,7 @@ function nextNaming(groups) {
   return `text-${n}`;
 }
 
-export default function FrameworkTypographyTab({ typography, preferences, onChange, onChangePreferences }) {
+export default function FrameworkTypographyTab({ typography, onChange }) {
   const groups = typography?.length ? typography : [DEFAULT_GROUP];
 
   useEffect(() => {
@@ -50,12 +50,7 @@ export default function FrameworkTypographyTab({ typography, preferences, onChan
             ) : null
           }
         >
-          <FrameworkScaleEditor
-            group={group}
-            preferences={preferences}
-            onChange={(next) => patch(index, next)}
-            onChangePreferences={index === 0 ? onChangePreferences : undefined}
-          />
+          <FrameworkScaleEditor group={group} onChange={(next) => patch(index, next)} />
         </SectionBlock>
       ))}
       <button

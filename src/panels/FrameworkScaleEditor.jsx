@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import { MinusIcon, PencilIcon, PlusIcon } from '../ui/Icons.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
-import SectionBlock from '../ui/SectionBlock.tsx';
 import {
   appendRingStep,
   computeScaleStepBounds,
   namedScaleRatio,
   parseScaleSteps,
   prependRingStep,
-  resolveFrameworkPreferences,
   SCALE_RATIOS,
   sortStepsByRing,
 } from '../framework-engine.ts';
@@ -118,10 +116,9 @@ function RatioField({ label, value, onChange }) {
   );
 }
 
-export default function FrameworkScaleEditor({ group, preferences, onChange, onChangePreferences, labels = {} }) {
+export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
   const g = group || { namingConvention: '', steps: '', mode: 'fluid', baseScaleIndex: 0 };
   const steps = parseScaleSteps(g.steps);
-  const prefs = resolveFrameworkPreferences(preferences);
   const minRatio = g.minRatio ?? g.ratio ?? 1.333;
   const maxRatio = g.maxRatio ?? g.ratio ?? 1.333;
   const fluid = g.mode !== 'manual';
@@ -346,65 +343,6 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
         </div>
       )}
 
-      {onChangePreferences && (
-        <SectionBlock label="Preferences">
-          <div className="framework-scale-prefs">
-            <Field label="Root font size (px)">
-              <input
-                type="number"
-                className="framework-scale-px"
-                aria-label="Root font size"
-                value={prefs.rootFontSize}
-                onChange={(e) =>
-                  onChangePreferences({ ...prefs, rootFontSize: parsePx(e.target.value, prefs.rootFontSize) })
-                }
-              />
-            </Field>
-            <Field label="Min screen width (px)">
-              <input
-                type="number"
-                className="framework-scale-px"
-                aria-label="Min screen width"
-                value={prefs.minScreenWidth}
-                onChange={(e) =>
-                  onChangePreferences({ ...prefs, minScreenWidth: parsePx(e.target.value, prefs.minScreenWidth) })
-                }
-              />
-            </Field>
-            <Field label="Max screen width (px)">
-              <input
-                type="number"
-                className="framework-scale-px"
-                aria-label="Max screen width"
-                value={prefs.maxScreenWidth}
-                onChange={(e) =>
-                  onChangePreferences({ ...prefs, maxScreenWidth: parsePx(e.target.value, prefs.maxScreenWidth) })
-                }
-              />
-            </Field>
-            <div className="framework-scale-mode">
-              <button
-                type="button"
-                className={`framework-scale-mode-btn ${prefs.isRem ? 'on' : ''}`}
-                aria-label="rem"
-                aria-pressed={prefs.isRem}
-                onClick={() => onChangePreferences({ ...prefs, isRem: true })}
-              >
-                rem
-              </button>
-              <button
-                type="button"
-                className={`framework-scale-mode-btn ${!prefs.isRem ? 'on' : ''}`}
-                aria-label="px"
-                aria-pressed={!prefs.isRem}
-                onClick={() => onChangePreferences({ ...prefs, isRem: false })}
-              >
-                px
-              </button>
-            </div>
-          </div>
-        </SectionBlock>
-      )}
     </div>
   );
 }

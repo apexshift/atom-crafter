@@ -77,6 +77,21 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     if (btn) await click(btn);
   };
 
+  const tabBtn = (name: string) => host.querySelector(`[role="tab"][aria-label="${name}"]`);
+
+  const expectIconTabs = () => {
+    expect([...host.querySelectorAll('[role="tab"]')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Colors',
+      'Typography',
+      'Spacing',
+      'Preferences',
+    ]);
+    for (const tab of host.querySelectorAll('[role="tab"]')) {
+      expect(tab.querySelector('svg')).toBeTruthy();
+      expect((tab.textContent || '').trim()).toBe('');
+    }
+  };
+
   test('opening a project with no stacki.framework.json shows the two-option chooser', async () => {
     stored = null;
     await render();
@@ -96,9 +111,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
     expect(writes[0].css).toContain('--primary');
-    expect(host.textContent).toContain('Colors');
-    expect(host.textContent).toContain('Typography');
-    expect(host.textContent).toContain('Spacing');
+    expectIconTabs();
     expect(host.textContent).not.toContain('Load Atom Framework defaults');
   });
 
@@ -121,7 +134,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
         isRem: true,
       },
     });
-    expect(host.textContent).toContain('Colors');
+    expectIconTabs();
     expect(host.textContent).not.toContain('Start from scratch');
   });
 
@@ -132,9 +145,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    expect(host.textContent).toContain('Colors');
-    expect(host.textContent).toContain('Typography');
-    expect(host.textContent).toContain('Spacing');
+    expectIconTabs();
     expect(host.textContent).not.toContain('Load Atom Framework defaults');
     expect(writes).toHaveLength(0);
   });
@@ -213,15 +224,16 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(0);
   });
 
-  test('the three-tab control switches between empty placeholders', async () => {
+  test('the four icon tabs switch between Colors, Typography, Spacing, and Preferences', async () => {
     stored = { colors: [], typography: [], spacing: [] };
     await render();
-    const typography = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Typography')
-    );
-    expect(typography?.getAttribute('aria-selected')).toBe('false');
-    await click(typography);
-    expect(typography?.getAttribute('aria-selected')).toBe('true');
+    expectIconTabs();
+    expect(tabBtn('Colors')?.getAttribute('aria-selected')).toBe('true');
+    await click(tabBtn('Typography'));
+    expect(tabBtn('Typography')?.getAttribute('aria-selected')).toBe('true');
+    await click(tabBtn('Preferences'));
+    expect(tabBtn('Preferences')?.getAttribute('aria-selected')).toBe('true');
+    expect(host.querySelector('input[aria-label="Root font size"]')).toBeTruthy();
   });
 
   const typeInto = async (input: HTMLInputElement, text: string) => {
@@ -473,10 +485,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       ...(preferences ? { preferences } : {}),
     };
     await render();
-    const tab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Typography')
-    );
-    await click(tab);
+    await click(tabBtn('Typography'));
     const name = (typography[0] as { namingConvention?: string } | undefined)?.namingConvention || 'text';
     await expand(name);
   };
@@ -626,25 +635,10 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.querySelector('.framework-scale-preview')).toBeTruthy();
   });
 
-  test('preferences (root font size, screen widths, rem/px) are editable and affect generated output', async () => {
+  test('the Typography tab does not include the Preferences editor', async () => {
     await openTypography();
-    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1\.6rem,/);
-    await expand('Preferences');
-    const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
-    expect(root.value).toBe('10');
-    await typeInto(root, '16');
-    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1rem,/);
-
-    const minW = host.querySelector('input[aria-label="Min screen width"]') as HTMLInputElement;
-    const maxW = host.querySelector('input[aria-label="Max screen width"]') as HTMLInputElement;
-    expect(minW.value).toBe('320');
-    expect(maxW.value).toBe('1400');
-    await typeInto(minW, '400');
-    expect(lastPreview()).toContain('vw');
-
-    await click(host.querySelector('[aria-label="px"]'));
-    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(16px,/);
-    expect(lastPreview()).not.toMatch(/--text-m:\s*clamp\(.*rem/);
+    expect(host.querySelector('input[aria-label="Root font size"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Expand Preferences"]')).toBeNull();
   });
 
   test('typography can add and remove extra type scales', async () => {
@@ -693,10 +687,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       ...(preferences ? { preferences } : {}),
     };
     await render();
-    const tab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Spacing')
-    );
-    await click(tab);
+    await click(tabBtn('Spacing'));
     const name = (spacing[0] as { namingConvention?: string } | undefined)?.namingConvention || 'space';
     await expand(name);
   };
@@ -837,13 +828,27 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.querySelector('.framework-scale-preview')).toBeTruthy();
   });
 
-  test('spacing preferences (root font size, screen widths, rem/px) are editable and affect generated output', async () => {
+  test('the Spacing tab does not include the Preferences editor', async () => {
     await openSpacing();
+    expect(host.querySelector('input[aria-label="Root font size"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Expand Preferences"]')).toBeNull();
+  });
+
+  test('the Preferences tab is the single editor for root font size, screen widths, and rem/px', async () => {
+    stored = {
+      colors: [],
+      typography: [FLUID_TYPE],
+      spacing: [FLUID_SPACE],
+    };
+    await render();
+    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1\.6rem,/);
     expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1\.6rem,/);
-    await expand('Preferences');
+
+    await click(tabBtn('Preferences'));
     const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
     expect(root.value).toBe('10');
     await typeInto(root, '16');
+    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1rem,/);
     expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1rem,/);
 
     const minW = host.querySelector('input[aria-label="Min screen width"]') as HTMLInputElement;
@@ -854,43 +859,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).toContain('vw');
 
     await click(host.querySelector('[aria-label="px"]'));
+    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(16px,/);
     expect(lastPreview()).toMatch(/--space-m:\s*clamp\(16px,/);
-    expect(lastPreview()).not.toMatch(/--space-m:\s*clamp\(.*rem/);
-  });
+    expect(lastPreview()).not.toMatch(/--text-m:\s*clamp\(.*rem/);
 
-  test('preferences changes in the Spacing tab are reflected in the Typography tab and vice versa', async () => {
-    stored = {
-      colors: [],
-      typography: [FLUID_TYPE],
-      spacing: [FLUID_SPACE],
-    };
-    await render();
-    const spacingTab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Spacing')
-    );
-    const typographyTab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Typography')
-    );
-
-    await click(spacingTab);
-    await expand('space');
-    await expand('Preferences');
-    await typeInto(host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement, '16');
-    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1rem,/);
-
-    await click(typographyTab);
-    await expand('text');
-    await expand('Preferences');
-    const typeRoot = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
-    expect(typeRoot.value).toBe('16');
-    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1rem,/);
-    await typeInto(typeRoot, '8');
-
-    await click(spacingTab);
-    await expand('space');
-    await expand('Preferences');
-    expect((host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement).value).toBe('8');
-    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(2rem,/);
+    await click(tabBtn('Typography'));
+    expect(host.querySelector('input[aria-label="Root font size"]')).toBeNull();
+    await click(tabBtn('Preferences'));
+    expect((host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement).value).toBe('16');
   });
 
   test('spacing can add and remove extra space scales', async () => {
@@ -916,10 +892,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [FLUID_SPACE],
     };
     await render();
-    const tab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes('Spacing')
-    );
-    await click(tab);
+    await click(tabBtn('Spacing'));
     await expand('space');
     const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
     await typeInto(naming, 'inset');

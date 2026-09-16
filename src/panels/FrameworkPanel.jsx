@@ -5,8 +5,9 @@ import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine
 import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
+import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
 import Tooltip from '../shortcuts/Tooltip.tsx';
-import { CheckIcon, ResetIcon, TrashIcon } from '../ui/Icons.jsx';
+import { CheckIcon, DropletIcon, GearIcon, ResetIcon, SpaceIcon, TextIcon, TrashIcon } from '../ui/Icons.jsx';
 
 function IconTip({ label, children }) {
   return (
@@ -26,12 +27,13 @@ function IconTip({ label, children }) {
 }
 
 // The left-rail Framework panel: design-token settings for the open project.
-// Owns load/save, the first-use chooser, and the three-tab shell.
+// Owns load/save, the first-use chooser, and the four-tab shell.
 
 const TABS = [
-  { id: 'colors', label: 'Colors' },
-  { id: 'typography', label: 'Typography' },
-  { id: 'spacing', label: 'Spacing' },
+  { id: 'colors', label: 'Colors', Icon: DropletIcon },
+  { id: 'typography', label: 'Typography', Icon: TextIcon },
+  { id: 'spacing', label: 'Spacing', Icon: SpaceIcon },
+  { id: 'preferences', label: 'Preferences', Icon: GearIcon },
 ];
 
 const EMPTY_FRAMEWORK_SETTINGS = {
@@ -176,16 +178,18 @@ export default function FrameworkPanel({ project }) {
           <>
             <div className="framework-tabs" role="tablist">
               {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  className={tab === t.id ? 'on' : ''}
-                  onClick={() => setTab(t.id)}
-                >
-                  {t.label}
-                </button>
+                <IconTip key={t.id} label={t.label}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-label={t.label}
+                    aria-selected={tab === t.id}
+                    className={tab === t.id ? 'on' : ''}
+                    onClick={() => setTab(t.id)}
+                  >
+                    <t.Icon size={14} />
+                  </button>
+                </IconTip>
               ))}
             </div>
             <div className="framework-tab-body" role="tabpanel">
@@ -198,17 +202,19 @@ export default function FrameworkPanel({ project }) {
               {tab === 'typography' && (
                 <FrameworkTypographyTab
                   typography={settings.typography ?? []}
-                  preferences={settings.preferences}
                   onChange={(typography) => setSettings({ ...settings, typography })}
-                  onChangePreferences={(preferences) => setSettings({ ...settings, preferences })}
                 />
               )}
               {tab === 'spacing' && (
                 <FrameworkSpacingTab
                   spacing={settings.spacing ?? []}
-                  preferences={settings.preferences}
                   onChange={(spacing) => setSettings({ ...settings, spacing })}
-                  onChangePreferences={(preferences) => setSettings({ ...settings, preferences })}
+                />
+              )}
+              {tab === 'preferences' && (
+                <FrameworkPreferencesTab
+                  preferences={settings.preferences}
+                  onChange={(preferences) => setSettings({ ...settings, preferences })}
                 />
               )}
             </div>

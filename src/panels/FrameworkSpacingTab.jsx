@@ -14,7 +14,7 @@ function nextNaming(groups) {
   return `space-${n}`;
 }
 
-export default function FrameworkSpacingTab({ spacing, preferences, onChange, onChangePreferences }) {
+export default function FrameworkSpacingTab({ spacing, onChange }) {
   const groups = spacing?.length ? spacing : [DEFAULT_GROUP];
 
   useEffect(() => {
@@ -52,9 +52,7 @@ export default function FrameworkSpacingTab({ spacing, preferences, onChange, on
         >
           <FrameworkScaleEditor
             group={group}
-            preferences={preferences}
             onChange={(next) => patch(index, next)}
-            onChangePreferences={index === 0 ? onChangePreferences : undefined}
             labels={{
               sizeMin: 'Min Size',
               sizeMax: 'Max Size',
