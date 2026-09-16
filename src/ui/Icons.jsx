@@ -23,6 +23,20 @@ const I = ({ children, size = 16, className, style, filled = false, strokeWidth 
   </svg>
 );
 
+const I24 = ({ children, size = 24, className, style }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    style={{ display: 'block', flexShrink: 0, ...style }}
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
 export const FileIcon = (p) => (
   <I {...p}>
     <path d="M4.5 1.75h4.4l3.1 3.1v9.15a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5V2.25a.5.5 0 0 1 .5-.5Z" />
@@ -44,10 +58,12 @@ export const ComponentIcon = (p) => (
 );
 
 export const LayoutIcon = (p) => (
-  <I {...p}>
-    <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
-    <path d="M2 6h12M6 6v7.5" />
-  </I>
+  <I24 {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="5" y="4" width="14" height="16" rx="1.5" />
+      <path d="M5 8h14M10 8v12" />
+    </g>
+  </I24>
 );
 
 export const TextIcon = (p) => (
@@ -531,11 +547,13 @@ export const BranchIcon = (p) => (
 // A clock turned back — the panel is about what the project looked like
 // before, and a plain clock would read as "scheduled".
 export const HistoryIcon = (p) => (
-  <I {...p}>
-    <path d="M2.6 7.2a5.6 5.6 0 1 1 .9 3.9" />
-    <path d="M2.2 4.3v2.9h2.9" />
-    <path d="M8 5.1v3.1l2.2 1.3" />
-  </I>
+  <I24 {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M5 11.5a7.5 7.5 0 1 1 1.2 5.2" />
+      <path d="M4.5 7.5V11.5h4" />
+      <path d="M12 8.5v4.5l3 1.8" />
+    </g>
+  </I24>
 );
 
 export const MergeIcon = (p) => (
@@ -598,21 +616,6 @@ export const PhoneIcon = (p) => (
   </I>
 );
 
-// Webflow-style filled icons on a 24px grid (used by the left rail).
-const I24 = ({ children, size = 24, className, style }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    className={className}
-    style={{ display: 'block', flexShrink: 0, ...style }}
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
-
 export const AssetManagerIcon = (p) => (
   <I24 {...p}>
     <path
@@ -642,24 +645,16 @@ export const AssetManagerIcon = (p) => (
   </I24>
 );
 
-// Webflow's CMS icon, drawn on a 16px grid — scaled up for the rail.
-export const CmsIcon = ({ size = 24, className, style }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    style={{ display: 'block', flexShrink: 0, ...style }}
-    aria-hidden="true"
-  >
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M4.5752 2.79515C5.47691 2.2942 6.68875 2 8 2C9.31125 2 10.5231 2.2942 11.4248 2.79515C12.3096 3.2867 13 4.04561 13 5V11C13 11.9544 12.3096 12.7133 11.4248 13.2048C10.5231 13.7058 9.31125 14 8 14C6.68875 14 5.47691 13.7058 4.5752 13.2048C3.69042 12.7133 3 11.9544 3 11V5C3 4.04561 3.69042 3.2867 4.5752 2.79515ZM4 9.82287V11C4 11.4263 4.31694 11.9174 5.06084 12.3307C5.7878 12.7346 6.82597 13 8 13C9.17403 13 10.2122 12.7346 10.9392 12.3307C11.6831 11.9174 12 11.4263 12 11V9.82287C11.8227 9.96383 11.6289 10.0915 11.4248 10.2048C10.5231 10.7058 9.31125 11 8 11C6.68875 11 5.47691 10.7058 4.5752 10.2048C4.37109 10.0915 4.17733 9.96383 4 9.82287ZM12 8C12 8.42632 11.6831 8.91741 10.9392 9.33069C10.2122 9.73456 9.17403 10 8 10C6.82597 10 5.7878 9.73456 5.06084 9.33069C4.31694 8.91741 4 8.42632 4 8V6.82287C4.17733 6.96383 4.37109 7.09145 4.5752 7.20485C5.47691 7.7058 6.68875 8 8 8C9.31125 8 10.5231 7.7058 11.4248 7.20485C11.6289 7.09145 11.8227 6.96383 12 6.82287V8ZM10.9392 3.66931C11.6831 4.08259 12 4.57368 12 5C12 5.42632 11.6831 5.91741 10.9392 6.33069C10.2122 6.73456 9.17403 7 8 7C6.82597 7 5.7878 6.73456 5.06084 6.33069C4.31694 5.91741 4 5.42632 4 5C4 4.57368 4.31694 4.08259 5.06084 3.66931C5.7878 3.26544 6.82597 3 8 3C9.17403 3 10.2122 3.26544 10.9392 3.66931Z"
-      fill="currentColor"
-    />
-  </svg>
+// CMS — stacked collection, 24px grid and 1px stroke like ComponentFillIcon.
+export const CmsIcon = (p) => (
+  <I24 {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round">
+      <ellipse cx="12" cy="6" rx="7" ry="2.5" />
+      <path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6" />
+      <path d="M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V10" />
+      <path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V14" />
+    </g>
+  </I24>
 );
 
 export const PagePanelIcon = (p) => (
