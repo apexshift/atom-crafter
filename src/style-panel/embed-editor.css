@@ -2738,28 +2738,6 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_propsuggest-item.is-active { background: var(--color-bg-hover); }
 
-/* Footer: the add-property control on the left, the embed source badge pinned
-   to the right — separated from the properties by a hairline. */
-.embed-editor_rule-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  /* Divider lives on the decls container above; the rule gap supplies the space
-     below it, so the footer adds no border or top padding of its own. */
-}
-.embed-editor_rule-foot .embed-editor_source {
-  margin-left: auto;
-}
-.embed-editor_rule-foot > .embed-editor_add-btn {
-  margin-top: 0;
-  align-self: center;
-}
-/* While the add form is open it takes the whole row; the badge wraps beneath. */
-.embed-editor_rule-foot > .embed-editor_decl.is-add {
-  flex: 1 1 100%;
-}
-
 .embed-editor_add-btn {
   display: inline-flex;
   align-items: center;

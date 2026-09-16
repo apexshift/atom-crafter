@@ -2150,31 +2150,34 @@ function StyleCard({
                 </>
               ) : (() => {
                 // Variable-mode props are shown in their own section above; only the
-                // remaining custom properties render here.
+                // remaining custom properties render here. Add property lives in this
+                // group — it authors into the same bucket.
                 const custom = group.props
-                if (!custom.length) return <p className="embed-editor_decls-empty">No custom properties — add one below.</p>
-                return custom.map((prop) => (
-                  <ResolvedRow
-                    key={prop}
-                    prop={prop}
-                    resolved={resolved.props.get(prop)!}
-                    busy={busy}
-                    setProp={setProp}
-                    clearProp={clearProp}
-                    liveSetProp={liveSetProp}
-                    onProvenance={openProvenance}
-                    onSelectSelector={onSelectSelector}
-                  />
-                ))
+                return (
+                  <>
+                    {!custom.length ? (
+                      <p className="embed-editor_decls-empty">No custom properties — add one below.</p>
+                    ) : custom.map((prop) => (
+                      <ResolvedRow
+                        key={prop}
+                        prop={prop}
+                        resolved={resolved.props.get(prop)!}
+                        busy={busy}
+                        setProp={setProp}
+                        clearProp={clearProp}
+                        liveSetProp={liveSetProp}
+                        onProvenance={openProvenance}
+                        onSelectSelector={onSelectSelector}
+                      />
+                    ))}
+                    <AddPropertyRow busy={busy} onAdd={onAdd} />
+                  </>
+                )
               })()}
             </SectionBlock>
           ))}
         </div>
       )}
-
-      <div className="embed-editor_rule-foot">
-        <AddPropertyRow busy={busy} onAdd={onAdd} />
-      </div>
 
       {provenance && resolved.props.get(provenance.prop) ? (
         <ProvenancePopover prop={provenance.prop} anchor={provenance.rect} resolved={resolved.props.get(provenance.prop)!} onClose={closeProvenance} onAnchorReclick={suppressProvenanceReopen} onSelectSelector={onSelectSelector} />
