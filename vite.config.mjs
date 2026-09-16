@@ -1,8 +1,42 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import svgr from 'vite-plugin-svgr';
+
+// Compile-time only — SVGO output is never written back to the files in
+// src/icons. Keep currentColor, view box, opacity, and evenodd fills.
+const iconSvgo = {
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          removeViewBox: false,
+          // Do not rewrite fills/strokes to currentColor; brand hex stays.
+          convertColors: { currentColor: false },
+          removeHiddenElems: false,
+          convertShapeToPath: false,
+          mergePaths: false,
+          convertPathData: false,
+        },
+      },
+    },
+  ],
+};
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // SVGR applies only to the icons catalog. User-project SVGs, public/
+    // URLs, and CSS url(...) keep loading as URLs.
+    svgr({
+      include: /[/\\]src[/\\]icons[/\\].+\.svg(?:\?react)?$/,
+      svgrOptions: {
+        plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
+        svgoConfig: iconSvgo,
+        dimensions: true,
+      },
+    }),
+  ],
   base: './',
   resolve: {
     // CodeMirror Facets/Fields use instanceof against @codemirror/state.
