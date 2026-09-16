@@ -150,12 +150,12 @@
   /* ──────────────────────────── Border radius ──────────────────────────── */
 
   --radius-xs:   4px;
-  --radius-sm:   6px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
-  --radius-xl:   16px;
-  --radius-2xl:  20px;
-  --radius-pill: 999px;
+  --radius-sm:   4px;
+  --radius-md:   4px;
+  --radius-lg:   4px;
+  --radius-xl:   4px;
+  --radius-2xl:  4px;
+  --radius-pill: 4px;
 
   /* Canonical single-line input/control corner radius — pairs with --size-input
    * so every text input, select, slider, button, tab and segmented control shares

@@ -646,7 +646,7 @@ body.is-scrubbing * {
   left: 0;
   right: 0;
   height: 3px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
 }
 /* Fill from the left edge to the thumb. */
@@ -655,7 +655,7 @@ body.is-scrubbing * {
   left: 0;
   width: var(--pct, 0%);
   height: 3px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--color-text-primary) 34%, transparent);
 }
 .u-drag-slider-thumb {
@@ -664,7 +664,7 @@ body.is-scrubbing * {
   transform: translateX(-50%);
   width: 4px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--color-text-secondary);
   transition: background var(--transition-fast);
 }
@@ -897,9 +897,7 @@ body.is-scrubbing * {
   /* Match the trigger-button height so options aren't cramped. */
   min-height: var(--size-control-lg);
   padding: 0 var(--space-2);
-  /* Concentric with the menu: list radius (--radius-xl) minus its padding
-     (--space-3) so the highlight's corners follow the menu's rounded corners. */
-  border-radius: calc(var(--radius-xl) - var(--space-3));
+  border-radius: 4px;
   color: var(--color-text-primary);
   cursor: pointer;
   font-family: var(--font-family-sans);
@@ -1176,13 +1174,13 @@ body.is-scrubbing * {
 .u-color-slider {
   position: relative;
   height: 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
   touch-action: none;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
 .u-color-alpha { background: repeating-conic-gradient(#808080 0% 25%, #a0a0a0 0% 50%) 50% / 10px 10px; }
-.u-color-alpha-fill { position: absolute; inset: 0; border-radius: 6px; }
+.u-color-alpha-fill { position: absolute; inset: 0; border-radius: 4px; }
 .u-color-slider-thumb {
   position: absolute;
   top: 50%;
