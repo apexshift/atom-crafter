@@ -22,6 +22,11 @@ export default function FrameworkPreferencesTab({ preferences, onChange }) {
     <div className="framework-scale">
       <div className="framework-scale-card">
         <div className="framework-scale-card-title">Preferences</div>
+        <p className="framework-scale-card-lead">
+          These settings apply to every type and spacing scale. Root font size is
+          the rem base, screen widths are the fluid clamp range, and output units
+          are how generated variables are written.
+        </p>
         <div className="framework-scale-prefs">
           <Field label="Root font size (px)">
             <input
@@ -54,26 +59,28 @@ export default function FrameworkPreferencesTab({ preferences, onChange }) {
               }
             />
           </Field>
-          <div className="framework-scale-mode">
-            <button
-              type="button"
-              className={`framework-scale-mode-btn ${prefs.isRem ? 'on' : ''}`}
-              aria-label="rem"
-              aria-pressed={prefs.isRem}
-              onClick={() => onChange({ ...prefs, isRem: true })}
-            >
-              rem
-            </button>
-            <button
-              type="button"
-              className={`framework-scale-mode-btn ${!prefs.isRem ? 'on' : ''}`}
-              aria-label="px"
-              aria-pressed={!prefs.isRem}
-              onClick={() => onChange({ ...prefs, isRem: false })}
-            >
-              px
-            </button>
-          </div>
+          <Field label="Output units">
+            <div className="framework-scale-mode" role="group" aria-label="Output units">
+              <button
+                type="button"
+                className={`framework-scale-mode-btn ${prefs.isRem ? 'on' : ''}`}
+                aria-label="rem"
+                aria-pressed={prefs.isRem}
+                onClick={() => onChange({ ...prefs, isRem: true })}
+              >
+                rem
+              </button>
+              <button
+                type="button"
+                className={`framework-scale-mode-btn ${!prefs.isRem ? 'on' : ''}`}
+                aria-label="px"
+                aria-pressed={!prefs.isRem}
+                onClick={() => onChange({ ...prefs, isRem: false })}
+              >
+                px
+              </button>
+            </div>
+          </Field>
         </div>
       </div>
     </div>

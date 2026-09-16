@@ -22,6 +22,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   let removals: number;
   let writeResult: { ok: true; needsManualImport?: boolean };
   let posted: Array<unknown>;
+  let toasts: Array<[string, string?]>;
+  let writeError: Error | null;
 
   beforeEach(() => {
     stored = null;
@@ -29,9 +31,12 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     removals = 0;
     writeResult = { ok: true };
     posted = [];
+    toasts = [];
+    writeError = null;
     (window as any).avb = {
       frameworkRead: async () => stored,
       frameworkWrite: async (payload: { settings: unknown; css: string }) => {
+        if (writeError) throw writeError;
         writes.push(payload);
         stored = payload.settings;
         return writeResult;
@@ -54,13 +59,24 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     setCanvasFrame(null);
   });
 
-  const render = async () => {
+  const render = async (tab?: string) => {
     await act(async () => {
-      reactRoot.render(React.createElement(FrameworkPanel, { project: { path: '/tmp/site' } }));
+      reactRoot.render(
+        React.createElement(FrameworkPanel, {
+          project: { path: '/tmp/site' },
+          showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
+        })
+      );
       await settle(20);
     });
     while (host.querySelector('[aria-label^="Expand "]')) {
       await click(host.querySelector('[aria-label^="Expand "]'));
+    }
+    if (tab) {
+      await click(tabBtn(tab));
+      while (host.querySelector('[aria-label^="Expand "]')) {
+        await click(host.querySelector('[aria-label^="Expand "]'));
+      }
     }
   };
 
@@ -81,10 +97,10 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   const expectIconTabs = () => {
     expect([...host.querySelectorAll('[role="tab"]')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Preferences',
       'Colors',
       'Typography',
       'Spacing',
-      'Preferences',
     ]);
     for (const tab of host.querySelectorAll('[role="tab"]')) {
       expect(tab.querySelector('svg')).toBeTruthy();
@@ -161,6 +177,20 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(stored);
     expect(writes[0].css).toContain('--brand');
+    expect(toasts).toEqual([['Saved the framework', 'success']]);
+  });
+
+  test('a failed Save shows an error toast', async () => {
+    stored = {
+      colors: [{ slug: 'brand', value: '#ff00aa' }],
+      typography: [],
+      spacing: [],
+    };
+    writeError = new Error('disk full');
+    await render();
+    await click(host.querySelector('[aria-label="Save"]'));
+    expect(writes).toHaveLength(0);
+    expect(toasts).toEqual([['disk full', 'error']]);
   });
 
   test('Reset to defaults writes the Atom preset', async () => {
@@ -174,6 +204,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
     expect(writes[0].css).toContain('--primary');
+    expect(toasts).toEqual([['Reset to Atom Framework defaults', 'success']]);
   });
 
   test('Delete removes the framework and returns to the chooser', async () => {
@@ -185,6 +216,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render();
     await click(host.querySelector('[aria-label="Delete"]'));
     expect(removals).toBe(1);
+    expect(toasts).toEqual([['Removed the framework', 'success']]);
     expect(host.textContent).toContain('Load Atom Framework defaults');
     expect(host.textContent).toContain('Start from scratch');
     expect(host.querySelector('[aria-label="Save"]')).toBeNull();
@@ -224,16 +256,17 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(0);
   });
 
-  test('the four icon tabs switch between Colors, Typography, Spacing, and Preferences', async () => {
+  test('the four icon tabs switch between Preferences, Colors, Typography, and Spacing', async () => {
     stored = { colors: [], typography: [], spacing: [] };
     await render();
     expectIconTabs();
+    expect(tabBtn('Preferences')?.getAttribute('aria-selected')).toBe('true');
+    expect(host.querySelector('input[aria-label="Root font size"]')).toBeTruthy();
+    expect(host.textContent).toMatch(/every type and spacing scale/i);
+    await click(tabBtn('Colors'));
     expect(tabBtn('Colors')?.getAttribute('aria-selected')).toBe('true');
     await click(tabBtn('Typography'));
     expect(tabBtn('Typography')?.getAttribute('aria-selected')).toBe('true');
-    await click(tabBtn('Preferences'));
-    expect(tabBtn('Preferences')?.getAttribute('aria-selected')).toBe('true');
-    expect(host.querySelector('input[aria-label="Root font size"]')).toBeTruthy();
   });
 
   const typeInto = async (input: HTMLInputElement, text: string) => {
@@ -259,7 +292,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
       (el) => (el as HTMLInputElement).value
     );
@@ -272,7 +305,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const row = host.querySelector('.framework-color-row');
     expect(row).toBeTruthy();
     expect(row!.querySelector('.u-color-swatch')).toBeTruthy();
@@ -289,7 +322,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const swatch = host.querySelector('.u-color-swatch') as HTMLElement;
     await click(swatch);
     const picker = document.querySelector('.u-color-picker');
@@ -306,7 +339,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const slug = host.querySelector('input[aria-label^="Slug"]') as HTMLInputElement;
     await typeInto(slug, 'accent');
     expect(lastPreview()).toContain('--accent:');
@@ -319,7 +352,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     expect(lastPreview()).not.toContain('--brand-d-1:');
     expect(lastPreview()).not.toContain('--brand-l-1:');
     expect(lastPreview()).not.toContain('--brand-10:');
@@ -344,7 +377,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const shadeCount = host.querySelector('input[aria-label="Shade count"]') as HTMLInputElement;
     expect(shadeCount).toBeTruthy();
     expect(host.querySelector('input[aria-label="Tint count"]')).toBeNull();
@@ -370,7 +403,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const add = host.querySelector('[aria-label="Add color"]');
     await click(add);
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
@@ -391,7 +424,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     await click(host.querySelector('[aria-label="Extra options for brand"]'));
     await click(host.querySelector('[aria-label="Delete brand"]'));
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
@@ -411,7 +444,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const dt = { effectAllowed: '', setData() {}, getData: () => '' };
     const grip = host.querySelector('[aria-label="Drag to reorder"]') as HTMLElement;
     const rows = () => [...host.querySelectorAll('.framework-color-row')];
@@ -440,7 +473,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const slug = host.querySelector('input[aria-label^="Slug"]') as HTMLInputElement;
     await typeInto(slug, 'accent');
     await click(host.querySelector('[aria-label="Save"]'));
@@ -459,7 +492,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       typography: [],
       spacing: [],
     };
-    await render();
+    await render('Colors');
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')] as HTMLInputElement[];
     await typeInto(slugs[1], 'brand');
     expect(host.textContent).toMatch(/duplicate/i);
@@ -845,6 +878,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1\.6rem,/);
 
     await click(tabBtn('Preferences'));
+    expect(host.textContent).toMatch(/every type and spacing scale/i);
+    expect(host.textContent).toContain('Output units');
     const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
     expect(root.value).toBe('10');
     await typeInto(root, '16');
