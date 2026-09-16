@@ -1767,15 +1767,13 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 .framework-color-ramp {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.framework-color-ramp-swatch {
-  width: 22px;
   height: 22px;
   border-radius: 4px;
   overflow: hidden;
-  flex: none;
+}
+.framework-color-ramp-swatch {
+  flex: 1;
+  min-width: 0;
 }
 .framework-color-ramp.is-alpha .framework-color-ramp-swatch {
   background-color: #c0c0c0;
