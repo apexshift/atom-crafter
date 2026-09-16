@@ -20,17 +20,28 @@ import {
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
 
-const TABS = [
-  { id: 'pages',      commandId: 'togglePagesPanel',      Icon: PagePanelIcon      },
-  { id: 'navigator',  commandId: 'toggleNavigatorPanel',  Icon: NavigatorIcon      },
-  { id: 'layouts',    commandId: 'toggleLayoutsPanel',    Icon: LayoutIcon         },
-  { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
-  { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
-  { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
-  { id: 'variables',  commandId: 'toggleVariablesPanel',  Icon: VariableIcon       },
-  { id: 'framework',  commandId: 'toggleFrameworkPanel',  Icon: FrameworkIcon      },
-  { id: 'history',    commandId: 'toggleHistoryPanel',    Icon: HistoryIcon        },
+const GROUPS = [
+  [
+    { id: 'pages',      commandId: 'togglePagesPanel',      Icon: PagePanelIcon      },
+    { id: 'navigator',  commandId: 'toggleNavigatorPanel',  Icon: NavigatorIcon      },
+  ],
+  [
+    { id: 'layouts',    commandId: 'toggleLayoutsPanel',    Icon: LayoutIcon         },
+    { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
+  ],
+  [
+    { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
+    { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
+  ],
+  [
+    { id: 'framework',  commandId: 'toggleFrameworkPanel',  Icon: FrameworkIcon      },
+    { id: 'variables',  commandId: 'toggleVariablesPanel',  Icon: VariableIcon       },
+  ],
+  [
+    { id: 'history',    commandId: 'toggleHistoryPanel',    Icon: HistoryIcon        },
+  ],
 ];
+const TABS = GROUPS.flat();
 
 // Webflow-style icon rail. Clicking the active tab collapses the panel.
 // Hovering a button for a moment shows a two-stage shortcut tooltip.
@@ -69,16 +80,21 @@ export default function LeftRail({ active, onSelect }) {
         delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
         timeoutMs={TOOLTIP_WARMUP_MS}
       >
-        {TABS.map(({ id, commandId, Icon }) => (
-          <ShortcutTooltip key={id} commandId={commandId}>
-            <button
-              className={`rail-btn ${active === id ? 'on' : ''}`}
-              data-tab={id}
-              onClick={() => onSelect(id)}
-            >
-              <Icon size={20} />
-            </button>
-          </ShortcutTooltip>
+        {GROUPS.map((group, gi) => (
+          <React.Fragment key={group[0].id}>
+            {gi > 0 ? <div className="rail-divider" role="separator" /> : null}
+            {group.map(({ id, commandId, Icon }) => (
+              <ShortcutTooltip key={id} commandId={commandId}>
+                <button
+                  className={`rail-btn ${active === id ? 'on' : ''}`}
+                  data-tab={id}
+                  onClick={() => onSelect(id)}
+                >
+                  <Icon size={20} />
+                </button>
+              </ShortcutTooltip>
+            ))}
+          </React.Fragment>
         ))}
       </FloatingDelayGroup>
     </div>
