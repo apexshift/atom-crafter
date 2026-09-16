@@ -66,7 +66,9 @@ function Ramp({ colors, alpha }) {
   return (
     <div className={`framework-color-ramp ${alpha ? 'is-alpha' : ''}`}>
       {colors.map((c, i) => (
-        <span key={i} className="framework-color-ramp-swatch" style={{ background: c }} />
+        <span key={i} className="framework-color-ramp-swatch">
+          <span style={{ background: c }} />
+        </span>
       ))}
     </div>
   );
