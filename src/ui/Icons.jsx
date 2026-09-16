@@ -115,6 +115,12 @@ export const ChevronDownIcon = (p) => (
   </I>
 );
 
+export const ChevronUpIcon = (p) => (
+  <I {...p}>
+    <path d="m4 10 4-4 4 4" />
+  </I>
+);
+
 export const PlusIcon = (p) => (
   <I {...p}>
     <path d="M8 3v10M3 8h10" />
