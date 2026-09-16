@@ -1471,11 +1471,20 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   padding: 2px 8px 12px;
 }
 
-.framework-save {
-  padding: 4px 8px;
-  font-size: 11px;
-  color: var(--text);
+.framework-header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
+.framework-header-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.panel-header .titlebar-btn { padding: 0; }
+.framework-header-delete:hover:not(:disabled) { color: var(--red); }
 
 .framework-chooser {
   display: flex;

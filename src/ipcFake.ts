@@ -212,10 +212,10 @@ export function makeSettingsFakes(overrides: Partial<SettingsChannels> = {}): Se
   return { settings: resolve, ...overrides };
 }
 
-type FrameworkChannels = Pick<AvbBridge, 'frameworkRead' | 'frameworkWrite'>;
+type FrameworkChannels = Pick<AvbBridge, 'frameworkRead' | 'frameworkWrite' | 'frameworkRemove'>;
 
 export function makeFrameworkFakes(overrides: Partial<FrameworkChannels> = {}): FrameworkChannels {
-  return { frameworkRead: resolve, frameworkWrite: resolve, ...overrides };
+  return { frameworkRead: resolve, frameworkWrite: resolve, frameworkRemove: resolve, ...overrides };
 }
 
 type SelectionChannels = Pick<AvbBridge, 'copySelection'>;
@@ -373,6 +373,7 @@ export const ipcFake: AvbBridge = {
   // Framework
   frameworkRead: resolve,
   frameworkWrite: resolve,
+  frameworkRemove: resolve,
 
   openExternal: resolve,
   pendingProject: resolve,

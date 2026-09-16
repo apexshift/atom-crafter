@@ -19,12 +19,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   let reactRoot: ReturnType<typeof createRoot>;
   let stored: unknown;
   let writes: Array<{ settings: unknown; css: string }>;
+  let removals: number;
   let writeResult: { ok: true; needsManualImport?: boolean };
   let posted: Array<unknown>;
 
   beforeEach(() => {
     stored = null;
     writes = [];
+    removals = 0;
     writeResult = { ok: true };
     posted = [];
     (window as any).avb = {
@@ -33,6 +35,11 @@ describe('framework-panel — empty state, load/save, tabs', () => {
         writes.push(payload);
         stored = payload.settings;
         return writeResult;
+      },
+      frameworkRemove: async () => {
+        removals += 1;
+        stored = null;
+        return { ok: true };
       },
     };
     setCanvasFrame({ postMessage: (m: unknown) => posted.push(m) } as any);
@@ -131,11 +138,39 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    const save = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save');
-    await click(save);
+    await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(stored);
     expect(writes[0].css).toContain('--brand');
+  });
+
+  test('Reset to defaults writes the Atom preset', async () => {
+    stored = {
+      colors: [{ slug: 'brand', value: '#ff00aa' }],
+      typography: [],
+      spacing: [],
+    };
+    await render();
+    await click(host.querySelector('[aria-label="Reset to defaults"]'));
+    expect(writes).toHaveLength(1);
+    expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
+    expect(writes[0].css).toContain('--primary');
+  });
+
+  test('Delete removes the framework and returns to the chooser', async () => {
+    stored = {
+      colors: [{ slug: 'brand', value: '#ff00aa' }],
+      typography: [],
+      spacing: [],
+    };
+    await render();
+    await click(host.querySelector('[aria-label="Delete"]'));
+    expect(removals).toBe(1);
+    expect(host.textContent).toContain('Load Atom Framework defaults');
+    expect(host.textContent).toContain('Start from scratch');
+    expect(host.querySelector('[aria-label="Save"]')).toBeNull();
+    const previews = posted.filter((m: any) => m?.type === 'avb:framework-preview') as Array<{ css: string }>;
+    expect(previews.at(-1)?.css).toBe('');
   });
 
   test('needsManualImport notice is shown when no base layout is found', async () => {
@@ -388,8 +423,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render();
     const slug = host.querySelector('input[aria-label^="Slug"]') as HTMLInputElement;
     await typeInto(slug, 'accent');
-    const save = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save');
-    await click(save);
+    await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
     expect((writes[0].settings as { colors: Array<{ slug: string }> }).colors[0].slug).toBe('accent');
     expect(writes[0].css).toContain('--accent:');
@@ -621,8 +655,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await openTypography();
     const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
     await typeInto(naming, 'type');
-    const save = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save');
-    await click(save);
+    await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
     const settings = writes[0].settings as { typography: Array<{ namingConvention: string }> };
     expect(settings.typography[0].namingConvention).toBe('type');

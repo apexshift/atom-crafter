@@ -1948,6 +1948,7 @@ contextBridge.exposeInMainWorld("avb", {
   // Framework (design-token settings)
   frameworkRead: invoke("framework:read"),
   frameworkWrite: invoke("framework:write"),
+  frameworkRemove: invoke("framework:remove"),
 
   contentCollections: invoke("content:collections"),
   contentEntries: invoke("content:entries"),

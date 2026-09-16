@@ -241,6 +241,36 @@ describe('framework:write — needsManualImport', () => {
   });
 });
 
+describe('framework:remove', () => {
+  function makeLayout(contents: string) {
+    const layoutDir = path.join(projectDir, 'src', 'layouts');
+    fs.mkdirSync(layoutDir, { recursive: true });
+    fs.writeFileSync(path.join(layoutDir, 'Layout.astro'), contents, 'utf8');
+  }
+
+  test('deletes the json, css, and layout import', async () => {
+    makeLayout("<style is:global>\n  @import '../styles/framework.css';\n</style>\n<html></html>\n");
+    const jsonPath = path.join(projectDir, 'stacki.framework.json');
+    const cssPath = path.join(projectDir, 'src', 'styles', 'framework.css');
+    fs.mkdirSync(path.dirname(cssPath), { recursive: true });
+    fs.writeFileSync(jsonPath, '{"colors":[]}', 'utf8');
+    fs.writeFileSync(cssPath, ':root {}', 'utf8');
+
+    const result = await callHandle('framework:remove');
+    expect(result).toEqual({ ok: true });
+    expect(fs.existsSync(jsonPath)).toBe(false);
+    expect(fs.existsSync(cssPath)).toBe(false);
+    const layout = fs.readFileSync(path.join(projectDir, 'src', 'layouts', 'Layout.astro'), 'utf8');
+    expect(layout).not.toContain('framework.css');
+    expect(layout).toContain('<html></html>');
+  });
+
+  test('succeeds when the files are already gone', async () => {
+    const result = await callHandle('framework:remove');
+    expect(result).toEqual({ ok: true });
+  });
+});
+
 // --- registration in main.js -----------------------------------------------
 
 describe('module registration', () => {

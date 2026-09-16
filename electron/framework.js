@@ -158,6 +158,38 @@ function registerFramework({ projectRoot: pr }) {
     fs.writeFileSync(layoutPath, next, 'utf8');
     return { ok: true };
   });
+
+  ipcMain.handle('framework:remove', async () => {
+    const root = requireRoot();
+    const jsonPath = path.join(root, FRAMEWORK_JSON);
+    const cssPath = path.join(root, FRAMEWORK_CSS_REL);
+    const legacyCssPath = path.join(root, LEGACY_CSS);
+
+    for (const file of [jsonPath, cssPath, legacyCssPath]) {
+      if (!fs.existsSync(file)) continue;
+      markSelfWrite(file);
+      try { fs.unlinkSync(file); } catch { /* already gone */ }
+    }
+
+    const layoutPath = findBaseLayout(root);
+    if (!layoutPath) return { ok: true };
+
+    let source;
+    try {
+      source = fs.readFileSync(layoutPath, 'utf8');
+    } catch {
+      return { ok: true };
+    }
+
+    const importLine = importLineFor(layoutPath, cssPath);
+    let next = source.split(importLine).join('').split(LEGACY_IMPORT).join('');
+    next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');
+    if (next !== source) {
+      markSelfWrite(layoutPath);
+      fs.writeFileSync(layoutPath, next, 'utf8');
+    }
+    return { ok: true };
+  });
 }
 
 function cleanupFramework() {}
