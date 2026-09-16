@@ -674,6 +674,272 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes[0].css).toContain('--type-m:');
     expect(writes[0].css).not.toContain('--text-m:');
   });
+
+  const FLUID_SPACE = {
+    namingConvention: 'space',
+    steps: '4xs,3xs,2xs,xs,s,m,l,xl,2xl,3xl,4xl',
+    baseScaleIndex: 5,
+    mode: 'fluid' as const,
+    ratio: 1.333,
+    minSize: 16,
+    maxSize: 20,
+  };
+
+  const openSpacing = async (spacing: unknown[] = [FLUID_SPACE], preferences?: unknown) => {
+    stored = {
+      colors: [],
+      typography: [],
+      spacing,
+      ...(preferences ? { preferences } : {}),
+    };
+    await render();
+    const tab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
+      b.textContent?.includes('Spacing')
+    );
+    await click(tab);
+    const name = (spacing[0] as { namingConvention?: string } | undefined)?.namingConvention || 'space';
+    await expand(name);
+  };
+
+  test('an empty spacing list still renders a default scale group editor', async () => {
+    await openSpacing([]);
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    expect(naming.value).toBe('space');
+    expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(lastPreview()).toContain('--space-m:');
+  });
+
+  test('the Spacing tab renders the scale group editor from loaded settings', async () => {
+    await openSpacing();
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    expect(naming).toBeTruthy();
+    expect(naming.value).toBe('space');
+    expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(host.querySelector('[aria-label="Automatic"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.framework-scale-row.is-base')?.getAttribute('data-step')).toBe('m');
+    expect(host.textContent).toContain('Min Size');
+    expect(host.textContent).toContain('Max Size');
+  });
+
+  test('editing the spacing naming convention updates the token prefix and live preview', async () => {
+    await openSpacing();
+    expect(lastPreview()).toContain('--space-m:');
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    await typeInto(naming, 'gap');
+    expect(lastPreview()).toContain('--gap-m:');
+    expect(lastPreview()).not.toContain('--space-m:');
+  });
+
+  test('renaming a space scale from the accordion title updates the prefix live', async () => {
+    await openSpacing();
+    const title = host.querySelector('input[aria-label="Space scale name"]') as HTMLInputElement;
+    expect(title).toBeTruthy();
+    expect(title.value).toBe('space');
+    await typeInto(title, 'inset');
+    expect(lastPreview()).toContain('--inset-m:');
+    expect(lastPreview()).not.toContain('--space-m:');
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    expect(naming.value).toBe('inset');
+  });
+
+  test('spacing steps can be added from adjacent ring positions and removed, staying in ring order', async () => {
+    await openSpacing([{ ...FLUID_SPACE, steps: 'xs,s,m,l,xl' }]);
+    await click(host.querySelector('[aria-label="Add step after"]'));
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl']);
+    expect(lastPreview()).toContain('--space-2xl:');
+
+    await click(host.querySelector('[aria-label="Add step before"]'));
+    expect(stepLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', 'xl', '2xl']);
+    expect(lastPreview()).toContain('--space-2xs:');
+    expect(lastPreview().indexOf('--space-2xs:')).toBeLessThan(lastPreview().indexOf('--space-xs:'));
+
+    await click(host.querySelector('[aria-label="Remove last step"]'));
+    expect(stepLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', 'xl']);
+    expect(lastPreview()).not.toContain('--space-2xl:');
+  });
+
+  test('changing the spacing base scale index recomputes fluid sizes around the new base step', async () => {
+    await openSpacing();
+    const base = host.querySelector('[aria-label="Base scale"]') as HTMLElement;
+    expect(base).toBeTruthy();
+    expect(base.textContent).toMatch(/\bm\b/);
+    const before = lastPreview();
+    expect(before).toMatch(/--space-m:\s*clamp\(1\.6rem,/);
+
+    await pickDropdown(base, 's');
+    const after = lastPreview();
+    expect(after).toMatch(/--space-s:\s*clamp\(1\.6rem,/);
+    expect(after).not.toMatch(/--space-m:\s*clamp\(1\.6rem,/);
+  });
+
+  test('spacing fluid mode shows min/max ratio pickers and a computed step preview', async () => {
+    await openSpacing();
+    const minSize = host.querySelector('input[aria-label="Min base size"]') as HTMLInputElement;
+    const maxSize = host.querySelector('input[aria-label="Max base size"]') as HTMLInputElement;
+    const minRatio = host.querySelector('[aria-label="Min scale ratio"]') as HTMLElement;
+    const maxRatio = host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement;
+    expect(minSize.value).toBe('16');
+    expect(maxSize.value).toBe('20');
+    expect(minRatio.textContent).toMatch(/Perfect Fourth/);
+    expect(maxRatio.textContent).toMatch(/Perfect Fourth/);
+    expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('false');
+
+    const preview = host.querySelector('.framework-scale-preview') as HTMLElement;
+    expect(preview).toBeTruthy();
+    expect(preview.textContent).toContain('--space-4xs');
+    expect(preview.textContent).toContain('--space-m');
+    expect(preview.querySelector('.framework-scale-row.is-base')).toBeTruthy();
+    expect(preview.querySelector('.framework-scale-bar')).toBeTruthy();
+    expect(preview.textContent).not.toMatch(/Maximum/);
+
+    await pickDropdown(minRatio, 'Octave');
+    // Octave on min: s is one step below m, so 16 / 2 = 8px → 0.8rem
+    expect(lastPreview()).toMatch(/--space-s:\s*clamp\(0\.8rem,/);
+    expect((host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement).textContent).toMatch(/Perfect Fourth/);
+  });
+
+  test('spacing manual mode shows min/max px inputs per step and uses those values', async () => {
+    await openSpacing([
+      {
+        ...FLUID_SPACE,
+        mode: 'manual',
+        steps: 'sm,md,lg',
+        baseScaleIndex: 1,
+        manualSizes: [
+          { min: 12, max: 16 },
+          { min: 16, max: 20 },
+          { min: 20, max: 28 },
+        ],
+      },
+    ], { rootFontSize: 16, minScreenWidth: 320, maxScreenWidth: 1400, isRem: true });
+    expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.framework-scale-preview')).toBeNull();
+    const minSm = host.querySelector('input[aria-label="sm min"]') as HTMLInputElement;
+    const maxSm = host.querySelector('input[aria-label="sm max"]') as HTMLInputElement;
+    expect(minSm.value).toBe('12');
+    expect(maxSm.value).toBe('16');
+    expect(lastPreview()).toMatch(/--space-sm:\s*clamp\(0\.75rem,/);
+
+    await typeInto(minSm, '14');
+    expect(lastPreview()).toMatch(/--space-sm:\s*clamp\(0\.875rem,/);
+  });
+
+  test('switching spacing between fluid and manual preserves the step list', async () => {
+    await openSpacing();
+    expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    await click(host.querySelector('[aria-label="Manual"]'));
+    expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(host.querySelector('input[aria-label="4xs min"]')).toBeTruthy();
+    await click(host.querySelector('[aria-label="Automatic"]'));
+    expect(host.querySelector('[aria-label="Automatic"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(host.querySelector('.framework-scale-preview')).toBeTruthy();
+  });
+
+  test('spacing preferences (root font size, screen widths, rem/px) are editable and affect generated output', async () => {
+    await openSpacing();
+    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1\.6rem,/);
+    await expand('Preferences');
+    const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
+    expect(root.value).toBe('10');
+    await typeInto(root, '16');
+    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1rem,/);
+
+    const minW = host.querySelector('input[aria-label="Min screen width"]') as HTMLInputElement;
+    const maxW = host.querySelector('input[aria-label="Max screen width"]') as HTMLInputElement;
+    expect(minW.value).toBe('320');
+    expect(maxW.value).toBe('1400');
+    await typeInto(minW, '400');
+    expect(lastPreview()).toContain('vw');
+
+    await click(host.querySelector('[aria-label="px"]'));
+    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(16px,/);
+    expect(lastPreview()).not.toMatch(/--space-m:\s*clamp\(.*rem/);
+  });
+
+  test('preferences changes in the Spacing tab are reflected in the Typography tab and vice versa', async () => {
+    stored = {
+      colors: [],
+      typography: [FLUID_TYPE],
+      spacing: [FLUID_SPACE],
+    };
+    await render();
+    const spacingTab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
+      b.textContent?.includes('Spacing')
+    );
+    const typographyTab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
+      b.textContent?.includes('Typography')
+    );
+
+    await click(spacingTab);
+    await expand('space');
+    await expand('Preferences');
+    await typeInto(host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement, '16');
+    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1rem,/);
+
+    await click(typographyTab);
+    await expand('text');
+    await expand('Preferences');
+    const typeRoot = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
+    expect(typeRoot.value).toBe('16');
+    expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1rem,/);
+    await typeInto(typeRoot, '8');
+
+    await click(spacingTab);
+    await expand('space');
+    await expand('Preferences');
+    expect((host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement).value).toBe('8');
+    expect(lastPreview()).toMatch(/--space-m:\s*clamp\(2rem,/);
+  });
+
+  test('spacing can add and remove extra space scales', async () => {
+    await openSpacing();
+    await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Create a space scale')));
+    await expand('space-2');
+    const namings = [...host.querySelectorAll('input[aria-label="Naming convention"]')] as HTMLInputElement[];
+    expect(namings).toHaveLength(2);
+    expect(namings[1].value).toBe('space-2');
+    expect(lastPreview()).toContain('--space-m:');
+    expect(lastPreview()).toContain('--space-2-m:');
+
+    await click(host.querySelector('[aria-label="Options for space-2"]'));
+    await click([...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent?.trim() === 'Delete'));
+    expect(host.querySelectorAll('input[aria-label="Naming convention"]')).toHaveLength(1);
+    expect(lastPreview()).not.toContain('--space-2-m:');
+  });
+
+  test('saving writes the full three-family output to the framework files', async () => {
+    stored = {
+      colors: [{ slug: 'brand', value: '#ff00aa' }],
+      typography: [FLUID_TYPE],
+      spacing: [FLUID_SPACE],
+    };
+    await render();
+    const tab = [...host.querySelectorAll('[role="tab"]')].find((b) =>
+      b.textContent?.includes('Spacing')
+    );
+    await click(tab);
+    await expand('space');
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    await typeInto(naming, 'inset');
+    await click(host.querySelector('[aria-label="Save"]'));
+    expect(writes).toHaveLength(1);
+    const settings = writes[0].settings as {
+      colors: Array<{ slug: string }>;
+      typography: Array<{ namingConvention: string }>;
+      spacing: Array<{ namingConvention: string }>;
+    };
+    expect(settings.colors[0].slug).toBe('brand');
+    expect(settings.typography[0].namingConvention).toBe('text');
+    expect(settings.spacing[0].namingConvention).toBe('inset');
+    expect(writes[0].css).toContain('--brand:');
+    expect(writes[0].css).toContain('--text-m:');
+    expect(writes[0].css).toContain('--inset-m:');
+    expect(writes[0].css.indexOf('--brand:')).toBeLessThan(writes[0].css.indexOf('--text-m:'));
+    expect(writes[0].css.indexOf('--text-m:')).toBeLessThan(writes[0].css.indexOf('--inset-m:'));
+    expect(writes[0].css).not.toContain('--space-m:');
+  });
 });
 
 describe('framework-panel — left rail command', () => {
