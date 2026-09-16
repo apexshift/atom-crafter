@@ -176,6 +176,37 @@ function hslVar(h: number, s: number, l: number, alpha?: number): string {
   return alpha !== undefined ? `hsla(${hs}, ${alpha})` : `hsl(${hs})`;
 }
 
+export function colorRamp(token: FrameworkColorToken): {
+  shades: string[];
+  tints: string[];
+  transparents: string[];
+} {
+  const shades: string[] = [];
+  const tints: string[] = [];
+  const transparents: string[] = [];
+  const hsl = parseColorToHsl(token.value);
+  if (!hsl) return { shades, tints, transparents };
+  const [h, s, l] = hsl;
+  if (token.shadeCount) {
+    const count = Math.min(token.shadeCount, 12);
+    for (let i = 1; i <= count; i++) {
+      shades.push(hslVar(h, s, Math.max(0, l - (l / (count + 1)) * i)));
+    }
+  }
+  if (token.tintCount) {
+    const count = Math.min(token.tintCount, 12);
+    for (let i = 1; i <= count; i++) {
+      tints.push(hslVar(h, s, Math.min(100, l + ((100 - l) / (count + 1)) * i)));
+    }
+  }
+  if (token.generateTransparent) {
+    for (let step = 1; step <= 9; step++) {
+      transparents.push(hslVar(h, s, l, step / 10));
+    }
+  }
+  return { shades, tints, transparents };
+}
+
 // ─── Color variable generation ────────────────────────────────────────────────
 
 function generateColorVariables(tokens: FrameworkColorToken[]): string {
@@ -190,31 +221,10 @@ function generateColorVariables(tokens: FrameworkColorToken[]): string {
 
     lines.push(`  --${slug}: ${token.value};`);
 
-    const hsl = parseColorToHsl(token.value);
-    if (!hsl) continue;
-    const [h, s, l] = hsl;
-
-    if (token.shadeCount) {
-      const count = Math.min(token.shadeCount, 12);
-      for (let i = 1; i <= count; i++) {
-        const newL = Math.max(0, l - (l / (count + 1)) * i);
-        lines.push(`  --${slug}-d-${i}: ${hslVar(h, s, newL)};`);
-      }
-    }
-
-    if (token.tintCount) {
-      const count = Math.min(token.tintCount, 12);
-      for (let i = 1; i <= count; i++) {
-        const newL = Math.min(100, l + ((100 - l) / (count + 1)) * i);
-        lines.push(`  --${slug}-l-${i}: ${hslVar(h, s, newL)};`);
-      }
-    }
-
-    if (token.generateTransparent) {
-      for (let step = 1; step <= 9; step++) {
-        lines.push(`  --${slug}-${step * 10}: ${hslVar(h, s, l, step / 10)};`);
-      }
-    }
+    const ramp = colorRamp(token);
+    ramp.shades.forEach((value, i) => lines.push(`  --${slug}-d-${i + 1}: ${value};`));
+    ramp.tints.forEach((value, i) => lines.push(`  --${slug}-l-${i + 1}: ${value};`));
+    ramp.transparents.forEach((value, i) => lines.push(`  --${slug}-${(i + 1) * 10}: ${value};`));
   }
 
   return lines.join('\n');
