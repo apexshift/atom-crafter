@@ -822,6 +822,17 @@ export const GearIcon = (p) => (
   </I>
 );
 
+export const SaveIcon = (p) => (
+  <I24 {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M16.765 2 21.662 4.7v16.456A.844.844 0 0 1 20.818 22H3.182A.844.844 0 0 1 2.338 21.156V2.844A.844.844 0 0 1 3.182 2h13.583z" />
+      <path d="M7 21v-7h10v7" />
+      <path d="M7 2v7h10V2" />
+      <path d="M14 2v4h1" />
+    </g>
+  </I24>
+);
+
 export const TrashIcon = (p) => (
   <I24 {...p}>
     <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">

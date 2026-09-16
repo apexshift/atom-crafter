@@ -3386,7 +3386,7 @@ export default function App() {
               <VariablesPanel project={project} selected={varsGroup} onSelect={setVarsGroup} />
             )}
             {leftTab === 'framework' && (
-              <FrameworkPanel project={project} />
+              <FrameworkPanel project={project} showToast={showToast} />
             )}
             {leftTab === 'history' && (
               <HistoryPanel

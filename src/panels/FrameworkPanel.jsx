@@ -7,7 +7,7 @@ import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
 import Tooltip from '../shortcuts/Tooltip.tsx';
-import { CheckIcon, DropletIcon, GearIcon, ResetIcon, SpaceIcon, TextIcon, TrashIcon } from '../ui/Icons.jsx';
+import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../ui/Icons.jsx';
 
 function IconTip({ label, children }) {
   return (
@@ -30,10 +30,10 @@ function IconTip({ label, children }) {
 // Owns load/save, the first-use chooser, and the four-tab shell.
 
 const TABS = [
+  { id: 'preferences', label: 'Preferences', Icon: GearIcon },
   { id: 'colors', label: 'Colors', Icon: DropletIcon },
   { id: 'typography', label: 'Typography', Icon: TextIcon },
   { id: 'spacing', label: 'Spacing', Icon: SpaceIcon },
-  { id: 'preferences', label: 'Preferences', Icon: GearIcon },
 ];
 
 const EMPTY_FRAMEWORK_SETTINGS = {
@@ -48,10 +48,10 @@ const EMPTY_FRAMEWORK_SETTINGS = {
   },
 };
 
-export default function FrameworkPanel({ project }) {
+export default function FrameworkPanel({ project, showToast }) {
   const [settings, setSettings] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [tab, setTab] = useState('colors');
+  const [tab, setTab] = useState('preferences');
   const [manualImport, setManualImport] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
@@ -89,23 +89,33 @@ export default function FrameworkPanel({ project }) {
     tellFrameworkPreview(generateFrameworkCss(settings));
   }, [settings]);
 
-  const persist = async (next) => {
+  const persist = async (next, success) => {
     const css = generateFrameworkCss(next);
     const result = await ipc.framework.write({ settings: next, css });
+    if (!result.ok) {
+      showToast?.(result.error.message, 'error');
+      return result;
+    }
     setSettings(next);
-    if (result.ok && result.value?.needsManualImport) setManualImport(true);
+    if (result.value?.needsManualImport) setManualImport(true);
+    if (success) showToast?.(success, 'success');
     return result;
   };
 
   const loadDefaults = () => persist(structuredClone(ATOM_FRAMEWORK_PRESET));
   const startFromScratch = () => persist(structuredClone(EMPTY_FRAMEWORK_SETTINGS));
-  const resetToDefaults = () => persist(structuredClone(ATOM_FRAMEWORK_PRESET));
+  const resetToDefaults = () =>
+    persist(structuredClone(ATOM_FRAMEWORK_PRESET), 'Reset to Atom Framework defaults');
   const removeFramework = async () => {
     const result = await ipc.framework.remove();
-    if (!result.ok) return;
+    if (!result.ok) {
+      showToast?.(result.error.message, 'error');
+      return;
+    }
     setSettings(null);
     setManualImport(false);
     tellFrameworkPreview('');
+    showToast?.('Removed the framework', 'success');
   };
 
   return (
@@ -120,9 +130,9 @@ export default function FrameworkPanel({ project }) {
                   type="button"
                   className="titlebar-btn"
                   aria-label="Save"
-                  onClick={() => persist(settings)}
+                  onClick={() => persist(settings, 'Saved the framework')}
                 >
-                  <CheckIcon size={14} />
+                  <SaveIcon size={14} />
                 </button>
               </IconTip>
               <IconTip label="Reset to defaults">
