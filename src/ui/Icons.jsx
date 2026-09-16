@@ -968,13 +968,16 @@ export const FieldSwitchIcon = (p) => (
 );
 
 // Framework — the panel that authors design-token settings.
+// Same 24px grid and 1px outline weight as ComponentFillIcon.
 export const FrameworkIcon = (p) => (
-  <I {...p}>
-    <rect x="2.5" y="2.5" width="4.8" height="4.8" rx="1" />
-    <rect x="8.7" y="2.5" width="4.8" height="4.8" rx="1" />
-    <rect x="2.5" y="8.7" width="4.8" height="4.8" rx="1" />
-    <circle cx="11.1" cy="11.1" r="2.4" />
-  </I>
+  <I24 {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round">
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <circle cx="16.5" cy="16.5" r="3.5" />
+    </g>
+  </I24>
 );
 
 // Variables — the panel that reads a project's CSS custom properties.
