@@ -111,7 +111,7 @@ export default function FrameworkPanel({ project }) {
         {manualImport && (
           <p className="framework-import-notice">
             No base layout was found. Add{' '}
-            <code>@import '../framework.css';</code> to a global stylesheet.
+            <code>@import '../styles/framework.css';</code> to a global stylesheet.
           </p>
         )}
         {settings && (
