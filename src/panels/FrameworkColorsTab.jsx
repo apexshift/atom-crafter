@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
-import MoreMenu from '../ui/MoreMenu.jsx';
 import Tooltip from '../shortcuts/Tooltip.tsx';
+import SectionBlock from '../ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
 import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
@@ -345,10 +345,14 @@ export default function FrameworkColorsTab({ colors, onChange }) {
   );
 
   const renameGroup = (from, to) => {
-    const name = to.trim();
-    if (!name || name === from) return;
-    onChange(list.map((t) => (groupName(t) === from ? { ...t, category: name === UNGROUPED ? '' : name } : t)));
-    setExtraGroups((gs) => gs.map((g) => (g === from ? name : g)).filter((g) => g !== from || name === from));
+    if (to === from) return;
+    onChange(list.map((t) => (groupName(t) === from ? { ...t, category: to === UNGROUPED ? '' : to } : t)));
+    setExtraGroups((gs) => gs.map((g) => (g === from ? to : g)));
+  };
+
+  const deleteGroup = (name) => {
+    onChange(list.filter((t) => groupName(t) !== name));
+    setExtraGroups((gs) => gs.filter((g) => g !== name));
   };
 
   const addToGroup = (name) => {
@@ -358,29 +362,25 @@ export default function FrameworkColorsTab({ colors, onChange }) {
   return (
     <div className="framework-colors">
       {groups.map((group) => (
-        <section key={group.name} className="framework-color-group">
-          <div className="framework-color-group-head">
-            <input
-              className="framework-color-group-title"
-              aria-label={`Category ${group.name}`}
-              value={group.name}
-              spellCheck={false}
-              onChange={(e) => renameGroup(group.name, e.target.value)}
-            />
-            <MoreMenu
-              title={`Options for ${group.name}`}
-              items={[
-                {
-                  label: 'Delete group',
-                  danger: true,
-                  onSelect: () => {
-                    onChange(list.filter((t) => groupName(t) !== group.name));
-                    setExtraGroups((gs) => gs.filter((g) => g !== group.name));
-                  },
-                },
-              ]}
-            />
-          </div>
+        <SectionBlock
+          key={group.name}
+          label={group.name}
+          defaultOpen
+          onRename={(name) => renameGroup(group.name, name)}
+          renameAriaLabel={`Category ${group.name}`}
+          headerAction={
+            <IconTip label="Delete group">
+              <button
+                type="button"
+                className="titlebar-btn"
+                aria-label={`Delete group ${group.name}`}
+                onClick={() => deleteGroup(group.name)}
+              >
+                <TrashIcon size={14} />
+              </button>
+            </IconTip>
+          }
+        >
           {group.items.map(({ token, index }) => (
             <ColorRow
               key={index}
@@ -403,7 +403,7 @@ export default function FrameworkColorsTab({ colors, onChange }) {
           >
             <PlusIcon size={12} />
           </button>
-        </section>
+        </SectionBlock>
       ))}
       {newGroup ? (
         <form

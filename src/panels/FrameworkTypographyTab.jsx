@@ -35,6 +35,7 @@ export default function FrameworkTypographyTab({ typography, preferences, onChan
           label={group.namingConvention || ''}
           defaultOpen
           onRename={(name) => patch(index, { ...group, namingConvention: name })}
+          renameAriaLabel="Type scale name"
           headerAction={
             groups.length > 1 ? (
               <MoreMenu

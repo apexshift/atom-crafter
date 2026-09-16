@@ -1483,7 +1483,8 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   align-items: center;
   gap: 2px;
 }
-.panel-header .titlebar-btn { padding: 0; }
+.panel-header .titlebar-btn,
+.section-block-header .titlebar-btn { padding: 0; }
 .framework-header-delete:hover:not(:disabled) { color: var(--red); }
 
 .framework-chooser {
@@ -1566,31 +1567,14 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 .framework-colors {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
   padding-bottom: 8px;
 }
 
-.framework-color-group {
+.framework-colors .section-block-body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.framework-color-group-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.framework-color-group-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  background: transparent;
-  border: none;
-  padding: 2px 0;
 }
 
 .framework-color-row {

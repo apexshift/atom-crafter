@@ -8,9 +8,10 @@ type Props = {
   headerAction?: ReactNode
   mark?: 'own' | 'other' | null
   onRename?: (next: string) => void
+  renameAriaLabel?: string
 }
 
-export default function SectionBlock({ label, children, defaultOpen = true, headerAction, mark = null, onRename }: Props) {
+export default function SectionBlock({ label, children, defaultOpen = true, headerAction, mark = null, onRename, renameAriaLabel = 'Section name' }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   const toggle = () => setOpen((v) => !v)
 
@@ -20,7 +21,7 @@ export default function SectionBlock({ label, children, defaultOpen = true, head
         {onRename ? (
           <input
             className="section-block-title-input"
-            aria-label="Type scale name"
+            aria-label={renameAriaLabel}
             value={label}
             spellCheck={false}
             onChange={(event) => onRename(event.target.value)}
