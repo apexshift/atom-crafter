@@ -32,8 +32,9 @@ export default function FrameworkTypographyTab({ typography, preferences, onChan
       {groups.map((group, index) => (
         <SectionBlock
           key={index}
-          label={group.namingConvention || 'Type scale'}
+          label={group.namingConvention || ''}
           defaultOpen
+          onRename={(name) => patch(index, { ...group, namingConvention: name })}
           headerAction={
             groups.length > 1 ? (
               <MoreMenu
