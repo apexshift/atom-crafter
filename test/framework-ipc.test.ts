@@ -105,7 +105,7 @@ describe('framework:read', () => {
 // --- framework:write -------------------------------------------------------
 
 describe('framework:write — file output', () => {
-  test('writes stacki.framework.json and framework.css to the project root', async () => {
+  test('writes stacki.framework.json at the project root and framework.css under src/styles', async () => {
     const settings = { colors: [{ slug: 'brand', value: '#123456' }] };
     const css = ':root { --brand: #123456; }';
 
@@ -119,8 +119,9 @@ describe('framework:write — file output', () => {
     const written = JSON.parse(fs.readFileSync(path.join(projectDir, 'stacki.framework.json'), 'utf8'));
     expect(written).toEqual(settings);
 
-    const writtenCss = fs.readFileSync(path.join(projectDir, 'framework.css'), 'utf8');
+    const writtenCss = fs.readFileSync(path.join(projectDir, 'src', 'styles', 'framework.css'), 'utf8');
     expect(writtenCss).toBe(css);
+    expect(fs.existsSync(path.join(projectDir, 'framework.css'))).toBe(false);
   });
 
   test('calls markSelfWrite for both json and css files before writing', async () => {
@@ -132,7 +133,7 @@ describe('framework:write — file output', () => {
     await callHandle('framework:write', { settings: { colors: [] }, css: '' });
 
     const jsonPath = path.join(projectDir, 'stacki.framework.json');
-    const cssPath = path.join(projectDir, 'framework.css');
+    const cssPath = path.join(projectDir, 'src', 'styles', 'framework.css');
     expect(selfWritten).toContain(jsonPath);
     expect(selfWritten).toContain(cssPath);
   });
@@ -163,7 +164,7 @@ describe('framework:write — first-write import injection', () => {
     await callHandle('framework:write', { settings: { colors: [] }, css: '' });
 
     const layout = fs.readFileSync(layoutPath(), 'utf8');
-    expect(layout).toContain("@import '../framework.css';");
+    expect(layout).toContain("@import '../styles/framework.css';");
   });
 
   test('creates a <style is:global> block if none exists', async () => {
@@ -173,7 +174,7 @@ describe('framework:write — first-write import injection', () => {
 
     const layout = fs.readFileSync(layoutPath(), 'utf8');
     expect(layout).toContain('<style is:global>');
-    expect(layout).toContain("@import '../framework.css';");
+    expect(layout).toContain("@import '../styles/framework.css';");
   });
 
   test('does not inject a duplicate import on subsequent writes', async () => {
@@ -183,7 +184,7 @@ describe('framework:write — first-write import injection', () => {
     await callHandle('framework:write', { settings: { colors: [] }, css: '/* updated */' });
 
     const layout = fs.readFileSync(layoutPath(), 'utf8');
-    const occurrences = (layout.match(/@import '\.\.\/framework\.css';/g) || []).length;
+    const occurrences = (layout.match(/@import '\.\.\/styles\/framework\.css';/g) || []).length;
     expect(occurrences).toBe(1);
   });
 
@@ -205,6 +206,20 @@ describe('framework:write — first-write import injection', () => {
 
     expect(selfWritten).not.toContain(layoutPath());
   });
+
+  test('rewrites a leftover root-path @import to src/styles on a later save', async () => {
+    makeLayout("<style is:global>\n  @import '../framework.css';\n</style>\n");
+    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), '{"colors":[]}', 'utf8');
+    fs.writeFileSync(path.join(projectDir, 'framework.css'), '/* old */', 'utf8');
+
+    await callHandle('framework:write', { settings: { colors: [] }, css: '/* new */' });
+
+    const layout = fs.readFileSync(layoutPath(), 'utf8');
+    expect(layout).toContain("@import '../styles/framework.css';");
+    expect(layout).not.toContain("@import '../framework.css';");
+    expect(fs.existsSync(path.join(projectDir, 'src', 'styles', 'framework.css'))).toBe(true);
+    expect(fs.existsSync(path.join(projectDir, 'framework.css'))).toBe(false);
+  });
 });
 
 describe('framework:write — needsManualImport', () => {
@@ -222,7 +237,7 @@ describe('framework:write — needsManualImport', () => {
   test('still writes the JSON and CSS even when needsManualImport is true', async () => {
     await callHandle('framework:write', { settings: { colors: [] }, css: '/* css */' });
     expect(fs.existsSync(path.join(projectDir, 'stacki.framework.json'))).toBe(true);
-    expect(fs.existsSync(path.join(projectDir, 'framework.css'))).toBe(true);
+    expect(fs.existsSync(path.join(projectDir, 'src', 'styles', 'framework.css'))).toBe(true);
   });
 });
 

@@ -18,7 +18,9 @@ function requireRoot() {
 }
 
 const FRAMEWORK_JSON = 'stacki.framework.json';
-const FRAMEWORK_CSS = 'framework.css';
+const FRAMEWORK_CSS_REL = path.join('src', 'styles', 'framework.css');
+const LEGACY_CSS = 'framework.css';
+const LEGACY_IMPORT = "@import '../framework.css';";
 
 // Find the base Astro layout for import injection. Prefers
 // src/layouts/Layout.astro; falls back to whichever layout file is imported
@@ -71,20 +73,27 @@ function walkAstro(dir) {
   return out;
 }
 
-const IMPORT_LINE = "@import '../framework.css';";
 const GLOBAL_STYLE_OPEN = /<style\b[^>]*\bis:global\b[^>]*>/i;
-const GLOBAL_STYLE_CLOSE = /<\/style>/i;
+
+function posixRel(fromDir, toFile) {
+  let rel = path.relative(fromDir, toFile).split(path.sep).join('/');
+  if (!rel.startsWith('.')) rel = './' + rel;
+  return rel;
+}
+
+function importLineFor(layoutPath, cssPath) {
+  return `@import '${posixRel(path.dirname(layoutPath), cssPath)}';`;
+}
 
 // Inject @import into the first <style is:global> block in the file.
 // If no such block exists, prepend one. Returns the modified source.
-function injectImport(source) {
+function injectImport(source, importLine) {
   const openMatch = GLOBAL_STYLE_OPEN.exec(source);
   if (openMatch) {
     const insertAt = openMatch.index + openMatch[0].length;
-    return source.slice(0, insertAt) + '\n  ' + IMPORT_LINE + source.slice(insertAt);
+    return source.slice(0, insertAt) + '\n  ' + importLine + source.slice(insertAt);
   }
-  // No <style is:global> block — prepend one before the rest of the file.
-  return `<style is:global>\n  ${IMPORT_LINE}\n</style>\n` + source;
+  return `<style is:global>\n  ${importLine}\n</style>\n` + source;
 }
 
 /**
@@ -107,9 +116,12 @@ function registerFramework({ projectRoot: pr }) {
   ipcMain.handle('framework:write', async (_e, { settings, css }) => {
     const root = requireRoot();
     const jsonPath = path.join(root, FRAMEWORK_JSON);
-    const cssPath = path.join(root, FRAMEWORK_CSS);
+    const cssPath = path.join(root, FRAMEWORK_CSS_REL);
+    const legacyCssPath = path.join(root, LEGACY_CSS);
 
     const isFirstWrite = !fs.existsSync(jsonPath);
+
+    fs.mkdirSync(path.dirname(cssPath), { recursive: true });
 
     markSelfWrite(jsonPath);
     markSelfWrite(cssPath);
@@ -117,23 +129,33 @@ function registerFramework({ projectRoot: pr }) {
     fs.writeFileSync(jsonPath, JSON.stringify(settings, null, 2), 'utf8');
     fs.writeFileSync(cssPath, css, 'utf8');
 
-    if (!isFirstWrite) return { ok: true };
+    if (legacyCssPath !== cssPath && fs.existsSync(legacyCssPath)) {
+      markSelfWrite(legacyCssPath);
+      try { fs.unlinkSync(legacyCssPath); } catch { /* leftover from the root-path write */ }
+    }
 
-    // First write — inject the @import into the base layout.
     const layoutPath = findBaseLayout(root);
-    if (!layoutPath) return { ok: true, needsManualImport: true };
+    if (!layoutPath) return isFirstWrite ? { ok: true, needsManualImport: true } : { ok: true };
 
     let source;
     try {
       source = fs.readFileSync(layoutPath, 'utf8');
     } catch {
-      return { ok: true, needsManualImport: true };
+      return isFirstWrite ? { ok: true, needsManualImport: true } : { ok: true };
     }
 
-    if (source.includes(IMPORT_LINE)) return { ok: true };
+    const importLine = importLineFor(layoutPath, cssPath);
+    if (source.includes(importLine)) return { ok: true };
+
+    const next = source.includes(LEGACY_IMPORT)
+      ? source.replace(LEGACY_IMPORT, importLine)
+      : isFirstWrite
+        ? injectImport(source, importLine)
+        : source;
+    if (next === source) return { ok: true };
 
     markSelfWrite(layoutPath);
-    fs.writeFileSync(layoutPath, injectImport(source), 'utf8');
+    fs.writeFileSync(layoutPath, next, 'utf8');
     return { ok: true };
   });
 }
