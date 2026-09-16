@@ -612,6 +612,7 @@ describe('framework-panel — left rail command', () => {
   });
 
   test('the left rail offers a framework tab and the command selects it', async () => {
+    (window as any).avb = { platform: 'darwin' };
     const host = document.createElement('div');
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
@@ -639,6 +640,14 @@ describe('framework-panel — left rail command', () => {
     });
     const buttons = [...host.querySelectorAll('.rail-btn')];
     expect(buttons.length).toBe(9);
+    expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
+      'pages', 'navigator',
+      'layouts', 'components',
+      'assets', 'cms',
+      'framework', 'variables',
+      'history',
+    ]);
+    expect(host.querySelectorAll('.rail-divider').length).toBe(4);
     const frameworkBtn = host.querySelector('[data-tab="framework"]') as HTMLElement;
     frameworkBtn.click();
     expect(selected).toEqual(['framework']);

@@ -1387,6 +1387,14 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 .rail-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
 .rail-btn.on { background: var(--bg-active); color: var(--text); }
 
+.rail-divider {
+  width: 16px;
+  height: 1px;
+  margin: 2px 0;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
 .rail-tooltip {
   position: fixed;
   z-index: 600;
