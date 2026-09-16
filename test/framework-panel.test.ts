@@ -59,6 +59,9 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       reactRoot.render(React.createElement(FrameworkPanel, { project: { path: '/tmp/site' } }));
       await settle(20);
     });
+    while (host.querySelector('[aria-label^="Expand "]')) {
+      await click(host.querySelector('[aria-label^="Expand "]'));
+    }
   };
 
   const click = async (el: Element | null | undefined) => {
@@ -67,6 +70,11 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       (el as HTMLElement).click();
       await settle(20);
     });
+  };
+
+  const expand = async (label: string) => {
+    const btn = host.querySelector(`[aria-label="Expand ${label}"]`);
+    if (btn) await click(btn);
   };
 
   test('opening a project with no stacki.framework.json shows the two-option chooser', async () => {
@@ -469,6 +477,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       b.textContent?.includes('Typography')
     );
     await click(tab);
+    const name = (typography[0] as { namingConvention?: string } | undefined)?.namingConvention || 'text';
+    await expand(name);
   };
 
   const stepLabels = () =>
@@ -619,6 +629,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   test('preferences (root font size, screen widths, rem/px) are editable and affect generated output', async () => {
     await openTypography();
     expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1\.6rem,/);
+    await expand('Preferences');
     const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
     expect(root.value).toBe('10');
     await typeInto(root, '16');
@@ -639,6 +650,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   test('typography can add and remove extra type scales', async () => {
     await openTypography();
     await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Create a type scale')));
+    await expand('text-2');
     const namings = [...host.querySelectorAll('input[aria-label="Naming convention"]')] as HTMLInputElement[];
     expect(namings).toHaveLength(2);
     expect(namings[1].value).toBe('text-2');

@@ -2055,7 +2055,6 @@ function StyleCard({
             <SectionBlock
               key={group.def.id}
               label={group.def.label}
-              defaultOpen={group.def.id !== 'flex-child'}
               // A dot whenever anything in the section reaches the element, and
               // blue once the picked selector is one of the things setting it —
               // `source === 'selected'` is the same test every property label in

@@ -159,7 +159,7 @@ export default function PalettePanel({
 
       <div className="panel-body" onMouseLeave={cancelPreview}>
         {groups.map(([folder, items]) => (
-          <SectionBlock key={folder || '__root'} label={folder || 'Components'} defaultOpen={false}>
+          <SectionBlock key={folder || '__root'} label={folder || 'Components'}>
             {items.map((comp) => (
               <div
                 key={comp.path}
