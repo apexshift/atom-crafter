@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
-import { DragIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
+import { colorRamp } from '../framework-engine.ts';
+import MoreMenu from '../ui/MoreMenu.jsx';
+import { ChevronDownIcon, CopyIcon, PlusIcon } from '../ui/Icons.jsx';
 import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
 
-// The Colors tab body: one row per colour token, edited in place.
-// Settings stay in the panel; this only reports the next colours array.
+// Color groups laid out after Core Framework's Color System: a heading per
+// category, compact rows (swatch, --slug, value, chevron), extras behind the
+// chevron, and + under the last colour in the group.
 
-const CATEGORIES = ['Brand', 'Background', 'Text', 'Base', 'Neutral', 'Status'];
+const UNGROUPED = 'Ungrouped';
 
 function patchToken(colors, index, patch) {
   return colors.map((t, at) => (at === index ? { ...t, ...patch } : t));
@@ -19,37 +22,6 @@ function clampCount(raw) {
   return Math.max(1, Math.min(12, n));
 }
 
-function Toggle({ label, pressed, onToggle }) {
-  return (
-    <button
-      type="button"
-      className={`framework-color-toggle ${pressed ? 'on' : ''}`}
-      aria-label={label}
-      aria-pressed={pressed}
-      onClick={onToggle}
-    >
-      {label}
-    </button>
-  );
-}
-
-function CountInput({ label, value, onChange }) {
-  return (
-    <input
-      type="number"
-      className="framework-color-count"
-      aria-label={label}
-      min={1}
-      max={12}
-      value={value}
-      onChange={(e) => {
-        const next = clampCount(e.target.value);
-        if (next != null) onChange(next);
-      }}
-    />
-  );
-}
-
 function reorder(list, from, to) {
   if (from === to || from == null || to == null) return list;
   const next = [...list];
@@ -58,142 +30,351 @@ function reorder(list, from, to) {
   return next;
 }
 
+function groupName(token) {
+  return (token.category || '').trim() || UNGROUPED;
+}
+
+function grouped(list, extraGroups) {
+  const order = [];
+  const buckets = new Map();
+  const add = (name) => {
+    if (!buckets.has(name)) {
+      buckets.set(name, []);
+      order.push(name);
+    }
+  };
+  list.forEach((token, index) => {
+    const name = groupName(token);
+    add(name);
+    buckets.get(name).push({ token, index });
+  });
+  for (const extra of extraGroups) add(extra);
+  return order.map((name) => ({ name, items: buckets.get(name) || [] }));
+}
+
+function Switch({ label, on, onToggle }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className={`framework-color-switch ${on ? 'on' : ''}`}
+      aria-label={label}
+      aria-checked={on}
+      aria-pressed={on}
+      onClick={onToggle}
+    >
+      <span className="framework-color-switch-knob" />
+    </button>
+  );
+}
+
+function Ramp({ colors }) {
+  if (!colors.length) return null;
+  return (
+    <div className="framework-color-ramp">
+      {colors.map((c, i) => (
+        <span key={i} className="framework-color-ramp-swatch" style={{ background: c }} />
+      ))}
+    </div>
+  );
+}
+
+function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragFrom, setDragOver, dragOver }) {
+  const hasExtras = !!(token.shadeCount || token.tintCount || token.generateTransparent);
+  const [open, setOpen] = useState(hasExtras);
+  const ramp = colorRamp(token);
+  const slug = token.slug || 'token';
+
+  return (
+    <div
+      className={`framework-color-row ${dragFrom === index ? 'is-dragging' : ''} ${dragOver === index ? 'is-drop-target' : ''} ${open ? 'is-open' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragOver(index);
+      }}
+      onDragLeave={() => setDragOver((at) => (at === index ? null : at))}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (dragFrom != null) {
+          let next = reorder(list, dragFrom, index);
+          const movedAt = dragFrom < index ? index - 1 : index;
+          const targetCat = groupName(list[index]);
+          if (groupName(list[dragFrom]) !== targetCat) {
+            next = patchToken(next, movedAt, { category: list[index].category || '' });
+          }
+          onChange(next);
+        }
+        setDragFrom(null);
+        setDragOver(null);
+      }}
+    >
+      <div className="framework-color-main">
+        <span
+          className="framework-color-grip"
+          draggable
+          aria-label="Drag to reorder"
+          onDragStart={(e) => {
+            setDragFrom(index);
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', String(index)); } catch { /* Firefox needs a payload */ }
+          }}
+          onDragEnd={() => {
+            setDragFrom(null);
+            setDragOver(null);
+          }}
+        >
+          <ColorSwatch
+            value={token.value || ''}
+            ariaLabel={`Colour for ${slug}`}
+            onChange={(color) => onChange(patchToken(list, index, { value: color }))}
+          />
+        </span>
+        <div className="framework-color-fields">
+          <div className="framework-color-slug-wrap">
+            <span className="framework-color-prefix">--</span>
+            <input
+              className="framework-color-slug"
+              aria-label={`Slug for ${slug}`}
+              value={token.slug ?? ''}
+              placeholder="primary"
+              spellCheck={false}
+              onChange={(e) => onChange(patchToken(list, index, { slug: e.target.value }))}
+            />
+            <button
+              type="button"
+              className="ghost framework-color-copy"
+              aria-label={`Copy var(--${slug})`}
+              onClick={() => {
+                if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+                void navigator.clipboard.writeText(`var(--${token.slug || ''})`).catch(() => {});
+              }}
+            >
+              <CopyIcon size={11} />
+            </button>
+          </div>
+          <input
+            className="framework-color-value"
+            aria-label={`Value for ${slug}`}
+            value={token.value ?? ''}
+            spellCheck={false}
+            onChange={(e) => onChange(patchToken(list, index, { value: e.target.value }))}
+          />
+        </div>
+        <button
+          type="button"
+          className="framework-color-expand"
+          aria-label={`Extra options for ${slug}`}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <ChevronDownIcon size={12} />
+        </button>
+      </div>
+      {open && (
+        <div className="framework-color-extras">
+          <div className="framework-color-extra">
+            <span>Generate transparent variants</span>
+            <Switch
+              label="Transparent steps"
+              on={!!token.generateTransparent}
+              onToggle={() =>
+                onChange(patchToken(list, index, { generateTransparent: !token.generateTransparent }))
+              }
+            />
+          </div>
+          <div className="framework-color-extra">
+            <span>Generate shades</span>
+            {token.shadeCount ? (
+              <input
+                type="number"
+                className="framework-color-count"
+                aria-label="Shade count"
+                min={1}
+                max={12}
+                value={token.shadeCount}
+                onChange={(e) => {
+                  const next = clampCount(e.target.value);
+                  if (next != null) onChange(patchToken(list, index, { shadeCount: next }));
+                }}
+              />
+            ) : null}
+            <Switch
+              label="Shades"
+              on={!!token.shadeCount}
+              onToggle={() =>
+                onChange(patchToken(list, index, { shadeCount: token.shadeCount ? undefined : 3 }))
+              }
+            />
+          </div>
+          {token.shadeCount ? <Ramp colors={ramp.shades} /> : null}
+          <div className="framework-color-extra">
+            <span>Generate tints</span>
+            {token.tintCount ? (
+              <input
+                type="number"
+                className="framework-color-count"
+                aria-label="Tint count"
+                min={1}
+                max={12}
+                value={token.tintCount}
+                onChange={(e) => {
+                  const next = clampCount(e.target.value);
+                  if (next != null) onChange(patchToken(list, index, { tintCount: next }));
+                }}
+              />
+            ) : null}
+            <Switch
+              label="Tints"
+              on={!!token.tintCount}
+              onToggle={() =>
+                onChange(patchToken(list, index, { tintCount: token.tintCount ? undefined : 3 }))
+              }
+            />
+          </div>
+          {token.tintCount ? <Ramp colors={ramp.tints} /> : null}
+        </div>
+      )}
+      {token.slug && (slugCounts.get(token.slug) ?? 0) > 1 ? (
+        <p className="framework-color-dup">Duplicate slug — CSS will use a unique name.</p>
+      ) : null}
+      <div className="framework-color-row-menu">
+        <MoreMenu
+          title={`Options for ${slug}`}
+          items={[
+            {
+              label: 'Duplicate',
+              onSelect: () => {
+                const copy = { ...token, slug: token.slug ? `${token.slug}-copy` : 'color' };
+                const next = [...list];
+                next.splice(index + 1, 0, copy);
+                onChange(next);
+              },
+            },
+            index > 0 && {
+              label: 'Move up',
+              onSelect: () => onChange(reorder(list, index, index - 1)),
+            },
+            index < list.length - 1 && {
+              label: 'Move down',
+              onSelect: () => onChange(reorder(list, index, index + 1)),
+            },
+            {
+              label: 'Delete',
+              danger: true,
+              onSelect: () => onChange(list.filter((_, at) => at !== index)),
+            },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function FrameworkColorsTab({ colors, onChange }) {
   const list = colors || [];
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
+  const [extraGroups, setExtraGroups] = useState([]);
+  const [newGroup, setNewGroup] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
   const slugCounts = new Map();
   for (const token of list) {
     const slug = token.slug ?? '';
     if (!slug) continue;
     slugCounts.set(slug, (slugCounts.get(slug) ?? 0) + 1);
   }
+  const groups = grouped(
+    list,
+    list.length === 0 && extraGroups.length === 0 ? [UNGROUPED] : extraGroups
+  );
+
+  const renameGroup = (from, to) => {
+    const name = to.trim();
+    if (!name || name === from) return;
+    onChange(list.map((t) => (groupName(t) === from ? { ...t, category: name === UNGROUPED ? '' : name } : t)));
+    setExtraGroups((gs) => gs.map((g) => (g === from ? name : g)).filter((g) => g !== from || name === from));
+  };
+
+  const addToGroup = (name) => {
+    onChange([...list, { slug: 'color', value: '#000000', category: name === UNGROUPED ? '' : name }]);
+  };
+
   return (
     <div className="framework-colors">
-      {list.length === 0 ? (
-        <p className="framework-colors-empty">No colour tokens yet.</p>
-      ) : null}
-      {list.map((token, i) => (
-        <div
-          key={i}
-          className={`framework-color-row ${dragFrom === i ? 'is-dragging' : ''} ${dragOver === i ? 'is-drop-target' : ''}`}
-          onDragOver={(e) => {
+      {groups.map((group) => (
+        <section key={group.name} className="framework-color-group">
+          <div className="framework-color-group-head">
+            <input
+              className="framework-color-group-title"
+              aria-label={`Category ${group.name}`}
+              value={group.name}
+              spellCheck={false}
+              onChange={(e) => renameGroup(group.name, e.target.value)}
+            />
+            <MoreMenu
+              title={`Options for ${group.name}`}
+              items={[
+                {
+                  label: 'Delete group',
+                  danger: true,
+                  onSelect: () => {
+                    onChange(list.filter((t) => groupName(t) !== group.name));
+                    setExtraGroups((gs) => gs.filter((g) => g !== group.name));
+                  },
+                },
+              ]}
+            />
+          </div>
+          {group.items.map(({ token, index }) => (
+            <ColorRow
+              key={index}
+              token={token}
+              index={index}
+              list={list}
+              onChange={onChange}
+              slugCounts={slugCounts}
+              dragFrom={dragFrom}
+              setDragFrom={setDragFrom}
+              setDragOver={setDragOver}
+              dragOver={dragOver}
+            />
+          ))}
+          <button
+            type="button"
+            className="framework-color-add"
+            aria-label="Add color"
+            onClick={() => addToGroup(group.name)}
+          >
+            <PlusIcon size={12} />
+          </button>
+        </section>
+      ))}
+      {newGroup ? (
+        <form
+          className="framework-color-new-group"
+          onSubmit={(e) => {
             e.preventDefault();
-            setDragOver(i);
-          }}
-          onDragLeave={() => setDragOver((at) => (at === i ? null : at))}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (dragFrom != null) onChange(reorder(list, dragFrom, i));
-            setDragFrom(null);
-            setDragOver(null);
+            const name = newGroupName.trim();
+            if (name) setExtraGroups((gs) => (gs.includes(name) ? gs : [...gs, name]));
+            setNewGroupName('');
+            setNewGroup(false);
           }}
         >
-          <span
-            className="framework-color-grip"
-            draggable
-            aria-label="Drag to reorder"
-            onDragStart={(e) => {
-              setDragFrom(i);
-              e.dataTransfer.effectAllowed = 'move';
-              try { e.dataTransfer.setData('text/plain', String(i)); } catch { /* Firefox needs a payload */ }
-            }}
-            onDragEnd={() => {
-              setDragFrom(null);
-              setDragOver(null);
-            }}
-          >
-            <DragIcon size={12} />
-          </span>
-          <div className="framework-color-body">
-            <div className="framework-color-head">
-              <ColorSwatch
-                value={token.value || ''}
-                ariaLabel={`Colour for ${token.slug || 'token'}`}
-                onChange={(color) => onChange(patchToken(list, i, { value: color }))}
-              />
-              <input
-                className="framework-color-slug"
-                aria-label={`Slug for ${token.slug || 'token'}`}
-                value={token.slug ?? ''}
-                placeholder="primary"
-                spellCheck={false}
-                onChange={(e) => onChange(patchToken(list, i, { slug: e.target.value }))}
-              />
-              <button
-                type="button"
-                className="ghost framework-color-remove"
-                aria-label={`Delete ${token.slug || 'token'}`}
-                onClick={() => onChange(list.filter((_, at) => at !== i))}
-              >
-                <TrashIcon size={12} />
-              </button>
-            </div>
-            <input
-              className="framework-color-category"
-              aria-label={`Category for ${token.slug || 'token'}`}
-              value={token.category ?? ''}
-              placeholder="Brand"
-              list="framework-color-categories"
-              spellCheck={false}
-              onChange={(e) => onChange(patchToken(list, i, { category: e.target.value }))}
-            />
-            <div className="framework-color-flags">
-              <Toggle
-                label="Shades"
-                pressed={!!token.shadeCount}
-                onToggle={() =>
-                  onChange(patchToken(list, i, { shadeCount: token.shadeCount ? undefined : 3 }))
-                }
-              />
-              {token.shadeCount ? (
-                <CountInput
-                  label="Shade count"
-                  value={token.shadeCount}
-                  onChange={(n) => onChange(patchToken(list, i, { shadeCount: n }))}
-                />
-              ) : null}
-              <Toggle
-                label="Tints"
-                pressed={!!token.tintCount}
-                onToggle={() =>
-                  onChange(patchToken(list, i, { tintCount: token.tintCount ? undefined : 3 }))
-                }
-              />
-              {token.tintCount ? (
-                <CountInput
-                  label="Tint count"
-                  value={token.tintCount}
-                  onChange={(n) => onChange(patchToken(list, i, { tintCount: n }))}
-                />
-              ) : null}
-              <Toggle
-                label="Transparent steps"
-                pressed={!!token.generateTransparent}
-                onToggle={() =>
-                  onChange(patchToken(list, i, { generateTransparent: !token.generateTransparent }))
-                }
-              />
-            </div>
-            {token.slug && (slugCounts.get(token.slug) ?? 0) > 1 ? (
-              <p className="framework-color-dup">Duplicate slug — CSS will use a unique name.</p>
-            ) : null}
-          </div>
-        </div>
-      ))}
-      <datalist id="framework-color-categories">
-        {CATEGORIES.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-      <button
-        type="button"
-        className="framework-color-add"
-        onClick={() => onChange([...list, { slug: 'color', value: '#000000' }])}
-      >
-        <PlusIcon size={12} />
-        Add token
-      </button>
+          <input
+            className="framework-color-group-title"
+            aria-label="New group name"
+            value={newGroupName}
+            placeholder="Group name"
+            autoFocus
+            spellCheck={false}
+            onChange={(e) => setNewGroupName(e.target.value)}
+          />
+        </form>
+      ) : (
+        <button type="button" className="framework-color-create-group" onClick={() => setNewGroup(true)}>
+          Create a color group
+        </button>
+      )}
     </div>
   );
 }

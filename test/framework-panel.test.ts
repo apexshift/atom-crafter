@@ -222,7 +222,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(row).toBeTruthy();
     expect(row!.querySelector('.u-color-swatch')).toBeTruthy();
     expect((row!.querySelector('input[aria-label^="Slug"]') as HTMLInputElement).value).toBe('brand');
-    expect((row!.querySelector('input[aria-label^="Category"]') as HTMLInputElement).value).toBe('Brand');
+    expect((host.querySelector('input[aria-label^="Category"]') as HTMLInputElement).value).toBe('Brand');
     expect(row!.querySelector('[aria-label="Shades"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(row!.querySelector('[aria-label="Tints"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(row!.querySelector('[aria-label="Transparent steps"]')?.getAttribute('aria-pressed')).toBe('true');
@@ -269,6 +269,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).not.toContain('--brand-l-1:');
     expect(lastPreview()).not.toContain('--brand-10:');
 
+    await click(host.querySelector('[aria-label="Extra options for brand"]'));
     await click(host.querySelector('[aria-label="Shades"]'));
     expect(lastPreview()).toContain('--brand-d-1:');
     await click(host.querySelector('[aria-label="Tints"]'));
@@ -313,7 +314,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    const add = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Add token'));
+    const add = host.querySelector('[aria-label="Add color"]');
     await click(add);
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
       (el) => (el as HTMLInputElement).value
@@ -334,7 +335,10 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    const remove = host.querySelector('[aria-label="Delete brand"]') as HTMLElement;
+    await click(host.querySelector('[aria-label="Options for brand"]'));
+    const remove = [...document.querySelectorAll('[role="menuitem"]')].find((b) =>
+      b.textContent?.trim() === 'Delete'
+    );
     await click(remove);
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
       (el) => (el as HTMLInputElement).value
