@@ -520,6 +520,7 @@ export interface AvbBridge {
   // Framework
   frameworkRead: () => Promise<import('./framework-engine').FrameworkSettings | null>;
   frameworkWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
+  frameworkRemove: () => Promise<{ ok: true }>;
 
   openExternal: (url: string) => Promise<unknown>;
   pendingProject: (payload?: unknown) => Promise<any>;
@@ -736,6 +737,7 @@ export const ipc = {
   framework: {
     read:  () => invoke(() => window.avb.frameworkRead(), 'framework/unknown'),
     write: (payload: FrameworkWriteRequest) => invoke(() => window.avb.frameworkWrite(payload), 'framework/unknown'),
+    remove: () => invoke(() => window.avb.frameworkRemove(), 'framework/unknown'),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'selection/unknown'),
