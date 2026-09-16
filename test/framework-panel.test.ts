@@ -434,16 +434,23 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await click(tab);
   };
 
-  const chipLabels = () =>
-    [...host.querySelectorAll('.framework-scale-chip')].map((el) =>
-      (el.textContent || '').replace(/×/, '').trim()
-    );
+  const stepLabels = () =>
+    [...host.querySelectorAll('[data-step]')].map((el) => el.getAttribute('data-step'));
+
+  const pickDropdown = async (scope: Element, optionText: string) => {
+    await click(scope.querySelector('.dd-trigger'));
+    const opts = [...document.querySelectorAll('.dd-option')];
+    const opt =
+      opts.find((el) => (el.textContent || '').trim() === optionText) ||
+      opts.find((el) => (el.textContent || '').includes(optionText));
+    await click(opt);
+  };
 
   test('an empty typography list still renders a default scale group editor', async () => {
     await openTypography([]);
     const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
     expect(naming.value).toBe('text');
-    expect(chipLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     expect(lastPreview()).toContain('--text-m:');
   });
 
@@ -452,9 +459,9 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
     expect(naming).toBeTruthy();
     expect(naming.value).toBe('text');
-    const chips = [...host.querySelectorAll('.framework-scale-chip')].map((el) => el.textContent?.replace(/×/, '').trim());
-    expect(chips).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
-    expect(host.querySelector('[aria-label="Fluid"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(host.querySelector('[aria-label="Automatic"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.framework-scale-row.is-base')?.getAttribute('data-step')).toBe('m');
   });
 
   test('editing the naming convention updates the token prefix and live preview', async () => {
@@ -468,38 +475,29 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('steps can be added from adjacent ring positions and removed, staying in ring order', async () => {
     await openTypography([{ ...FLUID_TYPE, steps: 'xs,s,m,l,xl' }]);
-    await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Add step')));
-    const choices = [...host.querySelectorAll('.framework-scale-step-option')].map((el) => el.textContent?.trim());
-    expect(choices).toEqual(['2xs', '2xl']);
-
-    await click([...host.querySelectorAll('.framework-scale-step-option')].find((b) => b.textContent?.trim() === '2xl'));
-    expect(chipLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl']);
+    await click(host.querySelector('[aria-label="Add step after"]'));
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl']);
     expect(lastPreview()).toContain('--text-2xl:');
 
-    await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Add step')));
-    await click([...host.querySelectorAll('.framework-scale-step-option')].find((b) => b.textContent?.trim() === '2xs'));
-    expect(chipLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', 'xl', '2xl']);
+    await click(host.querySelector('[aria-label="Add step before"]'));
+    expect(stepLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', 'xl', '2xl']);
     expect(lastPreview()).toContain('--text-2xs:');
     expect(lastPreview().indexOf('--text-2xs:')).toBeLessThan(lastPreview().indexOf('--text-xs:'));
 
-    await click(host.querySelector('[aria-label="Remove xl"]'));
-    expect(chipLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', '2xl']);
-    expect(lastPreview()).not.toContain('--text-xl:');
+    await click(host.querySelector('[aria-label="Remove last step"]'));
+    expect(stepLabels()).toEqual(['2xs', 'xs', 's', 'm', 'l', 'xl']);
+    expect(lastPreview()).not.toContain('--text-2xl:');
   });
 
   test('changing the base scale index recomputes fluid sizes around the new base step', async () => {
     await openTypography();
-    const base = host.querySelector('select[aria-label="Base scale"]') as HTMLSelectElement;
+    const base = host.querySelector('[aria-label="Base scale"]') as HTMLElement;
     expect(base).toBeTruthy();
-    expect(base.value).toBe('m');
+    expect(base.textContent).toMatch(/\bm\b/);
     const before = lastPreview();
     expect(before).toMatch(/--text-m:\s*clamp\(1\.6rem,/);
 
-    await act(async () => {
-      base.value = 's';
-      base.dispatchEvent(new Event('change', { bubbles: true }));
-      await settle(20);
-    });
+    await pickDropdown(base, 's');
     const after = lastPreview();
     expect(after).toMatch(/--text-s:\s*clamp\(1\.6rem,/);
     expect(after).not.toMatch(/--text-m:\s*clamp\(1\.6rem,/);
@@ -509,30 +507,25 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await openTypography();
     const minSize = host.querySelector('input[aria-label="Min base size"]') as HTMLInputElement;
     const maxSize = host.querySelector('input[aria-label="Max base size"]') as HTMLInputElement;
-    const minRatio = host.querySelector('select[aria-label="Min scale ratio"]') as HTMLSelectElement;
-    const maxRatio = host.querySelector('select[aria-label="Max scale ratio"]') as HTMLSelectElement;
+    const minRatio = host.querySelector('[aria-label="Min scale ratio"]') as HTMLElement;
+    const maxRatio = host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement;
     expect(minSize.value).toBe('16');
     expect(maxSize.value).toBe('20');
-    expect(minRatio).toBeTruthy();
-    expect(maxRatio).toBeTruthy();
-    expect(minRatio.options[minRatio.selectedIndex].textContent).toMatch(/Perfect Fourth/);
+    expect(minRatio.textContent).toMatch(/Perfect Fourth/);
+    expect(maxRatio.textContent).toMatch(/Perfect Fourth/);
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('false');
 
     const preview = host.querySelector('.framework-scale-preview') as HTMLElement;
     expect(preview).toBeTruthy();
-    expect(preview.textContent).toContain('xs');
-    expect(preview.textContent).toContain('m');
-    expect(preview.textContent).toMatch(/clamp\(/);
+    expect(preview.textContent).toContain('--text-xs');
+    expect(preview.textContent).toContain('--text-m');
+    expect(preview.textContent).toMatch(/Maximum/);
+    expect(preview.querySelector('.framework-scale-row.is-base')).toBeTruthy();
 
-    await act(async () => {
-      minRatio.value = '2';
-      minRatio.dispatchEvent(new Event('change', { bubbles: true }));
-      await settle(20);
-    });
+    await pickDropdown(minRatio, 'Octave');
     // Octave on min: step xs is two steps below m, so 16 / 4 = 4px → 0.4rem
     expect(lastPreview()).toMatch(/--text-xs:\s*clamp\(0\.4rem,/);
-    const maxRatioAfter = host.querySelector('select[aria-label="Max scale ratio"]') as HTMLSelectElement;
-    expect(maxRatioAfter.options[maxRatioAfter.selectedIndex].textContent).toMatch(/Perfect Fourth/);
+    expect((host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement).textContent).toMatch(/Perfect Fourth/);
   });
 
   test('manual mode shows min/max px inputs per step and uses those values', async () => {
@@ -563,14 +556,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('switching between fluid and manual preserves the step list', async () => {
     await openTypography();
-    expect(chipLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     await click(host.querySelector('[aria-label="Manual"]'));
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(chipLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     expect(host.querySelector('input[aria-label="xs min"]')).toBeTruthy();
-    await click(host.querySelector('[aria-label="Fluid"]'));
-    expect(host.querySelector('[aria-label="Fluid"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(chipLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
+    await click(host.querySelector('[aria-label="Automatic"]'));
+    expect(host.querySelector('[aria-label="Automatic"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     expect(host.querySelector('.framework-scale-preview')).toBeTruthy();
   });
 
