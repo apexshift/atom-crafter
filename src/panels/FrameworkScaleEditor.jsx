@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
-import { PlusIcon, TrashIcon } from '../ui/Icons.jsx';
+import { MinusIcon, PencilIcon, PlusIcon } from '../ui/Icons.jsx';
+import Dropdown from '../ui/Dropdown.jsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import {
-  adjacentRingSteps,
+  appendRingStep,
   computeScaleStepBounds,
-  computeScaleStepValues,
   namedScaleRatio,
   parseScaleSteps,
+  prependRingStep,
   resolveFrameworkPreferences,
   SCALE_RATIOS,
   sortStepsByRing,
 } from '../framework-engine.ts';
 
-// Shared scale-group editor used by the Typography and Spacing tabs.
-// Reports the next group; the panel owns persistence and live preview.
+// Scale editor laid out after Core Framework's Automatic Fluid Typography:
+// a Base Settings card, then a visual scale whose base step is highlighted.
 
 function withSteps(group, nextLabels) {
   const prev = parseScaleSteps(group.steps);
@@ -36,119 +37,112 @@ function parsePx(raw, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function ratioSelectValue(n) {
-  const named = namedScaleRatio(n);
-  return String(named ? named.value : n);
+function fmtPx(n) {
+  const r = Math.round(n * 100) / 100;
+  return Number.isInteger(r) ? `${r}px` : `${r}px`;
 }
 
-function RatioSelect({ label, value, onChange }) {
-  const named = namedScaleRatio(value);
+function ratioLabel(n) {
+  const named = namedScaleRatio(n);
+  if (named) return `${named.name} (${named.value})`;
+  return String(n);
+}
+
+function ratioOptions(current) {
+  const named = namedScaleRatio(current);
+  const options = SCALE_RATIOS.map((r) => ({
+    value: String(r.value),
+    label: `${r.name} (${r.value})`,
+  }));
+  if (!named && Number.isFinite(current)) {
+    options.unshift({ value: String(current), label: `Custom (${current})` });
+  }
+  return options;
+}
+
+function Field({ label, children }) {
   return (
-    <select aria-label={label} className="framework-scale-ratio" value={ratioSelectValue(value)} onChange={onChange}>
-      {!named && Number.isFinite(value) ? (
-        <option value={String(value)}>Custom {value}</option>
-      ) : null}
-      {SCALE_RATIOS.map((r) => (
-        <option key={r.name} value={String(r.value)}>
-          {r.name} {r.value.toFixed(3)}
-        </option>
-      ))}
-    </select>
+    <div className="framework-scale-field">
+      <span>{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function SizeInput({ label, value, onChange }) {
+  return (
+    <div className="framework-scale-size">
+      <input
+        type="number"
+        className="framework-scale-px"
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(parsePx(e.target.value, value))}
+      />
+      <span className="framework-scale-unit">px</span>
+    </div>
+  );
+}
+
+function RatioField({ label, value, onChange }) {
+  const [custom, setCustom] = useState(() => !namedScaleRatio(value));
+  return (
+    <div className="framework-scale-ratio-row" aria-label={label}>
+      {custom ? (
+        <input
+          type="number"
+          step="0.001"
+          className="framework-scale-px"
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(parsePx(e.target.value, value))}
+        />
+      ) : (
+        <Dropdown
+          value={String(namedScaleRatio(value)?.value ?? value)}
+          options={ratioOptions(value)}
+          livePreview={false}
+          onChange={(next) => onChange(parseFloat(next))}
+        />
+      )}
+      <button
+        type="button"
+        className={`ghost framework-scale-ratio-toggle ${custom ? 'on' : ''}`}
+        aria-label={`Toggle custom ${label.toLowerCase()}`}
+        title="Toggle input"
+        onClick={() => setCustom((v) => !v)}
+      >
+        <PencilIcon size={11} />
+      </button>
+    </div>
   );
 }
 
 export default function FrameworkScaleEditor({ group, preferences, onChange, onChangePreferences, labels = {} }) {
   const g = group || { namingConvention: '', steps: '', mode: 'fluid', baseScaleIndex: 0 };
   const steps = parseScaleSteps(g.steps);
-  const [adding, setAdding] = useState(false);
-  const adjacent = adjacentRingSteps(steps);
   const prefs = resolveFrameworkPreferences(preferences);
   const minRatio = g.minRatio ?? g.ratio ?? 1.333;
   const maxRatio = g.maxRatio ?? g.ratio ?? 1.333;
   const fluid = g.mode !== 'manual';
-  const preview = computeScaleStepValues(g, prefs);
+  const bounds = computeScaleStepBounds(g);
+  const canRemove = steps.length > 1;
+  const canPrepend = prependRingStep(steps).length > steps.length;
+  const canAppend = appendRingStep(steps).length > steps.length;
+  const sizeMinLabel = labels.sizeMin ?? 'Min Font Size';
+  const sizeMaxLabel = labels.sizeMax ?? 'Max Font Size';
 
   return (
     <div className="framework-scale">
-      <label className="framework-scale-field">
-        <span>{labels.naming ?? 'Naming convention'}</span>
-        <input
-          className="framework-scale-naming"
-          aria-label="Naming convention"
-          value={g.namingConvention ?? ''}
-          spellCheck={false}
-          onChange={(e) => onChange({ ...g, namingConvention: e.target.value })}
-        />
-      </label>
-      <div className="framework-scale-steps">
-        {steps.map((step) => (
-          <span key={step} className="framework-scale-chip">
-            {step}
-            <button
-              type="button"
-              className="ghost framework-scale-chip-remove"
-              aria-label={`Remove ${step}`}
-              onClick={() => onChange(withSteps(g, steps.filter((s) => s !== step)))}
-            >
-              <TrashIcon size={10} />
-            </button>
-          </span>
-        ))}
-        <button
-          type="button"
-          className="framework-scale-add-step"
-          onClick={() => setAdding((v) => !v)}
-        >
-          <PlusIcon size={12} />
-          Add step
-        </button>
-      </div>
-      {adding && (
-        <div className="framework-scale-step-picker">
-          {adjacent.length === 0 ? (
-            <p className="framework-scale-step-empty">No adjacent steps left on the ring.</p>
-          ) : (
-            adjacent.map((step) => (
-              <button
-                key={step}
-                type="button"
-                className="framework-scale-step-option"
-                onClick={() => {
-                  onChange(withSteps(g, [...steps, step]));
-                  setAdding(false);
-                }}
-              >
-                {step}
-              </button>
-            ))
-          )}
-        </div>
-      )}
-      <label className="framework-scale-field">
-        <span>{labels.base ?? 'Base scale'}</span>
-        <select
-          className="framework-scale-base"
-          aria-label="Base scale"
-          value={steps[g.baseScaleIndex] ?? steps[0] ?? ''}
-          onChange={(e) => {
-            const at = steps.indexOf(e.target.value);
-            onChange({ ...g, baseScaleIndex: at < 0 ? 0 : at });
-          }}
-        >
-          {steps.map((step) => (
-            <option key={step} value={step}>{step}</option>
-          ))}
-        </select>
-      </label>
-      <div className="framework-scale-mode">
+      <div className="framework-scale-mode" role="tablist">
         <button
           type="button"
           className={`framework-scale-mode-btn ${fluid ? 'on' : ''}`}
-          aria-label="Fluid"
+          aria-label="Automatic"
           aria-pressed={fluid}
           onClick={() => onChange({ ...g, mode: 'fluid' })}
         >
-          Fluid
+          Automatic
         </button>
         <button
           type="button"
@@ -159,7 +153,7 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
             const sizes =
               Array.isArray(g.manualSizes) && g.manualSizes.length === steps.length
                 ? g.manualSizes
-                : computeScaleStepBounds({ ...g, mode: 'fluid' }).map((row) => ({
+                : bounds.map((row) => ({
                     min: Math.round(row.min * 100) / 100,
                     max: Math.round(row.max * 100) / 100,
                   }));
@@ -169,112 +163,172 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
           Manual
         </button>
       </div>
+
       {fluid && (
-        <div className="framework-scale-fluid">
-          <div className="framework-scale-range">
-            <span className="framework-scale-range-label">{labels.min ?? 'Min breakpoint'}</span>
-            <input
-              type="number"
-              className="framework-scale-px"
-              aria-label="Min base size"
+        <div className="framework-scale-card">
+          <div className="framework-scale-card-title">Base Settings</div>
+          <Field label={sizeMinLabel}>
+            <SizeInput
+              label="Min base size"
               value={g.minSize ?? 16}
-              onChange={(e) => onChange({ ...g, minSize: parsePx(e.target.value, g.minSize ?? 16) })}
+              onChange={(n) => onChange({ ...g, minSize: n })}
             />
-            <RatioSelect
+          </Field>
+          <Field label="Min Scale Ratio">
+            <RatioField
               label="Min scale ratio"
               value={minRatio}
-              onChange={(e) => {
-                const n = parseFloat(e.target.value);
-                onChange({ ...g, minRatio: n, maxRatio });
-              }}
+              onChange={(n) => onChange({ ...g, minRatio: n, maxRatio })}
             />
-          </div>
-          <div className="framework-scale-range">
-            <span className="framework-scale-range-label">{labels.max ?? 'Max breakpoint'}</span>
-            <input
-              type="number"
-              className="framework-scale-px"
-              aria-label="Max base size"
+          </Field>
+          <Field label={sizeMaxLabel}>
+            <SizeInput
+              label="Max base size"
               value={g.maxSize ?? 20}
-              onChange={(e) => onChange({ ...g, maxSize: parsePx(e.target.value, g.maxSize ?? 20) })}
+              onChange={(n) => onChange({ ...g, maxSize: n })}
             />
-            <RatioSelect
+          </Field>
+          <Field label="Max Scale Ratio">
+            <RatioField
               label="Max scale ratio"
               value={maxRatio}
-              onChange={(e) => {
-                const n = parseFloat(e.target.value);
-                onChange({ ...g, minRatio, maxRatio: n });
-              }}
+              onChange={(n) => onChange({ ...g, minRatio, maxRatio: n })}
             />
-          </div>
-          <table className="framework-scale-preview">
-            <thead>
-              <tr>
-                <th>Step</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {preview.map((row) => (
-                <tr key={row.step}>
-                  <td>{row.step}</td>
-                  <td><code>{row.value}</code></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          </Field>
+          <Field label="Base Scale Index">
+            <div aria-label="Base scale">
+              <Dropdown
+                value={steps[g.baseScaleIndex] ?? steps[0] ?? ''}
+                options={steps.map((step) => ({ value: step, label: step }))}
+                livePreview={false}
+                onChange={(step) => {
+                  const at = steps.indexOf(step);
+                  onChange({ ...g, baseScaleIndex: at < 0 ? 0 : at });
+                }}
+              />
+            </div>
+          </Field>
+          <Field label={labels.naming ?? 'Naming Convention'}>
+            <input
+              className="framework-scale-naming"
+              aria-label="Naming convention"
+              value={g.namingConvention ?? ''}
+              spellCheck={false}
+              onChange={(e) => onChange({ ...g, namingConvention: e.target.value })}
+            />
+          </Field>
         </div>
       )}
-      {!fluid && (
-        <table className="framework-scale-manual">
-          <thead>
-            <tr>
-              <th>Step</th>
-              <th>Min (px)</th>
-              <th>Max (px)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {steps.map((step, i) => {
-              const size = g.manualSizes?.[i] ?? { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
-              const patch = (part, raw) => {
-                const next = (g.manualSizes ?? steps.map(() => ({ min: g.minSize ?? 16, max: g.maxSize ?? 20 }))).map((row, at) =>
-                  at === i ? { ...row, [part]: parsePx(raw, row[part]) } : row
-                );
-                onChange({ ...g, mode: 'manual', manualSizes: next });
-              };
-              return (
-                <tr key={step}>
-                  <td>{step}</td>
-                  <td>
-                    <input
-                      type="number"
-                      className="framework-scale-px"
-                      aria-label={`${step} min`}
-                      value={size.min}
-                      onChange={(e) => patch('min', e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      className="framework-scale-px"
-                      aria-label={`${step} max`}
-                      value={size.max}
-                      onChange={(e) => patch('max', e.target.value)}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+
+      {fluid && (
+        <div className="framework-scale-preview">
+          <div className="framework-scale-preview-ends">
+            <button
+              type="button"
+              className="framework-scale-end-btn"
+              aria-label="Add step before"
+              disabled={!canPrepend}
+              onClick={() => onChange(withSteps(g, prependRingStep(steps)))}
+            >
+              <PlusIcon size={12} />
+            </button>
+            <button
+              type="button"
+              className="framework-scale-end-btn"
+              aria-label="Remove first step"
+              disabled={!canRemove}
+              onClick={() => onChange(withSteps(g, steps.slice(1)))}
+            >
+              <MinusIcon size={12} />
+            </button>
+          </div>
+          {bounds.map((row, i) => {
+            const isBase = i === g.baseScaleIndex;
+            const varName = `--${g.namingConvention || 'text'}-${row.step}`;
+            const maxPreview = Math.min(Math.max(row.max, 8), 32);
+            const minPreview = Math.min(Math.max(row.min, 8), 18);
+            return (
+              <div
+                key={row.step}
+                className={`framework-scale-row ${isBase ? 'is-base' : ''}`}
+                data-step={row.step}
+              >
+                {isBase ? <span className="framework-scale-base-badge">Base</span> : null}
+                <div className="framework-scale-row-name">{varName}</div>
+                <div className="framework-scale-row-sizes">
+                  <div className="framework-scale-row-size">
+                    <span className="framework-scale-row-px">{fmtPx(row.min)}</span>
+                    <span className="framework-scale-row-preview" style={{ fontSize: minPreview }}>
+                      Minimum
+                    </span>
+                  </div>
+                  <div className="framework-scale-row-size">
+                    <span className="framework-scale-row-px">{fmtPx(row.max)}</span>
+                    <span
+                      className="framework-scale-row-preview is-max"
+                      style={{ fontSize: maxPreview }}
+                    >
+                      Maximum
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="framework-scale-preview-ends">
+            <button
+              type="button"
+              className="framework-scale-end-btn"
+              aria-label="Add step after"
+              disabled={!canAppend}
+              onClick={() => onChange(withSteps(g, appendRingStep(steps)))}
+            >
+              <PlusIcon size={12} />
+            </button>
+            <button
+              type="button"
+              className="framework-scale-end-btn"
+              aria-label="Remove last step"
+              disabled={!canRemove}
+              onClick={() => onChange(withSteps(g, steps.slice(0, -1)))}
+            >
+              <MinusIcon size={12} />
+            </button>
+          </div>
+        </div>
       )}
+
+      {!fluid && (
+        <div className="framework-scale-manual">
+          {steps.map((step, i) => {
+            const size = g.manualSizes?.[i] ?? { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
+            const varName = `--${g.namingConvention || 'text'}-${step}`;
+            const patch = (part, raw) => {
+              const fallback = { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
+              const next = (g.manualSizes ?? steps.map(() => fallback)).map((row, at) =>
+                at === i ? { ...row, [part]: parsePx(raw, row[part]) } : row
+              );
+              onChange({ ...g, mode: 'manual', manualSizes: next });
+            };
+            const bar = Math.max(8, Math.min(100, (size.max / Math.max(bounds[bounds.length - 1]?.max || size.max, 1)) * 100));
+            return (
+              <div key={step} className="framework-scale-manual-row" data-step={step}>
+                <div className="framework-scale-row-name">{varName}</div>
+                <div className="framework-scale-manual-fields">
+                  <SizeInput label={`${step} min`} value={size.min} onChange={(n) => patch('min', String(n))} />
+                  <SizeInput label={`${step} max`} value={size.max} onChange={(n) => patch('max', String(n))} />
+                  <span className="framework-scale-bar" style={{ width: `${bar}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {onChangePreferences && (
         <SectionBlock label="Preferences" defaultOpen>
           <div className="framework-scale-prefs">
-            <label className="framework-scale-field">
-              <span>Root font size (px)</span>
+            <Field label="Root font size (px)">
               <input
                 type="number"
                 className="framework-scale-px"
@@ -284,9 +338,8 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
                   onChangePreferences({ ...prefs, rootFontSize: parsePx(e.target.value, prefs.rootFontSize) })
                 }
               />
-            </label>
-            <label className="framework-scale-field">
-              <span>Min screen width (px)</span>
+            </Field>
+            <Field label="Min screen width (px)">
               <input
                 type="number"
                 className="framework-scale-px"
@@ -296,9 +349,8 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
                   onChangePreferences({ ...prefs, minScreenWidth: parsePx(e.target.value, prefs.minScreenWidth) })
                 }
               />
-            </label>
-            <label className="framework-scale-field">
-              <span>Max screen width (px)</span>
+            </Field>
+            <Field label="Max screen width (px)">
               <input
                 type="number"
                 className="framework-scale-px"
@@ -308,7 +360,7 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
                   onChangePreferences({ ...prefs, maxScreenWidth: parsePx(e.target.value, prefs.maxScreenWidth) })
                 }
               />
-            </label>
+            </Field>
             <div className="framework-scale-mode">
               <button
                 type="button"

@@ -105,6 +105,12 @@ export const PlusIcon = (p) => (
   </I>
 );
 
+export const MinusIcon = (p) => (
+  <I {...p}>
+    <path d="M3 8h10" />
+  </I>
+);
+
 export const RefreshIcon = (p) => (
   <I {...p}>
     <path d="M13 8a5 5 0 1 1-1.47-3.54" />

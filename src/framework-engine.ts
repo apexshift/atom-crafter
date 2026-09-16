@@ -63,6 +63,28 @@ export function adjacentRingSteps(present: string[]): string[] {
   return out;
 }
 
+function ringNeighbor(step: string, delta: number): string | null {
+  const at = TSHIRT_RING.indexOf(step);
+  if (at < 0) return null;
+  return TSHIRT_RING[at + delta] ?? null;
+}
+
+// Core Framework grows a scale from its ends: + above prepends the next-smaller
+// ring step, + below appends the next-larger.
+export function prependRingStep(steps: string[]): string[] {
+  const sorted = sortStepsByRing(steps);
+  if (!sorted.length) return ['m'];
+  const prev = ringNeighbor(sorted[0], -1);
+  return prev ? [prev, ...sorted] : sorted;
+}
+
+export function appendRingStep(steps: string[]): string[] {
+  const sorted = sortStepsByRing(steps);
+  if (!sorted.length) return ['m'];
+  const next = ringNeighbor(sorted[sorted.length - 1], 1);
+  return next ? [...sorted, next] : sorted;
+}
+
 export const SCALE_RATIOS = [
   { name: 'Minor Second', value: 1.067 },
   { name: 'Major Second', value: 1.125 },
