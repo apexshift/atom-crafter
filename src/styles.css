@@ -1601,7 +1601,7 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 .framework-color-row-menu {
   position: absolute;
   left: -2px;
-  top: 8px;
+  bottom: 8px;
   opacity: 0;
   z-index: 1;
 }
