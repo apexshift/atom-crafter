@@ -3,10 +3,11 @@ import { ipc } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
 import FrameworkColorsTab from './FrameworkColorsTab.jsx';
+import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 
 // The left-rail Framework panel: design-token settings for the open project.
-// Owns load/save, the first-use chooser, and the three-tab shell. The Colors
-// tab is the first family with a real editor; Typography and Spacing follow.
+// Owns load/save, the first-use chooser, and the three-tab shell. Colors and
+// Typography have editors; Spacing follows.
 
 const TABS = [
   { id: 'colors', label: 'Colors' },
@@ -134,6 +135,14 @@ export default function FrameworkPanel({ project }) {
                 <FrameworkColorsTab
                   colors={settings.colors ?? []}
                   onChange={(colors) => setSettings({ ...settings, colors })}
+                />
+              )}
+              {tab === 'typography' && (
+                <FrameworkTypographyTab
+                  typography={settings.typography ?? []}
+                  preferences={settings.preferences}
+                  onChange={(typography) => setSettings({ ...settings, typography })}
+                  onChangePreferences={(preferences) => setSettings({ ...settings, preferences })}
                 />
               )}
             </div>

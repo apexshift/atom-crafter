@@ -53,6 +53,30 @@ describe('framework-engine', () => {
     expect(css).toMatch(/--text-m:.*2rem\)/);
   });
 
+  test('fluid typography uses independent min and max ratios when both are set', () => {
+    const settings: FrameworkSettings = {
+      colors: [],
+      typography: [{
+        namingConvention: 'text',
+        steps: 's,m,l',
+        baseScaleIndex: 1,
+        mode: 'fluid',
+        minRatio: 2,
+        maxRatio: 1,
+        minSize: 16,
+        maxSize: 20,
+      }],
+      preferences: { rootFontSize: 10, minScreenWidth: 320, maxScreenWidth: 1400, isRem: true },
+    };
+    const css = generateFrameworkCss(settings);
+    // s is one step below m: min 16/2 = 8px → 0.8rem; max ratio 1 keeps 20px → 2rem
+    expect(css).toMatch(/--text-s:\s*clamp\(0\.8rem,/);
+    expect(css).toMatch(/--text-s:.*2rem\)/);
+    // l is one step above m: min 16*2 = 32px → 3.2rem; max stays 20px → 2rem
+    expect(css).toMatch(/--text-l:\s*clamp\(3\.2rem,/);
+    expect(css).toMatch(/--text-l:.*2rem\)/);
+  });
+
   test('manual typography group emits the exact authored min/max values as clamp bounds', () => {
     const settings: FrameworkSettings = {
       colors: [],

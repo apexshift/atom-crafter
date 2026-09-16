@@ -16,7 +16,9 @@ export interface FrameworkScaleGroup {
   steps: string;               // comma-separated labels, e.g. "xs,s,m,l,xl"
   baseScaleIndex: number;      // 0-based index of the base step
   mode: 'fluid' | 'manual';
-  ratio?: number;              // modular scale ratio (fluid mode)
+  ratio?: number;              // modular scale ratio (fluid mode; fallback for min and max)
+  minRatio?: number;           // ratio at minScreenWidth; falls back to ratio
+  maxRatio?: number;           // ratio at maxScreenWidth; falls back to ratio
   minSize?: number;            // base size px at minScreenWidth
   maxSize?: number;            // base size px at maxScreenWidth
   manualSizes?: Array<{ min: number; max: number }>; // per-step for manual mode
@@ -24,6 +26,61 @@ export interface FrameworkScaleGroup {
 
 export type FrameworkTypographySettings = FrameworkScaleGroup[];
 export type FrameworkSpacingSettings = FrameworkScaleGroup[];
+
+// Canonical t-shirt-size ring: 25xs … 2xs, xs, s, m, l, xl, 2xl … 25xl.
+export const TSHIRT_RING: string[] = (() => {
+  const steps: string[] = [];
+  for (let n = 25; n >= 2; n--) steps.push(`${n}xs`);
+  steps.push('xs', 's', 'm', 'l', 'xl');
+  for (let n = 2; n <= 25; n++) steps.push(`${n}xl`);
+  return steps;
+})();
+
+export function parseScaleSteps(steps: string): string[] {
+  return String(steps || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function sortStepsByRing(steps: string[]): string[] {
+  const rank = new Map(TSHIRT_RING.map((s, i) => [s, i]));
+  return [...new Set(steps)].sort((a, b) => (rank.get(a) ?? 1e9) - (rank.get(b) ?? 1e9));
+}
+
+// Steps next to one that is already present, and not already present themselves.
+export function adjacentRingSteps(present: string[]): string[] {
+  const have = new Set(present);
+  if (have.size === 0) return ['m'];
+  const out: string[] = [];
+  for (let i = 0; i < TSHIRT_RING.length; i++) {
+    const step = TSHIRT_RING[i];
+    if (have.has(step)) continue;
+    const left = i > 0 && have.has(TSHIRT_RING[i - 1]);
+    const right = i < TSHIRT_RING.length - 1 && have.has(TSHIRT_RING[i + 1]);
+    if (left || right) out.push(step);
+  }
+  return out;
+}
+
+export const SCALE_RATIOS = [
+  { name: 'Minor Second', value: 1.067 },
+  { name: 'Major Second', value: 1.125 },
+  { name: 'Minor Third', value: 1.200 },
+  { name: 'Major Third', value: 1.250 },
+  { name: 'Perfect Fourth', value: 1.333 },
+  { name: 'Augmented Fourth', value: 1.414 },
+  { name: 'Perfect Fifth', value: 1.500 },
+  { name: 'Golden Ratio', value: 1.618 },
+  { name: 'Major Sixth', value: 1.667 },
+  { name: 'Minor Seventh', value: 1.778 },
+  { name: 'Major Seventh', value: 1.875 },
+  { name: 'Octave', value: 2.000 },
+] as const;
+
+export function namedScaleRatio(value: number): (typeof SCALE_RATIOS)[number] | undefined {
+  return SCALE_RATIOS.find((r) => Math.abs(r.value - value) < 0.002);
+}
 
 export interface FrameworkPreferencesSettings {
   rootFontSize?: number;    // default 10
@@ -147,63 +204,87 @@ function roundTo4dp(n: number): number {
   return Math.round(n * 10000) / 10000;
 }
 
+export function computeScaleStepBounds(
+  group: FrameworkScaleGroup
+): Array<{ step: string; min: number; max: number }> {
+  const steps = parseScaleSteps(group.steps);
+  const {
+    baseScaleIndex,
+    mode,
+    ratio = 1.333,
+    minRatio,
+    maxRatio,
+    minSize = 16,
+    maxSize = 20,
+    manualSizes = [],
+  } = group;
+  const rMin = minRatio ?? ratio;
+  const rMax = maxRatio ?? ratio;
+  return steps.map((step, i) => {
+    if (mode === 'manual' && manualSizes[i]) {
+      return { step, min: manualSizes[i].min, max: manualSizes[i].max };
+    }
+    const pow = i - baseScaleIndex;
+    return {
+      step,
+      min: minSize * Math.pow(rMin, pow),
+      max: maxSize * Math.pow(rMax, pow),
+    };
+  });
+}
+
+export function computeScaleStepValues(
+  group: FrameworkScaleGroup,
+  prefs: Required<FrameworkPreferencesSettings>
+): Array<{ step: string; value: string }> {
+  const { rootFontSize, minScreenWidth, maxScreenWidth, isRem } = prefs;
+  const vpRange = maxScreenWidth - minScreenWidth;
+  return computeScaleStepBounds(group).map(({ step, min: stepMin, max: stepMax }) => {
+    const slope = (stepMax - stepMin) / vpRange;
+    const interceptPx = stepMin - slope * minScreenWidth;
+    const slopeVw = roundTo4dp(slope * 100);
+    let value: string;
+    if (isRem) {
+      const minRem = roundTo4dp(stepMin / rootFontSize);
+      const maxRem = roundTo4dp(stepMax / rootFontSize);
+      const interceptRem = roundTo4dp(interceptPx / rootFontSize);
+      value = `clamp(${minRem}rem, calc(${slopeVw}vw + ${interceptRem}rem), ${maxRem}rem)`;
+    } else {
+      const interceptRnd = roundTo4dp(interceptPx);
+      value = `clamp(${roundTo4dp(stepMin)}px, calc(${slopeVw}vw + ${interceptRnd}px), ${roundTo4dp(stepMax)}px)`;
+    }
+    return { step, value };
+  });
+}
+
 function generateScaleVariables(
   groups: FrameworkScaleGroup[],
   prefs: Required<FrameworkPreferencesSettings>
 ): string {
   const lines: string[] = [];
-  const { rootFontSize, minScreenWidth, maxScreenWidth, isRem } = prefs;
-
   for (const group of groups) {
-    const steps = group.steps.split(',').map((s) => s.trim()).filter(Boolean);
-    const { namingConvention, baseScaleIndex, mode, ratio = 1.333, minSize = 16, maxSize = 20, manualSizes = [] } = group;
-    const vpRange = maxScreenWidth - minScreenWidth;
-
-    for (let i = 0; i < steps.length; i++) {
-      let stepMin: number;
-      let stepMax: number;
-
-      if (mode === 'manual' && manualSizes[i]) {
-        stepMin = manualSizes[i].min;
-        stepMax = manualSizes[i].max;
-      } else {
-        const pow = i - baseScaleIndex;
-        stepMin = minSize * Math.pow(ratio, pow);
-        stepMax = maxSize * Math.pow(ratio, pow);
-      }
-
-      const slope = (stepMax - stepMin) / vpRange;
-      const interceptPx = stepMin - slope * minScreenWidth;
-      const slopeVw = roundTo4dp(slope * 100);
-      const varName = `${namingConvention}-${steps[i]}`;
-
-      let value: string;
-      if (isRem) {
-        const minRem = roundTo4dp(stepMin / rootFontSize);
-        const maxRem = roundTo4dp(stepMax / rootFontSize);
-        const interceptRem = roundTo4dp(interceptPx / rootFontSize);
-        value = `clamp(${minRem}rem, calc(${slopeVw}vw + ${interceptRem}rem), ${maxRem}rem)`;
-      } else {
-        const interceptRnd = roundTo4dp(interceptPx);
-        value = `clamp(${roundTo4dp(stepMin)}px, calc(${slopeVw}vw + ${interceptRnd}px), ${roundTo4dp(stepMax)}px)`;
-      }
-
-      lines.push(`  --${varName}: ${value};`);
+    for (const row of computeScaleStepValues(group, prefs)) {
+      lines.push(`  --${group.namingConvention}-${row.step}: ${row.value};`);
     }
   }
-
   return lines.join('\n');
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
-export function generateFrameworkCss(settings: FrameworkSettings): string {
-  const prefs: Required<FrameworkPreferencesSettings> = {
-    rootFontSize: settings.preferences?.rootFontSize ?? 10,
-    minScreenWidth: settings.preferences?.minScreenWidth ?? 320,
-    maxScreenWidth: settings.preferences?.maxScreenWidth ?? 1400,
-    isRem: settings.preferences?.isRem ?? true,
+export function resolveFrameworkPreferences(
+  prefs?: FrameworkPreferencesSettings
+): Required<FrameworkPreferencesSettings> {
+  return {
+    rootFontSize: prefs?.rootFontSize ?? 10,
+    minScreenWidth: prefs?.minScreenWidth ?? 320,
+    maxScreenWidth: prefs?.maxScreenWidth ?? 1400,
+    isRem: prefs?.isRem ?? true,
   };
+}
+
+export function generateFrameworkCss(settings: FrameworkSettings): string {
+  const prefs = resolveFrameworkPreferences(settings.preferences);
 
   const colorVars = generateColorVariables(settings.colors ?? []);
   const typographyVars = settings.typography ? generateScaleVariables(settings.typography, prefs) : '';
