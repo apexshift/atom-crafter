@@ -816,9 +816,26 @@ export const GearIcon = (p) => (
 );
 
 export const TrashIcon = (p) => (
-  <I {...p}>
-    <path d="M3 4.5h10M6.5 2.5h3M5.5 4.5l.5 9h4l.5-9" />
-  </I>
+  <svg
+    width={p?.size || 16}
+    height={p?.size || 16}
+    viewBox="0 0 512 512"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1"
+    strokeLinejoin="round"
+    className={p?.className}
+    style={{ display: 'block', flexShrink: 0, ...p?.style }}
+    aria-hidden="true"
+  >
+    <path
+      vectorEffect="non-scaling-stroke"
+      d="M381.621 65.523h-53.944V54.004C327.677 24.226 303.451 0 273.673 0h-35.346c-29.778 0-54.005 24.226-54.005 54.004v11.519h-53.943c-34.76 0-63.04 28.28-63.04 63.04v44.365h21.113v308.14c0 17.056 13.877 30.933 30.934 30.933h273.227c17.057 0 30.934-13.877 30.934-30.933v-308.14h21.113v-44.366C444.66 93.803 416.38 65.523 381.621 65.523zM214.74 54.004c0-13.005 10.581-23.587 23.588-23.587h35.346c13.005 0 23.587 10.581 23.587 23.587v11.519h-82.52V54.004zM393.13 481.067c0 .284-.231.516-.516.516H119.387c-.285 0-.517-.232-.517-.516v-308.14h274.26V481.067zM408.339 142.51H393.13H118.869h-15.209h-5.904v-13.948c0-17.987 14.635-32.621 32.622-32.621h251.241c17.988 0 32.622 14.635 32.622 32.622v13.947H408.339z"
+    />
+    <rect vectorEffect="non-scaling-stroke" x="167.112" y="204.576" width="30.417" height="245.366" />
+    <rect vectorEffect="non-scaling-stroke" x="240.793" y="204.576" width="30.417" height="245.366" />
+    <rect vectorEffect="non-scaling-stroke" x="314.463" y="204.576" width="30.417" height="245.366" />
+  </svg>
 );
 
 export const FolderOpenIcon = (p) => (
