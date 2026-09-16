@@ -2002,7 +2002,7 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 .framework-scale-row-size {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
@@ -2055,6 +2055,18 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   border-radius: 3px;
   opacity: 0.7;
 }
+.framework-scale-bar-track {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+}
+.framework-scale-bar-track .framework-scale-bar {
+  grid-column: auto;
+  display: block;
+  min-width: 8px;
+  opacity: 0.45;
+}
+.framework-scale-bar-track .framework-scale-bar.is-max { opacity: 0.85; }
 
 .framework-scale-prefs {
   display: flex;

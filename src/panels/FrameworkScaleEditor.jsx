@@ -131,6 +131,9 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
   const canAppend = appendRingStep(steps).length > steps.length;
   const sizeMinLabel = labels.sizeMin ?? 'Min Font Size';
   const sizeMaxLabel = labels.sizeMax ?? 'Max Font Size';
+  const prefix = g.namingConvention || labels.prefix || 'text';
+  const spacePreview = labels.preview === 'bars';
+  const largest = Math.max(...bounds.map((row) => row.max), 1);
 
   return (
     <div className="framework-scale">
@@ -244,7 +247,7 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
           </div>
           {bounds.map((row, i) => {
             const isBase = i === g.baseScaleIndex;
-            const varName = `--${g.namingConvention || 'text'}-${row.step}`;
+            const varName = `--${prefix}-${row.step}`;
             const maxPreview = Math.min(Math.max(row.max, 8), 32);
             const minPreview = Math.min(Math.max(row.min, 8), 18);
             return (
@@ -258,18 +261,36 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
                 <div className="framework-scale-row-sizes">
                   <div className="framework-scale-row-size">
                     <span className="framework-scale-row-px">{fmtPx(row.min)}</span>
-                    <span className="framework-scale-row-preview" style={{ fontSize: minPreview }}>
-                      Minimum
-                    </span>
+                    {spacePreview ? (
+                      <span className="framework-scale-bar-track">
+                        <span
+                          className="framework-scale-bar"
+                          style={{ width: `${Math.max(8, Math.min(100, (row.min / largest) * 100))}%` }}
+                        />
+                      </span>
+                    ) : (
+                      <span className="framework-scale-row-preview" style={{ fontSize: minPreview }}>
+                        Minimum
+                      </span>
+                    )}
                   </div>
                   <div className="framework-scale-row-size">
                     <span className="framework-scale-row-px">{fmtPx(row.max)}</span>
-                    <span
-                      className="framework-scale-row-preview is-max"
-                      style={{ fontSize: maxPreview }}
-                    >
-                      Maximum
-                    </span>
+                    {spacePreview ? (
+                      <span className="framework-scale-bar-track">
+                        <span
+                          className="framework-scale-bar is-max"
+                          style={{ width: `${Math.max(8, Math.min(100, (row.max / largest) * 100))}%` }}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        className="framework-scale-row-preview is-max"
+                        style={{ fontSize: maxPreview }}
+                      >
+                        Maximum
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -302,7 +323,7 @@ export default function FrameworkScaleEditor({ group, preferences, onChange, onC
         <div className="framework-scale-manual">
           {steps.map((step, i) => {
             const size = g.manualSizes?.[i] ?? { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
-            const varName = `--${g.namingConvention || 'text'}-${step}`;
+            const varName = `--${prefix}-${step}`;
             const patch = (part, raw) => {
               const fallback = { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
               const next = (g.manualSizes ?? steps.map(() => fallback)).map((row, at) =>

@@ -4,6 +4,7 @@ import { tellFrameworkPreview } from '../canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
 import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
+import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 import { CheckIcon, ResetIcon, TrashIcon } from '../ui/Icons.jsx';
 
@@ -25,8 +26,7 @@ function IconTip({ label, children }) {
 }
 
 // The left-rail Framework panel: design-token settings for the open project.
-// Owns load/save, the first-use chooser, and the three-tab shell. Colors and
-// Typography have editors; Spacing follows.
+// Owns load/save, the first-use chooser, and the three-tab shell.
 
 const TABS = [
   { id: 'colors', label: 'Colors' },
@@ -200,6 +200,14 @@ export default function FrameworkPanel({ project }) {
                   typography={settings.typography ?? []}
                   preferences={settings.preferences}
                   onChange={(typography) => setSettings({ ...settings, typography })}
+                  onChangePreferences={(preferences) => setSettings({ ...settings, preferences })}
+                />
+              )}
+              {tab === 'spacing' && (
+                <FrameworkSpacingTab
+                  spacing={settings.spacing ?? []}
+                  preferences={settings.preferences}
+                  onChange={(spacing) => setSettings({ ...settings, spacing })}
                   onChangePreferences={(preferences) => setSettings({ ...settings, preferences })}
                 />
               )}
