@@ -223,9 +223,9 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(row!.querySelector('.u-color-swatch')).toBeTruthy();
     expect((row!.querySelector('input[aria-label^="Slug"]') as HTMLInputElement).value).toBe('brand');
     expect((host.querySelector('input[aria-label^="Category"]') as HTMLInputElement).value).toBe('Brand');
-    expect(row!.querySelector('[aria-label="Shades"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(row!.querySelector('[aria-label="Tints"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(row!.querySelector('[aria-label="Transparent steps"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect((row!.querySelector('[aria-label="Shades"]') as HTMLInputElement).checked).toBe(true);
+    expect((row!.querySelector('[aria-label="Tints"]') as HTMLInputElement).checked).toBe(true);
+    expect((row!.querySelector('[aria-label="Transparent steps"]') as HTMLInputElement).checked).toBe(true);
   });
 
   test('clicking a swatch opens ColorPicker; changing the colour updates the token and live preview', async () => {
