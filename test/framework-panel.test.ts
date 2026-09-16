@@ -643,8 +643,8 @@ describe('framework-panel — left rail command', () => {
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
       'pages', 'navigator',
       'layouts', 'components',
-      'assets', 'cms',
       'framework', 'variables',
+      'assets', 'cms',
       'history',
     ]);
     expect(host.querySelectorAll('.rail-divider').length).toBe(4);
