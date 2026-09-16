@@ -479,6 +479,18 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).not.toContain('--text-m:');
   });
 
+  test('renaming a type scale from the accordion title updates the prefix live', async () => {
+    await openTypography();
+    const title = host.querySelector('input[aria-label="Type scale name"]') as HTMLInputElement;
+    expect(title).toBeTruthy();
+    expect(title.value).toBe('text');
+    await typeInto(title, 'heading');
+    expect(lastPreview()).toContain('--heading-m:');
+    expect(lastPreview()).not.toContain('--text-m:');
+    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    expect(naming.value).toBe('heading');
+  });
+
   test('steps can be added from adjacent ring positions and removed, staying in ring order', async () => {
     await openTypography([{ ...FLUID_TYPE, steps: 'xs,s,m,l,xl' }]);
     await click(host.querySelector('[aria-label="Add step after"]'));

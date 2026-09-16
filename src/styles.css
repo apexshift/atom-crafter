@@ -2671,6 +2671,17 @@ body > .embed-editor_provenance {
   color: var(--text);
 }
 
+.section-block-title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
 /* Chevron pinned to the right; rotates -90° when the block is collapsed. */
 .section-block-chevron-btn {
   flex: 0 0 auto;

@@ -7,20 +7,29 @@ type Props = {
   defaultOpen?: boolean
   headerAction?: ReactNode
   mark?: 'own' | 'other' | null
+  onRename?: (next: string) => void
 }
 
-export default function SectionBlock({ label, children, defaultOpen = true, headerAction, mark = null }: Props) {
+export default function SectionBlock({ label, children, defaultOpen = true, headerAction, mark = null, onRename }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   const toggle = () => setOpen((v) => !v)
 
   return (
     <div className={`section-block ${open ? '' : 'is-collapsed'}`}>
       <div className="section-block-header">
-        {/* Spans the full remaining width so the click target isn't tiny. A separate
-            chevron button keeps keyboard access orthogonal from any headerAction. */}
-        <button type="button" className="section-block-toggle" aria-expanded={open} onClick={toggle}>
-          <span className="section-block-title">{label}</span>
-        </button>
+        {onRename ? (
+          <input
+            className="section-block-title-input"
+            aria-label="Type scale name"
+            value={label}
+            spellCheck={false}
+            onChange={(event) => onRename(event.target.value)}
+          />
+        ) : (
+          <button type="button" className="section-block-toggle" aria-expanded={open} onClick={toggle}>
+            <span className="section-block-title">{label}</span>
+          </button>
+        )}
         {headerAction}
         {!open && mark ? (
           <span
