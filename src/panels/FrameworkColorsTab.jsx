@@ -52,19 +52,12 @@ function grouped(list, extraGroups) {
   return order.map((name) => ({ name, items: buckets.get(name) || [] }));
 }
 
-function Switch({ label, on, onToggle }) {
+function Check({ label, caption, on, onToggle }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      className={`framework-color-switch ${on ? 'on' : ''}`}
-      aria-label={label}
-      aria-checked={on}
-      aria-pressed={on}
-      onClick={onToggle}
-    >
-      <span className="framework-color-switch-knob" />
-    </button>
+    <label className="framework-color-check">
+      <input type="checkbox" aria-label={label} checked={on} onChange={onToggle} />
+      <span>{caption}</span>
+    </label>
   );
 }
 
@@ -173,9 +166,9 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
       {open && (
         <div className="framework-color-extras">
           <div className="framework-color-extra">
-            <span>Generate transparent variants</span>
-            <Switch
+            <Check
               label="Transparent steps"
+              caption="Generate transparent variants"
               on={!!token.generateTransparent}
               onToggle={() =>
                 onChange(patchToken(list, index, { generateTransparent: !token.generateTransparent }))
@@ -183,7 +176,14 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
             />
           </div>
           <div className="framework-color-extra">
-            <span>Generate shades</span>
+            <Check
+              label="Shades"
+              caption="Generate shades"
+              on={!!token.shadeCount}
+              onToggle={() =>
+                onChange(patchToken(list, index, { shadeCount: token.shadeCount ? undefined : 3 }))
+              }
+            />
             {token.shadeCount ? (
               <input
                 type="number"
@@ -198,17 +198,17 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
                 }}
               />
             ) : null}
-            <Switch
-              label="Shades"
-              on={!!token.shadeCount}
-              onToggle={() =>
-                onChange(patchToken(list, index, { shadeCount: token.shadeCount ? undefined : 3 }))
-              }
-            />
           </div>
           {token.shadeCount ? <Ramp colors={ramp.shades} /> : null}
           <div className="framework-color-extra">
-            <span>Generate tints</span>
+            <Check
+              label="Tints"
+              caption="Generate tints"
+              on={!!token.tintCount}
+              onToggle={() =>
+                onChange(patchToken(list, index, { tintCount: token.tintCount ? undefined : 3 }))
+              }
+            />
             {token.tintCount ? (
               <input
                 type="number"
@@ -223,13 +223,6 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
                 }}
               />
             ) : null}
-            <Switch
-              label="Tints"
-              on={!!token.tintCount}
-              onToggle={() =>
-                onChange(patchToken(list, index, { tintCount: token.tintCount ? undefined : 3 }))
-              }
-            />
           </div>
           {token.tintCount ? <Ramp colors={ramp.tints} /> : null}
         </div>
