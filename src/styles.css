@@ -1600,25 +1600,17 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 .framework-color-row-footer {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 2px;
   margin-top: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--border);
 }
-.framework-color-row-footer .ghost {
-  display: inline-flex;
+.framework-color-row-footer-group {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 6px;
-  font-size: 11px;
-  color: var(--text-dim);
+  gap: 2px;
 }
-.framework-color-row-footer .ghost:hover:not(:disabled) { color: var(--text); }
-.framework-color-row-footer .ghost:disabled { opacity: 0.35; }
-.framework-color-row-delete { margin-left: auto; }
 .framework-color-row-delete:hover:not(:disabled) { color: var(--red); }
 
 .framework-color-main {

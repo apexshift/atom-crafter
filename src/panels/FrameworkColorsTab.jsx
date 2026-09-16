@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
 import MoreMenu from '../ui/MoreMenu.jsx';
+import Tooltip from '../shortcuts/Tooltip.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
 import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
@@ -58,6 +59,23 @@ function Check({ label, caption, on, onToggle }) {
       <input type="checkbox" aria-label={label} checked={on} onChange={onToggle} />
       <span>{caption}</span>
     </label>
+  );
+}
+
+function IconTip({ label, children }) {
+  return (
+    <Tooltip
+      placement="top"
+      content={
+        <div className="s-tooltip-body">
+          <div className="s-tooltip-row">
+            <span className="s-tooltip-label">{label}</span>
+          </div>
+        </div>
+      }
+    >
+      {children}
+    </Tooltip>
   );
 }
 
@@ -253,48 +271,55 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
       ) : null}
       {open ? (
         <div className="framework-color-row-footer">
-          <button
-            type="button"
-            className="ghost"
-            aria-label="Move up"
-            disabled={index === 0}
-            onClick={() => onChange(reorder(list, index, index - 1))}
-          >
-            <ChevronUpIcon size={12} />
-            Move up
-          </button>
-          <button
-            type="button"
-            className="ghost"
-            aria-label="Move down"
-            disabled={index === list.length - 1}
-            onClick={() => onChange(reorder(list, index, index + 1))}
-          >
-            <ChevronDownIcon size={12} />
-            Move down
-          </button>
-          <button
-            type="button"
-            className="ghost"
-            aria-label="Duplicate"
-            onClick={() => {
-              const copy = { ...token, slug: token.slug ? `${token.slug}-copy` : 'color' };
-              const next = [...list];
-              next.splice(index + 1, 0, copy);
-              onChange(next);
-            }}
-          >
-            Duplicate
-          </button>
-          <button
-            type="button"
-            className="ghost framework-color-row-delete"
-            aria-label={`Delete ${slug}`}
-            onClick={() => onChange(list.filter((_, at) => at !== index))}
-          >
-            <TrashIcon size={12} />
-            Delete
-          </button>
+          <div className="framework-color-row-footer-group">
+            <IconTip label="Move up">
+              <button
+                type="button"
+                className="titlebar-btn"
+                aria-label="Move up"
+                disabled={index === 0}
+                onClick={() => onChange(reorder(list, index, index - 1))}
+              >
+                <ChevronUpIcon size={14} />
+              </button>
+            </IconTip>
+            <IconTip label="Move down">
+              <button
+                type="button"
+                className="titlebar-btn"
+                aria-label="Move down"
+                disabled={index === list.length - 1}
+                onClick={() => onChange(reorder(list, index, index + 1))}
+              >
+                <ChevronDownIcon size={14} />
+              </button>
+            </IconTip>
+            <IconTip label="Duplicate">
+              <button
+                type="button"
+                className="titlebar-btn"
+                aria-label="Duplicate"
+                onClick={() => {
+                  const copy = { ...token, slug: token.slug ? `${token.slug}-copy` : 'color' };
+                  const next = [...list];
+                  next.splice(index + 1, 0, copy);
+                  onChange(next);
+                }}
+              >
+                <CopyIcon size={14} />
+              </button>
+            </IconTip>
+          </div>
+          <IconTip label="Delete">
+            <button
+              type="button"
+              className="titlebar-btn framework-color-row-delete"
+              aria-label={`Delete ${slug}`}
+              onClick={() => onChange(list.filter((_, at) => at !== index))}
+            >
+              <TrashIcon size={14} />
+            </button>
+          </IconTip>
         </div>
       ) : null}
     </div>
