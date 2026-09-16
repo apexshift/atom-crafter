@@ -1610,8 +1610,11 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 .framework-color-main {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
+}
+.framework-color-row.is-open .framework-color-main {
+  align-items: flex-start;
 }
 
 .framework-color-grip {
@@ -1677,6 +1680,11 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   padding: 4px;
 }
 .framework-color-copy:hover { color: var(--text); }
+
+.framework-color-row:not(.is-open) .framework-color-value,
+.framework-color-row:not(.is-open) .framework-color-copy {
+  display: none;
+}
 
 .framework-color-expand {
   flex-shrink: 0;
