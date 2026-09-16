@@ -251,6 +251,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
       {token.slug && (slugCounts.get(token.slug) ?? 0) > 1 ? (
         <p className="framework-color-dup">Duplicate slug — CSS will use a unique name.</p>
       ) : null}
+      {open ? (
       <div className="framework-color-row-menu">
         <MoreMenu
           title={`Options for ${slug}`}
@@ -280,6 +281,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
           ]}
         />
       </div>
+      ) : null}
     </div>
   );
 }

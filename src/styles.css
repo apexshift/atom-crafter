@@ -1605,8 +1605,8 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   opacity: 0;
   z-index: 1;
 }
-.framework-color-row:hover .framework-color-row-menu,
-.framework-color-row-menu:focus-within { opacity: 1; }
+.framework-color-row.is-open:hover .framework-color-row-menu,
+.framework-color-row.is-open .framework-color-row-menu:focus-within { opacity: 1; }
 
 .framework-color-main {
   display: flex;
