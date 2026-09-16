@@ -61,14 +61,12 @@ function Check({ label, caption, on, onToggle }) {
   );
 }
 
-function Ramp({ colors, alpha }) {
+function Ramp({ colors }) {
   if (!colors.length) return null;
   return (
-    <div className={`framework-color-ramp ${alpha ? 'is-alpha' : ''}`}>
+    <div className="framework-color-ramp">
       {colors.map((c, i) => (
-        <span key={i} className="framework-color-ramp-swatch">
-          <span style={{ background: c }} />
-        </span>
+        <span key={i} className="framework-color-ramp-swatch" style={{ background: c }} />
       ))}
     </div>
   );
@@ -177,7 +175,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
               }
             />
           </div>
-          {token.generateTransparent ? <Ramp colors={ramp.transparents} alpha /> : null}
+          {token.generateTransparent ? <Ramp colors={ramp.transparents} /> : null}
           <div className="framework-color-extra">
             <Check
               label="Shades"
