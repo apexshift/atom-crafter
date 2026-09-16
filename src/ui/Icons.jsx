@@ -212,6 +212,13 @@ export const ExpandVerticalIcon = (p) => (
   </I>
 );
 
+export const SpaceIcon = (p) => (
+  <I {...p}>
+    <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+    <rect x="5.25" y="5.25" width="5.5" height="5.5" rx="0.8" />
+  </I>
+);
+
 export const CollapseVerticalIcon = (p) => (
   <I {...p} filled>
     <path
