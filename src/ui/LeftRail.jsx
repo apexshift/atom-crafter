@@ -30,12 +30,12 @@ const GROUPS = [
     { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
   ],
   [
-    { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
-    { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
-  ],
-  [
     { id: 'framework',  commandId: 'toggleFrameworkPanel',  Icon: FrameworkIcon      },
     { id: 'variables',  commandId: 'toggleVariablesPanel',  Icon: VariableIcon       },
+  ],
+  [
+    { id: 'assets',     commandId: 'toggleAssetsPanel',     Icon: AssetManagerIcon   },
+    { id: 'cms',        commandId: 'toggleCmsPanel',        Icon: CmsIcon            },
   ],
   [
     { id: 'history',    commandId: 'toggleHistoryPanel',    Icon: HistoryIcon        },
