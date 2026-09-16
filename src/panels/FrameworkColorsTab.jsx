@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
 import MoreMenu from '../ui/MoreMenu.jsx';
-import { ChevronDownIcon, CopyIcon, PlusIcon } from '../ui/Icons.jsx';
+import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
 import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
 
@@ -252,35 +252,50 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
         <p className="framework-color-dup">Duplicate slug — CSS will use a unique name.</p>
       ) : null}
       {open ? (
-      <div className="framework-color-row-menu">
-        <MoreMenu
-          title={`Options for ${slug}`}
-          items={[
-            {
-              label: 'Duplicate',
-              onSelect: () => {
-                const copy = { ...token, slug: token.slug ? `${token.slug}-copy` : 'color' };
-                const next = [...list];
-                next.splice(index + 1, 0, copy);
-                onChange(next);
-              },
-            },
-            index > 0 && {
-              label: 'Move up',
-              onSelect: () => onChange(reorder(list, index, index - 1)),
-            },
-            index < list.length - 1 && {
-              label: 'Move down',
-              onSelect: () => onChange(reorder(list, index, index + 1)),
-            },
-            {
-              label: 'Delete',
-              danger: true,
-              onSelect: () => onChange(list.filter((_, at) => at !== index)),
-            },
-          ]}
-        />
-      </div>
+        <div className="framework-color-row-footer">
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Move up"
+            disabled={index === 0}
+            onClick={() => onChange(reorder(list, index, index - 1))}
+          >
+            <ChevronUpIcon size={12} />
+            Move up
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Move down"
+            disabled={index === list.length - 1}
+            onClick={() => onChange(reorder(list, index, index + 1))}
+          >
+            <ChevronDownIcon size={12} />
+            Move down
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Duplicate"
+            onClick={() => {
+              const copy = { ...token, slug: token.slug ? `${token.slug}-copy` : 'color' };
+              const next = [...list];
+              next.splice(index + 1, 0, copy);
+              onChange(next);
+            }}
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            className="ghost framework-color-row-delete"
+            aria-label={`Delete ${slug}`}
+            onClick={() => onChange(list.filter((_, at) => at !== index))}
+          >
+            <TrashIcon size={12} />
+            Delete
+          </button>
+        </div>
       ) : null}
     </div>
   );

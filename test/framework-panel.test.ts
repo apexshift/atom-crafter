@@ -338,11 +338,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     };
     await render();
     await click(host.querySelector('[aria-label="Extra options for brand"]'));
-    await click(host.querySelector('[aria-label="Options for brand"]'));
-    const remove = [...document.querySelectorAll('[role="menuitem"]')].find((b) =>
-      b.textContent?.trim() === 'Delete'
-    );
-    await click(remove);
+    await click(host.querySelector('[aria-label="Delete brand"]'));
     const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
       (el) => (el as HTMLInputElement).value
     );
