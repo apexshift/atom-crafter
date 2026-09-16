@@ -9,7 +9,7 @@ import {
   VariableIcon,
   FrameworkIcon,
   HistoryIcon,
-} from './Icons.jsx';
+} from '../icons/index.ts';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

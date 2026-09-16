@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from './Icons.jsx';
+import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from '../icons/index.ts';
 import FileStatus from './FileStatus.jsx';
 
 // Every file in the project, as a tree you can search and tick.

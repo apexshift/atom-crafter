@@ -13,7 +13,7 @@ import {
   CodeIcon,
   SearchIcon,
   astroAssetIcon,
-} from './Icons.jsx';
+} from '../icons/index.ts';
 
 const TABS = [
   { key: 'all', label: 'All results' },

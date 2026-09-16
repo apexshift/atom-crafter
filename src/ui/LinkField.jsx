@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Dropdown from './Dropdown.jsx';
 import AssetField from './AssetField.jsx';
-import { ElementLinkIcon, FileIcon, PhoneIcon, ElementImageIcon } from './Icons.jsx';
+import { AIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
 
 // Webflow-style link settings for href props: a Type segmented control
 // (URL / Page / Section / Email / Phone / Asset) whose fields all compile
@@ -11,12 +11,12 @@ import { ElementLinkIcon, FileIcon, PhoneIcon, ElementImageIcon } from './Icons.
 // context: { pages: [{name, route}], sectionIds: [string], projectPath }
 
 const TYPES = [
-  { id: 'url', title: 'URL', icon: <ElementLinkIcon size={13} /> },
+  { id: 'url', title: 'URL', icon: <AIcon size={13} /> },
   { id: 'page', title: 'Page', icon: <FileIcon size={13} /> },
   { id: 'section', title: 'Page section', icon: <b style={{ fontSize: 12 }}>#</b> },
   { id: 'email', title: 'Email', icon: <b style={{ fontSize: 12 }}>@</b> },
   { id: 'phone', title: 'Phone', icon: <PhoneIcon size={13} /> },
-  { id: 'asset', title: 'File / asset', icon: <ElementImageIcon size={13} /> },
+  { id: 'asset', title: 'File / asset', icon: <ImgIcon size={13} /> },
 ];
 
 function detectType(str, pages) {

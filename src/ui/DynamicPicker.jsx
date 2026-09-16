@@ -1,6 +1,6 @@
 import React from 'react';
 import Dropdown from './Dropdown.jsx';
-import { FileIcon } from './Icons.jsx';
+import { FileIcon } from '../icons/index.ts';
 
 // Which entry of a dynamic route ([slug].astro) the canvas is rendered against.
 //

@@ -86,7 +86,6 @@ const INLINE_SVG_ALLOWLIST: readonly string[] = [
   'src/style-panel/TypographySection.tsx',
   'src/style-panel/VariableConnect.tsx',
   'src/ui/FluidBadge.jsx',
-  'src/ui/Icons.jsx',
   'src/ui/SectionBlock.tsx',
   'src/ui/StackiLogo.jsx',
   'src/ui/VariableTypeIcon.jsx',
@@ -103,6 +102,7 @@ function rendererSource(): string[] {
 describe('catalog completeness', () => {
   test('the walk reaches a nested seed file', () => {
     expect(authoredSvgs()).toContain('ui/plus.svg');
+    expect(authoredSvgs()).toContain('elements/div.svg');
   });
 
   test('every authored SVG file is exported from the barrel', () => {
@@ -125,7 +125,7 @@ describe('catalog completeness', () => {
 describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
-    expect(files).toContain('src/ui/Icons.jsx');
+    expect(files).toContain('src/ui/StackiLogo.jsx');
     expect(files).toContain('src/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });

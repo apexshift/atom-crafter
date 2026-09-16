@@ -8,7 +8,7 @@
 //
 // The UI treats them as a third thing — not a project component (green cube,
 // openable) and not a plain tag (grey element icon). See ASTRO_ASSET_COLOR and
-// astroAssetIcon in ui/Icons.jsx.
+// astroAssetIcon on the icons barrel.
 
 export const ASTRO_ASSETS_MODULE = 'astro:assets';
 

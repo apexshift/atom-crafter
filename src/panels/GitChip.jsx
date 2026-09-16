@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cleanError } from '../cleanError.js';
-import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon, MergeIcon, TrashIcon } from '../ui/Icons.jsx';
+import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon, MergeIcon, TrashIcon } from '../icons/index.ts';
 import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
 import { mergeBranchAction, deleteBranchAction, tidyUp } from '../git/gitActions.js';
 import Code from '../ui/Code.jsx';

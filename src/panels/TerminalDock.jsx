@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import TerminalPane from './TerminalPane.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
-import { PlusIcon, CloseIcon, ChevronDownIcon } from '../ui/Icons.jsx';
+import { PlusIcon, CloseIcon, ChevronDownIcon } from '../icons/index.ts';
 import { ipc } from '../ipc.ts';
 import { clampDockHeight } from '../bottomDockHeight.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

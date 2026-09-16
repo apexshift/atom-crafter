@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import CodeEditor from './CodeEditor.jsx';
-import { CloseIcon, CodeIcon } from './Icons.jsx';
+import { CloseIcon, CodeIcon } from '../icons/index.ts';
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const MIN_W = 340;

@@ -6,7 +6,7 @@ import {
   MaximizeIcon,
   PanelCollapseIcon,
   RestoreDockIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 import { clampDockHeight } from '../bottomDockHeight.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';

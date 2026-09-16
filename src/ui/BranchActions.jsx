@@ -1,5 +1,5 @@
 import React from 'react';
-import { MergeIcon, TrashIcon } from './Icons.jsx';
+import { MergeIcon, TrashIcon } from '../icons/index.ts';
 
 // The merge and delete buttons on a branch row.
 //

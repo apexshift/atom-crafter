@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc';
 import { createPortal } from 'react-dom';
-import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
+import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';
 import useDismiss from '../ui/useDismiss.js';
 import MoreMenu from '../ui/MoreMenu.jsx';

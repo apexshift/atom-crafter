@@ -11,7 +11,7 @@ import {
   MergeIcon,
   PreviewIcon,
   TrashIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 
 // The project's history: what happened, on which branch, and in which
 // checkout.

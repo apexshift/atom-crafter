@@ -3,7 +3,7 @@ import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
-import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../ui/Icons.jsx';
+import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
 import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
 

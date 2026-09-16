@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cleanError } from '../cleanError.js';
-import { LayersIcon, CloseIcon } from '../ui/Icons.jsx';
+import { LayersIcon, CloseIcon } from '../icons/index.ts';
 import StackiLogo from '../ui/StackiLogo.jsx';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
 import { ipc } from '../ipc';

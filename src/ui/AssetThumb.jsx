@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FileIcon, CodeIcon } from './Icons.jsx';
+import { FileIcon, CodeIcon } from '../icons/index.ts';
 
 export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i;
 export const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;

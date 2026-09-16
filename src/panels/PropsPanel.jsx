@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HTML_TAGS, VOID_TAGS } from '../schema/elementSchemas.js';
-import { elementIcon } from '../ui/Icons.jsx';
+import { elementIcon } from '../icons/index.ts';
 import Dropdown from '../ui/Dropdown.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';
 import PropTip from '../ui/PropTip.jsx';
@@ -43,7 +43,7 @@ import {
   ElementComponentIcon,
   astroAssetIcon,
   FieldSwitchIcon,
-  ElementSlotIcon,
+  SlotIcon,
   CommentIcon,
   CodeIcon,
   ChevronDownIcon,
@@ -52,13 +52,13 @@ import {
   BracesIcon,
   ChevronRightIcon,
   TagIcon,
-  ElementImageIcon,
+  ImgIcon,
   LayoutIcon,
   BranchIcon,
   CornerIcon,
   PencilIcon,
   CloseIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 
 // Edits the props of the selected node. Fields come from the component's
 // prop schema (interface Props / Astro.props destructure), plus any props
@@ -1535,7 +1535,7 @@ function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, dataCtx, on
           title={assetMode ? 'Edit as a plain value' : 'Choose a file from public/'}
           onClick={() => setAssetMode((v) => !v)}
         >
-          <ElementImageIcon size={12} />
+          <ImgIcon size={12} />
         </button>
       </div>
     </div>
@@ -3206,7 +3206,7 @@ function PropField({
       {type === 'attrs' && <BracesIcon size={12} className="prop-label-icon" />}
       {(type === 'code' || type === 'style') && <CodeIcon size={12} className="prop-label-icon" />}
       {(type === 'slot' || name === 'slot') && (
-        <ElementSlotIcon size={12} className="prop-label-icon" />
+        <SlotIcon size={12} className="prop-label-icon" />
       )}
       {(type === 'string' || type === 'other') && name !== 'slot' && (
         <VariableTextSizeIcon size={12} className="prop-label-icon" />
