@@ -193,11 +193,12 @@ _Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
 **Responsive control indicator**:
 The magenta overlay on a canvas **breakpoint** button — those buttons are icon-only, so
 the dot sits over the control rather than beside a text label — marking that this
-breakpoint would render the selected element differently than the **active breakpoint**
-("differs from here"). A convenience cue, not a value: clicking the button still
-switches the canvas to that breakpoint. Distinct from the style panel's blue/orange
-property-label coloring, which answers a different question (does the *picked selector*
-set this, versus the cascade winner).
+breakpoint has its **own authored** values that differ from the **active breakpoint**
+("differs from here"). Narrower breakpoints that only inherit via the cascade do not
+get a dot. A convenience cue, not a value: clicking the button still switches the
+canvas to that breakpoint. Distinct from the style panel's blue/orange property-label
+coloring, which answers a different question (does the *picked selector* set this,
+versus the cascade winner).
 _Avoid_: style-panel control dot, responsive badge
 
 **Shortcuts panel**:

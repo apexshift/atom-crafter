@@ -1,12 +1,12 @@
 // The responsive control indicator (#213): a magenta overlay on a canvas
-// breakpoint button when that breakpoint would render the selected element
-// differently than the active canvas breakpoint ("differs from here").
+// breakpoint button when that breakpoint has its OWN authored values that
+// differ from the active canvas breakpoint — not when it merely inherits.
 
 import { afterEach, describe, expect, test } from 'vitest'
 import { setBreakpoints } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
 import { differingBreakpointIds, displayedOf } from '../src/style-panel/lib/responsive-indicator'
-import type { ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
+import type { Contributor, ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -15,7 +15,7 @@ afterEach(() => {
   setBreakpoints(DEFAULT_BREAKPOINTS)
 })
 
-const winner = (value: string): ResolvedProp['winner'] => ({
+const contributor = (value: string, inherited = false): Contributor => ({
   selectorText: '.card',
   value,
   important: false,
@@ -23,15 +23,17 @@ const winner = (value: string): ResolvedProp['winner'] => ({
   order: 0,
   ruleId: 'r',
   origin: 'embed',
-  isSelected: true,
+  isSelected: !inherited,
   winning: true,
   complexOnly: false,
+  inherited,
 })
 
-function style(props: Record<string, string>): ResolvedStyle {
+/** Authored-at-this-breakpoint style (own values). */
+function ownStyle(props: Record<string, string>): ResolvedStyle {
   const map = new Map<string, ResolvedProp>()
   for (const [prop, value] of Object.entries(props)) {
-    const w = winner(value)
+    const w = contributor(value, false)
     map.set(prop, {
       prop,
       source: 'selected',
@@ -44,33 +46,60 @@ function style(props: Record<string, string>): ResolvedStyle {
   return { props: map, selectedRule: null, contexts: [], states: ['', ':hover', ':focus', ':active'] }
 }
 
-describe('differingBreakpointIds — which canvas buttons carry the overlay', () => {
-  test('a breakpoint whose resolved values match the viewed one is not listed', () => {
+/** Inherited-only style — same displayed values, but nothing authored here. */
+function inheritedStyle(props: Record<string, string>): ResolvedStyle {
+  const map = new Map<string, ResolvedProp>()
+  for (const [prop, value] of Object.entries(props)) {
+    const w = contributor(value, true)
+    map.set(prop, {
+      prop,
+      source: 'other',
+      winner: w,
+      overridden: false,
+      contributors: [w],
+    })
+  }
+  return { props: map, selectedRule: null, contexts: [], states: ['', ':hover', ':focus', ':active'] }
+}
+
+describe('differingBreakpointIds — own authored values only, not cascade inheritance', () => {
+  test('a breakpoint whose own values match the viewed one is not listed', () => {
     expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: style({ width: '400px' }) },
-      { id: 'tablet', style: style({ width: '400px' }) },
+      { id: 'desktop', style: ownStyle({ width: '400px' }) },
+      { id: 'tablet', style: ownStyle({ width: '400px' }) },
     ])).toEqual([])
   })
 
-  test('a breakpoint that would render a different value is listed', () => {
+  test('a breakpoint with its own differing value is listed', () => {
     expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: style({ width: '400px' }) },
-      { id: 'tablet', style: style({ width: '200px' }) },
+      { id: 'desktop', style: ownStyle({ width: '400px' }) },
+      { id: 'tablet', style: ownStyle({ width: '200px' }) },
     ])).toEqual(['tablet'])
+  })
+
+  test('narrower breakpoints that only inherit a tablet override are not listed', () => {
+    // Desktop + Tablet authored; mobile-landscape / phone only inherit tablet's 200px.
+    // Viewing desktop: only tablet gets a dot. Viewing tablet: only desktop.
+    expect(differingBreakpointIds('desktop', [
+      { id: 'desktop', style: ownStyle({ width: '400px' }) },
+      { id: 'tablet', style: ownStyle({ width: '200px' }) },
+      { id: 'mobile-landscape', style: inheritedStyle({ width: '200px' }) },
+      { id: 'mobile-portrait', style: inheritedStyle({ width: '200px' }) },
+    ])).toEqual(['tablet'])
+
+    expect(differingBreakpointIds('tablet', [
+      { id: 'desktop', style: ownStyle({ width: '400px' }) },
+      { id: 'tablet', style: ownStyle({ width: '200px' }) },
+      { id: 'mobile-landscape', style: inheritedStyle({ width: '200px' }) },
+      { id: 'mobile-portrait', style: inheritedStyle({ width: '200px' }) },
+    ])).toEqual(['desktop'])
   })
 
   test('the viewed breakpoint itself is never listed', () => {
     expect(differingBreakpointIds('tablet', [
-      { id: 'desktop', style: style({ width: '400px' }) },
-      { id: 'tablet', style: style({ width: '200px' }) },
+      { id: 'desktop', style: ownStyle({ width: '400px' }) },
+      { id: 'tablet', style: ownStyle({ width: '200px' }) },
     ])).toEqual(['desktop'])
-  })
-
-  test('a property set only at another breakpoint counts as different', () => {
-    expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: style({}) },
-      { id: 'tablet', style: style({ color: 'blue' }) },
-    ])).toEqual(['tablet'])
   })
 
   test('an arbitrary project-owned list is compared the same way as the defaults', () => {
@@ -79,8 +108,8 @@ describe('differingBreakpointIds — which canvas buttons carry the overlay', ()
       { id: 'narrow', label: 'Narrow', maxWidth: 600 },
     ])
     expect(differingBreakpointIds('wide', [
-      { id: 'wide', style: style({ width: '400px' }) },
-      { id: 'narrow', style: style({ width: '120px' }) },
+      { id: 'wide', style: ownStyle({ width: '400px' }) },
+      { id: 'narrow', style: ownStyle({ width: '120px' }) },
     ])).toEqual(['narrow'])
   })
 })
@@ -88,7 +117,7 @@ describe('differingBreakpointIds — which canvas buttons carry the overlay', ()
 describe('displayedOf', () => {
   test('uses the picked selector\'s value when it sets the property, else the cascade winner', () => {
     expect(displayedOf(undefined)).toBe(null)
-    const w = winner('blue')
+    const w = contributor('blue')
     const selected: ResolvedProp = {
       prop: 'color',
       source: 'selected',
