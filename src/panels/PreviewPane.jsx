@@ -149,6 +149,9 @@ export default function PreviewPane({
   onDevice,
   breakpoints,
   onBreakpointsChange,
+  onBreakpointSetBase,
+  onBreakpointPause,
+  onBreakpointDelete,
 }) {
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
@@ -633,6 +636,9 @@ export default function PreviewPane({
               anchorEl={manageBtnRef.current}
               breakpoints={breakpoints}
               onChange={onBreakpointsChange}
+              onSetBase={onBreakpointSetBase}
+              onPause={onBreakpointPause}
+              onDelete={onBreakpointDelete}
               onClose={() => setManagerOpen(false)}
             />
           )}

@@ -8,6 +8,9 @@ export type Breakpoint = {
   maxWidth: number | null;
   base?: boolean;
   icon?: string;
+  /** Compile-time toggle (#214): skip this tier's `@media` on regenerate;
+   *  values stay in the model so unpausing restores them exactly. */
+  paused?: boolean;
 };
 
 /** Kebab-case id from a label, e.g. "Small Desktop" → "small-desktop". Falls
@@ -66,4 +69,50 @@ export function reorderBreakpoints(list: readonly Breakpoint[], from: number, to
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** Flags `id` as the sole base entry. Cascade direction for engine-owned
+ *  declarations recompiles from the new root; hand-authored CSS is untouched.
+ *  Clearing `paused` on the new base — pause only applies to `@media` tiers. */
+export function setBaseBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
+  const target = list.find((bp) => bp.id === id);
+  if (!target) return list as Breakpoint[];
+  if (target.base && !target.paused) return list as Breakpoint[];
+  return list.map((bp) => {
+    if (bp.id === id) {
+      const { paused: _drop, ...rest } = bp;
+      return { ...rest, base: true };
+    }
+    if (!bp.base) return bp;
+    const { base: _base, ...rest } = bp;
+    return rest;
+  });
+}
+
+/** Removes one entry by id. Refuses the current base (set another first) and
+ *  the last remaining entry — the list must always have exactly one base.
+ *  Plain destructive delete: no drop/merge/reassign of that tier's values. */
+export function deleteBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
+  if (list.length <= 1) return list as Breakpoint[];
+  const target = list.find((bp) => bp.id === id);
+  if (!target || target.base) return list as Breakpoint[];
+  return list.filter((bp) => bp.id !== id);
+}
+
+/** Compile-time pause toggle. Base cannot be paused (it has no `@media` to
+ *  skip). `paused: false` clears the flag rather than storing `false`. */
+export function pauseBreakpoint(
+  list: readonly Breakpoint[],
+  id: string,
+  paused: boolean,
+): Breakpoint[] {
+  const target = list.find((bp) => bp.id === id);
+  if (!target || target.base) return list as Breakpoint[];
+  if (Boolean(target.paused) === paused) return list as Breakpoint[];
+  return list.map((bp) => {
+    if (bp.id !== id) return bp;
+    if (paused) return { ...bp, paused: true };
+    const { paused: _drop, ...rest } = bp;
+    return rest;
+  });
 }

@@ -79,6 +79,17 @@ import {
 } from './page/pageModel';
 import { ipc } from './ipc';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import {
+  deleteBreakpoint,
+  pauseBreakpoint,
+  setBaseBreakpoint,
+} from './breakpointEditing.ts';
+import {
+  measureDeleteImpact,
+  runDeleteBreakpoint,
+  runPauseToggle,
+  runSetBase,
+} from './runBreakpointAction.ts';
 import { elementLabel } from './class/classNames.js';
 import {
   autoQueryName,
@@ -705,6 +716,77 @@ export default function App() {
     applyMutation,
     setSource: setRawSource,
   } = usePageModel({ insertables, showToast, persistPage, persistSource });
+
+  // Engine-backed breakpoint actions (#214): base flip / pause / delete rewrite
+  // every compiled style-model file as one grouped undo command. Plain list
+  // edits (add/rename/reorder/icon) still go through updateBreakpoints alone.
+  const handleBreakpointSetBase = useCallback(
+    async (id) => {
+      const next = setBaseBreakpoint(breakpoints, id);
+      if (next === breakpoints) return;
+      const label = next.find((bp) => bp.id === id)?.label ?? id;
+      try {
+        const result = await runSetBase(breakpoints, next, label);
+        setBreakpoints(result.breakpoints);
+        if (result.command) pushCommand(result.command);
+        if (result.toast) showToast(result.toast.msg, result.toast.kind);
+      } catch (err) {
+        showToast(cleanError(err), 'error');
+      }
+    },
+    [breakpoints, pushCommand, showToast],
+  );
+
+  const handleBreakpointPause = useCallback(
+    async (id, paused) => {
+      const next = pauseBreakpoint(breakpoints, id, paused);
+      if (next === breakpoints) return;
+      try {
+        const result = await runPauseToggle(breakpoints, next);
+        setBreakpoints(result.breakpoints);
+        if (result.command) pushCommand(result.command);
+      } catch (err) {
+        showToast(cleanError(err), 'error');
+      }
+    },
+    [breakpoints, pushCommand, showToast],
+  );
+
+  const handleBreakpointDelete = useCallback(
+    async (id) => {
+      const target = breakpoints.find((bp) => bp.id === id);
+      if (!target || target.base) return;
+      const next = deleteBreakpoint(breakpoints, id);
+      if (next === breakpoints) return;
+      try {
+        const impact = await measureDeleteImpact(id);
+        const scope =
+          impact.files === 0
+            ? 'No compiled styles reference this breakpoint.'
+            : `Affects ${impact.rules} rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}.`;
+        if (
+          !(await confirmDialog({
+            title: `Delete ${target.label}?`,
+            body: `${scope} This cannot be merged into another breakpoint — one Undo restores every touched file.`,
+            confirmLabel: 'Delete',
+            danger: true,
+          }))
+        ) {
+          return;
+        }
+        const result = await runDeleteBreakpoint(breakpoints, next, id);
+        setBreakpoints(result.breakpoints);
+        if (result.command) pushCommand(result.command);
+        if (device === id) {
+          const base = result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
+          if (base) setDevice(base.id);
+        }
+      } catch (err) {
+        showToast(cleanError(err), 'error');
+      }
+    },
+    [breakpoints, device, pushCommand, showToast],
+  );
 
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
@@ -3601,6 +3683,9 @@ export default function App() {
             onDevice={setDevice}
             breakpoints={breakpoints}
             onBreakpointsChange={updateBreakpoints}
+            onBreakpointSetBase={handleBreakpointSetBase}
+            onBreakpointPause={handleBreakpointPause}
+            onBreakpointDelete={handleBreakpointDelete}
             onSelectPath={(p, info) => {
               // What the click MEANT — see canvasClick.js. The canvas answers
               // with a path or with null, and null has two causes that want

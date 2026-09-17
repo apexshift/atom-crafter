@@ -170,7 +170,9 @@ portrait, Mobile landscape and Mobile portrait by default, or as many as a proje
 defines. A property of the project, not the canvas: it's written to disk
 (`stacki.breakpoints.json`), same as any other project setting. Exactly one breakpoint
 is flagged **base** — unqualified, no media query — and every other breakpoint
-cascades from it; any breakpoint can be base, not only the widest.
+cascades from it; any breakpoint can be base, not only the widest. A non-base
+breakpoint may be **paused**: its authored values stay in the compiled style model,
+but its `@media` block is skipped on regenerate until it is unpaused.
 
 The codebase calls this a *device* (`DEVICES`, `selectDevice`, `.device-btns`), and that
 word is **not** the one to use, in deliberate exception to the rule that the app's own

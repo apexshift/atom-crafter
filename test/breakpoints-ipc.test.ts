@@ -195,6 +195,38 @@ describe('breakpoints:remove', () => {
   });
 });
 
+// --- breakpoints:listModelFiles (#214) ---------------------------------------
+
+describe('breakpoints:listModelFiles', () => {
+  test('returns css and astro files that contain a stacki:model marker', async () => {
+    fs.mkdirSync(path.join(projectDir, 'src', 'components'), { recursive: true });
+    fs.writeFileSync(
+      path.join(projectDir, 'src', 'with-model.css'),
+      '/* stacki:model */\n.x{color:red}\n/* /stacki:model */\n',
+      'utf8',
+    );
+    fs.writeFileSync(path.join(projectDir, 'src', 'plain.css'), '.x{color:blue}\n', 'utf8');
+    fs.writeFileSync(
+      path.join(projectDir, 'src', 'components', 'Card.astro'),
+      '<div/>\n<style>\n/* stacki:model */\n.y{}\n/* /stacki:model */\n</style>\n',
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(projectDir, 'src', 'components', 'Empty.astro'),
+      '<div/>\n<style>.z{color:green}</style>\n',
+      'utf8',
+    );
+
+    const result = await callHandle('breakpoints:listModelFiles') as { files: Array<{ rel: string; kind: string }> };
+    expect(result.files.map((f) => f.rel).sort()).toEqual([
+      'src/components/Card.astro',
+      'src/with-model.css',
+    ]);
+    expect(result.files.find((f) => f.rel.endsWith('.astro'))!.kind).toBe('astro');
+    expect(result.files.find((f) => f.rel.endsWith('.css'))!.kind).toBe('css');
+  });
+});
+
 // --- registration in main.js -------------------------------------------------
 
 describe('module registration', () => {

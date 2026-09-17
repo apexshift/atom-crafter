@@ -21,6 +21,8 @@
  *   button and breakpoint manager row draw — see
  *   `src/icons/breakpointIconCatalog.ts`. Missing/unknown falls back to a
  *   default glyph rather than failing to render.
+ * @property {boolean} [paused] Compile-time toggle (#214): the paused tier's
+ *   `@media` is skipped on regenerate; its values stay in the model.
  */
 
 /** Bricks-matched defaults, widest → narrowest, seeded into every project. */
@@ -54,6 +56,7 @@ export function isValidBreakpointList(value) {
     if (!bp || typeof bp.id !== 'string' || typeof bp.label !== 'string') return false;
     if (bp.maxWidth !== null && typeof bp.maxWidth !== 'number') return false;
     if (bp.icon !== undefined && typeof bp.icon !== 'string') return false;
+    if (bp.paused !== undefined && typeof bp.paused !== 'boolean') return false;
     if (bp.base) baseCount += 1;
   }
   return baseCount === 1;

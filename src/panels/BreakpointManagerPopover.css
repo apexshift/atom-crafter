@@ -120,3 +120,41 @@
   background: var(--bg-input);
 }
 .bp-manager_add:hover { color: var(--text); }
+.bp-manager_actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 4px 28px;
+}
+.bp-manager_base-badge {
+  flex: 1;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.bp-manager_action {
+  flex: 1;
+  text-align: left;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.bp-manager_action:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.bp-manager_action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  color: var(--text-faint);
+}
+.bp-manager_action-icon:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.bp-manager_action-icon.is-active { color: var(--accent, var(--text)); }
+.bp-manager_action-icon.is-danger:hover:not(:disabled) { color: var(--color-danger, #e55); }
+.bp-manager_action-icon:disabled { opacity: 0.35; cursor: default; }
+.bp-manager_row.is-paused .bp-manager_label { opacity: 0.55; }
