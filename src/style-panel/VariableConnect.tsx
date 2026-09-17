@@ -11,7 +11,7 @@ import './embed-editor.css'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
-  variableTypeGlyph,
+  variableTypeGlyph as tokenGlyph,
 } from '../icons/index.ts'
 
 // Read the current value out of the wrapped <input> child, so callers don't have to
@@ -365,9 +365,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
 // native value setter + an `input` event, and mirror focus/blur so the parent's
 // onFocus guard and onBlur commit still fire.
 
-// Per-type glyphs as HTML strings (contentEditable can't take React children). Size
-// covers most length fields; Color covers colour props. Others fall back to Size.
-const tokenGlyph = variableTypeGlyph
+
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
