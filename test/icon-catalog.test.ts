@@ -73,6 +73,19 @@ function rendererSource(): string[] {
     .sort();
 }
 
+/** Returns true if `svgRel` (relative to ICONS) is imported anywhere in the icon module. */
+function importedInIconModule(svgRel: string): boolean {
+  const svgAbs = path.join(ICONS, svgRel);
+  const tsFiles = walk(ICONS, (name) => /\.(ts|tsx)$/.test(name));
+  return tsFiles.some((tsFile) => {
+    const rel = path.relative(path.dirname(tsFile), svgAbs).split(path.sep).join('/');
+    const importPath = rel.startsWith('.') ? rel : `./${rel}`;
+    return new RegExp(`from ['"]${importPath.replace(/\./g, '\\.')}(?:\\?react)?['"]`).test(
+      fs.readFileSync(tsFile, 'utf8'),
+    );
+  });
+}
+
 describe('catalog completeness', () => {
   test('the walk reaches a nested seed file', () => {
     expect(authoredSvgs()).toContain('ui/plus.svg');
@@ -85,7 +98,8 @@ describe('catalog completeness', () => {
 
     for (const rel of authoredSvgs()) {
       const name = exportName(rel);
-      const imported = new RegExp(`from ['"]\\./${rel}(?:\\?react)?['"]`).test(barrel);
+      // Import may live in the barrel or a sub-module it re-exports from.
+      const imported = importedInIconModule(rel);
       const exported =
         new RegExp(`export\\s+(?:const|function)\\s+${name}\\b`).test(barrel) ||
         new RegExp(`export\\s*\\{[^}]*\\b${name}\\b`).test(barrel);
