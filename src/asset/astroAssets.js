@@ -7,13 +7,10 @@
 // have no file in src/, so their names, props and identity are declared here.
 //
 // The UI treats them as a third thing — not a project component (green cube,
-// openable) and not a plain tag (grey element icon). See ASTRO_ASSET_COLOR and
-// astroAssetIcon in ui/Icons.jsx.
+// openable) and not a plain tag (grey element icon). See astroAssetIcon on the
+// icons barrel.
 
 export const ASTRO_ASSETS_MODULE = 'astro:assets';
-
-// Astro's own accent, so an <Image> reads as "this is Astro's, not yours".
-export const ASTRO_ASSET_COLOR = '#ff5d01';
 
 // Shared by both: the source asset and the accessible text. `src` is an expr
 // (an imported ImageMetadata) far more often than a string, but a remote URL is

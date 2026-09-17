@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -21,6 +21,7 @@ import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import type { Contributor, ResolvedProp } from './lib/resolved'
 import { commitInPlace } from './lib/commit-in-place'
+import { PlusIcon, CloseIcon, BgImageIcon, BgLinearIcon, BgRadialIcon, BgColorIcon, TileAllIcon, TileXIcon, TileYIcon } from '../icons/index.ts'
 
 // The Backgrounds section — Webflow parity. `background` is a stack of layers
 // (images + gradients) painted over a single background-color. The layer list
@@ -195,12 +196,6 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
 }
 
 
-// ─────────────────────────── Icons ───────────────────────────
-
-const PlusIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-)
-
 // The layer editor lives in a full-width popup over the panel (dark backdrop),
 // rather than expanding inline. Portaled to <body> so it escapes the panel's
 // clipping / stacking; closes on backdrop click or Escape. No header — the rows
@@ -292,51 +287,6 @@ function LayerLonghandField({ layers, index, field, prop, label, placeholder, bu
 
 // Layer-type icons (Webflow's), currentColor-driven. Gradient icons use a useId
 // gradient id so multiple instances never collide.
-function BgImageIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M6 7C6.55228 7 7 6.55228 7 6C7 5.44772 6.55228 5 6 5C5.44772 5 5 5.44772 5 6C5 6.55228 5.44772 7 6 7Z" fill="currentColor" />
-      <path fillRule="evenodd" clipRule="evenodd" d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V3ZM13 3L3 3V12.2929L8 7.29289L13 12.2929V3ZM8 8.70711L12.2929 13H3.70711L8 8.70711Z" fill="currentColor" />
-    </svg>
-  )
-}
-function BgLinearIcon() {
-  const id = useId()
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V3Z" fill={`url(#${id})`} />
-      <defs>
-        <linearGradient id={id} x1="14" y1="2" x2="14" y2="14" gradientUnits="userSpaceOnUse">
-          <stop stopColor="currentColor" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-    </svg>
-  )
-}
-function BgRadialIcon() {
-  const id = useId()
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V3Z" fill={`url(#${id})`} />
-      <defs>
-        <radialGradient id={id} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(8 8) rotate(90) scale(6)">
-          <stop stopColor="currentColor" stopOpacity="0" />
-          <stop offset="0.166246" stopColor="currentColor" stopOpacity="0" />
-          <stop offset="1" stopColor="currentColor" />
-        </radialGradient>
-      </defs>
-    </svg>
-  )
-}
-function BgColorIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V3Z" fill="currentColor" />
-    </svg>
-  )
-}
-
 const TYPE_OPTIONS: ReadonlyArray<SegmentedOption<LayerKind>> = [
   { value: 'image', label: <BgImageIcon />, ariaLabel: 'Image', tooltip: 'Image' },
   { value: 'linear', label: <BgLinearIcon />, ariaLabel: 'Linear gradient', tooltip: 'Linear gradient' },
@@ -493,15 +443,11 @@ function LayerPositionField({ layers, index, busy, setProp, clearProp, liveSetPr
 }
 
 // ── Tile (background-repeat) + Fixed (background-attachment) ──
-const TileAllIcon = () => (<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></svg>)
-const TileXIcon = () => (<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="5.5" width="4" height="5" rx="1" /><rect x="6" y="5.5" width="4" height="5" rx="1" /><rect x="11" y="5.5" width="4" height="5" rx="1" /></svg>)
-const TileYIcon = () => (<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="5.5" y="1" width="5" height="4" rx="1" /><rect x="5.5" y="6" width="5" height="4" rx="1" /><rect x="5.5" y="11" width="5" height="4" rx="1" /></svg>)
-const TileNoneIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>)
 const TILE_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
   { value: 'repeat', label: <TileAllIcon />, ariaLabel: 'Tile', tooltip: 'Tile' },
   { value: 'repeat-x', label: <TileXIcon />, ariaLabel: 'Tile horizontally', tooltip: 'Tile X' },
   { value: 'repeat-y', label: <TileYIcon />, ariaLabel: 'Tile vertically', tooltip: 'Tile Y' },
-  { value: 'no-repeat', label: <TileNoneIcon />, ariaLabel: 'No tile', tooltip: 'None' },
+  { value: 'no-repeat', label: <CloseIcon />, ariaLabel: 'No tile', tooltip: 'None' },
 ]
 const FIXED_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
   { value: 'fixed', label: 'Fixed' },

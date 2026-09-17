@@ -1,3 +1,10 @@
+/// <reference types="vite-plugin-svgr/client" />
+
+declare module '*.svg?raw' {
+  const content: string;
+  export default content;
+}
+
 // Ambient declarations for globals the tsc gate must know about.
 
 // Vite injects import.meta.env; we don't pull in vite/client types repo-wide.

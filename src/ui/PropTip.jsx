@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircleIcon } from './Icons.jsx';
+import { HelpCircleIcon } from '../icons/index.ts';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 
 // The "?" beside a prop's name, showing that prop's own documentation — the

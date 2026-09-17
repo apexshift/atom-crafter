@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { panelBounds } from '../lib/panel-box'
 import { useHoverTip } from './PropTip'
 import type { ScrubHandlers } from './useScrub'
+import { ResetLabelIcon } from '../../icons/index.ts'
 
 type Props = {
   children: ReactNode
@@ -180,10 +181,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
               reset()
             }}
           >
-            <svg className="u-field-label-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M5.2 5.2H2.2V2.2" />
-              <path d="M2.6 5.2A5.5 5.5 0 1 1 4 12.2" />
-            </svg>
+            <ResetLabelIcon className="u-field-label-menu-icon" />
             <span>{resetLabel}</span>
             <span className="u-field-label-menu-shortcut">Option + click</span>
           </button>

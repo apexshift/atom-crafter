@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { easingToBezier, bezierToEasing, isEasing } from './lib/transition'
 import VariableConnect from './VariableConnect'
+import { EasingGearIcon, PlayIcon, PauseIcon, CloseIcon } from '../icons/index.ts'
 
 // A cubic-bezier easing editor (Webflow-style): preset curves on the left, a large
 // draggable curve on the right. Dragging either control point (or picking a preset)
@@ -78,9 +79,6 @@ function presetName(b: Bezier): string {
   for (const g of PRESETS) for (const item of g.items) if (bezEq(item.b, b)) return g.heading === 'Default' ? item.label : `${g.heading} ${item.label}`
   return 'Custom'
 }
-const GearIcon = () => (<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" /><path d="M8 1.5v1.5M8 13v1.5M2.4 4.6l1.3.75M12.3 10.65l1.3.75M2.4 11.4l1.3-.75M12.3 5.35l1.3-.75" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>)
-const PlayIcon = () => (<svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" /><path d="M6.6 5.6l4 2.4-4 2.4z" fill="currentColor" /></svg>)
-const PauseIcon = () => (<svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" /><path d="M6.4 5.5v5M9.6 5.5v5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>)
 
 // A small preview curve for a preset button (unit bezier drawn in a 24×24 box).
 /** The curve itself, at glyph size: a preset's thumbnail here, and the icon on
@@ -225,9 +223,9 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
         aria-label="Easing editor"
       >
         <header className="embed-editor_ease-head">
-          <span className="embed-editor_ease-title"><GearIcon /> Easing Editor</span>
+          <span className="embed-editor_ease-title"><EasingGearIcon size={15} /> Easing Editor</span>
           <button type="button" className="embed-editor_icon-btn" onClick={onClose} aria-label="Close">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+            <CloseIcon />
           </button>
         </header>
         <div className="embed-editor_ease-body">

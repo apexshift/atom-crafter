@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { endDragNotes, hoverNote } from './sound.js';
 import { useSoundHere } from './soundScope.jsx';
-import { ChevronDownIcon, CheckIcon } from './Icons.jsx';
+import { ChevronDownIcon, CheckIcon } from '../icons/index.ts';
 
 // Where a popup of `wanted` pixels goes, given the trigger's box and the
 // window height. Below unless it doesn't fit and above has more room; capped

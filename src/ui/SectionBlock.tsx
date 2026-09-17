@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { ChevronDownIcon } from '../icons/index.ts'
 
 type Props = {
   label: string
@@ -46,9 +47,7 @@ export default function SectionBlock({ label, children, defaultOpen = false, hea
           aria-label={`${open ? 'Collapse' : 'Expand'} ${label}`}
           onClick={toggle}
         >
-          <svg className="section-block-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4.2 6.2 8 10l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronDownIcon className="section-block-chevron" />
         </button>
       </div>
       {open && <div className="section-block-body">{children}</div>}

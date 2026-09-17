@@ -32,9 +32,9 @@ import {
   TextIcon,
   CommentIcon,
   CodeIcon,
-  CustomElementIcon,
+  CustomIcon,
   elementIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 
 // The overlay label wears the same icon the Navigator row does, so a node
 // looks the same wherever you meet it.
@@ -44,7 +44,7 @@ function outlineIcon(info) {
   if (info.nodeKind === 'component') {
     // Same order the Navigator uses: a dynamic tag (`const Tag = tag`) is an
     // element with no file behind it, then astro:assets, then real components.
-    if (info.dynamicTag) return <CustomElementIcon size={size} />;
+    if (info.dynamicTag) return <CustomIcon size={size} />;
     return info.astroAsset
       ? astroAssetIcon(info.label, size)
       : <ElementComponentIcon size={size} />;
@@ -64,7 +64,7 @@ function outlineIcon(info) {
     case 'raw':
       return <CodeIcon size={size} />;
     default:
-      return info.tag ? elementIcon(info.tag, size) : <CustomElementIcon size={size} />;
+      return info.tag ? elementIcon(info.tag, size) : <CustomIcon size={size} />;
   }
 }
 

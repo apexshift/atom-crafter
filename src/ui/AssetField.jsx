@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ipc } from '../ipc';
-import { ElementImageIcon } from './Icons.jsx';
+import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
 import { requestAsset } from '../asset/assetPick.js';
 import { assetRelCandidates, assetValueFor, isExternalAsset } from '../asset/assetPath.js';
@@ -35,7 +35,7 @@ const remoteHost = (url) => {
 function RemoteThumb({ url, onLoad }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
-  if (failed) return <ElementImageIcon size={18} />;
+  if (failed) return <ImgIcon size={18} />;
   return (
     <img
       src={url}
@@ -209,7 +209,7 @@ export default function AssetField({
       {remoteCard || (
         <div className="af-card">
           <div className="af-thumb">
-            {entry ? <AssetThumb file={entry} onImageLoad={noteDims} /> : <ElementImageIcon size={18} />}
+            {entry ? <AssetThumb file={entry} onImageLoad={noteDims} /> : <ImgIcon size={18} />}
           </div>
           <div className="af-meta">
             <div className="af-name" title={srcRel || current}>

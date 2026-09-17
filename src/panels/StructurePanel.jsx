@@ -25,8 +25,8 @@ import {
   ExpandVerticalIcon,
   CollapseVerticalIcon,
   elementIcon,
-  CustomElementIcon,
-} from '../ui/Icons.jsx';
+  CustomIcon,
+} from '../icons/index.ts';
 
 
 // The page structure tree: layout wrapper + nested nodes (components,
@@ -764,7 +764,7 @@ function describeNode(node, live) {
       if (node.dynamicTag) {
         const named = elementLabel(node);
         return {
-          icon: <CustomElementIcon size={12} />,
+          icon: <CustomIcon size={12} />,
           label: truncate(named === node.name && live?.length ? live[0] : named, 40),
         };
       }

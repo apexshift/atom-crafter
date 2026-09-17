@@ -30,6 +30,7 @@ import { parseTransitions, serializeTransitions, blankTransition, transitionLabe
 import { parseFilters, serializeFilters, blankFilter, filterLabel, type Filter } from './lib/filter'
 import FilterEditor from './FilterFields'
 import { commitInPlace } from './lib/commit-in-place'
+import { PlusIcon, MoreIcon, FilterIcon, ClockIcon, CloseIcon, PencilIcon, ClipNoneIcon, ClipPolygonIcon, ClipInsetIcon, ClipCircleIcon, ClipEllipseIcon, ClipShapeIcon, ClipCustomIcon } from '../icons/index.ts'
 
 // The Effects section (Webflow parity): blending, opacity, outline, box shadows,
 // transforms, transitions, filters, backdrop filters, cursor, and pointer-events.
@@ -208,10 +209,6 @@ const EVENTS_OPTS: readonly SegOption[] = [
   { value: 'auto', label: 'Auto', menuLabel: 'Auto' },
   { value: 'none', label: 'None', menuLabel: 'None' },
 ]
-
-const PlusIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-)
 
 // The "Custom…" sentinel + preset value sets (values that ARE listed in the dropdown,
 // so anything else counts as a custom value that opens the input).
@@ -426,17 +423,6 @@ const TRANSFORM_TYPES: ReadonlyArray<SegmentedOption<TransformType>> = [
   { value: 'skew', label: 'Skew' },
 ]
 
-const MoreIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="8" r="1.15" fill="currentColor" /><circle cx="8" cy="8" r="1.15" fill="currentColor" /><circle cx="12" cy="8" r="1.15" fill="currentColor" /></svg>
-)
-const TransformPlusIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>)
-
-const FilterGlyph = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph">
-    <path d="M2.5 4h11l-4.2 5v3.5L6.7 14V9L2.5 4Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-  </svg>
-)
-
 // The Filters / Backdrop filters row: a stack of filter functions (blur/brightness/…/
 // drop-shadow) edited as one CSS `filter` value. Mirrors TransformsRow.
 function FiltersRow({ prop, label, props }: { prop: string; label: string; props: Props }) {
@@ -465,7 +451,7 @@ function FiltersRow({ prop, label, props }: { prop: string; label: string; props
     <div className="embed-editor_type-shadows">
       <div className="embed-editor_bg-layers-head">
         <EffLabel label={label} prop={prop} props={props} />
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title={`Add a ${label.toLowerCase()} filter`} aria-label="Add a filter"><TransformPlusIcon /></button>
+        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title={`Add a ${label.toLowerCase()} filter`} aria-label="Add a filter"><PlusIcon /></button>
       </div>
       <LayerList
         count={layers.length}
@@ -476,7 +462,7 @@ function FiltersRow({ prop, label, props }: { prop: string; label: string; props
         onRemove={remove}
         isHidden={(i) => rows[i]?.hidden ?? false}
         onToggleHidden={toggle}
-        renderRow={(i) => ({ preview: <FilterGlyph />, label: filterLabel(layers[i]) })}
+        renderRow={(i) => ({ preview: <FilterIcon />, label: filterLabel(layers[i]) })}
       />
       {openIdx != null && anchorEl && layers[openIdx] ? (
         <LayerPopover anchorEl={anchorEl} ariaLabel={label} onClose={() => setOpenIdx(null)}>
@@ -699,7 +685,7 @@ function TransformsRow({ props }: { props: Props }) {
           aria-label="Transform settings"
           aria-expanded={settingsOpen}
         ><MoreIcon /></button>
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add a transform" aria-label="Add a transform"><TransformPlusIcon /></button>
+        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add a transform" aria-label="Add a transform"><PlusIcon /></button>
         </div>
       </div>
       <LayerList
@@ -736,9 +722,6 @@ function TransformsRow({ props }: { props: Props }) {
 
 // ─────────────────────────── Transitions ───────────────────────────
 
-const ClockIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" /><path d="M8 5v3l2 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-)
 function EaseCurveIcon({ timing }: { timing: string }) {
   const b = easingToBezier(timing || 'ease')
   const S = 16
@@ -983,22 +966,13 @@ function BoxShadowsRow({ props }: { props: Props }) {
 // and writes `clip-path` to its native class style itself — no props).
 const ClipPathEditor = lazy(() => import('./clip-path/ClipPath'))
 
-const ClipCloseIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>)
-const ClipEditIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10.5 2.5 13.5 5.5 6 13l-3.5.5L3 10l7.5-7.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /></svg>)
-
-// Canonical shape glyphs mirroring the editor's preset picker, so the trigger reads at
-// a glance. Local (not imported from the editor) to keep that module out of the bundle.
-function ClipGlyph({ type }: { type: string }) {
-  const cls = 'embed-editor_clip-trigger-glyph'
-  switch (type) {
-    case 'None': return <svg className={cls} viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-    case 'Polygon': return <svg className={cls} viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" fill="currentColor" /></svg>
-    case 'Inset': return <svg className={cls} viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2.5" fill="currentColor" /></svg>
-    case 'Circle': return <svg className={cls} viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.75" fill="currentColor" /></svg>
-    case 'Ellipse': return <svg className={cls} viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="6" ry="4.25" fill="currentColor" /></svg>
-    case 'Shape': return <svg className={cls} viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .5c.4 4.3 2.8 6.8 7.5 7.5-4.7.7-7.1 3.2-7.5 7.5-.4-4.3-2.8-6.8-7.5-7.5C5.2 7.3 7.6 4.8 8 .5Z" fill="currentColor" /></svg>
-    default: return <svg className={cls} viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8Q5 4 8 8T13.5 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-  }
+const CLIP_GLYPHS: Record<string, (props: { className?: string }) => JSX.Element> = {
+  None: ClipNoneIcon,
+  Polygon: ClipPolygonIcon,
+  Inset: ClipInsetIcon,
+  Circle: ClipCircleIcon,
+  Ellipse: ClipEllipseIcon,
+  Shape: ClipShapeIcon,
 }
 
 // A cheap classifier for the trigger label — names the shape without pulling the huge
@@ -1054,7 +1028,7 @@ function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }
             {/* Portal target for the editor's shortcut-help control (it renders nothing
                 when this is absent). Provided here since it's no longer a hosted tool. */}
             <div id="clip-path_header-shortcuts" />
-            <button type="button" className="embed-editor_bg-modal-close" onClick={onClose} aria-label="Close"><ClipCloseIcon /></button>
+            <button type="button" className="embed-editor_bg-modal-close" onClick={onClose} aria-label="Close"><CloseIcon /></button>
           </div>
         </div>
         <div className="embed-editor_clip-modal-body">
@@ -1076,15 +1050,16 @@ function ClipPathRow({ props }: { props: Props }) {
   const raw = d.present ? d.value : displayOf(read('-webkit-clip-path')).value
   const [open, setOpen] = useState(false)
   const type = clipPathType(raw)
+  const ClipGlyphIcon = CLIP_GLYPHS[type] ?? ClipCustomIcon
   return (
     <div className="embed-editor_size-row">
       <EffLabel label="Clip" prop="clip-path" props={props} />
       <button type="button" className="embed-editor_clip-trigger" disabled={busy} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <span className="embed-editor_clip-trigger-type">
-          <ClipGlyph type={type} />
+          <ClipGlyphIcon className="embed-editor_clip-trigger-glyph" />
           <span className="embed-editor_clip-trigger-label">{type}</span>
         </span>
-        <ClipEditIcon />
+        <PencilIcon />
       </button>
       {open ? <ClipPathModal props={props} onClose={() => setOpen(false)} /> : null}
     </div>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
 import Tooltip from '../shortcuts/Tooltip'
+import { ChevronDownIcon } from '../icons/index.ts'
 
 // The value editor for `display`. For values we can represent it shows a
 // segmented bar (Block / Flex / Grid + a 4th slot for the inline set, None and
@@ -70,13 +71,6 @@ function parseImportant(input: string): { value: string; important: boolean } {
 }
 const joinImportant = (value: string, important: boolean) => (important ? `${value} !important` : value)
 
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M4.2 6.2 8 10l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
@@ -245,7 +239,7 @@ export default function DisplayControl({
         disabled={busy}
         onClick={() => setOpen((value) => !value)}
       >
-        <ChevronIcon />
+        <ChevronDownIcon />
       </button>
 
       {open ? (

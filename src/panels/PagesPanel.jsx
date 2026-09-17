@@ -11,7 +11,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 
 // Builds a nested tree from the flat page list + folder list.
 // node = { dirs: Map<name, node>, pages: [{...page, base}] }

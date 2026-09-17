@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreIcon } from './Icons.jsx';
+import { MoreIcon } from '../icons/index.ts';
 import useDismiss from './useDismiss.js';
 import { popupBox } from './Dropdown.jsx';
 
