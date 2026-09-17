@@ -3914,8 +3914,9 @@ export default function EmbedEditor() {
   useEffect(() => {
     const viewedId = BREAKPOINTS.some((bp) => bp.id === canvasDevice) ? canvasDevice : baseBreakpoint().id
     const ids = differingBreakpointIds(viewedId, breakpointResolved)
+    const prev = getHost().differingBreakpoints
+    if (prev.length === ids.length && prev.every((id, i) => id === ids[i])) return
     setHost({ differingBreakpoints: ids })
-    return () => setHost({ differingBreakpoints: [] })
   }, [breakpointResolved, canvasDevice])
 
   // The stylesheet the active selector's rule already lives in. resolveStyle
