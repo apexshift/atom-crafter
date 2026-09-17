@@ -1954,6 +1954,7 @@ contextBridge.exposeInMainWorld("avb", {
   breakpointsRead: invoke("breakpoints:read"),
   breakpointsWrite: invoke("breakpoints:write"),
   breakpointsRemove: invoke("breakpoints:remove"),
+  breakpointsListModelFiles: invoke("breakpoints:listModelFiles"),
 
   contentCollections: invoke("content:collections"),
   contentEntries: invoke("content:entries"),

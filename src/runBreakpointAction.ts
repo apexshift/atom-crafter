@@ -1,0 +1,203 @@
+// Async runner for engine-backed breakpoint actions (#214).
+//
+// Scans every file that holds a compiled style model, applies the pure
+// transforms from breakpointActions.ts, persists stacki.breakpoints.json, and
+// returns one grouped { undo, redo } plus optional toast copy — the same shape
+// usePageModel.pushCommand already records for multi-file CSS edits.
+
+import { ipc } from './ipc';
+import type { Breakpoint } from './breakpointEditing';
+import {
+  countRulesInFile,
+  readAstroModels,
+  readModelFromCss,
+  summarizeDeleteImpact,
+  transformAstroWithModels,
+  transformFileText,
+  transformModelCss,
+  type FileImpact,
+} from './breakpointActions';
+import { setBreakpoints } from './style-panel/lib/native-styles';
+import type { StyleModel } from './style-panel/lib/style-model';
+import type { UndoCommand } from './page/usePageModel';
+
+export type BreakpointActionResult = {
+  breakpoints: Breakpoint[];
+  command: UndoCommand | null;
+  toast?: { msg: string; kind: 'success' | 'info' | 'error' };
+};
+
+type ModelFile = { path: string; kind: 'css' | 'astro'; text: string };
+
+async function loadModelFiles(): Promise<ModelFile[]> {
+  const listed = await ipc.breakpoints.listModelFiles();
+  if (!listed.ok) return [];
+  const files = listed.value?.files ?? [];
+  const out: ModelFile[] = [];
+  for (const f of files) {
+    const read = await ipc.style.readFile(f.path);
+    if (!read.ok || typeof read.value?.css !== 'string') continue;
+    out.push({ path: f.path, kind: f.kind, text: read.value.css });
+  }
+  return out;
+}
+
+async function writeFiles(texts: Record<string, string>): Promise<void> {
+  for (const [filePath, css] of Object.entries(texts)) {
+    const res = await ipc.style.writeFile({ filePath, css });
+    if (!res.ok) throw new Error(res.error.message);
+  }
+}
+
+async function persistBreakpoints(list: Breakpoint[]): Promise<Breakpoint[]> {
+  setBreakpoints(list);
+  await ipc.breakpoints.write({ breakpoints: list });
+  return list;
+}
+
+function platformUndoHint(): string {
+  return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+    ? '⌘Z to revert'
+    : 'Ctrl+Z to revert';
+}
+
+/** Scope the delete confirmation quotes ("affects N rules across M files"). */
+export async function measureDeleteImpact(breakpointId: string): Promise<{ rules: number; files: number }> {
+  const files = await loadModelFiles();
+  const impacts: FileImpact[] = files.map((f) => ({
+    path: f.path,
+    rules: countRulesInFile(f.text, f.kind, breakpointId),
+  }));
+  return summarizeDeleteImpact(impacts);
+}
+
+type Patch = { before: Record<string, string>; after: Record<string, string>; beforeBreakpoints: Breakpoint[]; afterBreakpoints: Breakpoint[] };
+
+function commandFromPatch(label: string, patch: Patch): UndoCommand | null {
+  const paths = Object.keys(patch.after);
+  if (!paths.length && patch.beforeBreakpoints === patch.afterBreakpoints) return null;
+  return {
+    label,
+    undo: async () => {
+      setBreakpoints(patch.beforeBreakpoints);
+      await ipc.breakpoints.write({ breakpoints: patch.beforeBreakpoints });
+      if (Object.keys(patch.before).length) await writeFiles(patch.before);
+    },
+    redo: async () => {
+      setBreakpoints(patch.afterBreakpoints);
+      await ipc.breakpoints.write({ breakpoints: patch.afterBreakpoints });
+      if (Object.keys(patch.after).length) await writeFiles(patch.after);
+    },
+  };
+}
+
+/** Base flip: recompile engine-owned CSS under the new cascade direction, toast, one undo. */
+export async function runSetBase(
+  current: Breakpoint[],
+  next: Breakpoint[],
+  label: string,
+): Promise<BreakpointActionResult> {
+  const files = await loadModelFiles();
+  // Capture models BEFORE flipping BREAKPOINTS so root-level rules keep their
+  // old base id (see style-model base-flip tests).
+  const preserved = new Map<string, { kind: 'css' | 'astro'; text: string; model?: StyleModel; models?: Array<StyleModel | null> }>();
+  for (const f of files) {
+    if (f.kind === 'css') {
+      const model = readModelFromCss(f.text);
+      if (model) preserved.set(f.path, { kind: 'css', text: f.text, model });
+    } else {
+      preserved.set(f.path, { kind: 'astro', text: f.text, models: readAstroModels(f.text) });
+    }
+  }
+
+  const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+  await persistBreakpoints(next);
+
+  const before: Record<string, string> = {};
+  const after: Record<string, string> = {};
+  for (const [filePath, entry] of preserved) {
+    let nextText: string | null = null;
+    if (entry.kind === 'css' && entry.model) {
+      nextText = transformModelCss(entry.text, { type: 'recompileWithModel', model: entry.model });
+    } else if (entry.kind === 'astro' && entry.models) {
+      nextText = transformAstroWithModels(entry.text, entry.models);
+    }
+    if (nextText == null) continue;
+    before[filePath] = entry.text;
+    after[filePath] = nextText;
+  }
+  if (Object.keys(after).length) await writeFiles(after);
+
+  return {
+    breakpoints: next,
+    command: commandFromPatch('set base breakpoint', {
+      before,
+      after,
+      beforeBreakpoints,
+      afterBreakpoints: next,
+    }),
+    toast: { msg: `Base changed to ${label} — ${platformUndoHint()}`, kind: 'info' },
+  };
+}
+
+/** Pause / unpause: recompile so paused tiers encode as never-matching media. */
+export async function runPauseToggle(
+  current: Breakpoint[],
+  next: Breakpoint[],
+): Promise<BreakpointActionResult> {
+  const files = await loadModelFiles();
+  const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+  await persistBreakpoints(next);
+
+  const before: Record<string, string> = {};
+  const after: Record<string, string> = {};
+  for (const f of files) {
+    const nextText = transformFileText(f.text, f.kind, { type: 'recompile' });
+    if (nextText == null) continue;
+    before[f.path] = f.text;
+    after[f.path] = nextText;
+  }
+  if (Object.keys(after).length) await writeFiles(after);
+
+  return {
+    breakpoints: next,
+    command: commandFromPatch('pause breakpoint', {
+      before,
+      after,
+      beforeBreakpoints,
+      afterBreakpoints: next,
+    }),
+  };
+}
+
+/** Plain destructive delete of a breakpoint's model values across every model file. */
+export async function runDeleteBreakpoint(
+  current: Breakpoint[],
+  next: Breakpoint[],
+  breakpointId: string,
+): Promise<BreakpointActionResult> {
+  const files = await loadModelFiles();
+  const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+
+  const before: Record<string, string> = {};
+  const after: Record<string, string> = {};
+  for (const f of files) {
+    const nextText = transformFileText(f.text, f.kind, { type: 'strip', breakpointId });
+    if (nextText == null) continue;
+    before[f.path] = f.text;
+    after[f.path] = nextText;
+  }
+
+  await persistBreakpoints(next);
+  if (Object.keys(after).length) await writeFiles(after);
+
+  return {
+    breakpoints: next,
+    command: commandFromPatch('delete breakpoint', {
+      before,
+      after,
+      beforeBreakpoints,
+      afterBreakpoints: next,
+    }),
+  };
+}

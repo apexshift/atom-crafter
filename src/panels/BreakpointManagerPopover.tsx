@@ -1,32 +1,51 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './BreakpointManagerPopover.css';
-import { DragIcon, PlusIcon } from '../icons/index.ts';
+import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
 import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../icons/breakpointIconCatalog.ts';
-import { addBreakpoint, reorderBreakpoints, updateBreakpoint, type Breakpoint } from '../breakpointEditing.ts';
+import {
+  addBreakpoint,
+  pauseBreakpoint,
+  reorderBreakpoints,
+  setBaseBreakpoint,
+  updateBreakpoint,
+  type Breakpoint,
+} from '../breakpointEditing.ts';
 import { inOwnedPopup } from '../style-panel/lib/popup-layer.ts';
 
-const WIDTH = 300;
+const WIDTH = 320;
 
-// The breakpoint manager popover (#211) — reachable from the canvas
+// The breakpoint manager popover (#211/#214) — reachable from the canvas
 // breakpoint buttons' own trigger (see PreviewPane's device-manage-btn), not
 // a Framework panel tab: breakpoints work whether or not Framework is on.
-// Add / rename / reorder / icon only — deleting, flagging base, or pausing a
-// breakpoint are engine-backed actions sequenced after the compiled engine
-// ticket (#208), so they aren't here.
+// Add / rename / reorder / icon plus the engine-backed actions (set base,
+// pause, delete). Delete confirmation + toast + multi-file undo live in the
+// caller (App); the popover only fires the callbacks.
 export default function BreakpointManagerPopover({
   anchorEl,
   breakpoints,
   onChange,
+  onSetBase,
+  onPause,
+  onDelete,
   onClose,
 }: {
   anchorEl: HTMLElement;
   breakpoints: Breakpoint[];
   onChange?: (next: Breakpoint[]) => void;
+  /** Engine-backed (#214): flag as base — caller handles recompile + toast + undo. */
+  onSetBase?: (id: string) => void;
+  /** Engine-backed (#214): pause/unpause — caller handles recompile + undo. */
+  onPause?: (id: string, paused: boolean) => void;
+  /** Engine-backed (#214): delete — caller confirms scope, strips model values, undoes. */
+  onDelete?: (id: string) => void;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<Breakpoint[]>(breakpoints);
+  // Engine-backed actions update the parent list (and may confirm first); keep
+  // the local rows in step when that list lands back as props.
+  useEffect(() => { setList(breakpoints); }, [breakpoints]);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [iconPickerFor, setIconPickerFor] = useState<string | null>(null);
@@ -105,7 +124,7 @@ export default function BreakpointManagerPopover({
           return (
             <li
               key={bp.id}
-              className={`bp-manager_row ${dragOver === index ? 'is-drop-target' : ''} ${dragFrom === index ? 'is-dragging' : ''}`}
+              className={`bp-manager_row ${dragOver === index ? 'is-drop-target' : ''} ${dragFrom === index ? 'is-dragging' : ''} ${bp.paused ? 'is-paused' : ''}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOver(index);
@@ -207,6 +226,57 @@ export default function BreakpointManagerPopover({
                   })}
                 </div>
               )}
+              <div className="bp-manager_actions">
+                {bp.base ? (
+                  <span className="bp-manager_base-badge" title="Cascade root — unqualified, no media query">
+                    Base
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="bp-manager_action"
+                    aria-label={`Set ${bp.label} as base`}
+                    title="Set as base"
+                    onClick={() => {
+                      const next = setBaseBreakpoint(list, bp.id);
+                      if (next === list) return;
+                      setList(next);
+                      onSetBase ? onSetBase(bp.id) : onChange?.(next);
+                    }}
+                  >
+                    Set as base
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`bp-manager_action-icon ${bp.paused ? 'is-active' : ''}`}
+                  aria-label={bp.paused ? `Unpause ${bp.label}` : `Pause ${bp.label}`}
+                  title={bp.base ? 'Base cannot be paused' : bp.paused ? 'Unpause' : 'Pause'}
+                  disabled={Boolean(bp.base)}
+                  onClick={() => {
+                    const nextPaused = !bp.paused;
+                    const next = pauseBreakpoint(list, bp.id, nextPaused);
+                    if (next === list) return;
+                    setList(next);
+                    onPause ? onPause(bp.id, nextPaused) : onChange?.(next);
+                  }}
+                >
+                  {bp.paused ? <PlayIcon size={11} /> : <PauseIcon size={11} />}
+                </button>
+                <button
+                  type="button"
+                  className="bp-manager_action-icon is-danger"
+                  aria-label={`Delete ${bp.label}`}
+                  title={bp.base ? 'Set another base before deleting' : 'Delete'}
+                  disabled={Boolean(bp.base) || list.length <= 1}
+                  onClick={() => {
+                    if (bp.base || list.length <= 1) return;
+                    onDelete ? onDelete(bp.id) : undefined;
+                  }}
+                >
+                  <TrashIcon size={11} />
+                </button>
+              </div>
             </li>
           );
         })}

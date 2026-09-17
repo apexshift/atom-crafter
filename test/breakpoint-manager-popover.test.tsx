@@ -26,6 +26,9 @@ describe('BreakpointManagerPopover', () => {
   let root: Root;
   let changes: any[][];
   let closes: number;
+  let setBases: string[];
+  let pauses: Array<{ id: string; paused: boolean }>;
+  let deletes: string[];
 
   beforeEach(() => {
     anchor = document.createElement('button');
@@ -35,6 +38,9 @@ describe('BreakpointManagerPopover', () => {
     root = createRoot(host);
     changes = [];
     closes = 0;
+    setBases = [];
+    pauses = [];
+    deletes = [];
   });
 
   afterEach(() => {
@@ -43,13 +49,16 @@ describe('BreakpointManagerPopover', () => {
     anchor.remove();
   });
 
-  const mount = async (breakpoints = DEFAULT_BREAKPOINTS) => {
+  const mount = async (breakpoints = DEFAULT_BREAKPOINTS, opts: { engine?: boolean } = {}) => {
     await act(async () => {
       root.render(
         React.createElement(BreakpointManagerPopover, {
           anchorEl: anchor,
           breakpoints,
           onChange: (next: any[]) => changes.push(next),
+          onSetBase: opts.engine ? (id: string) => { setBases.push(id); } : undefined,
+          onPause: opts.engine ? (id: string, paused: boolean) => { pauses.push({ id, paused }); } : undefined,
+          onDelete: opts.engine ? (id: string) => { deletes.push(id); } : undefined,
           onClose: () => { closes += 1; },
         }),
       );
@@ -198,5 +207,33 @@ describe('BreakpointManagerPopover', () => {
     });
     expect(closes).toBe(1);
     outside.remove();
+  });
+
+  test('Set as base fires onSetBase for a non-base row, with no confirmation', async () => {
+    await mount(DEFAULT_BREAKPOINTS, { engine: true });
+    const btn = document.querySelector('[aria-label="Set Tablet portrait as base"]') as HTMLButtonElement;
+    expect(btn).toBeTruthy();
+    await act(async () => { btn.click(); });
+    expect(setBases).toEqual(['tablet']);
+    // Base row shows a badge instead of the action.
+    expect(document.querySelector('.bp-manager_base-badge')?.textContent).toBe('Base');
+  });
+
+  test('pause toggles fire onPause; base cannot be paused', async () => {
+    await mount(DEFAULT_BREAKPOINTS, { engine: true });
+    const pauseTablet = document.querySelector('[aria-label="Pause Tablet portrait"]') as HTMLButtonElement;
+    const pauseDesktop = document.querySelector('[aria-label="Pause Desktop"]') as HTMLButtonElement;
+    expect(pauseDesktop.disabled).toBe(true);
+    await act(async () => { pauseTablet.click(); });
+    expect(pauses).toEqual([{ id: 'tablet', paused: true }]);
+  });
+
+  test('delete fires onDelete for a non-base row and is disabled on base', async () => {
+    await mount(DEFAULT_BREAKPOINTS, { engine: true });
+    const delDesktop = document.querySelector('[aria-label="Delete Desktop"]') as HTMLButtonElement;
+    const delTablet = document.querySelector('[aria-label="Delete Tablet portrait"]') as HTMLButtonElement;
+    expect(delDesktop.disabled).toBe(true);
+    await act(async () => { delTablet.click(); });
+    expect(deletes).toEqual(['tablet']);
   });
 });

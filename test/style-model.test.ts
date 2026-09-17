@@ -4,22 +4,33 @@
 
 import postcss from 'postcss'
 import type { Rule } from 'postcss'
+import { afterEach, describe, expect, test } from 'vitest'
 import {
   applyModelToRoot,
   claimDeclaration,
+  clearBreakpointFromModel,
   clearModelValue,
   clearModelValueFromRoot,
   clearProp,
   compileStyleModel,
+  countModelRulesForBreakpoint,
   emptyStyleModel,
   getModelValue,
   isModelOwned,
   modelEditContext,
   readModelFromRoot,
+  recompileModelInRoot,
   setModelValue,
+  stripBreakpointFromRoot,
   writeModelValue,
 } from '../src/style-panel/lib/style-model'
+import { setBreakpoints } from '../src/style-panel/lib/native-styles'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
 import type { ParsedRule } from '../src/style-panel/lib/types'
+
+afterEach(() => {
+  setBreakpoints(DEFAULT_BREAKPOINTS)
+})
 
 const BASE = 'desktop'
 const TABLET = 'tablet'
@@ -303,5 +314,128 @@ describe('style-model — isModelOwned', () => {
     expect(modelNode).not.toBeNull()
     expect(isModelOwned(root, handNode as unknown as Rule)).toBe(false)
     expect(isModelOwned(root, modelNode as unknown as Rule)).toBe(true)
+  })
+})
+
+describe('style-model — base flip recompile (#214)', () => {
+  test('recompiling after a base flip emits min-width for wider tiers', () => {
+    const model = emptyStyleModel()
+    setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
+    setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
+    const root = postcss.parse('')
+    applyModelToRoot(root, model)
+
+    // Read BEFORE flipping base — root-level rules belong to the current base
+    // id, so reading after setBreakpoints would mis-attribute them.
+    const preserved = readModelFromRoot(root)
+    setBreakpoints([
+      { id: 'desktop', label: 'Desktop', maxWidth: null },
+      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
+      { id: 'mobile-landscape', label: 'Mobile L', maxWidth: 767 },
+      { id: 'mobile-portrait', label: 'Mobile P', maxWidth: 479, base: true },
+    ])
+    applyModelToRoot(root, preserved)
+
+    const media: string[] = []
+    root.walkAtRules('media', (at) => media.push(at.params))
+    expect(media).toContain('(min-width: 768px)')
+    expect(media).toContain('(min-width: 992px)')
+    // Values stay keyed by breakpoint id — no data loss, no merge into the new base.
+    expect(getModelValue(preserved, '.hero', BASE, '', 'color')).toEqual({
+      value: 'red',
+      important: false,
+    })
+    expect(getModelValue(preserved, '.hero', TABLET, '', 'color')).toEqual({
+      value: 'blue',
+      important: false,
+    })
+  })
+})
+
+describe('style-model — pause (#214)', () => {
+  test('a paused tier is not emitted as an applying @media, but round-trips its values', () => {
+    setBreakpoints([
+      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+    ])
+    const model = emptyStyleModel()
+    setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
+    setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
+    const css = compileStyleModel(model)
+    // Active max-width query must not appear — paused storage uses a never-matching form.
+    expect(css).not.toContain('(max-width: 991px)')
+    expect(css).toContain('stacki-paused')
+
+    const root = postcss.parse('')
+    applyModelToRoot(root, model)
+    const decoded = readModelFromRoot(root)
+    expect(getModelValue(decoded, '.hero', TABLET, '', 'color')).toEqual({
+      value: 'blue',
+      important: false,
+    })
+  })
+
+  test('unpausing restores the applying @media exactly', () => {
+    const model = emptyStyleModel()
+    setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
+    setBreakpoints([
+      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+    ])
+    const root = postcss.parse('')
+    applyModelToRoot(root, model)
+
+    setBreakpoints([
+      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
+    ])
+    recompileModelInRoot(root)
+    const media: string[] = []
+    root.walkAtRules('media', (at) => media.push(at.params))
+    expect(media).toEqual(['(max-width: 991px)'])
+    expect(getModelValue(readModelFromRoot(root), '.hero', TABLET, '', 'color')).toEqual({
+      value: 'blue',
+      important: false,
+    })
+  })
+})
+
+describe('style-model — delete breakpoint (#214)', () => {
+  test('clearBreakpointFromModel drops every context for that id, nothing else', () => {
+    const model = emptyStyleModel()
+    setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
+    setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
+    setModelValue(model, '.hero', TABLET, ':hover', 'color', { value: 'navy', important: false })
+    setModelValue(model, '.title', TABLET, '', 'font-size', { value: '14px', important: false })
+    clearBreakpointFromModel(model, TABLET)
+    expect(getModelValue(model, '.hero', TABLET, '', 'color')).toBeUndefined()
+    expect(getModelValue(model, '.hero', TABLET, ':hover', 'color')).toBeUndefined()
+    expect(getModelValue(model, '.title', TABLET, '', 'font-size')).toBeUndefined()
+    // Base values untouched — no merge/reassign into another tier.
+    expect(getModelValue(model, '.hero', BASE, '', 'color')).toEqual({ value: 'red', important: false })
+  })
+
+  test('stripBreakpointFromRoot removes the tier from the compiled block and leaves hand-authored CSS alone', () => {
+    const root = postcss.parse('.hand { color: green }')
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'red', important: false })
+    writeModelValue(root, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
+    expect(countModelRulesForBreakpoint(readModelFromRoot(root), TABLET)).toBe(1)
+    stripBreakpointFromRoot(root, TABLET)
+    expect(getModelValue(readModelFromRoot(root), '.hero', TABLET, '', 'color')).toBeUndefined()
+    expect(getModelValue(readModelFromRoot(root), '.hero', BASE, '', 'color')).toEqual({
+      value: 'red',
+      important: false,
+    })
+    expect(root.toString()).toContain('.hand { color: green }')
+  })
+
+  test('countModelRulesForBreakpoint counts selector×state maps with props', () => {
+    const model = emptyStyleModel()
+    setModelValue(model, '.a', TABLET, '', 'color', { value: 'red', important: false })
+    setModelValue(model, '.a', TABLET, ':hover', 'color', { value: 'blue', important: false })
+    setModelValue(model, '.b', TABLET, '', 'margin', { value: '0', important: false })
+    setModelValue(model, '.b', BASE, '', 'margin', { value: '1rem', important: false })
+    expect(countModelRulesForBreakpoint(model, TABLET)).toBe(3)
+    expect(countModelRulesForBreakpoint(model, BASE)).toBe(1)
   })
 })

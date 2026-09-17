@@ -3,7 +3,10 @@
 import { describe, expect, test } from 'vitest';
 import {
   addBreakpoint,
+  deleteBreakpoint,
+  pauseBreakpoint,
   reorderBreakpoints,
+  setBaseBreakpoint,
   uniqueBreakpointId,
   updateBreakpoint,
   type Breakpoint,
@@ -88,5 +91,75 @@ describe('reorderBreakpoints', () => {
     expect(reorderBreakpoints(list, 1, 1)).toEqual(list);
     expect(reorderBreakpoints(list, -1, 2)).toEqual(list);
     expect(reorderBreakpoints(list, 0, 99)).toEqual(list);
+  });
+});
+
+describe('setBaseBreakpoint', () => {
+  test('flags the target as base and clears base from every other entry', () => {
+    const next = setBaseBreakpoint(list, 'mobile-portrait');
+    expect(next.find((bp) => bp.id === 'mobile-portrait')!.base).toBe(true);
+    expect(next.filter((bp) => bp.base).map((bp) => bp.id)).toEqual(['mobile-portrait']);
+    // Identity and order are preserved — only the base flag moves.
+    expect(next.map((bp) => bp.id)).toEqual(list.map((bp) => bp.id));
+    expect(next.find((bp) => bp.id === 'desktop')!.base).toBeUndefined();
+  });
+
+  test('flagging the current base is a no-op (same list reference)', () => {
+    expect(setBaseBreakpoint(list, 'desktop')).toBe(list);
+  });
+
+  test('an unknown id is a no-op', () => {
+    expect(setBaseBreakpoint(list, 'nope')).toBe(list);
+  });
+
+  test('clearing pause on the new base — pause is meaningless for base', () => {
+    const paused = pauseBreakpoint(list, 'tablet', true);
+    const next = setBaseBreakpoint(paused, 'tablet');
+    expect(next.find((bp) => bp.id === 'tablet')).toMatchObject({ base: true });
+    expect(next.find((bp) => bp.id === 'tablet')!.paused).toBeUndefined();
+  });
+});
+
+describe('deleteBreakpoint', () => {
+  test('removes the entry by id without merging values into a neighbor', () => {
+    const next = deleteBreakpoint(list, 'tablet');
+    expect(next.map((bp) => bp.id)).toEqual(['desktop', 'mobile-landscape', 'mobile-portrait']);
+    expect(next.find((bp) => bp.base)!.id).toBe('desktop');
+  });
+
+  test('refuses to delete the current base — set another base first', () => {
+    expect(deleteBreakpoint(list, 'desktop')).toBe(list);
+  });
+
+  test('refuses to delete the last remaining breakpoint', () => {
+    const solo: Breakpoint[] = [{ id: 'only', label: 'Only', maxWidth: null, base: true }];
+    // Even if somehow base were clearable, a one-entry list must stay.
+    expect(deleteBreakpoint(solo, 'only')).toBe(solo);
+  });
+
+  test('an unknown id is a no-op', () => {
+    expect(deleteBreakpoint(list, 'nope')).toBe(list);
+  });
+});
+
+describe('pauseBreakpoint', () => {
+  test('marks a non-base breakpoint paused', () => {
+    const next = pauseBreakpoint(list, 'tablet', true);
+    expect(next.find((bp) => bp.id === 'tablet')!.paused).toBe(true);
+    expect(next.find((bp) => bp.id === 'desktop')!.paused).toBeUndefined();
+  });
+
+  test('unpausing clears the flag', () => {
+    const paused = pauseBreakpoint(list, 'tablet', true);
+    const next = pauseBreakpoint(paused, 'tablet', false);
+    expect(next.find((bp) => bp.id === 'tablet')!.paused).toBeUndefined();
+  });
+
+  test('refuses to pause the base breakpoint', () => {
+    expect(pauseBreakpoint(list, 'desktop', true)).toBe(list);
+  });
+
+  test('an unknown id is a no-op', () => {
+    expect(pauseBreakpoint(list, 'nope', true)).toBe(list);
   });
 });

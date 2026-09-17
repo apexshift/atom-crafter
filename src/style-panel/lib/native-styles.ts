@@ -23,10 +23,54 @@ export type BreakpointDef = {
   base?: boolean
   /** Icon catalog id (#186/#211) — see src/icons/breakpointIconCatalog.ts. */
   icon?: string
+  /** Compile-time toggle (#214): skip this tier's `@media` on regenerate. */
+  paused?: boolean
 }
 
-function toBreakpointDef(bp: { id: string; label: string; maxWidth: number | null; base?: boolean; icon?: string }): BreakpointDef {
-  return { id: bp.id, label: bp.label, media: bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`, base: bp.base, icon: bp.icon }
+type BreakpointInput = {
+  id: string
+  label: string
+  maxWidth: number | null
+  base?: boolean
+  icon?: string
+  paused?: boolean
+}
+
+/**
+ * Media query for one entry given the full ordered list (widest → narrowest).
+ * Base is unqualified; entries narrower than base keep `(max-width: Npx)`;
+ * entries wider than base flip to `(min-width: (next-narrower.maxWidth + 1)px)`
+ * so cascade direction tracks whichever entry is flagged base (#198/#214).
+ */
+function mediaForBreakpoint(list: ReadonlyArray<BreakpointInput>, index: number): string | null {
+  const bp = list[index]
+  if (bp.base) return null
+  const baseIndex = list.findIndex((entry) => entry.base)
+  if (baseIndex < 0) {
+    return bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`
+  }
+  if (index > baseIndex) {
+    // Narrower than base — max-width band.
+    return bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`
+  }
+  // Wider than base — min-width starts where the next-narrower band ends.
+  const narrower = list[index + 1]
+  if (narrower?.maxWidth == null) return null
+  return `(min-width: ${narrower.maxWidth + 1}px)`
+}
+
+function toBreakpointDefs(list: ReadonlyArray<BreakpointInput>): BreakpointDef[] {
+  return list.map((bp, index) => {
+    const def: BreakpointDef = {
+      id: bp.id,
+      label: bp.label,
+      media: mediaForBreakpoint(list, index),
+      base: bp.base,
+      icon: bp.icon,
+    }
+    if (bp.paused) def.paused = true
+    return def
+  })
 }
 
 // The project's breakpoint list (#210), widest → narrowest (the order the
@@ -34,13 +78,13 @@ function toBreakpointDef(bp: { id: string; label: string; maxWidth: number | nul
 // and every reader here sees the new list without a second lookup. Starts out
 // as the Bricks-matched defaults so a module that reads it before the first
 // project load (e.g. a test) still sees a sane, ordered list.
-export let BREAKPOINTS: readonly BreakpointDef[] = DEFAULT_BREAKPOINTS.map(toBreakpointDef)
+export let BREAKPOINTS: readonly BreakpointDef[] = toBreakpointDefs(DEFAULT_BREAKPOINTS)
 
 /** Replace the breakpoint list wholesale — called once per project load (and
  *  whenever stacki.breakpoints.json changes on disk) so the panel's cascade
  *  math and context list track the same list the canvas buttons render from. */
-export function setBreakpoints(list: ReadonlyArray<{ id: string; label: string; maxWidth: number | null; base?: boolean }>): void {
-  BREAKPOINTS = list.map(toBreakpointDef)
+export function setBreakpoints(list: ReadonlyArray<BreakpointInput>): void {
+  BREAKPOINTS = toBreakpointDefs(list)
 }
 
 /** The entry flagged `base` in an ordered breakpoint list — the cascade's root

@@ -380,6 +380,15 @@ export type Breakpoint = {
   base?: boolean;
   /** Id into the icon catalog (#186) — see src/icons/breakpointIconCatalog.ts. */
   icon?: string;
+  /** Compile-time toggle (#214): skip this tier's `@media` on regenerate. */
+  paused?: boolean;
+};
+
+export type BreakpointModelFile = {
+  rel: string;
+  name: string;
+  path: string;
+  kind: 'css' | 'astro';
 };
 
 export type BreakpointsWriteRequest = {
@@ -542,6 +551,7 @@ export interface AvbBridge {
   breakpointsRead: () => Promise<Breakpoint[]>;
   breakpointsWrite: (payload: BreakpointsWriteRequest) => Promise<{ ok: true }>;
   breakpointsRemove: () => Promise<{ ok: true }>;
+  breakpointsListModelFiles: () => Promise<{ files: BreakpointModelFile[] }>;
 
   openExternal: (url: string) => Promise<unknown>;
   pendingProject: (payload?: unknown) => Promise<any>;
@@ -764,6 +774,7 @@ export const ipc = {
     read:  () => invoke(() => window.avb.breakpointsRead(), 'breakpoints/unknown'),
     write: (payload: BreakpointsWriteRequest) => invoke(() => window.avb.breakpointsWrite(payload), 'breakpoints/unknown'),
     remove: () => invoke(() => window.avb.breakpointsRemove(), 'breakpoints/unknown'),
+    listModelFiles: () => invoke(() => window.avb.breakpointsListModelFiles(), 'breakpoints/unknown'),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'selection/unknown'),

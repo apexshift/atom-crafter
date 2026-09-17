@@ -106,6 +106,31 @@ export function clearModelValue(
   return true
 }
 
+/** Drop every context keyed to `breakpoint` — plain destructive delete of that
+ *  tier's model values, with no merge/reassign into a neighbor (#214). */
+export function clearBreakpointFromModel(model: StyleModel, breakpoint: BreakpointId): void {
+  const prefix = `${breakpoint}|`
+  for (const [selector, byContext] of model) {
+    for (const ctxKey of [...byContext.keys()]) {
+      if (ctxKey.startsWith(prefix)) byContext.delete(ctxKey)
+    }
+    if (!byContext.size) model.delete(selector)
+  }
+}
+
+/** How many selector×state maps carry at least one property for `breakpoint`
+ *  — the "N rules" half of the delete-confirmation copy. */
+export function countModelRulesForBreakpoint(model: StyleModel, breakpoint: BreakpointId): number {
+  const prefix = `${breakpoint}|`
+  let n = 0
+  for (const byContext of model.values()) {
+    for (const [ctxKey, props] of byContext) {
+      if (ctxKey.startsWith(prefix) && props.size) n += 1
+    }
+  }
+  return n
+}
+
 // ─────────────────────────── Compiling (pure) ───────────────────────────
 
 /** Breakpoints in cascade order: base first, then BREAKPOINTS' own (widest → narrowest) order. */
@@ -114,16 +139,33 @@ function orderedBreakpoints() {
   return [base, ...BREAKPOINTS.filter((bp) => bp.id !== base.id)]
 }
 
+/** Never-matching media params that still encode a paused breakpoint's id so
+ *  readModelFromRoot can restore its values on unpause (#214). Unknown media
+ *  features evaluate false in browsers, so the block never applies. */
+function pausedMediaParams(id: BreakpointId): string {
+  return `(stacki-paused: ${id})`
+}
+
+function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
+  const m = /^\(stacki-paused:\s*([^)]+)\)$/i.exec(params.trim())
+  return m ? m[1].trim() : null
+}
+
 /**
  * Build the model as real, detached postcss nodes — never as interpolated text —
  * so a property value can never be re-tokenized as CSS syntax. `Declaration.value`
  * is an opaque field the stringifier prints as-is, the same guarantee the old
  * AST-patch path (`setDeclarationValue`) already relied on.
+ *
+ * Paused tiers (#214) still serialize their values (so unpausing is lossless)
+ * under a never-matching `(stacki-paused: <id>)` query instead of their real
+ * `@media`, so the browser never sees them.
  */
 function buildModelRoot(model: StyleModel): Root {
   const root = postcss.root()
   for (const bp of orderedBreakpoints()) {
-    const container = bp.base ? root : bp.media ? postcss.atRule({ name: 'media', params: bp.media }) : null
+    const media = bp.base ? null : bp.paused ? pausedMediaParams(bp.id) : bp.media
+    const container = bp.base ? root : media ? postcss.atRule({ name: 'media', params: media }) : null
     if (!container) continue
     let any = false
     for (const [selector, byContext] of model) {
@@ -207,7 +249,9 @@ export function readModelFromRoot(root: Root): StyleModel {
     if (isMarker(node, MODEL_MARKER_END)) { inModel = false; return false }
     if (!inModel) return
     if (node.type === 'atrule' && (node as AtRule).name.toLowerCase() === 'media') {
-      const bp = breakpointForAtContext(`@media ${(node as AtRule).params}`)
+      const params = (node as AtRule).params
+      const pausedId = breakpointIdFromPausedMedia(params)
+      const bp = pausedId ?? breakpointForAtContext(`@media ${params}`)
       if (!bp) return
       ;(node as AtRule).each((child) => ingest(child, bp))
       return
@@ -227,6 +271,21 @@ export function applyModelToRoot(root: Root, model: StyleModel): void {
   root.append(postcss.comment({ text: MODEL_MARKER_START }))
   built.each((node) => { root.append(node) })
   root.append(postcss.comment({ text: MODEL_MARKER_END }))
+}
+
+/** Read the model out of `root` and write it back — used after a base flip or
+ *  pause toggle changes BREAKPOINTS' media params, so cascade direction /
+ *  paused encoding updates without touching hand-authored CSS (#214). */
+export function recompileModelInRoot(root: Root): void {
+  applyModelToRoot(root, readModelFromRoot(root))
+}
+
+/** Plain destructive delete of one breakpoint's model values in `root`, then
+ *  recompile. Hand-authored CSS outside the markers is never touched. */
+export function stripBreakpointFromRoot(root: Root, breakpoint: BreakpointId): void {
+  const model = readModelFromRoot(root)
+  clearBreakpointFromModel(model, breakpoint)
+  applyModelToRoot(root, model)
 }
 
 /** True when `node` currently sits inside the compiled model block (vs. the
