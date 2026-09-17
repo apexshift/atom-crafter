@@ -84,7 +84,7 @@ function compileClass(name: string): string {
     .replace(/\s+/g, '-')
 }
 
-function normalizeMedia(text: string): string {
+export function normalizeMedia(text: string): string {
   return text.replace(/^@media/i, '').replace(/\s+/g, '').toLowerCase()
 }
 
