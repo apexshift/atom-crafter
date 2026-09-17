@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <path d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V3Z" fill="url(#bg-radial-grad)" />
+  <defs>
+    <radialGradient id="bg-radial-grad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(8 8) rotate(90) scale(6)">
+      <stop stop-color="currentColor" stop-opacity="0" />
+      <stop offset="0.166246" stop-color="currentColor" stop-opacity="0" />
+      <stop offset="1" stop-color="currentColor" />
+    </radialGradient>
+  </defs>
+</svg>

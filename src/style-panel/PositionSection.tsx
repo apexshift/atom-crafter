@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Select from './components/Select'
 import FieldLabel from './components/FieldLabel'
-import { CloseIcon, ChevronDownIcon, RelativeIcon, AbsoluteIcon, FixedIcon, StickyIcon, FloatLeftIcon, FloatRightIcon, ClearLeftIcon, ClearRightIcon, ClearBothIcon } from '../icons/index.ts'
+import { CloseIcon, ChevronDownIcon, RelativeIcon, AbsoluteIcon, FixedIcon, StickyIcon, FloatLeftIcon, FloatRightIcon, ClearLeftIcon, ClearRightIcon, ClearBothIcon, InsetTopLeftIcon, InsetTopRightIcon, InsetBottomLeftIcon, InsetBottomRightIcon, InsetLeftIcon, InsetRightIcon, InsetBottomIcon, InsetTopIcon, InsetFullIcon } from '../icons/index.ts'
 import { PropTip, ProvenanceLabel } from './components/PropTip'
 import { useHighlight } from './lib/computed-style'
 import useScrub from './components/useScrub'
@@ -214,26 +214,16 @@ function PositionControl({ read, busy, setProp, liveSetProp }: { read: Read; bus
 const INSET_SIDES = ['top', 'right', 'bottom', 'left'] as const
 type InsetSide = (typeof INSET_SIDES)[number]
 
-// A hint of the element's box, and the part of it being pinned.
-function InsetIcon({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="10" height="10" rx="1.5" stroke="currentColor" opacity="0.4" />
-      <rect x={x} y={y} width={w} height={h} rx="0.75" fill="currentColor" />
-    </svg>
-  )
-}
-
 const INSET_PRESETS: ReadonlyArray<{ value: string; label: string; sides: readonly InsetSide[]; icon: ReactNode }> = [
-  { value: 'top-left', label: 'Top left', sides: ['top', 'left'], icon: <InsetIcon x={3.5} y={3.5} w={4} h={4} /> },
-  { value: 'top-right', label: 'Top right', sides: ['top', 'right'], icon: <InsetIcon x={8.5} y={3.5} w={4} h={4} /> },
-  { value: 'bottom-left', label: 'Bottom left', sides: ['bottom', 'left'], icon: <InsetIcon x={3.5} y={8.5} w={4} h={4} /> },
-  { value: 'bottom-right', label: 'Bottom right', sides: ['bottom', 'right'], icon: <InsetIcon x={8.5} y={8.5} w={4} h={4} /> },
-  { value: 'left', label: 'Left edge', sides: ['top', 'bottom', 'left'], icon: <InsetIcon x={3.5} y={3.5} w={3} h={9} /> },
-  { value: 'right', label: 'Right edge', sides: ['top', 'bottom', 'right'], icon: <InsetIcon x={9.5} y={3.5} w={3} h={9} /> },
-  { value: 'bottom', label: 'Bottom edge', sides: ['left', 'right', 'bottom'], icon: <InsetIcon x={3.5} y={9.5} w={9} h={3} /> },
-  { value: 'top', label: 'Top edge', sides: ['left', 'right', 'top'], icon: <InsetIcon x={3.5} y={3.5} w={9} h={3} /> },
-  { value: 'full', label: 'Fill', sides: ['top', 'right', 'bottom', 'left'], icon: <InsetIcon x={3.5} y={3.5} w={9} h={9} /> },
+  { value: 'top-left', label: 'Top left', sides: ['top', 'left'], icon: <InsetTopLeftIcon /> },
+  { value: 'top-right', label: 'Top right', sides: ['top', 'right'], icon: <InsetTopRightIcon /> },
+  { value: 'bottom-left', label: 'Bottom left', sides: ['bottom', 'left'], icon: <InsetBottomLeftIcon /> },
+  { value: 'bottom-right', label: 'Bottom right', sides: ['bottom', 'right'], icon: <InsetBottomRightIcon /> },
+  { value: 'left', label: 'Left edge', sides: ['top', 'bottom', 'left'], icon: <InsetLeftIcon /> },
+  { value: 'right', label: 'Right edge', sides: ['top', 'bottom', 'right'], icon: <InsetRightIcon /> },
+  { value: 'bottom', label: 'Bottom edge', sides: ['left', 'right', 'bottom'], icon: <InsetBottomIcon /> },
+  { value: 'top', label: 'Top edge', sides: ['left', 'right', 'top'], icon: <InsetTopIcon /> },
+  { value: 'full', label: 'Fill', sides: ['top', 'right', 'bottom', 'left'], icon: <InsetFullIcon /> },
 ]
 
 function InsetPresets({ read, busy, setProp, clearProp }: Props) {

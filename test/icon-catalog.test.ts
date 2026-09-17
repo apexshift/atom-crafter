@@ -53,16 +53,10 @@ function authoredSvgs(): string[] {
  * never a failure of the single-source scan.
  */
 const INLINE_SVG_ALLOWLIST: readonly string[] = [
-  'src/style-panel/BackgroundSection.tsx',
   'src/style-panel/clip-path/ClipPath.tsx',
   'src/style-panel/EasingEditor.tsx',
   'src/style-panel/EffectsSection.tsx',
-  'src/style-panel/EmbedEditor.tsx',
-  'src/style-panel/PositionSection.tsx',
   'src/style-panel/SpacingBox.tsx',
-  'src/style-panel/TypographySection.tsx',
-  'src/ui/FluidBadge.jsx',
-  'src/ui/SectionBlock.tsx',
 ];
 
 const ALLOWLIST = new Set(INLINE_SVG_ALLOWLIST);

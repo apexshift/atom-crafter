@@ -5,6 +5,7 @@ import SegmentedControl from '../components/SegmentedControl'
 import ClassPicker from '../components/ClassPicker'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
+import { TabletIcon, MobileLandscapeIcon, PhoneIcon, DesktopIcon, RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
 
 type Point = { x: number; y: number }
 type CornerName = 'topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft'
@@ -4257,37 +4258,10 @@ function rawEditableHandleCssPoint(editable: RawEditableClipPath, handle: Handle
 }
 
 function BreakpointIcon({ breakpoint }: { breakpoint: BreakpointId }) {
-  if (breakpoint === 'medium') {
-    return (
-      <svg className="clip-path_source-icon" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M9.5 11H6.5V12H9.5V11Z" />
-        <path fillRule="evenodd" clipRule="evenodd" d="M3 3C3 2.44772 3.44772 2 4 2H12C12.5523 2 13 2.44772 13 3V13C13 13.5523 12.5523 14 12 14H4C3.44772 14 3 13.5523 3 13V3ZM4 3H12V13H4V3Z" />
-      </svg>
-    )
-  }
-  if (breakpoint === 'small') {
-    return (
-      <svg className="clip-path_source-icon" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M12 9V7H11V9H12Z" />
-        <path fillRule="evenodd" clipRule="evenodd" d="M4 12C2.89543 12 2 11.1046 2 10L2 6C2 4.89543 2.89543 4 4 4L12 4C13.1046 4 14 4.89543 14 6V10C14 11.1046 13.1046 12 12 12H4ZM3 10L3 6C3 5.44772 3.44772 5 4 5L12 5C12.5523 5 13 5.44772 13 6V10C13 10.5523 12.5523 11 12 11L4 11C3.44772 11 3 10.5523 3 10Z" />
-      </svg>
-    )
-  }
-  if (breakpoint === 'tiny') {
-    return (
-      <svg className="clip-path_source-icon" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M7 12H9V11H7V12Z" />
-        <path fillRule="evenodd" clipRule="evenodd" d="M4 4C4 2.89543 4.89543 2 6 2H10C11.1046 2 12 2.89543 12 4V12C12 13.1046 11.1046 14 10 14H6C4.89543 14 4 13.1046 4 12V4ZM6 3H10C10.5523 3 11 3.44772 11 4V12C11 12.5523 10.5523 13 10 13H6C5.44772 13 5 12.5523 5 12V4C5 3.44772 5.44772 3 6 3Z" />
-      </svg>
-    )
-  }
-  // Desktop (main) and all larger breakpoints (large / xl / xxl).
-  return (
-    <svg className="clip-path_source-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M12 5.36602L10.1519 6.43301L9.65192 5.56699L11.5 4.5L9.65193 3.43301L10.1519 2.56699L12 3.63397V1.5H13V3.63397L14.8481 2.56699L15.3481 3.43301L13.5 4.5L15.3481 5.56699L14.8481 6.43301L13 5.36602V7.5H12V5.36602Z" />
-      <path d="M3 4H8V5H3V12H13V9H14V12H16V13H0V12H2V5C2 4.44772 2.44772 4 3 4Z" />
-    </svg>
-  )
+  if (breakpoint === 'medium') return <TabletIcon className="clip-path_source-icon" />
+  if (breakpoint === 'small') return <MobileLandscapeIcon className="clip-path_source-icon" />
+  if (breakpoint === 'tiny') return <PhoneIcon className="clip-path_source-icon" />
+  return <DesktopIcon className="clip-path_source-icon" />
 }
 
 function PresetIcon({ shape }: { shape: ClipShape }) {
@@ -8162,10 +8136,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
               role="menuitem"
               onClick={() => void resetCurrentBreakpointClipPath()}
             >
-              <svg className="clip-path_label-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5.2 5.2H2.2V2.2" />
-                <path d="M2.6 5.2A5.5 5.5 0 1 1 4 12.2" />
-              </svg>
+              <RefreshIcon className="clip-path_label-menu-icon" />
               <span>Reset</span>
               <span className="clip-path_label-menu-shortcut">Option + click</span>
             </button>
@@ -8213,13 +8184,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
               <PresetIcon shape={selectedPresetShape} />
               <span className="clip-path_preset-name">{activePreset}</span>
             </span>
-            <svg
-              className="clip-path_preset-chevron"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path d="M4.2 6.2 8 10l3.8-3.8" />
-            </svg>
+            <ChevronDownIcon className="clip-path_preset-chevron" />
           </button>
 
           {isPresetOpen ? (
@@ -8278,11 +8243,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       </div>
       {shapeFitMode === 'contain' ? (
         <p className="clip-path_control-help">
-          <svg className="clip-path_control-help-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" />
-            <path d="M6.5 6.2a2 2 0 0 1 3.8.9c0 1.8-2.2 1.6-2.2 3" />
-            <path d="M8 12.2h.01" />
-          </svg>
+          <HelpCircleIcon className="clip-path_control-help-icon" />
           <span>Apply container-type: size; to the parent</span>
         </p>
       ) : null}
@@ -8293,11 +8254,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       <label className="clip-path_control-label" id={id}>{text}</label>
       <span className="clip-path_label-help">
         <button type="button" className="clip-path_label-help-button" aria-label={tip}>
-          <svg className="clip-path_label-help-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" />
-            <path d="M6.5 6.2a2 2 0 0 1 3.8.9c0 1.8-2.2 1.6-2.2 3" />
-            <path d="M8 12.2h.01" />
-          </svg>
+          <HelpCircleIcon className="clip-path_label-help-icon" />
         </button>
         <span className="clip-path_label-help-tip" aria-hidden="true">{tip}</span>
       </span>
@@ -8390,10 +8347,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           setIsShortcutHelpOpen((isOpen) => !isOpen)
         }}
       >
-        <svg className="clip-path_shortcuts-icon" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M6.4 6.2a1.8 1.8 0 1 1 2.9 1.4c-.7.5-1.1.8-1.1 1.8" />
-          <path d="M8 11.8h.01" />
-        </svg>
+        <QuestionIcon className="clip-path_shortcuts-icon" />
       </button>
       {isShortcutHelpOpen ? (
         <div
