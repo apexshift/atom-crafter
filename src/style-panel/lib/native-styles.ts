@@ -21,10 +21,12 @@ export type BreakpointDef = {
    *  Base). Desktop breakpoints inherit up from it, mobile ones down — its
    *  position in the list, not its id, is what the cascade math cares about. */
   base?: boolean
+  /** Icon catalog id (#186/#211) — see src/icons/breakpointIconCatalog.ts. */
+  icon?: string
 }
 
-function toBreakpointDef(bp: { id: string; label: string; maxWidth: number | null; base?: boolean }): BreakpointDef {
-  return { id: bp.id, label: bp.label, media: bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`, base: bp.base }
+function toBreakpointDef(bp: { id: string; label: string; maxWidth: number | null; base?: boolean; icon?: string }): BreakpointDef {
+  return { id: bp.id, label: bp.label, media: bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`, base: bp.base, icon: bp.icon }
 }
 
 // The project's breakpoint list (#210), widest → narrowest (the order the

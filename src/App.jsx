@@ -531,6 +531,14 @@ export default function App() {
       live = false;
     };
   }, [project?.path]);
+  // The breakpoint manager popover (#211) edits the list in place; persisting
+  // here (rather than inside the popover) keeps stacki.breakpoints.json in
+  // sync with the one piece of state the canvas buttons and style panel both
+  // already render from.
+  const updateBreakpoints = useCallback((next) => {
+    setBreakpoints(next);
+    ipc.breakpoints.write({ breakpoints: next });
+  }, []);
   // Bumped every time the page itself makes the selection, so the navigator
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
@@ -3592,6 +3600,7 @@ export default function App() {
             device={device}
             onDevice={setDevice}
             breakpoints={breakpoints}
+            onBreakpointsChange={updateBreakpoints}
             onSelectPath={(p, info) => {
               // What the click MEANT — see canvasClick.js. The canvas answers
               // with a path or with null, and null has two causes that want

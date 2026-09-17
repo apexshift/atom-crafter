@@ -35,7 +35,8 @@ import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } f
 import { groupDeclarations, groupProps } from './lib/sections'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { resolveStyle, indexContexts, contextKeyOf, listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, STATES, type ContextInfo, type ContextKey, type MatchedSelector, type ResolvedProp, type ResolvedStyle, type SourceKey, type StateKey, type StyleContext } from './lib/resolved'
-import { baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, type NativeStyleOptions } from './lib/native-styles'
+import { BREAKPOINTS, baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, type NativeStyleOptions } from './lib/native-styles'
+import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import type { AtRule, Declaration } from 'postcss'
 import {
   addDeclaration,
@@ -99,7 +100,7 @@ import {
 import type { BreakpointId, ElementSnapshot, NativeModel, ParsedDeclaration, ParsedRule, Specificity } from './lib/types'
 import './embed-editor.css'
 import { splitTopLevelSpaces } from './lib/background'
-import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, TabletIcon, MobileLandscapeIcon, PhoneIcon, DesktopIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
+import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 
 type ScanState = {
   rootSnapshot: ElementSnapshot | undefined
@@ -238,14 +239,15 @@ function SaveIndicator({ busy, error, pending }: { busy: boolean; error: string 
 }
 
 
+// Reads the project's own breakpoint list (#210), not a fixed default-id
+// switch, so a breakpoint added through the manager popover (#211) shows
+// its own icon here too — the same catalog id the canvas button resolves.
 function breakpointIcon(id: BreakpointId | null): ReactNode {
-  switch (id) {
-    case 'desktop': return <DesktopIcon />
-    case 'tablet': return <TabletIcon />
-    case 'mobile-landscape': return <MobileLandscapeIcon />
-    case 'mobile-portrait': return <PhoneIcon />
-    default: return undefined
-  }
+  if (id == null) return undefined
+  const bp = BREAKPOINTS.find((b) => b.id === id)
+  if (!bp) return undefined
+  const Icon = breakpointIconComponentFor(bp)
+  return <Icon />
 }
 
 // ─────────────────────────── Declaration row ───────────────────────────
