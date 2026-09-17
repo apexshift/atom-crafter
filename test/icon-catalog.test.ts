@@ -63,8 +63,6 @@ const INLINE_SVG_ALLOWLIST: readonly string[] = [
   'src/style-panel/TypographySection.tsx',
   'src/ui/FluidBadge.jsx',
   'src/ui/SectionBlock.tsx',
-  'src/ui/StackiLogo.jsx',
-  'src/ui/VariableTypeIcon.jsx',
 ];
 
 const ALLOWLIST = new Set(INLINE_SVG_ALLOWLIST);
@@ -101,7 +99,7 @@ describe('catalog completeness', () => {
 describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
-    expect(files).toContain('src/ui/StackiLogo.jsx');
+    expect(files).toContain('src/panels/WelcomeScreen.jsx');
     expect(files).toContain('src/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });

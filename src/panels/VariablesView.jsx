@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc';
 import { createPortal } from 'react-dom';
-import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
+import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';
 import useDismiss from '../ui/useDismiss.js';
 import MoreMenu from '../ui/MoreMenu.jsx';
-import VariableTypeIcon from '../ui/VariableTypeIcon.jsx';
 import FluidBadge from '../ui/FluidBadge.jsx';
 import { fluidCheck, resolveValue } from '../fluid.js';
 import ColorSwatch from '../style-panel/components/ColorSwatch';
@@ -1345,7 +1344,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
               <DragIcon size={11} />
             </span>
             <div className="vars-name" title={row.name || row.label}>
-              <VariableTypeIcon kind={(row.cells.find(Boolean) || {}).kind} />
+              {variableTypeIcon((row.cells.find(Boolean) || {}).kind, 14)}
               <EditableName
                 className="vars-name-text"
                 value={row.label}

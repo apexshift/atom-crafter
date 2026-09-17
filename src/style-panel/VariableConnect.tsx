@@ -11,11 +11,8 @@ import './embed-editor.css'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
+  variableTypeGlyph,
 } from '../icons/index.ts'
-import ColorTypeSvgRaw from '../icons/style-panel/variable/color-type.svg?raw'
-import SizeTypeSvgRaw from '../icons/style-panel/variable/size-type.svg?raw'
-import NumberTypeSvgRaw from '../icons/style-panel/variable/number-type.svg?raw'
-import FontFamilyTypeSvgRaw from '../icons/style-panel/variable/font-family-type.svg?raw'
 
 // Read the current value out of the wrapped <input> child, so callers don't have to
 // thread it through — children IS the input element, and its `value` is the field draft.
@@ -370,13 +367,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
 
 // Per-type glyphs as HTML strings (contentEditable can't take React children). Size
 // covers most length fields; Color covers colour props. Others fall back to Size.
-const TOKEN_GLYPH: Record<string, string> = {
-  Color: ColorTypeSvgRaw,
-  Size: SizeTypeSvgRaw,
-  Number: NumberTypeSvgRaw,
-  FontFamily: FontFamilyTypeSvgRaw,
-}
-function tokenGlyph(type: string): string { return TOKEN_GLYPH[type] ?? TOKEN_GLYPH.Size }
+const tokenGlyph = variableTypeGlyph
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

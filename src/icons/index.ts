@@ -1,5 +1,12 @@
-import { createElement, type ComponentType } from 'react';
+import { createElement, type ComponentType, type SVGProps } from 'react';
 import { wrapIcon, type IconProps } from './wrapIcon.tsx';
+import WordmarkSvg from './brand/stacki-wordmark.svg?react';
+import AstroImageSvg from './brand/astro-image.svg?react';
+import AstroPictureSvg from './brand/astro-picture.svg?react';
+import ColorTypeSvgRaw from './style-panel/variable/color-type.svg?raw';
+import NumberTypeSvgRaw from './style-panel/variable/number-type.svg?raw';
+import FontFamilyTypeSvgRaw from './style-panel/variable/font-family-type.svg?raw';
+import SizeTypeSvgRaw from './style-panel/variable/size-type.svg?raw';
 import ASvg from './elements/a.svg?react';
 import ButtonSvg from './elements/button.svg?react';
 import CustomSvg from './elements/custom.svg?react';
@@ -23,8 +30,6 @@ import SlotSvg from './elements/slot.svg?react';
 import VideoSvg from './elements/video.svg?react';
 import ArrowDownSvg from './ui/arrow-down.svg?react';
 import AssetManagerSvg from './ui/asset-manager.svg?react';
-import AstroImageSvg from './ui/astro-image.svg?react';
-import AstroPictureSvg from './ui/astro-picture.svg?react';
 import BracesSvg from './ui/braces.svg?react';
 import BranchSvg from './ui/branch.svg?react';
 import CalendarSvg from './ui/calendar.svg?react';
@@ -505,6 +510,15 @@ export const NumberTypeIcon = wrapIcon(NumberTypeSvg);
 export const PercentageTypeIcon = wrapIcon(PercentageTypeSvg);
 export const SizeTypeIcon = wrapIcon(SizeTypeSvg);
 
+export function StackiWordmarkIcon({ width = 260, className, style, ...rest }: SVGProps<SVGSVGElement> & { width?: number }) {
+  return createElement(WordmarkSvg, {
+    className,
+    style: { display: 'block', height: 'auto', ...style },
+    width,
+    ...rest,
+  });
+}
+
 const TAG_ICONS: Record<string, ComponentType<IconProps>> = {
   div: DivIcon,
   nav: NavIcon,
@@ -538,4 +552,32 @@ export function elementIcon(tag: string, size = 12, className?: string) {
 export function astroAssetIcon(name: string, size = 14, className?: string) {
   const Icon = name === 'Picture' ? AstroPictureIcon : AstroImageIcon;
   return createElement(Icon, { size, className });
+}
+
+const VARIABLE_TYPE_GLYPH: Record<string, string> = {
+  Color: ColorTypeSvgRaw,
+  Number: NumberTypeSvgRaw,
+  FontFamily: FontFamilyTypeSvgRaw,
+  Size: SizeTypeSvgRaw,
+};
+export function variableTypeGlyph(type: string): string {
+  return VARIABLE_TYPE_GLYPH[type] ?? VARIABLE_TYPE_GLYPH.Size;
+}
+
+const VARIABLE_KIND_ICONS: Record<string, ComponentType<IconProps>> = {
+  color: ColorTypeIcon,
+  number: NumberTypeIcon,
+  font: FontFamilyTypeIcon,
+  size: SizeTypeIcon,
+};
+const VARIABLE_KIND_LABELS: Record<string, string> = {
+  color: 'Colour',
+  number: 'Number',
+  font: 'Text',
+  size: 'Size',
+};
+export function variableTypeIcon(kind: string, size = 14, className?: string) {
+  const Icon = VARIABLE_KIND_ICONS[kind] ?? SizeTypeIcon;
+  const label = VARIABLE_KIND_LABELS[kind] ?? VARIABLE_KIND_LABELS.size;
+  return createElement(Icon, { size, className, 'aria-label': label, 'aria-hidden': undefined });
 }
