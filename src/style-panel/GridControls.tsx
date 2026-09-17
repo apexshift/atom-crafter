@@ -684,7 +684,7 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
 
       <div className="embed-editor_size-row embed-editor_bg-row-top embed-editor_align-row">
         {/* Inert caption — the X / Y labels below own clear / provenance per axis. */}
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['justify-items', 'align-items']} />}>Align</FieldLabel>
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['justify-items', 'align-items']} />} responsiveProp={['justify-items', 'align-items']}>Align</FieldLabel>
         <div className="embed-editor_align">
           <GridAlignBox justifyItems={gridKeyword(val('justify-items').toLowerCase())} alignItems={gridKeyword(val('align-items').toLowerCase())} busy={busy} onSet={(p, v) => setProp(p, v, false)} />
           <div className="embed-editor_align-axes">

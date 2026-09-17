@@ -95,6 +95,20 @@ export function nativeContextKey(breakpoint: BreakpointId, state: StateKey): str
   return `${breakpoint}|${state}`
 }
 
+/** The panel StyleContext for one project breakpoint — Base for the flagged
+ *  base entry, `bp:<id>` otherwise, with the matching embed `@media` if the
+ *  element has one. */
+export function styleContextForBreakpoint(
+  bp: BreakpointDef,
+  embedContextKeys: readonly string[] = [],
+): StyleContext {
+  if (bp.base) {
+    return { key: '', label: 'Base', breakpoint: bp.id, embedAtContext: '' }
+  }
+  const embedAtContext = embedContextKeys.find((key) => breakpointForAtContext(key) === bp.id) ?? null
+  return { key: `bp:${bp.id}`, label: bp.label, breakpoint: bp.id, embedAtContext }
+}
+
 /** The Webflow breakpoint an embed at-context is equivalent to, if any. */
 export function breakpointForAtContext(atContext: string): BreakpointId | null {
   const norm = normalizeMedia(atContext)

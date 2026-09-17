@@ -1,16 +1,17 @@
 import LiveInput from './LiveInput'
+import ResponsiveControlIndicator from '../ResponsiveIndicator'
 
 // Two controls that turn up wherever a point on a box is being set: the gradient
 // centre, a transform origin, a perspective origin. Shared so those stay the same
 // control rather than three that drifted apart.
 
 // 3×3 position picker: pick a corner/edge/center; the active cell is filled.
-export function PositionGrid({ x, y, busy, ariaLabel = 'Position', onPick }: { x: string; y: string; busy: boolean; ariaLabel?: string; onPick: (px: string, py: string) => void }) {
+export function PositionGrid({ x, y, busy, ariaLabel = 'Position', onPick, responsiveProp }: { x: string; y: string; busy: boolean; ariaLabel?: string; onPick: (px: string, py: string) => void; responsiveProp?: string }) {
   const cells = ['0%', '50%', '100%']
   const activeX = cells.indexOf(x)
   const activeY = cells.indexOf(y)
   return (
-    <div className="embed-editor_grad-grid" role="group" aria-label={ariaLabel}>
+    <div className={`embed-editor_grad-grid${responsiveProp ? ' responsive-indicator-host' : ''}`} role="group" aria-label={ariaLabel}>
       {cells.map((py, yi) => cells.map((px, xi) => {
         const active = xi === activeX && yi === activeY
         return (
@@ -27,6 +28,7 @@ export function PositionGrid({ x, y, busy, ariaLabel = 'Position', onPick }: { x
           </button>
         )
       }))}
+      {responsiveProp ? <ResponsiveControlIndicator prop={responsiveProp} placement="overlay" /> : null}
     </div>
   )
 }

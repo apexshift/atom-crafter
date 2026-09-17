@@ -28,6 +28,7 @@ import TypographySection, { GroupLabel } from './TypographySection'
 import FlexChildSection from './FlexChildSection'
 import EffectsSection from './EffectsSection'
 import ProvenanceList, { ProvenanceEmbedNav } from './ProvenanceList'
+import { CloseOnBreakpointJump } from './ResponsiveIndicator'
 import VariableConnect from './VariableConnect'
 import SectionBlock from '../ui/SectionBlock'
 import Tooltip from '../shortcuts/Tooltip'
@@ -35,7 +36,9 @@ import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } f
 import { groupDeclarations, groupProps } from './lib/sections'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { resolveStyle, indexContexts, contextKeyOf, listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, STATES, type ContextInfo, type ContextKey, type MatchedSelector, type ResolvedProp, type ResolvedStyle, type SourceKey, type StateKey, type StyleContext } from './lib/resolved'
-import { BREAKPOINTS, baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, type NativeStyleOptions } from './lib/native-styles'
+import { BREAKPOINTS, baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, styleContextForBreakpoint, type NativeStyleOptions } from './lib/native-styles'
+import { ResponsiveIndicatorContext, type ResponsiveIndicatorApi } from './responsive-indicator-context'
+import { breakpointValuesFor, displayedOf, hasOwnValue } from './lib/responsive-indicator'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import type { AtRule, Declaration } from 'postcss'
 import {
@@ -442,6 +445,7 @@ function DeclRow({
             : reorderable ? 'Drag to reorder · click for options' : 'Click for options'
         }
         onMouseDown={busy || !reorderable ? undefined : onGrab}
+        responsiveProp={decl.prop}
       >
         {decl.prop}
       </FieldLabel>
@@ -692,11 +696,13 @@ function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorReclick, o
         <code>{headerLabel}</code>
         <button type="button" className="embed-editor_icon-btn" onClick={onClose} aria-label="Close">✕</button>
       </div>
-      <ProvenanceList
-        contributors={resolved.contributors}
-        prop={prop}
-        onSelect={(sel, p) => { onSelectSelector(sel, p); onClose() }}
-      />
+      <CloseOnBreakpointJump onClose={onClose}>
+        <ProvenanceList
+          contributors={resolved.contributors}
+          prop={prop}
+          onSelect={(sel, p) => { onSelectSelector(sel, p); onClose() }}
+        />
+      </CloseOnBreakpointJump>
     </div>,
     document.body,
   )
@@ -735,19 +741,19 @@ function ResolvedRow({ prop, resolved, busy, setProp, clearProp, liveSetProp, on
           resetLabel="Remove property"
           title={resolved.overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+          responsiveProp={prop}
         >
           {prop}
         </FieldLabel>
       ) : (
-        <button
-          type="button"
-          className="embed-editor_prop-label embed-editor_prop-orange"
-          disabled={busy}
-          title={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
-          onClick={(event) => onProvenance(prop, event.currentTarget.getBoundingClientRect())}
-        >
-          {prop}
-        </button>
+        <ProvenanceLabel
+          label={prop}
+          props={[prop]}
+          className="embed-editor_prop-label"
+          busy={busy}
+          onProvenance={onProvenance}
+          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+        />
       )}
       {isDisplay ? (
         <DisplayControl value={display.value} important={display.important} busy={busy} onCommit={(value, important) => setProp(prop, value, important)} />
@@ -788,7 +794,7 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
   return (
     <div className="embed-editor_size-row">
       {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['display']} />}>Display</FieldLabel>
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['display']} />} responsiveProp="display">Display</FieldLabel>
       ) : isSelected ? (
         <FieldLabel
           className="embed-editor_size-label"
@@ -798,6 +804,7 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
           resetLabel="Remove property"
           tooltip={<PropTip props={['display']} />}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop="display" onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+          responsiveProp="display"
         >
           Display
         </FieldLabel>
@@ -862,7 +869,7 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
       title={dimmed ? 'Align Y applies when Display is inline or table-cell' : undefined}
     >
       {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={[prop]} />}>Align Y</FieldLabel>
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={[prop]} />} responsiveProp={prop}>Align Y</FieldLabel>
       ) : isSelected ? (
         <FieldLabel
           className={`embed-editor_size-label ${overridden ? 'is-overridden' : ''}`}
@@ -873,6 +880,7 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
           tooltip={<PropTip props={[prop]} />}
           title={overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+          responsiveProp={prop}
         >
           Align Y
         </FieldLabel>
@@ -1047,7 +1055,7 @@ function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, o
   return (
     <div className="embed-editor_size-row embed-editor_align-row">
       {/* Inert caption — the X / Y labels own clear / provenance per axis. */}
-      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['justify-content', 'align-items']} />}>Align</FieldLabel>
+      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropTip props={['justify-content', 'align-items']} />} responsiveProp={['justify-content', 'align-items']}>Align</FieldLabel>
       <AlignControl
         justify={effectiveValue(read('justify-content'))}
         align={effectiveValue(read('align-items'))}
@@ -3886,6 +3894,28 @@ export default function EmbedEditor() {
     [model, currentContext, activeSelector, effectiveSource, nativeContribs, selectedNativeIndex, selectedEmbedKey],
   )
 
+  // Resolve the same property at every project breakpoint so the responsive
+  // control indicator can compare displayed values ("differs from here").
+  const breakpointResolved = useMemo(() => (
+    BREAKPOINTS.map((bp) => {
+      const ctx = styleContextForBreakpoint(bp, allContextKeys)
+      const contribs = nativeContribsFor(nativeModel, ctx, stateKey)
+      const style = resolveStyle(
+        model ?? EMPTY_RULE_MODEL,
+        ctx.embedAtContext ?? ' native-only',
+        activeSelector,
+        {
+          source: effectiveSource,
+          contribs,
+          selectedIndex: selectedNativeIndex,
+          selectedEmbedKey,
+          currentTier: breakpointTier(bp.id),
+        },
+      )
+      return { bp, ctx, style }
+    })
+  ), [model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
+
   // The stylesheet the active selector's rule already lives in. resolveStyle
   // picks selectedRule by selector identity and explicitly does NOT scope it to
   // the source dropdown, so reading it here can't feed back into itself.
@@ -3989,6 +4019,23 @@ export default function EmbedEditor() {
     if (activeSelector && styled.some((s) => selectorsMatch(s.text, activeSelector))) return
     selectActiveSelector(styled[styled.length - 1].text)
   }, [styleContexts, model, nativeModel, activeSelector, selectActiveSelector])
+
+  const responsiveApi = useMemo<ResponsiveIndicatorApi>(() => ({
+    valuesFor: (prop) => breakpointValuesFor(
+      currentContext.key,
+      breakpointResolved.map(({ bp, ctx, style }) => ({
+        breakpoint: bp.id,
+        label: bp.label,
+        contextKey: ctx.key,
+        displayed: displayedOf(style.props.get(prop)),
+        own: hasOwnValue(style.props.get(prop)),
+      })),
+    ),
+    displayedFor: (prop) => displayedOf(resolved.props.get(prop)),
+    contributorsFor: (prop) => resolved.props.get(prop)?.contributors ?? [],
+    jump: onContextChange,
+    selectSelector: onSelectSelector,
+  }), [breakpointResolved, currentContext.key, resolved, onContextChange, onSelectSelector])
 
   // On selecting a new element, upgrade the raw all-classes default to the strongest
   // selector actually STYLED in the current context — so if `.media_card_title` is
@@ -4526,6 +4573,7 @@ export default function EmbedEditor() {
 
   return (
     <ProvenanceEmbedNav.Provider value={embedNav}>
+    <ResponsiveIndicatorContext.Provider value={responsiveApi}>
     <div className="embed-editor_root" ref={rootRef}>
       {/* Save/context state lives in the header (spinner / check / error /
           in-component warning) — hover the header icon for details, no body text. */}
@@ -4615,6 +4663,7 @@ export default function EmbedEditor() {
         </div>
       ) : null}
     </div>
+    </ResponsiveIndicatorContext.Provider>
     </ProvenanceEmbedNav.Provider>
   )
 }

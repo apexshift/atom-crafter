@@ -4,6 +4,7 @@ import { panelBounds } from '../lib/panel-box'
 import { useHoverTip } from './PropTip'
 import type { ScrubHandlers } from './useScrub'
 import { ResetLabelIcon } from '../../icons/index.ts'
+import ResponsiveControlIndicator, { CloseOnBreakpointJump } from '../ResponsiveIndicator'
 
 type Props = {
   children: ReactNode
@@ -34,6 +35,8 @@ type Props = {
    *  the panel uses it to name the CSS property this label writes. When given, it
    *  replaces the native `title`, which becomes a note line inside the tooltip. */
   tooltip?: ReactNode
+  /** CSS property (or group) this label writes — the responsive control indicator. */
+  responsiveProp?: string | readonly string[]
 }
 
 /**
@@ -42,7 +45,7 @@ type Props = {
  * to reset the field; Option/Alt-clicking it resets immediately. Reusable across
  * tools for any "clearable" input.
  */
-export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip }: Props) {
+export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProp }: Props) {
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
@@ -108,11 +111,14 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
     setDropUp(overflowsBelow && spaceAbove > spaceBelow)
   }, [open])
 
+  const indicator = responsiveProp ? <ResponsiveControlIndicator prop={responsiveProp} /> : null
+
   if (!active) {
     return (
       // A dim caption is normally click-through (it can sit over the field it
       // labels); one with a tooltip takes pointer events so it can be hovered.
-      // `scrubProps` is the drag that changes the value it labels.
+      // `scrubProps` is the drag that changes the value it labels. The indicator
+      // re-enables pointer events on itself so the magenta dot stays clickable.
       <span
         ref={hoverTip.ref}
         className={['u-field-label', tooltip ? 'is-hoverable' : '', className].filter(Boolean).join(' ')}
@@ -122,6 +128,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
         {...hoverTip.hoverProps}
       >
         {children}
+        {indicator}
         {hoverTip.tip}
       </span>
     )
@@ -164,6 +171,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
       >
         {children}
       </button>
+      {indicator}
       {open ? (
         <div
           id={menuId}
@@ -187,7 +195,9 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
           </button>
           {menuNote ? (
             <div className="u-field-label-menu-note">
-              {typeof menuNote === 'function' ? menuNote(() => setOpen(false)) : menuNote}
+              <CloseOnBreakpointJump onClose={() => setOpen(false)}>
+                {typeof menuNote === 'function' ? menuNote(() => setOpen(false)) : menuNote}
+              </CloseOnBreakpointJump>
             </div>
           ) : null}
         </div>

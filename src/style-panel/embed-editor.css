@@ -313,6 +313,25 @@
   background: var(--color-prop-orange);
 }
 .section-block-dot.is-own { background: var(--color-info); }
+/* Responsive control indicator (#213) — magenta, distinct from blue (picked
+   selector) and orange (cascade winner elsewhere). Reuses this widget. */
+.section-block-dot.is-responsive {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: var(--color-tag-bg);
+  cursor: pointer;
+  pointer-events: auto;
+  margin-left: var(--space-1);
+}
+.section-block-dot.is-responsive.is-overlay {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin: 0;
+  z-index: 1;
+}
+.responsive-indicator-host { position: relative; }
 
 /* Text-labelled segments (Order → First / Last) reuse the segmented bar; keep the
    glyph on one line and sized like the surrounding control. */
@@ -3313,6 +3332,10 @@ textarea.embed-editor_value-input.is-expanded {
   font-size: var(--font-size-2xs);
   color: var(--color-text-secondary);
   background: var(--color-bg-surface-raised);
+}
+.embed-editor_provenance-origin.is-breakpoint {
+  color: var(--color-tag-bg);
+  background: color-mix(in srgb, var(--color-tag-bg) 18%, transparent);
 }
 
 /* Value from an embed → a clickable chip (blue for a page embed, green for a
