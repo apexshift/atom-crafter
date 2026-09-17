@@ -5,7 +5,7 @@ import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
 import { hoverIsSelection, onePerPlace, sameCopy } from '../outlineBoxes.js';
 import { spacingBands } from '../spacingBands.js';
-import { setModifiers } from '../style-panel/lib/host.ts';
+import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
 import { ipc } from '../ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
@@ -154,6 +154,15 @@ export default function PreviewPane({
   // kick the user out of a view (which would reload every preview iframe).
   const setDevice = onDevice;
   const DEVICES = React.useMemo(() => devicesFor(breakpoints), [breakpoints]);
+  const [differingBreakpoints, setDifferingBreakpoints] = React.useState(
+    () => getHost().differingBreakpoints,
+  );
+  React.useEffect(() => onHostChange(() => {
+    const next = getHost().differingBreakpoints;
+    setDifferingBreakpoints((prev) => (
+      prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
+    ));
+  }), []);
   const [customW, setCustomW] = React.useState(null); // drag override
   const [customH, setCustomH] = React.useState(null); // null = fill height
   const [resizing, setResizing] = React.useState(false);
@@ -580,6 +589,9 @@ export default function PreviewPane({
                   onClick={() => selectDevice(key)}
                 >
                   <Icon size={13} />
+                  {differingBreakpoints.includes(key) ? (
+                    <span className="section-block-dot is-responsive" role="img" aria-hidden="true" />
+                  ) : null}
                 </button>
               );
               // A project-defined breakpoint (#211) has no registry command

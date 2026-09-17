@@ -58,7 +58,6 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
         onReset={onClear}
         resetLabel="Clear"
         tooltip={<PropTip props={props} />}
-        responsiveProp={props}
       >
         {title}
       </FieldLabel>
@@ -75,10 +74,9 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
 }
 
 /** The pad plus its Left/Top fields — the same control as the gradient centre. */
-function OriginRow({ label, origin, busy, ariaLabel, onChange, responsiveProp }: {
+function OriginRow({ label, origin, busy, ariaLabel, onChange }: {
   label: string; origin: Origin; busy: boolean; ariaLabel: string
   onChange: (next: Origin, live: boolean) => void
-  responsiveProp: string
 }) {
   return (
     <div className="embed-editor_size-row embed-editor_grad-pos-row">
@@ -90,7 +88,6 @@ function OriginRow({ label, origin, busy, ariaLabel, onChange, responsiveProp }:
           busy={busy}
           ariaLabel={ariaLabel}
           onPick={(px, py) => onChange({ ...origin, x: px, y: py }, false)}
-          responsiveProp={responsiveProp}
         />
         <div className="embed-editor_grad-pos-fields">
           {/* A <div>, not a <label>: the field here is VariableConnect's contenteditable
@@ -212,7 +209,6 @@ export default function TransformSettings({ read, busy, setProp, clearProp, self
           busy={busy}
           ariaLabel="Transform origin"
           onChange={(next) => writeOrigin('transform-origin', next)}
-          responsiveProp="transform-origin"
         />
         <div className="embed-editor_size-row">
           <span className="embed-editor_size-label embed-editor_bg-caption">Backface</span>
@@ -266,7 +262,6 @@ export default function TransformSettings({ read, busy, setProp, clearProp, self
           busy={busy}
           ariaLabel="Perspective origin"
           onChange={(next) => writeOrigin('perspective-origin', next)}
-          responsiveProp="perspective-origin"
         />
       </section>
     </div>

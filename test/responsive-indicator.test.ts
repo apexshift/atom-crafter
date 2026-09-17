@@ -1,23 +1,12 @@
-// The responsive control indicator (#213): a control carries a magenta
-// section-block-dot only when some other breakpoint would actually render a
-// different value than the one currently on screen ("differs from here").
-//
-// Pure: given each breakpoint's displayed value (the same cascade reading
-// resolved.ts already does), should the dot show, and which breakpoints
-// belong in the provenance list? The shared breakpoint list is an arbitrary
-// project-owned set, not a fixed scale.
+// The responsive control indicator (#213): a magenta overlay on a canvas
+// breakpoint button when that breakpoint would render the selected element
+// differently than the active canvas breakpoint ("differs from here").
 
 import { afterEach, describe, expect, test } from 'vitest'
 import { setBreakpoints } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
-import {
-  breakpointContributors,
-  breakpointValuesFor,
-  differsFromHere,
-  displayedOf,
-  type BreakpointReading,
-} from '../src/style-panel/lib/responsive-indicator'
-import type { ResolvedProp } from '../src/style-panel/lib/resolved'
+import { differingBreakpointIds, displayedOf } from '../src/style-panel/lib/responsive-indicator'
+import type { ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -26,45 +15,62 @@ afterEach(() => {
   setBreakpoints(DEFAULT_BREAKPOINTS)
 })
 
-const val = (value: string, important = false) => ({ value, important })
+const winner = (value: string): ResolvedProp['winner'] => ({
+  selectorText: '.card',
+  value,
+  important: false,
+  specificity: [0, 1, 0],
+  order: 0,
+  ruleId: 'r',
+  origin: 'embed',
+  isSelected: true,
+  winning: true,
+  complexOnly: false,
+})
 
-function reading(partial: Partial<BreakpointReading> & Pick<BreakpointReading, 'breakpoint' | 'label' | 'contextKey'>): BreakpointReading {
-  return {
-    displayed: null,
-    own: false,
-    ...partial,
+function style(props: Record<string, string>): ResolvedStyle {
+  const map = new Map<string, ResolvedProp>()
+  for (const [prop, value] of Object.entries(props)) {
+    const w = winner(value)
+    map.set(prop, {
+      prop,
+      source: 'selected',
+      selectedValue: { value, important: false },
+      winner: w,
+      overridden: false,
+      contributors: [w],
+    })
   }
+  return { props: map, selectedRule: null, contexts: [], states: ['', ':hover', ':focus', ':active'] }
 }
 
-describe('differsFromHere — the dot\'s one trigger mode', () => {
-  test('the dot shows only when another breakpoint would render a different value', () => {
-    const desktopRedTabletBlue = breakpointValuesFor('', [
-      reading({ breakpoint: 'desktop', label: 'Desktop', contextKey: '', displayed: val('red'), own: true }),
-      reading({ breakpoint: 'tablet', label: 'Tablet portrait', contextKey: 'bp:tablet', displayed: val('blue'), own: true }),
-    ])
-    expect(differsFromHere(val('red'), desktopRedTabletBlue)).toBe(true)
-
-    const desktopRedTabletInherits = breakpointValuesFor('', [
-      reading({ breakpoint: 'desktop', label: 'Desktop', contextKey: '', displayed: val('red'), own: true }),
-      reading({ breakpoint: 'tablet', label: 'Tablet portrait', contextKey: 'bp:tablet', displayed: val('red'), own: false }),
-    ])
-    expect(differsFromHere(val('red'), desktopRedTabletInherits)).toBe(false)
+describe('differingBreakpointIds — which canvas buttons carry the overlay', () => {
+  test('a breakpoint whose resolved values match the viewed one is not listed', () => {
+    expect(differingBreakpointIds('desktop', [
+      { id: 'desktop', style: style({ width: '400px' }) },
+      { id: 'tablet', style: style({ width: '400px' }) },
+    ])).toEqual([])
   })
 
-  test('an unset current view differs from a breakpoint that sets a value', () => {
-    const values = breakpointValuesFor('', [
-      reading({ breakpoint: 'desktop', label: 'Desktop', contextKey: '', displayed: null, own: false }),
-      reading({ breakpoint: 'tablet', label: 'Tablet portrait', contextKey: 'bp:tablet', displayed: val('blue'), own: true }),
-    ])
-    expect(differsFromHere(null, values)).toBe(true)
+  test('a breakpoint that would render a different value is listed', () => {
+    expect(differingBreakpointIds('desktop', [
+      { id: 'desktop', style: style({ width: '400px' }) },
+      { id: 'tablet', style: style({ width: '200px' }) },
+    ])).toEqual(['tablet'])
   })
 
-  test('the same authored value with !important on one breakpoint still differs', () => {
-    const values = breakpointValuesFor('', [
-      reading({ breakpoint: 'desktop', label: 'Desktop', contextKey: '', displayed: val('red'), own: true }),
-      reading({ breakpoint: 'tablet', label: 'Tablet portrait', contextKey: 'bp:tablet', displayed: val('red', true), own: true }),
-    ])
-    expect(differsFromHere(val('red'), values)).toBe(true)
+  test('the viewed breakpoint itself is never listed', () => {
+    expect(differingBreakpointIds('tablet', [
+      { id: 'desktop', style: style({ width: '400px' }) },
+      { id: 'tablet', style: style({ width: '200px' }) },
+    ])).toEqual(['desktop'])
+  })
+
+  test('a property set only at another breakpoint counts as different', () => {
+    expect(differingBreakpointIds('desktop', [
+      { id: 'desktop', style: style({}) },
+      { id: 'tablet', style: style({ color: 'blue' }) },
+    ])).toEqual(['tablet'])
   })
 
   test('an arbitrary project-owned list is compared the same way as the defaults', () => {
@@ -72,69 +78,41 @@ describe('differsFromHere — the dot\'s one trigger mode', () => {
       { id: 'wide', label: 'Wide', maxWidth: null, base: true },
       { id: 'narrow', label: 'Narrow', maxWidth: 600 },
     ])
-    const values = breakpointValuesFor('', [
-      reading({ breakpoint: 'wide', label: 'Wide', contextKey: '', displayed: val('16px'), own: true }),
-      reading({ breakpoint: 'narrow', label: 'Narrow', contextKey: 'bp:narrow', displayed: val('12px'), own: true }),
-    ])
-    expect(differsFromHere(val('16px'), values)).toBe(true)
-    const same = breakpointValuesFor('', [
-      reading({ breakpoint: 'wide', label: 'Wide', contextKey: '', displayed: val('16px'), own: true }),
-      reading({ breakpoint: 'narrow', label: 'Narrow', contextKey: 'bp:narrow', displayed: val('16px'), own: false }),
-    ])
-    expect(differsFromHere(val('16px'), same)).toBe(false)
+    expect(differingBreakpointIds('wide', [
+      { id: 'wide', style: style({ width: '400px' }) },
+      { id: 'narrow', style: style({ width: '120px' }) },
+    ])).toEqual(['narrow'])
   })
 })
 
-describe('displayedOf — the value the control is showing', () => {
+describe('displayedOf', () => {
   test('uses the picked selector\'s value when it sets the property, else the cascade winner', () => {
     expect(displayedOf(undefined)).toBe(null)
-    const winner = {
-      selectorText: '.other',
-      value: 'blue',
-      important: false,
-      specificity: [0, 1, 0] as const,
-      order: 0,
-      ruleId: 'r1',
-      origin: 'embed' as const,
-      isSelected: false,
-      winning: true,
-      complexOnly: false,
-    }
+    const w = winner('blue')
     const selected: ResolvedProp = {
       prop: 'color',
       source: 'selected',
       selectedValue: { value: 'red', important: true },
-      winner,
+      winner: w,
       overridden: false,
-      contributors: [winner],
+      contributors: [w],
     }
     expect(displayedOf(selected)).toEqual({ value: 'red', important: true })
-    const other: ResolvedProp = { ...selected, source: 'other', selectedValue: undefined }
-    expect(displayedOf(other)).toEqual({ value: 'blue', important: false })
+    expect(displayedOf({ ...selected, source: 'other', selectedValue: undefined })).toEqual({ value: 'blue', important: false })
   })
 })
 
-describe('breakpointContributors — provenance rows for breakpoints that authored a value', () => {
-  test('only own values become rows; the viewed breakpoint is the editing row', () => {
-    const values = breakpointValuesFor('', [
-      reading({ breakpoint: 'desktop', label: 'Desktop', contextKey: '', displayed: val('red'), own: true }),
-      reading({ breakpoint: 'tablet', label: 'Tablet portrait', contextKey: 'bp:tablet', displayed: val('blue'), own: true }),
-      reading({ breakpoint: 'mobile-landscape', label: 'Mobile landscape', contextKey: 'bp:mobile-landscape', displayed: val('blue'), own: false }),
-    ])
-    const rows = breakpointContributors(values)
-    expect(rows.map((c) => [c.breakpoint, c.value, c.editing, c.origin])).toEqual([
-      ['desktop', 'red', true, 'breakpoint'],
-      ['tablet', 'blue', undefined, 'breakpoint'],
-    ])
-    expect(rows[0].breakpointLabel).toBe('Desktop')
-    expect(rows[1].breakpointContextKey).toBe('bp:tablet')
+describe('the magenta overlay lives on the canvas breakpoint buttons', () => {
+  test('PreviewPane paints the reused section-block-dot over a device button', () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/panels/PreviewPane.jsx'), 'utf8')
+    expect(src).toContain('section-block-dot')
+    expect(src).toContain('is-responsive')
+    expect(src).toContain('differingBreakpoints')
   })
-})
 
-describe('the magenta token', () => {
-  test('the reused section-block-dot paints with --color-tag-bg, not blue or orange', () => {
-    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/style-panel/embed-editor.css'), 'utf8')
-    const rule = css.match(/\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
+  test('the overlay uses --color-tag-bg, not blue or orange', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/styles.css'), 'utf8')
+    const rule = css.match(/\.device-btns[\s\S]*?\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
     expect(rule).toContain('--color-tag-bg')
     expect(rule).not.toContain('--color-info')
     expect(rule).not.toContain('--color-prop-orange')

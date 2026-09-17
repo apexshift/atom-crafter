@@ -22,6 +22,8 @@
      outline, and the "inside a component" back button. */
   --component-green: #79e09c;
   --component-green-soft: rgba(121, 224, 156, 0.16);
+  /* Responsive control indicator on canvas breakpoint buttons (#213). */
+  --color-tag-bg: #b53a9a;
   /* Pages Astro generates from a collection ([id], [...slug]) read in this
      purple wherever pages are listed. */
   --collection-purple: #c4afff;
@@ -3521,6 +3523,17 @@ body > .embed-editor_provenance {
 }
 .device-btns button:hover:not(:disabled) { color: var(--text); background: transparent; }
 .device-btns button.on { background: transparent; color: var(--text); }
+.device-btns .section-block-dot.is-responsive {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-tag-bg);
+  pointer-events: none;
+  z-index: 2;
+}
 .device-indicator {
   position: absolute;
   top: 2px;

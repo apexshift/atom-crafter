@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { HoverTooltip } from './SegmentedControl'
-import ResponsiveControlIndicator from '../ResponsiveIndicator'
 
 // The style panel's labels are friendly names ("Align", "Gap", "Y") for CSS
 // properties. Hovering one for a beat shows which property (or properties) it
@@ -103,7 +102,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
 }) {
   const { ref, hoverProps, hide, tip } = useHoverTip<HTMLButtonElement>(<PropTip props={props} note={note} />)
   return (
-    <span className="u-field-label-wrap">
+    <>
       <button
         ref={ref}
         type="button"
@@ -114,8 +113,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
       >
         {label}
       </button>
-      <ResponsiveControlIndicator prop={anchorProp ?? props} />
       {tip}
-    </span>
+    </>
   )
 }

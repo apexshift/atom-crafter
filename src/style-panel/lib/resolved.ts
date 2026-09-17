@@ -15,8 +15,6 @@ export type StateKey = '' | ':hover' | ':focus' | ':active'
 
 /** Which layer an edit targets: the embed CSS or the native Webflow class style. */
 export type SourceKey = 'embed' | 'native'
-/** Provenance origin: a write layer, or a breakpoint row on the responsive indicator. */
-export type ContributorOrigin = SourceKey | 'breakpoint'
 
 /**
  * A selectable context in the panel — Base, a Webflow breakpoint, an embed
@@ -86,14 +84,8 @@ export type Contributor = {
   /** Document order of the owning rule (ascending = earlier in the cascade). */
   order: number
   ruleId: string
-  /** Where this value comes from: an embed rule, a native Webflow style, or
-   *  a breakpoint row on the responsive control indicator. */
-  origin: ContributorOrigin
-  /** For origin==='breakpoint': which breakpoint this row names. */
-  breakpoint?: BreakpointId
-  breakpointLabel?: string
-  /** Panel context key to jump to when the row is clicked. */
-  breakpointContextKey?: string
+  /** Where this value comes from: an embed rule or a native Webflow style. */
+  origin: SourceKey
   /** For native contributors: the NativeModel.styles index (else undefined). */
   styleIndex?: number
   /** For native contributors: breakpoint cascade tier (0 = base; else undefined). */
@@ -115,9 +107,6 @@ export type Contributor = {
   winning: boolean
   /** True when the selector can't be a token chip (combinator / :is / :has / …). */
   complexOnly: boolean
-  /** True when this value is inherited from a wider/ancestor context, not authored
-   *  at the context currently being resolved. */
-  inherited?: boolean
 }
 
 export type ResolvedProp = {
@@ -417,7 +406,6 @@ export function resolveStyle(
         isSelected,
         winning: false,
         complexOnly: !best!.simple,
-        inherited: !atContext,
       })
       byProp.set(prop, list)
     })
@@ -447,7 +435,6 @@ export function resolveStyle(
       isSelected: false,
       winning: false,
       complexOnly: false,
-      inherited: native?.currentTier != null && nc.bpTier !== native.currentTier,
     })
     byProp.set(nc.prop, list)
   }

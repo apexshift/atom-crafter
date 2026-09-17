@@ -87,6 +87,10 @@ export type HostState = {
    *  don't go through the page model, so without this ⌘Z would skip straight
    *  past them to the last layout change. */
   recordUndo: ((cmd: UndoCommand) => void) | null
+  /** Project breakpoint ids whose resolved values for the selected element
+   *  differ from the canvas's active breakpoint — drives the magenta overlay
+   *  on the canvas breakpoint buttons (#213). */
+  differingBreakpoints: string[]
 }
 
 export type UndoCommand = {
@@ -114,6 +118,7 @@ const state: HostState = {
   recordUndo: null,
   addClass: null,
   onSpacingHover: null,
+  differingBreakpoints: [],
 }
 
 // Which modifiers are held, from wherever they were pressed.
