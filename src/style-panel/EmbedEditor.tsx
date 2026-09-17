@@ -64,6 +64,13 @@ import {
   setDeclarationValue,
   splitRuleSelectorAt,
 } from './lib/css'
+import {
+  clearModelValueFromRoot,
+  clearProps as clearModelProps,
+  isModelOwned,
+  modelEditContext,
+  writeModelValue,
+} from './lib/style-model'
 import { canonicalCompound, compareSpecificity, formatSpecificity, parseSelectorList, type MatchTarget } from './lib/selectors'
 import { findNode, getHost, onHostChange, propText } from './lib/host'
 import {
@@ -3115,7 +3122,13 @@ export default function EmbedEditor() {
   }, [clearPending, docByKey, markPending, refreshDerived])
 
   const onCommitValue = useCallback((rule: ParsedRule, decl: ParsedDeclaration, value: string, important: boolean) => {
-    void applyEdit(rule, () => setDeclarationValue(splitForEdit(rule).remap(decl), value, important))
+    void applyEdit(rule, () => {
+      const { rule: editRule, remap } = splitForEdit(rule)
+      const target = remap(decl)
+      const ctx = modelEditContext(editRule)
+      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, target.prop, { value, important }); return }
+      setDeclarationValue(target, value, important)
+    })
   }, [applyEdit, splitForEdit])
 
   // Live (debounced) write while typing/scrubbing: push the value straight to the
@@ -3135,12 +3148,27 @@ export default function EmbedEditor() {
     })
   }, [docByKey, markPending, isGroupedSplittable])
   const onAdd = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
-    void applyEdit(rule, () => addDeclaration(splitForEdit(rule).rule, prop, value, important))
+    void applyEdit(rule, () => {
+      const editRule = splitForEdit(rule).rule
+      const ctx = modelEditContext(editRule)
+      if (ctx) {
+        if (!prop.trim() || !value.trim()) return false
+        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value: value.trim(), important })
+        return
+      }
+      return addDeclaration(editRule, prop, value, important)
+    })
   }, [applyEdit, splitForEdit])
   const onRemove = useCallback((rule: ParsedRule, decl: ParsedDeclaration) => {
     void applyEdit(rule, () => {
       const { rule: editRule, remap } = splitForEdit(rule)
-      removeDeclaration(remap(decl))
+      const target = remap(decl)
+      const ctx = modelEditContext(editRule)
+      if (ctx && isModelOwned(ctx.root, target.node)) {
+        clearModelValueFromRoot(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, target.prop)
+        return
+      }
+      removeDeclaration(target)
       removeRuleIfEmpty(editRule)
     })
   }, [applyEdit, splitForEdit])
@@ -3156,6 +3184,8 @@ export default function EmbedEditor() {
   const onSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
+      const ctx = modelEditContext(editRule)
+      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }); return }
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
       return addDeclaration(editRule, prop, value, important)
@@ -3165,6 +3195,11 @@ export default function EmbedEditor() {
     const props = Array.isArray(prop) ? prop : [prop]
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
+      const ctx = modelEditContext(editRule)
+      if (ctx) {
+        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props)) return false
+        return
+      }
       const targets: Declaration[] = []
       directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
       if (!targets.length) return false
