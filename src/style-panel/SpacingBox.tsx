@@ -7,6 +7,7 @@ import { handleArrowStep } from './lib/number-step'
 import { isNonNegative } from './lib/css-properties'
 import { hasOwnedPopup, inOwnedPopup } from './lib/popup-layer'
 import ProvenanceList from './ProvenanceList'
+import ResponsiveControlIndicator, { CloseOnBreakpointJump } from './ResponsiveIndicator'
 import VariableConnect, { useSharedVars } from './VariableConnect'
 import type { ProjectVariable } from './lib/webflow'
 import { selectorsMatch, type ResolvedProp } from './lib/resolved'
@@ -690,6 +691,7 @@ export function SpacingLabel({
         }}
       >
         {variable?.name ?? labelFor(value, emptyLabel)}
+        <ResponsiveControlIndicator prop={prop} />
       </button>
       {showTooltip && hasValue && buttonRef.current ? (
         <HoverTooltip anchor={buttonRef.current}>
@@ -947,11 +949,13 @@ export function SpacingEditor({
       </div>
       {/* Which selectors set this side and which one wins (the winner reads full
           strength, the rest dimmed). Each row jumps to that selector. */}
+      <CloseOnBreakpointJump onClose={onClose}>
       <ProvenanceList
         contributors={read(prop)?.contributors ?? []}
         prop={prop}
         onSelect={(sel, p) => { onSelectSelector(sel, p); onClose() }}
       />
+      </CloseOnBreakpointJump>
       {/* Reused Reset item — mousedown-preventDefault keeps input focus so the
           blur→commit path doesn't fire before the click clears the value. */}
       <button

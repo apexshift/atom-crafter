@@ -90,6 +90,7 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
+      responsiveProp={prop}
     >
       {label}
     </FieldLabel>

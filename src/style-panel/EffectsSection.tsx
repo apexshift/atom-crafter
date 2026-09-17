@@ -87,6 +87,7 @@ function EffLabel({ label, prop, props }: { label: string; prop: string; props: 
       tooltip={<PropTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+      responsiveProp={prop}
     >
       {label}
     </FieldLabel>
