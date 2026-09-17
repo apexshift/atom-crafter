@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cleanError } from '../cleanError.js';
-import { LayersIcon, CloseIcon, StackiWordmarkIcon } from '../icons/index.ts';
+import { LayersIcon, CloseIcon, AppLogoIcon } from '../icons/index.ts';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
 import { ipc } from '../ipc';
 
@@ -120,7 +120,7 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
       <WelcomeBackground />
       {/* Hero fills the space above the recents strip, centered in it. */}
       <div className="welcome-hero">
-        <StackiWordmarkIcon width={320} className="welcome-logo" />
+        <AppLogoIcon width={320} className="welcome-logo" />
         <p className="welcome-tagline">Visual Builder for Astro</p>
         {/* Ordered by how often each is reached for, and weighted by the
             situation the screen is in. With projects below, the rail is how

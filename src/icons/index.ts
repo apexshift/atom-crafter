@@ -1,6 +1,6 @@
 import { createElement, type ComponentType, type SVGProps } from 'react';
 import { wrapIcon, type IconProps } from './wrapIcon.tsx';
-import WordmarkSvg from './brand/stacki-wordmark.svg?react';
+import AppLogoSvg from './brand/app-logo.svg?react';
 import AstroImageSvg from './brand/astro-image.svg?react';
 import AstroPictureSvg from './brand/astro-picture.svg?react';
 import ColorTypeSvgRaw from './style-panel/variable/color-type.svg?raw';
@@ -510,8 +510,8 @@ export const NumberTypeIcon = wrapIcon(NumberTypeSvg);
 export const PercentageTypeIcon = wrapIcon(PercentageTypeSvg);
 export const SizeTypeIcon = wrapIcon(SizeTypeSvg);
 
-export function StackiWordmarkIcon({ width = 260, className, style, ...rest }: SVGProps<SVGSVGElement> & { width?: number }) {
-  return createElement(WordmarkSvg, {
+export function AppLogoIcon({ width = 260, className, style, ...rest }: SVGProps<SVGSVGElement> & { width?: number }) {
+  return createElement(AppLogoSvg, {
     className,
     style: { display: 'block', height: 'auto', ...style },
     width,
