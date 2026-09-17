@@ -1,7 +1,8 @@
 // Responsive control indicator (#213) — which canvas breakpoint buttons
-// carry the magenta overlay. A button lights up when that breakpoint would
-// render the selected element differently than the active canvas breakpoint
-// ("differs from here"), not merely because a value exists there.
+// carry the magenta overlay. A button lights up when that breakpoint has
+// its OWN authored values that differ from the active canvas breakpoint
+// ("differs from here"). Narrower breakpoints that merely inherit via the
+// cascade do not get a dot.
 
 import type { BreakpointId } from './types'
 import type { ResolvedProp, ResolvedStyle } from './resolved'
@@ -23,10 +24,19 @@ export function displayedOf(resolved: ResolvedProp | undefined): DisplayedValue 
   return { value: source.value, important: source.important }
 }
 
+/** True when this resolved style has at least one value authored at this context. */
+export function hasOwnAuthoredValues(style: ResolvedStyle): boolean {
+  for (const prop of style.props.values()) {
+    if (prop.contributors.some((contributor) => contributor.inherited !== true)) return true
+  }
+  return false
+}
+
 /**
- * Breakpoint ids (other than the viewed one) whose resolved properties would
- * render differently than the viewed breakpoint. The "All" / custom canvas
- * modes are not breakpoints — pass the base id as `viewedId` for those.
+ * Breakpoint ids (other than the viewed one) that both (a) author their own
+ * values and (b) would render differently than the viewed breakpoint.
+ * Narrower breakpoints that only inherit are excluded. Pass the base id as
+ * `viewedId` for the canvas "All" / custom modes.
  */
 export function differingBreakpointIds(
   viewedId: BreakpointId,
@@ -37,6 +47,7 @@ export function differingBreakpointIds(
   const ids: BreakpointId[] = []
   for (const entry of resolvedByBreakpoint) {
     if (entry.id === viewedId) continue
+    if (!hasOwnAuthoredValues(entry.style)) continue
     const props = new Set([...entry.style.props.keys(), ...(viewedProps?.keys() ?? [])])
     let differs = false
     for (const prop of props) {

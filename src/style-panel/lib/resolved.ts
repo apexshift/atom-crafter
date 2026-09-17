@@ -107,6 +107,9 @@ export type Contributor = {
   winning: boolean
   /** True when the selector can't be a token chip (combinator / :is / :has / …). */
   complexOnly: boolean
+  /** True when this value is inherited from a wider/ancestor context, not authored
+   *  at the context currently being resolved. */
+  inherited?: boolean
 }
 
 export type ResolvedProp = {
@@ -406,6 +409,7 @@ export function resolveStyle(
         isSelected,
         winning: false,
         complexOnly: !best!.simple,
+        inherited: !atContext,
       })
       byProp.set(prop, list)
     })
@@ -435,6 +439,7 @@ export function resolveStyle(
       isSelected: false,
       winning: false,
       complexOnly: false,
+      inherited: native?.currentTier != null && nc.bpTier !== native.currentTier,
     })
     byProp.set(nc.prop, list)
   }
