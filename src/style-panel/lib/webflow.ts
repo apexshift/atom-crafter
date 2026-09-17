@@ -32,7 +32,7 @@ import type {
 } from './types'
 import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvasQuery.js'
-import type { NativeStyleOptions } from './native-styles'
+import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { ipc } from '../../ipc'
 
 type AnyEl = unknown
@@ -721,13 +721,14 @@ export async function resolveTarget(
 
 // ───────────────────────────── Breakpoints ─────────────────────────────
 
-// The canvas has three widths; they map onto the scale the panel already
-// speaks so its breakpoint controls need no changes.
+// The canvas buttons and the panel's breakpoint list are the same list
+// (#210), so a canvas breakpoint id IS the panel's breakpoint id — no lookup
+// table to keep in sync. "canvas" (the All view) and "custom" (a drag-resize)
+// are canvas-only view modes, not breakpoints, so they fall back to base.
 export async function getCurrentBreakpoint(): Promise<BreakpointId> {
   const device = getHost().device
-  if (device === 'tablet') return 'medium'
-  if (device === 'phone') return 'small'
-  return 'main'
+  if (device === 'canvas' || device === 'custom') return baseBreakpoint().id
+  return device
 }
 
 // ───────────────────────── Native styles: not applicable ─────────────────────

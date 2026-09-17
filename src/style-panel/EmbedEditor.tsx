@@ -35,7 +35,7 @@ import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } f
 import { groupDeclarations, groupProps } from './lib/sections'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { resolveStyle, indexContexts, contextKeyOf, listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, STATES, type ContextInfo, type ContextKey, type MatchedSelector, type ResolvedProp, type ResolvedStyle, type SourceKey, type StateKey, type StyleContext } from './lib/resolved'
-import { breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, type NativeStyleOptions } from './lib/native-styles'
+import { baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, type NativeStyleOptions } from './lib/native-styles'
 import type { AtRule, Declaration } from 'postcss'
 import {
   addDeclaration,
@@ -240,10 +240,10 @@ function SaveIndicator({ busy, error, pending }: { busy: boolean; error: string 
 
 function breakpointIcon(id: BreakpointId | null): ReactNode {
   switch (id) {
-    case 'main': return <DesktopIcon />
-    case 'medium': return <TabletIcon />
-    case 'small': return <MobileLandscapeIcon />
-    case 'tiny': return <PhoneIcon />
+    case 'desktop': return <DesktopIcon />
+    case 'tablet': return <TabletIcon />
+    case 'mobile-landscape': return <MobileLandscapeIcon />
+    case 'mobile-portrait': return <PhoneIcon />
     default: return undefined
   }
 }
@@ -2190,7 +2190,7 @@ function styledSelectorsFor(
   // EVERY context (dimmed when the current one is a query they can't target — e.g. a
   // container query — or a breakpoint they aren't styled at). inContext holds only
   // when the context IS a breakpoint the selector is actually styled at.
-  for (const ns of nativeSelectorChips(nativeModel, context.breakpoint ?? 'main')) {
+  for (const ns of nativeSelectorChips(nativeModel, context.breakpoint ?? baseBreakpoint().id)) {
     const key = selectorKey(ns.text)
     const inContext = context.breakpoint ? ns.inContext : false
     const existing = byKey.get(key)
@@ -2438,7 +2438,7 @@ export default function EmbedEditor() {
   const prevInCompRef = useRef(false)
   const pageSourceRef = useRef<string | null>(null) // page pick stashed while in a component
   const wantCompSourceRef = useRef(false) // pending switch until the component embed loads
-  const [currentBreakpoint, setCurrentBreakpoint] = useState<BreakpointId>('main')
+  const [currentBreakpoint, setCurrentBreakpoint] = useState<BreakpointId>(baseBreakpoint().id)
   const nativeModelRef = useRef<NativeModel | null>(null)
   // The element identity `nativeModel` was last read for. Native styles load via a
   // separate async effect that lags the embed model on an element switch, so this lets
@@ -2938,7 +2938,7 @@ export default function EmbedEditor() {
     void getCurrentBreakpoint().then(setCurrentBreakpoint)
     const unsubscribe = api.subscribe?.('selectedelement', (el) => void refresh(el))
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) =>
-      setCurrentBreakpoint((typeof bp === 'string' ? bp : 'main') as BreakpointId),
+      setCurrentBreakpoint((typeof bp === 'string' ? bp : baseBreakpoint().id) as BreakpointId),
     )
     return () => {
       seqRef.current += 1
@@ -3746,7 +3746,7 @@ export default function EmbedEditor() {
   const currentContext = useMemo<StyleContext>(
     () => styleContexts.find((entry) => entry.key === context)
       ?? styleContexts[0]
-      ?? { key: '', label: 'Base', breakpoint: 'main', embedAtContext: '' },
+      ?? { key: '', label: 'Base', breakpoint: baseBreakpoint().id, embedAtContext: '' },
     [styleContexts, context],
   )
   // Remember the selected context object so it survives an element switch (the list
@@ -4111,7 +4111,7 @@ export default function EmbedEditor() {
     // A Webflow-breakpoint context with no equivalent embed query yet writes into a
     // synthesized @media block; otherwise the embed's base or existing query block.
     const embedCtx = currentContext.embedAtContext
-    const bpMedia = embedCtx == null && currentContext.breakpoint && currentContext.breakpoint !== 'main'
+    const bpMedia = embedCtx == null && currentContext.breakpoint && currentContext.breakpoint !== baseBreakpoint().id
       ? mediaParamsForBreakpoint(currentContext.breakpoint)
       : null
     // Write into the chosen embed when one is selected; otherwise the embed of a

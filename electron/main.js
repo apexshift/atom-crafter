@@ -33,6 +33,7 @@ const { registerContent, cleanupContent } = require('./content/content');
 const { registerProject, cleanupProject } = require('./project');
 const { registerDev, cleanupDev } = require('./dev');
 const { registerFramework, cleanupFramework } = require('./framework');
+const { registerBreakpoints, cleanupBreakpoints } = require('./breakpoints');
 const { nodeCliCommand } = require('./nodeBin');
 const { findFreePort, serverAlive } = require('./netProbe');
 const { autoUpdater } = require('electron-updater');
@@ -310,6 +311,7 @@ app.whenReady().then(() => {
   registerProject({ send, projectRoot, getWindow });
   registerDev({ send, projectRoot, getWindow });
   registerFramework({ send, projectRoot, getWindow });
+  registerBreakpoints({ send, projectRoot, getWindow });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -348,6 +350,7 @@ function cleanupAll() {
   cleanupContent();
   cleanupProject();
   cleanupFramework();
+  cleanupBreakpoints();
 }
 
 app.on('window-all-closed', () => {

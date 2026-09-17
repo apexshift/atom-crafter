@@ -1950,6 +1950,11 @@ contextBridge.exposeInMainWorld("avb", {
   frameworkWrite: invoke("framework:write"),
   frameworkRemove: invoke("framework:remove"),
 
+  // Breakpoints (canvas + style panel width bands)
+  breakpointsRead: invoke("breakpoints:read"),
+  breakpointsWrite: invoke("breakpoints:write"),
+  breakpointsRemove: invoke("breakpoints:remove"),
+
   contentCollections: invoke("content:collections"),
   contentEntries: invoke("content:entries"),
   writeContentEntry: invoke("content:writeEntry"),

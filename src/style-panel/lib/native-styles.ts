@@ -6,6 +6,7 @@
 
 import { STATES, type NativeContribution, type StateKey, type StyleContext } from './resolved'
 import type { BreakpointId, NativeModel } from './types'
+import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.mjs'
 
 // ─────────────────────────── Breakpoints + states ───────────────────────────
 
@@ -22,17 +23,23 @@ export type BreakpointDef = {
   base?: boolean
 }
 
-// Webflow's fixed breakpoint scale, largest → smallest (the order the dropdown
-// lists them after Base).
-export const BREAKPOINTS: readonly BreakpointDef[] = [
-  { id: 'xxl', label: 'Desktop ≥1920', media: '(min-width: 1920px)' },
-  { id: 'xl', label: 'Desktop ≥1440', media: '(min-width: 1440px)' },
-  { id: 'large', label: 'Desktop ≥1280', media: '(min-width: 1280px)' },
-  { id: 'main', label: 'Base', media: null, base: true },
-  { id: 'medium', label: 'Tablet', media: '(max-width: 991px)' },
-  { id: 'small', label: 'Mobile (L)', media: '(max-width: 767px)' },
-  { id: 'tiny', label: 'Mobile', media: '(max-width: 479px)' },
-]
+function toBreakpointDef(bp: { id: string; label: string; maxWidth: number | null; base?: boolean }): BreakpointDef {
+  return { id: bp.id, label: bp.label, media: bp.maxWidth == null ? null : `(max-width: ${bp.maxWidth}px)`, base: bp.base }
+}
+
+// The project's breakpoint list (#210), widest → narrowest (the order the
+// panel lists them after Base). A live binding — setBreakpoints reassigns it,
+// and every reader here sees the new list without a second lookup. Starts out
+// as the Bricks-matched defaults so a module that reads it before the first
+// project load (e.g. a test) still sees a sane, ordered list.
+export let BREAKPOINTS: readonly BreakpointDef[] = DEFAULT_BREAKPOINTS.map(toBreakpointDef)
+
+/** Replace the breakpoint list wholesale — called once per project load (and
+ *  whenever stacki.breakpoints.json changes on disk) so the panel's cascade
+ *  math and context list track the same list the canvas buttons render from. */
+export function setBreakpoints(list: ReadonlyArray<{ id: string; label: string; maxWidth: number | null; base?: boolean }>): void {
+  BREAKPOINTS = list.map(toBreakpointDef)
+}
 
 /** The entry flagged `base` in an ordered breakpoint list — the cascade's root
  *  tier (0). Any list shape works as long as exactly one entry carries it. */
@@ -42,12 +49,12 @@ export function baseBreakpoint(defs: readonly BreakpointDef[] = BREAKPOINTS): Br
   return found
 }
 
-// No breakpoint is listed for its own sake. Tablet, Mobile (L) and Mobile used
-// to be, because a Webflow project always has them; an Astro one does not, and
-// three device widths nobody had written a rule for sat above the queries the
-// project actually uses. Every breakpoint now appears on the same terms as the
-// desktop ones — when it carries styles — so a project that does use them still
-// sees them, and one that does not is not asked to scroll past them.
+// No breakpoint is listed for its own sake, even Base's narrower siblings —
+// a project's list can define widths nobody has written a rule for yet, and
+// those sit above the queries the project actually uses. Every breakpoint
+// appears on the same terms — listed when it carries styles — so a project
+// that does use one still sees it, and one that doesn't isn't asked to
+// scroll past it.
 
 // The panel's interaction state → Webflow pseudo (null = base / noPseudo).
 const PSEUDO_FOR_STATE: Record<StateKey, string | null> = {

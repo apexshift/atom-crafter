@@ -1,0 +1,237 @@
+// @vitest-environment node
+// Tests for electron/breakpoints.js (#210) — the IPC module that reads,
+// writes, and removes stacki.breakpoints.json, seeding Bricks-matched
+// defaults the first time a project is read. ipcMain is stubbed; the real fs
+// is exercised under os.tmpdir().
+
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const Module = require('module') as typeof import('module');
+
+// --- stubs -----------------------------------------------------------------
+
+const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
+const selfWritten: string[] = [];
+
+const electronStub = {
+  ipcMain: {
+    handle(channel: string, fn: (e: null, payload?: unknown) => Promise<unknown>) {
+      handlers[channel] = fn;
+    },
+  },
+};
+
+const watchStub = {
+  markSelfWrite(p: string) { selfWritten.push(p); },
+};
+
+const realRequire = Module.prototype.require;
+Module.prototype.require = function (id: string) {
+  if (id === 'electron') return electronStub;
+  if (id === './watch') return watchStub;
+  return realRequire.apply(this, arguments as any);
+};
+
+const {
+  registerBreakpoints,
+  cleanupBreakpoints,
+  BREAKPOINTS_JSON,
+} = require('../electron/breakpoints.js') as {
+  registerBreakpoints: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
+  cleanupBreakpoints: () => void;
+  BREAKPOINTS_JSON: string;
+};
+
+Module.prototype.require = realRequire;
+
+// --- helpers ---------------------------------------------------------------
+
+let projectDir: string;
+
+function bag(overrides: Partial<{ projectRoot: () => string | null }> = {}) {
+  return {
+    send: () => {},
+    projectRoot: overrides.projectRoot ?? (() => projectDir),
+    getWindow: () => null,
+  };
+}
+
+async function callHandle(channel: string, payload?: unknown) {
+  const fn = handlers[channel];
+  if (!fn) throw new Error(`No handler registered for ${channel}`);
+  return fn(null, payload);
+}
+
+function jsonPath() {
+  return path.join(projectDir, BREAKPOINTS_JSON);
+}
+
+// --- setup / teardown --------------------------------------------------------
+
+beforeEach(() => {
+  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-bp-test-'));
+  selfWritten.length = 0;
+  registerBreakpoints(bag());
+});
+
+afterEach(() => {
+  cleanupBreakpoints();
+  fs.rmSync(projectDir, { recursive: true, force: true });
+});
+
+// --- breakpoints:read --------------------------------------------------------
+
+describe('breakpoints:read', () => {
+  test('seeds and returns the Bricks-matched defaults when the file is absent', async () => {
+    const result = await callHandle('breakpoints:read');
+    expect(result).toEqual(DEFAULT_BREAKPOINTS);
+  });
+
+  test('writes stacki.breakpoints.json on first read (independent of Framework)', async () => {
+    expect(fs.existsSync(jsonPath())).toBe(false);
+    await callHandle('breakpoints:read');
+    expect(fs.existsSync(jsonPath())).toBe(true);
+    expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(DEFAULT_BREAKPOINTS);
+  });
+
+  test('calls markSelfWrite when seeding the defaults', async () => {
+    await callHandle('breakpoints:read');
+    expect(selfWritten).toContain(jsonPath());
+  });
+
+  test('exactly one seeded breakpoint is flagged base', () => {
+    expect(DEFAULT_BREAKPOINTS.filter((bp) => bp.base).length).toBe(1);
+  });
+
+  test('returns parsed breakpoints when the file already exists', async () => {
+    const custom = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    fs.writeFileSync(jsonPath(), JSON.stringify(custom), 'utf8');
+    const result = await callHandle('breakpoints:read');
+    expect(result).toEqual(custom);
+  });
+
+  test('does not overwrite an existing file with defaults', async () => {
+    const custom = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    fs.writeFileSync(jsonPath(), JSON.stringify(custom), 'utf8');
+    await callHandle('breakpoints:read');
+    expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(custom);
+  });
+
+  test('returns an error object when the file is malformed JSON', async () => {
+    fs.writeFileSync(jsonPath(), '{bad json', 'utf8');
+    const result = await callHandle('breakpoints:read') as any;
+    expect(result).toHaveProperty('error');
+    expect(typeof result.error).toBe('string');
+  });
+
+  test('returns an error object for valid JSON with no entry flagged base', async () => {
+    const noBase = [{ id: 'desktop', label: 'Desktop', maxWidth: null }];
+    fs.writeFileSync(jsonPath(), JSON.stringify(noBase), 'utf8');
+    const result = await callHandle('breakpoints:read') as any;
+    expect(result).toHaveProperty('error');
+  });
+
+  test('returns an error object for an empty array', async () => {
+    fs.writeFileSync(jsonPath(), '[]', 'utf8');
+    const result = await callHandle('breakpoints:read') as any;
+    expect(result).toHaveProperty('error');
+  });
+
+  test('returns an error object when more than one entry is flagged base', async () => {
+    const twoBase = [
+      { id: 'a', label: 'A', maxWidth: null, base: true },
+      { id: 'b', label: 'B', maxWidth: 500, base: true },
+    ];
+    fs.writeFileSync(jsonPath(), JSON.stringify(twoBase), 'utf8');
+    const result = await callHandle('breakpoints:read') as any;
+    expect(result).toHaveProperty('error');
+  });
+});
+
+// --- breakpoints:write -------------------------------------------------------
+
+describe('breakpoints:write', () => {
+  test('writes the given list to stacki.breakpoints.json', async () => {
+    const breakpoints = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    const result = await callHandle('breakpoints:write', { breakpoints });
+    expect(result).toEqual({ ok: true });
+    expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(breakpoints);
+  });
+
+  test('calls markSelfWrite before writing', async () => {
+    await callHandle('breakpoints:write', { breakpoints: DEFAULT_BREAKPOINTS });
+    expect(selfWritten).toContain(jsonPath());
+  });
+
+  test('overwrites a previously seeded file', async () => {
+    await callHandle('breakpoints:read'); // seeds defaults
+    const custom = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    await callHandle('breakpoints:write', { breakpoints: custom });
+    expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(custom);
+  });
+});
+
+// --- breakpoints:remove ------------------------------------------------------
+
+describe('breakpoints:remove', () => {
+  test('deletes stacki.breakpoints.json', async () => {
+    fs.writeFileSync(jsonPath(), JSON.stringify(DEFAULT_BREAKPOINTS), 'utf8');
+    const result = await callHandle('breakpoints:remove');
+    expect(result).toEqual({ ok: true });
+    expect(fs.existsSync(jsonPath())).toBe(false);
+  });
+
+  test('succeeds when the file is already gone', async () => {
+    const result = await callHandle('breakpoints:remove');
+    expect(result).toEqual({ ok: true });
+  });
+});
+
+// --- registration in main.js -------------------------------------------------
+
+describe('module registration', () => {
+  test('main.js registers and cleans up the breakpoints module', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    expect(/registerBreakpoints\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
+    expect(/cleanupBreakpoints\(\)/.test(main)).toBe(true);
+  });
+});
+
+// --- ipc.ts wrappers ----------------------------------------------------------
+
+describe('ipc.breakpoints wrappers', () => {
+  test('breakpoints:read wrapper resolves value on success', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
+    };
+    const result = await ipc.breakpoints.read();
+    expect(result).toEqual({ ok: true, value: DEFAULT_BREAKPOINTS });
+  });
+
+  test('breakpoints:read wrapper returns error on failure', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { breakpointsRead: () => Promise.reject(new Error('no project')) },
+    };
+    const result = await ipc.breakpoints.read();
+    expect(result).toEqual({ ok: false, error: { code: 'breakpoints/unknown', message: 'no project' } });
+  });
+
+  test('breakpoints:write wrapper resolves value on success', async () => {
+    const { ipc } = await import('../src/ipc.ts');
+    (globalThis as any).window = {
+      avb: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
+    };
+    const result = await ipc.breakpoints.write({ breakpoints: DEFAULT_BREAKPOINTS });
+    expect(result).toEqual({ ok: true, value: { ok: true } });
+  });
+});

@@ -370,7 +370,21 @@ export type FrameworkWriteResult = {
   needsManualImport?: boolean;
 };
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode;
+export type BreakpointsErrorCode = 'breakpoints/unknown';
+
+/** Mirrors the `Breakpoint` JSDoc typedef in shared/breakpoints.mjs. */
+export type Breakpoint = {
+  id: string;
+  label: string;
+  maxWidth: number | null;
+  base?: boolean;
+};
+
+export type BreakpointsWriteRequest = {
+  breakpoints: Breakpoint[];
+};
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode | BreakpointsErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -521,6 +535,11 @@ export interface AvbBridge {
   frameworkRead: () => Promise<import('./framework-engine').FrameworkSettings | null>;
   frameworkWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
   frameworkRemove: () => Promise<{ ok: true }>;
+
+  // Breakpoints
+  breakpointsRead: () => Promise<Breakpoint[]>;
+  breakpointsWrite: (payload: BreakpointsWriteRequest) => Promise<{ ok: true }>;
+  breakpointsRemove: () => Promise<{ ok: true }>;
 
   openExternal: (url: string) => Promise<unknown>;
   pendingProject: (payload?: unknown) => Promise<any>;
@@ -738,6 +757,11 @@ export const ipc = {
     read:  () => invoke(() => window.avb.frameworkRead(), 'framework/unknown'),
     write: (payload: FrameworkWriteRequest) => invoke(() => window.avb.frameworkWrite(payload), 'framework/unknown'),
     remove: () => invoke(() => window.avb.frameworkRemove(), 'framework/unknown'),
+  },
+  breakpoints: {
+    read:  () => invoke(() => window.avb.breakpointsRead(), 'breakpoints/unknown'),
+    write: (payload: BreakpointsWriteRequest) => invoke(() => window.avb.breakpointsWrite(payload), 'breakpoints/unknown'),
+    remove: () => invoke(() => window.avb.breakpointsRemove(), 'breakpoints/unknown'),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.avb.copySelection(payload), 'selection/unknown'),
