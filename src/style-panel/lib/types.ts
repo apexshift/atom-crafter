@@ -74,8 +74,10 @@ export type ParsedDeclaration = {
 
 // ─────────────────────────── Native Webflow styles ───────────────────────────
 
-/** Webflow's fixed breakpoint scale (mirrors the Designer's BreakpointId). */
-export type BreakpointId = 'xxl' | 'xl' | 'large' | 'main' | 'medium' | 'small' | 'tiny'
+/** A breakpoint's own id (mirrors the Designer's BreakpointId). Cascade position
+ *  is not encoded in the type — it's derived from where the id sits in an
+ *  ordered breakpoint list (see BREAKPOINTS in native-styles.ts). */
+export type BreakpointId = string
 
 /** One property value read off a native Webflow class style. */
 export type NativeProp = {

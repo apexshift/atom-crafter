@@ -16,19 +16,31 @@ export type BreakpointDef = {
   label: string
   /** Canonical `@media` condition, used to merge an equivalent embed query. */
   media: string | null
+  /** True for the one entry cascade tiers are measured from (= the panel's
+   *  Base). Desktop breakpoints inherit up from it, mobile ones down — its
+   *  position in the list, not its id, is what the cascade math cares about. */
+  base?: boolean
 }
 
 // Webflow's fixed breakpoint scale, largest → smallest (the order the dropdown
-// lists them after Base). `main` is the base breakpoint (= the panel's Base).
+// lists them after Base).
 export const BREAKPOINTS: readonly BreakpointDef[] = [
   { id: 'xxl', label: 'Desktop ≥1920', media: '(min-width: 1920px)' },
   { id: 'xl', label: 'Desktop ≥1440', media: '(min-width: 1440px)' },
   { id: 'large', label: 'Desktop ≥1280', media: '(min-width: 1280px)' },
-  { id: 'main', label: 'Base', media: null },
+  { id: 'main', label: 'Base', media: null, base: true },
   { id: 'medium', label: 'Tablet', media: '(max-width: 991px)' },
   { id: 'small', label: 'Mobile (L)', media: '(max-width: 767px)' },
   { id: 'tiny', label: 'Mobile', media: '(max-width: 479px)' },
 ]
+
+/** The entry flagged `base` in an ordered breakpoint list — the cascade's root
+ *  tier (0). Any list shape works as long as exactly one entry carries it. */
+export function baseBreakpoint(defs: readonly BreakpointDef[] = BREAKPOINTS): BreakpointDef {
+  const found = defs.find((bp) => bp.base)
+  if (!found) throw new Error('breakpoint list has no entry flagged base')
+  return found
+}
 
 // No breakpoint is listed for its own sake. Tablet, Mobile (L) and Mobile used
 // to be, because a Webflow project always has them; an Astro one does not, and
@@ -93,7 +105,7 @@ export function breakpointForAtContext(atContext: string): BreakpointId | null {
  */
 export function readOptionsFor(breakpoint: BreakpointId, state: StateKey): NativeStyleOptions | undefined {
   const options: NativeStyleOptions = {}
-  if (breakpoint !== 'main') options.breakpoint = breakpoint
+  if (breakpoint !== baseBreakpoint().id) options.breakpoint = breakpoint
   const pseudo = PSEUDO_FOR_STATE[state]
   if (pseudo) options.pseudo = pseudo
   return Object.keys(options).length ? options : undefined
@@ -107,7 +119,7 @@ export function readOptionsFor(breakpoint: BreakpointId, state: StateKey): Nativ
  */
 export function optionsFor(context: StyleContext, state: StateKey): NativeStyleOptions | undefined {
   const options: NativeStyleOptions = {}
-  if (context.breakpoint && context.breakpoint !== 'main') options.breakpoint = context.breakpoint
+  if (context.breakpoint && context.breakpoint !== baseBreakpoint().id) options.breakpoint = context.breakpoint
   const pseudo = PSEUDO_FOR_STATE[state]
   if (pseudo) options.pseudo = pseudo
   return Object.keys(options).length ? options : undefined
@@ -153,14 +165,15 @@ export function buildStyleContexts(
 ): StyleContext[] {
   const list: StyleContext[] = []
   const usedBp = new Set<BreakpointId>()
+  const base = baseBreakpoint()
 
   const nativeBps = nativeBreakpointsWithValues(model)
-  if (currentBreakpoint && currentBreakpoint !== 'main') nativeBps.add(currentBreakpoint)
+  if (currentBreakpoint && currentBreakpoint !== base.id) nativeBps.add(currentBreakpoint)
 
   embedContextKeys.forEach((key) => {
     if (key === '') {
-      list.push({ key: '', label: 'Base', breakpoint: 'main', embedAtContext: '' })
-      usedBp.add('main')
+      list.push({ key: '', label: 'Base', breakpoint: base.id, embedAtContext: '' })
+      usedBp.add(base.id)
       return
     }
     const bp = breakpointForAtContext(key)
@@ -185,7 +198,7 @@ export function buildStyleContexts(
   // Any breakpoint the loop above did not reach, on the same terms: it is
   // listed because something is written there, not because it exists.
   for (const def of BREAKPOINTS) {
-    if (def.id === 'main' || usedBp.has(def.id)) continue
+    if (def.id === base.id || usedBp.has(def.id)) continue
     if (!nativeBps.has(def.id)) continue
     usedBp.add(def.id)
     list.push({ key: `bp:${def.id}`, label: def.label, breakpoint: def.id, embedAtContext: null })
@@ -210,14 +223,16 @@ function rank(context: StyleContext, ownContexts: ReadonlySet<string>): number {
 /**
  * The breakpoints whose native values apply at `target`, weakest (base) first →
  * `target` last. Webflow's max-width breakpoints (Tablet/Mobile) inherit down
- * from `main`; the min-width desktop ones inherit up from `main`. Reading only
- * the exact bucket would hide inherited base styles when viewing a breakpoint.
+ * from base; the min-width desktop ones inherit up from base. Reading only the
+ * exact bucket would hide inherited base styles when viewing a breakpoint.
+ * Purely positional — works for any ordered list with one entry flagged `base`.
  */
 export function breakpointCascade(target: BreakpointId): BreakpointId[] {
+  const base = baseBreakpoint()
   const t = BREAKPOINTS.findIndex((bp) => bp.id === target)
-  const m = BREAKPOINTS.findIndex((bp) => bp.id === 'main')
-  if (t < 0 || t === m) return ['main']
-  const chain: BreakpointId[] = ['main']
+  const m = BREAKPOINTS.findIndex((bp) => bp.id === base.id)
+  if (t < 0 || t === m) return [base.id]
+  const chain: BreakpointId[] = [base.id]
   const step = t > m ? 1 : -1
   for (let i = m + step; i !== t + step; i += step) chain.push(BREAKPOINTS[i].id)
   return chain
@@ -246,7 +261,7 @@ export function nativeContribsFor(
   // no breakpoint of its own, but the element's native class styles still apply inside it
   // — fall back to the base (main) native cascade so they fold in (as inherited/orange),
   // rather than vanishing when you view a query.
-  const chain = breakpointCascade(context.breakpoint || 'main')
+  const chain = breakpointCascade(context.breakpoint || baseBreakpoint().id)
   // In an interaction-state view (:hover/…), base-state values still apply and are
   // overridden by the state's own — fold both (base first). The state's values get a
   // pseudo-class specificity bump so they win, and `atState` marks them "set here"
