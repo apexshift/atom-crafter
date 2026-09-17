@@ -3747,7 +3747,9 @@ export default function App() {
                 </ShortcutTooltip>
               ))}
             </div>
-            {rightTab === 'style' && (
+            {/* Stay mounted (hidden) like Settings: the canvas breakpoint
+                buttons read differingBreakpoints from the style panel host. */}
+            <div style={{ display: rightTab === 'style' ? 'contents' : 'none' }}>
               <StylePanel
                 project={project}
                 model={model}
@@ -3774,7 +3776,7 @@ export default function App() {
                 historyTick={historyTick}
                 openFilePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
               />
-            )}
+            </div>
             <div style={{ display: rightTab === 'settings' ? 'contents' : 'none' }}>
             <PropsPanel
               node={selectedNode}

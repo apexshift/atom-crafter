@@ -1,0 +1,92 @@
+// Canvas breakpoint buttons show the magenta overlay when the host says a
+// breakpoint differs (#213). Mounts PreviewPane — the seam the user sees.
+
+import React from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { act } from 'react'
+import PreviewPane from '../src/panels/PreviewPane.jsx'
+import { setHost } from '../src/style-panel/lib/host.ts'
+import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
+
+describe('responsive indicator — canvas breakpoint buttons', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    ;(window as any).avb = new Proxy(
+      { platform: 'darwin' },
+      {
+        get: (t, p) => (p in t
+          ? (t as any)[p]
+          : typeof p === 'string' && p.startsWith('on')
+            ? () => () => {}
+            : async () => null),
+      },
+    )
+    setHost({ differingBreakpoints: [] })
+  })
+
+  afterEach(() => {
+    root.unmount()
+    host.remove()
+    setHost({ differingBreakpoints: [] })
+  })
+
+  test('a magenta overlay appears on a breakpoint button when that id differs', async () => {
+    setHost({ differingBreakpoints: ['tablet'] })
+    await act(async () => {
+      root.render(
+        <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false }}>
+          <PreviewPane
+            spacingHover={null}
+            devUrl={null}
+            devStatus="idle"
+            devLog={[]}
+            devDiag={null}
+            pathScope=""
+            route="/"
+            refreshKey={0}
+            crumbs={[]}
+            onCrumb={() => {}}
+            onRefresh={() => {}}
+            onRestart={() => {}}
+            selPath={null}
+            navHoverPath={null}
+            overlayInfo={null}
+            onSelectPath={() => {}}
+            onOpenPath={() => {}}
+            onSelectedClasses={() => {}}
+            onRenderedPaths={() => {}}
+            onNodeStates={() => {}}
+            onNodeClasses={() => {}}
+            focusPath={null}
+            focusOcc={null}
+            focusWhole={false}
+            device="desktop"
+            onDevice={() => {}}
+            breakpoints={DEFAULT_BREAKPOINTS}
+            onBreakpointsChange={() => {}}
+          />
+        </AppModeContext.Provider>,
+      )
+      await settle(50)
+    })
+
+    const dots = host.querySelectorAll('.device-btns .section-block-dot.is-responsive')
+    expect(dots.length, 'exactly one overlay for the tablet button').toBe(1)
+    const tabletBtn = [...host.querySelectorAll('.device-btns button')].find((b) =>
+      (b.getAttribute('aria-label') || '').toLowerCase().includes('tablet'),
+    )
+    expect(tabletBtn, 'the tablet breakpoint button is rendered').toBeTruthy()
+    expect(
+      tabletBtn!.querySelector('.section-block-dot.is-responsive'),
+      'the magenta overlay sits on the tablet button',
+    ).toBeTruthy()
+  })
+})

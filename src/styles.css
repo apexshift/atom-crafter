@@ -3525,12 +3525,13 @@ body > .embed-editor_provenance {
 .device-btns button.on { background: transparent; color: var(--text); }
 .device-btns .section-block-dot.is-responsive {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 6px;
-  height: 6px;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--color-tag-bg);
+  box-shadow: 0 0 0 1.5px var(--bg-input);
   pointer-events: none;
   z-index: 2;
 }
