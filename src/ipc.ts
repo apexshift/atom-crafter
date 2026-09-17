@@ -378,6 +378,8 @@ export type Breakpoint = {
   label: string;
   maxWidth: number | null;
   base?: boolean;
+  /** Id into the icon catalog (#186) — see src/icons/breakpointIconCatalog.ts. */
+  icon?: string;
 };
 
 export type BreakpointsWriteRequest = {

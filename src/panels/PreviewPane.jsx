@@ -10,19 +10,18 @@ import { ipc } from '../ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.mjs';
+import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
+import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
 import {
-  DesktopIcon,
-  TabletIcon,
-  PhoneIcon,
-  MobileLandscapeIcon,
   CanvasIcon,
+  GearIcon,
   ChevronRightIcon,
   ElementComponentIcon,
   astroAssetIcon,
@@ -69,33 +68,37 @@ function outlineIcon(info) {
   }
 }
 
-// The command + icon for each of the project's default breakpoints (#210) —
-// the shared list itself (id, label, width) comes from the `breakpoints`
-// prop, read from stacki.breakpoints.json. Not in this ticket: a UI to add,
-// rename or reorder breakpoints, so this is a lookup over the fixed default
-// set rather than something derived from arbitrary project data; a
-// breakpoint id outside it renders no button.
+// The registry command for each of the project's *default* breakpoints
+// (#210) — the four ship with keyboard shortcuts, wired once at the
+// registry rather than per-project. A breakpoint outside this set (added
+// through the breakpoint manager popover, #211) gets no command id, so its
+// button falls back to a plain tooltip and has no accelerator — a shortcut
+// slot would have to be claimed from a fixed registry a project-defined
+// breakpoint can't reserve.
 const BREAKPOINT_META = {
-  desktop: { commandId: 'showDesktopBreakpoint', Icon: DesktopIcon },
-  tablet: { commandId: 'showTabletBreakpoint', Icon: TabletIcon },
-  'mobile-landscape': { commandId: 'showMobileLandscapeBreakpoint', Icon: MobileLandscapeIcon },
-  'mobile-portrait': { commandId: 'showMobilePortraitBreakpoint', Icon: PhoneIcon },
+  desktop: { commandId: 'showDesktopBreakpoint' },
+  tablet: { commandId: 'showTabletBreakpoint' },
+  'mobile-landscape': { commandId: 'showMobileLandscapeBreakpoint' },
+  'mobile-portrait': { commandId: 'showMobilePortraitBreakpoint' },
 };
 
-const CANVAS_DEVICE = { key: 'canvas', commandId: 'showAllBreakpoints', Icon: CanvasIcon, width: null };
+const CANVAS_DEVICE = { key: 'canvas', commandId: 'showAllBreakpoints', Icon: CanvasIcon, width: null, label: 'All' };
 
 // One button per project breakpoint (width: null = fills the canvas), plus
 // the "All" view mode — a canvas view, not a breakpoint, so it isn't in the
 // `breakpoints` list itself. `width` is both what clicking the button sets
 // the canvas to AND the breakpoint's own `(max-width: …)`, so a button and
-// the style panel's equivalently-named entry always agree.
+// the style panel's equivalently-named entry always agree. The icon comes
+// from the breakpoint's own `icon` field (#211), resolved through the
+// catalog so an id the project no longer has still draws something.
 function devicesFor(breakpoints) {
-  const buttons = breakpoints
-    .map((bp) => {
-      const meta = BREAKPOINT_META[bp.id];
-      return meta ? { key: bp.id, commandId: meta.commandId, Icon: meta.Icon, width: bp.maxWidth } : null;
-    })
-    .filter(Boolean);
+  const buttons = breakpoints.map((bp) => ({
+    key: bp.id,
+    commandId: BREAKPOINT_META[bp.id]?.commandId ?? null,
+    Icon: breakpointIconComponentFor(bp),
+    width: bp.maxWidth,
+    label: bp.label,
+  }));
   buttons.push(CANVAS_DEVICE);
   return buttons;
 }
@@ -145,6 +148,7 @@ export default function PreviewPane({
   device,
   onDevice,
   breakpoints,
+  onBreakpointsChange,
 }) {
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
@@ -445,6 +449,11 @@ export default function PreviewPane({
     if (device === fillsDeviceId || device === 'canvas') setCustomH(null); // fills, so reset the height too
   }, [device, fillsDeviceId]);
 
+  // The breakpoint manager popover (#211) — opened from its own trigger
+  // button in the device-btns row, independent of whether Framework is on.
+  const [managerOpen, setManagerOpen] = React.useState(false);
+  const manageBtnRef = React.useRef(null);
+
   // Sliding highlight behind the active device button.
   const btnRefs = React.useRef({});
   const [indicator, setIndicator] = React.useState(null);
@@ -464,6 +473,10 @@ export default function PreviewPane({
   React.useEffect(() => {
     const onKey = (e) => {
       const cmd = matchEvent(e, appModeRef.current);
+      // cmd is null for the vast majority of keydown events (no match) — a
+      // project-defined breakpoint (#211) also carries commandId: null, so
+      // without this guard every one of those keypresses would "match" it.
+      if (!cmd) return;
       const hit = DEVICES.find((d) => d.commandId === cmd);
       if (hit) selectDevice(hit.key);
     };
@@ -557,19 +570,60 @@ export default function PreviewPane({
             delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
             timeoutMs={TOOLTIP_WARMUP_MS}
           >
-            {DEVICES.map(({ key, commandId, Icon }) => (
-              <ShortcutTooltip key={key} commandId={commandId} placement="bottom">
+            {DEVICES.map(({ key, commandId, Icon, label }) => {
+              const hasCommand = commandId && BY_ID[commandId];
+              const btn = (
                 <button
                   ref={(el) => (btnRefs.current[key] = el)}
                   className={activeDevice === key ? 'on' : ''}
-                  aria-label={BY_ID[commandId].label}
+                  aria-label={hasCommand ? BY_ID[commandId].label : label}
                   onClick={() => selectDevice(key)}
                 >
                   <Icon size={13} />
                 </button>
-              </ShortcutTooltip>
-            ))}
+              );
+              // A project-defined breakpoint (#211) has no registry command
+              // (see BREAKPOINT_META above), so it gets a plain label
+              // tooltip instead of ShortcutTooltip, which throws on an
+              // unknown id.
+              return hasCommand ? (
+                <ShortcutTooltip key={key} commandId={commandId} placement="bottom">
+                  {btn}
+                </ShortcutTooltip>
+              ) : (
+                <Tooltip
+                  key={key}
+                  placement="bottom"
+                  content={
+                    <div className="s-tooltip-body">
+                      <div className="s-tooltip-row">
+                        <span className="s-tooltip-label">{label}</span>
+                      </div>
+                    </div>
+                  }
+                >
+                  {btn}
+                </Tooltip>
+              );
+            })}
           </FloatingDelayGroup>
+          <button
+            ref={manageBtnRef}
+            className="device-manage-btn"
+            aria-label="Manage breakpoints"
+            title="Manage breakpoints"
+            onClick={() => setManagerOpen((open) => !open)}
+          >
+            <GearIcon size={13} />
+          </button>
+          {managerOpen && manageBtnRef.current && (
+            <BreakpointManagerPopover
+              anchorEl={manageBtnRef.current}
+              breakpoints={breakpoints}
+              onChange={onBreakpointsChange}
+              onClose={() => setManagerOpen(false)}
+            />
+          )}
         </div>
       </div>
 

@@ -17,14 +17,18 @@
  *   preview to. `null` means the breakpoint fills the canvas (desktop).
  * @property {boolean} [base]   The one entry cascade tiers are measured from.
  *   Desktop by default, but any entry can carry it.
+ * @property {string} [icon]    Id into the icon catalog (#186) the canvas
+ *   button and breakpoint manager row draw — see
+ *   `src/icons/breakpointIconCatalog.ts`. Missing/unknown falls back to a
+ *   default glyph rather than failing to render.
  */
 
 /** Bricks-matched defaults, widest → narrowest, seeded into every project. */
 export const DEFAULT_BREAKPOINTS = [
-  { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-  { id: 'tablet', label: 'Tablet portrait', maxWidth: 991 },
-  { id: 'mobile-landscape', label: 'Mobile landscape', maxWidth: 767 },
-  { id: 'mobile-portrait', label: 'Mobile portrait', maxWidth: 479 },
+  { id: 'desktop', label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
+  { id: 'tablet', label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },
+  { id: 'mobile-landscape', label: 'Mobile landscape', maxWidth: 767, icon: 'mobile-landscape' },
+  { id: 'mobile-portrait', label: 'Mobile portrait', maxWidth: 479, icon: 'phone' },
 ];
 
 /** The entry flagged `base` — the cascade's root tier. Any list shape works
@@ -49,6 +53,7 @@ export function isValidBreakpointList(value) {
   for (const bp of value) {
     if (!bp || typeof bp.id !== 'string' || typeof bp.label !== 'string') return false;
     if (bp.maxWidth !== null && typeof bp.maxWidth !== 'number') return false;
+    if (bp.icon !== undefined && typeof bp.icon !== 'string') return false;
     if (bp.base) baseCount += 1;
   }
   return baseCount === 1;

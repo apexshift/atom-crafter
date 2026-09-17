@@ -98,6 +98,20 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
     expect(deviceBtnsBlock).toContain('placement="bottom"');
   });
 
+  test('the keydown matcher does not treat "no shortcut matched" as a hit', () => {
+    // A project-defined breakpoint (#211) has commandId: null (no registry
+    // command to reserve). matchEvent also returns null for the vast
+    // majority of keydown events — anything that isn't a registered
+    // shortcut. Without an explicit early return, `DEVICES.find(d =>
+    // d.commandId === cmd)` matches null against null and silently
+    // switches the canvas to that breakpoint on almost every keypress.
+    const onKeyBlock = PREVIEW_PANE.slice(
+      PREVIEW_PANE.indexOf('const onKey = (e) => {'),
+      PREVIEW_PANE.indexOf('window.addEventListener(\'keydown\', onKey)'),
+    );
+    expect(onKeyBlock).toMatch(/if\s*\(\s*!cmd\s*\)\s*return/);
+  });
+
   test('buttons have aria-label for accessible names', () => {
     expect(PREVIEW_PANE).toContain('aria-label');
     // The accessible names are derived from the registry, not hardcoded.
