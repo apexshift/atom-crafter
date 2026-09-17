@@ -109,6 +109,11 @@ export function styleContextForBreakpoint(
   return { key: `bp:${bp.id}`, label: bp.label, breakpoint: bp.id, embedAtContext }
 }
 
+/** Panel context key for a canvas breakpoint id — Base is `''`, others `bp:<id>`. */
+export function panelContextKeyForBreakpoint(breakpointId: BreakpointId): string {
+  return breakpointId === baseBreakpoint().id ? '' : `bp:${breakpointId}`
+}
+
 /** The Webflow breakpoint an embed at-context is equivalent to, if any. */
 export function breakpointForAtContext(atContext: string): BreakpointId | null {
   const norm = normalizeMedia(atContext)

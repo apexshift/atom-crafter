@@ -35,7 +35,7 @@ import { computeRuleModel, type DeclStatus, type MatchedRule, type RuleModel } f
 import { groupDeclarations, groupProps } from './lib/sections'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { resolveStyle, indexContexts, contextKeyOf, listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, STATES, type ContextInfo, type ContextKey, type MatchedSelector, type ResolvedProp, type ResolvedStyle, type SourceKey, type StateKey, type StyleContext } from './lib/resolved'
-import { BREAKPOINTS, baseBreakpoint, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, selectedNativeIndexFor, styleContextForBreakpoint, type NativeStyleOptions } from './lib/native-styles'
+import { BREAKPOINTS, baseBreakpoint, breakpointForAtContext, breakpointTier, buildStyleContexts, mediaParamsForBreakpoint, nativeContribsFor, nativeHasValues, nativeSelectorChips, optionsFor, panelContextKeyForBreakpoint, selectedNativeIndexFor, styleContextForBreakpoint, type NativeStyleOptions } from './lib/native-styles'
 import { differingBreakpointIds } from './lib/responsive-indicator'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import type { AtRule, Declaration } from 'postcss'
@@ -2957,6 +2957,14 @@ export default function EmbedEditor() {
     }
   }, [refresh])
 
+  // Canvas breakpoint buttons are the editing context. Without this, clicking
+  // Tablet on the canvas left the panel on Base — every edit landed at every width.
+  useEffect(() => {
+    if (!BREAKPOINTS.some((bp) => bp.id === currentBreakpoint)) return
+    const nextKey = panelContextKeyForBreakpoint(currentBreakpoint)
+    setContext((prev) => (prev === nextKey ? prev : nextKey))
+  }, [currentBreakpoint])
+
   // Undo and redo rewrite the stylesheets and the page model directly, so the
   // panel's cached docs are stale the moment they run. The app bumps a counter;
   // re-read as soon as it moves rather than on the next poll.
@@ -4285,11 +4293,27 @@ export default function EmbedEditor() {
       }
     })()
   }
+  // Breakpoint a rule already lives in (base when unwrapped; null for custom queries).
+  const ruleBreakpoint = (rule: ParsedRule): BreakpointId | null => {
+    if (rule.atContext.length === 0) return baseBreakpoint().id
+    return breakpointForAtContext(rule.atContext[rule.atContext.length - 1] ?? '')
+  }
   // Write a property to the embed for the picked selector — its existing rule, or a
   // new one. Also the fallback target when a native value won't apply.
+  // When the panel is on Tablet but the selected rule is still Base (inherited),
+  // create/update the tablet override instead of mutating Base (which would change
+  // every width).
   const writeEmbedProp = (prop: string, value: string, important: boolean) => {
-    if (selectedRule) onSetProp(selectedRule, prop, value, important)
-    else createSelectedRule(prop, value, important)
+    if (selectedRule) {
+      const ruleBp = ruleBreakpoint(selectedRule)
+      if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
+        createSelectedRule(prop, value, important)
+        return
+      }
+      onSetProp(selectedRule, prop, value, important)
+    } else {
+      createSelectedRule(prop, value, important)
+    }
   }
 
   // Native edits go to the picked class style. Webflow accepts nearly any
@@ -4481,7 +4505,13 @@ export default function EmbedEditor() {
       const handle = nativeHandle()
       if (handle) { nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey)); return }
     }
-    if (selectedRule) onLiveSetProp(selectedRule, prop, value, important)
+    // Don't live-mutate a Base rule while editing at Tablet — the blur commit
+    // creates the breakpoint override; previewing into Base would change every width.
+    if (selectedRule) {
+      const ruleBp = ruleBreakpoint(selectedRule)
+      if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) return
+      onLiveSetProp(selectedRule, prop, value, important)
+    }
   }
 
   // The name to badge when editing a native class style.
