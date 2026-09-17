@@ -191,17 +191,14 @@ definition it's displaying one of.
 _Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
 
 **Responsive control indicator**:
-The small dot on a style-panel control — beside its label, or absolutely positioned
-over it when the control has no text label of its own — marking that some breakpoint
-other than the **active breakpoint** carries its own value for that exact property,
-differing from what's shown here. A convenience cue, not a value: clicking it opens the
-same cascade list an orange property label opens, extended to also name which
-breakpoint(s) contribute. Distinct from the existing blue/orange property-label
-coloring, which answers a different question — does the *picked selector* set this,
-versus the cascade winner — and folds "inherited from a wider breakpoint" in as one
-case of orange; the indicator answers "is there also a value somewhere else entirely,"
-independent of the active breakpoint's own resolved state.
-_Avoid_: breakpoint dot (ambiguous with the canvas breakpoint buttons), responsive badge
+The magenta overlay on a canvas **breakpoint** button — those buttons are icon-only, so
+the dot sits over the control rather than beside a text label — marking that this
+breakpoint would render the selected element differently than the **active breakpoint**
+("differs from here"). A convenience cue, not a value: clicking the button still
+switches the canvas to that breakpoint. Distinct from the style panel's blue/orange
+property-label coloring, which answers a different question (does the *picked selector*
+set this, versus the cascade winner).
+_Avoid_: style-panel control dot, responsive badge
 
 **Shortcuts panel**:
 The in-app dialog listing every registry command, grouped by category and

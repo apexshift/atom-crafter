@@ -76,7 +76,7 @@ export default function PropField({
 
   return (
     <>
-      <FieldLabel className={labelClassName} active={Boolean(found)} disabled={busy} onReset={() => onClearProp(prop)} resetLabel="Clear" scrubProps={scrub.label} responsiveProp={prop}>
+      <FieldLabel className={labelClassName} active={Boolean(found)} disabled={busy} onReset={() => onClearProp(prop)} resetLabel="Clear" scrubProps={scrub.label}>
         {label}
       </FieldLabel>
       <input

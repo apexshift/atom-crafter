@@ -93,7 +93,6 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
-      responsiveProp={prop}
     >
       {label}
     </FieldLabel>
@@ -1018,7 +1017,6 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
               onReset={() => clearProp('object-position')}
               resetLabel="Clear"
               tooltip={<PropTip props={['object-position']} />}
-              responsiveProp="object-position"
             >
               Position
             </FieldLabel>
