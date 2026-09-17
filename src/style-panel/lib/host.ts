@@ -30,7 +30,8 @@ export type HostState = {
   /** The page (or open component) being edited. */
   nodes: HostNode[]
   selectedId: string | null
-  /** Canvas breakpoint: desktop | tablet | phone. */
+  /** The canvas's active breakpoint: a project breakpoint id, or the
+   *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
   device: string
   /** Stylesheets in the project, from style:listFiles. */
   files: Array<{ rel: string; name: string; path: string; size: number }>

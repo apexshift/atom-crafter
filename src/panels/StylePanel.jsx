@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
 import { setHost } from '../style-panel/lib/host.ts';
+import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
 // The panel's stylesheet is written against moden's design tokens, so they
 // come with it.
 import '../style-panel/tokens.css';
@@ -26,6 +27,7 @@ export default function StylePanel({
   model,
   node,
   device,
+  breakpoints,
   pathOf,
   onWriteStyleNode,
   onSelectNode,
@@ -90,6 +92,9 @@ export default function StylePanel({
     historyTick: historyTick || 0,
   };
   setHost(hostPatch);
+  // Same render-not-effect reasoning as setHost above: EmbedEditor's cascade
+  // math reads this synchronously on mount, before its own effects run.
+  if (breakpoints) setBreakpoints(breakpoints);
 
   useEffect(() => {
     setHost(hostPatch);

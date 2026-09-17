@@ -1,17 +1,20 @@
-// @vitest-environment node
-// The four canvas breakpoint buttons (#162).
+// The canvas breakpoint buttons (#162, rewritten for #210).
 //
-// The DEVICES array in PreviewPane now drives each button from a registry
-// command id rather than a hand-written label-plus-digit title string.
-// These tests are intentionally static — they read the source rather than
-// mounting the component, because what they verify is authorship (the right
-// data is written in the right place) rather than browser behaviour.
+// Buttons are now generated from the project's own breakpoint list
+// (stacki.breakpoints.json, read into the `breakpoints` prop) rather than a
+// hardcoded DEVICES array — devicesFor() maps each breakpoint id to a
+// registry command id and icon, so a button and the style panel's
+// equivalently-named breakpoint always resolve to the same width. These
+// tests are intentionally static — they read the source rather than mounting
+// the component, because what they verify is authorship (the right data is
+// written in the right place) rather than browser behaviour.
 
 import { describe, test, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW_PANE = fs.readFileSync(
@@ -22,22 +25,31 @@ const PREVIEW_PANE = fs.readFileSync(
 const BREAKPOINT_COMMAND_IDS = [
   'showDesktopBreakpoint',
   'showTabletBreakpoint',
-  'showPhoneBreakpoint',
+  'showMobileLandscapeBreakpoint',
+  'showMobilePortraitBreakpoint',
   'showAllBreakpoints',
 ] as const;
 
-describe('breakpoint buttons — DEVICES array and accessible names', () => {
-  test('the array no longer carries pre-formatted accelerator text', () => {
-    // Old format: 'Desktop — 1', 'Tablet (768px) — 2', etc.
-    expect(PREVIEW_PANE).not.toMatch(/—\s*[1-4]['"]/);
-    // The old title property should not appear on the device objects.
-    expect(PREVIEW_PANE).not.toMatch(/title:\s*['"]Desktop/);
-    expect(PREVIEW_PANE).not.toMatch(/title:\s*['"]Tablet/);
-    expect(PREVIEW_PANE).not.toMatch(/title:\s*['"]Phone/);
-    expect(PREVIEW_PANE).not.toMatch(/title:\s*['"]Canvas/);
+describe('breakpoint buttons — generated from the shared breakpoint list', () => {
+  test('there is no hardcoded DEVICES array of breakpoint widths', () => {
+    // The old format: a literal array of { key, commandId, Icon, width, from }
+    // entries. Buttons now come from mapping over the `breakpoints` prop.
+    expect(PREVIEW_PANE).not.toMatch(/const DEVICES = \[/);
+    expect(PREVIEW_PANE).toContain('function devicesFor(breakpoints)');
+    expect(PREVIEW_PANE).toContain('const DEVICES = React.useMemo(() => devicesFor(breakpoints)');
   });
 
-  test('each breakpoint command id is present in the DEVICES array', () => {
+  test('every default breakpoint id maps to a command in devicesFor', () => {
+    const metaBlock = PREVIEW_PANE.slice(
+      PREVIEW_PANE.indexOf('BREAKPOINT_META'),
+      PREVIEW_PANE.indexOf('CANVAS_DEVICE'),
+    );
+    for (const bp of DEFAULT_BREAKPOINTS) {
+      expect(metaBlock).toContain(bp.id);
+    }
+  });
+
+  test('each breakpoint command id is referenced in PreviewPane', () => {
     for (const id of BREAKPOINT_COMMAND_IDS) {
       expect(PREVIEW_PANE).toContain(`'${id}'`);
     }
@@ -51,13 +63,23 @@ describe('breakpoint buttons — DEVICES array and accessible names', () => {
     }
   });
 
-  test('registry descriptions carry the pinned widths, not the accessible names', () => {
-    expect(BY_ID['showTabletBreakpoint'].description).toContain('768px');
-    expect(BY_ID['showTabletBreakpoint'].label).not.toContain('768px');
-    expect(BY_ID['showPhoneBreakpoint'].description).toContain('375px');
-    expect(BY_ID['showPhoneBreakpoint'].label).not.toContain('375px');
+  test('registry descriptions carry the same pinned widths as the default breakpoint list', () => {
+    const byId = Object.fromEntries(DEFAULT_BREAKPOINTS.map((bp) => [bp.id, bp]));
+    expect(BY_ID['showTabletBreakpoint'].description).toContain(`${byId['tablet'].maxWidth}px`);
+    expect(BY_ID['showTabletBreakpoint'].label).not.toContain('px');
+    expect(BY_ID['showMobileLandscapeBreakpoint'].description).toContain(`${byId['mobile-landscape'].maxWidth}px`);
+    expect(BY_ID['showMobileLandscapeBreakpoint'].label).not.toContain('px');
+    expect(BY_ID['showMobilePortraitBreakpoint'].description).toContain(`${byId['mobile-portrait'].maxWidth}px`);
+    expect(BY_ID['showMobilePortraitBreakpoint'].label).not.toContain('px');
     // Desktop fills, so no width in either.
     expect(BY_ID['showDesktopBreakpoint'].label).not.toMatch(/\d+px/);
+  });
+
+  test('a breakpoint button and the style panel resolve to the identical width', () => {
+    // devicesFor() pins a button's canvas width to the breakpoint's own
+    // maxWidth — the same number native-styles.ts turns into that
+    // breakpoint's `(max-width: …)` media query. One field, not two.
+    expect(PREVIEW_PANE).toMatch(/width:\s*bp\.maxWidth/);
   });
 
   test('buttons are wrapped in ShortcutTooltip and FloatingDelayGroup', () => {

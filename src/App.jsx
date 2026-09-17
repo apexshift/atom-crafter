@@ -78,6 +78,7 @@ import {
   ensureCollectionQuery as ensureCollectionQueryModel,
 } from './page/pageModel';
 import { ipc } from './ipc';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
 import { elementLabel } from './class/classNames.js';
 import {
   autoQueryName,
@@ -509,6 +510,27 @@ export default function App() {
   // not silently drop the user out of the view they picked (which would
   // reload every preview iframe and flash the canvas white).
   const [device, setDevice] = useState('desktop');
+  // The project's breakpoint list (#210) — read once per project open from
+  // stacki.breakpoints.json, and the single source both the canvas buttons
+  // and the style panel's breakpoint list render from, so a breakpoint
+  // resolves to the same width in both.
+  const [breakpoints, setBreakpoints] = useState(DEFAULT_BREAKPOINTS);
+  useEffect(() => {
+    if (!project?.path) return undefined;
+    let live = true;
+    ipc.breakpoints.read().then((r) => {
+      if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
+      setBreakpoints(r.value);
+      // loadProject's reset to 'desktop' is a sane guess before this
+      // resolves, but the actual base breakpoint might not be named that —
+      // any entry can be base — so correct it once the real list is in.
+      const base = r.value.find((bp) => bp.base) ?? r.value[0];
+      setDevice(base.id);
+    });
+    return () => {
+      live = false;
+    };
+  }, [project?.path]);
   // Bumped every time the page itself makes the selection, so the navigator
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
@@ -804,8 +826,10 @@ export default function App() {
       const name = projectPath.split(/[\\/]/).filter(Boolean).pop();
       setProject({ path: projectPath, name });
       setLeftTab('navigator');
-      // Every project opens on desktop — a breakpoint left over from the
-      // last project isn't a choice the user made about this one.
+      // Every project opens on its base breakpoint — a breakpoint left over
+      // from the last project isn't a choice the user made about this one.
+      // 'desktop' is a placeholder until the breakpoints-read effect below
+      // corrects it to whichever entry this project actually flags base.
       setDevice('desktop');
       ipc.recents.add(projectPath);
       const result = await rescan(projectPath);
@@ -3567,6 +3591,7 @@ export default function App() {
             focusWhole={focusWhole}
             device={device}
             onDevice={setDevice}
+            breakpoints={breakpoints}
             onSelectPath={(p, info) => {
               // What the click MEANT — see canvasClick.js. The canvas answers
               // with a path or with null, and null has two causes that want
@@ -3719,6 +3744,7 @@ export default function App() {
                 model={model}
                 node={selectedNode}
                 device={device}
+                breakpoints={breakpoints}
                 onWriteStyleNode={(nodeId, css, immediate) => {
                   // Editing a component: a <style> block of the PAGE is not in
                   // the model this writes into, and mutating nothing would look

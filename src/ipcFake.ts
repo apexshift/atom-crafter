@@ -218,6 +218,12 @@ export function makeFrameworkFakes(overrides: Partial<FrameworkChannels> = {}): 
   return { frameworkRead: resolve, frameworkWrite: resolve, frameworkRemove: resolve, ...overrides };
 }
 
+type BreakpointsChannels = Pick<AvbBridge, 'breakpointsRead' | 'breakpointsWrite' | 'breakpointsRemove'>;
+
+export function makeBreakpointsFakes(overrides: Partial<BreakpointsChannels> = {}): BreakpointsChannels {
+  return { breakpointsRead: resolve, breakpointsWrite: resolve, breakpointsRemove: resolve, ...overrides };
+}
+
 type SelectionChannels = Pick<AvbBridge, 'copySelection'>;
 
 export function makeSelectionFakes(overrides: Partial<SelectionChannels> = {}): SelectionChannels {
@@ -374,6 +380,11 @@ export const ipcFake: AvbBridge = {
   frameworkRead: resolve,
   frameworkWrite: resolve,
   frameworkRemove: resolve,
+
+  // Breakpoints
+  breakpointsRead: resolve,
+  breakpointsWrite: resolve,
+  breakpointsRemove: resolve,
 
   openExternal: resolve,
   pendingProject: resolve,

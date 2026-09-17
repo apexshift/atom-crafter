@@ -10,11 +10,21 @@ import React from 'react';
 // frame via the message's source window. In return we post `avb:set-vh` with
 // the breakpoint's viewport height so the page's vh units stay one "screen"
 // tall (viewportHeight) instead of tracking the stretched frame.
-const BREAKPOINTS = [
-  { key: 'desktop', label: 'Desktop', width: 1440, viewportHeight: 900 },
-  { key: 'tablet', label: 'Tablet', width: 768, viewportHeight: 1024 },
-  { key: 'phone', label: 'Phone', width: 375, viewportHeight: 812 },
-];
+//
+// Frames come from the project's own breakpoint list (#210) — the same one
+// the canvas buttons render — so "All" never shows a width the buttons and
+// the style panel don't also agree on. A breakpoint with no max-width (fills
+// the canvas normally) gets a concrete frame width here, since a side-by-side
+// layout has no "fill" to give it. viewportHeight has no project-owned
+// equivalent (it's this view's own approximation of a real device), so it's
+// a lookup over the fixed default ids, same as PreviewPane's icons.
+const DESKTOP_FRAME_WIDTH = 1440;
+const VIEWPORT_HEIGHT = {
+  desktop: 900,
+  tablet: 1024,
+  'mobile-landscape': 400,
+  'mobile-portrait': 812,
+};
 const GAP = 120;
 const MAX_PAGE_HEIGHT = 30000; // sanity cap for runaway pages
 
@@ -22,7 +32,7 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
-export default function CanvasView({ url, refreshKey }) {
+export default function CanvasView({ url, refreshKey, breakpoints }) {
   const wrapRef = React.useRef(null);
   const iframeRefs = React.useRef({}); // key -> iframe element
   const [view, setView] = React.useState(null); // {x, y, s}
@@ -34,13 +44,15 @@ export default function CanvasView({ url, refreshKey }) {
   // Frame layout in world coordinates, using live page heights.
   const frames = React.useMemo(() => {
     let x = 0;
-    return BREAKPOINTS.map((b) => {
-      const height = clamp(heights[b.key] ?? b.viewportHeight, 200, MAX_PAGE_HEIGHT);
-      const f = { ...b, x, height };
-      x += b.width + GAP;
+    return breakpoints.map((bp) => {
+      const width = bp.maxWidth ?? DESKTOP_FRAME_WIDTH;
+      const viewportHeight = VIEWPORT_HEIGHT[bp.id] ?? 900;
+      const height = clamp(heights[bp.id] ?? viewportHeight, 200, MAX_PAGE_HEIGHT);
+      const f = { key: bp.id, label: bp.label, width, viewportHeight, x, height };
+      x += width + GAP;
       return f;
     });
-  }, [heights]);
+  }, [heights, breakpoints]);
   const worldW = frames[frames.length - 1].x + frames[frames.length - 1].width;
   const worldH = Math.max(...frames.map((f) => f.height));
   const worldRef = React.useRef({ w: worldW, h: worldH });

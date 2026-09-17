@@ -21,6 +21,7 @@ import {
   DesktopIcon,
   TabletIcon,
   PhoneIcon,
+  MobileLandscapeIcon,
   CanvasIcon,
   ChevronRightIcon,
   ElementComponentIcon,
@@ -68,25 +69,50 @@ function outlineIcon(info) {
   }
 }
 
-// Desktop fills the canvas (width: null = fill).
-// `width` is what clicking one sets the canvas to; `from` is where its band
-// starts, so the button can also be lit by the canvas simply being that wide.
-// The bands are the usual CSS ones — under 768 is phone, 768–1023 tablet,
-// 1024 and up desktop — which is where a project's own media queries sit.
-const DEVICES = [
-  { key: 'desktop', commandId: 'showDesktopBreakpoint', Icon: DesktopIcon, width: null, from: 1024 },
-  { key: 'tablet', commandId: 'showTabletBreakpoint',   Icon: TabletIcon,  width: 768,  from: 768  },
-  { key: 'phone',  commandId: 'showPhoneBreakpoint',    Icon: PhoneIcon,   width: 375,  from: 0    },
-  { key: 'canvas', commandId: 'showAllBreakpoints',     Icon: CanvasIcon,  width: null              },
-];
+// The command + icon for each of the project's default breakpoints (#210) —
+// the shared list itself (id, label, width) comes from the `breakpoints`
+// prop, read from stacki.breakpoints.json. Not in this ticket: a UI to add,
+// rename or reorder breakpoints, so this is a lookup over the fixed default
+// set rather than something derived from arbitrary project data; a
+// breakpoint id outside it renders no button.
+const BREAKPOINT_META = {
+  desktop: { commandId: 'showDesktopBreakpoint', Icon: DesktopIcon },
+  tablet: { commandId: 'showTabletBreakpoint', Icon: TabletIcon },
+  'mobile-landscape': { commandId: 'showMobileLandscapeBreakpoint', Icon: MobileLandscapeIcon },
+  'mobile-portrait': { commandId: 'showMobilePortraitBreakpoint', Icon: PhoneIcon },
+};
 
-// Which band a canvas of this width is in. Exported so the rule can be
-// checked on its own — the measurement that feeds it comes from a
-// ResizeObserver, which only fires while the window is actually rendering.
-export function deviceForWidth(px) {
+const CANVAS_DEVICE = { key: 'canvas', commandId: 'showAllBreakpoints', Icon: CanvasIcon, width: null };
+
+// One button per project breakpoint (width: null = fills the canvas), plus
+// the "All" view mode — a canvas view, not a breakpoint, so it isn't in the
+// `breakpoints` list itself. `width` is both what clicking the button sets
+// the canvas to AND the breakpoint's own `(max-width: …)`, so a button and
+// the style panel's equivalently-named entry always agree.
+function devicesFor(breakpoints) {
+  const buttons = breakpoints
+    .map((bp) => {
+      const meta = BREAKPOINT_META[bp.id];
+      return meta ? { key: bp.id, commandId: meta.commandId, Icon: meta.Icon, width: bp.maxWidth } : null;
+    })
+    .filter(Boolean);
+  buttons.push(CANVAS_DEVICE);
+  return buttons;
+}
+
+// Which of the project's breakpoints a canvas of this width is in — the
+// narrowest pinned breakpoint the width still fits under, the same rule a
+// `(max-width: …)` query uses, falling back to the one with no max (fills).
+// Exported so the rule can be checked on its own — the measurement that
+// feeds it comes from a ResizeObserver, which only fires while the window is
+// actually rendering.
+export function deviceForWidth(px, breakpoints) {
   if (!Number.isFinite(px) || px <= 0) return null;
-  const bands = DEVICES.filter((d) => d.from !== undefined).sort((a, b) => b.from - a.from);
-  return (bands.find((d) => px >= d.from) || bands[bands.length - 1]).key;
+  const pinned = breakpoints.filter((bp) => bp.maxWidth != null).sort((a, b) => a.maxWidth - b.maxWidth);
+  const hit = pinned.find((bp) => px <= bp.maxWidth);
+  if (hit) return hit.id;
+  const fills = breakpoints.find((bp) => bp.maxWidth == null);
+  return fills ? fills.id : (breakpoints[breakpoints.length - 1]?.id ?? null);
 }
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
@@ -118,10 +144,12 @@ export default function PreviewPane({
   focusWhole,
   device,
   onDevice,
+  breakpoints,
 }) {
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
   const setDevice = onDevice;
+  const DEVICES = React.useMemo(() => devicesFor(breakpoints), [breakpoints]);
   const [customW, setCustomW] = React.useState(null); // drag override
   const [customH, setCustomH] = React.useState(null); // null = fill height
   const [resizing, setResizing] = React.useState(false);
@@ -400,17 +428,22 @@ export default function PreviewPane({
   const shownWidth = Math.min(width ?? Infinity, wrapWidth ?? Infinity);
   const activeDevice = React.useMemo(() => {
     if (device === 'canvas') return 'canvas';
-    return deviceForWidth(shownWidth) || device;
-  }, [device, shownWidth]);
+    return deviceForWidth(shownWidth, breakpoints) || device;
+  }, [device, shownWidth, breakpoints]);
 
-  // Any breakpoint change drops the drag-resize override — a click, a 1–4
+  // The breakpoint with no max-width — the one that fills the canvas, same as
+  // "canvas" (the All view) fills it. Whichever breakpoint is base by default,
+  // but not assumed to be named 'desktop': any breakpoint can be base.
+  const fillsDeviceId = React.useMemo(() => breakpoints.find((bp) => bp.maxWidth == null)?.id, [breakpoints]);
+
+  // Any breakpoint change drops the drag-resize override — a click, a 1–5
   // keypress, or App resetting the pane to desktop when a project opens.
   // 'custom' is the drag itself, so it must not clear what the drag just set.
   React.useEffect(() => {
     if (device === 'custom') return;
     setCustomW(null);
-    if (device === 'desktop' || device === 'canvas') setCustomH(null); // fills, so reset the height too
-  }, [device]);
+    if (device === fillsDeviceId || device === 'canvas') setCustomH(null); // fills, so reset the height too
+  }, [device, fillsDeviceId]);
 
   // Sliding highlight behind the active device button.
   const btnRefs = React.useRef({});
@@ -430,19 +463,17 @@ export default function PreviewPane({
   // current, so the effect registers once and never re-registers on mode changes.
   React.useEffect(() => {
     const onKey = (e) => {
-      switch (matchEvent(e, appModeRef.current)) {
-        case 'showDesktopBreakpoint': selectDevice('desktop'); return;
-        case 'showTabletBreakpoint':  selectDevice('tablet');  return;
-        case 'showPhoneBreakpoint':   selectDevice('phone');   return;
-        case 'showAllBreakpoints':    selectDevice('canvas');  return;
-      }
+      const cmd = matchEvent(e, appModeRef.current);
+      const hit = DEVICES.find((d) => d.commandId === cmd);
+      if (hit) selectDevice(hit.key);
     };
-    // global-shortcut: the four canvas breakpoint commands —
-    // showDesktopBreakpoint, showTabletBreakpoint, showPhoneBreakpoint,
-    // showAllBreakpoints.
+    // global-shortcut: the five canvas breakpoint commands —
+    // showDesktopBreakpoint, showTabletBreakpoint, showMobileLandscapeBreakpoint,
+    // showMobilePortraitBreakpoint, showAllBreakpoints.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [DEVICES]);
 
   // Drag-resize from the edge handles. The frame is horizontally centered,
   // so a side handle changes the width by twice the pointer movement.
@@ -544,7 +575,7 @@ export default function PreviewPane({
 
       <div className="preview-frame-wrap" ref={wrapRef}>
         {url && device === 'canvas' ? (
-          <CanvasView url={url} refreshKey={refreshKey} />
+          <CanvasView url={url} refreshKey={refreshKey} breakpoints={breakpoints} />
         ) : url ? (
           <div
             ref={frameRef}
