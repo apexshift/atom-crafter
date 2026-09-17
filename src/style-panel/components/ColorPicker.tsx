@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { colorMode, formatColor, formatHex, hsvaToRgba, parseColor, rgbaToHsl, rgbaToHsva, type ColorMode, type HSVA, type RGBA } from '../shared/color'
 import { dragNote, endDragNotes } from '../../ui/sound.js'
 import { registerPopupLayer } from '../lib/popup-layer'
+import { EyedropperIcon } from '../../icons/index.ts'
 
 // A Webflow-style color chooser popover: a saturation/brightness square, hue and
 // alpha sliders, an eyedropper, and hex / RGB / HSB inputs. Portaled to <body> and
@@ -88,9 +89,6 @@ function Field({ label, value, onChange, wide }: { label: string; value: string;
   )
 }
 
-const EyedropperIcon = () => (
-  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M10.5 2.5a1.7 1.7 0 0 1 2.4 2.4l-1 1 1 1-1.2 1.2-1-1L6 12.8 3 13.5l.7-3 4.1-4.1-1-1L8 4.2l1 1 1-1a1.7 1.7 0 0 1 .5-.4Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" /></svg>
-)
 
 export default function ColorPicker({ value, anchor, trigger, onChange, onClose }: Props) {
   const parsed = useRef<RGBA>(parseColor(value) ?? { r: 0, g: 0, b: 0, a: value.trim() ? 1 : 0 })
@@ -260,7 +258,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
       </div>
 
       <div className="u-color-sliders">
-        <button type="button" className={`u-color-eyedrop ${typeof (window as { EyeDropper?: unknown }).EyeDropper === 'function' ? '' : 'is-hidden'}`} onClick={eyedrop} title="Pick a color from the screen" aria-label="Eyedropper"><EyedropperIcon /></button>
+        <button type="button" className={`u-color-eyedrop ${typeof (window as { EyeDropper?: unknown }).EyeDropper === 'function' ? '' : 'is-hidden'}`} onClick={eyedrop} title="Pick a color from the screen" aria-label="Eyedropper"><EyedropperIcon size={15} /></button>
         <div className="u-color-slider-stack">
           <div className="u-color-slider" style={{ background: HUE_BAR }} onPointerDown={(e) => { e.preventDefault(); dragHue(e.currentTarget, e) }}>
             <span className="u-color-slider-thumb" style={{ left: `${(hsva.h / 360) * 100}%` }} />

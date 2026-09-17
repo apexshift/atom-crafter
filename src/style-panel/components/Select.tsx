@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { KeyboardEvent, ReactNode } from 'react'
 import { panelBounds } from '../lib/panel-box'
 import { endDragNotes, hoverNote } from '../../ui/sound.js'
+import { CheckIcon, ChevronDownIcon } from '../../icons/index.ts'
 
 export type SelectOption<T extends string> = {
   value: T
@@ -468,9 +469,7 @@ export default function Select<T extends string>({
             onClick={() => (open ? cancelMenu() : openMenu())}
             onKeyDown={onButtonKeyDown}
           >
-            <svg className="u-select-chevron" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4.2 6.2 8 10l3.8-3.8" />
-            </svg>
+            <ChevronDownIcon className="u-select-chevron" />
           </button>
         </div>
       ) : variant === 'link' ? (
@@ -490,9 +489,7 @@ export default function Select<T extends string>({
         >
           {!hideTriggerIcon && triggerIcon != null ? <span className="u-select-icon">{triggerIcon}</span> : null}
           <span className="u-select-label">{triggerLabel}</span>
-          <svg className="u-select-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4.2 6.2 8 10l3.8-3.8" />
-          </svg>
+          <ChevronDownIcon className="u-select-chevron" />
         </button>
       ) : (
         <button
@@ -513,9 +510,7 @@ export default function Select<T extends string>({
             {!hideTriggerIcon && triggerIcon != null ? <span className="u-select-icon">{triggerIcon}</span> : null}
             <span className="u-select-label">{triggerLabel}</span>
           </span>
-          <svg className="u-select-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4.2 6.2 8 10l3.8-3.8" />
-          </svg>
+          <ChevronDownIcon className="u-select-chevron" />
         </button>
       )}
 
@@ -573,7 +568,7 @@ export default function Select<T extends string>({
                 >
                   <span className="u-select-check" aria-hidden="true">
                     {isSelected ? (
-                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M13.5 4.5 6.5 11.5 3 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <CheckIcon size={14} />
                     ) : null}
                   </span>
                   {option.icon != null ? <span className="u-select-icon">{option.icon}</span> : null}

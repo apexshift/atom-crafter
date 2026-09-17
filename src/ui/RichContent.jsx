@@ -3,7 +3,7 @@ import DataPicker from './DataPicker.jsx';
 import { dataTree } from '../dataSuggest.js';
 import { BIND_PATH_RE, resolvePick } from '../bindings.js';
 import { deleteChipAtCaret } from './chipKeys.js';
-import { AIcon } from '../icons/index.ts';
+import { ElementLinkIcon } from '../icons/index.ts';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
@@ -593,7 +593,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
               {/* The app's own link icon, not the emoji: an emoji is drawn by
                   the system in its own colours and at its own weight, so it sat
                   in this row as the one thing that hadn't been designed. */}
-              {btn(<AIcon size={14} />, 'Link', () => setLinkMode(true), states.link)}
+              {btn(<ElementLinkIcon size={14} />, 'Link', () => setLinkMode(true), states.link)}
             </>
           )}
         </div>

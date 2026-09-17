@@ -8,23 +8,23 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { PlusIcon, astroAssetIcon, elementIcon } from '../src/icons/index.ts';
 
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  host.remove();
+});
+
 describe('icon barrel wrapper', () => {
-  let host: HTMLDivElement;
-  let root: Root;
-
-  beforeEach(() => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-  });
-
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    host.remove();
-  });
-
   function svg(): SVGElement {
     const node = host.querySelector('svg');
     if (!node) throw new Error('expected an svg');
@@ -60,22 +60,6 @@ describe('icon barrel wrapper', () => {
 });
 
 describe('elementIcon', () => {
-  let host: HTMLDivElement;
-  let root: Root;
-
-  beforeEach(() => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-  });
-
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    host.remove();
-  });
-
   test('looks up a tag glyph, falls back to custom, and passes size and class', () => {
     act(() => {
       root.render(
@@ -99,22 +83,6 @@ describe('elementIcon', () => {
 });
 
 describe('astroAssetIcon', () => {
-  let host: HTMLDivElement;
-  let root: Root;
-
-  beforeEach(() => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-  });
-
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    host.remove();
-  });
-
   test('maps Image and Picture to distinct drawings and passes size', () => {
     act(() => {
       root.render(

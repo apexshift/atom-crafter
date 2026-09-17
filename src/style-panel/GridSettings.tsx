@@ -9,6 +9,10 @@ import { handleArrowStep } from './lib/number-step'
 import { panelSpan } from './lib/panel-box'
 import { parseTrackList, serializeTrackList, parseTrackSize, serializeTrackSize, trackKind, trackLabel, isFixedSizeTrack, parseAreas, serializeAreas, areaLabel, nextAreaName, trackForm, asTrackList, asRepeat, canEditAsTracks, type TrackSize, type GridArea } from './lib/grid-template'
 import type { ResolvedProp } from './lib/resolved'
+import {
+  CloseIcon, PlusIcon, CollapseTracksIcon, ExpandTracksIcon, TrashIcon, CopyIcon, DragIcon, WarnIcon, BracesIcon, AreaIcon,
+  TrackColAutoIcon, TrackColMinmaxIcon, TrackColSizeIcon, TrackRowAutoIcon, TrackRowMinmaxIcon, TrackRowSizeIcon,
+} from '../icons/index.ts'
 
 // The "Grid settings" modal (Webflow's Configure-grid popup): the Columns and Rows
 // track lists — drag to reorder, click a track to size it (a single Default size or a
@@ -29,50 +33,15 @@ const val = (read: Read, prop: string): string => {
   return (r.source === 'selected' && r.selectedValue ? r.selectedValue.value : r.winner.value).trim()
 }
 
-// ── icons ──
-const CloseIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>)
-const PlusIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>)
-// The repeat()/written-out toggle. Two tracks collapsing into one boxed count,
-// or opening back out — the arrows say which way the press goes.
-const CollapseTracksIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16">
-    <rect x="1.5" y="4.5" width="4" height="7" rx="1" stroke="currentColor" strokeWidth="1.2" />
-    <rect x="10.5" y="4.5" width="4" height="7" rx="1" stroke="currentColor" strokeWidth="1.2" />
-    <path d="M6.6 8h2.8M8.6 6.9 9.7 8 8.6 9.1M7.4 6.9 6.3 8l1.1 1.1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
-const ExpandTracksIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16">
-    <rect x="5.5" y="4.5" width="5" height="7" rx="1" stroke="currentColor" strokeWidth="1.2" />
-    <path d="M4.2 8H1.6M2.7 6.9 1.6 8l1.1 1.1M11.8 8h2.6M13.3 6.9 14.4 8l-1.1 1.1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
-const TrashIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M3 4h10M6.5 4V3h3v1M5 4l.5 8.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1L11 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>)
-const DuplicateIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.2" /><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>)
-const GripIcon = () => (<svg viewBox="0 0 16 16" aria-hidden="true" className="embed-editor_bg-glyph"><circle cx="6" cy="4" r="1" /><circle cx="10" cy="4" r="1" /><circle cx="6" cy="8" r="1" /><circle cx="10" cy="8" r="1" /><circle cx="6" cy="12" r="1" /><circle cx="10" cy="12" r="1" /></svg>)
-const WarnIcon = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16"><path d="M8 2 1.5 13.5h13L8 2Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /><path d="M8 6.5v3.2M8 11.4v.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>)
-// Webflow's grid track glyphs: a GEAR for minmax/custom, an "A" for auto/content, and
-// a double-arrow for everything else (fr / lengths). The arrow points along the axis
-// (↔ columns, ↕ rows) and the faint grid lines flank that same axis.
-const FAINT_ROW = 'M1 1H15V2H1V1ZM1 14H15V15H1V14Z'
-const FAINT_COL = 'M1 1V15H2V1H1ZM14 1V15H15V1H14Z'
-const GEAR_D = 'M7.00002 3.25C7.00002 3.11193 7.11195 3 7.25002 3L8.75002 3C8.88809 3 9.00002 3.11193 9.00002 3.25V4.43301C9.00002 4.52233 9.04767 4.60486 9.12502 4.64952L10.3391 5.35046C10.4164 5.39512 10.5117 5.39512 10.5891 5.35046L11.6136 4.75897C11.7331 4.68994 11.886 4.73091 11.9551 4.85048L12.7051 6.14952C12.7741 6.26909 12.7331 6.42199 12.6136 6.49103L11.5891 7.08249C11.5118 7.12715 11.4641 7.20968 11.4641 7.29899L11.4641 8.70076C11.4641 8.79008 11.5118 8.87261 11.5891 8.91727L12.6137 9.50879C12.7332 9.57782 12.7742 9.73072 12.7052 9.8503L11.9552 11.1493C11.8861 11.2689 11.7332 11.3099 11.6137 11.2408L10.5893 10.6494C10.5119 10.6048 10.4166 10.6048 10.3393 10.6494L9.12502 11.3505C9.04767 11.3951 9.00002 11.4777 9.00002 11.567V12.75C9.00002 12.8881 8.88809 13 8.75002 13H7.25002C7.11195 13 7.00002 12.8881 7.00002 12.75V11.567C7.00002 11.4777 6.95237 11.3951 6.87502 11.3505L5.66088 10.6495C5.58353 10.6048 5.48823 10.6048 5.41088 10.6495L4.38633 11.241C4.26675 11.3101 4.11385 11.2691 4.04482 11.1495L3.29482 9.85048C3.22578 9.73091 3.26675 9.57801 3.38633 9.50897L4.41092 8.91742C4.48827 8.87277 4.53592 8.79023 4.53592 8.70092V7.29884C4.53592 7.20952 4.48827 7.12699 4.41092 7.08233L3.38643 6.49084C3.26686 6.4218 3.22589 6.26891 3.29492 6.14933L4.04492 4.85029C4.11396 4.73072 4.26686 4.68975 4.38643 4.75879L5.4111 5.35038C5.48845 5.39504 5.58375 5.39504 5.6611 5.35038L6.87502 4.64952C6.95237 4.60486 7.00002 4.52233 7.00002 4.43301V3.25ZM7.99997 9.5C8.82839 9.5 9.49997 8.82843 9.49997 8C9.49997 7.17157 8.82839 6.5 7.99997 6.5C7.17154 6.5 6.49997 7.17157 6.49997 8C6.49997 8.82843 7.17154 9.5 7.99997 9.5Z'
-const AUTO_D = 'M8.87418 4H7.12589L4.77295 12H5.8153L6.39552 10.0273H9.6046L10.1848 12H11.2272L8.87418 4ZM8.12592 4.9999L9.31048 9.02728H6.68963L7.87416 4.9999H8.12592Z'
-const ARROW_D = 'M8.52731 3.70718L10.6738 5.85363L11.3809 5.14652L8.02731 1.79297L4.67375 5.14652L5.38086 5.85363L7.52731 3.70718L7.52731 12.293L5.38086 10.1465L4.67375 10.8536L8.02731 14.2072L11.3809 10.8536L10.6738 10.1465L8.52731 12.293L8.52731 3.70718Z'
+// Webflow's grid track glyphs keyed by axis × kind.
+const TRACK_ICONS = {
+  column: { minmax: TrackColMinmaxIcon, auto: TrackColAutoIcon, content: TrackColAutoIcon, _: TrackColSizeIcon },
+  row: { minmax: TrackRowMinmaxIcon, auto: TrackRowAutoIcon, content: TrackRowAutoIcon, _: TrackRowSizeIcon },
+} as const
 function TrackIcon({ track, axis }: { track: string; axis: 'column' | 'row' }) {
   const kind = trackKind(track)
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-      <path opacity="0.4" fillRule="evenodd" clipRule="evenodd" d={axis === 'column' ? FAINT_COL : FAINT_ROW} fill="currentColor" />
-      {kind === 'minmax' ? (
-        <path fillRule="evenodd" clipRule="evenodd" d={GEAR_D} fill="currentColor" />
-      ) : kind === 'auto' || kind === 'content' ? (
-        <path fillRule="evenodd" clipRule="evenodd" d={AUTO_D} fill="currentColor" />
-      ) : (
-        <path d={ARROW_D} fill="currentColor" transform={axis === 'column' ? 'rotate(90 8 8)' : undefined} />
-      )}
-    </svg>
-  )
+  const Icon = TRACK_ICONS[axis][kind as keyof typeof TRACK_ICONS.column] ?? TRACK_ICONS[axis]._
+  return <Icon />
 }
 
 // ── a single track's value input (default size, or a minmax bound) ──
@@ -244,19 +213,6 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
     document.body,
   )
 }
-
-// The expression toggle's glyph: the braces you write one in.
-const BracesIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-    <path
-      d="M6.4 2.5c-1.2 0-1.7.6-1.7 1.7v1.9c0 1-.3 1.4-1.2 1.4v1c.9 0 1.2.4 1.2 1.4v1.9c0 1.1.5 1.7 1.7 1.7M9.6 2.5c1.2 0 1.7.6 1.7 1.7v1.9c0 1 .3 1.4 1.2 1.4v1c-.9 0-1.2.4-1.2 1.4v1.9c0 1.1-.5 1.7-1.7 1.7"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
 
 // The whole track list as one field, for a value the list cannot hold: a
 // variable standing in for every track (`var(--columns)`), an !important, a
@@ -510,14 +466,14 @@ function TrackSection({ title, prop, axis, setProp, labels }: {
                     onDragEnd={() => { setDragFrom(null); setDragOver(null) }}
                     title="Drag to reorder"
                     aria-label="Drag to reorder"
-                  ><GripIcon /></span>
+                  ><DragIcon className="embed-editor_bg-glyph" /></span>
                   <button type="button" className="embed-editor_grid-track-main" onClick={(e) => openAt(i, e.currentTarget)} disabled={busy}>
                     <span className="embed-editor_grid-track-glyph" aria-hidden="true"><TrackIcon track={track} axis={axis} /></span>
                     <span className="embed-editor_grid-track-label">{trackLabel(track)}</span>
                   </button>
                   <div className="embed-editor_grid-track-actions">
-                    <button type="button" className="embed-editor_grid-track-action" onClick={() => duplicate(i)} disabled={busy} title="Duplicate track" aria-label="Duplicate track"><DuplicateIcon /></button>
-                    <button type="button" className="embed-editor_grid-track-action embed-editor_grid-track-action-danger" onClick={() => remove(i)} disabled={busy} title="Remove track" aria-label="Remove track"><TrashIcon /></button>
+                    <button type="button" className="embed-editor_grid-track-action" onClick={() => duplicate(i)} disabled={busy} title="Duplicate track" aria-label="Duplicate track"><CopyIcon className="embed-editor_bg-glyph" /></button>
+                    <button type="button" className="embed-editor_grid-track-action embed-editor_grid-track-action-danger" onClick={() => remove(i)} disabled={busy} title="Remove track" aria-label="Remove track"><TrashIcon className="embed-editor_bg-glyph" /></button>
                   </div>
                 </div>
               </li>
@@ -580,14 +536,6 @@ function AutoSection({ title, prop, axis, setProp, labels }: {
     </section>
   )
 }
-
-// A crosshair marker for area rows (Webflow's area glyph).
-const AreaIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-    <rect x="5.5" y="5.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.1" />
-    <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-  </svg>
-)
 
 // The area's name field — commits on blur / Enter, keeps the old name if emptied.
 // Grid area names are single idents, so whitespace is stripped as you type (a typed
@@ -717,7 +665,7 @@ function AreasSection({ setProp, labels }: { setProp: SetProp; labels: LabelProp
                     <span className="embed-editor_grid-track-label">{areaLabel(area)}</span>
                   </button>
                   <div className="embed-editor_grid-track-actions">
-                    <button type="button" className="embed-editor_grid-track-action embed-editor_grid-track-action-danger" onClick={() => remove(area.name)} disabled={busy} title="Remove area" aria-label="Remove area"><TrashIcon /></button>
+                    <button type="button" className="embed-editor_grid-track-action embed-editor_grid-track-action-danger" onClick={() => remove(area.name)} disabled={busy} title="Remove area" aria-label="Remove area"><TrashIcon className="embed-editor_bg-glyph" /></button>
                   </div>
                 </div>
               </li>

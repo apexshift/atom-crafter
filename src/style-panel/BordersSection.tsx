@@ -13,6 +13,7 @@ import { useHighlight } from './lib/computed-style'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
 import SharedLiveInput from './components/LiveInput'
+import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon, ChevronDownIcon } from '../icons/index.ts'
 
 // The Borders section: a corner-radius control (linked / per-corner) and a border
 // control scoped to a side (all / top / right / bottom / left) with style, width,
@@ -111,27 +112,10 @@ export function LiveInput(props: Omit<Parameters<typeof SharedLiveInput>[0], 'wr
 
 // ─────────────────────────── Icons ───────────────────────────
 
-// Webflow's corner glyphs: the box drawn dim, with the one rounded corner this
-// field controls picked out in full strength.
+const CORNER_ICONS = { tl: CornerTlIcon, tr: CornerTrIcon, bl: CornerBlIcon, br: CornerBrIcon }
 function CornerIcon({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
-  const box = {
-    tl: ['M14 14V9H13V13H9V14H14Z', 'M7 14V13H3V9H2V14H7Z', 'M2 7H3V6.5C3 4.567 4.567 3 6.5 3H7V2H6.5C4.01472 2 2 4.01472 2 6.5V7Z', 'M9 2V3H13V7H14V2H9Z'],
-    tr: ['M2 14V9H3V13H7V14H2Z', 'M9 14V13H13V9H14V14H9Z', 'M14 7H13V6.5C13 4.567 11.433 3 9.5 3H9V2H9.5C11.9853 2 14 4.01472 14 6.5V7Z', 'M7 2V3H3V7H2V2H7Z'],
-    bl: ['M2 2V7H3V3H7V2H2Z', 'M9 2V3H13V7H14V2H9Z', 'M14 9H13V13H9V14H14V9Z', 'M7 14V13H6.5C4.567 13 3 11.433 3 9.5V9H2V9.5C2 11.9853 4.01472 14 6.5 14H7Z'],
-    br: ['M2 2V7H3V3H7V2H2Z', 'M9 2V3H13V7H14V2H9Z', 'M14 9H13V11.5C13 12.3284 12.3284 13 11.5 13H9V14H11.5C12.8807 14 14 12.8807 14 11.5V9Z', 'M7 14V13H3V9H2V14H7Z'],
-  }[corner]
-  const arc = {
-    tl: 'M2.5 7V6.5C2.5 4.29086 4.29086 2.5 6.5 2.5H7',
-    tr: 'M13.5 7V6.5C13.5 4.29086 11.7091 2.5 9.5 2.5H9',
-    bl: 'M2.5 9V9.5C2.5 11.7091 4.29086 13.5 6.5 13.5H7',
-    br: 'M13.5 9V9.5C13.5 11.7091 11.7091 13.5 9.5 13.5H9',
-  }[corner]
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <g opacity="0.4">{box.map((d, i) => <path key={i} d={d} fill="currentColor" />)}</g>
-      <path d={arc} stroke="currentColor" />
-    </svg>
-  )
+  const Icon = CORNER_ICONS[corner]
+  return <Icon />
 }
 
 // ─────────────────────────── Radius ───────────────────────────
@@ -320,9 +304,6 @@ const STYLE_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
 ]
 const STYLE_VALUES = new Set(STYLE_OPTIONS.map((o) => o.value))
 
-function ChevronIcon() {
-  return <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 6.2 8 10l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-}
 function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
     <button type="button" role="menuitemradio" aria-checked={selected} className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`} onClick={onClick}>
@@ -424,7 +405,7 @@ function StyleControl({ value, prop, busy, write, clear }: {
         disabled={busy}
         onClick={() => setOpen((v) => !v)}
       >
-        <ChevronIcon />
+        <ChevronDownIcon />
       </button>
       {open ? (
         <div className="embed-editor_display-menu" role="menu">

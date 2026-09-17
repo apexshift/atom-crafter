@@ -2,7 +2,7 @@ import type { MouseEventHandler, ReactNode } from 'react'
 import './IconButton.css'
 
 type Props = {
-  /** The icon glyph (an <svg>). IconButton controls its size and color, so
+  /** The icon glyph. IconButton controls its size and color, so
       differently-authored SVGs still render at a consistent size + brightness. */
   icon: ReactNode
   /** Accessible label; also the default tooltip. */

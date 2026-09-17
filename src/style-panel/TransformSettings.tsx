@@ -9,6 +9,7 @@ import { handleArrowStep } from './lib/number-step'
 import { commitInPlace } from './lib/commit-in-place'
 import { parseOrigin, serializeOrigin, type Origin } from './lib/transform-settings'
 import type { ResolvedProp } from './lib/resolved'
+import { HelpCircleIcon } from '../icons/index.ts'
 
 // The settings behind the transform list, opened from the ⋯ beside its +: where a
 // transform pivots, whether a turned element shows its back, and the two
@@ -63,11 +64,7 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
       {note ? (
         <>
           <span className="embed-editor_tsettings-help" ref={help.ref} {...help.hoverProps} aria-label={note} role="img">
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
-              <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M6.4 6.2a1.7 1.7 0 1 1 1.9 1.7v1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <circle cx="8.3" cy="11.2" r=".7" fill="currentColor" />
-            </svg>
+            <HelpCircleIcon size={14} />
           </span>
           {help.tip}
         </>
