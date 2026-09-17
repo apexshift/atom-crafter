@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Contributor } from './lib/resolved'
+import { EmbedCodeIcon } from '../icons/index.ts'
 
 // Lets any ProvenanceList rendered under it name a contributor's source embed
 // (its full label, like "Global Styles #1") and select it on the Webflow canvas —
@@ -12,11 +13,7 @@ export const ProvenanceEmbedNav = createContext<EmbedNav | null>(null)
 
 // A little `</>` glyph, echoing the embed chip in the source dropdown.
 function EmbedGlyph() {
-  return (
-    <svg className="embed-editor_provenance-embed-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M6 5.5 3.5 8 6 10.5M10 5.5 12.5 8 10 10.5" />
-    </svg>
-  )
+  return <EmbedCodeIcon className="embed-editor_provenance-embed-icon" />
 }
 
 // The shared "which selectors set this property and which one won" list — the body

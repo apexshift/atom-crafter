@@ -97,7 +97,7 @@ import {
   TerminalIcon,
   CodeIcon,
   KeyboardIcon,
-} from './ui/Icons.jsx';
+} from './icons/index.ts';
 
 const dockHeightStore = localDockHeightStore();
 

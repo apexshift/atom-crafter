@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon } from '../ui/Icons.jsx';
+import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../dragState.js';

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { HoverTooltip } from './components/SegmentedControl'
+import { ResetLabelIcon } from '../icons/index.ts'
 import useScrub from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
 import { isNonNegative } from './lib/css-properties'
@@ -959,10 +960,7 @@ export function SpacingEditor({
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => { event.preventDefault(); reset() }}
       >
-        <svg className="u-field-label-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M5.2 5.2H2.2V2.2" />
-          <path d="M2.6 5.2A5.5 5.5 0 1 1 4 12.2" />
-        </svg>
+        <ResetLabelIcon className="u-field-label-menu-icon" />
         <span>Reset</span>
         <span className="u-field-label-menu-shortcut">Option + click</span>
       </button>

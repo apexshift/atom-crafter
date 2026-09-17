@@ -182,8 +182,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
     expect(all('.var-cell').every((cell) => !cell.querySelector('input .u-color-swatch')), 'the swatch is beside the field, not inside it').toBe(true);
     expect(all('input.var-input').length > 0 && all('.var-token').length === 0, ['a value is a field, not a button', `${all('input.var-input').length} fields`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('.vars-name svg title').some((n) => n.textContent === 'Colour'), ['a colour row carries the colour glyph', all('.vars-name svg title').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('.vars-name svg title').some((n) => n.textContent === 'Number'), ['a unitless number carries the number glyph', all('.vars-name svg title').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.vars-name svg[aria-label]').some((n) => n.getAttribute('aria-label') === 'Colour'), ['a colour row carries the colour glyph', all('.vars-name svg[aria-label]').map((n) => n.getAttribute('aria-label')).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.vars-name svg[aria-label]').some((n) => n.getAttribute('aria-label') === 'Number'), ['a unitless number carries the number glyph', all('.vars-name svg[aria-label]').map((n) => n.getAttribute('aria-label')).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const headingTable = all('.vars-table').find((t) => t.textContent!.includes('Heading styles'));
     expect(!!headingTable, 'a family becomes a table').toBe(true);

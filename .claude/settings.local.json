@@ -90,7 +90,15 @@
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('pnpm',{}\\), indent=2\\)\\)\")",
       "Bash(pnpm install *)",
       "WebFetch(domain:github.com)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(cat)",
+      "Bash(pnpm typecheck *)",
+      "Bash(xargs ls)",
+      "Bash(xargs -I{} bash -c 'echo \"=== {} ===\"; cat {}')",
+      "Bash(git rm *)",
+      "Bash(git mv *)",
+      "Bash(git -C /Users/aaron/Sites/apex/stackiwp.local diff main...HEAD -- src/style-panel/BackgroundSection.tsx src/style-panel/EffectsSection.tsx src/style-panel/EmbedEditor.tsx src/style-panel/TypographySection.tsx \"src/style-panel/clip-path/ClipPath.tsx\" src/ui/FluidBadge.jsx src/ui/SectionBlock.tsx)",
+      "Bash(xargs basename -a)"
     ]
   }
 }

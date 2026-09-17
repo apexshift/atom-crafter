@@ -9,7 +9,7 @@ import {
   CheckIcon,
   HideIcon,
   HelpCircleIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 import AutoTextarea from '../ui/AutoTextarea.jsx';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import AssetField from '../ui/AssetField.jsx';

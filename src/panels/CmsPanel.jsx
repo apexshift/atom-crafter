@@ -9,7 +9,7 @@ import {
   FolderDefaultIcon,
   CollectionIcon,
   HideIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 import { collectionOf, labelize } from '../schema/cmsSchema.js';
 
 // The one group that is not a folder of files.

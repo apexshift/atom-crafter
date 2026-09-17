@@ -1,23 +1,11 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { DragIcon, EyeIcon, EyeOffIcon, TrashIcon } from '../icons/index.ts'
 
 // A reusable layer stack (background image/gradient layers, text-shadow layers):
 // drag-to-reorder, click a row to open its editor, and a hover-revealed Remove (trash)
 // action. The grip/trash only show on row hover. Rendering of a row's preview + label
 // is delegated via `renderRow`; the owner keeps the data model.
-
-const GripIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden="true" className="embed-editor_bg-glyph"><circle cx="6" cy="4" r="1" /><circle cx="10" cy="4" r="1" /><circle cx="6" cy="8" r="1" /><circle cx="10" cy="8" r="1" /><circle cx="6" cy="12" r="1" /><circle cx="10" cy="12" r="1" /></svg>
-)
-const EyeIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /><circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" /></svg>
-)
-const EyeOffIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M1.5 8S4 3.5 8 3.5c1.2 0 2.3.4 3.2 1M14.5 8s-2.5 4.5-6.5 4.5c-1.2 0-2.3-.4-3.2-1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M6.6 6.6a2 2 0 0 0 2.8 2.8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /><path d="m2.5 2.5 11 11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
-)
-const TrashIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="embed-editor_bg-glyph"><path d="M3 4h10M6.5 4V3h3v1M5 4l.5 8.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1L11 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-)
 
 export type LayerListProps = {
   /** Number of rows (top layer first). */
@@ -60,7 +48,7 @@ export default function LayerList({ count, busy, ariaLabel, renderRow, onOpen, o
                 title="Drag to reorder"
                 aria-label="Drag to reorder"
               >
-                <GripIcon />
+                <DragIcon className="embed-editor_bg-glyph" />
               </span>
               <button type="button" className="embed-editor_bg-layer-main" onClick={(e) => onOpen(index, e.currentTarget.closest<HTMLElement>('li') ?? e.currentTarget)} disabled={busy} title="Edit layer">
                 {preview}
@@ -76,10 +64,10 @@ export default function LayerList({ count, busy, ariaLabel, renderRow, onOpen, o
                   title={hidden ? 'Show' : 'Hide'}
                   aria-label={hidden ? 'Show layer' : 'Hide layer'}
                 >
-                  {hidden ? <EyeOffIcon /> : <EyeIcon />}
+                  {hidden ? <EyeOffIcon className="embed-editor_bg-glyph" /> : <EyeIcon className="embed-editor_bg-glyph" />}
                 </button>
               ) : null}
-              <button type="button" className="embed-editor_bg-layer-action embed-editor_bg-layer-trash" onClick={() => onRemove(index)} disabled={busy} title="Remove layer" aria-label="Remove layer"><TrashIcon /></button>
+              <button type="button" className="embed-editor_bg-layer-action embed-editor_bg-layer-trash" onClick={() => onRemove(index)} disabled={busy} title="Remove layer" aria-label="Remove layer"><TrashIcon className="embed-editor_bg-glyph" /></button>
             </div>
           </li>
         )

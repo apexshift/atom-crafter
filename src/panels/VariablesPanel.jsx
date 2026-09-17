@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ipc } from '../ipc';
-import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../ui/Icons.jsx';
+import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../icons/index.ts';
 
 // The left rail's variables panel: the project's stylesheets, and what each one
 // declares.

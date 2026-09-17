@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MinusIcon, PencilIcon, PlusIcon } from '../ui/Icons.jsx';
+import { MinusIcon, PencilIcon, PlusIcon } from '../icons/index.ts';
 import Dropdown from '../ui/Dropdown.jsx';
 import {
   appendRingStep,

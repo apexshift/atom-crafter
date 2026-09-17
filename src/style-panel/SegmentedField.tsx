@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useHighlight } from './lib/computed-style'
 import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
+import { ChevronDownIcon } from '../icons/index.ts'
 
 // A segmented button-list with a trailing dropdown arrow whose menu offers a
 // "Custom" escape hatch (writes `unset` and reveals a focused text field), and —
@@ -18,14 +19,6 @@ function parseImportant(input: string): { value: string; important: boolean } {
   return { value: input.trim(), important: false }
 }
 const joinImportant = (value: string, important: boolean) => (important ? `${value} !important` : value)
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M4.2 6.2 8 10l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
@@ -135,7 +128,7 @@ export default function SegmentedField({ value, important, options, prop, fallba
       )}
 
       <button type="button" className="embed-editor_display-arrow" aria-haspopup="menu" aria-expanded={open} aria-label="More options" disabled={busy} onClick={() => setOpen((v) => !v)}>
-        <ChevronIcon />
+        <ChevronDownIcon />
       </button>
 
       {open ? (

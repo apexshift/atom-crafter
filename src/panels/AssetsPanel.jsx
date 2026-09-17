@@ -7,7 +7,7 @@ import {
   FileIcon,
   CodeIcon,
   TrashIcon,
-} from '../ui/Icons.jsx';
+} from '../icons/index.ts';
 
 import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';

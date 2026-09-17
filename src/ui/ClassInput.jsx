@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CheckIcon } from './Icons.jsx';
+import { CheckIcon } from '../icons/index.ts';
 
 // Classes in a scale are named for it: gap-2 sits beside gap-1 and gap-4,
 // margin-top-6 beside margin-top-2. Everything up to the last dash or

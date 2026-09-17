@@ -2,23 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import IconButton from './IconButton'
 import './HelpPopover.css'
-
-function QuestionIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
-      <path
-        d="M6.4 6.35a1.6 1.6 0 1 1 2.15 1.75c-.52.2-.8.52-.8 1.05v.3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="8" cy="11.4" r="0.8" fill="currentColor" />
-    </svg>
-  )
-}
+import { QuestionIcon } from '../../icons/index.ts'
 
 type Props = {
   /** Popover heading — usually the tool name. */

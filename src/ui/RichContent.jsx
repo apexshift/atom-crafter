@@ -3,7 +3,7 @@ import DataPicker from './DataPicker.jsx';
 import { dataTree } from '../dataSuggest.js';
 import { BIND_PATH_RE, resolvePick } from '../bindings.js';
 import { deleteChipAtCaret } from './chipKeys.js';
-import { ElementLinkIcon } from './Icons.jsx';
+import { ElementLinkIcon } from '../icons/index.ts';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a

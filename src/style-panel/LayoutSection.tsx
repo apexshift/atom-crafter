@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LockedIcon, UnlockedIcon, ChevronUpIcon, ChevronDownIcon, DenseIcon } from '../icons/index.ts'
 import { useGapHover, type GapAxis } from './lib/gap-hover'
 import FieldLabel from './components/FieldLabel'
 import Select, { type SelectOption } from './components/Select'
@@ -99,23 +100,6 @@ function SegRow({ rule, busy, prop, label, options, onSetProp, onClearProp }: {
 }
 
 // ─────────────────────────── Gap ───────────────────────────
-
-function LockedIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="3.5" y="7" width="9" height="6" rx="1.5" fill="currentColor" />
-      <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-    </svg>
-  )
-}
-function UnlockedIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="3.5" y="7" width="9" height="6" rx="1.5" fill="currentColor" />
-      <path d="M5.5 7V5.2a2.5 2.5 0 0 1 4.9-.6" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-    </svg>
-  )
-}
 
 // Split a `gap` value into its row / column parts. One token → both equal (a
 // linked gap); two tokens → `gap: <row> <column>` per the CSS shorthand.
@@ -299,16 +283,8 @@ function parseFlow(value: string): { dir: string; dense: boolean } {
 }
 const buildFlow = (dir: string, dense: boolean) => (dense ? `${dir} dense` : dir)
 
-const ChevUp = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="12" height="12"><path d="M4.6 9.4 8 6l3.4 3.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>)
-const ChevDown = () => (<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="12" height="12"><path d="M4.6 6.6 8 10l3.4-3.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>)
-const DenseIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16">
-    <path d="M14.8535 11.1465 14.1465 11.8535 12.5 10.207V14H11.5v-3.793L9.85352 11.8535 9.14648 11.1465 12 8.29297 14.8535 11.1465Z" fill="currentColor" />
-    <path fillRule="evenodd" clipRule="evenodd" d="M14.1025 1.005C14.6067 1.056 15 1.482 15 2v4l-.005.103c-.048.47-.422.844-.892.892L14 7h-4c-.518 0-.944-.393-.995-.897L9 6V2c0-.552.448-1 1-1h4l.103.005ZM10 6h4V2h-4v4Z" fill="currentColor" />
-    <path opacity="0.4" d="M9 9H3v4h6v1H3l-.103-.005c-.47-.048-.844-.422-.892-.892L2 13V9c0-.552.448-1 1-1h6v1Z" fill="currentColor" />
-    <path opacity="0.4" fillRule="evenodd" clipRule="evenodd" d="M7.103 1.005C7.607 1.056 8 1.482 8 2v4l-.005.103c-.048.47-.422.844-.892.892L7 7H3c-.518 0-.944-.393-.995-.897L2 6V2c0-.552.448-1 1-1h4l.103.005ZM3 6h4V2H3v4Z" fill="currentColor" />
-  </svg>
-)
+const ChevUp = () => <ChevronUpIcon size={12} />
+const ChevDown = () => <ChevronDownIcon size={12} />
 
 // A whole-number track-count field with ▲▼ steppers (Webflow's Columns/Rows inputs).
 function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy: boolean; ariaLabel: string; onCommit: (n: number) => void }) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutIcon } from '../ui/Icons.jsx';
+import { LayoutIcon } from '../icons/index.ts';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { rankInsertItems } from '../insertRank.js';
 import { setDrag, clearDrag } from '../dragState.js';
