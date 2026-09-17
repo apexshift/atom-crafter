@@ -94,7 +94,9 @@
       "Bash(cat)",
       "Bash(pnpm typecheck *)",
       "Bash(xargs ls)",
-      "Bash(xargs -I{} bash -c 'echo \"=== {} ===\"; cat {}')"
+      "Bash(xargs -I{} bash -c 'echo \"=== {} ===\"; cat {}')",
+      "Bash(git rm *)",
+      "Bash(git mv *)"
     ]
   }
 }
