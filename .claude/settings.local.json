@@ -90,7 +90,11 @@
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('pnpm',{}\\), indent=2\\)\\)\")",
       "Bash(pnpm install *)",
       "WebFetch(domain:github.com)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(cat)",
+      "Bash(pnpm typecheck *)",
+      "Bash(xargs ls)",
+      "Bash(xargs -I{} bash -c 'echo \"=== {} ===\"; cat {}')"
     ]
   }
 }
