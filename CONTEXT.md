@@ -165,17 +165,43 @@ See [ADR-0007](docs/adr/0007-canvas-keys-relayed-not-matched.md).
 _Avoid_: forwarder, bridge, proxy listener, canvas shortcut handler
 
 **Breakpoint**:
-Which width the editing canvas renders the page at — Desktop, Tablet or Phone, or all
-of them at once. A property of the canvas, not of the project: it changes what the
-editor shows, never what is written to disk.
+A project-owned width band (label, width, icon) editing responds to — Desktop, Tablet
+portrait, Mobile landscape and Mobile portrait by default, or as many as a project
+defines. A property of the project, not the canvas: it's written to disk
+(`stacki.breakpoints.json`), same as any other project setting. Exactly one breakpoint
+is flagged **base** — unqualified, no media query — and every other breakpoint
+cascades from it; any breakpoint can be base, not only the widest.
 
 The codebase calls this a *device* (`DEVICES`, `selectDevice`, `.device-btns`), and that
 word is **not** the one to use, in deliberate exception to the rule that the app's own
-vocabulary wins. Showing every width at once is not a device, so the fourth choice has
-to be described as something other than what the other three are; *breakpoint* covers
-all four, and matches the CSS bands the choices actually are. Distinct from the
-**canvas**, which is the region of the UI, whatever breakpoint it is showing.
+vocabulary wins. Showing every width at once is not a device, so the "all" choice has
+to be described as something other than what the others are; *breakpoint* covers all of
+them, and matches the CSS bands the choices actually are. Distinct from the **active
+breakpoint**, the canvas's own state, and from the **canvas**, the region of the UI,
+whatever breakpoint it's showing. See
+[Breakpoint versatility](https://github.com/apexshift/stackiwp/issues/193).
 _Avoid_: device, viewport, screen size, canvas (the region, not the width)
+
+**Active breakpoint**:
+Which of the project's breakpoints the editing canvas is currently rendering, or "All"
+— a canvas view mode showing every breakpoint at once, not a breakpoint in its own
+right. The canvas's own state, not the project's: switching it changes what the editor
+shows, never what is written to disk. Distinct from **breakpoint**, the project-owned
+definition it's displaying one of.
+_Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
+
+**Responsive control indicator**:
+The small dot on a style-panel control — beside its label, or absolutely positioned
+over it when the control has no text label of its own — marking that some breakpoint
+other than the **active breakpoint** carries its own value for that exact property,
+differing from what's shown here. A convenience cue, not a value: clicking it opens the
+same cascade list an orange property label opens, extended to also name which
+breakpoint(s) contribute. Distinct from the existing blue/orange property-label
+coloring, which answers a different question — does the *picked selector* set this,
+versus the cascade winner — and folds "inherited from a wider breakpoint" in as one
+case of orange; the indicator answers "is there also a value somewhere else entirely,"
+independent of the active breakpoint's own resolved state.
+_Avoid_: breakpoint dot (ambiguous with the canvas breakpoint buttons), responsive badge
 
 **Shortcuts panel**:
 The in-app dialog listing every registry command, grouped by category and
