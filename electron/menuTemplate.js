@@ -96,6 +96,10 @@ function menuTemplate(isMac, isDev, soundEnabled, send, handlers = {}) {
           ],
         }
       : { role: 'viewMenu' },
+    // Placeholders: an empty submenu doesn't render on macOS, so each holds one
+    // disabled item until real commands land.
+    { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
+    { label: 'Managers', submenu: [{ label: 'Coming soon', enabled: false }] },
     { role: 'windowMenu' },
     {
       label: 'Help',
