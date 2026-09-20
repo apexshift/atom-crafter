@@ -4,6 +4,7 @@ import {
   NavigatorIcon,
   LayoutIcon,
   ComponentFillIcon,
+  TemplateIcon,
   AssetManagerIcon,
   CmsIcon,
   VariableIcon,
@@ -28,6 +29,7 @@ const GROUPS = [
   [
     { id: 'layouts',    commandId: 'toggleLayoutsPanel',    Icon: LayoutIcon         },
     { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon  },
+    { id: 'templates',  commandId: 'toggleTemplatesPanel',  Icon: TemplateIcon       },
   ],
   [
     { id: 'framework',  commandId: 'toggleFrameworkPanel',  Icon: FrameworkIcon      },
@@ -59,6 +61,7 @@ export default function LeftRail({ active, onSelect }) {
         case 'toggleNavigatorPanel':  e.preventDefault(); onSelect('navigator'); return;
         case 'toggleLayoutsPanel':    e.preventDefault(); onSelect('layouts');   return;
         case 'toggleComponentsPanel': e.preventDefault(); onSelect('components');return;
+        case 'toggleTemplatesPanel':  e.preventDefault(); onSelect('templates'); return;
         case 'toggleAssetsPanel':     e.preventDefault(); onSelect('assets');    return;
         case 'toggleCmsPanel':        e.preventDefault(); onSelect('cms');       return;
         case 'toggleVariablesPanel':  e.preventDefault(); onSelect('variables'); return;
@@ -66,8 +69,9 @@ export default function LeftRail({ active, onSelect }) {
         case 'toggleHistoryPanel':    e.preventDefault(); onSelect('history');   return;
       }
     };
-    // global-shortcut: the rail's nine panel toggles — togglePagesPanel,
+    // global-shortcut: the rail's ten panel toggles — togglePagesPanel,
     // toggleNavigatorPanel, toggleLayoutsPanel, toggleComponentsPanel,
+    // toggleTemplatesPanel,
     // toggleAssetsPanel, toggleCmsPanel, toggleVariablesPanel,
     // toggleFrameworkPanel, toggleHistoryPanel.
     window.addEventListener('keydown', onKey);
@@ -84,7 +88,7 @@ export default function LeftRail({ active, onSelect }) {
           <React.Fragment key={group[0].id}>
             {gi > 0 ? <div className="rail-divider" role="separator" /> : null}
             {group.map(({ id, commandId, Icon }) => (
-              <ShortcutTooltip key={id} commandId={commandId}>
+              <ShortcutTooltip key={id} commandId={commandId} placement="left">
                 <button
                   className={`rail-btn ${active === id ? 'on' : ''}`}
                   data-tab={id}
