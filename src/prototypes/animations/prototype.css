@@ -1,0 +1,84 @@
+/* PROTOTYPE styles (throwaway). Prefixed .ap- so nothing leaks. */
+.ap-root { position: absolute; inset: 0; pointer-events: none; z-index: 60; font-size: 11.5px; color: var(--text); }
+.ap-surface { pointer-events: auto; position: absolute; background: rgba(17,17,17,.96); border: 1px solid var(--border-strong); box-shadow: 0 10px 40px rgba(0,0,0,.55); backdrop-filter: blur(8px); border-radius: 8px; }
+.ap-spacer { flex: 1; }
+.ap-in, .ap-surface select { background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; color: var(--text); padding: 3px 6px; font-size: 11px; min-width: 0; }
+.ap-w40 { width: 46px; } .ap-w80 { width: 86px; } .ap-w120 { width: 130px; }
+.ap-chk { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); white-space: nowrap; }
+.ap-x { background: transparent; color: var(--text-faint); padding: 2px 6px; }
+.ap-x:hover { color: var(--text); }
+.ap-add { background: transparent; border: 1px dashed var(--border-strong); color: var(--text-dim); border-radius: 4px; padding: 4px 8px; }
+.ap-add:hover { color: var(--text); background: var(--bg-hover); }
+.ap-play { background: var(--accent); color: #fff; border-radius: 4px; padding: 3px 10px; }
+.ap-time { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ap-code { margin: 0; padding: 8px 10px; background: #0b0b0b; color: #9ecbff; font: 10.5px/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; border-radius: 0 0 8px 8px; max-height: 120px; }
+
+.ap-switcher { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); pointer-events: auto; z-index: 999; display: flex; align-items: center; gap: 10px; background: #fff; color: #111; padding: 5px 8px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.5); font-weight: 600; }
+.ap-switcher button { background: #eee; color: #111; border-radius: 50%; width: 24px; height: 24px; }
+
+/* A — timeline dock */
+.ap-a { left: 12px; right: 12px; bottom: 52px; display: flex; flex-direction: column; }
+.ap-a-head, .ap-a-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.ap-tabs { display: flex; gap: 2px; }
+.ap-tabs button { background: transparent; color: var(--text-dim); padding: 4px 10px; border-radius: 4px; }
+.ap-tabs button.on { background: var(--bg-active); color: var(--text); }
+.ap-tabs .ap-plus { color: var(--accent); }
+.ap-a-grid { display: grid; grid-template-columns: 300px 1fr; max-height: 190px; overflow: auto; }
+.ap-a-names { border-right: 1px solid var(--border); padding-bottom: 6px; }
+.ap-a-ruler-pad, .ap-a-ruler { height: 22px; }
+.ap-a-name { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+.ap-a-names .ap-add { margin: 4px 8px; }
+.ap-a-track { position: relative; cursor: col-resize; }
+.ap-a-ruler { position: relative; border-bottom: 1px solid var(--border); }
+.ap-a-ruler span { position: absolute; top: 4px; font-size: 9.5px; color: var(--text-faint); padding-left: 3px; border-left: 1px solid var(--border-strong); height: 18px; }
+.ap-a-row { height: 30px; position: relative; border-bottom: 1px solid var(--border); }
+.ap-a-clip { position: absolute; top: 5px; bottom: 5px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); color: #cfe8ff; padding: 0 6px; display: flex; align-items: center; gap: 6px; overflow: hidden; font-size: 10px; }
+.ap-a-clip i { color: var(--text-dim); font-style: normal; }
+.ap-a-head-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff5a5f; pointer-events: none; }
+.ap-a .ap-code { max-height: 70px; }
+
+/* B — inspector drawer */
+.ap-b { top: 10px; right: 10px; bottom: 52px; width: 300px; display: flex; flex-direction: column; }
+.ap-b-head, .ap-b-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.ap-b-head { border-bottom: 1px solid var(--border); }
+.ap-b-foot { border-top: 1px solid var(--border); }
+.ap-b-list { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-bottom: 1px solid var(--border); }
+.ap-b-item { display: flex; justify-content: space-between; background: transparent; color: var(--text-dim); padding: 5px 8px; border-radius: 4px; text-align: left; }
+.ap-b-item.on { background: var(--bg-active); color: var(--text); }
+.ap-b-item em { font-style: normal; color: var(--text-faint); font-size: 10px; }
+.ap-b-body { flex: 1; overflow: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.ap-b-body label { display: flex; flex-direction: column; gap: 3px; color: var(--text-dim); font-size: 10.5px; }
+.ap-b-body label.ap-chk { flex-direction: row; }
+.ap-b-st { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; }
+.ap-b-sec { color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; font-size: 9.5px; margin-top: 4px; }
+.ap-b-card { border: 1px solid var(--border); border-radius: 6px; }
+.ap-b-card-head { width: 100%; display: flex; align-items: center; gap: 8px; background: transparent; color: var(--text); padding: 6px 8px; text-align: left; }
+.ap-b-card-head b { background: var(--accent); border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; font-size: 9.5px; }
+.ap-b-card-head em { margin-left: auto; font-style: normal; color: var(--text-dim); font-size: 10px; }
+.ap-b-card-body { padding: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.ap-row { display: flex; gap: 6px; } .ap-row label { flex: 1; }
+
+/* C — recipe pill */
+.ap-c { left: 12px; bottom: 52px; width: 420px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; }
+.ap-c-top { display: flex; align-items: center; gap: 8px; }
+.ap-c-target { color: var(--accent); font-weight: 600; }
+.ap-c-recipes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-c-recipes button { background: var(--bg-input); color: var(--text); border-radius: 999px; padding: 4px 12px; }
+.ap-c-recipes button.on { background: var(--accent); }
+.ap-c-tune { display: flex; align-items: center; gap: 8px; }
+.ap-c-tune input[type=range], .ap-c-scrub { flex: 1; width: 100%; }
+.ap-c summary, .ap-c details summary { color: var(--text-dim); cursor: pointer; }
+.ap-c .ap-code { border-radius: 6px; margin-top: 6px; }
+
+/* Combo: embedded in the app chrome instead of floating. */
+.anim-dock { flex-shrink: 0; overflow: hidden; background: var(--bg-panel); border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text); }
+.anim-dock:not(.on) { border-top-width: 0; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .anim-dock { transition: height var(--ui-anim), visibility 0s linear var(--ui-anim-duration); }
+  .anim-dock.on { transition: height var(--ui-anim), visibility 0s; }
+}
+.ap-embed { position: static; width: auto; }
+.ap-a.ap-embed { height: 100%; overflow: auto; }
+.ap-a.ap-embed .ap-a-grid { max-height: none; flex: 1; }
+.ap-b.ap-embed { height: 100%; width: 100%; font-size: 11.5px; color: var(--text); }
+.ap-a-name em { margin-left: auto; font-style: normal; color: var(--text-faint); font-size: 10px; }
