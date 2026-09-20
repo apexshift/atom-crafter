@@ -3568,7 +3568,8 @@ body > .embed-editor_provenance {
   color: var(--text-faint);
 }
 .wh-lock { background: none; border: none; padding: 0; font: inherit; font-size: 10.5px; font-weight: 600; color: var(--text-faint); cursor: pointer; display: inline-flex; align-items: center; min-width: 11px; }
-.wh-lock.is-locked { color: var(--text); }
+.wh-lock.is-locked { color: var(--red); }
+.wh-field input:disabled { opacity: 0.5; cursor: not-allowed; }
 .wh-field input {
   width: 42px;
   background: transparent;

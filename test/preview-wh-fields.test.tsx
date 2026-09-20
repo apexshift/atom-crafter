@@ -242,7 +242,9 @@ describe('preview toolbar — width lock (#218)', () => {
     await click(lockBtn())
     expect(lockBtn().querySelector('svg')).toBeTruthy()
     expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
+    expect(fieldInput(host, 'Width').disabled).toBe(true)
     await click(lockBtn())
+    expect(fieldInput(host, 'Width').disabled).toBe(false)
     expect(lockBtn().textContent).toBe('W')
   })
 
