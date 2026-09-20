@@ -120,6 +120,18 @@ export function deviceForWidth(px, breakpoints) {
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
+// Scale that makes an emulated frame of target size fit its container — the
+// same min-of-ratios CanvasView.fit() uses, but capped at 1: it only ever
+// shrinks a frame, never magnifies one. A blank height (null) is auto, so
+// only the width ratio counts. An unmeasured/zero container is no evidence
+// of anything, so it leaves the frame at 100%.
+export function computeFitZoom(targetWidth, targetHeight, containerWidth, containerHeight) {
+  if (!(targetWidth > 0) || !(containerWidth > 0)) return 1;
+  let s = containerWidth / targetWidth;
+  if (targetHeight > 0 && containerHeight > 0) s = Math.min(s, containerHeight / targetHeight);
+  return Math.min(s, 1);
+}
+
 export default function PreviewPane({
   spacingHover,
   devUrl,
@@ -459,15 +471,24 @@ export default function PreviewPane({
   const wrapRef = React.useRef(null);
   const frameRef = React.useRef(null);
   const [wrapWidth, setWrapWidth] = React.useState(null);
+  const [wrapHeight, setWrapHeight] = React.useState(null);
   React.useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const measure = () => setWrapWidth(el.clientWidth);
+    const measure = () => {
+      setWrapWidth(el.clientWidth);
+      setWrapHeight(el.clientHeight);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Over-wide frames scale down to fit (the frame keeps its 12px/16px margins).
+  const fitScale = width
+    ? computeFitZoom(width, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
+    : 1;
 
   const selectDevice = (key) => setDevice(key);
 
@@ -558,10 +579,10 @@ export default function PreviewPane({
     document.body.style.cursor = edge === 's' ? 'row-resize' : 'col-resize';
     const onMove = (ev) => {
       if (edge === 's') {
-        const h = Math.round(startH + (ev.clientY - startY));
+        const h = Math.round(startH + (ev.clientY - startY) / fitScale);
         setCustomH(clamp(h, 160, Math.max(160, wrap.clientHeight - 32)));
       } else {
-        const dx = ev.clientX - startX;
+        const dx = (ev.clientX - startX) / fitScale;
         const w = Math.round(startW + (edge === 'e' ? 2 : -2) * dx);
         setCustomW(clamp(w, 280, Math.max(280, wrap.clientWidth - 24)));
         setDevice('custom');
@@ -710,6 +731,15 @@ export default function PreviewPane({
                 onChange={(e) => commitCustomH(e.target.value)}
               />
             </label>
+            <label className="wh-field" title="Applied zoom — shrinks to fit when the frame is wider than the pane">
+              <span>%</span>
+              <input
+                type="text"
+                aria-label="Zoom"
+                readOnly
+                value={Math.round(fitScale * 100)}
+              />
+            </label>
           </div>
         )}
       </div>
@@ -723,8 +753,15 @@ export default function PreviewPane({
             className={`frame-sized ${width ? '' : 'full'} ${resizing ? 'resizing' : ''}`}
             style={{
               width: width ?? wrapWidth ?? '100%',
-              maxWidth: width ? 'calc(100% - 24px)' : '100%',
-              ...(customH != null ? { height: customH, bottom: 'auto' } : {}),
+              maxWidth: width ? 'none' : '100%',
+              ...(customH != null
+                ? { height: customH, bottom: 'auto' }
+                : fitScale < 1
+                  ? { height: ((wrapHeight ?? 0) - 32) / fitScale, bottom: 'auto' }
+                  : {}),
+              ...(fitScale < 1
+                ? { transform: `translateX(-50%) scale(${fitScale})`, transformOrigin: 'top center' }
+                : {}),
             }}
           >
             <div className="frame-clip">
