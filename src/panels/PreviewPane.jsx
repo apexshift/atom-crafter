@@ -223,6 +223,23 @@ export default function PreviewPane({
     if (n <= 0) return;
     setCustomH(n);
   };
+  // Typing "-" in the W, H, or % field is a hard reset (no minus is ever a
+  // valid value): W drops its typed width and any lock and goes back to the
+  // fill breakpoint, H goes back to auto, and % — derived from the two —
+  // resets both, which puts the zoom back at 100%.
+  const fillId = breakpoints.find((bp) => bp.maxWidth == null)?.id;
+  const resetW = () => {
+    setCustomW(null);
+    setWidthLocked(false);
+    setLockedFillWidth(null);
+    if (device === 'custom' && fillId) setDevice(fillId);
+  };
+  const resetH = () => setCustomH(null);
+  const resetOnMinus = (reset) => (e) => {
+    if (e.key !== '-') return;
+    e.preventDefault();
+    reset();
+  };
   const url = devUrl && route ? devUrl + route : null;
   const deviceWidth = DEVICES.find((d) => d.key === device)?.width;
 
@@ -757,6 +774,7 @@ export default function PreviewPane({
                 className={widthLocked ? 'is-locked' : undefined}
                 placeholder="Auto"
                 value={wText}
+                onKeyDown={resetOnMinus(resetW)}
                 onChange={(e) => commitCustomW(e.target.value)}
               />
             </div>
@@ -768,6 +786,7 @@ export default function PreviewPane({
                 aria-label="Height"
                 placeholder="Auto"
                 value={hText}
+                onKeyDown={resetOnMinus(resetH)}
                 onChange={(e) => commitCustomH(e.target.value)}
               />
             </label>
@@ -777,6 +796,7 @@ export default function PreviewPane({
                 type="text"
                 aria-label="Zoom"
                 readOnly
+                onKeyDown={resetOnMinus(() => { resetW(); resetH(); })}
                 value={Math.round(fitScale * 100)}
               />
             </label>
