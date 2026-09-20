@@ -177,7 +177,7 @@ export default function CodeDock({
   return (
     // Kept mounted while hidden so editor docs / accordion state survive toggles.
     <div
-      className={`code-dock ${open ? 'on' : ''} ${open && fullscreen ? 'is-fullscreen' : ''}`}
+      className={`code-dock ${open ? 'on' : ''} ${dragging ? 'dragging' : ''} ${open && fullscreen ? 'is-fullscreen' : ''}`}
       style={open && fullscreen ? undefined : { height: open ? height : 0 }}
     >
       {fullscreen ? null : (

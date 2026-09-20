@@ -84,7 +84,6 @@ export default function Tooltip({
   const wrapRef = useRef<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<React.CSSProperties>({ position: 'fixed', top: 0, left: 0 });
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const group = useContext(DelayGroupCtx);
@@ -92,52 +91,68 @@ export default function Tooltip({
   const openDelay = typeof delay === 'object' ? delay.open : (delay ?? 500);
   const closeDelay = typeof delay === 'object' ? delay.close : 200;
 
-  const updatePos = useCallback(() => {
-    const el = wrapRef.current?.firstElementChild;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+  // Place the tooltip against the viewport. Measured from the rendered element
+  // (layout size, so the fade/translate animation doesn't skew it): flip to the
+  // opposite side when the preferred one doesn't fit, then clamp on both axes.
+  // Runs again whenever the tooltip resizes (stage 1 -> 2 grows it).
+  const place = useCallback(() => {
+    const anchor = wrapRef.current?.firstElementChild;
+    const el = tooltipRef.current;
+    if (!anchor || !el) return;
+    const r = anchor.getBoundingClientRect();
+    const tw = el.offsetWidth;
+    const th = el.offsetHeight;
     const GAP = 8;
-    if (placement.startsWith('right')) {
-      setPos({ position: 'fixed', top: r.top, left: r.right + GAP });
-    } else if (placement.startsWith('left')) {
-      setPos({ position: 'fixed', top: r.top, left: r.left - GAP, transform: 'translateX(-100%)' });
-    } else if (placement.startsWith('bottom')) {
-      setPos({ position: 'fixed', top: r.bottom + GAP, left: r.left });
-    } else {
-      setPos({ position: 'fixed', top: r.top - GAP, left: r.left, transform: 'translateY(-100%)' });
+    const MARGIN = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    type Side = 'left' | 'right' | 'top' | 'bottom';
+    const opposite: Record<Side, Side> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
+    const room: Record<Side, number> = {
+      left: r.left - GAP - MARGIN,
+      right: vw - r.right - GAP - MARGIN,
+      top: r.top - GAP - MARGIN,
+      bottom: vh - r.bottom - GAP - MARGIN,
+    };
+    const need = (side: Side) => (side === 'left' || side === 'right' ? tw : th);
+
+    let side = placement.split('-')[0] as Side;
+    if (room[side] < need(side)) {
+      const flipped = opposite[side];
+      if (room[flipped] >= need(side) || room[flipped] > room[side]) side = flipped;
     }
+
+    const centred = placement === 'left';
+    let left: number;
+    let top: number;
+    if (side === 'left' || side === 'right') {
+      left = side === 'right' ? r.right + GAP : r.left - GAP - tw;
+      top = centred ? r.top + r.height / 2 - th / 2 : r.top;
+    } else {
+      top = side === 'bottom' ? r.bottom + GAP : r.top - GAP - th;
+      left = r.left;
+    }
+    left = Math.max(MARGIN, Math.min(left, vw - MARGIN - tw));
+    top = Math.max(MARGIN, Math.min(top, vh - MARGIN - th));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
   }, [placement]);
 
-  // Recompute position after open transitions to true (synchronously before paint).
   useLayoutEffect(() => {
     if (!open) return;
-    updatePos();
-    const onUpdate = () => updatePos();
-    window.addEventListener('scroll', onUpdate, true);
-    window.addEventListener('resize', onUpdate);
-    return () => {
-      window.removeEventListener('scroll', onUpdate, true);
-      window.removeEventListener('resize', onUpdate);
-    };
-  }, [open, updatePos]);
-
-  // Clamp the rendered tooltip to the viewport — runs after pos is applied so
-  // the element has its real dimensions. Direct DOM write avoids a third render.
-  useLayoutEffect(() => {
-    if (!open || !tooltipRef.current) return;
+    place();
     const el = tooltipRef.current;
-    const tr = el.getBoundingClientRect();
-    const MARGIN = 8;
-    if (tr.right > window.innerWidth - MARGIN) {
-      el.style.left = `${Math.max(MARGIN, window.innerWidth - MARGIN - tr.width)}px`;
-    }
-    if (tr.left < MARGIN) {
-      el.style.left = `${MARGIN}px`;
-    }
-    if (tr.bottom > window.innerHeight - MARGIN) {
-      el.style.top = `${Math.max(MARGIN, window.innerHeight - MARGIN - tr.height)}px`;
-    }
-  }, [open, pos]);
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(place) : null;
+    if (el) ro?.observe(el);
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, place, content]);
 
   const doOpen = useCallback((source: TooltipSource) => {
     clearTimeout(closeTimer.current);
@@ -200,7 +215,7 @@ export default function Tooltip({
         {children}
       </span>
       {open && content != null && createPortal(
-        <div ref={tooltipRef} className={className} style={pos} role="tooltip">
+        <div ref={tooltipRef} className={className} style={{ position: 'fixed', top: 0, left: 0 }} role="tooltip">
           {content}
         </div>,
         document.body,

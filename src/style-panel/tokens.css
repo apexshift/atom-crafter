@@ -203,6 +203,11 @@
 
   /* ──────────────────────────── Transitions ──────────────────────────── */
 
+  /* The one knob for UI reveal/expand animations (dock slide, tooltip expand). */
+  --ui-anim-duration: 300ms;
+  --ui-anim-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ui-anim: var(--ui-anim-duration) var(--ui-anim-ease);
+
   --transition-fast:   120ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow:   320ms cubic-bezier(0.4, 0, 0.2, 1);
