@@ -166,9 +166,52 @@ export default function PreviewPane({
       prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
     ));
   }), []);
-  const [customW, setCustomW] = React.useState(null); // drag override
+  const [customW, setCustomW] = React.useState(null); // drag/typed override
   const [customH, setCustomH] = React.useState(null); // null = fill height
   const [resizing, setResizing] = React.useState(false);
+  // The W/H toolbar fields mirror customW/customH — typing writes to the
+  // same state the .rz-handle drag already writes to, so dragging and
+  // typing stay in sync no matter which one moved last. Kept as separate
+  // string state (rather than deriving from customW on every render) so an
+  // in-progress keystroke that doesn't parse to a valid positive integer
+  // isn't stomped back to the last committed value.
+  const [wText, setWText] = React.useState('');
+  const [hText, setHText] = React.useState('');
+  React.useEffect(() => {
+    setWText(customW != null ? String(customW) : '');
+  }, [customW]);
+  React.useEffect(() => {
+    setHText(customH != null ? String(customH) : '');
+  }, [customH]);
+  // Blank clears back to auto/fill on that axis. Anything else must be a
+  // positive integer to commit — a non-numeric, zero, or negative value is
+  // left uncommitted (the field keeps showing what was typed, but nothing
+  // resizes) so a mid-edit value like "" or "-" doesn't flash the frame.
+  const commitCustomW = (raw) => {
+    setWText(raw);
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      setCustomW(null);
+      return;
+    }
+    if (!/^[0-9]+$/.test(trimmed)) return;
+    const n = Number(trimmed);
+    if (n <= 0) return;
+    setCustomW(n);
+    setDevice('custom'); // matches the e/w drag handles, which also claim 'custom'
+  };
+  const commitCustomH = (raw) => {
+    setHText(raw);
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      setCustomH(null);
+      return;
+    }
+    if (!/^[0-9]+$/.test(trimmed)) return;
+    const n = Number(trimmed);
+    if (n <= 0) return;
+    setCustomH(n);
+  };
   const url = devUrl && route ? devUrl + route : null;
   const width = customW ?? DEVICES.find((d) => d.key === device)?.width;
 
@@ -643,6 +686,32 @@ export default function PreviewPane({
             />
           )}
         </div>
+        {device !== 'canvas' && (
+          <div className="wh-fields">
+            <label className="wh-field" title="Frame width — blank fills the pane">
+              <span>W</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="Width"
+                placeholder="Auto"
+                value={wText}
+                onChange={(e) => commitCustomW(e.target.value)}
+              />
+            </label>
+            <label className="wh-field" title="Frame height — blank fills the pane">
+              <span>H</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="Height"
+                placeholder="Auto"
+                value={hText}
+                onChange={(e) => commitCustomH(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="preview-frame-wrap" ref={wrapRef}>
