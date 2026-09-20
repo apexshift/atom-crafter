@@ -205,3 +205,90 @@ describe('preview toolbar — W/H numeric fields', () => {
     expect(frame.style.width).toBe(`${tabletWidth}px`)
   })
 })
+
+describe('preview toolbar — width lock (#218)', () => {
+  let host: HTMLDivElement
+  let root: Root
+  let paneW = 1000
+  const RO: any[] = []
+  const OrigRO = (globalThis as any).ResizeObserver
+  beforeEach(() => {
+    paneW = 1000
+    RO.length = 0
+    ;(globalThis as any).ResizeObserver = class { cb: any; constructor(cb: any) { this.cb = cb; RO.push(this) } observe() {} disconnect() {} unobserve() {} }
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => paneW })
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
+      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
+    })
+    setHost({ differingBreakpoints: [] })
+  })
+  afterEach(() => {
+    root.unmount()
+    host.remove()
+    ;(globalThis as any).ResizeObserver = OrigRO
+    delete (HTMLElement.prototype as any).clientWidth
+  })
+  const lockBtn = () => host.querySelector('.wh-lock') as HTMLElement
+  const resize = (w: number) => act(async () => { paneW = w; RO.forEach((r) => r.cb()); await settle(0) })
+  const frameW = () => (host.querySelector('.frame-sized') as HTMLElement).style.width
+  const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(0) })
+
+  test('clicking W toggles a lock icon on and off', async () => {
+    await mount(host, root)
+    expect(lockBtn().textContent).toBe('W')
+    await click(lockBtn())
+    expect(lockBtn().querySelector('svg')).toBeTruthy()
+    expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
+    await click(lockBtn())
+    expect(lockBtn().textContent).toBe('W')
+  })
+
+  test('locked width stays fixed across a container resize; unlock restores recompute', async () => {
+    await mount(host, root)
+    expect(frameW()).toBe('1000px')
+    await click(lockBtn())
+    await resize(600)
+    expect(frameW()).toBe('1000px')
+    await click(lockBtn())
+    expect(frameW()).toBe('600px')
+  })
+
+  test('zoom keeps recomputing against the locked width', async () => {
+    await mount(host, root)
+    await click(lockBtn())
+    await resize(500)
+    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
+    expect(zoom.value).toBe(String(Math.round(((500 - 24) / 1000) * 100)))
+  })
+
+  test('a device-button click still overrides the width while locked', async () => {
+    await mount(host, root, { device: 'desktop' })
+    await click(lockBtn())
+    await mount(host, root, { device: 'tablet' })
+    expect(frameW()).toBe('991px') // tablet's breakpoint width, not the locked 1000
+  })
+
+  test('the lock persists across breakpoint clicks and only freezes the fill (largest) breakpoint', async () => {
+    await mount(host, root, { device: 'desktop' })
+    await click(lockBtn())
+    await mount(host, root, { device: 'tablet' })
+    expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
+    await resize(600)
+    expect(frameW()).toBe('991px')
+    await mount(host, root, { device: 'desktop' })
+    expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
+    expect(frameW()).toBe('1000px')
+  })
+
+  test('lock does not survive a remount', async () => {
+    await mount(host, root)
+    await click(lockBtn())
+    root.unmount()
+    root = createRoot(host)
+    await mount(host, root)
+    expect(lockBtn().textContent).toBe('W')
+  })
+})
