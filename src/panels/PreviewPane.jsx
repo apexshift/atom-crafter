@@ -753,6 +753,7 @@ export default function PreviewPane({
                 type="text"
                 inputMode="numeric"
                 aria-label="Width"
+                disabled={widthLocked}
                 placeholder="Auto"
                 value={wText}
                 onChange={(e) => commitCustomW(e.target.value)}
