@@ -226,7 +226,7 @@ export default function PreviewPane({
     setCustomH(n);
   };
   const url = devUrl && route ? devUrl + route : null;
-  const width = customW ?? DEVICES.find((d) => d.key === device)?.width;
+  const deviceWidth = DEVICES.find((d) => d.key === device)?.width;
 
   // Deep trees produce long ancestor chains; showing every crumb shrinks them
   // all to unreadable stubs. Keep the page plus the last few levels and fold
@@ -483,14 +483,21 @@ export default function PreviewPane({
   const toggleWidthLock = () => {
     if (!widthLocked && wrapWidth == null) return; // nothing measured to hold yet
     setWidthLocked((on) => !on);
-    setLockedFillWidth(wrapWidth);
+    setLockedFillWidth(customW ?? wrapWidth);
   };
+  // While locked, the fill (largest) breakpoint is held at the locked width —
+  // typed (1920) or the pane width at lock time — however many other
+  // breakpoints were visited since. Smaller breakpoints keep their own widths,
+  // and an explicit typed/dragged width still wins.
+  const onFillBreakpoint = device === breakpoints.find((bp) => bp.maxWidth == null)?.id;
+  const width = customW
+    ?? (widthLocked && lockedFillWidth != null && onFillBreakpoint ? lockedFillWidth : deviceWidth);
   // The W field (and its unlock control) is hidden in canvas view, so the lock
   // must not outlive it there.
   React.useEffect(() => {
     if (device === 'canvas') setWidthLocked(false);
   }, [device]);
-  const layoutWrapWidth = widthLocked && lockedFillWidth != null ? lockedFillWidth : wrapWidth;
+  const layoutWrapWidth = wrapWidth;
   React.useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -505,9 +512,8 @@ export default function PreviewPane({
   }, []);
 
   // Over-wide frames scale down to fit (the frame keeps its 12px/16px margins).
-  const lockedWidth = width ?? (widthLocked ? layoutWrapWidth : null);
-  const fitScale = lockedWidth
-    ? computeFitZoom(lockedWidth, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
+  const fitScale = width
+    ? computeFitZoom(width, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
     : 1;
 
   const selectDevice = (key) => setDevice(key);
@@ -781,7 +787,7 @@ export default function PreviewPane({
             className={`frame-sized ${width ? '' : 'full'} ${resizing ? 'resizing' : ''}`}
             style={{
               width: width ?? layoutWrapWidth ?? '100%',
-              maxWidth: width || widthLocked ? 'none' : '100%',
+              maxWidth: width ? 'none' : '100%',
               ...(customH != null
                 ? { height: customH, bottom: 'auto' }
                 : fitScale < 1
