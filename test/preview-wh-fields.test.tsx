@@ -328,3 +328,57 @@ describe('preview toolbar — width lock (#218)', () => {
     expect(lockBtn().textContent).toBe('W')
   })
 })
+
+describe('preview toolbar — "-" hard reset', () => {
+  let host: HTMLDivElement
+  let root: Root
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1000 })
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
+      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
+    })
+    setHost({ differingBreakpoints: [] })
+  })
+  afterEach(() => {
+    root.unmount()
+    host.remove()
+    delete (HTMLElement.prototype as any).clientWidth
+  })
+  const minus = (el: HTMLElement) => act(async () => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }))
+    await settle(0)
+  })
+  const frame = () => host.querySelector('.frame-sized') as HTMLElement
+
+  test('- in W clears the typed width and the lock', async () => {
+    await mount(host, root)
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(0) })
+    ;(host.querySelector('.wh-lock') as HTMLElement).click()
+    await minus(fieldInput(host, 'Width'))
+    expect(frame().style.width).toBe('1000px')
+    expect(fieldInput(host, 'Width').className).not.toContain('is-locked')
+    expect(host.querySelector('.wh-lock')!.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  test('- in H clears the height', async () => {
+    await mount(host, root)
+    await act(async () => { setValue(fieldInput(host, 'Height'), '400'); await settle(0) })
+    await minus(fieldInput(host, 'Height'))
+    expect(frame().style.height).toBe('')
+    expect(fieldInput(host, 'Height').value).toBe('')
+  })
+
+  test('- in % resets width and height, so zoom returns to 100', async () => {
+    await mount(host, root)
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(0) })
+    await act(async () => { setValue(fieldInput(host, 'Height'), '1200'); await settle(0) })
+    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
+    expect(zoom.value).not.toBe('100')
+    await minus(zoom)
+    expect(zoom.value).toBe('100')
+    expect(frame().style.height).toBe('')
+  })
+})
