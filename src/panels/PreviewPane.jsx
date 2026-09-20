@@ -33,6 +33,7 @@ import {
   CommentIcon,
   CodeIcon,
   CustomIcon,
+  LockedIcon,
   elementIcon,
 } from '../icons/index.ts';
 
@@ -472,6 +473,24 @@ export default function PreviewPane({
   const frameRef = React.useRef(null);
   const [wrapWidth, setWrapWidth] = React.useState(null);
   const [wrapHeight, setWrapHeight] = React.useState(null);
+  // Width lock (#218): transient, renderer-only. Locking snapshots the pane
+  // width the frame is filling, and the layout width keeps using that
+  // snapshot instead of the live measurement until unlocked. A typed width or
+  // device click still wins (they set `width`); the % zoom keeps reading the
+  // live pane so it still recomputes.
+  const [widthLocked, setWidthLocked] = React.useState(false);
+  const [lockedFillWidth, setLockedFillWidth] = React.useState(null);
+  const toggleWidthLock = () => {
+    if (!widthLocked && wrapWidth == null) return; // nothing measured to hold yet
+    setWidthLocked((on) => !on);
+    setLockedFillWidth(wrapWidth);
+  };
+  // The W field (and its unlock control) is hidden in canvas view, so the lock
+  // must not outlive it there.
+  React.useEffect(() => {
+    if (device === 'canvas') setWidthLocked(false);
+  }, [device]);
+  const layoutWrapWidth = widthLocked && lockedFillWidth != null ? lockedFillWidth : wrapWidth;
   React.useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -486,8 +505,9 @@ export default function PreviewPane({
   }, []);
 
   // Over-wide frames scale down to fit (the frame keeps its 12px/16px margins).
-  const fitScale = width
-    ? computeFitZoom(width, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
+  const lockedWidth = width ?? (widthLocked ? layoutWrapWidth : null);
+  const fitScale = lockedWidth
+    ? computeFitZoom(lockedWidth, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
     : 1;
 
   const selectDevice = (key) => setDevice(key);
@@ -505,7 +525,7 @@ export default function PreviewPane({
   // What the page inside actually gets: a pinned width, but never more than
   // the pane can give it — squeeze the window with Tablet selected and the
   // frame is narrower than 768, so the page is laying out as a phone.
-  const shownWidth = Math.min(width ?? Infinity, wrapWidth ?? Infinity);
+  const shownWidth = Math.min(width ?? Infinity, layoutWrapWidth ?? Infinity);
   const activeDevice = React.useMemo(() => {
     if (device === 'canvas') return 'canvas';
     return deviceForWidth(shownWidth, breakpoints) || device;
@@ -709,8 +729,16 @@ export default function PreviewPane({
         </div>
         {device !== 'canvas' && (
           <div className="wh-fields">
-            <label className="wh-field" title="Frame width — blank fills the pane">
-              <span>W</span>
+            <div className="wh-field" title="Frame width — blank fills the pane">
+              <button
+                type="button"
+                className={`wh-lock ${widthLocked ? 'is-locked' : ''}`}
+                aria-label={widthLocked ? 'Unlock width' : 'Lock width'}
+                aria-pressed={widthLocked}
+                onClick={toggleWidthLock}
+              >
+                {widthLocked ? <LockedIcon size={11} /> : 'W'}
+              </button>
               <input
                 type="text"
                 inputMode="numeric"
@@ -719,7 +747,7 @@ export default function PreviewPane({
                 value={wText}
                 onChange={(e) => commitCustomW(e.target.value)}
               />
-            </label>
+            </div>
             <label className="wh-field" title="Frame height — blank fills the pane">
               <span>H</span>
               <input
@@ -752,8 +780,8 @@ export default function PreviewPane({
             ref={frameRef}
             className={`frame-sized ${width ? '' : 'full'} ${resizing ? 'resizing' : ''}`}
             style={{
-              width: width ?? wrapWidth ?? '100%',
-              maxWidth: width ? 'none' : '100%',
+              width: width ?? layoutWrapWidth ?? '100%',
+              maxWidth: width || widthLocked ? 'none' : '100%',
               ...(customH != null
                 ? { height: customH, bottom: 'auto' }
                 : fitScale < 1
@@ -855,7 +883,7 @@ export default function PreviewPane({
             <div className="rz-handle rz-s" onPointerDown={startResize('s')} />
             {resizing && (
               <div className="rz-readout">
-                {Math.round(width ?? wrapWidth ?? 0)} × {customH ?? frameRef.current?.offsetHeight ?? ''}
+                {Math.round(width ?? layoutWrapWidth ?? 0)} × {customH ?? frameRef.current?.offsetHeight ?? ''}
               </div>
             )}
           </div>
