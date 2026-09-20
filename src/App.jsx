@@ -48,6 +48,8 @@ import { resolveInstanceProps } from './instanceProps.js';
 import { propsForExtraction } from './extractProps.js';
 import TerminalDock from './panels/TerminalDock.jsx';
 import CodeDock from './panels/CodeDock.jsx';
+import { AnimationsInspector, AnimationsTimeline } from './prototypes/animations/AnimationsCombo.jsx'; // PROTOTYPE (throwaway)
+import { useAnimations } from './prototypes/animations/model.js';
 import { cleanError, stripAnsi } from './cleanError.js';
 import { usePageModel } from './page/usePageModel';
 import {
@@ -61,7 +63,7 @@ import { matchEvent, commandIsActive, MODAL_SELECTOR } from './shortcuts/matcher
 import { isInTextField } from './shortcuts/focus-context';
 import { AppModeContext } from './shortcuts/appModeContext';
 import ShortcutTooltip from './shortcuts/ShortcutTooltip.tsx';
-import { FloatingDelayGroup } from './shortcuts/Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from './shortcuts/Tooltip.tsx';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from './shortcuts/tooltipTimings.ts';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
 import { getTemplateCodec } from './templateCodec.ts';
@@ -108,6 +110,7 @@ import {
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
+  PlayIcon,
   KeyboardIcon,
 } from './icons/index.ts';
 
@@ -499,6 +502,7 @@ export default function App() {
   const livePathRef = useRef(null);
   const liveUrlRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
+  const [animOpen, setAnimOpen] = useState(false); // PROTOTYPE: animations editor overlay
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
   const [codeFullscreen, setCodeFullscreen] = useState(false);
@@ -2563,6 +2567,15 @@ export default function App() {
         : findNodeById(model.nodes, selectedId)
       : null;
 
+  // Selecting a component instance or the layout lands on Settings (its props,
+  // slots and layout controls live there), not Style. Keyed on the selection
+  // changing, so the user can still switch tabs afterwards.
+  const anim = useAnimations(selectedNode?.tag || selectedNode?.name || null); // PROTOTYPE
+  const selectsComponentOrLayout = selectedId === 'layout' || selectedNode?.kind === 'component';
+  useEffect(() => {
+    if (selectedId && selectsComponentOrLayout) setRightTab('settings');
+  }, [selectedId, selectsComponentOrLayout]);
+
   // Navigator selection as the code dock binding understands it.
   const dockSelection =
     !selectedId || !selectedNode
@@ -3313,7 +3326,7 @@ export default function App() {
                 aria-label={codeOpen ? 'Hide Code' : 'Show Code'}
                 onClick={() => {
                   setCodeOpen((v) => {
-                    if (!v) setTermOpen(false);
+                    if (!v) { setTermOpen(false); setAnimOpen(false); }
                     return !v;
                   });
                 }}
@@ -3321,13 +3334,19 @@ export default function App() {
                 <CodeIcon size={14} />
               </button>
             </ShortcutTooltip>
+            {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
+            <Tooltip content="Animations (prototype)" placement="bottom">
+              <button className={`titlebar-btn ${animOpen ? 'on' : ''}`} aria-label="Animations" onClick={() => { if (!animOpen) { setCodeOpen(false); setTermOpen(false); } setAnimOpen((v) => !v); }}>
+                <PlayIcon size={14} />
+              </button>
+            </Tooltip>
             <ShortcutTooltip commandId="toggleTerminal" label={termOpen ? 'Hide Terminal' : 'Show Terminal'} placement="bottom">
               <button
                 className={`titlebar-btn ${termOpen ? 'on' : ''}`}
                 aria-label={termOpen ? 'Hide Terminal' : 'Show Terminal'}
                 onClick={() => {
                   setTermOpen((v) => {
-                    if (!v) setCodeOpen(false);
+                    if (!v) { setCodeOpen(false); setAnimOpen(false); }
                     return !v;
                   });
                 }}
@@ -3498,6 +3517,14 @@ export default function App() {
             )}
             {leftTab === 'variables' && (
               <VariablesPanel project={project} selected={varsGroup} onSelect={setVarsGroup} />
+            )}
+            {leftTab === 'templates' && (
+              <div className="panel-section grow">
+                <div className="panel-header"><h2>Templates</h2></div>
+                <div className="panel-body">
+                  <p style={{ color: 'var(--text-faint)' }}>Templates are coming soon.</p>
+                </div>
+              </div>
             )}
             {leftTab === 'framework' && (
               <FrameworkPanel project={project} showToast={showToast} />
@@ -3815,11 +3842,13 @@ export default function App() {
 
         {pageState?.editable && !previewRef && (
           <div className="panel right">
+            {animOpen && <AnimationsInspector s={anim} />}
+            <div style={{ display: animOpen ? 'none' : 'contents' }}>
             <div className="right-tabs">
               {rightTabInd && <span className="right-tabs-indicator" style={rightTabInd} />}
               {[
-                { id: 'style', label: 'Style', commandId: 'showStylePanel' },
                 { id: 'settings', label: 'Settings', commandId: 'showSettingsPanel' },
+                { id: 'style', label: 'Style', commandId: 'showStylePanel' },
               ].map((t) => (
                 <ShortcutTooltip key={t.id} commandId={t.commandId} placement="bottom">
                   <button
@@ -3928,6 +3957,7 @@ export default function App() {
               filePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
             />
             </div>
+            </div>
           </div>
         )}
       </div>
@@ -3936,6 +3966,7 @@ export default function App() {
           by the panels. Always mounted but inert until opened: terminal spawns
           no shell until then; both docks hide rather than unmount so state
           (scrollback / editors) survives toggles. Mutually exclusive. */}
+      <AnimationsTimeline open={animOpen} s={anim} onClose={() => setAnimOpen(false)} />
       <TerminalDock
         projectPath={project.path}
         open={termOpen}
