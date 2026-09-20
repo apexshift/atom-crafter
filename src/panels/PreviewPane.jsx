@@ -208,6 +208,7 @@ export default function PreviewPane({
     const n = Number(trimmed);
     if (n <= 0) return;
     setCustomW(n);
+    if (widthLocked) setLockedFillWidth(n); // retyping while locked moves the lock
     setDevice('custom'); // matches the e/w drag handles, which also claim 'custom'
   };
   const commitCustomH = (raw) => {
@@ -753,7 +754,7 @@ export default function PreviewPane({
                 type="text"
                 inputMode="numeric"
                 aria-label="Width"
-                disabled={widthLocked}
+                className={widthLocked ? 'is-locked' : undefined}
                 placeholder="Auto"
                 value={wText}
                 onChange={(e) => commitCustomW(e.target.value)}
