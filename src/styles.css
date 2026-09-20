@@ -3437,6 +3437,7 @@ body > .embed-editor_provenance {
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-panel);
+  position: relative;
 }
 .preview-toolbar .url {
   flex: 1;
@@ -3552,7 +3553,14 @@ body > .embed-editor_provenance {
   border-radius: 0 4px 4px 0 !important;
 }
 
-.wh-fields { display: flex; gap: 6px; }
+.wh-fields {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
 .wh-field {
   display: flex;
   align-items: center;
