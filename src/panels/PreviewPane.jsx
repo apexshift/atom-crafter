@@ -558,9 +558,11 @@ export default function PreviewPane({
     return () => ro.disconnect();
   }, []);
 
-  // Over-wide frames scale down to fit (the frame keeps its 12px/16px margins).
+  // Over-wide frames scale down to fit the whole pane — the frame is the full
+  // height of it (no margins), so a wider-than-pane width shows at a smaller
+  // scale rather than being inset.
   const fitScale = width
-    ? computeFitZoom(width, customH, (wrapWidth ?? 0) - 24, (wrapHeight ?? 0) - 32)
+    ? computeFitZoom(width, customH, wrapWidth ?? 0, wrapHeight ?? 0)
     : 1;
 
   const selectDevice = (key) => setDevice(key);
@@ -653,7 +655,7 @@ export default function PreviewPane({
     const onMove = (ev) => {
       if (edge === 's') {
         const h = Math.round(startH + (ev.clientY - startY) / fitScale);
-        setCustomH(clamp(h, 160, Math.max(160, wrap.clientHeight - 32)));
+        setCustomH(clamp(h, 160, Math.max(160, wrap.clientHeight)));
       } else {
         const dx = (ev.clientX - startX) / fitScale;
         const w = Math.round(startW + (edge === 'e' ? 2 : -2) * dx);
@@ -848,7 +850,7 @@ export default function PreviewPane({
               ...(customH != null
                 ? { height: customH, bottom: 'auto' }
                 : fitScale < 1
-                  ? { height: ((wrapHeight ?? 0) - 32) / fitScale, bottom: 'auto' }
+                  ? { height: (wrapHeight ?? 0) / fitScale, bottom: 'auto' }
                   : {}),
               ...(fitScale < 1
                 ? { transform: `translateX(-50%) scale(${fitScale})`, transformOrigin: 'top center' }

@@ -3598,7 +3598,7 @@ body > .embed-editor_provenance {
 
 .frame-sized {
   position: absolute;
-  top: 16px; bottom: 16px;
+  top: 0; bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   border-radius: 4px;
@@ -3708,6 +3708,8 @@ body > .embed-editor_provenance {
 .rz-w { left: -12px; top: 50%; transform: translateY(-50%); width: 5px; height: 56px; cursor: col-resize; }
 .rz-e { right: -12px; top: 50%; transform: translateY(-50%); width: 5px; height: 56px; cursor: col-resize; }
 .rz-s { bottom: -12px; left: 50%; transform: translateX(-50%); height: 5px; width: 56px; cursor: row-resize; }
+/* Every frame now spans the pane's full height, so the bottom handle stays inside. */
+.frame-sized .rz-s { bottom: 5px; }
 /* In Fill mode the frame touches the canvas edges, so keep the handles inside. */
 .frame-sized.full .rz-w { left: 5px; }
 .frame-sized.full .rz-e { right: 5px; }

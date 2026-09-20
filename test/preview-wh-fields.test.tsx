@@ -300,7 +300,7 @@ describe('preview toolbar — width lock (#218)', () => {
     await click(lockBtn())
     await resize(500)
     const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
-    expect(zoom.value).toBe(String(Math.round(((500 - 24) / 1000) * 100)))
+    expect(zoom.value).toBe(String(Math.round(((500) / 1000) * 100)))
   })
 
   test('a device-button click still overrides the width while locked', async () => {
@@ -327,14 +327,14 @@ describe('preview toolbar — width lock (#218)', () => {
     const w = fieldInput(host, 'Width')
     await act(async () => { setValue(w, '1920'); await settle(WIDTH_WAIT) })
     const zoom = () => (host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement).value
-    expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
+    expect(zoom()).toBe(String(Math.round(((1000) / 1920) * 100)))
     await click(lockBtn())
     await mount(host, root, { device: 'tablet' })
     expect(frameW()).toBe('991px')
     await mount(host, root, { device: 'desktop' })
     expect(frameW()).toBe('1920px')
     expect(fieldInput(host, 'Width').value).toBe('1920')
-    expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
+    expect(zoom()).toBe(String(Math.round(((1000) / 1920) * 100)))
   })
 
   test('the W field always shows the active preview width', async () => {
