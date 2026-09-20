@@ -48,7 +48,7 @@ const sh = async (cwd: string, ...args: string[]) => (await git(cwd, args)).stdo
 
 // A repository on `main` with one commit, and a `feature` branch off it.
 async function repo(name: string) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `stacki-git-${name}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `atomcrafter-git-${name}-`));
   dirs.push(dir);
   await sh(dir, 'init', '-q', '-b', 'main', '.');
   await sh(dir, 'config', 'user.email', 'test@example.com');

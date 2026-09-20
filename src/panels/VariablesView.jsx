@@ -40,7 +40,7 @@ const SAVE_ON = ['Enter', 'Tab'];
 // started is simply not there. Left alone, that throws inside an async handler
 // and looks exactly like a feature that does nothing: pressing the button, and
 // nothing happening, with nothing said. It says so instead.
-const RESTART = 'Stacki needs to be restarted before this can be used.';
+const RESTART = 'AtomCrafter needs to be restarted before this can be used.';
 
 /**
  * What went wrong, in words that say what to do about it.

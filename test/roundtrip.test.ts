@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The round-trip gate.
 //
-// Stacki edits files it did not write. The contract that makes that safe is:
+// AtomCrafter edits files it did not write. The contract that makes that safe is:
 // parsing a page and serializing it straight back must return the ORIGINAL
 // BYTES. Anything else means opening a file and saving it rewrites parts the
 // user never touched — reformatted markup, reordered imports, lost blank lines.
@@ -218,14 +218,14 @@ describe('a single prop edit produces a single-line diff', () => {
 // 6. Optional: sweep a real project tree
 // ---------------------------------------------------------------------------
 //
-//   STACKI_CORPUS=~/some/astro-project npm test
+//   ATOMCRAFTER_CORPUS=~/some/astro-project npm test
 //
 // Only crashes fail the build — real projects legitimately contain markup the
 // visual model does not cover. The counts print so the editable/not-editable
 // ratio can be tracked as the parser improves.
 
 describe('external corpus sweep', () => {
-  const root = process.env.STACKI_CORPUS;
+  const root = process.env.ATOMCRAFTER_CORPUS;
 
   test.skipIf(!root)('parses every .astro file without throwing', () => {
     const files: string[] = [];

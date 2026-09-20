@@ -449,7 +449,7 @@ export function referencesInScope(frontmatter, propsSample) {
 
 // The markers the dev-server sampler leaves behind for what JSON can't hold.
 // See PATHS_ENDPOINT in electron/main.js.
-const marker = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.__stacki : null);
+const marker = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.__atomcrafter : null);
 
 export function sampleKind(v) {
   if (v === null || v === undefined) return 'empty';
@@ -570,10 +570,10 @@ function literalNode(path, key, valueText, depth) {
   };
 }
 
-// Stamped on the queries Stacki writes itself, so it can take them away again
+// Stamped on the queries AtomCrafter writes itself, so it can take them away again
 // when the last thing using them goes — and never take away one that was
 // written by hand.
-export const QUERY_MARK = 'stacki:query';
+export const QUERY_MARK = 'atomcrafter:query';
 
 /** Those queries, as {name, start, end} spans in the frontmatter text. */
 export function markedQueries(frontmatter) {

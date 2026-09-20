@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Tests for electron/breakpoints.js (#210) — the IPC module that reads,
-// writes, and removes stacki.breakpoints.json, seeding Bricks-matched
+// writes, and removes atomcrafter.breakpoints.json, seeding Bricks-matched
 // defaults the first time a project is read. ipcMain is stubbed; the real fs
 // is exercised under os.tmpdir().
 
@@ -77,7 +77,7 @@ function jsonPath() {
 // --- setup / teardown --------------------------------------------------------
 
 beforeEach(() => {
-  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-bp-test-'));
+  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-bp-test-'));
   selfWritten.length = 0;
   registerBreakpoints(bag());
 });
@@ -95,7 +95,7 @@ describe('breakpoints:read', () => {
     expect(result).toEqual(DEFAULT_BREAKPOINTS);
   });
 
-  test('writes stacki.breakpoints.json on first read (independent of Framework)', async () => {
+  test('writes atomcrafter.breakpoints.json on first read (independent of Framework)', async () => {
     expect(fs.existsSync(jsonPath())).toBe(false);
     await callHandle('breakpoints:read');
     expect(fs.existsSync(jsonPath())).toBe(true);
@@ -159,7 +159,7 @@ describe('breakpoints:read', () => {
 // --- breakpoints:write -------------------------------------------------------
 
 describe('breakpoints:write', () => {
-  test('writes the given list to stacki.breakpoints.json', async () => {
+  test('writes the given list to atomcrafter.breakpoints.json', async () => {
     const breakpoints = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
     const result = await callHandle('breakpoints:write', { breakpoints });
     expect(result).toEqual({ ok: true });
@@ -182,7 +182,7 @@ describe('breakpoints:write', () => {
 // --- breakpoints:remove ------------------------------------------------------
 
 describe('breakpoints:remove', () => {
-  test('deletes stacki.breakpoints.json', async () => {
+  test('deletes atomcrafter.breakpoints.json', async () => {
     fs.writeFileSync(jsonPath(), JSON.stringify(DEFAULT_BREAKPOINTS), 'utf8');
     const result = await callHandle('breakpoints:remove');
     expect(result).toEqual({ ok: true });
@@ -198,17 +198,17 @@ describe('breakpoints:remove', () => {
 // --- breakpoints:listModelFiles (#214) ---------------------------------------
 
 describe('breakpoints:listModelFiles', () => {
-  test('returns css and astro files that contain a stacki:model marker', async () => {
+  test('returns css and astro files that contain a atomcrafter:model marker', async () => {
     fs.mkdirSync(path.join(projectDir, 'src', 'components'), { recursive: true });
     fs.writeFileSync(
       path.join(projectDir, 'src', 'with-model.css'),
-      '/* stacki:model */\n.x{color:red}\n/* /stacki:model */\n',
+      '/* atomcrafter:model */\n.x{color:red}\n/* /atomcrafter:model */\n',
       'utf8',
     );
     fs.writeFileSync(path.join(projectDir, 'src', 'plain.css'), '.x{color:blue}\n', 'utf8');
     fs.writeFileSync(
       path.join(projectDir, 'src', 'components', 'Card.astro'),
-      '<div/>\n<style>\n/* stacki:model */\n.y{}\n/* /stacki:model */\n</style>\n',
+      '<div/>\n<style>\n/* atomcrafter:model */\n.y{}\n/* /atomcrafter:model */\n</style>\n',
       'utf8',
     );
     fs.writeFileSync(

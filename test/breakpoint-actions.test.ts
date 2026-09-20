@@ -54,7 +54,7 @@ describe('transformModelCss', () => {
     expect(next!).toContain('.hand { color: green }');
   });
 
-  test('recompile after pause encodes the tier as stacki-paused', () => {
+  test('recompile after pause encodes the tier as atomcrafter-paused', () => {
     const css = modelCss((m) => {
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
@@ -64,7 +64,7 @@ describe('transformModelCss', () => {
     ]);
     const next = transformModelCss(css, { type: 'recompile' });
     expect(next).not.toBeNull();
-    expect(next!).toContain('stacki-paused');
+    expect(next!).toContain('atomcrafter-paused');
     expect(next!).not.toContain('(max-width: 991px)');
     expect(getModelValue(readModelFromCss(next!)!, '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',

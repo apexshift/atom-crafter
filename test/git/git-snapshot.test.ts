@@ -40,7 +40,7 @@ const git = (cwd: string, args: string[]) =>
 const sh = async (dir: string, ...args: string[]) => (await git(dir, args)).stdout.trim();
 
 async function repo(name: string) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `stacki-snap-${name}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `atomcrafter-snap-${name}-`));
   dirs.push(dir);
   await sh(dir, 'init', '-q', '-b', 'main', '.');
   await sh(dir, 'config', 'user.email', 'tim@example.com');

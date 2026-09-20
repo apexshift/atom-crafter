@@ -27,7 +27,7 @@ const postcss = require('postcss');
 // author was thinking when they wrote it.
 
 const MAX_BYTES = 1024 * 1024;
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', '.stacki']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', '.atomcrafter']);
 
 const toPosix = (p) => p.split(path.sep).join('/');
 

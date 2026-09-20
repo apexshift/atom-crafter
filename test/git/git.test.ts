@@ -76,7 +76,7 @@ const write = (dir: string, rel: string, body: string) => {
 const dirs: string[] = [];
 
 async function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-git-cap-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-git-cap-'));
   dirs.push(dir);
   await sh(dir, 'init', '-q', '-b', 'main', '.');
   await sh(dir, 'config', 'user.email', 'tim@example.com');

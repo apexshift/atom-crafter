@@ -38,7 +38,7 @@ const metaPathFor = (userDataPath, projectPath) =>
 // because node_modules changed, and walking it would cost more than the
 // screenshot.
 const SOURCE_DIRS = ['src', 'public'];
-const SKIP = new Set(['node_modules', 'dist', '.git', '.astro', '.stacki', '.vercel', '.netlify']);
+const SKIP = new Set(['node_modules', 'dist', '.git', '.astro', '.atomcrafter', '.vercel', '.netlify']);
 
 function fingerprint(projectPath) {
   let newest = 0;

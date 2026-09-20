@@ -1,4 +1,4 @@
-// Framework IPC — read/write stacki.framework.json and framework.css.
+// Framework IPC — read/write atomcrafter.framework.json and framework.css.
 // On the first write the renderer passes the already-generated CSS string;
 // this module handles only file-system concerns.
 
@@ -17,7 +17,7 @@ function requireRoot() {
   return root;
 }
 
-const FRAMEWORK_JSON = 'stacki.framework.json';
+const FRAMEWORK_JSON = 'atomcrafter.framework.json';
 const FRAMEWORK_CSS_REL = path.join('src', 'styles', 'framework.css');
 const LEGACY_CSS = 'framework.css';
 const LEGACY_IMPORT = "@import '../framework.css';";

@@ -1,8 +1,8 @@
 {
-  "name": "stacki",
-  "productName": "Stacki",
+  "name": "atomcrafter",
+  "productName": "AtomCrafter",
   "version": "0.1.23",
-  "description": "Stacki — a visual builder for Astro projects — pages, layouts, components, props, live preview, and GitHub publishing.",
+  "description": "AtomCrafter — a visual builder for Astro projects — pages, layouts, components, props, live preview, and GitHub publishing.",
   "main": "electron/main.js",
   "author": "Timothy Ricks <hello@timothyricks.com>",
   "license": "MIT",
@@ -74,7 +74,7 @@
   },
   "build": {
     "appId": "com.stacki.editor",
-    "productName": "Stacki",
+    "productName": "AtomCrafter",
     "afterPack": "./scripts/afterPack.js",
     "files": [
       "electron/**/*",

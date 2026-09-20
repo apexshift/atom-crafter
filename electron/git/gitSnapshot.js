@@ -21,7 +21,7 @@
  * files are saved and everything else stays changed on disk exactly as it was.
  */
 async function commit(git, { projectPath, message, paths }) {
-  const subject = message || 'Update from Stacki';
+  const subject = message || 'Update from AtomCrafter';
   const chosen = Array.isArray(paths) ? paths.filter(Boolean) : null;
   if (chosen && !chosen.length) {
     throw new Error('Nothing was picked to save — choose at least one file.');

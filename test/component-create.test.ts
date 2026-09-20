@@ -147,7 +147,7 @@ describe('component-create — making a component out of what is selected', () =
     let made: any;
 
     beforeAll(() => {
-      project = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-comp-'));
+      project = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-comp-'));
       fs.mkdirSync(path.join(project, 'src', 'components'), { recursive: true });
       fs.mkdirSync(path.join(project, 'src', 'pages'), { recursive: true });
       pagePath = path.join(project, 'src', 'pages', 'index.astro');
@@ -296,7 +296,7 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('where a component is used', () => {
-    const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-usage-'));
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-usage-'));
     try {
       const put = (rel: string, text: string) => {
         const abs = path.join(proj, rel);

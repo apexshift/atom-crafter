@@ -5,7 +5,7 @@ export const DEFAULT_DOCK_HEIGHT = 280;
 /** Leave this much canvas above the dock however hard the handle is dragged. */
 export const MIN_TOP_GAP = 180;
 
-const STORAGE_KEY = 'stacki.terminal.height';
+const STORAGE_KEY = 'atomcrafter.terminal.height';
 
 export type DockHeightStore = {
   read: () => string | null;

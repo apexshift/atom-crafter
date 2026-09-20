@@ -16,7 +16,7 @@ const { readContentConfig, stopAllServices } = require('../electron/content/cont
 const { countEntries, coveredPaths } = require('../electron/content/contentEntries.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 function listCms(root: string) {

@@ -1,4 +1,4 @@
-# Stacki
+# AtomCrafter
 
 Visual Builder for Astro.
 

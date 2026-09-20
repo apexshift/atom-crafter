@@ -4,12 +4,12 @@
 npm test                                   # the gate — run this before every commit
 npm run roundtrip:report                   # where the parser stands, and what is left to fix
 node scripts/roundtrip-report.js ~/a-site  # same report against any Astro project
-STACKI_CORPUS=~/a-site npm test            # crash-sweep a real project as part of the gate
+ATOMCRAFTER_CORPUS=~/a-site npm test            # crash-sweep a real project as part of the gate
 ```
 
 ## The round-trip gate
 
-Stacki edits files it did not write. The contract that makes that safe is:
+AtomCrafter edits files it did not write. The contract that makes that safe is:
 
 > Parsing a page and serializing it straight back must return **the original bytes**.
 

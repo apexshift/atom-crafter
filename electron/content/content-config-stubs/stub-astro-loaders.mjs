@@ -7,7 +7,7 @@
 // carries no tag, and the collection it belongs to is read-only, because its
 // entries are regenerated from an API, a directory scan or a script on the
 // next sync.
-export const LOADER = Symbol.for('stacki.astro.loader');
+export const LOADER = Symbol.for('atomcrafter.astro.loader');
 
 const asPath = (value) => {
   if (!value) return null;

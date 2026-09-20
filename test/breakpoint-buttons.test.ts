@@ -1,7 +1,7 @@
 // The canvas breakpoint buttons (#162, rewritten for #210).
 //
 // Buttons are now generated from the project's own breakpoint list
-// (stacki.breakpoints.json, read into the `breakpoints` prop) rather than a
+// (atomcrafter.breakpoints.json, read into the `breakpoints` prop) rather than a
 // hardcoded DEVICES array — devicesFor() maps each breakpoint id to a
 // registry command id and icon, so a button and the style panel's
 // equivalently-named breakpoint always resolve to the same width. These

@@ -7,7 +7,7 @@ export type DockPaneId = PaneId;
 
 export const ALL_PANES: readonly DockPaneId[] = ['frontmatter', 'html', 'css', 'js'];
 
-const STORAGE_KEY = 'stacki.codeDock.openPanes';
+const STORAGE_KEY = 'atomcrafter.codeDock.openPanes';
 
 export type AccordionState = {
   /** Expanded panes, always ordered left → right as in ALL_PANES. */

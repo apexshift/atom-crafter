@@ -27,10 +27,10 @@ describe('injected-routes — pages that aren\'t files here', () => {
   const read = readInjectedRoutes;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-routes-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-routes-'));
     avbDir = path.join(dir, 'node_modules', '.avb');
     fs.mkdirSync(avbDir, { recursive: true });
-    empty = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-routes-none-'));
+    empty = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-routes-none-'));
   });
 
   afterAll(() => {
@@ -44,7 +44,7 @@ describe('injected-routes — pages that aren\'t files here', () => {
     expect(routes.length === 3, ['the injected pages are found', `${routes.length} routes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(routes.map((r: any) => r.route).join(',') === '/,/contacto,/blog/[...id]', ['and are the ones the library ships', routes.map((r: any) => r.route).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!routes.some((r: any) => r.route === '/404'), ["Astro's own internals are left out", JSON.stringify(routes.map((r: any) => r.route))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!routes.some((r: any) => r.route.startsWith('/__avb')), "and so are Stacki's own endpoints").toBe(true);
+    expect(!routes.some((r: any) => r.route.startsWith('/__avb')), "and so are AtomCrafter's own endpoints").toBe(true);
     expect(routes.every((r: any) => r.from === '@fivedogs/presencia-core'), ['each says which package it came from', JSON.stringify(routes.map((r: any) => r.from))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(routes[2].params.join(',') === 'id', ['a dynamic one keeps its params', JSON.stringify(routes[2].params)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

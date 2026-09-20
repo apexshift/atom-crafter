@@ -331,7 +331,7 @@ describe('binding — values, chips, and the picker', () => {
       expect(nested.map((n: any) => n.key).slice(0, 3).join() === 'cell,i,row', ['and the innermost loop leads the outer one', nested.map((n: any) => n.key).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
-    test('cleanup only ever considers what Stacki wrote', () => {
+    test('cleanup only ever considers what AtomCrafter wrote', () => {
       const written = `const a = 1;\nconst blogEntries = await getCollection('blog'); // ${QUERY_MARK}\nconst b = 2;`;
       expect(markedQueries(written).map((q: any) => q.name).join() === 'blogEntries', 'a written query is recognised').toBe(true);
       expect(markedQueries('const posts = await getCollection("blog");').length === 0, 'a hand-written one is not').toBe(true);

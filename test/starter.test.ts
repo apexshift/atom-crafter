@@ -54,7 +54,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
   const calls = () => fs.readFileSync(path.join(root, 'calls.txt'), 'utf8').trim().split('\n');
 
   beforeAll(async () => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-starter-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-starter-'));
     npm = fakeNpm(root, 'npm-ok', SCAFFOLD);
     parent = path.join(root, 'sites');
     fs.mkdirSync(parent);

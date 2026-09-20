@@ -23,7 +23,7 @@ const { listEntries, writeEntry, countEntries, coveredPaths } = require('../elec
 const frontmatter = require('../electron/formats/frontmatter.js');const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and used', () => {
@@ -38,7 +38,7 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
     config = await readContentConfig(source, { force: true });
     if (config.error) throw new Error(`content-view: could not read the config — ${config.error}`);
 
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-view-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-view-'));
     fs.cpSync(path.join(source, 'src'), path.join(root, 'src'), { recursive: true });
 
     (HTMLCanvasElement.prototype as any).getContext = () => null;

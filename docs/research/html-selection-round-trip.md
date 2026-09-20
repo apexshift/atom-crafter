@@ -6,7 +6,7 @@ Branch: `research/html-selection-round-trip`
 
 ## Question
 
-For the integrated code dock’s **HTML** pane: how does Stacki today turn a **selected navigator node** into editable HTML markup, and how can edited markup be parsed back into model nodes so preview, navigator, and the **settings panel** update reactively?
+For the integrated code dock’s **HTML** pane: how does AtomCrafter today turn a **selected navigator node** into editable HTML markup, and how can edited markup be parsed back into model nodes so preview, navigator, and the **settings panel** update reactively?
 
 ## Short answer
 

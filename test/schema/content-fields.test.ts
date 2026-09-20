@@ -18,7 +18,7 @@ const { listEntries } = require('../../electron/content/contentEntries.js') as {
   listEntries: (root: string, collection: any) => any;
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

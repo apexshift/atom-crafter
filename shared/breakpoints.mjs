@@ -5,7 +5,7 @@
 // Both processes read this file directly — `require(esm)` from the CommonJS
 // main process, a plain import from the Vite renderer — so there is no IPC
 // round trip for the *shape* of a breakpoint and no second copy to drift.
-// See `electron/breakpoints.js` for the on-disk file (`stacki.breakpoints.json`)
+// See `electron/breakpoints.js` for the on-disk file (`atomcrafter.breakpoints.json`)
 // this seeds and CONTEXT.md's **Breakpoint** entry for the vocabulary.
 
 /**

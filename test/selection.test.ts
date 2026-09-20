@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Selection → source location.
 //
-// .stacki/selection.json (and ⇧⌘C) hand an AI agent a `file:line-range` for
+// .atomcrafter/selection.json (and ⇧⌘C) hand an AI agent a `file:line-range` for
 // whatever the canvas has selected. A wrong range is worse than none: the agent
 // edits confidently, in the wrong place. So rather than hand-written line
 // numbers, this checks invariants that must hold for EVERY node of every

@@ -134,7 +134,7 @@ async function createStarter({ starter = 'lumos', parentPath, name, npm, gitCmd,
       await run(git, ['add', '-A'], dir);
       // Pass a fallback identity so the commit lands on machines with no
       // global git config (the normal state for a designer's fresh Mac).
-      await run(git, ['-c', 'user.name=Stacki', '-c', 'user.email=noreply@stackiwp.com', 'commit', '-m', `Start ${folder} from ${template.label}`], dir);
+      await run(git, ['-c', 'user.name=AtomCrafter', '-c', 'user.email=noreply@stackiwp.com', 'commit', '-m', `Start ${folder} from ${template.label}`], dir);
     } catch (err) {
       // Remove the partial .git so there is no half-state: a repo with no HEAD
       // is worse than no repo, because every git surface in the app breaks on it.

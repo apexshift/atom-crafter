@@ -234,7 +234,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
         onStep('Committing changes…');
         const initialCommit = await ipc.git.commit({
           projectPath: project.path,
-          message: 'Initial commit from Stacki',
+          message: 'Initial commit from AtomCrafter',
         });
         if (!initialCommit.ok) throw new Error(initialCommit.error.message);
       }
@@ -257,7 +257,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   // made. Only a list narrowed by hand is sent as one.
   const allPicked = !picking || picked === null || picked.length === changed.length;
   const commit = () => {
-    const message = commitMsg.trim() || 'Update from Stacki';
+    const message = commitMsg.trim() || 'Update from AtomCrafter';
     const paths = allPicked ? undefined : picked;
     setCommitMsg('');
     act(

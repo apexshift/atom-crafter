@@ -3,7 +3,7 @@
 // setBreakpoints replaces the module's live BREAKPOINTS binding wholesale, so
 // the cascade math (baseBreakpoint, breakpointTier, breakpointCascade) and
 // the media-query lookup (mediaParamsForBreakpoint) track whatever list a
-// project loaded from stacki.breakpoints.json — the same list the canvas
+// project loaded from atomcrafter.breakpoints.json — the same list the canvas
 // buttons render from — rather than a second, hardcoded scale.
 
 import { afterEach, describe, expect, test } from 'vitest';

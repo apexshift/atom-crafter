@@ -12,7 +12,7 @@ engine](https://github.com/apexshift/stackiwp/issues/193), ticket
 
 Bricks ships four configurable display modes for its responsive control
 indicator (any value set / non-base differs / all controls / off), and puts
-the dot on style-panel property controls. Stacki ships one fixed default on
+the dot on style-panel property controls. AtomCrafter ships one fixed default on
 the canvas breakpoint buttons — the overlay shows when that breakpoint would
 render the selected element differently than the active breakpoint ("differs
 from here") — with no settings surface to change that.

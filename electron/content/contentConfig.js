@@ -18,7 +18,7 @@ const { spawn } = require('child_process');
 // A child process because this executes project code: a config that throws, or
 // a loader factory that hangs, must not take the app with it.
 
-const SENTINEL = '<<<stacki:content-config>>>';
+const SENTINEL = '<<<atomcrafter:content-config>>>';
 const RUN_TIMEOUT = 20000;
 
 const CONFIG_FILES = [
@@ -58,7 +58,7 @@ function esbuildOf(projectPath) {
 // The generated bundle lives in the project so that `astro/zod` — left
 // external, so the config and our stubs share one zod instance — resolves
 // against the project's node_modules.
-const workDirOf = (projectPath) => path.join(projectPath, 'node_modules', '.stacki');
+const workDirOf = (projectPath) => path.join(projectPath, 'node_modules', '.atomcrafter');
 
 // The stubs are copied into the project rather than bundled from where they
 // sit, because in a packaged build they sit inside app.asar, which esbuild (a
@@ -141,8 +141,8 @@ async function bundle(esbuild, projectPath, dir, entry) {
     // bundle sits — inside the project.
     banner: {
       js: [
-        "import { createRequire as __stackiRequire } from 'node:module';",
-        'const require = __stackiRequire(import.meta.url);',
+        "import { createRequire as __atomcrafterRequire } from 'node:module';",
+        'const require = __atomcrafterRequire(import.meta.url);',
       ].join('\n'),
     },
     logLevel: 'silent',

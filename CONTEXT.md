@@ -1,4 +1,4 @@
-# Stacki
+# AtomCrafter
 
 A visual builder for Astro projects — an Electron app whose renderer edits pages,
 components and styles against a live preview. This glossary fixes the words the
@@ -168,7 +168,7 @@ _Avoid_: forwarder, bridge, proxy listener, canvas shortcut handler
 A project-owned width band (label, width, icon) editing responds to — Desktop, Tablet
 portrait, Mobile landscape and Mobile portrait by default, or as many as a project
 defines. A property of the project, not the canvas: it's written to disk
-(`stacki.breakpoints.json`), same as any other project setting. Exactly one breakpoint
+(`atomcrafter.breakpoints.json`), same as any other project setting. Exactly one breakpoint
 is flagged **base** — unqualified, no media query — and every other breakpoint
 cascades from it; any breakpoint can be base, not only the widest. A non-base
 breakpoint may be **paused**: its authored values stay in the compiled style model,

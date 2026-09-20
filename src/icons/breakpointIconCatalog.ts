@@ -55,7 +55,7 @@ export function breakpointIconComponent(id: string | undefined | null): IconComp
 
 // The icon each *default* breakpoint id shipped with before this ticket
 // added the `icon` field — see DEFAULT_BREAKPOINTS in shared/breakpoints.mjs.
-// A project's stacki.breakpoints.json written before #211 has no `icon` key
+// A project's atomcrafter.breakpoints.json written before #211 has no `icon` key
 // on its entries at all (electron/breakpoints.js only seeds defaults into a
 // *missing* file, never backfills an existing one), so falling straight
 // through to breakpointIconComponent(undefined) would draw the desktop
