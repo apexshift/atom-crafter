@@ -83,7 +83,7 @@ const isWin = process.platform === 'win32';
 // extension badge. Serving them over our own scheme behaves the same in both.
 // ---------------------------------------------------------------------------
 
-const ASSET_SCHEME = 'stacki-asset';
+const ASSET_SCHEME = 'atomcrafter-asset';
 // Absolute path of the open project, or null. The host is the only writer.
 let openProjectRoot = null;
 
@@ -103,7 +103,7 @@ function registerAssetProtocol() {
     } catch {
       return new Response(null, { status: 400 });
     }
-    // stacki-asset://local/Users/… on posix, //local/C:/… on Windows.
+    // atomcrafter-asset://local/Users/… on posix, //local/C:/… on Windows.
     if (isWin) abs = abs.replace(/^\//, '');
     abs = path.resolve(abs);
     // Preview iframes run the user's own site; keep the scheme from being a
@@ -158,7 +158,7 @@ function createWindow() {
   }
   mainWindow = new BrowserWindow({
     ...bounds,
-    title: 'Stacki',
+    title: 'AtomCrafter',
     backgroundColor: '#111111',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     // Windows/Linux taskbar + window chrome; macOS uses the Dock icon above.
@@ -461,8 +461,8 @@ async function promptToInstallDownloadedUpdate(version) {
     buttons: ['Restart Now', 'Later'],
     defaultId: 0,
     cancelId: 1,
-    message: `Stacki ${version} has been downloaded.`,
-    detail: 'Restart Stacki to install the update.',
+    message: `AtomCrafter ${version} has been downloaded.`,
+    detail: 'Restart AtomCrafter to install the update.',
   });
 
   if (response === 0) {
@@ -502,10 +502,10 @@ function registerAutoUpdaterEvents() {
     void dialog.showMessageBox(parent, {
       type: 'warning',
       title: 'Update Check Failed',
-      message: 'Stacki could not check for updates.',
+      message: 'AtomCrafter could not check for updates.',
       // The raw error carries response headers and a stack trace; the full
       // text is in the log, so show the user only the first line.
-      detail: `${formatAutoUpdateError(error).split('\n')[0].slice(0, 200)}\n\nStacki will try again later.`,
+      detail: `${formatAutoUpdateError(error).split('\n')[0].slice(0, 200)}\n\nAtomCrafter will try again later.`,
     });
   });
 }
@@ -566,7 +566,7 @@ async function checkForUpdatesFromMenu() {
       await dialog.showMessageBox(parent, {
         type: 'info',
         title: 'Update Available',
-        message: `Stacki ${result.updateInfo?.version} is downloading.`,
+        message: `AtomCrafter ${result.updateInfo?.version} is downloading.`,
         detail: 'You’ll be asked whether to restart once it has finished.',
       });
       return;
@@ -575,7 +575,7 @@ async function checkForUpdatesFromMenu() {
     await dialog.showMessageBox(parent, {
       type: 'info',
       title: 'Check for Updates',
-      message: `Stacki ${app.getVersion()} is the latest version.`,
+      message: `AtomCrafter ${app.getVersion()} is the latest version.`,
     });
   } catch (error) {
     logAutoUpdate('Manual check failed', formatAutoUpdateError(error));
@@ -584,7 +584,7 @@ async function checkForUpdatesFromMenu() {
       title: 'Check for Updates',
       // The raw error carries response headers and a stack; the log has all of
       // it, the dialog gets the first line.
-      message: 'Stacki could not check for updates.',
+      message: 'AtomCrafter could not check for updates.',
       detail: formatAutoUpdateError(error).split('\n')[0].slice(0, 200),
     });
   } finally {

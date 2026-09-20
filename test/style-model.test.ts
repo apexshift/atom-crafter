@@ -364,7 +364,7 @@ describe('style-model — pause (#214)', () => {
     const css = compileStyleModel(model)
     // Active max-width query must not appear — paused storage uses a never-matching form.
     expect(css).not.toContain('(max-width: 991px)')
-    expect(css).toContain('stacki-paused')
+    expect(css).toContain('atomcrafter-paused')
 
     const root = postcss.parse('')
     applyModelToRoot(root, model)

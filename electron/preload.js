@@ -5,17 +5,17 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 // content height to the app so the canvas view can size frames to the page.
 if (!process.isMainFrame) {
   // Which frame the page is in, as a class on <html>, so a project can style
-  // for the editor: `stacki-designer` in the canvas, `stacki-preview` in the
+  // for the editor: `atomcrafter-designer` in the canvas, `atomcrafter-preview` in the
   // interactive preview. Read from the frame's own URL rather than waited for
   // over a message — the page paints before the app can say anything, and a
   // canvas that started out looking like the preview would flash.
   //
   // The patcher leaves it alone: it applies the classes the SERVER's two
   // renderings disagree about, and neither of them has ever heard of these.
-  const stackiMode = location.hash.includes("avb-design")
-    ? "stacki-designer"
-    : "stacki-preview";
-  const markMode = () => document.documentElement?.classList.add(stackiMode);
+  const atomcrafterMode = location.hash.includes("avb-design")
+    ? "atomcrafter-designer"
+    : "atomcrafter-preview";
+  const markMode = () => document.documentElement?.classList.add(atomcrafterMode);
   markMode(); // <html> exists by the time a preload runs, but not always in a
   // frame that is still being created — so try again at the first two moments
   // it certainly does.
@@ -819,12 +819,12 @@ if (!process.isMainFrame) {
   // among the element's own: they would show up in the class picker, in the
   // selector well, and in the navigator's labels as if the project had written
   // them.
-  const STACKI_CLASSES = new Set([
-    "stacki-opened",
-    "stacki-designer",
-    "stacki-preview",
+  const ATOMCRAFTER_CLASSES = new Set([
+    "atomcrafter-opened",
+    "atomcrafter-designer",
+    "atomcrafter-preview",
   ]);
-  const ownClasses = (el) => [...el.classList].filter((c) => !STACKI_CLASSES.has(c));
+  const ownClasses = (el) => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 
   const classesForPath = (p) => {
     const out = [];
@@ -1039,7 +1039,7 @@ if (!process.isMainFrame) {
     }
     if (trackedMoved()) {
       stillFor = 0;
-      // The measurements that go stale with the boxes. Not the `stacki-opened`
+      // The measurements that go stale with the boxes. Not the `atomcrafter-opened`
       // class: painting it writes to the DOM, and a write on every frame of an
       // animation is a mutation storm answered by another measurement.
       thinCache = null;
@@ -1218,7 +1218,7 @@ if (!process.isMainFrame) {
     window.scrollTo({ top, left, behavior: "smooth" });
   };
 
-  // `stacki-opened` on the instance being edited — the one that was actually
+  // `atomcrafter-opened` on the instance being edited — the one that was actually
   // double-clicked, not every copy of the component. It goes on the element(s)
   // the instance rendered at its top level, which for a component with one root
   // is that root; a component that renders two siblings marks both, because it
@@ -1265,8 +1265,8 @@ if (!process.isMainFrame) {
     )
       return;
     for (const el of openedEls)
-      if (!next.includes(el)) el.classList.remove("stacki-opened");
-    for (const el of next) el.classList.add("stacki-opened");
+      if (!next.includes(el)) el.classList.remove("atomcrafter-opened");
+    for (const el of next) el.classList.add("atomcrafter-opened");
     openedEls = next;
   };
 

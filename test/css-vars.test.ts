@@ -14,7 +14,7 @@ const { readVariables, setVariable, readDeclarations } = require('../electron/cs
   readDeclarations: (css: string) => any[];
 };
 const DEFAULT = path.join(os.homedir(), 'Documents', 'Projects', 'lumos-framework');
-const source = path.resolve(process.env.STACKI_CSS_FIXTURE || DEFAULT);
+const source = path.resolve(process.env.ATOMCRAFTER_CSS_FIXTURE || DEFAULT);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'styles'));
 
 const rowLabels = (block: any) => block.rows.map((r: any) => r.label);
@@ -50,7 +50,7 @@ describe('css-vars — a stylesheet written by hand', () => {
   let root: any;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-css-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-css-'));
     fs.mkdirSync(path.join(dir, 'src', 'styles'), { recursive: true });
     file = path.join(dir, 'src', 'styles', 'tokens.css');
     fs.writeFileSync(

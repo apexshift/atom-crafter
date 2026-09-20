@@ -231,7 +231,7 @@ function fileEntries(projectPath, collection) {
   const abs = path.resolve(projectPath, rel);
   const format = formatFor(rel);
   if (!format) {
-    return { entries: [], readOnly: true, reason: `Stacki cannot read ${path.extname(rel)} data files yet.` };
+    return { entries: [], readOnly: true, reason: `AtomCrafter cannot read ${path.extname(rel)} data files yet.` };
   }
   let text = '';
   try {
@@ -283,7 +283,7 @@ function fileEntries(projectPath, collection) {
 function writeEntry(projectPath, entry, edits, { body } = {}) {
   const abs = path.resolve(projectPath, entry.file);
   const format = formatFor(entry.file);
-  if (!format) throw new Error(`Stacki cannot write ${path.extname(entry.file)} files.`);
+  if (!format) throw new Error(`AtomCrafter cannot write ${path.extname(entry.file)} files.`);
   const text = fs.readFileSync(abs, 'utf8');
 
   const locator = entry.locator || [];

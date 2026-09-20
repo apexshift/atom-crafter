@@ -15,7 +15,7 @@ import {
 import { extractStyleRegions, parseRegion, renderEmbed, splitEmbed } from './style-panel/lib/css';
 import type { BreakpointId } from './style-panel/lib/types';
 
-const MODEL_MARKER = 'stacki:model';
+const MODEL_MARKER = 'atomcrafter:model';
 
 export type BreakpointAction =
   | { type: 'recompile' } // base flip / pause: media params already updated on BREAKPOINTS

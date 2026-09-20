@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Tests for electron/framework.js — the IPC module that reads/writes
-// stacki.framework.json and framework.css, and auto-injects the @import on
+// atomcrafter.framework.json and framework.css, and auto-injects the @import on
 // first write. ipcMain is stubbed; the real fs is exercised under os.tmpdir().
 
 import fs from 'fs';
@@ -69,7 +69,7 @@ async function callHandle(channel: string, payload?: unknown) {
 // --- setup / teardown ------------------------------------------------------
 
 beforeEach(() => {
-  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fw-test-'));
+  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-fw-test-'));
   selfWritten.length = 0;
   registerFramework(bag());
 });
@@ -82,20 +82,20 @@ afterEach(() => {
 // --- framework:read --------------------------------------------------------
 
 describe('framework:read', () => {
-  test('returns null when stacki.framework.json is absent', async () => {
+  test('returns null when atomcrafter.framework.json is absent', async () => {
     const result = await callHandle('framework:read');
     expect(result).toBeNull();
   });
 
   test('returns parsed settings when the file exists', async () => {
     const settings = { colors: [{ slug: 'primary', value: '#ff0000' }] };
-    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), JSON.stringify(settings), 'utf8');
+    fs.writeFileSync(path.join(projectDir, 'atomcrafter.framework.json'), JSON.stringify(settings), 'utf8');
     const result = await callHandle('framework:read');
     expect(result).toEqual(settings);
   });
 
   test('returns an error object when the file is malformed JSON', async () => {
-    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), '{bad json', 'utf8');
+    fs.writeFileSync(path.join(projectDir, 'atomcrafter.framework.json'), '{bad json', 'utf8');
     const result = await callHandle('framework:read') as any;
     expect(result).toHaveProperty('error');
     expect(typeof result.error).toBe('string');
@@ -105,7 +105,7 @@ describe('framework:read', () => {
 // --- framework:write -------------------------------------------------------
 
 describe('framework:write — file output', () => {
-  test('writes stacki.framework.json at the project root and framework.css under src/styles', async () => {
+  test('writes atomcrafter.framework.json at the project root and framework.css under src/styles', async () => {
     const settings = { colors: [{ slug: 'brand', value: '#123456' }] };
     const css = ':root { --brand: #123456; }';
 
@@ -116,7 +116,7 @@ describe('framework:write — file output', () => {
 
     await callHandle('framework:write', { settings, css });
 
-    const written = JSON.parse(fs.readFileSync(path.join(projectDir, 'stacki.framework.json'), 'utf8'));
+    const written = JSON.parse(fs.readFileSync(path.join(projectDir, 'atomcrafter.framework.json'), 'utf8'));
     expect(written).toEqual(settings);
 
     const writtenCss = fs.readFileSync(path.join(projectDir, 'src', 'styles', 'framework.css'), 'utf8');
@@ -132,7 +132,7 @@ describe('framework:write — file output', () => {
     selfWritten.length = 0;
     await callHandle('framework:write', { settings: { colors: [] }, css: '' });
 
-    const jsonPath = path.join(projectDir, 'stacki.framework.json');
+    const jsonPath = path.join(projectDir, 'atomcrafter.framework.json');
     const cssPath = path.join(projectDir, 'src', 'styles', 'framework.css');
     expect(selfWritten).toContain(jsonPath);
     expect(selfWritten).toContain(cssPath);
@@ -209,7 +209,7 @@ describe('framework:write — first-write import injection', () => {
 
   test('rewrites a leftover root-path @import to src/styles on a later save', async () => {
     makeLayout("<style is:global>\n  @import '../framework.css';\n</style>\n");
-    fs.writeFileSync(path.join(projectDir, 'stacki.framework.json'), '{"colors":[]}', 'utf8');
+    fs.writeFileSync(path.join(projectDir, 'atomcrafter.framework.json'), '{"colors":[]}', 'utf8');
     fs.writeFileSync(path.join(projectDir, 'framework.css'), '/* old */', 'utf8');
 
     await callHandle('framework:write', { settings: { colors: [] }, css: '/* new */' });
@@ -236,7 +236,7 @@ describe('framework:write — needsManualImport', () => {
 
   test('still writes the JSON and CSS even when needsManualImport is true', async () => {
     await callHandle('framework:write', { settings: { colors: [] }, css: '/* css */' });
-    expect(fs.existsSync(path.join(projectDir, 'stacki.framework.json'))).toBe(true);
+    expect(fs.existsSync(path.join(projectDir, 'atomcrafter.framework.json'))).toBe(true);
     expect(fs.existsSync(path.join(projectDir, 'src', 'styles', 'framework.css'))).toBe(true);
   });
 });
@@ -250,7 +250,7 @@ describe('framework:remove', () => {
 
   test('deletes the json, css, and layout import', async () => {
     makeLayout("<style is:global>\n  @import '../styles/framework.css';\n</style>\n<html></html>\n");
-    const jsonPath = path.join(projectDir, 'stacki.framework.json');
+    const jsonPath = path.join(projectDir, 'atomcrafter.framework.json');
     const cssPath = path.join(projectDir, 'src', 'styles', 'framework.css');
     fs.mkdirSync(path.dirname(cssPath), { recursive: true });
     fs.writeFileSync(jsonPath, '{"colors":[]}', 'utf8');

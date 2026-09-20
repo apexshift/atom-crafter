@@ -10,7 +10,7 @@
 // Three things about the design were established by trying them, and each one
 // is the opposite of the obvious choice:
 //
-//   1. THE WORKTREE LIVES INSIDE THE PROJECT, at `.stacki/preview`.
+//   1. THE WORKTREE LIVES INSIDE THE PROJECT, at `.atomcrafter/preview`.
 //      The obvious home is the app's own data directory, out of the way. But a
 //      worktree has no node_modules, and the fix for that — symlinking the
 //      project's — breaks Astro: Node resolves the symlink to its real path
@@ -18,7 +18,7 @@
 //      to the real node_modules while Vite's root is the worktree, and the
 //      server dies with "Cannot find module 'astro/app'". Put the checkout
 //      inside the project instead and there is no symlink at all: resolution
-//      walks up from `.stacki/preview` and finds the project's real
+//      walks up from `.atomcrafter/preview` and finds the project's real
 //      node_modules the ordinary way.
 //
 //   2. IT IS HIDDEN FROM GIT THROUGH .git/info/exclude, NOT .gitignore.
@@ -39,13 +39,13 @@ const fs = require('fs');
 const path = require('path');
 
 /** Where the preview checkout lives, and the directory git must not see. */
-const PREVIEW_DIR = path.join('.stacki', 'preview');
-const EXCLUDE_LINE = '.stacki/';
+const PREVIEW_DIR = path.join('.atomcrafter', 'preview');
+const EXCLUDE_LINE = '.atomcrafter/';
 
 const previewPath = (projectPath) => path.join(projectPath, PREVIEW_DIR);
 
 /**
- * Make git ignore `.stacki/` locally.
+ * Make git ignore `.atomcrafter/` locally.
  *
  * Without this the preview checkout shows up as an untracked folder in the
  * user's own project — in the file picker, in the commit box, in every status
@@ -81,7 +81,7 @@ function ensureExcluded(projectPath) {
     const sep = current && !current.endsWith('\n') ? '\n' : '';
     fs.appendFileSync(
       file,
-      `${sep}# Stacki's preview checkout — not part of your project.\n${EXCLUDE_LINE}\n`
+      `${sep}# AtomCrafter's preview checkout — not part of your project.\n${EXCLUDE_LINE}\n`
     );
     return true;
   } catch {
@@ -165,8 +165,8 @@ async function removeWorktree(git, { projectPath }) {
   }
   try {
     fs.rmSync(dir, { recursive: true, force: true });
-    // Leave `.stacki` itself only if something else put something in it.
-    const parent = path.join(projectPath, '.stacki');
+    // Leave `.atomcrafter` itself only if something else put something in it.
+    const parent = path.join(projectPath, '.atomcrafter');
     if (fs.existsSync(parent) && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);
   } catch {
     /* nothing to remove */

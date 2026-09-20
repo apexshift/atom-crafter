@@ -418,7 +418,7 @@ function cmsAbs(projectPath, rel) {
 // A field's type is inferred from its values, which can't tell a phone number
 // from a line of text — or anything at all from an empty field. Types the user
 // picked explicitly are remembered here, keyed by collection and field path.
-const cmsMetaPath = (projectPath) => path.join(projectPath, '.stacki', 'cms.json');
+const cmsMetaPath = (projectPath) => path.join(projectPath, '.atomcrafter', 'cms.json');
 
 function readCmsMeta(projectPath) {
   try {

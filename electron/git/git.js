@@ -42,7 +42,7 @@ function forceRemoveCheckout(dir) {
     const parent = path.dirname(dir);
     if (fs.existsSync(parent) && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);
   } catch {
-    /* leftover .stacki still has something in it */
+    /* leftover .atomcrafter still has something in it */
   }
 }
 
@@ -117,7 +117,7 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
     };
     try {
       const { stdout } = await git(projectPath, ['stash', 'list', '--format=%gs']);
-      const tag = /stacki:park:(.+)$/;
+      const tag = /atomcrafter:park:(.+)$/;
       info.parked = [
         ...new Set(
           stdout
@@ -399,9 +399,9 @@ function cleanupGit() {
 // left, and taken back out when that branch is next opened. They are never
 // lost and never travel to a branch they were not written on.
 //
-// The tag is what makes this safe: only a stash Stacki wrote is ever restored,
+// The tag is what makes this safe: only a stash AtomCrafter wrote is ever restored,
 // so someone's own `git stash` is left alone.
-const parkTag = (branch) => `stacki:park:${branch}`;
+const parkTag = (branch) => `atomcrafter:park:${branch}`;
 
 async function isDirty(projectPath) {
   const { stdout } = await git(projectPath, ['status', '--porcelain']);

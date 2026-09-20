@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Live preview plumbing: the canvas injects one <style id="stacki-framework-preview">
+// Live preview plumbing: the canvas injects one <style id="atomcrafter-framework-preview">
 // and updates it in place.
 
 import fs from 'fs';
@@ -25,13 +25,13 @@ describe('framework-preview — canvas style tag', () => {
   test('a preview message injects a single style tag and updates it in place', () => {
     document.head.innerHTML = '';
     applyFrameworkPreview(':root { --brand: #ff00aa; }');
-    const tags = document.querySelectorAll('#stacki-framework-preview');
+    const tags = document.querySelectorAll('#atomcrafter-framework-preview');
     expect(tags).toHaveLength(1);
     expect(tags[0].tagName).toBe('STYLE');
     expect(tags[0].textContent).toContain('--brand');
 
     applyFrameworkPreview(':root { --brand: #00ffaa; }');
-    const again = document.querySelectorAll('#stacki-framework-preview');
+    const again = document.querySelectorAll('#atomcrafter-framework-preview');
     expect(again).toHaveLength(1);
     expect(again[0]).toBe(tags[0]);
     expect(again[0].textContent).toContain('#00ffaa');

@@ -31,7 +31,7 @@ describe('component-folders — components in folders, and folders in folders', 
   let folderOf: (name: string) => string | undefined;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-folders-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-folders-'));
     const write = (rel: string) => {
       const full = path.join(dir, rel);
       fs.mkdirSync(path.dirname(full), { recursive: true });

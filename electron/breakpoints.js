@@ -1,6 +1,6 @@
-// Breakpoints IPC (#210) — read/write/remove stacki.breakpoints.json.
+// Breakpoints IPC (#210) — read/write/remove atomcrafter.breakpoints.json.
 //
-// Independent of stacki.framework.json/Framework's enabled state: every
+// Independent of atomcrafter.framework.json/Framework's enabled state: every
 // project has a breakpoint list, seeded with Bricks-matched defaults the
 // first time it's read, the same way a project has a page tree whether or
 // not Framework is on.
@@ -21,12 +21,12 @@ function requireRoot() {
   return root;
 }
 
-const BREAKPOINTS_JSON = 'stacki.breakpoints.json';
+const BREAKPOINTS_JSON = 'atomcrafter.breakpoints.json';
 
 // Same skip set styles.js uses for stylesheet walks — keep the model-file
 // scan off node_modules / build output / the app's own generated config.
 const MODEL_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
-const MODEL_MARKER = 'stacki:model';
+const MODEL_MARKER = 'atomcrafter:model';
 const ASTRO_SCAN_LIMIT = 512 * 1024;
 
 function writeBreakpoints(jsonPath, breakpoints) {
@@ -114,7 +114,7 @@ function registerBreakpoints({ projectRoot: pr }) {
     // failure, rather than passing a list downstream that would throw the
     // first time something asks for the base breakpoint.
     if (!isValidBreakpointList(parsed)) {
-      return { error: 'stacki.breakpoints.json must be a non-empty array with exactly one entry flagged base' };
+      return { error: 'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base' };
     }
     return parsed;
   });

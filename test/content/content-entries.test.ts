@@ -25,7 +25,7 @@ const formats = {
   frontmatter: require('../../electron/formats/frontmatter.js') as any,
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 if (!hasFixture) console.log(`content-entries: skipped (no project at ${source})`);
@@ -57,7 +57,7 @@ describe.skipIf(!hasFixture)('content-entries — what a save must not do to a f
   beforeAll(async () => {
     config = await readContentConfig(source, { force: true });
     if (config.error) throw new Error(`content-entries: could not read the config — ${config.error}`);
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-content-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-content-'));
     fs.cpSync(path.join(source, 'src'), path.join(root, 'src'), { recursive: true });
     by = Object.fromEntries(config.collections.map((c: any) => [c.name, c]));
   });

@@ -6,9 +6,9 @@
 // deterministic block of real CSS inside the same `<style>` region the panel
 // already reads/writes, between two marker comments:
 //
-//   /* stacki:model */
+//   /* atomcrafter:model */
 //   .hero { color: red }
-//   /* /stacki:model */
+//   /* /atomcrafter:model */
 //
 // The block is regenerated wholesale from the model on every edit (compileStyleModel
 // is a pure function: same model in, same CSS text out, every time) and spliced back
@@ -48,8 +48,8 @@ export type StyleValue = { value: string; important: boolean }
 /** selector → `${breakpoint}|${state}` → prop → value. Mirrors NativeStyle.propsByContext. */
 export type StyleModel = Map<string, Map<string, Map<string, StyleValue>>>
 
-const MODEL_MARKER_START = 'stacki:model'
-const MODEL_MARKER_END = '/stacki:model'
+const MODEL_MARKER_START = 'atomcrafter:model'
+const MODEL_MARKER_END = '/atomcrafter:model'
 /** The single trailing state pseudo compileStyleModel ever appends to a selector
  *  — the same set resolved.ts's STATES carries, minus base (''). */
 const STATE_SUFFIXES: StateKey[] = STATES.filter((s): s is Exclude<StateKey, ''> => s !== '')
@@ -143,11 +143,11 @@ function orderedBreakpoints() {
  *  readModelFromRoot can restore its values on unpause (#214). Unknown media
  *  features evaluate false in browsers, so the block never applies. */
 function pausedMediaParams(id: BreakpointId): string {
-  return `(stacki-paused: ${id})`
+  return `(atomcrafter-paused: ${id})`
 }
 
 function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
-  const m = /^\(stacki-paused:\s*([^)]+)\)$/i.exec(params.trim())
+  const m = /^\(atomcrafter-paused:\s*([^)]+)\)$/i.exec(params.trim())
   return m ? m[1].trim() : null
 }
 
@@ -158,7 +158,7 @@ function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
  * AST-patch path (`setDeclarationValue`) already relied on.
  *
  * Paused tiers (#214) still serialize their values (so unpausing is lossless)
- * under a never-matching `(stacki-paused: <id>)` query instead of their real
+ * under a never-matching `(atomcrafter-paused: <id>)` query instead of their real
  * `@media`, so the browser never sees them.
  */
 function buildModelRoot(model: StyleModel): Root {

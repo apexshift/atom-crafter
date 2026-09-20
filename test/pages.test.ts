@@ -60,7 +60,7 @@ function bag(overrides: Partial<{
 const dirs: string[] = [];
 
 function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-pages-cap-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-pages-cap-'));
   dirs.push(dir);
   fs.mkdirSync(path.join(dir, 'src', 'pages', 'blog'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'src', 'pages', 'index.astro'), '<h1>home</h1>\n');

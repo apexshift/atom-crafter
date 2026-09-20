@@ -113,7 +113,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   };
 
   beforeAll(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-vars-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-vars-'));
     fs.mkdirSync(path.join(dir, 'src', 'styles'), { recursive: true });
     file = path.join(dir, 'src', 'styles', 'tokens.css');
     fs.writeFileSync(file, STYLESHEET);

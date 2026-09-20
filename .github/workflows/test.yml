@@ -69,8 +69,8 @@ jobs:
       # than the runner's config.
       - name: Give git an identity, for the starter's first commit
         run: |
-          git config --global user.email "ci@stacki.invalid"
-          git config --global user.name "Stacki CI"
+          git config --global user.email "ci@atomcrafter.invalid"
+          git config --global user.name "AtomCrafter CI"
       # Through the script, not `pnpm exec vitest`, so the one definition of how
       # tests run stays in package.json. `job-total` comes from the matrix, so
       # adding a shard to the list above is the only edit a re-split needs.

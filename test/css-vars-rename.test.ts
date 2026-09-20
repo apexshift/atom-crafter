@@ -57,7 +57,7 @@ const write = (dir: string, files: Record<string, string>) => {
   }
 };
 const project = (files: Record<string, string> = FILES) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-rename-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-rename-'));
   dirs.push(dir);
   write(dir, files);
   return dir;

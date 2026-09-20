@@ -156,7 +156,7 @@ describe('vars-drop — what a drop on the variable list means', () => {
     let sheet: string;
 
     beforeAll(() => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-drop-'));
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-drop-'));
       fs.mkdirSync(path.join(dir, 'src', 'styles'), { recursive: true });
       sheet = path.join(dir, 'src', 'styles', 't.css');
       fs.writeFileSync(sheet, `:root {

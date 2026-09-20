@@ -86,7 +86,7 @@ function bag(overrides: Partial<{
 
 const dirs: string[] = [];
 function tmpDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-project-cap-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-project-cap-'));
   dirs.push(dir);
   return dir;
 }

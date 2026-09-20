@@ -11,7 +11,7 @@ import { ipc } from '../ipc';
 //
 // Ported from Meno (electron-app/src/components/TerminalPanel.tsx).
 
-// Stacki is dark-only, so the palette is fixed rather than themed. Backgrounds
+// AtomCrafter is dark-only, so the palette is fixed rather than themed. Backgrounds
 // track the dock's own surfaces (--bg-panel / --text) so the pane doesn't read
 // as a foreign box dropped into the app.
 const THEME = {

@@ -23,7 +23,7 @@ const { planRename, applyRename, rewriteRelative } = require('../../electron/con
 const frontmatter = require('../../electron/formats/frontmatter.js') as any;
 const jsonFormat = require('../../electron/formats/json.js') as any;
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 if (!hasFixture) console.log(`content-refs: skipped (no project at ${source})`);
@@ -38,7 +38,7 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
     if (config.error) throw new Error(`content-refs: could not read the config — ${config.error}`);
     collections = config.collections;
     by = Object.fromEntries(collections.map((c: any) => [c.name, c]));
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-refs-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-refs-'));
     fs.cpSync(path.join(source, 'src'), path.join(root, 'src'), { recursive: true });
   });
 

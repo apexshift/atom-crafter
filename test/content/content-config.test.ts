@@ -13,7 +13,7 @@ const { readContentConfig, stopAllServices } = require('../../electron/content/c
   stopAllServices: () => void;
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
-const source = path.resolve(process.env.STACKI_CONTENT_FIXTURE || DEFAULT_FIXTURE);
+const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 if (!hasFixture) console.log(`content-config: skipped (no project at ${source})`);

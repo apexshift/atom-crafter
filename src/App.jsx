@@ -526,7 +526,7 @@ export default function App() {
   // reload every preview iframe and flash the canvas white).
   const [device, setDevice] = useState('desktop');
   // The project's breakpoint list (#210) — read once per project open from
-  // stacki.breakpoints.json, and the single source both the canvas buttons
+  // atomcrafter.breakpoints.json, and the single source both the canvas buttons
   // and the style panel's breakpoint list render from, so a breakpoint
   // resolves to the same width in both.
   const [breakpoints, setBreakpoints] = useState(DEFAULT_BREAKPOINTS);
@@ -547,7 +547,7 @@ export default function App() {
     };
   }, [project?.path]);
   // The breakpoint manager popover (#211) edits the list in place; persisting
-  // here (rather than inside the popover) keeps stacki.breakpoints.json in
+  // here (rather than inside the popover) keeps atomcrafter.breakpoints.json in
   // sync with the one piece of state the canvas buttons and style panel both
   // already render from.
   const updateBreakpoints = useCallback((next) => {
@@ -2229,7 +2229,7 @@ export default function App() {
   // last chip reading a collection and its `const … = await getCollection(…)`
   // goes too, rather than leaving a query fetching content for nobody.
   //
-  // Three things keep this safe. Only queries carrying Stacki's own marker are
+  // Three things keep this safe. Only queries carrying AtomCrafter's own marker are
   // considered, so a hand-written one is never touched. "Used" is tested
   // against the whole node tree as text, which over-detects rather than
   // under-detects — the wrong answer here is deleting something live. And it

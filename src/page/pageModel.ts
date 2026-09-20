@@ -1193,7 +1193,7 @@ export function addClass(model: PageModel, nodeId: string, className: string): A
     return {
       model,
       toast: {
-        msg: `Add ${clean} to this element yourself — its class comes from code Stacki can't edit safely.`,
+        msg: `Add ${clean} to this element yourself — its class comes from code AtomCrafter can't edit safely.`,
         kind: 'info',
       },
     };

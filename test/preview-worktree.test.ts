@@ -69,7 +69,7 @@ afterEach(async () => {
 });
 
 async function project() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-preview-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-preview-'));
   dirs.push(dir);
   await sh(dir, 'init', '-q', '-b', 'main', '.');
   await sh(dir, 'config', 'user.email', 'tim@example.com');
@@ -144,7 +144,7 @@ describe('preview-worktree — the checkout an old version is previewed from', {
     const made = await wt.ensureWorktree(git, { projectPath: dir, ref: first });
     await wt.removeWorktree(git, { projectPath: dir });
     expect(!fs.existsSync(made), ['the checkout is gone', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!fs.existsSync(path.join(dir, '.stacki')), 'and its folder with it').toBe(true);
+    expect(!fs.existsSync(path.join(dir, '.atomcrafter')), 'and its folder with it').toBe(true);
     const listed = (await sh(dir, 'worktree', 'list', '--porcelain')).split('\n').filter((l) => l.startsWith('worktree ')).length;
     expect(listed === 1, ['git no longer lists it', String(listed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Removing one that was never there is what happens on every ordinary
@@ -162,18 +162,18 @@ describe('preview-worktree — the checkout an old version is previewed from', {
     // and the file picker offers to commit it.
     const status = await sh(dir, 'status', '--porcelain');
     expect(status === '', ['the project stays clean', `git sees:\n${status}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((await sh(dir, 'check-ignore', '.stacki')) === '.stacki', 'and git agrees it is ignored').toBe(true);
+    expect((await sh(dir, 'check-ignore', '.atomcrafter')) === '.atomcrafter', 'and git agrees it is ignored').toBe(true);
 
     // .gitignore is the user's file. Writing to it would be a change they did
     // not make, and it would follow them into their next commit.
     expect(!fs.existsSync(path.join(dir, '.gitignore')), 'the user’s .gitignore was not touched').toBe(true);
     const exclude = read(dir, '.git/info/exclude');
-    expect(/\.stacki\//.test(exclude || ''), ['the local exclude carries it instead', exclude || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/\.atomcrafter\//.test(exclude || ''), ['the local exclude carries it instead', exclude || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // Called on every preview, so it must not pile up.
     wt.ensureExcluded(dir);
     wt.ensureExcluded(dir);
-    const lines = (read(dir, '.git/info/exclude') || '').split('\n').filter((l) => l.trim() === '.stacki/');
+    const lines = (read(dir, '.git/info/exclude') || '').split('\n').filter((l) => l.trim() === '.atomcrafter/');
     expect(lines.length === 1, ['and is not written twice', String(lines.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

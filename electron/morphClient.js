@@ -117,7 +117,7 @@ const pinned = (n) =>
     n.tagName === 'TEMPLATE' ||
     (n.tagName === 'SCRIPT' && !!n.getAttribute('src')) ||
     (n.tagName === 'STYLE' && n.hasAttribute('data-vite-dev-id')) ||
-    (n.tagName === 'STYLE' && n.id === 'stacki-framework-preview'));
+    (n.tagName === 'STYLE' && n.id === 'atomcrafter-framework-preview'));
 
 // An id, and deliberately nothing else. `data-avb-p` looks like a better key —
 // it is the editor's own node path — but the canvas stamps it onto live
@@ -520,10 +520,10 @@ function reloadStyleModules() {
 }
 
 function applyFrameworkPreview(css) {
-  let tag = document.getElementById('stacki-framework-preview');
+  let tag = document.getElementById('atomcrafter-framework-preview');
   if (!tag) {
     tag = document.createElement('style');
-    tag.id = 'stacki-framework-preview';
+    tag.id = 'atomcrafter-framework-preview';
     document.head.appendChild(tag);
   }
   tag.textContent = css || '';
@@ -582,7 +582,7 @@ async function update() {
   } catch (err) {
     // Whatever went wrong, the page must still end up showing what the file
     // says. Falling back to the reload this replaced is always safe.
-    console.warn('[stacki] could not patch the page, reloading:', err);
+    console.warn('[atomcrafter] could not patch the page, reloading:', err);
     location.reload();
     return;
   } finally {

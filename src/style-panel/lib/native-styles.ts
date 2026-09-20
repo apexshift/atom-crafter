@@ -81,7 +81,7 @@ function toBreakpointDefs(list: ReadonlyArray<BreakpointInput>): BreakpointDef[]
 export let BREAKPOINTS: readonly BreakpointDef[] = toBreakpointDefs(DEFAULT_BREAKPOINTS)
 
 /** Replace the breakpoint list wholesale — called once per project load (and
- *  whenever stacki.breakpoints.json changes on disk) so the panel's cascade
+ *  whenever atomcrafter.breakpoints.json changes on disk) so the panel's cascade
  *  math and context list track the same list the canvas buttons render from. */
 export function setBreakpoints(list: ReadonlyArray<BreakpointInput>): void {
   BREAKPOINTS = toBreakpointDefs(list)

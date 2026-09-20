@@ -16,7 +16,7 @@ const cssVars = require('../electron/cssVars.js');const settle = (ms = 0) => new
 
 describe('vars-panel — stylesheets, and what is in them', () => {
   test('opening a stylesheet opens its first group', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-vp-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-vp-'));
     fs.mkdirSync(path.join(dir, 'src', 'styles'), { recursive: true });
     fs.writeFileSync(
       path.join(dir, 'src', 'styles', 'tokens.css'),

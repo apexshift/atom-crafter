@@ -161,7 +161,7 @@ export default function FrameworkPanel({ project, showToast }) {
       </div>
       <div className="panel-body">
         {loaded && loadError && (
-          <p className="framework-import-notice">Could not read stacki.framework.json. {loadError}</p>
+          <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
         )}
         {loaded && !settings && !loadError && (
           <div className="framework-chooser">

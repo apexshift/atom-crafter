@@ -8,18 +8,18 @@ import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //
-// Stacki can't anticipate the toolchain of a project it didn't create — the
+// AtomCrafter can't anticipate the toolchain of a project it didn't create — the
 // package manager, the test runner, the coding agent — so rather than guessing
 // at each, it hands over the shell you already have, already in the project.
 //
 // Ported from Meno's TabbedTerminal, with its zustand store replaced by local
-// state and its per-project keying dropped: Stacki has one project open at a
+// state and its per-project keying dropped: AtomCrafter has one project open at a
 // time, so a project switch retires the dock's terminals instead.
 //
 // Height is owned by App and shared with the code dock (same bottom slot).
 
-const MODE_KEY = 'stacki.terminal.autoLaunch';
-const CUSTOM_KEY = 'stacki.terminal.autoLaunchCustom';
+const MODE_KEY = 'atomcrafter.terminal.autoLaunch';
+const CUSTOM_KEY = 'atomcrafter.terminal.autoLaunchCustom';
 
 const AUTO_LAUNCH_OPTIONS = [
   { value: 'none', label: 'Shell only' },
@@ -75,7 +75,7 @@ function cleanLabel(raw) {
 //
 // The number is a real fallback, not a legacy path: a plain login zsh emits no
 // OSC title at all (macOS's /etc/zshrc gates its title hook on
-// TERM_PROGRAM=Apple_Terminal, and main reports 'stacki'), and the process name
+// TERM_PROGRAM=Apple_Terminal, and main reports 'atomcrafter'), and the process name
 // only arrives once main has polled the pty.
 export function tabLabel(tab, index) {
   return cleanLabel(tab.oscTitle || stripLoginDash(tab.processName)) || `${index + 1}`;

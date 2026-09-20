@@ -47,7 +47,7 @@ function bindFrame(win: Window, loaded: ReturnType<typeof loadPreload>, markedOn
       focusOcc,
     });
   };
-  const opened = () => [...win.document.querySelectorAll('.stacki-opened')].map((el) => el.textContent);
+  const opened = () => [...win.document.querySelectorAll('.atomcrafter-opened')].map((el) => el.textContent);
   return { window: win, sent: loaded.sent, track, opened, markedOnLoad, doc: win.document };
 }
 
@@ -66,9 +66,9 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
 
   describe('canvas frame', () => {
     test('says so on <html>', () => {
-      expect(canvas.doc.documentElement.classList.contains('stacki-designer'), ['the canvas frame says so on <html>', canvas.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(!canvas.doc.documentElement.classList.contains('stacki-preview'), 'and does not also claim to be the preview').toBe(true);
-      expect(canvas.markedOnLoad.includes('stacki-designer'), ['from the moment the script runs', JSON.stringify(canvas.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(canvas.doc.documentElement.classList.contains('atomcrafter-designer'), ['the canvas frame says so on <html>', canvas.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!canvas.doc.documentElement.classList.contains('atomcrafter-preview'), 'and does not also claim to be the preview').toBe(true);
+      expect(canvas.markedOnLoad.includes('atomcrafter-designer'), ['from the moment the script runs', JSON.stringify(canvas.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('marks the opened copy', () => {
@@ -120,7 +120,7 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
       expect(canvas.opened().length === 0, ['backing out takes the mark off', canvas.opened().join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
-    test('reported classes exclude the stacki-opened class', () => {
+    test('reported classes exclude the atomcrafter-opened class', () => {
       canvas.track('0.1', 1);
       const classesFor = (p: string) => {
         const rects = canvas.sent.filter((m: any) => m.type === 'avb:rects').pop();
@@ -128,9 +128,9 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
         return list ? list.flat() : [];
       };
       expect(classesFor('0.1').includes('card'), ['the marked element still reports its own class', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(!classesFor('0.1').includes('stacki-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!classesFor('0.1').includes('atomcrafter-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const nodeClasses = canvas.sent.filter((m: any) => m.type === 'avb:node-classes').pop();
-      expect(!JSON.stringify(nodeClasses?.classes || {}).includes('stacki-'), ['nor in the classes the navigator reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!JSON.stringify(nodeClasses?.classes || {}).includes('atomcrafter-'), ['nor in the classes the navigator reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -145,17 +145,17 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
     });
 
     test('says preview on <html>', () => {
-      expect(preview.doc.documentElement.classList.contains('stacki-preview'), ['the preview frame says so on <html>', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(!preview.doc.documentElement.classList.contains('stacki-designer'), ['and not that it is the designer', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(preview.markedOnLoad.includes('stacki-preview'), ['as immediately as the canvas does', JSON.stringify(preview.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(preview.doc.querySelectorAll('.stacki-opened').length === 0, 'nothing is opened in a frame that is only being browsed').toBe(true);
+      expect(preview.doc.documentElement.classList.contains('atomcrafter-preview'), ['the preview frame says so on <html>', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!preview.doc.documentElement.classList.contains('atomcrafter-designer'), ['and not that it is the designer', preview.doc.documentElement.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(preview.markedOnLoad.includes('atomcrafter-preview'), ['as immediately as the canvas does', JSON.stringify(preview.markedOnLoad)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(preview.doc.querySelectorAll('.atomcrafter-opened').length === 0, 'nothing is opened in a frame that is only being browsed').toBe(true);
     });
   });
 
   describe('source checks', () => {
     test('classes named in one place and filtered', () => {
       const source = fs.readFileSync(PRELOAD, 'utf8');
-      expect(/const STACKI_CLASSES = new Set\(\[/.test(source), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/const ATOMCRAFTER_CLASSES = new Set\(\[/.test(source), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const raw = source.split('\n').filter((l) => /\[\.\.\.\w+\.classList\]/.test(l));
       expect(raw.length === 1 && /ownClasses/.test(raw[0]), ['and every reported class list is filtered through it', raw.join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

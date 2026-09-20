@@ -109,8 +109,8 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
   let file: string;
 
   beforeAll(async () => {
-    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-thumbs-'));
-    projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-proj-'));
+    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-thumbs-'));
+    projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-proj-'));
     fs.mkdirSync(path.join(projectDir, 'src', 'pages'), { recursive: true });
     fs.writeFileSync(path.join(projectDir, 'src', 'pages', 'index.astro'), '<h1>Hi</h1>\n');
     fs.writeFileSync(path.join(projectDir, 'astro.config.mjs'), 'export default {}\n');
