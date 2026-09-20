@@ -1,0 +1,93 @@
+// Auto-fit zoom (#217): computeFitZoom on its own, then the mounted transform.
+import React from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { act } from 'react'
+import PreviewPane, { computeFitZoom } from '../src/panels/PreviewPane.jsx'
+import { setHost } from '../src/style-panel/lib/host.ts'
+import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+
+describe('computeFitZoom', () => {
+  test('width-only fit when height is auto', () => {
+    expect(computeFitZoom(2000, null, 1000, 500)).toBe(0.5)
+  })
+  test('width+height takes the tighter ratio', () => {
+    expect(computeFitZoom(2000, 2000, 1000, 500)).toBe(0.25)
+  })
+  test('never magnifies past 100%', () => {
+    expect(computeFitZoom(400, 300, 1000, 800)).toBe(1)
+  })
+  test('degenerate container leaves 100%', () => {
+    expect(computeFitZoom(800, 600, 0, 0)).toBe(1)
+    expect(computeFitZoom(800, null, 0, 500)).toBe(1)
+  })
+})
+
+describe('preview frame auto-fit', () => {
+  let host: HTMLDivElement
+  let root: Root
+  const settle = () => new Promise((r) => setTimeout(r, 0))
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1024 })
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 768 })
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
+      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
+    })
+    setHost({ differingBreakpoints: [] })
+  })
+  afterEach(() => {
+    root.unmount()
+    host.remove()
+    delete (HTMLElement.prototype as any).clientWidth
+    delete (HTMLElement.prototype as any).clientHeight
+  })
+
+  test('scales an over-wide frame down, and removes it when it fits again', async () => {
+    await act(async () => {
+      root.render(
+        <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false }}>
+          <PreviewPane spacingHover={null} devUrl="http://localhost:4321" devStatus="on" devLog={[]} devDiag={null}
+            pathScope="" route="/" refreshKey={0} crumbs={[]} onCrumb={() => {}} onRefresh={() => {}} onRestart={() => {}}
+            selPath={null} navHoverPath={null} overlayInfo={null} onSelectPath={() => {}} onOpenPath={() => {}}
+            onSelectedClasses={() => {}} onRenderedPaths={() => {}} onNodeStates={() => {}} onNodeClasses={() => {}}
+            focusPath={null} focusOcc={null} focusWhole={false} device="desktop" onDevice={() => {}}
+            breakpoints={DEFAULT_BREAKPOINTS} onBreakpointsChange={() => {}} />
+        </AppModeContext.Provider>,
+      )
+      await settle()
+    })
+    const w = host.querySelector('input[aria-label="Width"]') as HTMLInputElement
+    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
+    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const type = async (v: string) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
+      await act(async () => {
+        setter.call(w, v)
+        w.dispatchEvent(new Event('input', { bubbles: true }))
+        await settle()
+      })
+    }
+    expect(zoom.readOnly).toBe(true)
+    expect(zoom.value).toBe('100')
+    await type('2000') // container is 1024-24 = 1000 → 50%
+    expect(zoom.value).toBe('50')
+    expect(frame.style.transform).toContain('scale(0.5)')
+    await type('600')
+    expect(zoom.value).toBe('100')
+    expect(frame.style.transform).not.toContain('scale')
+
+    // Height-limited: 600 wide fits, but 1400 tall vs 768-32=736 → ~53%.
+    const h = host.querySelector('input[aria-label="Height"]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(h, '1400')
+      h.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+    })
+    expect(zoom.value).toBe('53')
+    expect(frame.style.transform).toContain('scale(')
+  })
+})
