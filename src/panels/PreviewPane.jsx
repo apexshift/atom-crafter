@@ -191,9 +191,6 @@ export default function PreviewPane({
   const [wText, setWText] = React.useState('');
   const [hText, setHText] = React.useState('');
   React.useEffect(() => {
-    setWText(customW != null ? String(customW) : '');
-  }, [customW]);
-  React.useEffect(() => {
     setHText(customH != null ? String(customH) : '');
   }, [customH]);
   // Blank clears back to auto/fill on that axis. Anything else must be a
@@ -490,8 +487,14 @@ export default function PreviewPane({
   // breakpoints were visited since. Smaller breakpoints keep their own widths,
   // and an explicit typed/dragged width still wins.
   const onFillBreakpoint = device === breakpoints.find((bp) => bp.maxWidth == null)?.id;
-  const width = customW
-    ?? (widthLocked && lockedFillWidth != null && onFillBreakpoint ? lockedFillWidth : deviceWidth);
+  const lockedApplied = widthLocked && lockedFillWidth != null && onFillBreakpoint ? lockedFillWidth : null;
+  const width = customW ?? lockedApplied ?? deviceWidth;
+  // The field shows a typed width, or the locked one being held on the fill
+  // breakpoint — not blank/Auto just because customW was cleared by a
+  // breakpoint round-trip.
+  React.useEffect(() => {
+    setWText(customW != null ? String(customW) : lockedApplied != null ? String(Math.round(lockedApplied)) : '');
+  }, [customW, lockedApplied]);
   // The W field (and its unlock control) is hidden in canvas view, so the lock
   // must not outlive it there.
   React.useEffect(() => {

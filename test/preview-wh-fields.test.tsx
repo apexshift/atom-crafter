@@ -294,6 +294,7 @@ describe('preview toolbar — width lock (#218)', () => {
     expect(frameW()).toBe('991px')
     await mount(host, root, { device: 'desktop' })
     expect(frameW()).toBe('1920px')
+    expect(fieldInput(host, 'Width').value).toBe('1920')
     expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
   })
 
