@@ -242,9 +242,10 @@ describe('preview toolbar — width lock (#218)', () => {
     await click(lockBtn())
     expect(lockBtn().querySelector('svg')).toBeTruthy()
     expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
-    expect(fieldInput(host, 'Width').disabled).toBe(true)
+    expect(fieldInput(host, 'Width').disabled, 'dimmed but still editable').toBe(false)
+    expect(fieldInput(host, 'Width').className).toContain('is-locked')
     await click(lockBtn())
-    expect(fieldInput(host, 'Width').disabled).toBe(false)
+    expect(fieldInput(host, 'Width').className).not.toContain('is-locked')
     expect(lockBtn().textContent).toBe('W')
   })
 
@@ -307,6 +308,15 @@ describe('preview toolbar — width lock (#218)', () => {
     expect(fieldInput(host, 'Width').value).toBe('800')
     await mount(host, root, { device: 'tablet' })
     expect(fieldInput(host, 'Width').value).toBe('991')
+  })
+
+  test('retyping the width while locked moves the lock to the new value', async () => {
+    await mount(host, root, { device: 'desktop' })
+    await click(lockBtn())
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1440'); await settle(0) })
+    await mount(host, root, { device: 'tablet' })
+    await mount(host, root, { device: 'desktop' })
+    expect(frameW()).toBe('1440px')
   })
 
   test('lock does not survive a remount', async () => {
