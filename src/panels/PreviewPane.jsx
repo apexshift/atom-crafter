@@ -489,12 +489,13 @@ export default function PreviewPane({
   const onFillBreakpoint = device === breakpoints.find((bp) => bp.maxWidth == null)?.id;
   const lockedApplied = widthLocked && lockedFillWidth != null && onFillBreakpoint ? lockedFillWidth : null;
   const width = customW ?? lockedApplied ?? deviceWidth;
-  // The field shows a typed width, or the locked one being held on the fill
-  // breakpoint — not blank/Auto just because customW was cleared by a
-  // breakpoint round-trip.
+  // The field always shows the width the preview is actually laid out at —
+  // typed, locked, a breakpoint's, or (filling) the pane's — so it never
+  // reads blank while a frame of some width is on screen.
+  const shownFieldWidth = Math.round(width ?? wrapWidth ?? 0);
   React.useEffect(() => {
-    setWText(customW != null ? String(customW) : lockedApplied != null ? String(Math.round(lockedApplied)) : '');
-  }, [customW, lockedApplied]);
+    setWText(shownFieldWidth > 0 ? String(shownFieldWidth) : '');
+  }, [shownFieldWidth]);
   // The W field (and its unlock control) is hidden in canvas view, so the lock
   // must not outlive it there.
   React.useEffect(() => {
