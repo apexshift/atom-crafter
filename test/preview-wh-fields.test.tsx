@@ -5,11 +5,13 @@
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
-import PreviewPane from '../src/panels/PreviewPane.jsx'
+import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
 
+// A typed width applies once the keystrokes pause.
+const WIDTH_WAIT = WIDTH_TYPING_DEBOUNCE_MS + 60
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function mount(host: HTMLDivElement, root: Root, props: Partial<React.ComponentProps<typeof PreviewPane>> = {}) {
@@ -113,11 +115,45 @@ describe('preview toolbar — W/H numeric fields', () => {
     const w = fieldInput(host, 'Width')
     await act(async () => {
       setValue(w, '600')
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     const frame = host.querySelector('.frame-sized') as HTMLElement
     expect(frame.style.width).toBe('600px')
     expect(device, 'typing a width claims custom, like the drag handle').toBe('custom')
+  })
+
+  test('a typed width waits for a pause instead of applying on every keystroke', async () => {
+    await mount(host, root)
+    const w = fieldInput(host, 'Width')
+    const frame = () => host.querySelector('.frame-sized') as HTMLElement
+    await act(async () => { setValue(w, '1'); await settle(0) })
+    await act(async () => { setValue(w, '14'); await settle(0) })
+    await act(async () => { setValue(w, '144'); await settle(0) })
+    expect(frame().style.width, 'nothing applied mid-typing').not.toMatch(/^(1|14|144)px$/)
+    expect(w.value, 'the field still shows what was typed').toBe('144')
+    await act(async () => { await settle(WIDTH_WAIT) })
+    expect(frame().style.width).toBe(`${Math.max(144, MIN_PREVIEW_WIDTH)}px`)
+  })
+
+  test('Enter applies a typed width immediately', async () => {
+    await mount(host, root)
+    const w = fieldInput(host, 'Width')
+    await act(async () => {
+      setValue(w, '700')
+      w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await settle(0)
+    })
+    expect((host.querySelector('.frame-sized') as HTMLElement).style.width).toBe('700px')
+  })
+
+  test('a typed width below the minimum is clamped up, and the field shows the clamp', async () => {
+    await mount(host, root)
+    const w = fieldInput(host, 'Width')
+    await act(async () => { setValue(w, '100'); await settle(WIDTH_WAIT) })
+    expect((host.querySelector('.frame-sized') as HTMLElement).style.width).toBe(`${MIN_PREVIEW_WIDTH}px`)
+    expect(w.value).toBe(String(MIN_PREVIEW_WIDTH))
+    await act(async () => { setValue(w, '50'); await settle(WIDTH_WAIT) })
+    expect(w.value, 'still clamped when the width did not change').toBe(String(MIN_PREVIEW_WIDTH))
   })
 
   test('typing a positive integer into H resizes the frame height live', async () => {
@@ -136,11 +172,11 @@ describe('preview toolbar — W/H numeric fields', () => {
     const w = fieldInput(host, 'Width')
     await act(async () => {
       setValue(w, '600')
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     await act(async () => {
       setValue(w, '')
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     const frame = host.querySelector('.frame-sized') as HTMLElement
     expect(frame.className).toContain('full')
@@ -152,11 +188,11 @@ describe('preview toolbar — W/H numeric fields', () => {
     const w = fieldInput(host, 'Width')
     await act(async () => {
       setValue(w, '500')
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     await act(async () => {
       setValue(w, bad)
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     const frame = host.querySelector('.frame-sized') as HTMLElement
     // Still showing the last committed value — the bad input never took.
@@ -193,7 +229,7 @@ describe('preview toolbar — W/H numeric fields', () => {
     const w = fieldInput(host, 'Width')
     await act(async () => {
       setValue(w, '600')
-      await settle(0)
+      await settle(WIDTH_WAIT)
     })
     expect(device).toBe('custom')
 
@@ -289,7 +325,7 @@ describe('preview toolbar — width lock (#218)', () => {
   test('a typed 1920 lock survives a breakpoint round-trip, zoom included', async () => {
     await mount(host, root, { device: 'desktop' })
     const w = fieldInput(host, 'Width')
-    await act(async () => { setValue(w, '1920'); await settle(0) })
+    await act(async () => { setValue(w, '1920'); await settle(WIDTH_WAIT) })
     const zoom = () => (host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement).value
     expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
     await click(lockBtn())
@@ -313,7 +349,7 @@ describe('preview toolbar — width lock (#218)', () => {
   test('retyping the width while locked moves the lock to the new value', async () => {
     await mount(host, root, { device: 'desktop' })
     await click(lockBtn())
-    await act(async () => { setValue(fieldInput(host, 'Width'), '1440'); await settle(0) })
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1440'); await settle(WIDTH_WAIT) })
     await mount(host, root, { device: 'tablet' })
     await mount(host, root, { device: 'desktop' })
     expect(frameW()).toBe('1440px')
@@ -355,7 +391,7 @@ describe('preview toolbar — "-" hard reset', () => {
 
   test('- in W clears the typed width and the lock', async () => {
     await mount(host, root)
-    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(0) })
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(WIDTH_WAIT) })
     ;(host.querySelector('.wh-lock') as HTMLElement).click()
     await minus(fieldInput(host, 'Width'))
     expect(frame().style.width).toBe('1000px')
@@ -373,7 +409,7 @@ describe('preview toolbar — "-" hard reset', () => {
 
   test('- in % resets width and height, so zoom returns to 100', async () => {
     await mount(host, root)
-    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(0) })
+    await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(WIDTH_WAIT) })
     await act(async () => { setValue(fieldInput(host, 'Height'), '1200'); await settle(0) })
     const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
     expect(zoom.value).not.toBe('100')

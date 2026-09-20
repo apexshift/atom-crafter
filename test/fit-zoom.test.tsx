@@ -2,7 +2,7 @@
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
-import PreviewPane, { computeFitZoom } from '../src/panels/PreviewPane.jsx'
+import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
@@ -67,7 +67,8 @@ describe('preview frame auto-fit', () => {
       await act(async () => {
         setter.call(w, v)
         w.dispatchEvent(new Event('input', { bubbles: true }))
-        await settle()
+        // a typed width applies once the keystrokes pause
+        await new Promise((r) => setTimeout(r, WIDTH_TYPING_DEBOUNCE_MS + 60))
       })
     }
     expect(zoom.readOnly).toBe(true)

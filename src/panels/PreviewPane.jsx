@@ -121,6 +121,13 @@ export function deviceForWidth(px, breakpoints) {
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
+// The narrowest the preview frame may be typed or dragged to. Hard-coded for
+// now; a project setting will replace it later.
+export const MIN_PREVIEW_WIDTH = 320;
+// Typed widths apply after the keystrokes pause, so the frame doesn't bounce
+// through "1", "14", "144" on the way to 1440. Enter / blur apply at once.
+export const WIDTH_TYPING_DEBOUNCE_MS = 350;
+
 // Scale that makes an emulated frame of target size fit its container — the
 // same min-of-ratios CanvasView.fit() uses, but capped at 1: it only ever
 // shrinks a frame, never magnifies one. A blank height (null) is auto, so
@@ -197,19 +204,36 @@ export default function PreviewPane({
   // positive integer to commit — a non-numeric, zero, or negative value is
   // left uncommitted (the field keeps showing what was typed, but nothing
   // resizes) so a mid-edit value like "" or "-" doesn't flash the frame.
-  const commitCustomW = (raw) => {
-    setWText(raw);
+  const widthTimer = React.useRef(null);
+  const cancelPendingWidth = () => {
+    clearTimeout(widthTimer.current);
+    widthTimer.current = null;
+  };
+  React.useEffect(() => cancelPendingWidth, []);
+  const applyTypedWidth = (raw) => {
+    cancelPendingWidth();
     const trimmed = raw.trim();
     if (trimmed === '') {
       setCustomW(null);
       return;
     }
     if (!/^[0-9]+$/.test(trimmed)) return;
-    const n = Number(trimmed);
-    if (n <= 0) return;
+    const typed = Number(trimmed);
+    if (typed <= 0) return;
+    const n = Math.max(typed, MIN_PREVIEW_WIDTH);
+    setWText(String(n)); // show the clamped value even when the width didn't change
     setCustomW(n);
     if (widthLocked) setLockedFillWidth(n); // retyping while locked moves the lock
     setDevice('custom'); // matches the e/w drag handles, which also claim 'custom'
+  };
+  const commitCustomW = (raw) => {
+    setWText(raw);
+    cancelPendingWidth();
+    if (raw.trim() === '') {
+      applyTypedWidth(raw); // clearing is not a mid-edit state worth waiting on
+      return;
+    }
+    widthTimer.current = setTimeout(() => applyTypedWidth(raw), WIDTH_TYPING_DEBOUNCE_MS);
   };
   const commitCustomH = (raw) => {
     setHText(raw);
@@ -229,6 +253,7 @@ export default function PreviewPane({
   // resets both, which puts the zoom back at 100%.
   const fillId = breakpoints.find((bp) => bp.maxWidth == null)?.id;
   const resetW = () => {
+    cancelPendingWidth();
     setCustomW(null);
     setWidthLocked(false);
     setLockedFillWidth(null);
@@ -632,7 +657,7 @@ export default function PreviewPane({
       } else {
         const dx = (ev.clientX - startX) / fitScale;
         const w = Math.round(startW + (edge === 'e' ? 2 : -2) * dx);
-        setCustomW(clamp(w, 280, Math.max(280, wrap.clientWidth - 24)));
+        setCustomW(clamp(w, MIN_PREVIEW_WIDTH, Math.max(MIN_PREVIEW_WIDTH, wrap.clientWidth - 24)));
         setDevice('custom');
       }
     };
@@ -774,7 +799,13 @@ export default function PreviewPane({
                 className={widthLocked ? 'is-locked' : undefined}
                 placeholder="Auto"
                 value={wText}
-                onKeyDown={resetOnMinus(resetW)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyTypedWidth(e.currentTarget.value);
+                  else resetOnMinus(resetW)(e);
+                }}
+                onBlur={(e) => {
+                  if (widthTimer.current) applyTypedWidth(e.currentTarget.value);
+                }}
                 onChange={(e) => commitCustomW(e.target.value)}
               />
             </div>
