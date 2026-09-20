@@ -298,6 +298,15 @@ describe('preview toolbar — width lock (#218)', () => {
     expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
   })
 
+  test('the W field always shows the active preview width', async () => {
+    await mount(host, root, { device: 'desktop' })
+    expect(fieldInput(host, 'Width').value).toBe('1000')
+    await resize(800)
+    expect(fieldInput(host, 'Width').value).toBe('800')
+    await mount(host, root, { device: 'tablet' })
+    expect(fieldInput(host, 'Width').value).toBe('991')
+  })
+
   test('lock does not survive a remount', async () => {
     await mount(host, root)
     await click(lockBtn())
