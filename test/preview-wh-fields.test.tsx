@@ -283,6 +283,20 @@ describe('preview toolbar — width lock (#218)', () => {
     expect(frameW()).toBe('1000px')
   })
 
+  test('a typed 1920 lock survives a breakpoint round-trip, zoom included', async () => {
+    await mount(host, root, { device: 'desktop' })
+    const w = fieldInput(host, 'Width')
+    await act(async () => { setValue(w, '1920'); await settle(0) })
+    const zoom = () => (host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement).value
+    expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
+    await click(lockBtn())
+    await mount(host, root, { device: 'tablet' })
+    expect(frameW()).toBe('991px')
+    await mount(host, root, { device: 'desktop' })
+    expect(frameW()).toBe('1920px')
+    expect(zoom()).toBe(String(Math.round(((1000 - 24) / 1920) * 100)))
+  })
+
   test('lock does not survive a remount', async () => {
     await mount(host, root)
     await click(lockBtn())
