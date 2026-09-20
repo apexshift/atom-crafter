@@ -73,14 +73,14 @@ describe('preview frame auto-fit', () => {
     }
     expect(zoom.readOnly).toBe(true)
     expect(zoom.value).toBe('100')
-    await type('2000') // container is 1024-24 = 1000 → 50%
-    expect(zoom.value).toBe('50')
-    expect(frame.style.transform).toContain('scale(0.5)')
+    await type('2000') // the whole 1024 pane, no margins → 51%
+    expect(zoom.value).toBe('51')
+    expect(frame.style.transform).toContain('scale(0.512)')
     await type('600')
     expect(zoom.value).toBe('100')
     expect(frame.style.transform).not.toContain('scale')
 
-    // Height-limited: 600 wide fits, but 1400 tall vs 768-32=736 → ~53%.
+    // Height-limited: 600 wide fits, but 1400 tall vs the full 768 → ~55%.
     const h = host.querySelector('input[aria-label="Height"]') as HTMLInputElement
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
     await act(async () => {
@@ -88,7 +88,7 @@ describe('preview frame auto-fit', () => {
       h.dispatchEvent(new Event('input', { bubbles: true }))
       await settle()
     })
-    expect(zoom.value).toBe('53')
+    expect(zoom.value).toBe('55')
     expect(frame.style.transform).toContain('scale(')
   })
 })
