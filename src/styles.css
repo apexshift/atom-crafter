@@ -1368,10 +1368,11 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 /* Left icon rail (Webflow-style panel tabs) */
 .rail {
-  width: 44px;
+  width: 40px;
   flex-shrink: 0;
   background: var(--bg-panel);
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  order: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1436,8 +1437,8 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   flex-direction: column;
   min-height: 0;
 }
-.panel.left { width: 260px; flex-shrink: 0; }
-.panel.right { width: 322px; flex-shrink: 0; border-right: none; border-left: 1px solid var(--border); }
+.panel.left { width: 260px; flex-shrink: 0; order: 3; border-right: none; border-left: 1px solid var(--border); }
+.panel.right { width: 322px; flex-shrink: 0; order: 1; border-left: none; border-right: 1px solid var(--border); }
 
 .panel-section { display: flex; flex-direction: column; min-height: 0; }
 .panel-section + .panel-section { border-top: 1px solid var(--border); }
@@ -1447,7 +1448,9 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 .panel-header h2 {
@@ -2086,7 +2089,7 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   gap: 8px;
 }
 
-.center { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); position: relative; }
+.center { order: 2; flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); position: relative; }
 
 /* ------------------------------------------------------------------ */
 /* Lists                                                               */
@@ -2299,7 +2302,9 @@ body > .embed-editor_provenance {
   display: flex;
   gap: 2px;
   flex-shrink: 0;
-  padding: 8px 10px 4px;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--border);
 }
 .right-tabs button {
@@ -2318,8 +2323,8 @@ body > .embed-editor_provenance {
 .right-tabs button.on { background: transparent; color: var(--text); }
 .right-tabs-indicator {
   position: absolute;
-  top: 8px;
-  bottom: 4px;
+  top: 5px;
+  bottom: 6px;
   border-radius: 4px;
   background: var(--bg-active);
   transition:
@@ -3429,7 +3434,7 @@ body > .embed-editor_provenance {
 /* ------------------------------------------------------------------ */
 
 .preview-toolbar {
-  height: 44px;
+  height: 40px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -6354,6 +6359,18 @@ textarea::selection {
 /* Closed: the border would still hold a 1px strip of dead space, and nothing
    inside should take focus or a click. */
 .term-dock:not(.on) { border-top-width: 0; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Reveal by growing the slot. visibility flips after the collapse finishes
+     (delay on hide, none on show); dragging the handle must track the pointer. */
+  .term-dock,
+  .code-dock {
+    transition: height var(--ui-anim), visibility 0s linear var(--ui-anim-duration);
+  }
+  .term-dock.on,
+  .code-dock.on { transition: height var(--ui-anim), visibility 0s; }
+  .term-dock.dragging,
+  .code-dock.dragging { transition: none; }
+}
 
 /* Grab strip straddling the top edge — a few px taller than it looks, because
    a 1px target is a 1px target. */
@@ -6722,6 +6739,10 @@ textarea::selection {
   gap: var(--space-2);
 }
 
+.s-tooltip-body[data-expanded] {
+  width: calc(221px - 2 * var(--space-4)); /* tooltip ≈ 85% of the 260px side panel, padding included */
+}
+
 .s-tooltip-row {
   display: flex;
   align-items: center;
@@ -6741,7 +6762,6 @@ textarea::selection {
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-secondary);
-  max-width: var(--size-tooltip-reading);
   line-height: var(--line-height-normal);
   margin: 0;
   white-space: normal;
@@ -6757,11 +6777,20 @@ textarea::selection {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Stage 1 -> 2 grows the body from its auto width; interpolate-size lets
+     that (auto -> length) animate instead of snapping. */
+  .s-tooltip-body {
+    interpolate-size: allow-keywords;
+    transition: width var(--ui-anim);
+  }
+  .s-tooltip-desc {
+    animation: s-tooltip-in var(--ui-anim) both;
+  }
   .s-tooltip {
     animation: s-tooltip-in var(--transition-fast) both;
   }
   @keyframes s-tooltip-in {
-    from { opacity: 0; transform: translateX(-2px); }
-    to   { opacity: 1; transform: translateX(0); }
+    from { opacity: 0; translate: -2px 0; }
+    to   { opacity: 1; translate: 0 0; }
   }
 }

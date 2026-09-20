@@ -223,7 +223,7 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
   return (
     // Kept mounted while hidden: unmounting disposes every xterm and loses the
     // scrollback, so toggling the dock would wipe whatever was on screen.
-    <div className={`term-dock ${open ? 'on' : ''}`} style={{ height: open ? height : 0 }}>
+    <div className={`term-dock ${open ? 'on' : ''} ${dragging ? 'dragging' : ''}`} style={{ height: open ? height : 0 }}>
       <div
         className={`term-resize ${dragging ? 'on' : ''}`}
         onPointerDown={onHandleDown}
