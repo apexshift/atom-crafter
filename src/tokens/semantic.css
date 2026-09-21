@@ -58,8 +58,8 @@
 
   /* Text (high → low emphasis) */
   --color-text-primary:   var(--primitive-gray-155);
-  --color-text-secondary: var(--primitive-gray-300);
-  --color-text-tertiary:  var(--primitive-gray-500);
+  --color-text-secondary: var(--primitive-gray-220);
+  --color-text-tertiary:  var(--primitive-gray-300);
   --color-text-disabled:  var(--primitive-gray-560);
   --color-text-inverse:   var(--primitive-gray-790);
 
@@ -238,7 +238,7 @@
     /* Text */
     --color-text-primary:   var(--primitive-gray-808);
     --color-text-secondary: var(--primitive-gray-420);
-    --color-text-tertiary:  var(--primitive-gray-240);
+    --color-text-tertiary:  var(--primitive-gray-400);
     --color-text-disabled:  var(--primitive-gray-178);
     --color-text-inverse:   var(--primitive-gray-75);
 
