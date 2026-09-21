@@ -544,8 +544,8 @@
    group/name available in the label's hover tooltip. */
 .embed-editor_spacing-label.is-variable,
 .embed-editor_spacing-label.is-variable:hover:not(:disabled) {
-  color: #c4afff;
-  background: #453b63;
+  color: var(--color-binding-text);
+  background: var(--color-binding-dark-bg);
 }
 
 /* …but only for a variable set on the SELECTED selector. Connected to one from
@@ -580,7 +580,7 @@
   overflow-wrap: anywhere;
 }
 .embed-editor_spacing-tooltip-meta {
-  color: #c4afff;
+  color: var(--color-binding-text);
   font-size: var(--font-size-2xs);
   overflow-wrap: anywhere;
 }
@@ -4297,11 +4297,11 @@ textarea.embed-editor_value-input.is-expanded {
 .cx-ident { color: var(--color-text-primary, #f5f5f5); }
 .cx-string { color: #a8dba8; }
 .cx-hex { color: #a8dba8; }
-.cx-prop { color: #c4afff; }
+.cx-prop { color: var(--color-binding-text); }
 .cx-comment { color: var(--color-text-tertiary, #666); font-style: italic; }
 
 .embed-editor_varconnect-dot {
-  --ee-connect: #7c5cff;
+  --ee-connect: var(--color-varconnect);
   position: absolute;
   top: -4px;
   left: -1px;
@@ -4361,7 +4361,7 @@ textarea.embed-editor_value-input.is-expanded {
 /* The editor inherits the input's own class (u-input + the field's mono/size rules) so
    it looks identical; these override for single-line, vertically-centred token flow. */
 .embed-editor_varconnect.is-token > .embed-editor_varconnect-editor {
-  --ee-connect: #7c5cff;
+  --ee-connect: var(--color-varconnect);
   /* Flex-center the (single-line) content so the chip sits centered regardless of its
      own line-height — `vertical-align: middle` on a tall line box left it off-center. */
   display: flex;
@@ -4392,8 +4392,8 @@ textarea.embed-editor_value-input.is-expanded {
   margin: 0 1px;
   padding: 1px var(--space-2);
   border-radius: var(--radius-sm);
-  background: rgba(124, 92, 255, 0.28);
-  color: #cbbcff;
+  background: var(--color-varconnect-bg-hover);
+  color: var(--color-varconnect-text);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   line-height: 1.35;
@@ -4403,7 +4403,7 @@ textarea.embed-editor_value-input.is-expanded {
   transition: background var(--transition-fast);
 }
 .embed-editor_varconnect-editor:focus .embed-editor_varconnect-token,
-.embed-editor_varconnect-token:hover { background: rgba(124, 92, 255, 0.42); }
+.embed-editor_varconnect-token:hover { background: var(--color-varconnect-bg-active); }
 
 /* The gap between two chips (see spaceRun). `pre` so the space keeps its width —
    the field's own `nowrap` collapses runs — and it stays selectable, which is
@@ -4484,11 +4484,11 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_varpicker-item:hover { background: var(--color-bg-hover); }
 /* The currently-applied variable: a purple tint + a trailing check + purple glyph/name. */
-.embed-editor_varpicker-item.is-selected { background: rgba(124, 92, 255, 0.18); }
-.embed-editor_varpicker-item.is-selected:hover { background: rgba(124, 92, 255, 0.28); }
+.embed-editor_varpicker-item.is-selected { background: var(--color-varconnect-bg); }
+.embed-editor_varpicker-item.is-selected:hover { background: var(--color-varconnect-bg-hover); }
 .embed-editor_varpicker-item.is-selected .embed-editor_varpicker-item-icon,
-.embed-editor_varpicker-item.is-selected .embed-editor_varpicker-item-name { color: #cbbcff; }
-.embed-editor_varpicker-item-check { flex: none; display: inline-flex; margin-left: var(--space-2); color: #7c5cff; }
+.embed-editor_varpicker-item.is-selected .embed-editor_varpicker-item-name { color: var(--color-varconnect-text); }
+.embed-editor_varpicker-item-check { flex: none; display: inline-flex; margin-left: var(--space-2); color: var(--color-varconnect); }
 /* Leading connect glyph. */
 .embed-editor_varpicker-item-icon {
   flex: none;

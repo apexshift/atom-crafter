@@ -106,7 +106,7 @@
   color: var(--color-text-secondary);
 }
 .bp-manager_icon-opt:hover { color: var(--color-text-primary); background: var(--bp-manager-bg); }
-.bp-manager_icon-opt.is-selected { color: var(--color-text-primary); background: rgba(255, 255, 255, 0.12); }
+.bp-manager_icon-opt.is-selected { color: var(--color-text-primary); background: var(--color-bg-active); }
 .bp-manager_add {
   display: flex;
   align-items: center;
@@ -141,7 +141,7 @@
   font-size: 10px;
   color: var(--color-text-secondary);
 }
-.bp-manager_action:hover { color: var(--color-text-primary); background: rgba(255, 255, 255, 0.06); }
+.bp-manager_action:hover { color: var(--color-text-primary); background: var(--color-bg-hover); }
 .bp-manager_action-icon {
   display: flex;
   align-items: center;
@@ -152,7 +152,7 @@
   border-radius: 4px;
   color: var(--color-text-tertiary);
 }
-.bp-manager_action-icon:hover:not(:disabled) { color: var(--color-text-primary); background: rgba(255, 255, 255, 0.06); }
+.bp-manager_action-icon:hover:not(:disabled) { color: var(--color-text-primary); background: var(--color-bg-hover); }
 .bp-manager_action-icon.is-active { color: var(--color-selection-bg); }
 .bp-manager_action-icon.is-danger:hover:not(:disabled) { color: var(--bp-action-danger-color); }
 .bp-manager_action-icon:disabled { opacity: 0.35; cursor: default; }

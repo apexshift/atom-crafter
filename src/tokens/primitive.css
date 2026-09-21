@@ -121,13 +121,18 @@
   --primitive-amber-800-12: rgba(146, 64, 14, 0.12);
   --primitive-amber-800-35: rgba(146, 64, 14, 0.35);
 
-  /* ── Purple — collection routes, loop/map nodes ─────────────────────────── */
+  /* ── Purple — collection routes, loop/map nodes, binding/varconnect ────── */
+  --primitive-purple-200:    #ddd0ff;
+  --primitive-purple-250:    #cbbcff;
   --primitive-purple-300:    #c4afff;
+  --primitive-purple-350:    #a78bfa;
   --primitive-purple-400:    #9274ff;
   --primitive-purple-400-32: rgba(146, 116, 255, 0.32);
+  --primitive-purple-450:    #7c5cff;
   --primitive-purple-500:    #8b5cf6;
   --primitive-purple-700:    #6d28d9;
   --primitive-purple-700-15: rgba(109, 40, 217, 0.15);
+  --primitive-purple-800:    #453b63;
 
   /* ── Fuchsia — tag backgrounds ──────────────────────────────────────────── */
   --primitive-fuchsia-600: #b53a9a;
