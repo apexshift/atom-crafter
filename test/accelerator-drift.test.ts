@@ -5,7 +5,7 @@
 // directly in its markup — no Mac glyphs, no Ctrl+, no parenthesised named
 // key. The accelerator lives in the registry; the component asks for it.
 //
-// Allowlisted to the migrated files only (LeftRail, PreviewPane, App,
+// Allowlisted to the migrated files only (PanelRail, PreviewPane, App,
 // CodeDock, TerminalDock). The ~250 remaining bare title attributes carry
 // descriptions, not shortcut hints, and are deliberately untouched.
 
@@ -18,7 +18,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = (...parts: string[]) => path.join(__dirname, '..', 'src', ...parts);
 
 const MIGRATED_FILES = [
-  SRC('ui', 'LeftRail.jsx'),
+  SRC('ui', 'PanelRail.jsx'),
   SRC('panels', 'PreviewPane.jsx'),
   SRC('App.jsx'),
   SRC('panels', 'CodeDock.jsx'),

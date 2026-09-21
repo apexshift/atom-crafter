@@ -132,7 +132,7 @@ control — which is an ambient UI convention, is not a command, and never appea
 in the registry, the shortcuts panel, or a shortcut tooltip.
 
 The test is what the binding **is**, not where its listener is registered, and not
-which file it lives in. `src/ui/LeftRail.jsx` registers on `window` from inside one
+which file it lives in. `src/ui/PanelRail.jsx` registers on `window` from inside one
 component and its seven panel toggles are commands; `src/style-panel/ColorPicker.tsx`
 registers on `window` too and is widget-local. See
 [ADR-0002](docs/adr/0002-registry-membership-by-intent.md).

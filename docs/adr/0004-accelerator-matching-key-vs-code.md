@@ -4,7 +4,7 @@
 
 The matcher seam owns accelerator→keyboard-event translation, and its core job is deciding
 which property of a `KeyboardEvent` an accelerator's key is compared against. The app has
-exactly one worked example and no general rule: `src/ui/LeftRail.jsx:57–66` matches `⌥C`
+exactly one worked example and no general rule: `src/ui/PanelRail.jsx:57–66` matches `⌥C`
 and `⌥H` on `e.code === 'KeyC'`/`'KeyH'`, because Option rewrites `e.key` to `ç` and `˙`.
 Every other binding in the app compares `e.key`.
 

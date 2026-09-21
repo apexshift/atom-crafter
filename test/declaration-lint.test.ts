@@ -11,12 +11,12 @@ const src = (body: string) => `import { useEffect } from 'react';\n\n${body}\n`;
 describe('declaration lint — app-wide listeners must declare their binding', () => {
   test('an unmarked keydown registration on window is reported', () => {
     const problems = scanDeclarations(
-      'src/ui/LeftRail.jsx',
+      'src/ui/PanelRail.jsx',
       src(`window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
     expect(problems[0].kind).toBe('undeclared');
-    expect(problems[0].path).toBe('src/ui/LeftRail.jsx');
+    expect(problems[0].path).toBe('src/ui/PanelRail.jsx');
     expect(problems[0].line).toBe(3);
     expect(problems[0].message).toContain('global-shortcut');
     expect(problems[0].message).toContain('widget-local');
@@ -32,7 +32,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('each of the three markers, correctly used, is accepted', () => {
     const global = scanDeclarations(
-      'src/ui/LeftRail.jsx',
+      'src/ui/PanelRail.jsx',
       src(`// global-shortcut: the rail's seven panel toggles are commands.\nwindow.addEventListener('keydown', onKey);`)
     );
     const widget = scanDeclarations(
@@ -191,7 +191,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('removing a listener is not a registration', () => {
     const problems = scanDeclarations(
-      'src/ui/LeftRail.jsx',
+      'src/ui/PanelRail.jsx',
       src(`return () => window.removeEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);
@@ -244,7 +244,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a commented-out registration is not a registration', () => {
     const problems = scanDeclarations(
-      'src/ui/LeftRail.jsx',
+      'src/ui/PanelRail.jsx',
       src(`// window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);
