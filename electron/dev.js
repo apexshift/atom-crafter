@@ -176,8 +176,10 @@ function injectedRoutes() {
 // eagerly imported so components look like they do on the site, and
 // placeholder slot content is passed so slot-driven components (buttons,
 // headings, wrappers) render something visible instead of an empty shell.
-// The stage lays out at a desktop width, then a fit script scales the
-// rendered content to fill the card.
+// The iframe hosting this is a real 1440x810 viewport that the app scales
+// down as a whole (see .comp-preview), so the component lays out — media
+// queries, vw/vh and all — the way it does on a desktop screen. Nothing here
+// scales; the page only reports whether there was anything to draw.
 // Which concrete URLs a dynamic route ([slug].astro) actually stands for.
 //
 // getStaticPaths is ordinary JS — it can read a content collection, hit an API,
@@ -338,8 +340,7 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
         position: absolute;
         top: 0;
         left: 0;
-        width: 1200px;
-        transform-origin: 0 0;
+        width: 100%;
         visibility: hidden;
       }
       #avb-empty {
@@ -362,48 +363,21 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
     <script is:inline>
       (function () {
         var stage = document.getElementById('avb-stage');
-        var PAD = 12;
-        // Fixed/sticky descendants are out of flow: untransformed they anchor
-        // to the iframe viewport (so they measure small), then re-anchor to
-        // the transformed stage and spill past the card. Pin them into flow
-        // with an inline style, which outranks any stylesheet rule.
-        function unfix() {
-          var all = stage.querySelectorAll('*');
-          for (var i = -1; i < all.length; i++) {
-            var el = i < 0 ? stage.firstElementChild : all[i];
-            if (!el) continue;
-            var p = getComputedStyle(el).position;
-            if (p === 'fixed' || p === 'sticky') el.style.position = 'relative';
-          }
-        }
-        function bbox(el) {
-          var l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+        function hasBox(el) {
           for (var i = 0; i < el.children.length; i++) {
             var q = el.children[i].getBoundingClientRect();
-            if (!q.width && !q.height) continue;
-            l = Math.min(l, q.left); t = Math.min(t, q.top);
-            r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+            if (q.width || q.height) return true;
           }
-          return isFinite(l) ? { l: l, t: t, w: r - l, h: b - t } : null;
+          return false;
         }
         var scheduled = false;
         function fit() {
           scheduled = false;
-          stage.style.transform = 'none';
-          unfix();
-          var box = bbox(stage);
-          if (!box || box.w < 1 || box.h < 1) {
+          if (!hasBox(stage)) {
             document.body.classList.add('avb-is-empty');
             return;
           }
           document.body.classList.remove('avb-is-empty');
-          var aw = window.innerWidth - PAD * 2;
-          var ah = window.innerHeight - PAD * 2;
-          var s = Math.min(1, aw / box.w, ah / box.h);
-          var tx = PAD + (aw - box.w * s) / 2 - box.l * s;
-          var ty = PAD + (ah - box.h * s) / 2 - box.t * s;
-          stage.style.transform =
-            'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
           stage.style.visibility = 'visible';
         }
         function refit() {
@@ -413,9 +387,8 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
         }
         fit();
         // In dev, Vite injects component CSS asynchronously and images decode
-        // later — both change the layout after the first fit, which would
-        // leave the stage unscaled and spilling past the card. Re-fit on any
-        // size change, on late <style>/<link> injection, and on media load.
+        // later, so what is drawn changes after the first check. Re-check on
+        // any size change, on late <style>/<link> injection, and on media load.
         window.addEventListener('load', refit);
         window.addEventListener('resize', refit);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
