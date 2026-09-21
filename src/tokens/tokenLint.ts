@@ -95,10 +95,10 @@ function collectTokensInBlock(lines: string[], startLine: number): Set<string> {
       if (ch === '{') { depth++; started = true; }
       if (ch === '}') { depth--; }
     }
-    if (started && depth === 0) break;
     for (const match of line.matchAll(COLOR_TOKEN_IN_LIGHT)) {
       tokens.add(match[1]);
     }
+    if (started && depth === 0) break;
   }
 
   return tokens;
