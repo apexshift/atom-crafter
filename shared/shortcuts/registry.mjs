@@ -370,7 +370,7 @@ export const SHORTCUTS = [
     id: 'showAllBreakpoints',
     label: 'All Breakpoints',
     description: 'Show every breakpoint at once, side by side.',
-    keys: ['5'],
+    keys: ['0'],
     category: 'canvas',
     scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
   },
