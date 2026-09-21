@@ -237,8 +237,8 @@
 /* Destructive confirms are red and do NOT answer to Return — the button has to
    be chosen on purpose. */
 .modal-footer button.danger {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--confirm-danger-bg);
+  border-color: var(--confirm-danger-bg);
   color: #fff;
 }
 .modal-footer button.danger:hover { filter: brightness(1.08); }
@@ -2912,14 +2912,14 @@ body > .embed-editor_provenance {
   font-size: 12px;
   font-weight: 400;
   color: var(--text);
-  background: var(--bg-input);
+  background: var(--dropdown-trigger-bg);
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 6px 8px;
   cursor: pointer;
 }
-.dd-trigger:hover { background: rgba(255, 255, 255, 0.08); }
-.dd-trigger:focus { outline: none; border-color: var(--accent); }
+.dd-trigger:hover { background: var(--dropdown-trigger-bg-hover); }
+.dd-trigger:focus { outline: none; border-color: var(--dropdown-trigger-border-focus); }
 .dd-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-label.dim { color: var(--text-faint); }
 .dd-chevron { color: var(--text-faint); display: flex; align-items: center; flex-shrink: 0; }
@@ -2930,8 +2930,8 @@ body > .embed-editor_provenance {
   /* Height comes from the content; the component caps it inline, and only
      when the window has less room than the list needs. */
   overflow-y: auto;
-  background: #232323;
-  border: 1px solid var(--border-strong);
+  background: var(--dropdown-popup-bg);
+  border: 1px solid var(--dropdown-popup-border);
   border-radius: 4px;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
   padding: 4px;
@@ -2945,10 +2945,11 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   cursor: pointer;
   font-size: 12px;
-  color: #ddd;
+  color: var(--dropdown-option-color);
   white-space: nowrap;
   overflow: hidden;
 }
+.dd-option:hover:not(.highlight) { background: var(--dropdown-option-bg-hover); }
 .dd-option.highlight { background: var(--accent); color: white; }
 .dd-option.selected:not(.highlight) { color: var(--text); }
 .dd-option.dim:not(.highlight) { color: var(--text-faint); }
@@ -3829,8 +3830,8 @@ body > .embed-editor_provenance {
 .modal {
   width: 420px;
   max-width: calc(100vw - 48px);
-  background: #1d1d1d;
-  border: 1px solid var(--border-strong);
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
   border-radius: 4px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
   overflow: hidden;
@@ -5390,7 +5391,7 @@ body > .embed-editor_provenance {
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--panel-raised, #2a2a2a);
+  background: var(--more-menu-bg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 .vars-menu-item,
@@ -5417,7 +5418,7 @@ body > .embed-editor_provenance {
 .vars-menu-item > svg,
 .more-menu-item > svg { color: var(--text-dim); flex: none; }
 .vars-menu-item.is-danger:hover:not(:disabled),
-.more-menu-item.is-danger:hover:not(:disabled) { background: rgba(255, 90, 90, 0.16); color: #ff9b9b; }
+.more-menu-item.is-danger:hover:not(:disabled) { background: var(--more-menu-item-bg-danger); color: var(--more-menu-item-color-danger); }
 .vars-menu-item.is-danger:hover > svg { color: #ff9b9b; }
 /* A row is a grid of its own — a label row in the fixed stack, a value row in
    the scrolling one — with fixed tracks, so the two stacks line up with each
@@ -6054,8 +6055,8 @@ textarea::selection {
   border: 0;
   cursor: help;
 }
-.fluid-badge.is-error { color: #ff6161; cursor: pointer; }
-.fluid-badge.is-warning { color: #ffba17; }
+.fluid-badge.is-error { color: var(--fluid-badge-error-color); cursor: pointer; }
+.fluid-badge.is-warning { color: var(--fluid-badge-warning-color); }
 .fluid-badge-icon { display: block; width: 100%; height: 100%; }
 .fluid-badge-icon svg { display: block; width: 100%; height: 100%; }
 
