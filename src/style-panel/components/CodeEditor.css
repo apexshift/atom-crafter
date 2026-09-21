@@ -7,7 +7,7 @@
   min-height: inherit;
   overflow: hidden;
   border-radius: var(--radius-xl);
-  background: var(--color-bg-surface);
+  background: var(--code-editor-bg);
   color: var(--color-text-primary);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
@@ -16,7 +16,7 @@
 }
 
 .code-editor .cm-editor.cm-focused {
-  box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
+  box-shadow: 0 0 0 var(--border-width-default) var(--code-editor-focus-ring);
 }
 
 .code-editor .cm-scroller {

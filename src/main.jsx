@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './tokens/primitive.css';
 import './tokens/semantic.css';
+import './tokens/components/style-panel.css';
 import './base.css';
 import './styles.css';
 

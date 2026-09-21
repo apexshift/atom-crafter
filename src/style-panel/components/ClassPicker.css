@@ -11,7 +11,7 @@
   padding: var(--space-3) var(--space-5);
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--color-class-tag-bg);
+  background: var(--class-picker-tag-bg);
   color: var(--color-accent);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-md);
@@ -25,11 +25,11 @@
 
 /* Token colors by kind — classes blue (default), tag magenta, attributes neutral. */
 .class-picker_tag.is-tag {
-  background: var(--color-tag-bg);
+  background: var(--class-picker-tag-bg-tag);
   color: var(--color-accent);
 }
 .class-picker_tag.is-attribute {
-  background: var(--color-bg-surface-raised);
+  background: var(--class-picker-tag-bg-attr);
   color: var(--color-text-secondary);
 }
 
