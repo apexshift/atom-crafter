@@ -40,7 +40,7 @@ data rather than of source. One conceptual invariant would then fail on two surf
 **Extracting keys from handler bodies.** The literal reading of "fails when a global
 listener matches a key that isn't a registry command": parse each handler for `e.key ===
 'p'`, `e.code === 'KeyP'`, and friends, then cross-check against the registry. Rejected as
-undecidable in practice across the 54 app-wide registrations in `src/`: `LeftRail` derives
+undecidable in practice across the 54 app-wide registrations in `src/`: `PanelRail` derives
 its keys from a `TABS` array, `PreviewPane` from a string membership test, others from
 `switch` statements. A lint that silently misses cases is worse than none, because it is
 trusted.

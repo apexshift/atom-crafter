@@ -17,7 +17,7 @@ import GitChip from './panels/GitChip.jsx';
 import HistoryPanel, { relativeTime } from './panels/HistoryPanel.jsx';
 import { ConfirmHost, confirmDialog } from './ui/ConfirmDialog.jsx';
 import { mergeBranchAction, deleteBranchAction } from './git/gitActions.js';
-import LeftRail from './ui/LeftRail.jsx';
+import PanelRail from './ui/PanelRail.jsx';
 import CodeWindow from './ui/CodeWindow.jsx';
 import PageSwitcher from './ui/PageSwitcher.jsx';
 import DynamicPicker from './ui/DynamicPicker.jsx';
@@ -3599,7 +3599,7 @@ export default function App() {
       </div>
 
       <div className="main">
-        <LeftRail
+        <PanelRail
           shortcutsOpen={shortcutsOpen}
           onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
           active={leftTab}

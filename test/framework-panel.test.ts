@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
-import LeftRail from '../src/ui/LeftRail.jsx';
+import PanelRail from '../src/ui/PanelRail.jsx';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
@@ -975,7 +975,7 @@ describe('framework-panel — left rail command', () => {
               drilledIn: false,
             },
           },
-          React.createElement(LeftRail, {
+          React.createElement(PanelRail, {
             active: 'navigator',
             onSelect: (id: string) => selected.push(id),
           })

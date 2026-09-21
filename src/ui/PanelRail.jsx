@@ -48,7 +48,7 @@ const TABS = GROUPS.flat();
 
 // Webflow-style icon rail. Clicking the active tab collapses the panel.
 // Hovering a button for a moment shows a two-stage shortcut tooltip.
-export default function LeftRail({ active, onSelect, shortcutsOpen, onToggleShortcuts }) {
+export default function PanelRail({ active, onSelect, shortcutsOpen, onToggleShortcuts }) {
   const appMode = useContext(AppModeContext);
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
