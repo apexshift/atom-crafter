@@ -101,7 +101,10 @@
       "Bash(xargs basename -a)",
       "Bash(awk -F: '{print $1}')",
       "Skill(prototype)",
-      "Bash(lintTokens)"
+      "Bash(lintTokens)",
+      "Bash(src/base.css)",
+      "Bash(styles.css)",
+      "Bash(:root)"
     ]
   }
 }
