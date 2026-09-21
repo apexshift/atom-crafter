@@ -3,7 +3,7 @@
 // the app with prior art. The second-tier dwell and warm-up window are initial
 // guesses; tune them in the running app, not in tests.
 
-export const TOOLTIP_OPEN_DELAY   = 1200; // ms — open delay
+export const TOOLTIP_OPEN_DELAY   = 2000; // ms — open delay
 export const TOOLTIP_CLOSE_DELAY  = 200;  // ms — close delay
 export const TOOLTIP_STAGE2_DELAY = 1200; // ms — further dwell before description appears
 export const TOOLTIP_WARMUP_MS    = 300;  // ms — warm-up window for FloatingDelayGroup
