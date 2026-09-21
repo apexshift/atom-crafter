@@ -71,6 +71,7 @@
   --primitive-black-16: rgba(0, 0, 0, 0.16);
 
   /* ── Blue — interactive / CTA / selection / info ────────────────────────── */
+  --primitive-blue-260:    #82aaff;   /* code dock function color (dark) */
   --primitive-blue-300:    #93c5fd;
   --primitive-blue-300-10: rgba(147, 197, 253, 0.10);
   --primitive-blue-300-30: rgba(147, 197, 253, 0.30);
@@ -98,12 +99,14 @@
   --primitive-red-700-12: rgba(185, 28, 28, 0.12);
   --primitive-red-700-35: rgba(185, 28, 28, 0.35);
 
-  /* ── Cyan — code syntax fn/keyword ────────────────────────────────────────── */
-  --primitive-cyan-300:     #7fd1e8;   /* code dock fn color (dark) */
-  --primitive-cyan-700:     #0e7490;   /* code dock fn color (light, AA ≥4.5:1) */
+  /* ── Cyan/teal — code dock syntax ──────────────────────────────────────── */
+  --primitive-teal-300:     #80cbc4;   /* code dock property/attribute color (dark) */
+  --primitive-cyan-300:     #7fd1e8;   /* code dock punctuation/operator color (dark) */
+  --primitive-cyan-700:     #0e7490;   /* code dock property color (light, 4.9:1 AA) */
 
   /* ── Green — success / component indicator ──────────────────────────────── */
-  --primitive-green-220:    #a8dba8;   /* code dock string/hex color (dark) */
+  --primitive-green-220:    #a8dba8;   /* embed-editor cx-string/hex (dark) */
+  --primitive-green-260:    #c3e88d;   /* code dock string color (dark) */
   --primitive-green-300:    #79e09c;
   --primitive-green-400:    #4ade80;
   --primitive-green-400-10: rgba(74, 222, 128, 0.10);
@@ -119,6 +122,7 @@
   --primitive-green-800-25: rgba(22, 101, 52, 0.25);
 
   /* ── Amber — warning ────────────────────────────────────────────────────── */
+  --primitive-amber-300:    #ffcb6b;   /* code dock tag/className color (dark) */
   --primitive-amber-400:    #fbbf24;
   --primitive-amber-400-10: rgba(251, 191, 36, 0.10);
   --primitive-amber-400-30: rgba(251, 191, 36, 0.30);
@@ -128,6 +132,7 @@
 
   /* ── Purple — collection routes, loop/map nodes, binding/varconnect ────── */
   --primitive-purple-200:    #ddd0ff;
+  --primitive-purple-260:    #c792ea;   /* code dock keyword color (dark) */
   --primitive-purple-250:    #cbbcff;
   --primitive-purple-300:    #c4afff;
   --primitive-purple-320:    #9d7fd8;   /* code dock unit color (dark) */
@@ -146,6 +151,7 @@
 
   /* ── Orange — provenance / embed ────────────────────────────────────────── */
   --primitive-orange-300:    #ffbc86;
+  --primitive-orange-340:    #f78c6c;   /* code dock number/unit color (dark) */
   --primitive-orange-600:    #df640c;
   --primitive-orange-600-20: rgba(223, 100, 12, 0.20);
   --primitive-orange-600-30: rgba(223, 100, 12, 0.30);
