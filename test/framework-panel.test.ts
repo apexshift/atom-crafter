@@ -992,7 +992,8 @@ describe('framework-panel — left rail command', () => {
       'assets', 'cms',
       'history',
     ]);
-    expect(host.querySelectorAll('.rail-divider').length).toBe(4);
+    // Four between the panel groups, and one above the shortcuts button.
+    expect(host.querySelectorAll('.rail-divider').length).toBe(5);
     const frameworkBtn = host.querySelector('[data-tab="framework"]') as HTMLElement;
     frameworkBtn.click();
     expect(selected).toEqual(['framework']);
