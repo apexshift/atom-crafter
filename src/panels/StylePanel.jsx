@@ -2,9 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
 import { setHost } from '../style-panel/lib/host.ts';
 import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
-// The panel's stylesheet is written against moden's design tokens, so they
-// come with it.
-import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
 import '../style-panel/embed-editor.css';
 import { clickNote } from '../ui/sound.js';

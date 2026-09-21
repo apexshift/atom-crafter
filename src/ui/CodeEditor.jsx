@@ -21,23 +21,23 @@ export const appTheme = EditorView.theme(
   {
     '&': {
       backgroundColor: 'transparent',
-      color: 'var(--text)',
+      color: 'var(--color-text-primary)',
       fontSize: '11.5px',
       height: '100%',
     },
     '.cm-scroller': {
-      fontFamily: 'var(--mono)',
+      fontFamily: 'var(--font-family-mono)',
       lineHeight: '1.55',
     },
-    '.cm-content': { caretColor: 'var(--accent)', padding: '8px 0' },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent)' },
+    '.cm-content': { caretColor: 'var(--color-selection-bg)', padding: '8px 0' },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--color-selection-bg)' },
     '&.cm-focused': { outline: 'none' },
     // The same selection as the rest of the app. CodeMirror paints its own
     // layer rather than using ::selection, so it has to be told separately or
     // code is the one place a selection looks different.
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
-      { backgroundColor: 'var(--selection)' },
-    '.cm-content ::selection': { backgroundColor: 'var(--selection)', color: 'var(--selection-text)' },
+      { backgroundColor: 'var(--color-selection-bg)' },
+    '.cm-content ::selection': { backgroundColor: 'var(--color-selection-bg)', color: '#ffffff' },
     '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
     // Find results. Every hit gets a quiet blue wash; the one you're ON gets
     // amber with an edge, so running through matches is a colour changing
@@ -57,20 +57,20 @@ export const appTheme = EditorView.theme(
     },
     '.cm-gutters': {
       backgroundColor: 'transparent',
-      color: 'var(--text-faint)',
+      color: 'var(--color-text-tertiary)',
       border: 'none',
     },
-    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text-dim)' },
+    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-text-secondary)' },
     '.cm-matchingBracket': {
       backgroundColor: 'rgba(0, 153, 255, 0.2)',
       outline: 'none',
     },
     '.cm-tooltip': {
       backgroundColor: 'var(--code-tooltip-bg)',
-      border: '1px solid var(--border-strong)',
+      border: '1px solid var(--color-border-strong)',
       borderRadius: '6px',
     },
-    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent)' },
+    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--color-selection-bg)' },
   },
   { dark: true }
 );

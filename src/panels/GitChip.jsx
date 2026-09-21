@@ -342,7 +342,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
             <BranchIcon size={12} />
             <span className={`dot ${info.dirty ? 'dirty' : ''}`} />
             {info.branch}
-            {info.ahead > 0 && <span style={{ color: 'var(--text-faint)' }}>↑{info.ahead}</span>}
+            {info.ahead > 0 && <span style={{ color: 'var(--color-text-tertiary)' }}>↑{info.ahead}</span>}
           </>
         )}
       </button>
