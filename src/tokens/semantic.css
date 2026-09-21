@@ -106,11 +106,11 @@
   --color-loop-tag-bg:   var(--primitive-purple-400-32); /* loop/map selected background */
 
   /* Shadows */
-  --shadow-xs:    0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm:    0 2px 4px rgba(0, 0, 0, 0.4);
-  --shadow-md:    0 4px 12px rgba(0, 0, 0, 0.5);
-  --shadow-lg:    0 8px 24px rgba(0, 0, 0, 0.6);
-  --shadow-focus: 0 0 0 3px rgba(255, 255, 255, 0.10);
+  --shadow-xs:    none;
+  --shadow-sm:    none;
+  --shadow-md:    none;
+  --shadow-lg:    none;
+  --shadow-focus: 0 0 0 2px var(--color-border-focus);
 
 
   /* ── 2. NON-COLOUR SCALES ────────────────────────────────────────────────── */
