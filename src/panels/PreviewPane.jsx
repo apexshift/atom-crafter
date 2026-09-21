@@ -740,7 +740,7 @@ export default function PreviewPane({
               // (see BREAKPOINT_META above), so it gets a plain label
               // tooltip instead of ShortcutTooltip, which throws on an
               // unknown id.
-              return hasCommand ? (
+              const tip = hasCommand ? (
                 <ShortcutTooltip key={key} commandId={commandId} placement="bottom">
                   {btn}
                 </ShortcutTooltip>
@@ -759,6 +759,14 @@ export default function PreviewPane({
                   {btn}
                 </Tooltip>
               );
+              // The All Breakpoints button is a different kind of action from
+              // the per-breakpoint width buttons, so it sits behind a divider.
+              return key === CANVAS_DEVICE.key ? (
+                <React.Fragment key={key}>
+                  <span className="device-divider" role="separator" aria-orientation="vertical" />
+                  {tip}
+                </React.Fragment>
+              ) : tip;
             })}
           </FloatingDelayGroup>
           <button
