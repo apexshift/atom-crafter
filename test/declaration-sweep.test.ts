@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { scanDeclarations, type DeclarationProblem } from '../src/shortcuts/declarationLint';
+import { walkFiles } from './walkFiles';
 
 const REPO = path.join(__dirname, '..');
 
@@ -22,16 +23,9 @@ const TREES: readonly { dir: string; source: RegExp }[] = [
 ];
 
 function sourceFiles(): string[] {
-  const found: string[] = [];
-  const walk = (relative: string, matches: RegExp) => {
-    for (const entry of fs.readdirSync(path.join(REPO, relative), { withFileTypes: true })) {
-      const child = `${relative}/${entry.name}`;
-      if (entry.isDirectory()) walk(child, matches);
-      else if (matches.test(entry.name)) found.push(child);
-    }
-  };
-  for (const tree of TREES) walk(tree.dir, tree.source);
-  return found.sort();
+  return TREES.flatMap(({ dir, source }) =>
+    walkFiles(path.join(REPO, dir), (n) => source.test(n)).map((f) => path.relative(REPO, f))
+  ).sort();
 }
 
 /**
