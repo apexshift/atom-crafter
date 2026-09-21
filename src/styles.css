@@ -3309,6 +3309,13 @@ body > .embed-editor_provenance {
 .ctx-menu-item:hover:not(.disabled) .ctx-shortcut { color: rgba(255, 255, 255, 0.7); }
 .ctx-menu-item.disabled { color: var(--text-faint); cursor: default; }
 .ctx-shortcut { color: var(--text-faint); font-size: 11px; }
+.structure-node .row-action {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 3px;
+  color: var(--text-faint);
+}
+.structure-node .row-action:hover { color: var(--text); background: var(--bg-active); }
 .ctx-divider { height: 1px; background: var(--border); margin: 5px 4px; }
 .props-field textarea { min-height: 64px; }
 /* Rich inline Content editor + selection bubble */

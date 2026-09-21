@@ -155,7 +155,7 @@ export type MoveTarget = {
 } | null;
 
 let idCounter = 1000;
-const newId = () => `c${idCounter++}`;
+export const newId = () => `c${idCounter++}`;
 
 function usesPageScope(node: Node | null | undefined): boolean {
   if (!node || typeof node !== 'object') return false;

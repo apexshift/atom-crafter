@@ -292,3 +292,77 @@ describe('navigator — the context menu', () => {
   });
 });
 
+describe('navigator — unlinking a component', () => {
+  const comp = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
+  // ShortcutTooltip reads the platform off the bridge.
+  beforeEach(() => { (window as any).avb = { platform: 'darwin' }; });
+  afterEach(() => { delete (window as any).avb; });
+  const setup = async (extra: Record<string, unknown>) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(React.createElement(StructurePanel as any, panelProps([el('wrap', 'div', [comp])], extra)));
+      await settle(20);
+    });
+    return { container, root };
+  };
+
+  test('the selected component row has an unlink button that names the node', async () => {
+    const unlinked: string[] = [];
+    const { container, root } = await setup({
+      selectedId: 'btn',
+      onUnlinkNode: (id: string) => unlinked.push(id),
+      canUnlinkNode: (id: string) => id === 'btn',
+    });
+    try {
+      // The row is inside a collapsed parent until expanded.
+      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
+      const btn = container.querySelector('button[aria-label="Unlink component"]') as HTMLButtonElement;
+      expect(!!btn, 'the selected component has the button').toBe(true);
+      await act(async () => { btn.click(); await settle(5); });
+      expect(unlinked).toEqual(['btn']);
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
+  test('a row that is not selected, or not a component, has no button', async () => {
+    const { container, root } = await setup({
+      selectedId: 'wrap',
+      onUnlinkNode: () => {},
+      canUnlinkNode: (id: string) => id === 'btn',
+    });
+    try {
+      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
+      expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
+  test('the context menu offers Unlink component, and it acts on the right-clicked row', async () => {
+    const unlinked: string[] = [];
+    const { container, root } = await setup({
+      onUnlinkNode: (id: string) => unlinked.push(id),
+      canUnlinkNode: (id: string) => id === 'btn',
+    });
+    try {
+      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
+      await act(async () => {
+        container.querySelector('.structure-node[data-node-id="btn"]')!
+          .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+        await settle(10);
+      });
+      const item = [...document.querySelectorAll('.ctx-menu-item')].find((i) => /unlink component/i.test(i.textContent || '')) as HTMLElement;
+      expect(item.classList.contains('disabled')).toBe(false);
+      await act(async () => { item.click(); await settle(5); });
+      expect(unlinked).toEqual(['btn']);
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+});

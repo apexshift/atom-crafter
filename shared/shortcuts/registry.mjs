@@ -153,6 +153,14 @@ export const SHORTCUTS = [
     scope: ['!cms', 'not-in-code-editor'],
   },
   {
+    id: 'unlinkComponent',
+    label: 'Unlink Component',
+    description: 'Replace the selected component with the markup it stands for.',
+    keys: ['CmdOrCtrl+Shift+U'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-code-editor'],
+  },
+  {
     id: 'editCodeForSelection',
     label: 'Edit Code',
     description: "Open the code dock on the selection's frontmatter, style, script, or markup.",

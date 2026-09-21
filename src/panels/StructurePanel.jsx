@@ -6,6 +6,7 @@ import { elementLabel } from '../class/classNames.js';
 import { hidesChildRows, noteText } from '../treeSelection.js';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
 import { isInTextField } from '../shortcuts/focus-context.ts';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import {
   LayoutIcon,
   ElementComponentIcon,
@@ -26,6 +27,7 @@ import {
   CollapseVerticalIcon,
   elementIcon,
   CustomIcon,
+  UnlinkIcon,
 } from '../icons/index.ts';
 
 
@@ -57,6 +59,8 @@ export default function StructurePanel({
   onDuplicateNode,
   onConvertNode,
   canConvertNode,
+  onUnlinkNode,
+  canUnlinkNode,
   onPasteNode,
   hasClipboard,
   onRawChange,
@@ -313,6 +317,8 @@ export default function StructurePanel({
           onChangeLayout={onChangeLayout}
           onHoverNode={onHoverNode}
           onOpenComponent={onOpenComponent}
+          onUnlinkNode={onUnlinkNode}
+          canUnlinkNode={canUnlinkNode}
           isCollapsed={isCollapsed}
           dropTarget={dropTarget}
           setDropTarget={setDropTarget}
@@ -349,12 +355,14 @@ export default function StructurePanel({
           pos={ctxMenu}
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
+          canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
           onClose={() => setCtxMenu(null)}
           onAction={(action) => {
             setCtxMenu(null);
             if (action === 'copy') onCopyNode(ctxMenu.nodeId);
             else if (action === 'duplicate') onDuplicateNode(ctxMenu.nodeId);
             else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
+            else if (action === 'unlink') onUnlinkNode(ctxMenu.nodeId);
             else if (action === 'paste') onPasteNode();
             else if (action === 'delete') onRemoveNode(ctxMenu.nodeId);
           }}
@@ -365,7 +373,7 @@ export default function StructurePanel({
 }
 
 // Right-click menu for navigator nodes.
-function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
+function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -399,7 +407,7 @@ function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
     const { width, height } = el.getBoundingClientRect();
     el.style.left = `${Math.max(8, Math.min(pos.x, window.innerWidth - width - 8))}px`;
     el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
-  }, [pos.x, pos.y, canPaste, canConvert]);
+  }, [pos.x, pos.y, canPaste, canConvert, canUnlink]);
 
   const Item = ({ action, label, shortcut, disabled }) => (
     <div
@@ -418,6 +426,7 @@ function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
       <Item action="duplicate" label="Duplicate" shortcut="⌘D" />
       <div className="ctx-divider" />
       <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
+      <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
       <div className="ctx-divider" />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
@@ -528,6 +537,8 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
     onSelect,
     onHoverNode,
     onOpenComponent,
+    onUnlinkNode,
+    canUnlinkNode,
     toggleCollapse,
     openContextMenu,
   } = ctx;
@@ -667,6 +678,21 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
           <span className="prop-preview" title={`Imported from ${hint}.astro`}>
             {hint}
           </span>
+        )}
+        {selectedId === node.id && onUnlinkNode && canUnlinkNode?.(node.id) && (
+          <ShortcutTooltip commandId="unlinkComponent" placement="bottom">
+            <button
+              type="button"
+              className="ghost row-action"
+              aria-label="Unlink component"
+              onClick={(e) => { e.stopPropagation(); onUnlinkNode(node.id); }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              draggable={false}
+            >
+              <UnlinkIcon size={13} />
+            </button>
+          </ShortcutTooltip>
         )}
         {(rendersNothing || hidden || inert) && (
           <span className="node-empty">
