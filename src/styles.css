@@ -3544,6 +3544,13 @@ body > .embed-editor_provenance {
   pointer-events: none;
   z-index: 2;
 }
+.device-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 3px 2px;
+  background: var(--border);
+  flex-shrink: 0;
+}
 .device-indicator {
   position: absolute;
   top: 2px;
