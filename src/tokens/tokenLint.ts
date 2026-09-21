@@ -7,8 +7,8 @@ export type Problem = {
 
 const SEMANTIC_FILE = 'src/tokens/semantic.css';
 
-/** Matches `var(--bg...`, `var(--text-...`, `var(--border...`, `var(--accent...` */
-const OLD_TOKEN = /var\((--(?:bg|text-|border|accent)[^)]*)\)/g;
+/** Matches `var(--bg...`, `var(--text-...`, `var(--border...` (but not --border-width-*), `var(--accent...` */
+const OLD_TOKEN = /var\((--(?:bg|text-|border(?!-width)|accent)[^)]*)\)/g;
 
 /** Matches `var(--primitive-...)` */
 const RAW_PRIMITIVE = /var\((--primitive-[^)]*)\)/g;
