@@ -10,6 +10,7 @@ import {
   VariableIcon,
   FrameworkIcon,
   HistoryIcon,
+  KeyboardIcon,
 } from '../icons/index.ts';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
@@ -47,7 +48,7 @@ const TABS = GROUPS.flat();
 
 // Webflow-style icon rail. Clicking the active tab collapses the panel.
 // Hovering a button for a moment shows a two-stage shortcut tooltip.
-export default function LeftRail({ active, onSelect }) {
+export default function LeftRail({ active, onSelect, shortcutsOpen, onToggleShortcuts }) {
   const appMode = useContext(AppModeContext);
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
@@ -100,6 +101,16 @@ export default function LeftRail({ active, onSelect }) {
             ))}
           </React.Fragment>
         ))}
+        <span className="rail-spacer" />
+        <ShortcutTooltip commandId="showShortcuts" placement="left">
+          <button
+            className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
+            aria-label="Keyboard Shortcuts"
+            onClick={onToggleShortcuts}
+          >
+            <KeyboardIcon size={20} />
+          </button>
+        </ShortcutTooltip>
       </FloatingDelayGroup>
     </div>
   );

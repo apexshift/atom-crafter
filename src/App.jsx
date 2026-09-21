@@ -111,7 +111,6 @@ import {
   TerminalIcon,
   CodeIcon,
   PlayIcon,
-  KeyboardIcon,
 } from './icons/index.ts';
 
 const dockHeightStore = localDockHeightStore();
@@ -3334,12 +3333,6 @@ export default function App() {
                 <CodeIcon size={14} />
               </button>
             </ShortcutTooltip>
-            {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-            <Tooltip content="Animations (prototype)" placement="bottom">
-              <button className={`titlebar-btn ${animOpen ? 'on' : ''}`} aria-label="Animations" onClick={() => { if (!animOpen) { setCodeOpen(false); setTermOpen(false); } setAnimOpen((v) => !v); }}>
-                <PlayIcon size={14} />
-              </button>
-            </Tooltip>
             <ShortcutTooltip commandId="toggleTerminal" label={termOpen ? 'Hide Terminal' : 'Show Terminal'} placement="bottom">
               <button
                 className={`titlebar-btn ${termOpen ? 'on' : ''}`}
@@ -3354,26 +3347,14 @@ export default function App() {
                 <TerminalIcon size={14} />
               </button>
             </ShortcutTooltip>
+            {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
+            <Tooltip content="Animations (prototype)" placement="bottom">
+              <button className={`titlebar-btn ${animOpen ? 'on' : ''}`} aria-label="Animations" onClick={() => { if (!animOpen) { setCodeOpen(false); setTermOpen(false); } setAnimOpen((v) => !v); }}>
+                <PlayIcon size={14} />
+              </button>
+            </Tooltip>
           </FloatingDelayGroup>
-          <ShortcutTooltip commandId="showShortcuts" placement="bottom">
-            <button
-              className={`titlebar-btn ${shortcutsOpen ? 'on' : ''}`}
-              aria-label="Keyboard Shortcuts"
-              onClick={() => setShortcutsOpen((v) => !v)}
-            >
-              <KeyboardIcon size={14} />
-            </button>
-          </ShortcutTooltip>
-          <ShortcutTooltip commandId="openInBrowser" placement="bottom">
-            <button
-              className="titlebar-btn"
-              aria-label="Open in Browser"
-              disabled={!liveUrl}
-              onClick={() => ipc.shell.openExternal(liveUrl)}
-            >
-              <ExternalIcon size={14} />
-            </button>
-          </ShortcutTooltip>
+          <div className="titlebar-divider" role="separator" />
           {/* Two things put the canvas into a state you are looking at rather
               than working in — the interactive preview, and an older version —
               and this button is where both of them end. Lit for either, so it
@@ -3396,6 +3377,16 @@ export default function App() {
               <PreviewIcon size={15} />
             </button>
           </ShortcutTooltip>
+          <ShortcutTooltip commandId="openInBrowser" placement="bottom">
+            <button
+              className="titlebar-btn"
+              aria-label="Open in Browser"
+              disabled={!liveUrl}
+              onClick={() => ipc.shell.openExternal(liveUrl)}
+            >
+              <ExternalIcon size={14} />
+            </button>
+          </ShortcutTooltip>
         </div>
         <GitChip
           project={project}
@@ -3408,6 +3399,8 @@ export default function App() {
 
       <div className="main">
         <LeftRail
+          shortcutsOpen={shortcutsOpen}
+          onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
           active={leftTab}
           onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
         />
