@@ -364,6 +364,7 @@ export default function FrameworkColorsTab({ colors, onChange }) {
       {groups.map((group) => (
         <SectionBlock
           key={group.name}
+          defaultOpen={groups.length === 1}
           label={group.name}
           onRename={(name) => renameGroup(group.name, name)}
           renameAriaLabel={`Category ${group.name}`}
