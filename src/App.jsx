@@ -93,6 +93,7 @@ import {
   runSetBase,
 } from './runBreakpointAction.ts';
 import { elementLabel } from './class/classNames.js';
+import { installIframeDismissBridge } from './ui/iframeDismissBridge.js';
 import {
   autoQueryName,
   collectionsInScope,
@@ -1711,6 +1712,9 @@ export default function App() {
       off?.();
     };
   }, []);
+
+  // Clicks into the canvas iframe close any open popover (see the module).
+  useEffect(() => installIframeDismissBridge(), []);
 
   useEffect(() => {
     const openViaScope = () => {
