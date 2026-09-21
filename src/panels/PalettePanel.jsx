@@ -13,9 +13,12 @@ import {
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
 
-// How long the pointer rests on the create button before its tooltip appears —
-// the same wait the icon rail and the navigator's header use.
-const TOOLTIP_DELAY = 500;
+// The hover preview's width (see .comp-preview) and its distance from the row.
+const PREVIEW_WIDTH = 360;
+// The design is drawn at a 1440x810 (16:9) desktop viewport and scaled down
+// to the card, so it shows the layout as it was meant to be seen.
+const PREVIEW_VIEWPORT = { width: 1440, height: 810 };
+const PREVIEW_GAP = 10;
 
 // PascalCase → spaced display name (ButtonArrow → Button Arrow).
 const prettyName = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
@@ -124,7 +127,12 @@ export default function PalettePanel({
   const schedulePreview = (comp) => (e) => {
     clearTimeout(hoverTimer.current);
     const rect = e.currentTarget.getBoundingClientRect();
-    const left = rect.right + 10;
+    // Beside the row, on whichever side has room: the panel can sit on either
+    // edge of the window, and a preview that opens off-screen shows nothing.
+    const fitsRight = rect.right + PREVIEW_GAP + PREVIEW_WIDTH + PREVIEW_GAP <= window.innerWidth;
+    const left = fitsRight
+      ? rect.right + PREVIEW_GAP
+      : Math.max(PREVIEW_GAP, rect.left - PREVIEW_GAP - PREVIEW_WIDTH);
     const top = Math.max(8, Math.min(rect.top, window.innerHeight - 260));
     hoverTimer.current = setTimeout(() => setPreview({ name: comp.name, left, top }), 450);
   };
@@ -304,10 +312,17 @@ export default function PalettePanel({
       {preview && devUrl && (
         <div className="comp-preview" style={{ left: preview.left, top: preview.top }}>
           <div className="comp-preview-title">{prettyName(preview.name)}</div>
-          <iframe
-            src={`${devUrl}/__avb/preview?c=${encodeURIComponent(preview.name)}`}
-            title={`${preview.name} preview`}
-          />
+          <div className="comp-preview-frame">
+            <iframe
+              src={`${devUrl}/__avb/preview?c=${encodeURIComponent(preview.name)}`}
+              title={`${preview.name} preview`}
+              style={{
+                width: PREVIEW_VIEWPORT.width,
+                height: PREVIEW_VIEWPORT.height,
+                transform: `scale(${PREVIEW_WIDTH / PREVIEW_VIEWPORT.width})`,
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
