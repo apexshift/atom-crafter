@@ -1412,6 +1412,37 @@ export default function App() {
     return r.ok ? r.value : { error: r.error.message };
   }, []);
 
+  // Ask the Components panel to open its convert dialog for the current
+  // selection. The panel may not be mounted yet (this is often pressed from the
+  // Navigator), and it only notices a request that arrives after it has
+  // mounted — so the bump waits a tick for the tab to switch.
+  const requestConvert = useCallback(() => {
+    setLeftTab('components');
+    setTimeout(() => setCreateRequest((n) => n + 1), 0);
+  }, []);
+  const requestConvertRef = useRef(requestConvert);
+  requestConvertRef.current = requestConvert;
+
+  // Whether an element can become a component — the same rule as the panel's
+  // convert button, applied to any node rather than the selected one.
+  const canConvertNode = useCallback((nodeId) => {
+    const m = pageStateRef.current.pageState;
+    if (!m?.editable || !nodeId || nodeId === 'layout' || nodeId === 'frontmatter') return false;
+    const node = findNodeById(m.model.nodes, nodeId);
+    return !!node && (node.kind === 'element' || node.kind === 'component');
+  }, []);
+
+  // Convert from the Navigator's context menu: the menu was opened on a node
+  // that is not necessarily the selected one, so select it first.
+  const convertNode = useCallback(
+    (nodeId) => {
+      if (!canConvertNode(nodeId)) return;
+      setSelectedId(nodeId);
+      requestConvert();
+    },
+    [canConvertNode, requestConvert]
+  );
+
   // Delete a component's file. Anything still rendering it is left pointing at
   // nothing, so the confirmation says how many places that is — and if the
   // usage scan can't answer, that is said too rather than assumed to be zero.
@@ -1956,8 +1987,7 @@ export default function App() {
           if (!pageStateRef.current.pageState?.editable) return;
           if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter') return;
           e.preventDefault();
-          setLeftTab('components');
-          setCreateRequest((n) => n + 1);
+          requestConvertRef.current();
           return;
         }
         case 'focusClassField': {
@@ -3513,6 +3543,8 @@ export default function App() {
                 onRemoveNode={removeNode}
                 onCopyNode={copyNode}
                 onDuplicateNode={duplicateNode}
+                onConvertNode={convertNode}
+                canConvertNode={canConvertNode}
                 onPasteNode={pasteNode}
                 hasClipboard={() => !!nodeClipboardRef.current}
                 onRawChange={setRawSource}

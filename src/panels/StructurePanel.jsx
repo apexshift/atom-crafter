@@ -55,6 +55,8 @@ export default function StructurePanel({
   onRemoveNode,
   onCopyNode,
   onDuplicateNode,
+  onConvertNode,
+  canConvertNode,
   onPasteNode,
   hasClipboard,
   onRawChange,
@@ -346,11 +348,13 @@ export default function StructurePanel({
         <ContextMenu
           pos={ctxMenu}
           canPaste={hasClipboard ? hasClipboard() : false}
+          canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           onClose={() => setCtxMenu(null)}
           onAction={(action) => {
             setCtxMenu(null);
             if (action === 'copy') onCopyNode(ctxMenu.nodeId);
             else if (action === 'duplicate') onDuplicateNode(ctxMenu.nodeId);
+            else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
             else if (action === 'paste') onPasteNode();
             else if (action === 'delete') onRemoveNode(ctxMenu.nodeId);
           }}
@@ -361,7 +365,7 @@ export default function StructurePanel({
 }
 
 // Right-click menu for navigator nodes.
-function ContextMenu({ pos, canPaste, onClose, onAction }) {
+function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -409,6 +413,8 @@ function ContextMenu({ pos, canPaste, onClose, onAction }) {
       <Item action="copy" label="Copy" shortcut="⌘C" />
       <Item action="paste" label="Paste" shortcut="⌘V" disabled={!canPaste} />
       <Item action="duplicate" label="Duplicate" shortcut="⌘D" />
+      <div className="ctx-divider" />
+      <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
       <div className="ctx-divider" />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
