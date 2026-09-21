@@ -32,6 +32,7 @@ export default function FrameworkSpacingTab({ spacing, onChange }) {
       {groups.map((group, index) => (
         <SectionBlock
           key={index}
+          defaultOpen={groups.length === 1}
           label={group.namingConvention || ''}
           onRename={(name) => patch(index, { ...group, namingConvention: name })}
           renameAriaLabel="Space scale name"

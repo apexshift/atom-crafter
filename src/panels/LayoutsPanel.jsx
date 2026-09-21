@@ -46,7 +46,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
 
       <div className="panel-body">
         {groups.map(([folder, items]) => (
-          <SectionBlock key={folder || '__root'} label={folder || 'Layouts'}>
+          <SectionBlock key={folder || '__root'} label={folder || 'Layouts'} defaultOpen={groups.length === 1}>
             {items.map((layout) => (
               <div
                 key={layout.path}
