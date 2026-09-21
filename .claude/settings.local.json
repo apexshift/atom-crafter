@@ -104,7 +104,8 @@
       "Bash(lintTokens)",
       "Bash(src/base.css)",
       "Bash(styles.css)",
-      "Bash(:root)"
+      "Bash(:root)",
+      "Bash(grep -o '--primitive-[a-z0-9_-]*' /Users/aaron/Sites/apex/stackiwp.local/src/tokens/primitive.css)"
     ]
   }
 }
