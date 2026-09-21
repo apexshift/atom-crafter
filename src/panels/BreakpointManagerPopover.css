@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 60;
   width: 300px;
-  background: var(--bg-panel, var(--bg-input));
+  background: var(--bp-manager-bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
@@ -29,7 +29,7 @@
   flex-direction: column;
   border-radius: 4px;
 }
-.bp-manager_row.is-drop-target { outline: 1px dashed var(--accent, var(--text-faint)); }
+.bp-manager_row.is-drop-target { outline: 1px dashed var(--color-selection-bg); }
 .bp-manager_row.is-dragging { opacity: 0.5; }
 .bp-manager_row-main {
   display: flex;
@@ -53,7 +53,7 @@
   flex-shrink: 0;
   border-radius: 4px;
   color: var(--text-dim);
-  background: var(--bg-input);
+  background: var(--bp-icon-btn-bg);
 }
 .bp-manager_icon-btn:hover { color: var(--text); }
 .bp-manager_label {
@@ -92,7 +92,7 @@
   gap: 2px;
   padding: 6px;
   margin: 0 0 4px 28px;
-  background: var(--bg-input);
+  background: var(--bp-icon-btn-bg);
   border-radius: 4px;
   max-height: 140px;
   overflow-y: auto;
@@ -106,7 +106,7 @@
   border-radius: 4px;
   color: var(--text-dim);
 }
-.bp-manager_icon-opt:hover { color: var(--text); background: var(--bg-panel, transparent); }
+.bp-manager_icon-opt:hover { color: var(--text); background: var(--bp-manager-bg); }
 .bp-manager_icon-opt.is-selected { color: var(--text); background: rgba(255, 255, 255, 0.12); }
 .bp-manager_add {
   display: flex;
@@ -117,7 +117,7 @@
   padding: 5px 6px;
   border-radius: 4px;
   color: var(--text-dim);
-  background: var(--bg-input);
+  background: var(--bp-icon-btn-bg);
 }
 .bp-manager_add:hover { color: var(--text); }
 .bp-manager_actions {
@@ -154,7 +154,7 @@
   color: var(--text-faint);
 }
 .bp-manager_action-icon:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-.bp-manager_action-icon.is-active { color: var(--accent, var(--text)); }
-.bp-manager_action-icon.is-danger:hover:not(:disabled) { color: var(--color-danger, #e55); }
+.bp-manager_action-icon.is-active { color: var(--color-selection-bg); }
+.bp-manager_action-icon.is-danger:hover:not(:disabled) { color: var(--bp-action-danger-color); }
 .bp-manager_action-icon:disabled { opacity: 0.35; cursor: default; }
 .bp-manager_row.is-paused .bp-manager_label { opacity: 0.55; }
