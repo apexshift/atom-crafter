@@ -236,6 +236,14 @@ describe('component-create — making a component out of what is selected', () =
       expect(/<div><\/div>|<div>\s*<\/div>/.test(plain.text), ['and is still the markup', plain.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
+    test('a converted component gets a style block and a script block', () => {
+      expect(/<style>\s*<\/style>/.test(made.text) && /<script>\s*<\/script>/.test(made.text), ['both blocks are added', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(made.text.indexOf('</article>') < made.text.indexOf('<style>') && made.text.indexOf('<style>') < made.text.indexOf('<script>'), ['after the markup, style before script', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(made.text.endsWith('</script>\n'), ['and the file ends cleanly', JSON.stringify(made.text.slice(-20))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const { model } = parsePage(made.text);
+      expect(model.nodes.slice(-2).map((n: any) => n.kind), 'they parse as blocks of their own').toEqual(['raw', 'raw']);
+    });
+
     test('what it refuses', () => {
       const refuses = (what: string, run: () => void, expectRe: RegExp) => {
         let message: string | null = null;
