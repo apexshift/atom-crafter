@@ -61,14 +61,14 @@ const codeEditorTheme = EditorView.theme({
   // rather than in CSS because CodeMirror's defaults for these live in a base
   // theme, which only a theme reliably outranks.
   '.cm-searchMatch': {
-    backgroundColor: 'rgba(0, 153, 255, 0.22)',
+    backgroundColor: 'var(--code-search-match-bg)',
     borderRadius: '2px',
   },
   '.cm-searchMatch.cm-searchMatch-selected': {
-    backgroundColor: 'rgba(255, 214, 10, 0.16)',
+    backgroundColor: 'var(--color-warning-bg)',
     // A ring rather than a heavier fill: CodeMirror also SELECTS the current
     // match, and two washes over each other came out a muddy third colour.
-    outline: '1px solid rgba(255, 214, 10, 0.9)',
+    outline: '1px solid var(--code-search-selected-outline)',
     outlineOffset: '-1px',
   },
   '.cm-content ::selection': {

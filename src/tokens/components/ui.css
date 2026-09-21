@@ -1,0 +1,60 @@
+/*
+ * Component tokens — UI primitives group.
+ * Each token wraps a semantic --color-* token behind a component-scoped name.
+ * The docs generator reads the one-line description comment above each declaration.
+ */
+
+:root {
+
+  /* ── Dropdown ───────────────────────────────────────────────────────────── */
+
+  /* Trigger button background. */
+  --dropdown-trigger-bg: var(--surface-control);
+  /* Trigger button background on hover. */
+  --dropdown-trigger-bg-hover: var(--color-bg-hover);
+  /* Trigger button border color on focus. */
+  --dropdown-trigger-border-focus: var(--color-border-focus);
+  /* Popup panel background. */
+  --dropdown-popup-bg: var(--color-bg-surface-overlay);
+  /* Popup panel border color. */
+  --dropdown-popup-border: var(--color-border-strong);
+  /* Default option text color. */
+  --dropdown-option-color: var(--color-text-primary);
+  /* Option row background on hover. */
+  --dropdown-option-bg-hover: var(--color-selection-bg);
+
+  /* ── ConfirmDialog (modal) ──────────────────────────────────────────────── */
+
+  /* Modal dialog surface background. */
+  --modal-bg: var(--color-bg-surface-overlay);
+  /* Modal dialog border color. */
+  --modal-border: var(--color-border-strong);
+  /* Destructive confirm button background. */
+  --confirm-danger-bg: var(--color-danger);
+
+  /* ── Code (CodeMirror overlays) ─────────────────────────────────────────── */
+
+  /* Autocomplete and hover tooltip background. */
+  --code-tooltip-bg: var(--color-bg-surface-overlay);
+  /* Search match highlight background (every hit) — selection colour at 22% opacity. */
+  --code-search-match-bg: color-mix(in srgb, var(--color-selection-bg) 22%, transparent);
+  /* Active search match outline color. */
+  --code-search-selected-outline: var(--color-warning);
+
+  /* ── MoreMenu ───────────────────────────────────────────────────────────── */
+
+  /* Menu popup surface background. */
+  --more-menu-bg: var(--color-bg-surface-overlay);
+  /* Danger item hover background. */
+  --more-menu-item-bg-danger: var(--color-danger-bg);
+  /* Danger item hover text color. */
+  --more-menu-item-color-danger: var(--color-danger);
+
+  /* ── FluidBadge ─────────────────────────────────────────────────────────── */
+
+  /* Icon color for error-level badges. */
+  --fluid-badge-error-color: var(--color-danger);
+  /* Icon color for warning-level badges. */
+  --fluid-badge-warning-color: var(--color-warning);
+
+}
