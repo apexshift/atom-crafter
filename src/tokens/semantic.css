@@ -137,6 +137,12 @@
   /* Danger hover bg (stronger than danger-bg at rest) */
   --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-400) 18%, transparent);
 
+  /* Code dock syntax highlighting */
+  --color-cx-number:   var(--primitive-purple-200);
+  --color-cx-unit:     var(--primitive-purple-320);
+  --color-cx-function: var(--primitive-cyan-300);
+  --color-cx-string:   var(--primitive-green-220);
+
   /* Shadows */
   --shadow-xs:    none;
   --shadow-sm:    none;
@@ -346,5 +352,11 @@
 
     /* Danger hover */
     --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-700) 18%, transparent);
+
+    /* Code dock syntax highlighting — AA-compliant on light bg */
+    --color-cx-number:   var(--primitive-purple-700);   /* 6.0:1 on white */
+    --color-cx-unit:     var(--primitive-purple-700);   /* 6.0:1 on white */
+    --color-cx-function: var(--primitive-cyan-700);     /* 4.9:1 on white */
+    --color-cx-string:   var(--primitive-green-700);    /* 4.6:1 on white */
   }
 }

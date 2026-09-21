@@ -4291,12 +4291,12 @@ textarea.embed-editor_value-input.is-expanded {
    the token chips' own palette so a value reads as one thing: the purple is the
    variable's, numbers are the value's own, and everything structural stays quiet.
    Inherited `color` is the fallback for anything untokenised. */
-.cx-num { color: #d6b6ff; }
-.cx-unit { color: #9d7fd8; }
-.cx-fn { color: #7fd1e8; }
+.cx-num { color: var(--color-cx-number); }
+.cx-unit { color: var(--color-cx-unit); }
+.cx-fn { color: var(--color-cx-function); }
 .cx-ident { color: var(--color-text-primary, #f5f5f5); }
-.cx-string { color: #a8dba8; }
-.cx-hex { color: #a8dba8; }
+.cx-string { color: var(--color-cx-string); }
+.cx-hex { color: var(--color-cx-string); }
 .cx-prop { color: var(--color-binding-text); }
 .cx-comment { color: var(--color-text-tertiary, #666); font-style: italic; }
 
