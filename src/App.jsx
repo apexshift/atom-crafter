@@ -93,6 +93,7 @@ import {
   runSetBase,
 } from './runBreakpointAction.ts';
 import { elementLabel } from './class/classNames.js';
+import { unlinkComponent } from './page/unlinkComponent.ts';
 import { installIframeDismissBridge } from './ui/iframeDismissBridge.js';
 import {
   autoQueryName,
@@ -146,6 +147,15 @@ const DEFAULT_TEXT = {
 // ---------------------------------------------------------------------------
 // Tree helpers (model.nodes is a tree of {id, kind, name?, props?, children?})
 // ---------------------------------------------------------------------------
+
+function countInstancesOf(nodes, name) {
+  let n = 0;
+  for (const node of nodes || []) {
+    if (node.kind === 'component' && node.name === name) n++;
+    if (Array.isArray(node.children)) n += countInstancesOf(node.children, name);
+  }
+  return n;
+}
 
 function findNodeById(nodes, id) {
   for (const node of nodes) {
@@ -1443,6 +1453,92 @@ export default function App() {
     [canConvertNode, requestConvert]
   );
 
+  // Whether a node is a component instance with a file to unlink it to.
+  const canUnlinkNode = useCallback((nodeId) => {
+    const st = pageStateRef.current.pageState;
+    if (!st?.editable || !nodeId) return false;
+    const node = findNodeById(st.model.nodes, nodeId);
+    return !!node && node.kind === 'component' && !node.dynamicTag && !node.astroAsset;
+  }, []);
+
+  // Put a component instance back as the markup it stood for. The component's
+  // file is read and its relative imports re-aimed from this page's folder;
+  // the rewrite itself is a page mutation, so it undoes like any other edit.
+  const unlinkNode = useCallback(
+    async (nodeId) => {
+      const { currentPage: host, pageState: state } = pageStateRef.current;
+      const node = state?.model ? findNodeById(state.model.nodes, nodeId) : null;
+      if (!host || !node || !canUnlinkNode(nodeId)) return;
+      const spec = (state.model.imports || []).find((i) => i.name === node.name)?.path;
+      let file = null;
+      if (spec) {
+        const rr = await ipc.project.resolveImport({
+          projectPath: projectRef.current.path,
+          fromFile: host.path,
+          spec,
+        });
+        file = rr.ok ? rr.value.path : null;
+      }
+      file = file || scan.components.find((c) => c.name === node.name)?.path || scan.layouts.find((l) => l.name === node.name)?.path;
+      if (!file || !/\.astro$/i.test(file)) {
+        showToast(`<${node.name}> isn't an Astro file, so there is no markup to unlink it to.`, 'error');
+        return;
+      }
+      const rf = await ipc.page.read(file);
+      if (!rf.ok || !rf.value?.editable || !rf.value.model) {
+        showToast(`Couldn't read <${node.name}> to unlink it.`, 'error');
+        return;
+      }
+      const cm = rf.value.model;
+      const imports = [];
+      for (const imp of cm.imports || []) {
+        const rb = await ipc.page.rebaseImport({ fromPagePath: file, toPagePath: host.path, spec: imp.path });
+        imports.push({ ...imp, path: rb.ok ? rb.value.path : imp.path });
+      }
+      // Asked once the component is known to be readable, so a refusal never
+      // follows a confirmation.
+      const others = countInstancesOf(state.model.nodes, node.name) - 1;
+      if (
+        !(await confirmDialog({
+          title: `Unlink ${node.name}?`,
+          body:
+            `This replaces <${node.name}> with its own markup, styles and script, so it no longer follows changes to ${node.name}.` +
+            (others > 0 ? ` The other ${others === 1 ? 'instance keeps' : `${others} instances keep`} using the component.` : '') +
+            ' You can undo it right after.',
+          confirmLabel: 'Unlink',
+          danger: true,
+        }))
+      ) {
+        return;
+      }
+      let outcome = null;
+      applyMutation(
+        (m) => {
+          const result = unlinkComponent(m, { instanceId: nodeId, component: cm, imports });
+          outcome = result;
+          // An error rides the toast, which applyMutation treats as "nothing
+          // changed" — no history entry, no save.
+          return result.error ? { model: result.model, toast: { msg: result.error, kind: 'error' } } : result;
+        },
+        { immediate: true }
+      );
+      if (!outcome || outcome.error) return;
+      if (outcome?.nodeIds?.length) setSelectedId(outcome.nodeIds[0]);
+      showToast(
+        outcome?.warnings?.length
+          ? `Unlinked ${node.name}. ${outcome.warnings.join(' ')}`
+          : `Unlinked ${node.name}`,
+        outcome?.warnings?.length ? 'error' : 'success'
+      );
+    },
+    [applyMutation, canUnlinkNode, scan.components, scan.layouts, showToast]
+  );
+
+  const unlinkNodeRef = useRef(unlinkNode);
+  unlinkNodeRef.current = unlinkNode;
+  const canUnlinkNodeRef = useRef(canUnlinkNode);
+  canUnlinkNodeRef.current = canUnlinkNode;
+
   // Delete a component's file. Anything still rendering it is left pointing at
   // nothing, so the confirmation says how many places that is — and if the
   // usage scan can't answer, that is said too rather than assumed to be zero.
@@ -1988,6 +2084,12 @@ export default function App() {
           if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter') return;
           e.preventDefault();
           requestConvertRef.current();
+          return;
+        }
+        case 'unlinkComponent': {
+          if (!canUnlinkNodeRef.current(selectedIdRef.current)) return;
+          e.preventDefault();
+          void unlinkNodeRef.current(selectedIdRef.current);
           return;
         }
         case 'focusClassField': {
@@ -3544,6 +3646,8 @@ export default function App() {
                 onCopyNode={copyNode}
                 onDuplicateNode={duplicateNode}
                 onConvertNode={convertNode}
+                onUnlinkNode={unlinkNode}
+                canUnlinkNode={canUnlinkNode}
                 canConvertNode={canConvertNode}
                 onPasteNode={pasteNode}
                 hasClipboard={() => !!nodeClipboardRef.current}
