@@ -1496,6 +1496,29 @@ export default function App() {
     [applyMutation, propsNeededFor, rescan, showToast]
   );
 
+  // A component from nothing: write the starter file, then step into it the
+  // way opening any component does, so the first thing on screen is the new
+  // component ready to be edited.
+  const createBlankComponent = useCallback(
+    async (name) => {
+      const cr = await ipc.component.create({
+        projectPath: projectRef.current?.path,
+        pagePath: pageStateRef.current.currentPage?.path,
+        name,
+        blank: true,
+      });
+      if (!cr.ok) {
+        showToast(cr.error.message, 'error');
+        return;
+      }
+      const created = cr.value;
+      await rescan(projectRef.current.path);
+      await openComponent(name, undefined, 0, created.path);
+      showToast(`Created ${created.rel}`);
+    },
+    [openComponent, rescan, showToast]
+  );
+
   // ----------------------------------------------------------------
   // Clipboard: copy / paste / duplicate nodes
   // ----------------------------------------------------------------
@@ -3469,6 +3492,7 @@ export default function App() {
                 createFrom={createFrom}
                 createRequest={createRequest}
                 onCreateComponent={createComponentFromSelection}
+                onCreateBlankComponent={createBlankComponent}
                 onUsage={componentUsage}
                 pageInstances={pageInstancesOf}
                 onSelectInstance={(id) => { setLeftTab('navigator'); setSelectedId(id) }}

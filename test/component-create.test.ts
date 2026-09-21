@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 import { toComponentName, componentNameError } from '../src/componentName.js';
 import { propsForExtraction, propsDestructure } from '../src/extractProps.js';
 import PalettePanel from '../src/panels/PalettePanel.jsx';
+import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
 const require = createRequire(import.meta.url);
 const { componentFile } = require('../electron/componentFile.js') as { componentFile: (opts: any) => any };
@@ -354,7 +355,70 @@ describe('component-create — making a component out of what is selected', () =
     }
   });
 
+  test('a blank component starts with a div, a style block and a script block', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blank-comp-'));
+    try {
+      const out = componentFile({ projectPath: dir, pagePath: path.join(dir, 'src/pages/index.astro'), name: 'Fresh', blank: true });
+      expect(out.rel).toBe('src/components/Fresh.astro');
+      const { model } = parsePage(out.text);
+      expect(model.nodes.map((n: any) => n.kind)).toEqual(['element', 'raw', 'raw']);
+      expect(out.text).toMatch(/^<div><\/div>[\s\S]*<style>[\s\S]*<script>/);
+      expect(() => componentFile({ projectPath: dir, pagePath: '', name: 'lower', blank: true })).toThrow(/capital/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('the New component button asks for a name and creates a blank one', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const blanks: string[] = [];
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(PalettePanel, {
+            components: [{ path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 }],
+            devUrl: null,
+            onInsert: () => {},
+            onDragBegin: () => {},
+            createFrom: { reason: 'Select an element on the canvas first.' },
+            onCreateComponent: () => {},
+            onCreateBlankComponent: (name: string) => blanks.push(name),
+            onUsage: async () => ({ files: [] }),
+            pageInstances: () => [],
+            onOpenUsage: () => {},
+            onSelectInstance: () => {},
+          })
+        );
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      const btn = container.querySelector('button[aria-label="New component"]') as HTMLButtonElement;
+      expect(btn.disabled, 'it needs no selection').toBe(false);
+      await act(async () => { btn.click(); await new Promise((r) => setTimeout(r, 10)); });
+      const field = document.querySelector('.modal input') as HTMLInputElement;
+      expect(field.value).toBe('');
+      expect(document.querySelector('.modal .check-row'), 'no props offer for a blank one').toBeNull();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      await act(async () => {
+        setter!.call(field, 'hero box');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 5));
+      });
+      const create = [...document.querySelectorAll('.modal-footer button')].find((b) => /Create/.test(b.textContent || '')) as HTMLButtonElement;
+      await act(async () => { create.click(); await new Promise((r) => setTimeout(r, 10)); });
+      expect(blanks).toEqual(['HeroBox']);
+      expect(document.querySelector('.modal')).toBeNull();
+      expect(container.querySelector('button[aria-label="Convert to component"]')).not.toBeNull();
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
   test('the panel', async () => {
+    // ShortcutTooltip reads the platform off the bridge.
+    (window as any).avb = { platform: 'darwin' };
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -392,13 +456,13 @@ describe('component-create — making a component out of what is selected', () =
       await render({ reason: 'Select an element on the canvas first.' });
       expect(makeButton()?.disabled === true, ['with nothing selected the button is dead', String(makeButton()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const hover = async () => {
-        const anchor = container.querySelector('.tip-anchor');
+        const anchor = [...container.querySelectorAll('.tip-anchor')].pop();
         await act(async () => {
-          anchor?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }));
-          await new Promise((r) => setTimeout(r, 560));
+          anchor?.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+          await new Promise((r) => setTimeout(r, TOOLTIP_OPEN_DELAY + 100));
         });
       };
-      const tip = () => document.querySelector('.rail-tooltip.below');
+      const tip = () => document.querySelector('[role="tooltip"]');
       expect(!tip(), ['nothing appears the instant it is hovered', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await hover();
       expect(/select an element/i.test(tip()?.textContent || ''), ['resting on it says what to do instead', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -406,7 +470,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ name: 'ProjectCard', label: '<article>', props: [] });
       expect(makeButton()?.disabled === false, ['with an element selected it is live', String(makeButton()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await hover();
-      expect(/new component/i.test(tip()?.textContent || '') && /⌘⇧A/.test(tip()?.textContent || ''), ['and the tooltip names the shortcut that does the same thing', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/convert to component/i.test(tip()?.textContent || '') && /⇧⌘A/.test(tip()?.textContent || ''), ['and the tooltip names the shortcut that does the same thing', tip()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
         makeButton()!.click();
         await new Promise((r) => setTimeout(r, 10));
