@@ -1,0 +1,36 @@
+/*
+ * Component tokens — style panel group.
+ * Each token wraps a semantic --color-* token behind a component-scoped name.
+ * The docs generator reads the one-line description comment above each declaration.
+ */
+
+:root {
+
+  /* ── ClassPicker ────────────────────────────────────────────────────────── */
+
+  /* Default (class) tag background in the class picker. */
+  --class-picker-tag-bg: var(--color-class-tag-bg);
+  /* HTML tag-type badge background in the class picker. */
+  --class-picker-tag-bg-tag: var(--color-tag-bg);
+  /* Attribute badge background in the class picker. */
+  --class-picker-tag-bg-attr: var(--color-bg-surface-raised);
+
+  /* ── CodeEditor ─────────────────────────────────────────────────────────── */
+
+  /* CodeMirror editor surface background. */
+  --code-editor-bg: var(--color-bg-surface);
+  /* Focus ring color on the CodeMirror editor. */
+  --code-editor-focus-ring: var(--color-border-focus);
+
+  /* ── EmbedEditor ────────────────────────────────────────────────────────── */
+
+  /* Save indicator icon color when the embed has been saved successfully. */
+  --embed-save-saved-color: var(--color-success);
+  /* Save indicator icon color when the embed save has failed. */
+  --embed-save-error-color: var(--color-danger);
+  /* Pending-change note background. */
+  --embed-pending-bg: var(--color-warning-bg);
+  /* Pending-change note text color. */
+  --embed-pending-color: var(--color-warning);
+
+}

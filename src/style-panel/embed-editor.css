@@ -60,8 +60,8 @@
   line-height: 1;
   outline: none;
 }
-.embed-editor_save.is-saved { color: var(--color-success); }
-.embed-editor_save.is-error { color: var(--color-danger); }
+.embed-editor_save.is-saved { color: var(--embed-save-saved-color); }
+.embed-editor_save.is-error { color: var(--embed-save-error-color); }
 .embed-editor_save.is-unsaved { color: var(--color-warning); }
 .embed-editor_save.is-saving { color: var(--color-text-secondary); }
 .embed-editor_save.is-saving svg { animation: embed-editor-spin 0.7s linear infinite; }
@@ -74,8 +74,8 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  background: var(--embed-pending-bg);
+  color: var(--embed-pending-color);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }
