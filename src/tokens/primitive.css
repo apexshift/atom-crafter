@@ -15,18 +15,18 @@
    * Neutral ramp. Steps increase with darkness (0 = white, 1000 = black).
    * Sparse: only values in active use. */
   --primitive-gray-0:    #ffffff;
-  --primitive-gray-28:   #FAFAFD;
+  --primitive-gray-28:   #fafafd;
   --primitive-gray-50:   #f5f5f5;
   --primitive-gray-75:   #f0f0f0;
-  --primitive-gray-83:   #D6D6D6;
-  --primitive-gray-87:   #EAEAEA;
+  --primitive-gray-83:   #d6d6d6;
+  --primitive-gray-87:   #eaeaea;
   --primitive-gray-95:   #e3e3e3;
   --primitive-gray-100:  #e0e0e0;
   --primitive-gray-120:  #d4d4d4;
   --primitive-gray-140:  #c4c4c4;
-  --primitive-gray-155:  #BBBEBF;
+  --primitive-gray-155:  #bbbebf;
   --primitive-gray-160:  #b5b5b5;
-  --primitive-gray-178:  #BBBBBB;
+  --primitive-gray-178:  #bbbbbb;
   --primitive-gray-200:  #aaaaaa;
   --primitive-gray-220:  #a0a0a0;
   --primitive-gray-240:  #8f8f8f;
@@ -45,7 +45,7 @@
   --primitive-gray-800:  #1a1a1a;
   --primitive-gray-808:  #202020;
   --primitive-gray-820:  #181818;
-  --primitive-gray-830:  #191A1B;
+  --primitive-gray-830:  #191a1b;
   --primitive-gray-855:  #121314;
   --primitive-gray-900:  #111111;
   --primitive-gray-940:  #0f0f0f;
@@ -75,15 +75,15 @@
   --primitive-blue-300-10: rgba(147, 197, 253, 0.10);
   --primitive-blue-300-30: rgba(147, 197, 253, 0.30);
   --primitive-blue-400:    #24a8ff;
-  --primitive-blue-450:    #3994BC;
+  --primitive-blue-450:    #3994bc;
   --primitive-blue-450-70: rgba(57, 148, 188, 0.70);
-  --primitive-blue-455:    #297AA0;
-  --primitive-blue-456:    #2B7DA3;
+  --primitive-blue-455:    #297aa0;
+  --primitive-blue-456:    #2b7da3;
   --primitive-blue-500:    #0099ff;
   --primitive-blue-16:     rgba(57, 148, 188, 0.16);
   --primitive-blue-550:    #016bcd;
-  --primitive-blue-600:    #0069CC;
-  --primitive-blue-605:    #0063C1;
+  --primitive-blue-600:    #0069cc;
+  --primitive-blue-605:    #0063c1;
   --primitive-blue-650:    #0153a0;
   --primitive-blue-700:    #1d4ed8;
   --primitive-blue-700-12: rgba(29, 78, 216, 0.12);
