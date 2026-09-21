@@ -983,7 +983,7 @@ describe('framework-panel — left rail command', () => {
       );
       await settle(0);
     });
-    const buttons = [...host.querySelectorAll('.rail-btn')];
+    const buttons = [...host.querySelectorAll('.rail-btn[data-tab]')];
     expect(buttons.length).toBe(10);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
       'pages', 'navigator',

@@ -276,6 +276,7 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
 
 /* Preview + open-in-browser sit together as one cluster. */
 .titlebar-actions { display: flex; align-items: center; gap: 2px; }
+.titlebar-divider { align-self: stretch; width: 1px; margin: 0 6px; background: var(--border); flex-shrink: 0; }
 
 .titlebar-btn {
   width: 30px;
@@ -1379,6 +1380,8 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   gap: 4px;
   padding-top: 4px;
 }
+.rail-spacer { flex: 1; }
+.rail-btn-foot { margin-bottom: 4px; }
 .rail-btn {
   width: 32px;
   height: 32px;
