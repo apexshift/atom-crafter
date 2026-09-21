@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon } from '../icons/index.ts';
+import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../dragState.js';
@@ -28,6 +28,8 @@ export default function PalettePanel({
   onCreateComponent,
   // A new component from nothing, opened for editing once it exists.
   onCreateBlankComponent,
+  // Removes a component's file, after asking.
+  onDeleteComponent,
   // Where a component is used: `onUsage(comp)` answers with the files holding
   // instances, `onOpenUsage` opens one, and `pageInstances` lists the ones in
   // the file that's already open.
@@ -227,6 +229,20 @@ export default function PalettePanel({
                     </div>
                   )}
                 </span>
+                {onDeleteComponent && (
+                  <button
+                    type="button"
+                    className="ghost palette-delete"
+                    aria-label={`Delete ${comp.name}`}
+                    title={`Delete ${comp.name}`}
+                    onClick={(e) => { e.stopPropagation(); onDeleteComponent(comp) }}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onDragStart={(e) => e.preventDefault()}
+                  >
+                    <TrashIcon size={13} />
+                  </button>
+                )}
               </div>
             ))}
           </SectionBlock>

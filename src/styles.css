@@ -2631,6 +2631,15 @@ body > .embed-editor_provenance {
 .palette-item:active { cursor: grabbing; }
 .palette-item .icon { display: flex; align-items: center; color: var(--text-faint); }
 .palette-item .label { font-weight: 500; line-height: 1.25; min-width: 0; }
+.palette-item .palette-delete {
+  margin-left: auto;
+  padding: 3px;
+  color: var(--text-faint);
+  opacity: 0;
+}
+.palette-item:hover .palette-delete,
+.palette-item .palette-delete:focus-visible { opacity: 1; }
+.palette-item .palette-delete:hover { color: var(--red); }
 .palette-item .sub {
   font-size: 10.5px;
   font-weight: 400;

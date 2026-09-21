@@ -1412,6 +1412,48 @@ export default function App() {
     return r.ok ? r.value : { error: r.error.message };
   }, []);
 
+  // Delete a component's file. Anything still rendering it is left pointing at
+  // nothing, so the confirmation says how many places that is — and if the
+  // usage scan can't answer, that is said too rather than assumed to be zero.
+  const deleteComponent = useCallback(
+    async (comp) => {
+      const usage = await componentUsage(comp);
+      const files = usage.files || [];
+      const total = files.reduce((n, f) => n + (f.count || 0), 0);
+      const body = usage.error
+        ? `Couldn't check where <${comp.name}> is used, so pages using it may break. This removes the file from disk.`
+        : total
+          ? `<${comp.name}> is used ${total} time${total === 1 ? '' : 's'} in ${files.length} file${files.length === 1 ? '' : 's'}. Those will break. This removes the file from disk.`
+          : 'Nothing uses it. This removes the file from disk.';
+      if (
+        !(await confirmDialog({
+          title: `Delete ${comp.name}?`,
+          body,
+          confirmLabel: 'Delete component',
+          danger: true,
+        }))
+      ) {
+        return;
+      }
+      // Step out first if it is open — the edit stack must not be left holding
+      // a file that is gone.
+      const stack = editStackRef.current;
+      if (stack.some((e) => e.path === comp.path)) {
+        const root = stack[0];
+        setEditStack([root]);
+        await openFile(root);
+      }
+      const dr = await ipc.page.delete(comp.path);
+      if (!dr.ok) {
+        showToast(dr.error.message, 'error');
+        return;
+      }
+      await rescan(projectRef.current.path);
+      showToast(`Deleted ${comp.name}`, 'success');
+    },
+    [componentUsage, openFile, rescan, showToast]
+  );
+
   // The instances in the file that's already open — those a click can select
   // rather than navigate to.
   const pageInstancesOf = useCallback(
@@ -3493,6 +3535,7 @@ export default function App() {
                 createRequest={createRequest}
                 onCreateComponent={createComponentFromSelection}
                 onCreateBlankComponent={createBlankComponent}
+                onDeleteComponent={deleteComponent}
                 onUsage={componentUsage}
                 pageInstances={pageInstancesOf}
                 onSelectInstance={(id) => { setLeftTab('navigator'); setSelectedId(id) }}
