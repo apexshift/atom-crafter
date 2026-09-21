@@ -1,0 +1,182 @@
+// @vitest-environment node
+// The token lint's scanner (#243) — every rule against fixture source text,
+// never against the repo. Pointing it at the real trees is the next ticket.
+
+import { describe, expect, test } from 'vitest';
+import { lintTokens } from '../src/tokens/tokenLint';
+
+const SEMANTIC = 'src/tokens/semantic.css';
+const COMPONENT = 'src/ui/Button.css';
+
+describe('token lint — no-old-tokens', () => {
+  test('var(--bg...) in a component file is reported', () => {
+    const problems = lintTokens(COMPONENT, `.btn { background: var(--bg-surface); }`);
+    expect(problems).toHaveLength(1);
+    expect(problems[0].rule).toBe('no-old-tokens');
+    expect(problems[0].filename).toBe(COMPONENT);
+    expect(problems[0].line).toBe(1);
+    expect(problems[0].message).toContain('--bg-surface');
+  });
+
+  test('var(--text-...) in a component file is reported', () => {
+    const problems = lintTokens(COMPONENT, `.btn { color: var(--text-primary); }`);
+    expect(problems[0].rule).toBe('no-old-tokens');
+    expect(problems[0].message).toContain('--text-primary');
+  });
+
+  test('var(--border...) in a component file is reported', () => {
+    const problems = lintTokens(COMPONENT, `.btn { border-color: var(--border-default); }`);
+    expect(problems[0].rule).toBe('no-old-tokens');
+  });
+
+  test('var(--accent...) in a component file is reported', () => {
+    const problems = lintTokens(COMPONENT, `.btn { color: var(--accent-primary); }`);
+    expect(problems[0].rule).toBe('no-old-tokens');
+  });
+
+  test('each old-layer usage on its own line is reported at the correct line', () => {
+    const source = [
+      `.btn {`,
+      `  background: var(--bg-surface);`,
+      `  color: var(--text-primary);`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(COMPONENT, source);
+    expect(problems).toHaveLength(2);
+    expect(problems[0].line).toBe(2);
+    expect(problems[1].line).toBe(3);
+  });
+
+  test('old-token usage in semantic.css is allowed', () => {
+    const problems = lintTokens(SEMANTIC, `--color-bg: var(--bg-surface);`);
+    expect(problems.filter((p) => p.rule === 'no-old-tokens')).toEqual([]);
+  });
+
+  test('modern semantic token usage is not flagged', () => {
+    const problems = lintTokens(COMPONENT, `.btn { color: var(--color-text-primary); }`);
+    expect(problems.filter((p) => p.rule === 'no-old-tokens')).toEqual([]);
+  });
+});
+
+describe('token lint — no-raw-primitives', () => {
+  test('var(--primitive-...) in a component file is reported', () => {
+    const problems = lintTokens(COMPONENT, `.btn { color: var(--primitive-blue-500); }`);
+    expect(problems).toHaveLength(1);
+    expect(problems[0].rule).toBe('no-raw-primitives');
+    expect(problems[0].filename).toBe(COMPONENT);
+    expect(problems[0].line).toBe(1);
+    expect(problems[0].message).toContain('--primitive-blue-500');
+  });
+
+  test('each primitive usage is reported at the correct line', () => {
+    const source = [
+      `.a { color: var(--primitive-red-100); }`,
+      `.b { background: var(--primitive-gray-900); }`,
+    ].join('\n');
+    const problems = lintTokens(COMPONENT, source);
+    expect(problems).toHaveLength(2);
+    expect(problems[0].line).toBe(1);
+    expect(problems[1].line).toBe(2);
+  });
+
+  test('var(--primitive-...) in semantic.css is allowed', () => {
+    const problems = lintTokens(SEMANTIC, `--color-bg: var(--primitive-gray-50);`);
+    expect(problems.filter((p) => p.rule === 'no-raw-primitives')).toEqual([]);
+  });
+});
+
+describe('token lint — light-coverage', () => {
+  test('a --color-* token with no light override is reported', () => {
+    const source = [
+      `:root {`,
+      `  --color-bg-surface: #1a1a1a;`,
+      `  --color-text-primary: #ffffff;`,
+      `}`,
+      `@media (prefers-color-scheme: light) {`,
+      `  :root {`,
+      `    --color-bg-surface: #ffffff;`,
+      `  }`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(SEMANTIC, source);
+    const coverage = problems.filter((p) => p.rule === 'light-coverage');
+    expect(coverage).toHaveLength(1);
+    expect(coverage[0].message).toContain('--color-text-primary');
+  });
+
+  test('reports the line where the token is defined', () => {
+    const source = [
+      `:root {`,
+      `  --color-bg-surface: #1a1a1a;`,
+      `}`,
+      `@media (prefers-color-scheme: light) {`,
+      `  :root {}`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(SEMANTIC, source);
+    const coverage = problems.filter((p) => p.rule === 'light-coverage');
+    expect(coverage[0].line).toBe(2);
+  });
+
+  test('passes when every --color-* token has a light override', () => {
+    const source = [
+      `:root {`,
+      `  --color-bg-surface: #1a1a1a;`,
+      `  --color-text-primary: #ffffff;`,
+      `}`,
+      `@media (prefers-color-scheme: light) {`,
+      `  :root {`,
+      `    --color-bg-surface: #ffffff;`,
+      `    --color-text-primary: #000000;`,
+      `  }`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(SEMANTIC, source);
+    expect(problems.filter((p) => p.rule === 'light-coverage')).toEqual([]);
+  });
+
+  test('light-coverage only runs on semantic.css, not component files', () => {
+    const source = [
+      `:root { --color-bg: #000; }`,
+      `@media (prefers-color-scheme: light) {}`,
+    ].join('\n');
+    const problems = lintTokens(COMPONENT, source);
+    expect(problems.filter((p) => p.rule === 'light-coverage')).toEqual([]);
+  });
+
+  test('non --color-* tokens in semantic.css do not need a light override', () => {
+    const source = [
+      `:root {`,
+      `  --spacing-md: 8px;`,
+      `  --color-bg-surface: #1a1a1a;`,
+      `}`,
+      `@media (prefers-color-scheme: light) {`,
+      `  :root { --color-bg-surface: #fff; }`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(SEMANTIC, source);
+    expect(problems.filter((p) => p.rule === 'light-coverage')).toEqual([]);
+  });
+
+  test('multiple missing light overrides are all reported', () => {
+    const source = [
+      `:root {`,
+      `  --color-a: #000;`,
+      `  --color-b: #111;`,
+      `  --color-c: #222;`,
+      `}`,
+      `@media (prefers-color-scheme: light) {`,
+      `  :root { --color-a: #fff; }`,
+      `}`,
+    ].join('\n');
+    const problems = lintTokens(SEMANTIC, source);
+    const coverage = problems.filter((p) => p.rule === 'light-coverage');
+    expect(coverage).toHaveLength(2);
+    expect(coverage.map((p) => p.message)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('--color-b'),
+        expect.stringContaining('--color-c'),
+      ])
+    );
+  });
+});
