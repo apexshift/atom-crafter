@@ -4866,19 +4866,8 @@ body > .embed-editor_provenance {
 }
 /* Sized to one column and moved by exactly one column + the gap, so no
    measuring is needed — two equal halves is the only layout this control has. */
-.bool-seg::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc(50% - 3px);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-.bool-seg.is-second::before { transform: translateX(calc(100% + 2px)); }
+.bool-seg::before { display: none; }
+.bool-seg.is-second::before { display: none; }
 
 .bool-seg button,
 .bool-seg button:hover:not(:disabled) {
@@ -4906,8 +4895,9 @@ body > .embed-editor_provenance {
 }
 .bool-seg button.on,
 .bool-seg button.on:hover:not(:disabled) {
-  color: var(--color-text-primary);
-  background: transparent; /* the chip behind it is the background */
+  color: var(--color-selection-bg);
+  font-weight: 600;
+  background: transparent;
 }
 
 /* Number prop: app-drawn steppers instead of the browser's. The native ones
