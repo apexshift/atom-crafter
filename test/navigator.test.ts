@@ -236,3 +236,59 @@ describe('navigator — the rows for a condition', () => {
     expect(on(greenRow) > grey(greenRow), ['better on green than the flat grey it replaced', `${on(greenRow).toFixed(2)} vs ${grey(greenRow).toFixed(2)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });
+
+describe('navigator — the context menu', () => {
+  const rightClick = async (container: HTMLElement, id: string) =>
+    act(async () => {
+      container
+        .querySelector(`.structure-node[data-node-id="${id}"]`)!
+        .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+      await settle(10);
+    });
+  const item = (label: RegExp) =>
+    [...document.querySelectorAll('.ctx-menu-item')].find((i) => label.test(i.textContent || '')) as HTMLElement | undefined;
+
+  const setup = async (extra: Record<string, unknown>) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(React.createElement(StructurePanel as any, panelProps([el('card', 'div'), el('other', 'section')], extra)));
+      await settle(20);
+    });
+    return { container, root };
+  };
+
+  test('Convert to component acts on the row that was right-clicked', async () => {
+    const converted: string[] = [];
+    const { container, root } = await setup({ onConvertNode: (id: string) => converted.push(id), canConvertNode: () => true });
+    try {
+      await rightClick(container, 'other');
+      const convert = item(/convert to component/i);
+      expect(!!convert, 'the menu offers it').toBe(true);
+      expect(convert!.classList.contains('disabled')).toBe(false);
+      await act(async () => { convert!.click(); await settle(5); });
+      expect(converted).toEqual(['other']);
+      expect(document.querySelector('.ctx-menu'), 'and the menu closes').toBeNull();
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
+  test('it is disabled for a node that cannot become a component', async () => {
+    const converted: string[] = [];
+    const { container, root } = await setup({ onConvertNode: (id: string) => converted.push(id), canConvertNode: () => false });
+    try {
+      await rightClick(container, 'card');
+      const convert = item(/convert to component/i)!;
+      expect(convert.classList.contains('disabled')).toBe(true);
+      await act(async () => { convert.click(); await settle(5); });
+      expect(converted).toEqual([]);
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+});
+
