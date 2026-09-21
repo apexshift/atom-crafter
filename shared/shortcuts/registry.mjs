@@ -146,7 +146,7 @@ export const SHORTCUTS = [
   },
   {
     id: 'makeComponent',
-    label: 'Make Component…',
+    label: 'Convert to Component…',
     description: 'Turn the selected element into a reusable component.',
     keys: ['CmdOrCtrl+Shift+A'],
     category: 'structure',

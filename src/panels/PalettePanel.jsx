@@ -5,6 +5,13 @@ import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../dragState.js';
 import { componentNameError, toComponentName } from '../componentName.js';
 import useDismiss from '../ui/useDismiss.js';
+import Tooltip, { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import {
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_WARMUP_MS,
+} from '../shortcuts/tooltipTimings.ts';
 
 // How long the pointer rests on the create button before its tooltip appears —
 // the same wait the icon rail and the navigator's header use.
@@ -19,6 +26,8 @@ export default function PalettePanel({
   onInsert,
   onDragBegin,
   onCreateComponent,
+  // A new component from nothing, opened for editing once it exists.
+  onCreateBlankComponent,
   // Where a component is used: `onUsage(comp)` answers with the files holding
   // instances, `onOpenUsage` opens one, and `pageInstances` lists the ones in
   // the file that's already open.
@@ -34,22 +43,7 @@ export default function PalettePanel({
 }) {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
-  // The create button's tooltip, once the pointer has rested on it.
-  const [tip, setTip] = useState(null); // {left, top}
-  const tipTimer = useRef(null);
-  useEffect(() => () => clearTimeout(tipTimer.current), []);
-  const showTipSoon = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    clearTimeout(tipTimer.current);
-    tipTimer.current = setTimeout(
-      () => setTip({ left: rect.left + rect.width / 2, top: rect.bottom + 8 }),
-      TOOLTIP_DELAY
-    );
-  };
-  const hideTip = () => {
-    clearTimeout(tipTimer.current);
-    setTip(null);
-  };
+  const [creatingBlank, setCreatingBlank] = useState(false);
 
   // The open instances popup: which component, where to draw it, and what the
   // scan came back with (null while it is still running).
@@ -73,6 +67,23 @@ export default function PalettePanel({
   };
 
   const canCreate = !!createFrom?.name;
+  const tipBody = (text) => (
+    <div className="s-tooltip-body">
+      <div className="s-tooltip-row">
+        <span className="s-tooltip-label">{text}</span>
+      </div>
+    </div>
+  );
+  const convertButton = (
+    <button
+      className="ghost"
+      aria-label="Convert to component"
+      disabled={!canCreate}
+      onClick={() => setCreating(true)}
+    >
+      <ElementComponentIcon size={14} />
+    </button>
+  );
   // The shortcut arrives as a bumped number rather than a flag, so pressing it
   // again after cancelling opens the dialog again.
   const firstRequest = useRef(createRequest);
@@ -128,25 +139,37 @@ export default function PalettePanel({
         {/* The hover lives on the wrapper, not the button: a disabled button
             fires no pointer events, and a button that looks dead is exactly
             when someone needs to be told why. */}
-        <span className="tip-anchor" onMouseEnter={showTipSoon} onMouseLeave={hideTip}>
-          <button
-            className="ghost"
-            aria-label="New component"
-            disabled={!canCreate}
-            onClick={() => { hideTip(); setCreating(true) }}
+        <div className="panel-header-actions">
+          <FloatingDelayGroup
+            delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+            timeoutMs={TOOLTIP_WARMUP_MS}
           >
-            <ComponentPlusIcon size={14} />
-          </button>
-        </span>
-      </div>
-      {/* Not the browser's own tooltip: that one takes a second to appear, in a
-          font and a colour from outside the app, and can't say a shortcut in the
-          same breath as what the button does. */}
-      {tip && (
-        <div className="rail-tooltip below" style={{ left: tip.left, top: tip.top }}>
-          {canCreate ? 'New component (⌘⇧A)' : createFrom?.reason || 'New component'}
+            <Tooltip content={tipBody('New component')} placement="bottom">
+              <span className="tip-anchor">
+                <button
+                  className="ghost"
+                  aria-label="New component"
+                  onClick={() => setCreatingBlank(true)}
+                >
+                  <ComponentPlusIcon size={14} />
+                </button>
+              </span>
+            </Tooltip>
+            {canCreate ? (
+              <ShortcutTooltip commandId="makeComponent" placement="bottom">
+                <span className="tip-anchor">{convertButton}</span>
+              </ShortcutTooltip>
+            ) : (
+              <Tooltip
+                content={tipBody(createFrom?.reason || 'Convert to component')}
+                placement="bottom"
+              >
+                <span className="tip-anchor">{convertButton}</span>
+              </Tooltip>
+            )}
+          </FloatingDelayGroup>
         </div>
-      )}
+      </div>
 
       <div style={{ padding: '0 12px 8px' }}>
         <input
@@ -235,6 +258,19 @@ export default function PalettePanel({
         />
       )}
 
+      {creatingBlank && (
+        <CreateComponentModal
+          blank
+          suggested=""
+          taken={components.map((c) => c.name)}
+          onClose={() => setCreatingBlank(false)}
+          onCreate={(name) => {
+            setCreatingBlank(false);
+            onCreateBlankComponent(name);
+          }}
+        />
+      )}
+
       {usage && (
         <InstancesPopup
           ref={usageRef}
@@ -266,7 +302,7 @@ export default function PalettePanel({
 // is a filename, an import and a tag all at once — so the field shows the name
 // it will actually be given as you type, and won't create one that collides
 // with a component already in the project.
-function CreateComponentModal({ suggested, taken, from, props = [], onClose, onCreate }) {
+function CreateComponentModal({ suggested, taken, from, props = [], blank = false, onClose, onCreate }) {
   const [text, setText] = useState(suggested);
   const [withProps, setWithProps] = useState(true);
   const inputRef = useRef(null);
@@ -284,8 +320,8 @@ function CreateComponentModal({ suggested, taken, from, props = [], onClose, onC
 
   return (
     <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Create component">
-        <div className="modal-header">Create component</div>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={blank ? "New component" : "Convert to component"}>
+        <div className="modal-header">{blank ? "New component" : "Convert to component"}</div>
         <div className="modal-body">
           <div>
             <label>Name</label>
@@ -304,7 +340,11 @@ function CreateComponentModal({ suggested, taken, from, props = [], onClose, onC
               <div className="error-text">{shown}</div>
             ) : (
               <div className="hint-text">
-                {from} becomes <code>&lt;{name || 'Name'} /&gt;</code>, saved as{' '}
+                {blank ? (
+                  <>A new component with a div, a style block and a script block, saved as{' '}</>
+                ) : (
+                  <>{from} becomes <code>&lt;{name || 'Name'} /&gt;</code>, saved as{' '}</>
+                )}
                 <code>src/components/{name || 'Name'}.astro</code>
               </div>
             )}

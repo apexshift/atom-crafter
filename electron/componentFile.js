@@ -23,16 +23,20 @@ const toPosix = (p) => p.split(path.sep).join('/');
 // `<card />` renders a literal <card> and the component never appears.
 const VALID_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
+// The style and script blocks every new component starts with, so the first
+// edit is typing rather than adding them.
+const STARTER_BLOCKS = '<style>\n</style>\n\n<script>\n</script>\n';
+
 /**
  * The file to write for a new component, as `{ path, rel, text }`. Throws when
  * the name can't be used — nothing is written here; the caller does that, so
  * every write to the project stays in one place.
  */
-function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [] }) {
+function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [], blank = false }) {
   if (!VALID_NAME.test(String(name || ''))) {
     throw new Error('A component name has to be a word starting with a capital letter.');
   }
-  if (!Array.isArray(nodes) || nodes.length === 0) {
+  if (!blank && (!Array.isArray(nodes) || nodes.length === 0)) {
     throw new Error('Nothing to make a component from.');
   }
 
@@ -45,6 +49,13 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
     : null;
   if (clash) {
     throw new Error(`There's already a component called ${path.basename(clash, '.astro')}.`);
+  }
+
+  // A new component from nothing: a div to put things in, and the style and
+  // script blocks it will want, so the first edit is typing rather than adding.
+  if (blank) {
+    const text = `<div></div>\n\n${STARTER_BLOCKS}`;
+    return { path: target, rel: toPosix(path.relative(projectPath, target)), text };
   }
 
   // Which of the page's imports this piece actually uses. Matched against the

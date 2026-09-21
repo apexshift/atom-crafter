@@ -1463,6 +1463,8 @@ textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none
   letter-spacing: 0.01em;
 }
 .panel-header button { padding: 3px; }
+/* Buttons that belong together sit together, not spread by the header. */
+.panel-header-actions { display: flex; align-items: center; gap: 2px; }
 /* Wraps a header button so a hover still registers when it's disabled (a
    disabled button swallows pointer events, tooltip and all). */
 .tip-anchor { display: inline-flex; }
