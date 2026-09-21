@@ -78,28 +78,28 @@ export const appTheme = EditorView.theme(
 export const appHighlight = syntaxHighlighting(
   HighlightStyle.define(
     [
-      { tag: [t.keyword, t.modifier], color: '#c792ea' },
-      { tag: [t.propertyName], color: '#80cbc4' },
-      { tag: [t.className, t.tagName], color: '#ffcb6b' },
-      { tag: [t.string, t.special(t.string)], color: '#c3e88d' },
-      { tag: [t.number, t.unit, t.bool, t.null, t.atom], color: '#f78c6c' },
-      { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#82aaff' },
-      { tag: [t.variableName, t.definition(t.variableName)], color: '#e0e0e0' },
-      { tag: [t.comment, t.blockComment, t.lineComment], color: '#616161', fontStyle: 'italic' },
-      { tag: [t.operator, t.punctuation, t.separator], color: '#89ddff' },
-      { tag: [t.labelName, t.attributeName], color: '#80cbc4' },
-      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#f78c6c' },
+      { tag: [t.keyword, t.modifier], color: 'var(--color-code-keyword)' },
+      { tag: [t.propertyName], color: 'var(--color-code-property)' },
+      { tag: [t.className, t.tagName], color: 'var(--color-code-tag)' },
+      { tag: [t.string, t.special(t.string)], color: 'var(--color-code-string)' },
+      { tag: [t.number, t.unit, t.bool, t.null, t.atom], color: 'var(--color-code-number)' },
+      { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-code-function)' },
+      { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--color-text-primary)' },
+      { tag: [t.comment, t.blockComment, t.lineComment], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
+      { tag: [t.operator, t.punctuation, t.separator], color: 'var(--color-code-punctuation)' },
+      { tag: [t.labelName, t.attributeName], color: 'var(--color-code-property)' },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: 'var(--color-code-number)' },
       // Markdown: the structure of a document rather than of code. Headings
       // lead, code and links pick up the colours their kind already has
       // elsewhere in this theme, and the marks (#, *, `) stay quiet.
-      { tag: [t.heading], color: '#f5f5f5', fontWeight: '600' },
+      { tag: [t.heading], color: 'var(--color-text-primary)', fontWeight: '600' },
       { tag: [t.emphasis], fontStyle: 'italic' },
-      { tag: [t.strong], fontWeight: '600', color: '#f5f5f5' },
-      { tag: [t.link, t.url], color: '#82aaff', textDecoration: 'underline' },
-      { tag: [t.monospace], color: '#c3e88d' },
-      { tag: [t.quote], color: '#999999', fontStyle: 'italic' },
-      { tag: [t.list], color: '#89ddff' },
-      { tag: [t.processingInstruction], color: '#616161' },
+      { tag: [t.strong], fontWeight: '600', color: 'var(--color-text-primary)' },
+      { tag: [t.link, t.url], color: 'var(--color-code-function)', textDecoration: 'underline' },
+      { tag: [t.monospace], color: 'var(--color-code-string)' },
+      { tag: [t.quote], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
+      { tag: [t.list], color: 'var(--color-code-punctuation)' },
+      { tag: [t.processingInstruction], color: 'var(--color-text-tertiary)' },
     ],
     { themeType: 'dark' }
   )

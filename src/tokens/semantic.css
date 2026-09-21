@@ -137,11 +137,20 @@
   /* Danger hover bg (stronger than danger-bg at rest) */
   --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-400) 18%, transparent);
 
-  /* Code dock syntax highlighting */
+  /* Inline expression editor syntax (embed-editor cx-* classes) */
   --color-cx-number:   var(--primitive-purple-200);
   --color-cx-unit:     var(--primitive-purple-320);
   --color-cx-function: var(--primitive-cyan-300);
   --color-cx-string:   var(--primitive-green-220);
+
+  /* Code dock (ui/CodeEditor.jsx) — Material-Ocean palette, dark defaults */
+  --color-code-keyword:     var(--primitive-purple-260);
+  --color-code-property:    var(--primitive-teal-300);
+  --color-code-tag:         var(--primitive-amber-300);
+  --color-code-string:      var(--primitive-green-260);
+  --color-code-number:      var(--primitive-orange-340);
+  --color-code-function:    var(--primitive-blue-260);
+  --color-code-punctuation: var(--primitive-cyan-300);
 
   /* Shadows */
   --shadow-xs:    none;
@@ -353,10 +362,19 @@
     /* Danger hover */
     --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-700) 18%, transparent);
 
-    /* Code dock syntax highlighting — AA-compliant on light bg */
+    /* Inline expression editor syntax — AA-compliant on light bg */
     --color-cx-number:   var(--primitive-purple-700);   /* 6.0:1 on white */
     --color-cx-unit:     var(--primitive-purple-700);   /* 6.0:1 on white */
     --color-cx-function: var(--primitive-cyan-700);     /* 4.9:1 on white */
     --color-cx-string:   var(--primitive-green-700);    /* 4.6:1 on white */
+
+    /* Code dock — AA-compliant overrides for light bg */
+    --color-code-keyword:     var(--primitive-purple-700);   /* 6.0:1 */
+    --color-code-property:    var(--primitive-cyan-700);     /* 4.9:1 */
+    --color-code-tag:         var(--primitive-amber-800);    /* 6.4:1 */
+    --color-code-string:      var(--primitive-green-700);    /* 4.6:1 */
+    --color-code-number:      var(--primitive-orange-800);   /* 6.7:1 */
+    --color-code-function:    var(--primitive-blue-700);     /* 6.1:1 */
+    --color-code-punctuation: var(--primitive-blue-600);     /* 4.9:1 */
   }
 }
