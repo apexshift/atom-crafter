@@ -424,6 +424,45 @@ describe('component-create — making a component out of what is selected', () =
     }
   });
 
+  test('each listed component has a delete button that reports which one', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const deleted: string[] = [];
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(PalettePanel, {
+            components: [
+              { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 2 },
+              { path: '/p/src/components/Card.astro', name: 'Card', folder: '', instances: 0 },
+            ],
+            devUrl: null,
+            onInsert: () => {},
+            onDragBegin: () => {},
+            createFrom: { reason: 'x' },
+            onCreateComponent: () => {},
+            onCreateBlankComponent: () => {},
+            onDeleteComponent: (c: { name: string }) => deleted.push(c.name),
+            onUsage: async () => ({ files: [] }),
+            pageInstances: () => [],
+            onOpenUsage: () => {},
+            onSelectInstance: () => {},
+          })
+        );
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      // One group, so it starts open.
+      const del = container.querySelectorAll('button.palette-delete');
+      expect(del.length).toBe(2);
+      await act(async () => { (container.querySelector('button[aria-label="Delete Card"]') as HTMLButtonElement).click(); });
+      expect(deleted).toEqual(['Card']);
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
   test('the panel', async () => {
     // ShortcutTooltip reads the platform off the bridge.
     (window as any).avb = { platform: 'darwin' };
