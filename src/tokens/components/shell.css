@@ -1,0 +1,52 @@
+/*
+ * Component tokens — shell group.
+ * Each token wraps a semantic --color-* token behind a component-scoped name.
+ * The docs generator reads the one-line description comment above each declaration.
+ */
+
+:root {
+
+  /* ── PanelRail ──────────────────────────────────────────────────────────── */
+
+  /* Rail container background. */
+  --rail-bg: var(--color-bg-surface);
+  /* Rail outer border color. */
+  --rail-border: var(--color-border-default);
+  /* Default icon color for rail buttons. */
+  --rail-btn-color: var(--color-text-secondary);
+  /* Hover background for rail buttons. */
+  --rail-btn-bg-hover: var(--color-bg-hover);
+  /* Active/selected background for rail buttons. */
+  --rail-btn-bg-active: var(--color-bg-active);
+  /* Divider stripe color between rail button groups. */
+  --rail-divider-color: var(--color-border-default);
+  /* Tooltip bubble background. */
+  --rail-tooltip-bg: var(--color-bg-surface-raised);
+  /* Tooltip bubble text color. */
+  --rail-tooltip-color: var(--color-text-primary);
+
+  /* ── GitChip ────────────────────────────────────────────────────────────── */
+
+  /* Git chip button background. */
+  --git-chip-bg: var(--color-bg-inset);
+  /* Git chip button text/icon color. */
+  --git-chip-color: var(--color-text-secondary);
+  /* Status dot color when the working tree is clean. */
+  --git-chip-dot-clean: var(--color-success);
+  /* Status dot color when the working tree has uncommitted changes. */
+  --git-chip-dot-dirty: var(--color-warning);
+  /* Git dropdown panel background. */
+  --git-dropdown-bg: var(--color-bg-surface-overlay);
+  /* Git dropdown panel border color. */
+  --git-dropdown-border: var(--color-border-strong);
+
+  /* ── PageSwitcher ───────────────────────────────────────────────────────── */
+
+  /* Page switcher button text color. */
+  --page-switch-comp-color: var(--color-text-primary);
+  /* Page menu popup background. */
+  --page-menu-bg: var(--color-bg-surface-overlay);
+  /* Page menu popup border color. */
+  --page-menu-border: var(--color-border-strong);
+
+}

@@ -86,14 +86,14 @@
   align-items: center;
   gap: 6px;
   background: transparent;
-  color: var(--text);
+  color: var(--page-switch-comp-color);
   font-size: 12px;
   font-weight: 500;
   padding: 5px 10px;
   border-radius: 4px;
   max-width: 220px;
 }
-.page-switch-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.page-switch-btn:hover:not(:disabled) { background: var(--color-bg-hover); }
 /* Editing a component: the switcher becomes a way back out, in the same
    green the navigator and canvas use for components. */
 /* Same green as a selected component row in the Navigator, so "inside a
@@ -115,16 +115,16 @@
   background: rgba(121, 224, 156, 0.35);
   flex-shrink: 0;
 }
-.page-switch-btn svg:first-child { color: var(--text-dim); }
+.page-switch-btn svg:first-child { color: var(--color-text-secondary); }
 .page-switch-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page-switch-chevron { color: var(--text-faint); }
+.page-switch-chevron { color: var(--color-text-tertiary); }
 
 .page-menu {
   position: fixed;
   z-index: 500;
   width: 280px;
-  background: #232323;
-  border: 1px solid var(--border-strong);
+  background: var(--page-menu-bg);
+  border: 1px solid var(--page-menu-border);
   border-radius: 4px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   padding: 8px;
@@ -147,21 +147,21 @@
   padding: 0 8px;
   border-radius: 4px;
   cursor: pointer;
-  color: var(--text-dim);
+  color: var(--color-text-secondary);
   font-size: 12px;
   flex-shrink: 0;
 }
-.page-menu-item svg { flex-shrink: 0; color: var(--text-faint); }
-.page-menu-item.highlight { background: var(--bg-active); color: var(--text); }
-.page-menu-item.current { color: var(--text); }
-.page-menu-item.current svg:last-child { color: var(--accent); }
+.page-menu-item svg { flex-shrink: 0; color: var(--color-text-tertiary); }
+.page-menu-item.highlight { background: var(--color-bg-active); color: var(--page-switch-comp-color); }
+.page-menu-item.current { color: var(--page-switch-comp-color); }
+.page-menu-item.current svg:last-child { color: var(--color-accent); }
 /* A generated route ([id], [...slug]) — same purple as the Pages panel.
    Both selectors beat `.page-menu-item svg` / `.page-switch-btn svg:first-child`
    on specificity, and neither touches the check on the current row. */
 .page-menu-item.collection > svg:first-child,
 .page-menu-item.collection .page-menu-name,
 .page-switch-btn.collection > svg:first-child,
-.page-switch-btn.collection .page-switch-label { color: var(--collection-purple); }
+.page-switch-btn.collection .page-switch-label { color: var(--color-collection); }
 .page-menu-name {
   font-weight: 500;
   overflow: hidden;
@@ -171,7 +171,7 @@
 .page-menu-route {
   flex: 1;
   text-align: right;
-  color: var(--text-faint);
+  color: var(--color-text-tertiary);
   font-size: 10.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -180,7 +180,7 @@
 .page-menu-empty {
   padding: 14px;
   text-align: center;
-  color: var(--text-faint);
+  color: var(--color-text-tertiary);
   font-size: 11.5px;
 }
 
@@ -1281,8 +1281,8 @@
 .rail {
   width: 40px;
   flex-shrink: 0;
-  background: var(--bg-panel);
-  border-left: 1px solid var(--border);
+  background: var(--rail-bg);
+  border-left: 1px solid var(--rail-border);
   order: 4;
   display: flex;
   flex-direction: column;
@@ -1298,15 +1298,15 @@
   padding: 0;
   background: transparent;
   border-radius: 4px;
-  color: var(--text-dim);
+  color: var(--rail-btn-color);
 }
-.rail-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
-.rail-btn.on { background: var(--bg-active); color: var(--text); }
+.rail-btn:hover:not(:disabled) { background: var(--rail-btn-bg-hover); color: var(--rail-tooltip-color); }
+.rail-btn.on { background: var(--rail-btn-bg-active); color: var(--rail-tooltip-color); }
 
 .rail-divider {
   width: 100%;
   height: 1px;
-  background: var(--border);
+  background: var(--rail-divider-color);
   flex-shrink: 0;
 }
 
@@ -1314,8 +1314,8 @@
   position: fixed;
   z-index: 600;
   transform: translateY(-50%);
-  background: #2e2e2e;
-  color: var(--text);
+  background: var(--rail-tooltip-bg);
+  color: var(--rail-tooltip-color);
   font-size: 12.5px;
   font-weight: 500;
   padding: 8px 12px;
@@ -3720,16 +3720,16 @@ body > .embed-editor_provenance {
   padding: 4px 12px;
   border: none;
   border-radius: 4px;
-  background: var(--bg-input);
+  background: var(--git-chip-bg);
   cursor: pointer;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-dim);
+  color: var(--git-chip-color);
   height: 26px;
 }
-.git-chip:hover { background: var(--bg-active); color: var(--text); }
-.git-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
-.git-chip .dot.dirty { background: var(--amber); }
+.git-chip:hover { background: var(--color-bg-active); color: var(--color-text-primary); }
+.git-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--git-chip-dot-clean); }
+.git-chip .dot.dirty { background: var(--git-chip-dot-dirty); }
 
 /* Why a typed branch name can't be used. Not an error box — nothing has failed
    yet, and nothing will: the field simply won't act on Enter until it reads. */
@@ -3741,7 +3741,7 @@ body > .embed-editor_provenance {
 }
 /* While an action runs the chip states it, so there's feedback even with the
    dropdown closed (publishing can take a while). */
-.git-chip.busy { color: var(--text); }
+.git-chip.busy { color: var(--color-text-primary); }
 
 .mini-spinner {
   width: 11px;
@@ -3856,8 +3856,8 @@ body > .embed-editor_provenance {
   top: calc(100% + 6px);
   right: 0;
   min-width: 264px;
-  background: #1d1d1d;
-  border: 1px solid var(--border-strong);
+  background: var(--git-dropdown-bg);
+  border: 1px solid var(--git-dropdown-border);
   border-radius: 4px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
   z-index: 50;
@@ -3866,12 +3866,12 @@ body > .embed-editor_provenance {
 .dropdown h3 {
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--text-faint);
+  color: var(--color-text-tertiary);
   padding: 4px 8px;
   letter-spacing: 0.02em;
 }
 .dropdown .list-item { height: 28px; padding: 0 8px; }
-.dropdown .divider { height: 1px; background: var(--border); margin: 6px 0; }
+.dropdown .divider { height: 1px; background: var(--color-border-default); margin: 6px 0; }
 .dropdown-row { display: flex; gap: 6px; padding: 4px 8px 6px; }
 
 /* ------------------------------------------------------------------ */
