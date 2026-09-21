@@ -84,7 +84,7 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
   const names = props.filter((p) => /^[A-Za-z_$][\w$]*$/.test(String(p || '')));
   const extraFrontmatter = names.length ? `const { ${names.join(', ')} } = Astro.props;` : '';
 
-  const text = serializePage({
+  const body = serializePage({
     imports: moved,
     extraFrontmatter,
     nodes,
@@ -93,6 +93,7 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
     hadFrontmatter: moved.length > 0 || names.length > 0,
   });
 
+  const text = `${body.replace(/\n*$/, '\n')}\n${STARTER_BLOCKS}`;
   return { path: target, rel: toPosix(path.relative(projectPath, target)), text };
 }
 
