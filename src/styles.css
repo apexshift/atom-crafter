@@ -1767,6 +1767,12 @@
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
+/* Reserve the grid column before page state loads — prevents layout jump. */
+.panel.right.is-pending {
+  border-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
 
 .panel .panel__pane {
   display: flex;

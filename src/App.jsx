@@ -4509,8 +4509,9 @@ export default function App() {
             </div>
           )}
 
-          {pageState?.editable && !previewRef && (
-            <div className="panel right">
+          <div className={`panel right${pageState?.editable && !previewRef ? "" : " is-pending"}`}>
+            {pageState?.editable && !previewRef && (
+              <>
               {animOpen && <AnimationsInspector s={anim} />}
               <div style={{ display: animOpen ? "none" : "contents" }}>
                 <div className="right-tabs">
@@ -4665,8 +4666,9 @@ export default function App() {
                   />
                 </div>
               </div>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
 
         {/* Below `.main`, so it spans the full window rather than being boxed in
