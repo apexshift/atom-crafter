@@ -105,6 +105,38 @@
   --color-loop-tag:      var(--primitive-purple-500);    /* loop/map navigator node tags */
   --color-loop-tag-bg:   var(--primitive-purple-400-32); /* loop/map selected background */
 
+  /* Binding / data-expression accent (style panel expression chips, bind handles) */
+  --color-binding:               var(--primitive-purple-400);
+  --color-binding-text:          var(--primitive-purple-300);
+  --color-binding-text-muted:    var(--primitive-purple-250);
+  --color-binding-text-hover:    var(--primitive-purple-200);
+  --color-binding-fill:          var(--primitive-purple-400);
+  --color-binding-dark-bg:       var(--primitive-purple-800);
+  --color-binding-bg:            color-mix(in srgb, var(--primitive-purple-400) 16%, transparent);
+  --color-binding-bg-mid:        color-mix(in srgb, var(--primitive-purple-400) 22%, transparent);
+  --color-binding-bg-hover:      color-mix(in srgb, var(--primitive-purple-400) 28%, transparent);
+  --color-binding-bg-emphasis:   color-mix(in srgb, var(--primitive-purple-400) 42%, transparent);
+  --color-binding-border:        color-mix(in srgb, var(--primitive-purple-400) 40%, transparent);
+  --color-binding-border-strong: color-mix(in srgb, var(--primitive-purple-400) 45%, transparent);
+
+  /* Var-connect token accent (embed editor variable links) */
+  --color-varconnect:            var(--primitive-purple-450);
+  --color-varconnect-text:       var(--primitive-purple-250);
+  --color-varconnect-bg:         color-mix(in srgb, var(--primitive-purple-450) 18%, transparent);
+  --color-varconnect-bg-hover:   color-mix(in srgb, var(--primitive-purple-450) 28%, transparent);
+  --color-varconnect-bg-active:  color-mix(in srgb, var(--primitive-purple-450) 42%, transparent);
+
+  /* Canvas overlay — bound-node outline */
+  --color-bound-outline:         var(--primitive-purple-500);
+  --color-bound-tag-hover:       var(--primitive-purple-350);
+
+  /* Accent button hover / active */
+  --color-accent-hover:          var(--primitive-gray-95);
+  --color-accent-active:         var(--primitive-gray-120);
+
+  /* Danger hover bg (stronger than danger-bg at rest) */
+  --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-400) 18%, transparent);
+
   /* Shadows */
   --shadow-xs:    none;
   --shadow-sm:    none;
@@ -282,5 +314,37 @@
     --color-collection:  var(--primitive-purple-700);
     --color-loop-tag:    var(--primitive-purple-700);
     --color-loop-tag-bg: var(--primitive-purple-700-15);
+
+    /* Binding */
+    --color-binding:               var(--primitive-purple-700);
+    --color-binding-text:          var(--primitive-purple-700);
+    --color-binding-text-muted:    var(--primitive-purple-700);
+    --color-binding-text-hover:    var(--primitive-purple-700);
+    --color-binding-fill:          var(--primitive-purple-700);
+    --color-binding-dark-bg:       color-mix(in srgb, var(--primitive-purple-700) 12%, transparent);
+    --color-binding-bg:            color-mix(in srgb, var(--primitive-purple-700) 10%, transparent);
+    --color-binding-bg-mid:        color-mix(in srgb, var(--primitive-purple-700) 14%, transparent);
+    --color-binding-bg-hover:      color-mix(in srgb, var(--primitive-purple-700) 20%, transparent);
+    --color-binding-bg-emphasis:   color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
+    --color-binding-border:        color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
+    --color-binding-border-strong: color-mix(in srgb, var(--primitive-purple-700) 38%, transparent);
+
+    /* Varconnect */
+    --color-varconnect:            var(--primitive-purple-700);
+    --color-varconnect-text:       var(--primitive-purple-700);
+    --color-varconnect-bg:         color-mix(in srgb, var(--primitive-purple-700) 10%, transparent);
+    --color-varconnect-bg-hover:   color-mix(in srgb, var(--primitive-purple-700) 20%, transparent);
+    --color-varconnect-bg-active:  color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
+
+    /* Bound outline */
+    --color-bound-outline:         var(--primitive-purple-700);
+    --color-bound-tag-hover:       var(--primitive-purple-700);
+
+    /* Accent hover */
+    --color-accent-hover:          var(--primitive-gray-900);
+    --color-accent-active:         var(--primitive-gray-800);
+
+    /* Danger hover */
+    --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-700) 18%, transparent);
   }
 }

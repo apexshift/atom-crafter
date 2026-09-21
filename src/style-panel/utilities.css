@@ -172,8 +172,8 @@
   background: var(--color-accent);
   color: var(--color-accent-inverse);
 }
-.u-button.is-primary:hover  { background: #e5e5e5; }
-.u-button.is-primary:active { background: #d4d4d4; }
+.u-button.is-primary:hover  { background: var(--color-accent-hover); }
+.u-button.is-primary:active { background: var(--color-accent-active); }
 
 .u-button.is-ghost {
   background: transparent;
@@ -188,7 +188,7 @@
   color: var(--color-danger);
   background: var(--color-danger-bg);
 }
-.u-button.is-danger:hover { background: rgba(248, 113, 113, 0.18); }
+.u-button.is-danger:hover { background: var(--color-danger-bg-hover); }
 
 /* is-small / is-large are retained as markers but no longer change the control
    metrics — every button shares the one canonical height/padding/radius/font. */
@@ -283,7 +283,7 @@ body.is-scrubbing * {
   overflow: hidden;
   transition: background var(--transition-fast), box-shadow var(--transition-fast);
 }
-.u-field:hover         { background: #181818; }
+.u-field:hover         { background: var(--surface-inset-hover); }
 .u-field:focus-within  { box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus); }
 
 .u-field_label {
