@@ -102,6 +102,7 @@ export default function PanelRail({ active, onSelect, shortcutsOpen, onToggleSho
           </React.Fragment>
         ))}
         <span className="rail-spacer" />
+        <div className="rail-divider" role="separator" />
         <ShortcutTooltip commandId="showShortcuts" placement="left">
           <button
             className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
