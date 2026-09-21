@@ -98,7 +98,9 @@
       "Bash(git rm *)",
       "Bash(git mv *)",
       "Bash(git -C /Users/aaron/Sites/apex/stackiwp.local diff main...HEAD -- src/style-panel/BackgroundSection.tsx src/style-panel/EffectsSection.tsx src/style-panel/EmbedEditor.tsx src/style-panel/TypographySection.tsx \"src/style-panel/clip-path/ClipPath.tsx\" src/ui/FluidBadge.jsx src/ui/SectionBlock.tsx)",
-      "Bash(xargs basename -a)"
+      "Bash(xargs basename -a)",
+      "Bash(awk -F: '{print $1}')",
+      "Skill(prototype)"
     ]
   }
 }
