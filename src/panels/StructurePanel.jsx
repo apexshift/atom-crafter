@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canContainTag } from '../schema/elementSchemas.js';
 import { isDataBound } from '../bindings.js';
 import { setDrag, clearDrag, getDrag } from '../dragState.js';
@@ -391,12 +391,15 @@ function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
     };
   }, [onClose]);
 
-  // Keep the menu on-screen.
-  const width = 200;
-  const itemCount = 4;
-  const height = itemCount * 26 + 18;
-  const left = Math.min(pos.x, window.innerWidth - width - 8);
-  const top = Math.min(pos.y, window.innerHeight - height - 8);
+  // Keep the menu on-screen. It sizes to its content, so it is measured after
+  // it renders and pulled back inside the window if it would overflow.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    el.style.left = `${Math.max(8, Math.min(pos.x, window.innerWidth - width - 8))}px`;
+    el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
+  }, [pos.x, pos.y, canPaste, canConvert]);
 
   const Item = ({ action, label, shortcut, disabled }) => (
     <div
@@ -409,7 +412,7 @@ function ContextMenu({ pos, canPaste, canConvert, onClose, onAction }) {
   );
 
   return (
-    <div ref={ref} className="ctx-menu" style={{ left, top, width }}>
+    <div ref={ref} className="ctx-menu" style={{ left: pos.x, top: pos.y }}>
       <Item action="copy" label="Copy" shortcut="⌘C" />
       <Item action="paste" label="Paste" shortcut="⌘V" disabled={!canPaste} />
       <Item action="duplicate" label="Duplicate" shortcut="⌘D" />

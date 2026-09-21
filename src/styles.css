@@ -3287,6 +3287,10 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   padding: 5px;
+  /* As wide as its longest row, never narrower than a comfortable target. */
+  width: max-content;
+  min-width: 160px;
+  max-width: calc(100vw - 16px);
 }
 .ctx-menu-item {
   display: flex;
