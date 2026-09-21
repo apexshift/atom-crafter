@@ -12,52 +12,119 @@
 
 :root {
   /* ── Gray ───────────────────────────────────────────────────────────────────
-   * Neutral ramp: 9 steps, 50–900. Light values at the low end, dark at the
-   * high end. No step 600 (not in use); no step 850 (rationalised away). */
-  --primitive-gray-50:  #f5f5f5;
-  --primitive-gray-100: #e0e0e0;
-  --primitive-gray-200: #aaaaaa;
-  --primitive-gray-300: #888888;
-  --primitive-gray-400: #666666;
-  --primitive-gray-500: #555555;
-  --primitive-gray-700: #303030;
-  --primitive-gray-800: #1a1a1a;
-  --primitive-gray-900: #111111;
+   * Neutral ramp. Steps increase with darkness (0 = white, 1000 = black).
+   * Sparse: only values in active use. */
+  --primitive-gray-0:    #ffffff;
+  --primitive-gray-50:   #f5f5f5;
+  --primitive-gray-75:   #f0f0f0;
+  --primitive-gray-95:   #e3e3e3;
+  --primitive-gray-100:  #e0e0e0;
+  --primitive-gray-120:  #d4d4d4;
+  --primitive-gray-140:  #c4c4c4;
+  --primitive-gray-160:  #b5b5b5;
+  --primitive-gray-200:  #aaaaaa;
+  --primitive-gray-220:  #a0a0a0;
+  --primitive-gray-240:  #8f8f8f;
+  --primitive-gray-300:  #888888;
+  --primitive-gray-350:  #707070;
+  --primitive-gray-400:  #666666;
+  --primitive-gray-420:  #5f5f5f;
+  --primitive-gray-500:  #555555;
+  --primitive-gray-560:  #4a4a4a;
+  --primitive-gray-640:  #3b3b3b;
+  --primitive-gray-700:  #303030;
+  --primitive-gray-720:  #2b2b2b;
+  --primitive-gray-790:  #1c1c1c;
+  --primitive-gray-800:  #1a1a1a;
+  --primitive-gray-820:  #181818;
+  --primitive-gray-900:  #111111;
+  --primitive-gray-940:  #0f0f0f;
+  --primitive-gray-950:  #0a0a0a;
+  --primitive-gray-1000: #000000;
 
   /* ── Alpha whites — dark-mode surface overlays ──────────────────────────── */
+  --primitive-white-04: rgba(255, 255, 255, 0.04);
   --primitive-white-05: rgba(255, 255, 255, 0.05);
   --primitive-white-06: rgba(255, 255, 255, 0.06);
   --primitive-white-08: rgba(255, 255, 255, 0.08);
   --primitive-white-09: rgba(255, 255, 255, 0.09);
   --primitive-white-14: rgba(255, 255, 255, 0.14);
+  --primitive-white-16: rgba(255, 255, 255, 0.16);
 
   /* ── Alpha blacks — light-mode surface overlays ─────────────────────────── */
   --primitive-black-04: rgba(0, 0, 0, 0.04);
+  --primitive-black-05: rgba(0, 0, 0, 0.05);
   --primitive-black-06: rgba(0, 0, 0, 0.06);
   --primitive-black-08: rgba(0, 0, 0, 0.08);
   --primitive-black-09: rgba(0, 0, 0, 0.09);
   --primitive-black-14: rgba(0, 0, 0, 0.14);
+  --primitive-black-16: rgba(0, 0, 0, 0.16);
 
-  /* ── Blue — interactive / CTA / selection ───────────────────────────────── */
-  --primitive-blue-400: #24a8ff;
-  --primitive-blue-500: #0099ff;
-  --primitive-blue-16:  rgba(0, 153, 255, 0.16);
+  /* ── Blue — interactive / CTA / selection / info ────────────────────────── */
+  --primitive-blue-300:    #93c5fd;
+  --primitive-blue-300-10: rgba(147, 197, 253, 0.10);
+  --primitive-blue-300-30: rgba(147, 197, 253, 0.30);
+  --primitive-blue-400:    #24a8ff;
+  --primitive-blue-450:    #0c8ce9;
+  --primitive-blue-500:    #0099ff;
+  --primitive-blue-16:     rgba(0, 153, 255, 0.16);
+  --primitive-blue-550:    #016bcd;
+  --primitive-blue-600:    #0369a1;
+  --primitive-blue-650:    #0153a0;
+  --primitive-blue-700:    #1d4ed8;
+  --primitive-blue-700-12: rgba(29, 78, 216, 0.12);
+  --primitive-blue-700-35: rgba(29, 78, 216, 0.35);
 
   /* ── Red — danger ───────────────────────────────────────────────────────── */
-  --primitive-red-500: #ff453a;
+  --primitive-red-400:    #f87171;
+  --primitive-red-400-10: rgba(248, 113, 113, 0.10);
+  --primitive-red-400-30: rgba(248, 113, 113, 0.30);
+  --primitive-red-500:    #ff453a;
+  --primitive-red-700:    #b91c1c;
+  --primitive-red-700-12: rgba(185, 28, 28, 0.12);
+  --primitive-red-700-35: rgba(185, 28, 28, 0.35);
 
   /* ── Green — success / component indicator ──────────────────────────────── */
-  /* Values deferred; add when first component consuming green is built. */
+  --primitive-green-300:    #79e09c;
+  --primitive-green-400:    #4ade80;
+  --primitive-green-400-10: rgba(74, 222, 128, 0.10);
+  --primitive-green-400-30: rgba(74, 222, 128, 0.30);
+  --primitive-green-500:    #259d4d;
+  --primitive-green-500-25: rgba(37, 157, 77, 0.25);
+  --primitive-green-500-40: rgba(37, 157, 77, 0.40);
+  --primitive-green-700:    #15803d;
+  --primitive-green-700-12: rgba(21, 128, 61, 0.12);
+  --primitive-green-700-35: rgba(21, 128, 61, 0.35);
+  --primitive-green-800:    #166534;
+  --primitive-green-800-15: rgba(22, 101, 52, 0.15);
+  --primitive-green-800-25: rgba(22, 101, 52, 0.25);
 
   /* ── Amber — warning ────────────────────────────────────────────────────── */
-  /* Values deferred; add when first component consuming amber is built. */
+  --primitive-amber-400:    #fbbf24;
+  --primitive-amber-400-10: rgba(251, 191, 36, 0.10);
+  --primitive-amber-400-30: rgba(251, 191, 36, 0.30);
+  --primitive-amber-800:    #92400e;
+  --primitive-amber-800-12: rgba(146, 64, 14, 0.12);
+  --primitive-amber-800-35: rgba(146, 64, 14, 0.35);
 
-  /* ── Purple — collection routes ─────────────────────────────────────────── */
-  /* Values deferred; add when first component consuming purple is built. */
+  /* ── Purple — collection routes, loop/map nodes ─────────────────────────── */
+  --primitive-purple-300:    #c4afff;
+  --primitive-purple-400:    #9274ff;
+  --primitive-purple-400-32: rgba(146, 116, 255, 0.32);
+  --primitive-purple-500:    #8b5cf6;
+  --primitive-purple-700:    #6d28d9;
+  --primitive-purple-700-15: rgba(109, 40, 217, 0.15);
 
   /* ── Fuchsia — tag backgrounds ──────────────────────────────────────────── */
-  /* Values deferred; add when first component consuming fuchsia is built. */
+  --primitive-fuchsia-600: #b53a9a;
+  --primitive-fuchsia-700: #86198f;
 
   /* ── Orange — provenance / embed ────────────────────────────────────────── */
-  /* Values deferred; add when first component consuming orange is built. */
+  --primitive-orange-300:    #ffbc86;
+  --primitive-orange-600:    #df640c;
+  --primitive-orange-600-20: rgba(223, 100, 12, 0.20);
+  --primitive-orange-600-30: rgba(223, 100, 12, 0.30);
+  --primitive-orange-800:    #9a3412;
+  --primitive-orange-800-12: rgba(154, 52, 18, 0.12);
+  --primitive-orange-800-20: rgba(154, 52, 18, 0.20);
 }
