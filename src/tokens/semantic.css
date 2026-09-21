@@ -28,15 +28,15 @@
    *   overlay     — top of stack (popovers, dropdowns)
    */
   --color-bg-inset:           var(--primitive-gray-1000);
-  --color-bg-page:            var(--primitive-gray-790);
-  --color-bg-surface:         var(--primitive-gray-720);
-  --color-bg-surface-raised:  var(--primitive-gray-640);
-  --color-bg-surface-high:    var(--primitive-gray-560);
+  --color-bg-page:            var(--primitive-gray-855);
+  --color-bg-surface:         var(--primitive-gray-830);
+  --color-bg-surface-raised:  var(--primitive-gray-755);
+  --color-bg-surface-high:    var(--primitive-gray-735);
   /* Popover/menu surface. Aliased to `raised` so the ramp has one fewer
      near-duplicate grey. */
   --color-bg-surface-overlay: var(--color-bg-surface-raised);
-  --color-bg-hover:           var(--primitive-white-05);
-  --color-bg-active:          var(--primitive-white-08);
+  --color-bg-hover:           var(--primitive-white-08);
+  --color-bg-active:          var(--primitive-white-14);
 
   /* Surface context aliases — controls read these rather than hardcoding a
    * surface step, so they lift one visible level above their container.
@@ -52,14 +52,14 @@
   /* Borders — used sparingly. Default look has no border; reserve strokes for
    * focus states, semantic accents (error/success), and explicit dividers. */
   --color-border-subtle:  var(--primitive-white-04);
-  --color-border-default: var(--primitive-white-08);
+  --color-border-default: var(--primitive-gray-720);
   --color-border-strong:  var(--primitive-white-16);
-  --color-border-focus:   var(--color-selection-bg);
+  --color-border-focus:   var(--primitive-blue-450-70);
 
   /* Text (high → low emphasis) */
-  --color-text-primary:   var(--primitive-gray-75);
-  --color-text-secondary: var(--primitive-gray-220);
-  --color-text-tertiary:  var(--primitive-gray-350);
+  --color-text-primary:   var(--primitive-gray-155);
+  --color-text-secondary: var(--primitive-gray-300);
+  --color-text-tertiary:  var(--primitive-gray-500);
   --color-text-disabled:  var(--primitive-gray-560);
   --color-text-inverse:   var(--primitive-gray-790);
 
@@ -80,12 +80,12 @@
   --color-warning-bg:     var(--primitive-amber-400-10);
   --color-warning-border: var(--primitive-amber-400-30);
 
-  --color-info:           var(--primitive-blue-300);
+  --color-info:           var(--primitive-blue-450);
   --color-info-bg:        var(--primitive-blue-300-10);
   --color-info-border:    var(--primitive-blue-300-30);
 
   /* Selection / focus */
-  --color-selection-bg:   var(--primitive-blue-450);
+  --color-selection-bg:   var(--primitive-blue-455);
 
   /* Tag colours */
   --color-class-tag-bg:   var(--primitive-blue-550);
@@ -221,25 +221,25 @@
   :root {
     /* Surfaces */
     --color-bg-inset:           var(--primitive-gray-0);
-    --color-bg-page:            var(--primitive-gray-95);
-    --color-bg-surface:         var(--primitive-gray-120);
-    --color-bg-surface-raised:  var(--primitive-gray-140);
+    --color-bg-page:            var(--primitive-gray-28);
+    --color-bg-surface:         var(--primitive-gray-87);
+    --color-bg-surface-raised:  var(--primitive-gray-83);
     --color-bg-surface-high:    var(--primitive-gray-160);
     --color-bg-surface-overlay: var(--color-bg-surface-raised);
-    --color-bg-hover:           var(--primitive-black-05);
-    --color-bg-active:          var(--primitive-black-08);
+    --color-bg-hover:           var(--primitive-black-08);
+    --color-bg-active:          var(--primitive-black-14);
 
     /* Borders */
-    --color-border-subtle:  var(--primitive-black-04);
-    --color-border-default: var(--primitive-black-08);
+    --color-border-subtle:  var(--primitive-gray-75);
+    --color-border-default: var(--primitive-gray-100);
     --color-border-strong:  var(--primitive-black-16);
     --color-border-focus:   var(--color-selection-bg);
 
     /* Text */
-    --color-text-primary:   var(--primitive-gray-940);
+    --color-text-primary:   var(--primitive-gray-808);
     --color-text-secondary: var(--primitive-gray-420);
     --color-text-tertiary:  var(--primitive-gray-240);
-    --color-text-disabled:  var(--primitive-gray-160);
+    --color-text-disabled:  var(--primitive-gray-178);
     --color-text-inverse:   var(--primitive-gray-75);
 
     /* Accent */
@@ -259,7 +259,7 @@
     --color-warning-bg:     var(--primitive-amber-800-12);
     --color-warning-border: var(--primitive-amber-800-35);
 
-    --color-info:           var(--primitive-blue-700);
+    --color-info:           var(--primitive-blue-600);
     --color-info-bg:        var(--primitive-blue-700-12);
     --color-info-border:    var(--primitive-blue-700-35);
 
