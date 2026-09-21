@@ -2,10 +2,10 @@
 // bends around the cursor. Mouse movement injects velocity into a 64x64
 // field, which is blurred, decayed, and uploaded as a texture the shader
 // samples to displace its UVs. Ported from the AtomCrafter prototype.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef } from "react";
 
-const FIELD_SIZE = 64
-const FIELD_LENGTH = FIELD_SIZE * FIELD_SIZE
+const FIELD_SIZE = 64;
+const FIELD_LENGTH = FIELD_SIZE * FIELD_SIZE;
 
 const VERTEX_SHADER_SOURCE = `
 attribute vec2 a_pos;
@@ -15,7 +15,7 @@ void main() {
   v_uv = a_pos * 0.5 + 0.5;
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }
-`
+`;
 
 const FRAGMENT_SHADER_SOURCE = `
 precision highp float;
@@ -27,7 +27,7 @@ uniform vec2 u_res;
 uniform sampler2D u_field;
 
 const vec3 COL_LIGHT = vec3(0.9921, 0.9098, 0.9686);
-const vec3 COL_WAVE  = vec3(0.1059, 0.0118, 0.6353);
+const vec3 COL_WAVE  = vec3(0.0118, 0.6353, 0.1059);
 const vec3 COL_DARK  = vec3(0.0039, 0.0,    0.0024);
 
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -152,187 +152,216 @@ void main(){
   col = pow(col, vec3(1.0 / 2.2));
   gl_FragColor = vec4(col, 1.0);
 }
-`
+`;
 
 function compileShader(gl, type, source) {
-  const shader = gl.createShader(type)
-  if (!shader) return null
+  const shader = gl.createShader(type);
+  if (!shader) return null;
 
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
 
   if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    return shader
+    return shader;
   }
 
-  console.error(gl.getShaderInfoLog(shader))
-  gl.deleteShader(shader)
-  return null
+  console.error(gl.getShaderInfoLog(shader));
+  gl.deleteShader(shader);
+  return null;
 }
 
 function createProgram(gl) {
-  const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE)
-  const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE)
+  const vertexShader = compileShader(
+    gl,
+    gl.VERTEX_SHADER,
+    VERTEX_SHADER_SOURCE,
+  );
+  const fragmentShader = compileShader(
+    gl,
+    gl.FRAGMENT_SHADER,
+    FRAGMENT_SHADER_SOURCE,
+  );
   if (!vertexShader || !fragmentShader) {
-    return null
+    return null;
   }
 
-  const program = gl.createProgram()
+  const program = gl.createProgram();
   if (!program) {
-    gl.deleteShader(vertexShader)
-    gl.deleteShader(fragmentShader)
-    return null
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    return null;
   }
 
-  gl.attachShader(program, vertexShader)
-  gl.attachShader(program, fragmentShader)
-  gl.linkProgram(program)
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
 
-  gl.deleteShader(vertexShader)
-  gl.deleteShader(fragmentShader)
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
 
   if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    return program
+    return program;
   }
 
-  console.error(gl.getProgramInfoLog(program))
-  gl.deleteProgram(program)
-  return null
+  console.error(gl.getProgramInfoLog(program));
+  gl.deleteProgram(program);
+  return null;
 }
 
 export default function WelcomeBackground() {
-  const canvasRef = useRef(null)
+  const canvasRef = useRef(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false })
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
     if (!(gl instanceof WebGLRenderingContext)) {
-      return
+      return;
     }
 
-    const program = createProgram(gl)
-    const buffer = gl.createBuffer()
-    const fieldTexture = gl.createTexture()
-    const positionLocation = program ? gl.getAttribLocation(program, 'a_pos') : -1
-    const timeLocation = program ? gl.getUniformLocation(program, 'u_time') : null
-    const resolutionLocation = program ? gl.getUniformLocation(program, 'u_res') : null
-    const fieldLocation = program ? gl.getUniformLocation(program, 'u_field') : null
+    const program = createProgram(gl);
+    const buffer = gl.createBuffer();
+    const fieldTexture = gl.createTexture();
+    const positionLocation = program
+      ? gl.getAttribLocation(program, "a_pos")
+      : -1;
+    const timeLocation = program
+      ? gl.getUniformLocation(program, "u_time")
+      : null;
+    const resolutionLocation = program
+      ? gl.getUniformLocation(program, "u_res")
+      : null;
+    const fieldLocation = program
+      ? gl.getUniformLocation(program, "u_field")
+      : null;
 
-    if (!program || !buffer || !fieldTexture || positionLocation < 0 || !timeLocation || !resolutionLocation || !fieldLocation) {
-      if (buffer) gl.deleteBuffer(buffer)
-      if (fieldTexture) gl.deleteTexture(fieldTexture)
-      if (program) gl.deleteProgram(program)
-      return
+    if (
+      !program ||
+      !buffer ||
+      !fieldTexture ||
+      positionLocation < 0 ||
+      !timeLocation ||
+      !resolutionLocation ||
+      !fieldLocation
+    ) {
+      if (buffer) gl.deleteBuffer(buffer);
+      if (fieldTexture) gl.deleteTexture(fieldTexture);
+      if (program) gl.deleteProgram(program);
+      return;
     }
 
-    gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(positionLocation)
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0)
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
 
-    gl.bindTexture(gl.TEXTURE_2D, fieldTexture)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    const fieldX = new Float32Array(FIELD_LENGTH)
-    const fieldY = new Float32Array(FIELD_LENGTH)
-    const tempFieldX = new Float32Array(FIELD_LENGTH)
-    const tempFieldY = new Float32Array(FIELD_LENGTH)
-    const fieldData = new Uint8Array(FIELD_LENGTH * 4)
+    const fieldX = new Float32Array(FIELD_LENGTH);
+    const fieldY = new Float32Array(FIELD_LENGTH);
+    const tempFieldX = new Float32Array(FIELD_LENGTH);
+    const tempFieldY = new Float32Array(FIELD_LENGTH);
+    const fieldData = new Uint8Array(FIELD_LENGTH * 4);
 
-    let mouseX = -1
-    let mouseY = -1
-    let previousMouseX = -1
-    let previousMouseY = -1
-    let lastMoveTime = 0
-    let cursorSpeed = 0
-    let velocityX = 0
-    let velocityY = 0
-    let frameId = 0
-    let hasUploadedOnce = false
+    let mouseX = -1;
+    let mouseY = -1;
+    let previousMouseX = -1;
+    let previousMouseY = -1;
+    let lastMoveTime = 0;
+    let cursorSpeed = 0;
+    let velocityX = 0;
+    let velocityY = 0;
+    let frameId = 0;
+    let hasUploadedOnce = false;
 
     const handleMouseMove = (event) => {
-      previousMouseX = mouseX
-      previousMouseY = mouseY
-      mouseX = event.clientX / window.innerWidth
-      mouseY = event.clientY / window.innerHeight
+      previousMouseX = mouseX;
+      previousMouseY = mouseY;
+      mouseX = event.clientX / window.innerWidth;
+      mouseY = event.clientY / window.innerHeight;
 
       if (previousMouseX >= 0 && previousMouseY >= 0) {
-        velocityX = -(mouseX - previousMouseX)
-        velocityY = mouseY - previousMouseY
-        cursorSpeed = Math.hypot(velocityX, velocityY)
+        velocityX = -(mouseX - previousMouseX);
+        velocityY = mouseY - previousMouseY;
+        cursorSpeed = Math.hypot(velocityX, velocityY);
       }
 
-      lastMoveTime = performance.now()
-    }
+      lastMoveTime = performance.now();
+    };
 
     const updateField = (now) => {
-      const idle = now - lastMoveTime
-      const t = Math.min(idle / 3000, 1)
-      const decay = 0.997 - t * t * 0.06
+      const idle = now - lastMoveTime;
+      const t = Math.min(idle / 3000, 1);
+      const decay = 0.997 - t * t * 0.06;
 
       for (let index = 0; index < FIELD_LENGTH; index += 1) {
-        fieldX[index] *= decay
-        fieldY[index] *= decay
+        fieldX[index] *= decay;
+        fieldY[index] *= decay;
       }
 
-      cursorSpeed *= idle < 80 ? 0.9 : 0.8
+      cursorSpeed *= idle < 80 ? 0.9 : 0.8;
 
       if (mouseX >= 0 && idle < 80 && cursorSpeed > 0.0005) {
-        const aspect = window.innerWidth / Math.max(window.innerHeight, 1)
-        const centerX = mouseX * FIELD_SIZE
-        const centerY = (1 - mouseY) * FIELD_SIZE
-        const speedNorm = Math.min(cursorSpeed / 0.03, 1)
-        const radius = 5 + speedNorm * 9
-        const intensity = 0.02 + speedNorm * 0.13
-        const directionLength = Math.hypot(velocityX, velocityY) || 1
-        const directionX = velocityX / directionLength
-        const directionY = velocityY / directionLength
-        const radiusX = Math.ceil(radius / aspect) + 1
-        const x0 = Math.max(0, Math.floor(centerX - radiusX))
-        const x1 = Math.min(FIELD_SIZE - 1, Math.floor(centerX + radiusX))
-        const y0 = Math.max(0, Math.floor(centerY - radius))
-        const y1 = Math.min(FIELD_SIZE - 1, Math.floor(centerY + radius))
-        const radiusSquared = radius * radius
+        const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+        const centerX = mouseX * FIELD_SIZE;
+        const centerY = (1 - mouseY) * FIELD_SIZE;
+        const speedNorm = Math.min(cursorSpeed / 0.03, 1);
+        const radius = 5 + speedNorm * 9;
+        const intensity = 0.02 + speedNorm * 0.13;
+        const directionLength = Math.hypot(velocityX, velocityY) || 1;
+        const directionX = velocityX / directionLength;
+        const directionY = velocityY / directionLength;
+        const radiusX = Math.ceil(radius / aspect) + 1;
+        const x0 = Math.max(0, Math.floor(centerX - radiusX));
+        const x1 = Math.min(FIELD_SIZE - 1, Math.floor(centerX + radiusX));
+        const y0 = Math.max(0, Math.floor(centerY - radius));
+        const y1 = Math.min(FIELD_SIZE - 1, Math.floor(centerY + radius));
+        const radiusSquared = radius * radius;
 
         for (let gridY = y0; gridY <= y1; gridY += 1) {
           for (let gridX = x0; gridX <= x1; gridX += 1) {
-            const dx = (gridX - centerX) * aspect
-            const dy = gridY - centerY
-            const distanceSquared = dx * dx + dy * dy
-            if (distanceSquared >= radiusSquared) continue
+            const dx = (gridX - centerX) * aspect;
+            const dy = gridY - centerY;
+            const distanceSquared = dx * dx + dy * dy;
+            if (distanceSquared >= radiusSquared) continue;
 
-            const weight = Math.exp(-distanceSquared / (radiusSquared * 0.4)) * intensity
-            const index = gridY * FIELD_SIZE + gridX
-            fieldX[index] += directionX * weight
-            fieldY[index] += directionY * weight
+            const weight =
+              Math.exp(-distanceSquared / (radiusSquared * 0.4)) * intensity;
+            const index = gridY * FIELD_SIZE + gridX;
+            fieldX[index] += directionX * weight;
+            fieldY[index] += directionY * weight;
 
-            const magnitude = Math.hypot(fieldX[index], fieldY[index])
+            const magnitude = Math.hypot(fieldX[index], fieldY[index]);
             if (magnitude > 0.001) {
-              const softMax = magnitude / (1 + magnitude * 5)
-              const scale = softMax / magnitude
-              fieldX[index] *= scale
-              fieldY[index] *= scale
+              const softMax = magnitude / (1 + magnitude * 5);
+              const scale = softMax / magnitude;
+              fieldX[index] *= scale;
+              fieldY[index] *= scale;
             }
           }
         }
       }
 
       for (let pass = 0; pass < 3; pass += 1) {
-        tempFieldX.fill(0)
-        tempFieldY.fill(0)
+        tempFieldX.fill(0);
+        tempFieldY.fill(0);
 
         for (let gridY = 1; gridY < FIELD_SIZE - 1; gridY += 1) {
           for (let gridX = 1; gridX < FIELD_SIZE - 1; gridX += 1) {
-            const index = gridY * FIELD_SIZE + gridX
-            const rowAbove = (gridY - 1) * FIELD_SIZE
-            const rowCurrent = gridY * FIELD_SIZE
-            const rowBelow = (gridY + 1) * FIELD_SIZE
+            const index = gridY * FIELD_SIZE + gridX;
+            const rowAbove = (gridY - 1) * FIELD_SIZE;
+            const rowCurrent = gridY * FIELD_SIZE;
+            const rowBelow = (gridY + 1) * FIELD_SIZE;
 
             const sumX =
               fieldX[rowAbove + gridX - 1] +
@@ -343,7 +372,7 @@ export default function WelcomeBackground() {
               fieldX[rowCurrent + gridX + 1] +
               fieldX[rowBelow + gridX - 1] +
               fieldX[rowBelow + gridX] +
-              fieldX[rowBelow + gridX + 1]
+              fieldX[rowBelow + gridX + 1];
 
             const sumY =
               fieldY[rowAbove + gridX - 1] +
@@ -354,41 +383,63 @@ export default function WelcomeBackground() {
               fieldY[rowCurrent + gridX + 1] +
               fieldY[rowBelow + gridX - 1] +
               fieldY[rowBelow + gridX] +
-              fieldY[rowBelow + gridX + 1]
+              fieldY[rowBelow + gridX + 1];
 
-            tempFieldX[index] = sumX / 10
-            tempFieldY[index] = sumY / 10
+            tempFieldX[index] = sumX / 10;
+            tempFieldY[index] = sumY / 10;
           }
         }
 
-        fieldX.set(tempFieldX)
-        fieldY.set(tempFieldY)
+        fieldX.set(tempFieldX);
+        fieldY.set(tempFieldY);
       }
-    }
+    };
 
     const uploadField = () => {
       for (let index = 0; index < FIELD_LENGTH; index += 1) {
-        fieldData[index * 4] = Math.max(0, Math.min(255, Math.floor((fieldX[index] * 4 + 0.5) * 255)))
-        fieldData[index * 4 + 1] = Math.max(0, Math.min(255, Math.floor((fieldY[index] * 4 + 0.5) * 255)))
-        fieldData[index * 4 + 2] = 0
-        fieldData[index * 4 + 3] = 255
+        fieldData[index * 4] = Math.max(
+          0,
+          Math.min(255, Math.floor((fieldX[index] * 4 + 0.5) * 255)),
+        );
+        fieldData[index * 4 + 1] = Math.max(
+          0,
+          Math.min(255, Math.floor((fieldY[index] * 4 + 0.5) * 255)),
+        );
+        fieldData[index * 4 + 2] = 0;
+        fieldData[index * 4 + 3] = 255;
       }
 
-      gl.bindTexture(gl.TEXTURE_2D, fieldTexture)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, FIELD_SIZE, FIELD_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, fieldData)
-    }
+      gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        FIELD_SIZE,
+        FIELD_SIZE,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        fieldData,
+      );
+    };
 
-    const startTime = performance.now()
+    const startTime = performance.now();
 
     const render = (now) => {
-      const devicePixelRatio = window.devicePixelRatio || 1
-      const width = Math.max(1, Math.floor(canvas.clientWidth * devicePixelRatio))
-      const height = Math.max(1, Math.floor(canvas.clientHeight * devicePixelRatio))
+      const devicePixelRatio = window.devicePixelRatio || 1;
+      const width = Math.max(
+        1,
+        Math.floor(canvas.clientWidth * devicePixelRatio),
+      );
+      const height = Math.max(
+        1,
+        Math.floor(canvas.clientHeight * devicePixelRatio),
+      );
 
       if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-        gl.viewport(0, 0, width, height)
+        canvas.width = width;
+        canvas.height = height;
+        gl.viewport(0, 0, width, height);
       }
 
       // The cursor field decays to ~0 within a few seconds of the pointer
@@ -396,38 +447,38 @@ export default function WelcomeBackground() {
       // upload (~110k float ops/frame) — but keep drawing every frame so the
       // ambient time-based shader motion continues. Always run at least once
       // so the field texture is initialised before the first draw.
-      const fieldActive = now - lastMoveTime < 4000 || cursorSpeed > 0.0005
+      const fieldActive = now - lastMoveTime < 4000 || cursorSpeed > 0.0005;
       if (fieldActive || !hasUploadedOnce) {
-        updateField(now)
-        uploadField()
-        hasUploadedOnce = true
+        updateField(now);
+        uploadField();
+        hasUploadedOnce = true;
       }
 
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, fieldTexture)
-      gl.uniform1i(fieldLocation, 0)
-      gl.uniform1f(timeLocation, (now - startTime) / 1000)
-      gl.uniform2f(resolutionLocation, width, height)
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+      gl.uniform1i(fieldLocation, 0);
+      gl.uniform1f(timeLocation, (now - startTime) / 1000);
+      gl.uniform2f(resolutionLocation, width, height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      frameId = window.requestAnimationFrame(render)
-    }
+      frameId = window.requestAnimationFrame(render);
+    };
 
-    document.addEventListener('mousemove', handleMouseMove)
-    frameId = window.requestAnimationFrame(render)
+    document.addEventListener("mousemove", handleMouseMove);
+    frameId = window.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(frameId)
-      document.removeEventListener('mousemove', handleMouseMove)
-      gl.deleteTexture(fieldTexture)
-      gl.deleteBuffer(buffer)
-      gl.deleteProgram(program)
-    }
-  }, [])
+      window.cancelAnimationFrame(frameId);
+      document.removeEventListener("mousemove", handleMouseMove);
+      gl.deleteTexture(fieldTexture);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    };
+  }, []);
 
   return (
     <div className="welcome-bg" aria-hidden="true">
       <canvas ref={canvasRef} className="welcome-bg-canvas" />
     </div>
-  )
+  );
 }

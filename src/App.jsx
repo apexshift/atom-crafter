@@ -1,72 +1,110 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import WelcomeScreen from './panels/WelcomeScreen.jsx';
-import PagesPanel from './panels/PagesPanel.jsx';
-import PalettePanel from './panels/PalettePanel.jsx';
-import LayoutsPanel from './panels/LayoutsPanel.jsx';
-import StructurePanel from './panels/StructurePanel.jsx';
-import { isInlineRun, noteIndexAbove, noteText, noteValue, selectionAfterDelete } from './treeSelection.js';
-import { canvasClickAction } from './canvasClick.js';
-import { liveClassesById as classesByNodeId, rendersOwnElement } from './class/liveClasses.js';
-import { setSoundEnabled } from './ui/sound.js';
-import { createPreviewWatch } from './previewRecovery.js';
-import { tellCanvas } from './canvasQuery.js';
-import PropsPanel from './panels/PropsPanel.jsx';
-import StylePanel from './panels/StylePanel.jsx';
-import PreviewPane from './panels/PreviewPane.jsx';
-import GitChip from './panels/GitChip.jsx';
-import HistoryPanel, { relativeTime } from './panels/HistoryPanel.jsx';
-import { ConfirmHost, confirmDialog } from './ui/ConfirmDialog.jsx';
-import { mergeBranchAction, deleteBranchAction } from './git/gitActions.js';
-import PanelRail from './ui/PanelRail.jsx';
-import CodeWindow from './ui/CodeWindow.jsx';
-import PageSwitcher from './ui/PageSwitcher.jsx';
-import DynamicPicker from './ui/DynamicPicker.jsx';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import WelcomeScreen from "./panels/WelcomeScreen.jsx";
+import PagesPanel from "./panels/PagesPanel.jsx";
+import PalettePanel from "./panels/PalettePanel.jsx";
+import LayoutsPanel from "./panels/LayoutsPanel.jsx";
+import StructurePanel from "./panels/StructurePanel.jsx";
+import {
+  isInlineRun,
+  noteIndexAbove,
+  noteText,
+  noteValue,
+  selectionAfterDelete,
+} from "./treeSelection.js";
+import { canvasClickAction } from "./canvasClick.js";
+import {
+  liveClassesById as classesByNodeId,
+  rendersOwnElement,
+} from "./class/liveClasses.js";
+import { setSoundEnabled } from "./ui/sound.js";
+import { createPreviewWatch } from "./previewRecovery.js";
+import { tellCanvas } from "./canvasQuery.js";
+import PropsPanel from "./panels/PropsPanel.jsx";
+import StylePanel from "./panels/StylePanel.jsx";
+import PreviewPane from "./panels/PreviewPane.jsx";
+import GitChip from "./panels/GitChip.jsx";
+import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
+import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
+import { mergeBranchAction, deleteBranchAction } from "./git/gitActions.js";
+import PanelRail from "./ui/PanelRail.jsx";
+import CodeWindow from "./ui/CodeWindow.jsx";
+import PageSwitcher from "./ui/PageSwitcher.jsx";
+import DynamicPicker from "./ui/DynamicPicker.jsx";
 import {
   ASTRO_ASSETS,
   astroAsset as astroAssetDef,
-} from './asset/astroAssets.js';
-import InsertSearch from './ui/InsertSearch.jsx';
-import ShortcutsPanel from './panels/ShortcutsPanel.tsx';
-import AssetsPanel from './panels/AssetsPanel.jsx';
-import CmsPanel from './panels/CmsPanel.jsx';
-import CmsView from './panels/CmsView.jsx';
-import ContentView from './panels/ContentView.jsx';
-import VariablesPanel from './panels/VariablesPanel.jsx';
-import FrameworkPanel from './panels/FrameworkPanel.jsx';
-import VariablesView from './panels/VariablesView.jsx';
-import { getElementSchema, GLOBAL_ATTRS, HTML_TAGS, VOID_TAGS, canContainTag } from './schema/elementSchemas.js';
-import { insertTargetFor as placeInsert } from './insertTarget.js';
-import { isInlineOnly } from './ui/RichContent.jsx';
-import { onAssetRequest, clearAssetRequest } from './asset/assetPick.js';
-import { isDataBound } from './bindings.js';
-import { thenBranch } from './git/branches.js';
-import { keepsSlot } from './slotAttr.js';
-import { namesUsedIn, neededFrontmatter } from './frontmatterMove.js';
-import { namesIn } from './class/classAttr.js';
-import { toComponentName } from './componentName.js';
-import { resolveInstanceProps } from './instanceProps.js';
-import { propsForExtraction } from './extractProps.js';
-import TerminalDock from './panels/TerminalDock.jsx';
-import CodeDock from './panels/CodeDock.jsx';
-import { AnimationsInspector, AnimationsTimeline } from './prototypes/animations/AnimationsCombo.jsx'; // PROTOTYPE (throwaway)
-import { useAnimations } from './prototypes/animations/model.js';
-import { cleanError, stripAnsi } from './cleanError.js';
-import { usePageModel } from './page/usePageModel';
+} from "./asset/astroAssets.js";
+import InsertSearch from "./ui/InsertSearch.jsx";
+import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
+import AssetsPanel from "./panels/AssetsPanel.jsx";
+import CmsPanel from "./panels/CmsPanel.jsx";
+import CmsView from "./panels/CmsView.jsx";
+import ContentView from "./panels/ContentView.jsx";
+import VariablesPanel from "./panels/VariablesPanel.jsx";
+import FrameworkPanel from "./panels/FrameworkPanel.jsx";
+import VariablesView from "./panels/VariablesView.jsx";
+import {
+  getElementSchema,
+  GLOBAL_ATTRS,
+  HTML_TAGS,
+  VOID_TAGS,
+  canContainTag,
+} from "./schema/elementSchemas.js";
+import { insertTargetFor as placeInsert } from "./insertTarget.js";
+import { isInlineOnly } from "./ui/RichContent.jsx";
+import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
+import { isDataBound } from "./bindings.js";
+import { thenBranch } from "./git/branches.js";
+import { keepsSlot } from "./slotAttr.js";
+import { namesUsedIn, neededFrontmatter } from "./frontmatterMove.js";
+import { namesIn } from "./class/classAttr.js";
+import { toComponentName } from "./componentName.js";
+import { resolveInstanceProps } from "./instanceProps.js";
+import { propsForExtraction } from "./extractProps.js";
+import TerminalDock from "./panels/TerminalDock.jsx";
+import CodeDock from "./panels/CodeDock.jsx";
+import {
+  AnimationsInspector,
+  AnimationsTimeline,
+} from "./prototypes/animations/AnimationsCombo.jsx"; // PROTOTYPE (throwaway)
+import { useAnimations } from "./prototypes/animations/model.js";
+import { cleanError, stripAnsi } from "./cleanError.js";
+import { usePageModel } from "./page/usePageModel";
 import {
   localDockHeightStore,
   readDockHeight,
   writeDockHeight,
-} from './bottomDockHeight.ts';
-import { applyPane, EMPTY, REFUSE, routeSelectionToPane } from './code-dock/codeDockBinding.ts';
-import { editTargetChrome } from './code-dock/codeDockEditTarget.ts';
-import { matchEvent, commandIsActive, MODAL_SELECTOR } from './shortcuts/matcher';
-import { isInTextField } from './shortcuts/focus-context';
-import { AppModeContext } from './shortcuts/appModeContext';
-import ShortcutTooltip from './shortcuts/ShortcutTooltip.tsx';
-import Tooltip, { FloatingDelayGroup } from './shortcuts/Tooltip.tsx';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from './shortcuts/tooltipTimings.ts';
-import { BY_ID } from '../shared/shortcuts/registry.mjs';
-import { getTemplateCodec } from './templateCodec.ts';
+} from "./bottomDockHeight.ts";
+import {
+  applyPane,
+  EMPTY,
+  REFUSE,
+  routeSelectionToPane,
+} from "./code-dock/codeDockBinding.ts";
+import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
+import {
+  matchEvent,
+  commandIsActive,
+  MODAL_SELECTOR,
+} from "./shortcuts/matcher";
+import { isInTextField } from "./shortcuts/focus-context";
+import { AppModeContext } from "./shortcuts/appModeContext";
+import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
+import Tooltip, { FloatingDelayGroup } from "./shortcuts/Tooltip.tsx";
+import {
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_WARMUP_MS,
+} from "./shortcuts/tooltipTimings.ts";
+import { BY_ID } from "../shared/shortcuts/registry.mjs";
+import { getTemplateCodec } from "./templateCodec.ts";
 import {
   insertNode,
   insertComponent,
@@ -78,23 +116,23 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
-} from './page/pageModel';
-import { ipc } from './ipc';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+} from "./page/pageModel";
+import { ipc } from "./ipc";
+import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.mjs";
 import {
   deleteBreakpoint,
   pauseBreakpoint,
   setBaseBreakpoint,
-} from './breakpointEditing.ts';
+} from "./breakpointEditing.ts";
 import {
   measureDeleteImpact,
   runDeleteBreakpoint,
   runPauseToggle,
   runSetBase,
-} from './runBreakpointAction.ts';
-import { elementLabel } from './class/classNames.js';
-import { unlinkComponent } from './page/unlinkComponent.ts';
-import { installIframeDismissBridge } from './ui/iframeDismissBridge.js';
+} from "./runBreakpointAction.ts";
+import { elementLabel } from "./class/classNames.js";
+import { unlinkComponent } from "./page/unlinkComponent.ts";
+import { installIframeDismissBridge } from "./ui/iframeDismissBridge.js";
 import {
   autoQueryName,
   collectionsInScope,
@@ -103,7 +141,7 @@ import {
   queriesInScope,
   QUERY_MARK,
   referencesInScope,
-} from './dataSuggest.js';
+} from "./dataSuggest.js";
 import {
   PreviewIcon,
   RefreshIcon,
@@ -113,7 +151,7 @@ import {
   TerminalIcon,
   CodeIcon,
   PlayIcon,
-} from './icons/index.ts';
+} from "./icons/index.ts";
 
 const dockHeightStore = localDockHeightStore();
 
@@ -122,25 +160,37 @@ const newId = () => `c${idCounter++}`;
 
 // HTML elements that can never have children.
 const VOID_ELEMENTS = new Set([
-  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
-  'link', 'meta', 'param', 'source', 'track', 'wbr',
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
 ]);
 
 // Placeholder copy for newly inserted text elements, so they're visible on the
 // canvas straight away instead of collapsing to a zero-height box.
 const LOREM =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse varius ' +
-  'enim in eros elementum tristique. Duis cursus, mi quis viverra ornare, eros ' +
-  'dolor interdum nulla, ut commodo diam libero vitae erat. Aenean faucibus nibh ' +
-  'et justo cursus id rutrum lorem imperdiet. Nunc ut sem vitae risus tristique ' +
-  'posuere.';
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse varius " +
+  "enim in eros elementum tristique. Duis cursus, mi quis viverra ornare, eros " +
+  "dolor interdum nulla, ut commodo diam libero vitae erat. Aenean faucibus nibh " +
+  "et justo cursus id rutrum lorem imperdiet. Nunc ut sem vitae risus tristique " +
+  "posuere.";
 const DEFAULT_TEXT = {
-  h1: 'Heading',
-  h2: 'Heading',
-  h3: 'Heading',
-  h4: 'Heading',
-  h5: 'Heading',
-  h6: 'Heading',
+  h1: "Heading",
+  h2: "Heading",
+  h3: "Heading",
+  h4: "Heading",
+  h5: "Heading",
+  h6: "Heading",
   p: LOREM,
 };
 
@@ -151,8 +201,9 @@ const DEFAULT_TEXT = {
 function countInstancesOf(nodes, name) {
   let n = 0;
   for (const node of nodes || []) {
-    if (node.kind === 'component' && node.name === name) n++;
-    if (Array.isArray(node.children)) n += countInstancesOf(node.children, name);
+    if (node.kind === "component" && node.name === name) n++;
+    if (Array.isArray(node.children))
+      n += countInstancesOf(node.children, name);
   }
   return n;
 }
@@ -176,10 +227,10 @@ function findNodeById(nodes, id) {
 // to refuse over (the fix is a prop, and only the author knows its name) but
 // very much something to say out loud.
 function usesPageScope(node) {
-  if (!node || typeof node !== 'object') return false;
-  if (['expr', 'cond', 'map', 'branch'].includes(node.kind)) return true;
+  if (!node || typeof node !== "object") return false;
+  if (["expr", "cond", "map", "branch"].includes(node.kind)) return true;
   for (const value of Object.values(node.props || {})) {
-    if (value && value.type === 'expr') return true;
+    if (value && value.type === "expr") return true;
   }
   return (node.children || []).some(usesPageScope);
 }
@@ -201,7 +252,9 @@ function findParentList(model, id) {
 
 function isDescendantOf(candidateParent, id) {
   if (!Array.isArray(candidateParent.children)) return false;
-  return !!findNodeById(candidateParent.children, id) || candidateParent.id === id;
+  return (
+    !!findNodeById(candidateParent.children, id) || candidateParent.id === id
+  );
 }
 
 // Position (index trail) of a node in the tree, for re-selecting the
@@ -254,7 +307,7 @@ function findParentNode(nodes, id) {
 
 // Loops and conditionals render their children straight through, so a `slot`
 // under one is still read by whatever component sits above it.
-const SLOT_TRANSPARENT = new Set(['map', 'cond', 'branch', 'chunk-group']);
+const SLOT_TRANSPARENT = new Set(["map", "cond", "branch", "chunk-group"]);
 
 // The component (or layout) whose slots a node's `slot` attribute names,
 // looking past those pass-through wrappers. Null when the node lands in a
@@ -264,7 +317,7 @@ function slotHostOf(model, id) {
   while (node && SLOT_TRANSPARENT.has(node.kind)) {
     node = findParentNode(model.nodes, node.id);
   }
-  return node && node.kind === 'component' ? node : null;
+  return node && node.kind === "component" ? node : null;
 }
 
 // What we know about a placed component, which may be imported under a local
@@ -275,7 +328,10 @@ function definitionOf(model, node, insertables) {
   const byName = insertables.find((c) => c.name === node.name);
   if (byName) return byName;
   const imp = (model.imports || []).find((i) => i.name === node.name);
-  const base = imp?.path.split('/').pop()?.replace(/\.astro$/i, '');
+  const base = imp?.path
+    .split("/")
+    .pop()
+    ?.replace(/\.astro$/i, "");
   return (base && insertables.find((c) => c.name === base)) || null;
 }
 
@@ -287,52 +343,61 @@ function definitionOf(model, node, insertables) {
 // rewriting, since the children hold code as strings.
 // ---------------------------------------------------------------------------
 
-const MAP_HEAD_RE = /^([\s\S]+?)\.map\(\s*\(\s*([\w$]+)\s*(?:,\s*([\w$]+)\s*)?\)\s*=>\s*\($/;
+const MAP_HEAD_RE =
+  /^([\s\S]+?)\.map\(\s*\(\s*([\w$]+)\s*(?:,\s*([\w$]+)\s*)?\)\s*=>\s*\($/;
 
 function splitMapHead(head) {
   const m = String(head).trim().match(MAP_HEAD_RE);
-  return m ? { data: m[1].trim(), item: m[2], index: m[3] || '' } : null;
+  return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
 }
 
 // Whole identifier only: `service` but never the `service` in `x.service`
 // (a property of something else) or in `services`.
 const renameIdent = (code, from, to) =>
-  String(code ?? '').replace(new RegExp(`(?<![.\\w$])${from}(?![\\w$])`, 'g'), to);
+  String(code ?? "").replace(
+    new RegExp(`(?<![.\\w$])${from}(?![\\w$])`, "g"),
+    to,
+  );
 
 // Text nodes are prose with {expressions} in it — rewrite only the braces,
 // so a loop variable named `title` doesn't rewrite the word in a sentence.
 const renameInBraces = (text, from, to) =>
-  String(text ?? '').replace(/\{([^{}]*)\}/g, (_, inner) => `{${renameIdent(inner, from, to)}}`);
+  String(text ?? "").replace(
+    /\{([^{}]*)\}/g,
+    (_, inner) => `{${renameIdent(inner, from, to)}}`,
+  );
 
 function renameLoopVar(nodes, from, to) {
   for (const n of nodes) {
-    if (n.kind === 'map') {
+    if (n.kind === "map") {
       const p = splitMapHead(n.head);
       if (p) {
         // Only the data expression is a reference; the parameters are this
         // loop's own declarations.
         const data = renameIdent(p.data, from, to);
         if (data !== p.data) {
-          n.head = `${data}.map((${p.item}${p.index ? `, ${p.index}` : ''}) => (`;
+          n.head = `${data}.map((${p.item}${p.index ? `, ${p.index}` : ""}) => (`;
         }
         // Declarations in a statement-body loop read the outer item as
         // freely as the markup does.
-        if (Array.isArray(n.body)) n.body = n.body.map((line) => renameIdent(line, from, to));
+        if (Array.isArray(n.body))
+          n.body = n.body.map((line) => renameIdent(line, from, to));
         // A nested loop that re-declares the name shadows the outer one, so
         // everything below it means something else by it.
         if (p.item === from || p.index === from) continue;
       } else {
         n.head = renameIdent(n.head, from, to); // custom head — best effort
       }
-    } else if (n.kind === 'expr') {
+    } else if (n.kind === "expr") {
       n.value = renameIdent(n.value, from, to);
-    } else if (n.kind === 'cond') {
+    } else if (n.kind === "cond") {
       n.test = renameIdent(n.test, from, to);
-    } else if (n.kind === 'text') {
+    } else if (n.kind === "text") {
       n.value = renameInBraces(n.value, from, to);
     }
     for (const [key, v] of Object.entries(n.props || {})) {
-      if (v?.type === 'expr') n.props[key] = { ...v, value: renameIdent(v.value, from, to) };
+      if (v?.type === "expr")
+        n.props[key] = { ...v, value: renameIdent(v.value, from, to) };
     }
     if (Array.isArray(n.children)) renameLoopVar(n.children, from, to);
   }
@@ -343,7 +408,7 @@ function renameLoopVar(nodes, from, to) {
 // what anyone came to edit, and <body> is the page's real root.
 function findElementByTag(nodes, tag) {
   for (const n of nodes || []) {
-    if (n.kind === 'element' && String(n.name).toLowerCase() === tag) return n;
+    if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
     if (Array.isArray(n.children)) {
       const found = findElementByTag(n.children, tag);
       if (found) return found;
@@ -358,7 +423,7 @@ function findElementByTag(nodes, tag) {
 // there's nothing else, the first node of any kind is better than nothing.
 function openingSelection(nodes) {
   const list = Array.isArray(nodes) ? nodes : [];
-  return findElementByTag(list, 'body') || outermostNode(list);
+  return findElementByTag(list, "body") || outermostNode(list);
 }
 
 // The outermost thing a page renders: its layout wrapper when it has one,
@@ -367,7 +432,11 @@ function openingSelection(nodes) {
 // node beats selecting nothing.
 function outermostNode(nodes) {
   const list = Array.isArray(nodes) ? nodes : [];
-  return list.find((n) => n.kind === 'element' || n.kind === 'component') || list[0] || null;
+  return (
+    list.find((n) => n.kind === "element" || n.kind === "component") ||
+    list[0] ||
+    null
+  );
 }
 
 // A route is stored the way it identifies a page — slashless, so /de/hotel
@@ -376,11 +445,12 @@ function outermostNode(nodes) {
 // and answers the other with a 404 help page. So the project's trailingSlash
 // is applied on the way from one to the other, never before.
 function routeToPath(route, trailingSlash) {
-  if (!route || route === '/') return route || '/';
+  if (!route || route === "/") return route || "/";
   // An extension means a file, not a directory-style route: /rss.xml keeps
   // its shape under every setting, which is also how Astro checks it.
-  if (trailingSlash === 'always') return /\.[^/]+$/.test(route) ? route : route + '/';
-  if (trailingSlash === 'never') return route.replace(/\/$/, '');
+  if (trailingSlash === "always")
+    return /\.[^/]+$/.test(route) ? route : route + "/";
+  if (trailingSlash === "never") return route.replace(/\/$/, "");
   return route; // 'ignore' — the default, and it serves either
 }
 
@@ -390,8 +460,8 @@ function routeToPath(route, trailingSlash) {
 function chooseImportPath(model, { relative, srcRelative }) {
   if (srcRelative) {
     for (const imp of model.imports) {
-      if (imp.path.startsWith('.')) continue;
-      for (const marker of ['/components/', '/layouts/']) {
+      if (imp.path.startsWith(".")) continue;
+      for (const marker of ["/components/", "/layouts/"]) {
         const idx = imp.path.indexOf(marker);
         if (idx > 0) return imp.path.slice(0, idx + 1) + srcRelative;
       }
@@ -403,10 +473,10 @@ function chooseImportPath(model, { relative, srcRelative }) {
 // `data.map((item[, index]) => (` → its pieces, or null when the head is
 // hand-written code the loop editor can't model.
 function parseLoopHead(head) {
-  const m = String(head || '').match(
-    /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/
+  const m = String(head || "").match(
+    /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/,
   );
-  return m ? { data: m[1].trim(), item: m[2], index: m[3] || '' } : null;
+  return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
 }
 
 // The loop variables in scope at a node: every enclosing map's item/index.
@@ -420,8 +490,14 @@ function loopVarsAt(nodes, id) {
       }
       if (Array.isArray(n.children)) {
         const next =
-          n.kind === 'map'
-            ? [...scope, ...[parseLoopHead(n.head)?.item, parseLoopHead(n.head)?.index].filter(Boolean)]
+          n.kind === "map"
+            ? [
+                ...scope,
+                ...[
+                  parseLoopHead(n.head)?.item,
+                  parseLoopHead(n.head)?.index,
+                ].filter(Boolean),
+              ]
             : scope;
         if (walk(n.children, next)) return true;
       }
@@ -438,7 +514,7 @@ function loopVarsAt(nodes, id) {
 // hold text. Kept in step with it by hand; the two disagreeing would mean a
 // double-click that focuses a field which isn't there.
 function holdsInlineText(node) {
-  if (!node || node.kind !== 'element') return false;
+  if (!node || node.kind !== "element") return false;
   if (VOID_TAGS.has(String(node.name).toLowerCase())) return false;
   const kids = node.children;
   return isInlineOnly(kids) || !Array.isArray(kids) || kids.length === 0;
@@ -472,9 +548,9 @@ export default function App() {
   // class is an expression the source can't resolve.
   const [nodeClasses, setNodeClasses] = useState(null);
   const [devUrl, setDevUrl] = useState(null);
-  const [trailingSlash, setTrailingSlash] = useState('ignore');
-  const [devStatus, setDevStatus] = useState('off'); // off | starting | on
-  const [devLog, setDevLog] = useState('');
+  const [trailingSlash, setTrailingSlash] = useState("ignore");
+  const [devStatus, setDevStatus] = useState("off"); // off | starting | on
+  const [devLog, setDevLog] = useState("");
   const [devDiag, setDevDiag] = useState(null); // {kind, nodePath, nodeVersion, …}
   const [busy, setBusy] = useState(null); // string message
   const [toast, setToast] = useState(null); // {msg, kind}
@@ -495,7 +571,7 @@ export default function App() {
   const sampleAskedRef = useRef(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState(null);
-  const [leftTab, setLeftTab] = useState('navigator'); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
+  const [leftTab, setLeftTab] = useState("navigator"); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
   const [cmsRel, setCmsRel] = useState(null); // JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
@@ -519,7 +595,9 @@ export default function App() {
   // Selection-driven focus into the dock (#104): expand the matching pane.
   // `seq` bumps so re-routing the same pane still nudges after collapse.
   const [dockNudge, setDockNudge] = useState(null); // { pane, seq }
-  const [dockHeight, setDockHeight] = useState(() => readDockHeight(dockHeightStore));
+  const [dockHeight, setDockHeight] = useState(() =>
+    readDockHeight(dockHeightStore),
+  );
   const setSharedDockHeight = useCallback((next) => {
     setDockHeight(next);
     writeDockHeight(dockHeightStore, next, window.innerHeight);
@@ -530,11 +608,11 @@ export default function App() {
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
   const cssCanvasReloadRef = useRef(null);
-  const [fileText, setFileText] = useState(''); // loaded text for kind:'file'
+  const [fileText, setFileText] = useState(""); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
   // reload every preview iframe and flash the canvas white).
-  const [device, setDevice] = useState('desktop');
+  const [device, setDevice] = useState("desktop");
   // The project's breakpoint list (#210) — read once per project open from
   // atomcrafter.breakpoints.json, and the single source both the canvas buttons
   // and the style panel's breakpoint list render from, so a breakpoint
@@ -568,7 +646,7 @@ export default function App() {
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
   const [revealTick, setRevealTick] = useState(0);
-  const [rightTab, setRightTab] = useState('style'); // style | settings
+  const [rightTab, setRightTab] = useState("style"); // style | settings
   // ⌘Enter asks the props panel to open Settings and take the caret into the
   // class field — a counter, so pressing it again re-focuses.
   // Git state, read here so the History panel and the title-bar chip cannot
@@ -603,10 +681,10 @@ export default function App() {
   // Components win a name collision: they're the more likely intent.
   const insertables = useMemo(
     () => [...scan.components, ...scan.layouts],
-    [scan.components, scan.layouts]
+    [scan.components, scan.layouts],
   );
 
-  const devLogRef = useRef('');
+  const devLogRef = useRef("");
   const pageStateRef = useRef(null);
   const selectedIdRef = useRef(null);
 
@@ -646,12 +724,14 @@ export default function App() {
     clearAssetRequest();
     setAssetPick(null);
     setLeftTab((t) => {
-      if (t !== 'assets') return t;
+      if (t !== "assets") return t;
       // Answering the field ends the errand: show the element it belongs to
       // rather than leaving the user parked in the asset browser — including
       // when the browser is where they started, which used to strand them.
       // Cancelling changed nothing, so that goes back where they came from.
-      return picked === true ? 'navigator' : tabBeforePick.current || 'navigator';
+      return picked === true
+        ? "navigator"
+        : tabBeforePick.current || "navigator";
     });
     tabBeforePick.current = null;
     // The navigator opens on the element that was just given an asset, not
@@ -672,32 +752,26 @@ export default function App() {
         },
       });
       setLeftTab((t) => {
-        if (t !== 'assets') tabBeforePick.current = t;
-        return 'assets';
+        if (t !== "assets") tabBeforePick.current = t;
+        return "assets";
       });
     });
   }, [endAssetPick]);
 
-  const showToast = useCallback((msg, kind = 'info') => {
+  const showToast = useCallback((msg, kind = "info") => {
     setToast({ msg, kind });
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const persistPage = useCallback(
-    async (pagePath, model) => {
-      const r = await ipc.page.write({ pagePath, model });
-      if (!r.ok) throw new Error(r.error.message);
-    },
-    []
-  );
-  const persistSource = useCallback(
-    async (pagePath, source) => {
-      const r = await ipc.page.writeRaw({ pagePath, source });
-      if (!r.ok) throw new Error(r.error.message);
-    },
-    []
-  );
+  const persistPage = useCallback(async (pagePath, model) => {
+    const r = await ipc.page.write({ pagePath, model });
+    if (!r.ok) throw new Error(r.error.message);
+  }, []);
+  const persistSource = useCallback(async (pagePath, source) => {
+    const r = await ipc.page.writeRaw({ pagePath, source });
+    if (!r.ok) throw new Error(r.error.message);
+  }, []);
 
   const {
     pageState,
@@ -745,7 +819,7 @@ export default function App() {
         if (result.command) pushCommand(result.command);
         if (result.toast) showToast(result.toast.msg, result.toast.kind);
       } catch (err) {
-        showToast(cleanError(err), 'error');
+        showToast(cleanError(err), "error");
       }
     },
     [breakpoints, pushCommand, showToast],
@@ -760,7 +834,7 @@ export default function App() {
         setBreakpoints(result.breakpoints);
         if (result.command) pushCommand(result.command);
       } catch (err) {
-        showToast(cleanError(err), 'error');
+        showToast(cleanError(err), "error");
       }
     },
     [breakpoints, pushCommand, showToast],
@@ -776,13 +850,13 @@ export default function App() {
         const impact = await measureDeleteImpact(id);
         const scope =
           impact.files === 0
-            ? 'No compiled styles reference this breakpoint.'
-            : `Affects ${impact.rules} rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}.`;
+            ? "No compiled styles reference this breakpoint."
+            : `Affects ${impact.rules} rule${impact.rules === 1 ? "" : "s"} across ${impact.files} file${impact.files === 1 ? "" : "s"}.`;
         if (
           !(await confirmDialog({
             title: `Delete ${target.label}?`,
             body: `${scope} This cannot be merged into another breakpoint — one Undo restores every touched file.`,
-            confirmLabel: 'Delete',
+            confirmLabel: "Delete",
             danger: true,
           }))
         ) {
@@ -792,11 +866,12 @@ export default function App() {
         setBreakpoints(result.breakpoints);
         if (result.command) pushCommand(result.command);
         if (device === id) {
-          const base = result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
+          const base =
+            result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
           if (base) setDevice(base.id);
         }
       } catch (err) {
-        showToast(cleanError(err), 'error');
+        showToast(cleanError(err), "error");
       }
     },
     [breakpoints, device, pushCommand, showToast],
@@ -806,9 +881,11 @@ export default function App() {
   selectedIdRef.current = selectedId;
 
   useEffect(() => {
-    const offProgress = ipc.dev.onProgress(({ message }) => setBusy(message || null));
+    const offProgress = ipc.dev.onProgress(({ message }) =>
+      setBusy(message || null),
+    );
     const offExit = ipc.dev.onExit(({ log }) => {
-      setDevStatus('off');
+      setDevStatus("off");
       setDevUrl(null);
       if (log) {
         devLogRef.current = log;
@@ -850,7 +927,12 @@ export default function App() {
       return undefined;
     }
     const watch = createPreviewWatch({
-      probe: async () => { const r = await ipc.dev.probePage(devUrl + (livePathRef.current || '/')); return r.ok ? r.value : { ok: false }; },
+      probe: async () => {
+        const r = await ipc.dev.probePage(
+          devUrl + (livePathRef.current || "/"),
+        );
+        return r.ok ? r.value : { ok: false };
+      },
       onRecover: () => setRefreshKey((k) => k + 1),
     });
     // Every write the app makes, plus every change made outside it.
@@ -862,11 +944,11 @@ export default function App() {
       // that stayed open, a machine that slept) nothing says so: the page just
       // stops updating and the only way to see an edit is the refresh button.
       // The app's own watcher saw this change, so it says it directly too.
-      if (d?.external) tellCanvas({ type: 'avb:patch-now' });
+      if (d?.external) tellCanvas({ type: "avb:patch-now" });
       // `<style>` text changed in a persisted .astro file (dock or styles
       // panel). Morph does not re-fetch already-loaded style modules, so
       // ask the canvas to patch them from a fresh no-store fetch.
-      if (d?.styles) tellCanvas({ type: 'avb:reload-styles' });
+      if (d?.styles) tellCanvas({ type: "avb:reload-styles" });
     });
     return () => {
       offWrite();
@@ -883,20 +965,24 @@ export default function App() {
     const result = r.ok ? r.value : null;
     setScan(result);
     if (result?.trailingSlash) setTrailingSlash(result.trailingSlash);
-    ipc.project.listClasses(projectPath)
-      .then((rc) => setProjectClasses(rc.ok ? (rc.value || []) : []))
+    ipc.project
+      .listClasses(projectPath)
+      .then((rc) => setProjectClasses(rc.ok ? rc.value || [] : []))
       .catch(() => {});
     return result;
   }, []);
 
   const startPreview = useCallback(
     async (projectPath) => {
-      setDevStatus('starting');
+      setDevStatus("starting");
       const result = await ipc.dev.startServer(projectPath);
       if (!result.ok) {
-        setDevStatus('off');
+        setDevStatus("off");
         setBusy(null);
-        showToast(`Preview failed to start — see the log in the preview area.`, 'error');
+        showToast(
+          `Preview failed to start — see the log in the preview area.`,
+          "error",
+        );
         const msg = cleanError(new Error(result.error.message));
         devLogRef.current = msg;
         setDevLog(msg);
@@ -906,12 +992,12 @@ export default function App() {
       const { url, external, trailingSlash: resolved } = result.value;
       setDevUrl(url);
       if (resolved) setTrailingSlash(resolved);
-      setDevStatus('on');
+      setDevStatus("on");
       setDevDiag(null);
       if (external) {
         showToast(
           `Reusing the dev server already running for this project (${url}) — canvas outlines need the app's own server, so stop that one to enable them.`,
-          'info'
+          "info",
         );
       }
       // Keep the start screen's picture of this project current in the
@@ -922,19 +1008,19 @@ export default function App() {
         ipc.recents.refreshThumb({ projectPath, url, background: true });
       }, 6000);
     },
-    [showToast, diagnose]
+    [showToast, diagnose],
   );
 
   const loadProject = useCallback(
     async (projectPath) => {
       const name = projectPath.split(/[\\/]/).filter(Boolean).pop();
       setProject({ path: projectPath, name });
-      setLeftTab('navigator');
+      setLeftTab("navigator");
       // Every project opens on its base breakpoint — a breakpoint left over
       // from the last project isn't a choice the user made about this one.
       // 'desktop' is a placeholder until the breakpoints-read effect below
       // corrects it to whichever entry this project actually flags base.
-      setDevice('desktop');
+      setDevice("desktop");
       ipc.recents.add(projectPath);
       const result = await rescan(projectPath);
 
@@ -943,7 +1029,7 @@ export default function App() {
       if (!hasDeps) {
         const installResult = await ipc.project.installDeps(projectPath);
         if (!installResult.ok) {
-          showToast(installResult.error.message, 'error');
+          showToast(installResult.error.message, "error");
         }
         setBusy(null);
       }
@@ -951,10 +1037,12 @@ export default function App() {
       ipc.project.watch(projectPath);
 
       const first =
-        result.pages.find((p) => p.name === 'index.astro') || result.pages[0] || null;
+        result.pages.find((p) => p.name === "index.astro") ||
+        result.pages[0] ||
+        null;
       if (first) selectPage(first);
     },
-    [rescan, startPreview] // eslint-disable-line react-hooks/exhaustive-deps
+    [rescan, startPreview], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // A window can come up owing a project: one was picked from the menu and the
@@ -965,11 +1053,13 @@ export default function App() {
   useEffect(() => {
     if (reopenedRef.current) return;
     reopenedRef.current = true;
-    ipc.project.pending()
-      .then((r) => { if (r.ok && r.value) loadProject(r.value); })
+    ipc.project
+      .pending()
+      .then((r) => {
+        if (r.ok && r.value) loadProject(r.value);
+      })
       .catch(() => {});
   }, [loadProject]);
-
 
   // ----------------------------------------------------------------
   // Page loading & saving
@@ -987,14 +1077,14 @@ export default function App() {
       await flushSave();
       await ipc.project.close(next);
     },
-    [flushSave]
+    [flushSave],
   );
 
   useEffect(() => {
-    const offClose = ipc.menu.on('closeProject', () => {
+    const offClose = ipc.menu.on("closeProject", () => {
       if (projectRef.current) void leaveProject(null);
     });
-    const offOpen = ipc.menu.on('openProject', async () => {
+    const offOpen = ipc.menu.on("openProject", async () => {
       const openResult = await ipc.project.openDialog();
       const picked = openResult.ok ? openResult.value : null;
       const next = picked?.projectPath || picked?.path || null;
@@ -1028,14 +1118,14 @@ export default function App() {
       // on its outermost node, which is the layout wrapper when it has one.
       if (result?.model?.nodes) {
         const start =
-          entry.kind === 'component'
+          entry.kind === "component"
             ? openingSelection(result.model.nodes)
             : outermostNode(result.model.nodes);
         if (start) setSelectedId(start.id);
       }
       dropPageHistory(); // page snapshots don't apply to another page; commands stay
     },
-    [flushSave]
+    [flushSave],
   );
 
   // What's typed in the URL bar while it's being edited; null means "show the
@@ -1046,10 +1136,10 @@ export default function App() {
   const selectPage = useCallback(
     async (page) => {
       // Opening a page from the switcher leaves any component drill-down.
-      setEditStack([{ ...page, kind: 'page' }]);
-      await openFile({ ...page, kind: 'page' });
+      setEditStack([{ ...page, kind: "page" }]);
+      await openFile({ ...page, kind: "page" });
     },
-    [openFile]
+    [openFile],
   );
 
   // An injected route has no file in this project to open — its source lives
@@ -1059,11 +1149,16 @@ export default function App() {
     async (entry) => {
       await flushSave();
       setEditStack([]);
-      setCurrentPage({ kind: 'route', name: entry.route, route: entry.route, from: entry.from });
+      setCurrentPage({
+        kind: "route",
+        name: entry.route,
+        route: entry.route,
+        from: entry.from,
+      });
       setPageState(null);
       setSelectedId(null);
     },
-    [flushSave]
+    [flushSave],
   );
 
   // Enter in the URL bar. A route names a page file, so this switches the
@@ -1073,25 +1168,26 @@ export default function App() {
   const goToUrl = useCallback(
     (typed) => {
       setUrlDraft(null);
-      const raw = String(typed || '').trim();
+      const raw = String(typed || "").trim();
       if (!raw) return;
       // Accept a full URL or a bare path.
       let route = raw;
       const m = raw.match(/^https?:\/\/[^/]+(\/.*)?$/i);
-      if (m) route = m[1] || '/';
-      if (!route.startsWith('/')) route = '/' + route;
-      route = route.replace(/\?.*$|#.*$/, '');
-      const norm = (r) => (r !== '/' ? r.replace(/\/$/, '') : r);
-      const page = (scan.pages || []).find((p) => norm(p.route) === norm(route));
+      if (m) route = m[1] || "/";
+      if (!route.startsWith("/")) route = "/" + route;
+      route = route.replace(/\?.*$|#.*$/, "");
+      const norm = (r) => (r !== "/" ? r.replace(/\/$/, "") : r);
+      const page = (scan.pages || []).find(
+        (p) => norm(p.route) === norm(route),
+      );
       if (page) {
         selectPage(page);
         return;
       }
-      showToast(`No page matches ${route}`, 'error');
+      showToast(`No page matches ${route}`, "error");
     },
-    [scan.pages, showToast, selectPage]
+    [scan.pages, showToast, selectPage],
   );
-
 
   // Re-reads whatever is open straight from disk. A git checkout rewrites the
   // working tree wholesale, and the file watcher can't be relied on for it:
@@ -1117,8 +1213,8 @@ export default function App() {
       dropPageHistory(); // page snapshots don't apply to another page; commands stay
     } else {
       const next = result.pages[0] || null;
-      setEditStack(next ? [{ ...next, kind: 'page' }] : []);
-      if (next) await openFile({ ...next, kind: 'page' });
+      setEditStack(next ? [{ ...next, kind: "page" }] : []);
+      if (next) await openFile({ ...next, kind: "page" });
       else {
         setCurrentPage(null);
         setPageState(null);
@@ -1137,16 +1233,19 @@ export default function App() {
       // '@/layouts/BaseLayout.astro'` renders as <Layout> — so follow the
       // page's own import first, and fall back to matching by filename.
       const { currentPage: host, pageState: state } = pageStateRef.current;
-      const spec = (state?.model?.imports || []).find((i) => i.name === name)?.path;
+      const spec = (state?.model?.imports || []).find(
+        (i) => i.name === name,
+      )?.path;
       let comp = null;
       // A caller that already knows the file means THAT file — the instances
       // popup names a component by where it lives, and two folders can hold
       // the same basename.
       if (filePath) {
-        comp =
-          scan.components.find((c) => c.path === filePath) ||
-          scan.layouts.find((l) => l.path === filePath) ||
-          { name, path: filePath };
+        comp = scan.components.find((c) => c.path === filePath) ||
+          scan.layouts.find((l) => l.path === filePath) || {
+            name,
+            path: filePath,
+          };
       }
       if (!comp && spec && host?.path) {
         const resolveResult = await ipc.project.resolveImport({
@@ -1154,12 +1253,23 @@ export default function App() {
           fromFile: host.path,
           spec,
         });
-        const { path: file } = resolveResult.ok ? resolveResult.value : { path: null };
+        const { path: file } = resolveResult.ok
+          ? resolveResult.value
+          : { path: null };
         if (file && /\.astro$/i.test(file)) {
-          comp = { name: file.split('/').pop().replace(/\.astro$/i, ''), path: file };
+          comp = {
+            name: file
+              .split("/")
+              .pop()
+              .replace(/\.astro$/i, ""),
+            path: file,
+          };
         } else if (file) {
           // A framework island (.jsx/.svelte/…) has no Astro tree to show.
-          showToast(`<${name}> is a ${file.split('.').pop()} component — edit it in code.`, 'error');
+          showToast(
+            `<${name}> is a ${file.split(".").pop()} component — edit it in code.`,
+            "error",
+          );
           return;
         }
       }
@@ -1168,7 +1278,7 @@ export default function App() {
         scan.components.find((c) => c.name === name) ||
         scan.layouts.find((l) => l.name === name);
       if (!comp) {
-        showToast(`Can't find a file for <${name}>.`, 'error');
+        showToast(`Can't find a file for <${name}>.`, "error");
         return;
       }
       const stack = editStackRef.current;
@@ -1193,15 +1303,15 @@ export default function App() {
       const hostNode = hostPath
         ? nodeAtPath(
             state?.model?.nodes || [],
-            String(hostPath).split('|').pop().split('.').map(Number)
+            String(hostPath).split("|").pop().split(".").map(Number),
           )
         : null;
       const focusPath = top?.focusPath ?? hostPath ?? null;
       const nested = top?.focusPath != null;
-      const focusOcc = nested ? top.focusOcc ?? 0 : hostOcc;
-      const focusWhole = nested ? !!top.focusWhole : hostNode?.id === 'layout';
+      const focusOcc = nested ? (top.focusOcc ?? 0) : hostOcc;
+      const focusWhole = nested ? !!top.focusWhole : hostNode?.id === "layout";
       const entry = {
-        kind: 'component',
+        kind: "component",
         name: comp.name,
         path: comp.path,
         focusPath,
@@ -1210,11 +1320,11 @@ export default function App() {
         hostKey: hostPath ?? null,
       };
       setEditStack((s) =>
-        s.some((e) => e.path === comp.path) ? s : [...s, entry]
+        s.some((e) => e.path === comp.path) ? s : [...s, entry],
       );
       await openFile(entry);
     },
-    [scan.components, scan.layouts, openFile, showToast]
+    [scan.components, scan.layouts, openFile, showToast],
   );
 
   // Back out one level: to the parent component if nested, else to the page.
@@ -1248,19 +1358,26 @@ export default function App() {
   const previewCommit = useCallback(
     async (commit) => {
       if (!project) return;
-      setBusy('Getting that version ready…');
+      setBusy("Getting that version ready…");
       try {
-        const r = await ipc.preview.atCommit({ projectPath: project.path, ref: commit.hash });
+        const r = await ipc.preview.atCommit({
+          projectPath: project.path,
+          ref: commit.hash,
+        });
         if (!r.ok) throw new Error(r.error.message);
         setPreviewRef(commit.hash);
-        setPreviewInfo({ url: r.value.url, subject: commit.subject, when: commit.when });
+        setPreviewInfo({
+          url: r.value.url,
+          subject: commit.subject,
+          when: commit.when,
+        });
       } catch (err) {
-        showToast(cleanError(err), 'error');
+        showToast(cleanError(err), "error");
       } finally {
         setBusy(null);
       }
     },
-    [project, showToast]
+    [project, showToast],
   );
 
   // Named apart from exitPreview below, which is the app's own interactive
@@ -1309,7 +1426,8 @@ export default function App() {
       // Chunk .html files feed the open page's Fragment subtrees — treat a
       // change to any of them like a change to the page itself.
       const affectsPage =
-        files.includes(page.path) || files.some((f) => f.toLowerCase().endsWith('.html'));
+        files.includes(page.path) ||
+        files.some((f) => f.toLowerCase().endsWith(".html"));
       if (!affectsPage) return;
 
       // Current page deleted externally.
@@ -1331,10 +1449,12 @@ export default function App() {
       // Re-select the node at the same tree position (ids regenerate).
       const selId = selectedIdRef.current;
       let nextSelected = selId;
-      if (selId && selId !== 'layout' && selId !== 'frontmatter') {
+      if (selId && selId !== "layout" && selId !== "frontmatter") {
         if (state?.editable && result.editable) {
           const trail = pathOfNode(state.model.nodes, selId);
-          nextSelected = trail ? (nodeAtPath(result.model.nodes, trail)?.id ?? null) : null;
+          nextSelected = trail
+            ? (nodeAtPath(result.model.nodes, trail)?.id ?? null)
+            : null;
         } else {
           nextSelected = null;
         }
@@ -1387,11 +1507,11 @@ export default function App() {
           nodeId = result.nodeId;
           return result;
         },
-        { immediate: true }
+        { immediate: true },
       );
       if (nodeId) setSelectedId(nodeId);
     },
-    [insertables, applyMutation, resolveImportPath]
+    [insertables, applyMutation, resolveImportPath],
   );
 
   // The page values a subtree reads — the props it would need once it's a file
@@ -1399,7 +1519,10 @@ export default function App() {
   // both times of the live model, so nothing can drift between them.
   const propsNeededFor = useCallback((model, node) => {
     if (!model || !node) return [];
-    const scope = namesInScope(model.extraFrontmatter || '', model.imports || []);
+    const scope = namesInScope(
+      model.extraFrontmatter || "",
+      model.imports || [],
+    );
     for (const v of loopVarsAt(model.nodes, node.id)) scope.add(v);
     // An imported component is carried across as an import, not passed as a prop.
     for (const imp of model.imports || []) scope.delete(imp.name);
@@ -1427,7 +1550,7 @@ export default function App() {
   // Navigator), and it only notices a request that arrives after it has
   // mounted — so the bump waits a tick for the tab to switch.
   const requestConvert = useCallback(() => {
-    setLeftTab('components');
+    setLeftTab("components");
     setTimeout(() => setCreateRequest((n) => n + 1), 0);
   }, []);
   const requestConvertRef = useRef(requestConvert);
@@ -1437,9 +1560,15 @@ export default function App() {
   // convert button, applied to any node rather than the selected one.
   const canConvertNode = useCallback((nodeId) => {
     const m = pageStateRef.current.pageState;
-    if (!m?.editable || !nodeId || nodeId === 'layout' || nodeId === 'frontmatter') return false;
+    if (
+      !m?.editable ||
+      !nodeId ||
+      nodeId === "layout" ||
+      nodeId === "frontmatter"
+    )
+      return false;
     const node = findNodeById(m.model.nodes, nodeId);
-    return !!node && (node.kind === 'element' || node.kind === 'component');
+    return !!node && (node.kind === "element" || node.kind === "component");
   }, []);
 
   // Convert from the Navigator's context menu: the menu was opened on a node
@@ -1450,7 +1579,7 @@ export default function App() {
       setSelectedId(nodeId);
       requestConvert();
     },
-    [canConvertNode, requestConvert]
+    [canConvertNode, requestConvert],
   );
 
   // Whether a node is a component instance with a file to unlink it to.
@@ -1458,7 +1587,12 @@ export default function App() {
     const st = pageStateRef.current.pageState;
     if (!st?.editable || !nodeId) return false;
     const node = findNodeById(st.model.nodes, nodeId);
-    return !!node && node.kind === 'component' && !node.dynamicTag && !node.astroAsset;
+    return (
+      !!node &&
+      node.kind === "component" &&
+      !node.dynamicTag &&
+      !node.astroAsset
+    );
   }, []);
 
   // Put a component instance back as the markup it stood for. The component's
@@ -1467,9 +1601,13 @@ export default function App() {
   const unlinkNode = useCallback(
     async (nodeId) => {
       const { currentPage: host, pageState: state } = pageStateRef.current;
-      const node = state?.model ? findNodeById(state.model.nodes, nodeId) : null;
+      const node = state?.model
+        ? findNodeById(state.model.nodes, nodeId)
+        : null;
       if (!host || !node || !canUnlinkNode(nodeId)) return;
-      const spec = (state.model.imports || []).find((i) => i.name === node.name)?.path;
+      const spec = (state.model.imports || []).find(
+        (i) => i.name === node.name,
+      )?.path;
       let file = null;
       if (spec) {
         const rr = await ipc.project.resolveImport({
@@ -1479,20 +1617,30 @@ export default function App() {
         });
         file = rr.ok ? rr.value.path : null;
       }
-      file = file || scan.components.find((c) => c.name === node.name)?.path || scan.layouts.find((l) => l.name === node.name)?.path;
+      file =
+        file ||
+        scan.components.find((c) => c.name === node.name)?.path ||
+        scan.layouts.find((l) => l.name === node.name)?.path;
       if (!file || !/\.astro$/i.test(file)) {
-        showToast(`<${node.name}> isn't an Astro file, so there is no markup to unlink it to.`, 'error');
+        showToast(
+          `<${node.name}> isn't an Astro file, so there is no markup to unlink it to.`,
+          "error",
+        );
         return;
       }
       const rf = await ipc.page.read(file);
       if (!rf.ok || !rf.value?.editable || !rf.value.model) {
-        showToast(`Couldn't read <${node.name}> to unlink it.`, 'error');
+        showToast(`Couldn't read <${node.name}> to unlink it.`, "error");
         return;
       }
       const cm = rf.value.model;
       const imports = [];
       for (const imp of cm.imports || []) {
-        const rb = await ipc.page.rebaseImport({ fromPagePath: file, toPagePath: host.path, spec: imp.path });
+        const rb = await ipc.page.rebaseImport({
+          fromPagePath: file,
+          toPagePath: host.path,
+          spec: imp.path,
+        });
         imports.push({ ...imp, path: rb.ok ? rb.value.path : imp.path });
       }
       // Asked once the component is known to be readable, so a refusal never
@@ -1503,9 +1651,11 @@ export default function App() {
           title: `Unlink ${node.name}?`,
           body:
             `This replaces <${node.name}> with its own markup, styles and script, so it no longer follows changes to ${node.name}.` +
-            (others > 0 ? ` The other ${others === 1 ? 'instance keeps' : `${others} instances keep`} using the component.` : '') +
-            ' You can undo it right after.',
-          confirmLabel: 'Unlink',
+            (others > 0
+              ? ` The other ${others === 1 ? "instance keeps" : `${others} instances keep`} using the component.`
+              : "") +
+            " You can undo it right after.",
+          confirmLabel: "Unlink",
           danger: true,
         }))
       ) {
@@ -1514,24 +1664,33 @@ export default function App() {
       let outcome = null;
       applyMutation(
         (m) => {
-          const result = unlinkComponent(m, { instanceId: nodeId, component: cm, imports });
+          const result = unlinkComponent(m, {
+            instanceId: nodeId,
+            component: cm,
+            imports,
+          });
           outcome = result;
           // An error rides the toast, which applyMutation treats as "nothing
           // changed" — no history entry, no save.
-          return result.error ? { model: result.model, toast: { msg: result.error, kind: 'error' } } : result;
+          return result.error
+            ? {
+                model: result.model,
+                toast: { msg: result.error, kind: "error" },
+              }
+            : result;
         },
-        { immediate: true }
+        { immediate: true },
       );
       if (!outcome || outcome.error) return;
       if (outcome?.nodeIds?.length) setSelectedId(outcome.nodeIds[0]);
       showToast(
         outcome?.warnings?.length
-          ? `Unlinked ${node.name}. ${outcome.warnings.join(' ')}`
+          ? `Unlinked ${node.name}. ${outcome.warnings.join(" ")}`
           : `Unlinked ${node.name}`,
-        outcome?.warnings?.length ? 'error' : 'success'
+        outcome?.warnings?.length ? "error" : "success",
       );
     },
-    [applyMutation, canUnlinkNode, scan.components, scan.layouts, showToast]
+    [applyMutation, canUnlinkNode, scan.components, scan.layouts, showToast],
   );
 
   const unlinkNodeRef = useRef(unlinkNode);
@@ -1550,13 +1709,13 @@ export default function App() {
       const body = usage.error
         ? `Couldn't check where <${comp.name}> is used, so pages using it may break. This removes the file from disk.`
         : total
-          ? `<${comp.name}> is used ${total} time${total === 1 ? '' : 's'} in ${files.length} file${files.length === 1 ? '' : 's'}. Those will break. This removes the file from disk.`
-          : 'Nothing uses it. This removes the file from disk.';
+          ? `<${comp.name}> is used ${total} time${total === 1 ? "" : "s"} in ${files.length} file${files.length === 1 ? "" : "s"}. Those will break. This removes the file from disk.`
+          : "Nothing uses it. This removes the file from disk.";
       if (
         !(await confirmDialog({
           title: `Delete ${comp.name}?`,
           body,
-          confirmLabel: 'Delete component',
+          confirmLabel: "Delete component",
           danger: true,
         }))
       ) {
@@ -1572,33 +1731,30 @@ export default function App() {
       }
       const dr = await ipc.page.delete(comp.path);
       if (!dr.ok) {
-        showToast(dr.error.message, 'error');
+        showToast(dr.error.message, "error");
         return;
       }
       await rescan(projectRef.current.path);
-      showToast(`Deleted ${comp.name}`, 'success');
+      showToast(`Deleted ${comp.name}`, "success");
     },
-    [componentUsage, openFile, rescan, showToast]
+    [componentUsage, openFile, rescan, showToast],
   );
 
   // The instances in the file that's already open — those a click can select
   // rather than navigate to.
-  const pageInstancesOf = useCallback(
-    (name) => {
-      const model = pageStateRef.current.pageState?.model;
-      if (!model) return [];
-      const out = [];
-      const walk = (list) => {
-        for (const n of list || []) {
-          if (n.kind === 'component' && n.name === name) out.push({ id: n.id });
-          if (Array.isArray(n.children)) walk(n.children);
-        }
-      };
-      walk(model.nodes);
-      return out;
-    },
-    []
-  );
+  const pageInstancesOf = useCallback((name) => {
+    const model = pageStateRef.current.pageState?.model;
+    if (!model) return [];
+    const out = [];
+    const walk = (list) => {
+      for (const n of list || []) {
+        if (n.kind === "component" && n.name === name) out.push({ id: n.id });
+        if (Array.isArray(n.children)) walk(n.children);
+      }
+    };
+    walk(model.nodes);
+    return out;
+  }, []);
 
   // Turn what's selected into a component of its own: write the file, then
   // replace the element in the page with an instance of it. The markup MOVES —
@@ -1609,7 +1765,10 @@ export default function App() {
     async (name, { withProps = true } = {}) => {
       const page = pageStateRef.current.currentPage;
       const model = pageStateRef.current.pageState?.model;
-      const node = model && selectedIdRef.current ? findNodeById(model.nodes, selectedIdRef.current) : null;
+      const node =
+        model && selectedIdRef.current
+          ? findNodeById(model.nodes, selectedIdRef.current)
+          : null;
       if (!page || !model || !node) return;
       const props = withProps ? propsNeededFor(model, node) : [];
       const cr = await ipc.component.create({
@@ -1621,7 +1780,7 @@ export default function App() {
         props,
       });
       if (!cr.ok) {
-        showToast(cr.error.message, 'error');
+        showToast(cr.error.message, "error");
         return;
       }
       const created = cr.value;
@@ -1646,7 +1805,7 @@ export default function App() {
           newNodeId = result.newNodeId;
           return result;
         },
-        { immediate: true }
+        { immediate: true },
       );
       if (newNodeId) setSelectedId(newNodeId);
       await rescan(projectRef.current.path);
@@ -1658,11 +1817,11 @@ export default function App() {
         stranded
           ? `Created ${created.rel} — it reads page data, so it will need props.`
           : props.length
-            ? `Created ${created.rel} with ${props.length} prop${props.length === 1 ? '' : 's'}.`
-            : `Created ${created.rel}`
+            ? `Created ${created.rel} with ${props.length} prop${props.length === 1 ? "" : "s"}.`
+            : `Created ${created.rel}`,
       );
     },
-    [applyMutation, propsNeededFor, rescan, showToast]
+    [applyMutation, propsNeededFor, rescan, showToast],
   );
 
   // A component from nothing: write the starter file, then step into it the
@@ -1677,7 +1836,7 @@ export default function App() {
         blank: true,
       });
       if (!cr.ok) {
-        showToast(cr.error.message, 'error');
+        showToast(cr.error.message, "error");
         return;
       }
       const created = cr.value;
@@ -1685,7 +1844,7 @@ export default function App() {
       await openComponent(name, undefined, 0, created.path);
       showToast(`Created ${created.rel}`);
     },
-    [openComponent, rescan, showToast]
+    [openComponent, rescan, showToast],
   );
 
   // ----------------------------------------------------------------
@@ -1719,13 +1878,16 @@ export default function App() {
         // markup: `jobs` is a const on the page it was copied from, and pasted
         // into another page it names nothing at all. Taken now rather than at
         // paste time, because by then this page may not even be open.
-        frontmatter: state.model.extraFrontmatter || '',
-        imports: (state.model.imports || []).map((i) => ({ name: i.name, path: i.path })),
+        frontmatter: state.model.extraFrontmatter || "",
+        imports: (state.model.imports || []).map((i) => ({
+          name: i.name,
+          path: i.path,
+        })),
         pagePath: pageStateRef.current.currentPage?.path || null,
       };
-      showToast(`Copied ${node.name || 'text'}`, 'success');
+      showToast(`Copied ${node.name || "text"}`, "success");
     },
-    [showToast]
+    [showToast],
   );
 
   // Pastes into the current selection when it can host children (a non-void
@@ -1743,7 +1905,9 @@ export default function App() {
     const names = namesUsedIn([clip.node]);
     const knows = (nm) =>
       state.model.imports.some((i) => i.name === nm) ||
-      new RegExp(`\\b${nm.replace(/\$/g, '\\$')}\\b`).test(state.model.extraFrontmatter || '');
+      new RegExp(`\\b${nm.replace(/\$/g, "\\$")}\\b`).test(
+        state.model.extraFrontmatter || "",
+      );
     const missing = [...names].filter((nm) => !knows(nm));
     // A component this project has is imported from where it actually lives,
     // whatever the page it was copied from called it.
@@ -1753,7 +1917,10 @@ export default function App() {
       const target = insertables.find((c) => c.name === nm);
       if (target) {
         byScan.add(nm);
-        resolved.push({ name: nm, paths: await resolveImportPath(target.path) });
+        resolved.push({
+          name: nm,
+          paths: await resolveImportPath(target.path),
+        });
       }
     }
 
@@ -1762,7 +1929,7 @@ export default function App() {
     // Both come across, and a declaration brings whatever it reads in turn.
     const carried = neededFrontmatter({
       names: missing.filter((nm) => !byScan.has(nm)),
-      frontmatter: clip.frontmatter || '',
+      frontmatter: clip.frontmatter || "",
       imports: clip.imports || [],
       has: knows,
     });
@@ -1770,7 +1937,7 @@ export default function App() {
     for (const imp of carried.imports) {
       // A relative path means something different from another page's folder.
       let rebased;
-      if (clip.pagePath && String(imp.path || '').startsWith('.')) {
+      if (clip.pagePath && String(imp.path || "").startsWith(".")) {
         const rb = await ipc.page.rebaseImport({
           fromPagePath: clip.pagePath,
           toPagePath: pageStateRef.current.currentPage?.path,
@@ -1795,21 +1962,27 @@ export default function App() {
           statements: carried.statements,
           insertables,
         }),
-      { immediate: true }
+      { immediate: true },
     );
 
     // Pasted outside the loop it was copied from? Its bindings would throw.
-    applyMutation((model) => {
-      const inScope = loopVarsAt(model.nodes, clone.id);
-      const lost = (clip.vars || []).filter((v) => !inScope.includes(v));
-      return stripBindingsAt(model, clone.id, lost);
-    }, { immediate: true });
+    applyMutation(
+      (model) => {
+        const inScope = loopVarsAt(model.nodes, clone.id);
+        const lost = (clip.vars || []).filter((v) => !inScope.includes(v));
+        return stripBindingsAt(model, clone.id, lost);
+      },
+      { immediate: true },
+    );
     setSelectedId(clone.id);
-    const brought = [...carriedImports.map((i) => i.name), ...carried.statements.map((s) => s.name)];
+    const brought = [
+      ...carriedImports.map((i) => i.name),
+      ...carried.statements.map((s) => s.name),
+    ];
     if (brought.length) {
       showToast(
-        `Brought ${brought.map((n) => `\`${n}\``).join(', ')} across from the page it was copied from.`,
-        'info'
+        `Brought ${brought.map((n) => `\`${n}\``).join(", ")} across from the page it was copied from.`,
+        "info",
       );
     }
   }, [applyMutation, insertables, resolveImportPath, showToast]);
@@ -1831,16 +2004,16 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       const id = matchEvent(e, appModeRef.current);
-      if (id === 'toggleCodeFullscreen') {
+      if (id === "toggleCodeFullscreen") {
         e.preventDefault();
         setCodeFullscreen((f) => !f);
-      } else if (id === 'toggleCodeDock') {
+      } else if (id === "toggleCodeDock") {
         e.preventDefault();
         setCodeOpen((v) => {
           if (!v) setTermOpen(false);
           return !v;
         });
-      } else if (id === 'toggleTerminal') {
+      } else if (id === "toggleTerminal") {
         e.preventDefault();
         setTermOpen((v) => {
           if (!v) setCodeOpen(false);
@@ -1851,8 +2024,8 @@ export default function App() {
     // global-shortcut: the dock commands — toggleTerminal, toggleCodeDock and
     // toggleCodeFullscreen. appModeRef is always current, so the effect
     // registers once and never needs to re-register on mode changes.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const [insertOpen, setInsertOpen] = useState(false);
@@ -1864,7 +2037,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       const id = matchEvent(e, appModeRef.current);
-      if (id !== 'showShortcuts') return;
+      if (id !== "showShortcuts") return;
       e.preventDefault();
       if (shortcutsOpenRef.current) {
         setShortcutsOpen(false);
@@ -1875,12 +2048,12 @@ export default function App() {
     };
     // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
     // showShortcuts declares no scope terms so it matches regardless of modal state.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
-    return ipc.menu.on('showShortcuts', () => {
+    return ipc.menu.on("showShortcuts", () => {
       if (shortcutsOpenRef.current) {
         setShortcutsOpen(false);
       } else if (!document.querySelector(MODAL_SELECTOR)) {
@@ -1898,7 +2071,7 @@ export default function App() {
     ipc.settings.get().then((r) => {
       if (live) setSoundEnabled(!!(r.ok && r.value?.sound));
     });
-    const off = ipc.menu.on('sound', (on) => setSoundEnabled(!!on));
+    const off = ipc.menu.on("sound", (on) => setSoundEnabled(!!on));
     return () => {
       live = false;
       off?.();
@@ -1911,18 +2084,21 @@ export default function App() {
   useEffect(() => {
     const openViaScope = () => {
       if (!pageStateRef.current.pageState?.editable) return;
-      if (!commandIsActive('insert', document.activeElement, appModeRef.current)) return;
+      if (
+        !commandIsActive("insert", document.activeElement, appModeRef.current)
+      )
+        return;
       setInsertOpen(true);
     };
-    const offMenu = ipc.menu.on('insert', openViaScope);
+    const offMenu = ipc.menu.on("insert", openViaScope);
     // Keys pressed while the canvas holds focus are relayed as avb:keydown.
     // Replay on document so existing listeners resolve them through the matcher —
     // a document-dispatched event bubbles to window, so window listeners see it too.
     const onMsg = (e) => {
-      if (e.data?.type !== 'avb:keydown') return;
+      if (e.data?.type !== "avb:keydown") return;
       const d = e.data;
       document.dispatchEvent(
-        new KeyboardEvent('keydown', {
+        new KeyboardEvent("keydown", {
           key: d.key,
           code: d.code,
           metaKey: !!d.metaKey,
@@ -1931,13 +2107,13 @@ export default function App() {
           shiftKey: !!d.shiftKey,
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     };
-    window.addEventListener('message', onMsg);
+    window.addEventListener("message", onMsg);
     return () => {
       offMenu();
-      window.removeEventListener('message', onMsg);
+      window.removeEventListener("message", onMsg);
     };
   }, []);
 
@@ -1946,7 +2122,7 @@ export default function App() {
   // read, and tested, without a running app.
   const insertTargetFor = useCallback(
     (model, selId, item) => placeInsert(model, selId, item, insertables),
-    [insertables]
+    [insertables],
   );
 
   const insertItem = useCallback(
@@ -1956,7 +2132,7 @@ export default function App() {
       if (!state?.editable) return;
       const target = insertTargetFor(state.model, selectedIdRef.current, item);
 
-      if (item.type === 'component') {
+      if (item.type === "component") {
         addComponent(item.name, target);
         return;
       }
@@ -1966,7 +2142,7 @@ export default function App() {
       // way a project component's is. Self-closing and already valid: Astro
       // throws on an <Image> with no src, so a bare one would swap the canvas
       // for a stack trace the moment it landed.
-      if (item.type === 'astroAsset') {
+      if (item.type === "astroAsset") {
         let assetId = null;
         applyMutation(
           (model) => {
@@ -1977,7 +2153,7 @@ export default function App() {
             assetId = result.nodeId;
             return result;
           },
-          { immediate: true }
+          { immediate: true },
         );
         if (assetId) setSelectedId(assetId);
         return;
@@ -1985,25 +2161,25 @@ export default function App() {
 
       const id = newId();
       let node = null;
-      if (item.type === 'element') {
+      if (item.type === "element") {
         const placeholder = DEFAULT_TEXT[item.tag];
         node = {
           id,
-          kind: 'element',
+          kind: "element",
           name: item.tag,
           props: {},
           children: VOID_ELEMENTS.has(item.tag)
             ? null
             : placeholder
-              ? [{ id: newId(), kind: 'text', value: placeholder }]
+              ? [{ id: newId(), kind: "text", value: placeholder }]
               : [],
         };
-      } else if (item.type === 'map') {
+      } else if (item.type === "map") {
         // No source until one is picked in the props panel. An empty literal
         // renders nothing; a placeholder name would throw "x is not defined"
         // and take the preview down the moment the loop lands on the page.
-        node = { id, kind: 'map', head: '[].map((item) => (', children: [] };
-      } else if (item.type === 'cond') {
+        node = { id, kind: "map", head: "[].map((item) => (", children: [] };
+      } else if (item.type === "cond") {
         // `true` until a real test is typed: the then branch renders, so the
         // condition is visible on the canvas the moment it lands.
         //
@@ -2014,35 +2190,39 @@ export default function App() {
         // condition directly (see branches.js) instead of a row saying "then".
         node = {
           id,
-          kind: 'cond',
-          op: '&&',
-          test: 'true',
-          children: [{ id: newId(), kind: 'branch', name: 'then', children: [] }],
+          kind: "cond",
+          op: "&&",
+          test: "true",
+          children: [
+            { id: newId(), kind: "branch", name: "then", children: [] },
+          ],
         };
-      } else if (item.type === 'comment') {
-        node = { id, kind: 'comment', value: ' Comment ' };
-      } else if (item.type === 'text') {
-        node = { id, kind: 'text', value: 'Text' };
-      } else if (item.type === 'expr') {
-        node = { id, kind: 'expr', value: '{/* code */}' };
-      } else if (item.type === 'doctype') {
-        node = { id, kind: 'raw-line', value: '<!doctype html>' };
-      } else if (item.type === 'style' || item.type === 'script') {
-        node = { id, kind: 'raw', name: item.type, props: {}, inner: '' };
+      } else if (item.type === "comment") {
+        node = { id, kind: "comment", value: " Comment " };
+      } else if (item.type === "text") {
+        node = { id, kind: "text", value: "Text" };
+      } else if (item.type === "expr") {
+        node = { id, kind: "expr", value: "{/* code */}" };
+      } else if (item.type === "doctype") {
+        node = { id, kind: "raw-line", value: "<!doctype html>" };
+      } else if (item.type === "style" || item.type === "script") {
+        node = { id, kind: "raw", name: item.type, props: {}, inner: "" };
       }
       if (!node) return;
-      applyMutation((model) => insertNode(model, node, target), { immediate: true });
+      applyMutation((model) => insertNode(model, node, target), {
+        immediate: true,
+      });
       setSelectedId(id);
     },
-    [insertTargetFor, addComponent, applyMutation]
+    [insertTargetFor, addComponent, applyMutation],
   );
 
   // True while the CMS covers the canvas: the page-editing shortcuts below
   // would act on a selection the user can't see.
   const cmsOpenRef = useRef(false);
-  cmsOpenRef.current = leftTab === 'cms' && (!!cmsRel || !!contentName);
+  cmsOpenRef.current = leftTab === "cms" && (!!cmsRel || !!contentName);
 
-  const cmsOpen = leftTab === 'cms' && (!!cmsRel || !!contentName);
+  const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName);
   const appMode = useMemo(
     () => ({
       preview: inPreview || !!previewRef,
@@ -2051,7 +2231,14 @@ export default function App() {
       codeFullscreen,
       drilledIn: editStack.length > 1,
     }),
-    [inPreview, previewRef, cmsOpen, codeOpen, codeFullscreen, editStack.length]
+    [
+      inPreview,
+      previewRef,
+      cmsOpen,
+      codeOpen,
+      codeFullscreen,
+      editStack.length,
+    ],
   );
   // Kept current every render so the dock-toggle listener closure can always
   // read the latest mode without needing to re-register on every state change.
@@ -2064,7 +2251,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e) => {
       switch (matchEvent(e, appModeRef.current)) {
-        case 'redo': {
+        case "redo": {
           e.preventDefault();
           if (isInTextField(e.target)) {
             void ipc.native.redo();
@@ -2073,58 +2260,59 @@ export default function App() {
           }
           return;
         }
-        case 'insert': {
+        case "insert": {
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
           setInsertOpen(true);
           return;
         }
-        case 'makeComponent': {
+        case "makeComponent": {
           if (!pageStateRef.current.pageState?.editable) return;
-          if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter') return;
+          if (!selectedIdRef.current || selectedIdRef.current === "frontmatter")
+            return;
           e.preventDefault();
           requestConvertRef.current();
           return;
         }
-        case 'unlinkComponent': {
+        case "unlinkComponent": {
           if (!canUnlinkNodeRef.current(selectedIdRef.current)) return;
           e.preventDefault();
           void unlinkNodeRef.current(selectedIdRef.current);
           return;
         }
-        case 'focusClassField': {
+        case "focusClassField": {
           if (!selectedIdRef.current) return;
           e.preventDefault();
-          setRightTab('settings');
+          setRightTab("settings");
           setClassFocus((n) => n + 1);
           return;
         }
-        case 'editCodeForSelection': {
+        case "editCodeForSelection": {
           if (!pageStateRef.current.pageState?.editable) return;
           if (openCodeDockRef.current?.()) e.preventDefault();
           return;
         }
-        case 'showStylePanel': {
+        case "showStylePanel": {
           e.preventDefault();
-          setRightTab('style');
+          setRightTab("style");
           return;
         }
-        case 'showSettingsPanel': {
+        case "showSettingsPanel": {
           e.preventDefault();
-          setRightTab('settings');
+          setRightTab("settings");
           return;
         }
-        case 'deleteElement': {
+        case "deleteElement": {
           const selId = selectedIdRef.current;
-          if (!selId || selId === 'frontmatter') return;
+          if (!selId || selId === "frontmatter") return;
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
           removeNode(selId);
           return;
         }
-        case 'duplicateElement': {
+        case "duplicateElement": {
           const selId = selectedIdRef.current;
-          if (!selId || selId === 'frontmatter') return;
+          if (!selId || selId === "frontmatter") return;
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
           duplicateNode(selId);
@@ -2135,8 +2323,8 @@ export default function App() {
     // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
     // makeComponent, editCodeForSelection, focusClassField, showStylePanel,
     // showSettingsPanel — dispatched through the matcher.
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [removeNode, duplicateNode, redo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
@@ -2158,42 +2346,53 @@ export default function App() {
       // panel, the CMS itself. A command carries its own inverse and needs no
       // page — and a snapshot without one is dropped rather than applied, which
       // undo already does.
-      ipc.menu.on('undo', () => {
+      ipc.menu.on("undo", () => {
         if (isInTextField(document.activeElement)) {
           ipc.native.undo();
           return;
         }
         undo();
       }),
-      ipc.menu.on('redo', () => {
+      ipc.menu.on("redo", () => {
         if (isInTextField(document.activeElement)) {
           ipc.native.redo();
           return;
         }
         redo();
       }),
-      ipc.menu.on('copy', () => {
-        if (isInTextField(document.activeElement) || String(window.getSelection() || '')) {
+      ipc.menu.on("copy", () => {
+        if (
+          isInTextField(document.activeElement) ||
+          String(window.getSelection() || "")
+        ) {
           ipc.native.copy();
           return;
         }
         const selId = selectedIdRef.current;
-        if (selId && pageStateRef.current.pageState?.editable && !cmsOpenRef.current) {
+        if (
+          selId &&
+          pageStateRef.current.pageState?.editable &&
+          !cmsOpenRef.current
+        ) {
           copyNode(selId);
         }
       }),
-      ipc.menu.on('paste', () => {
+      ipc.menu.on("paste", () => {
         if (isInTextField(document.activeElement)) {
           ipc.native.paste();
           return;
         }
-        if (nodeClipboardRef.current && pageStateRef.current.pageState?.editable && !cmsOpenRef.current) {
+        if (
+          nodeClipboardRef.current &&
+          pageStateRef.current.pageState?.editable &&
+          !cmsOpenRef.current
+        ) {
           pasteNode();
         }
       }),
       // ⇧⌘C — the selection's file:line trail, for pasting into an AI chat.
       // Copies markup coordinates, not markup: ⌘C already does the node.
-      ipc.menu.on('copySelection', async () => {
+      ipc.menu.on("copySelection", async () => {
         // The lines are read off the file on disk, and typing is saved on a
         // 300 ms debounce — land the pending edit first or they're one edit old.
         await flushSave();
@@ -2201,8 +2400,9 @@ export default function App() {
           projectPath: projectRef.current?.path,
           keys: selectionKeysRef.current,
         });
-        if (res.ok && res.value?.ok) showToast('Selection copied — paste it into your AI chat.');
-        else showToast('Nothing selected to copy.', 'error');
+        if (res.ok && res.value?.ok)
+          showToast("Selection copied — paste it into your AI chat.");
+        else showToast("Nothing selected to copy.", "error");
       }),
     ];
     return () => offs.forEach((off) => off());
@@ -2221,7 +2421,10 @@ export default function App() {
     // URL field (built from the same entry) went on claiming otherwise.
     const path =
       livePathRef.current ||
-      routeToPath(pageStateRef.current.currentPage?.route || '/', trailingSlash);
+      routeToPath(
+        pageStateRef.current.currentPage?.route || "/",
+        trailingSlash,
+      );
     previewPathRef.current = path;
     setPreviewSrc(devUrl + path);
     setInPreview(true);
@@ -2231,9 +2434,9 @@ export default function App() {
     setInPreview(false);
     const raw = previewPathRef.current;
     if (!raw) return;
-    let p = raw.split('?')[0].split('#')[0];
-    if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
-    const page = scan.pages.find((pg) => pg.route === (p || '/'));
+    let p = raw.split("?")[0].split("#")[0];
+    if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+    const page = scan.pages.find((pg) => pg.route === (p || "/"));
     if (page && page.path !== pageStateRef.current.currentPage?.path) {
       selectPage(page);
     }
@@ -2243,26 +2446,26 @@ export default function App() {
   // avb:navigated from every loaded frame).
   useEffect(() => {
     const onMsg = (e) => {
-      if (e.data?.type !== 'avb:navigated' || !inPreviewRef.current) return;
+      if (e.data?.type !== "avb:navigated" || !inPreviewRef.current) return;
       const ifr = previewIframeRef.current;
       if (ifr && e.source === ifr.contentWindow) {
         previewPathRef.current = e.data.path;
       }
     };
-    window.addEventListener('message', onMsg);
-    return () => window.removeEventListener('message', onMsg);
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
   }, []);
 
   // Escape exits preview mode.
   useEffect(() => {
     const onKey = (e) => {
-      if (matchEvent(e, appModeRef.current) !== 'exitPreview') return;
+      if (matchEvent(e, appModeRef.current) !== "exitPreview") return;
       e.preventDefault();
       if (previewRef) exitCommitPreview();
       else exitPreview();
     };
-    document.addEventListener('keydown', onKey); // global-shortcut: exitPreview.
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: exitPreview.
+    return () => document.removeEventListener("keydown", onKey);
   }, [exitPreview, exitCommitPreview, previewRef]);
 
   // global-shortcut: enterPreview (⌘⇧V), openInBrowser (⌘⇧B),
@@ -2270,22 +2473,22 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       const id = matchEvent(e, appModeRef.current);
-      if (id === 'enterPreview') {
+      if (id === "enterPreview") {
         e.preventDefault();
         enterPreview();
-      } else if (id === 'openInBrowser') {
+      } else if (id === "openInBrowser") {
         e.preventDefault();
         if (liveUrlRef.current) ipc.shell.openExternal(liveUrlRef.current);
-      } else if (id === 'reloadPreview') {
+      } else if (id === "reloadPreview") {
         e.preventDefault();
         setRefreshKey((k) => k + 1);
-      } else if (id === 'gitCommit') {
+      } else if (id === "gitCommit") {
         e.preventDefault();
         setCommitRequest((n) => n + 1);
       }
     };
-    document.addEventListener('keydown', onKey); // global-shortcut: enterPreview, openInBrowser, reloadPreview, gitCommit.
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: enterPreview, openInBrowser, reloadPreview, gitCommit.
+    return () => document.removeEventListener("keydown", onKey);
   }, [enterPreview]);
 
   // Escape restores code-dock fullscreen even from an editor. Preview still
@@ -2293,41 +2496,42 @@ export default function App() {
   // listener, not the matcher, so the find panel does not need a scope term.
   useEffect(() => {
     const onKey = (e) => {
-      const findOpen = !!document.querySelector('.code-dock.on .cm-panel');
+      const findOpen = !!document.querySelector(".code-dock.on .cm-panel");
       if (findOpen) return;
-      if (matchEvent(e, appModeRef.current) !== 'exitCodeFullscreen') return;
+      if (matchEvent(e, appModeRef.current) !== "exitCodeFullscreen") return;
       e.preventDefault();
       e.stopImmediatePropagation();
       setCodeFullscreen(false);
     };
     // Capture so CodeMirror cannot swallow Esc (simplifySelection) before
     // we restore.
-    document.addEventListener('keydown', onKey, true); // global-shortcut: exitCodeFullscreen.
-    return () => document.removeEventListener('keydown', onKey, true);
+    document.addEventListener("keydown", onKey, true); // global-shortcut: exitCodeFullscreen.
+    return () => document.removeEventListener("keydown", onKey, true);
   }, []);
 
   // Escape backs out of a drilled-into component, one level at a time.
   useEffect(() => {
     const onKey = (e) => {
-      if (matchEvent(e, appModeRef.current) !== 'backOutOfComponent') return;
+      if (matchEvent(e, appModeRef.current) !== "backOutOfComponent") return;
       e.preventDefault();
       closeComponent();
     };
-    document.addEventListener('keydown', onKey); // global-shortcut: backOutOfComponent.
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: backOutOfComponent.
+    return () => document.removeEventListener("keydown", onKey);
   }, [closeComponent]);
 
   // The route list is written by the dev server as it resolves its routes, so
   // it is read once the server is up — and again after a rescan, since adding
   // a page of your own changes what the list holds.
   useEffect(() => {
-    if (!project || devStatus !== 'on') {
+    if (!project || devStatus !== "on") {
       setInjectedRoutes([]);
       return;
     }
     let live = true;
-    ipc.project.injectedRoutes({ projectPath: project.path })
-      .then((r) => { if (live) setInjectedRoutes(r.ok ? (r.value?.routes || []) : []); });
+    ipc.project.injectedRoutes({ projectPath: project.path }).then((r) => {
+      if (live) setInjectedRoutes(r.ok ? r.value?.routes || [] : []);
+    });
     return () => {
       live = false;
     };
@@ -2339,15 +2543,25 @@ export default function App() {
   useEffect(() => {
     const entry = editStack[0] || currentPage;
     const route = entry?.route;
-    if (!project || !entry || !route?.includes('[') || devStatus !== 'on' || !devUrl) {
+    if (
+      !project ||
+      !entry ||
+      !route?.includes("[") ||
+      devStatus !== "on" ||
+      !devUrl
+    ) {
       setDynamicPaths([]);
       return undefined;
     }
     let live = true;
-    ipc.page.dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
+    ipc.page
+      .dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
       .then((r) => {
         if (!live) return;
-        if (!r.ok) { setDynamicPaths([]); return; }
+        if (!r.ok) {
+          setDynamicPaths([]);
+          return;
+        }
         setDynamicPaths(r.value?.entries || []);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list.
@@ -2361,7 +2575,14 @@ export default function App() {
     // Frontmatter rather than the whole pageState: getStaticPaths lives there,
     // and depending on the model would re-run a collection query on every
     // keystroke in the page body.
-  }, [project, editStack, currentPage, devStatus, devUrl, pageState?.model?.extraFrontmatter]);
+  }, [
+    project,
+    editStack,
+    currentPage,
+    devStatus,
+    devUrl,
+    pageState?.model?.extraFrontmatter,
+  ]);
 
   // What one entry of each collection this file reads actually holds — the
   // sample values the binding picker shows beside a field's name. Only the dev
@@ -2374,11 +2595,17 @@ export default function App() {
   useEffect(() => {
     if (!project?.path) return undefined;
     let live = true;
-    ipc.content.collections(project.path)
-      .then((r) => live && setCollections(r.ok ? r.value?.collections || [] : []));
+    ipc.content
+      .collections(project.path)
+      .then(
+        (r) => live && setCollections(r.ok ? r.value?.collections || [] : []),
+      );
     const off = ipc.cms.onChanged(() => {
-      ipc.content.collections(project.path)
-        .then((r) => live && setCollections(r.ok ? r.value?.collections || [] : []));
+      ipc.content
+        .collections(project.path)
+        .then(
+          (r) => live && setCollections(r.ok ? r.value?.collections || [] : []),
+        );
     });
     return () => {
       live = false;
@@ -2386,12 +2613,14 @@ export default function App() {
     };
   }, [project?.path]);
   useEffect(() => {
-    if (!devUrl || devStatus !== 'on') return undefined;
-    const frontmatter = pageState?.model?.extraFrontmatter || '';
+    if (!devUrl || devStatus !== "on") return undefined;
+    const frontmatter = pageState?.model?.extraFrontmatter || "";
     // The entry on the canvas, which is what a reference in this file resolves
     // AGAINST — this post's author, not the collection's first.
     const props =
-      currentPage?.kind === 'component' ? null : dynamicPaths[dynamicIndex]?.props || null;
+      currentPage?.kind === "component"
+        ? null
+        : dynamicPaths[dynamicIndex]?.props || null;
     const wanted = [
       ...collectionsInScope(frontmatter).map((name) => ({ key: name, name })),
       ...referencesInScope(frontmatter, props).map((r) => ({
@@ -2404,12 +2633,17 @@ export default function App() {
     let live = true;
     Promise.all(
       wanted.map((w) =>
-        ipc.content.sampleEntry({ devUrl, name: w.name, id: w.id })
-          .then((r) => [w.key, r.ok ? r.value?.entry || null : null])
-      )
+        ipc.content
+          .sampleEntry({ devUrl, name: w.name, id: w.id })
+          .then((r) => [w.key, r.ok ? r.value?.entry || null : null]),
+      ),
     )
       .then((pairs) => {
-        if (live) setCollectionSamples((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+        if (live)
+          setCollectionSamples((prev) => ({
+            ...prev,
+            ...Object.fromEntries(pairs),
+          }));
       })
       .catch(() => {});
     return () => {
@@ -2439,7 +2673,11 @@ export default function App() {
     if (!current?.extraFrontmatter?.includes(QUERY_MARK)) return undefined;
     const timer = setTimeout(() => {
       const focused = document.activeElement;
-      if (focused?.closest?.('.props-field, .rich-content, .bind-input, .expr-input, .attr-editor'))
+      if (
+        focused?.closest?.(
+          ".props-field, .rich-content, .bind-input, .expr-input, .attr-editor",
+        )
+      )
         return;
       // Detection and prune live in pageModel; skip apply when nothing is dead
       // so we do not push a no-op history entry.
@@ -2456,7 +2694,6 @@ export default function App() {
   // own panels — and whatever page and scroll position the user left — into
   // the picture that is supposed to show the site.
 
-
   // The comment sitting directly above a node. The navigator folds it into
   // that node's row rather than giving it one of its own, and the props panel
   // edits it there — so a section's label and its note stay together.
@@ -2465,7 +2702,7 @@ export default function App() {
     const found = findParentList(model, nodeId);
     if (!found || found.index === 0) return null;
     const prev = found.list[found.index - 1];
-    return prev && prev.kind === 'comment' ? prev : null;
+    return prev && prev.kind === "comment" ? prev : null;
   };
 
   // Typing a bare class in the style panel's selector box puts it on the
@@ -2476,11 +2713,13 @@ export default function App() {
   // understand to extend, so that one is said out loud rather than dropped.
   const addClassToNode = useCallback(
     (nodeId, className) => {
-      const clean = String(className || '').trim();
+      const clean = String(className || "").trim();
       if (!nodeId || !clean) return;
-      applyMutation((model) => addClass(model, nodeId, clean), { immediate: true });
+      applyMutation((model) => addClass(model, nodeId, clean), {
+        immediate: true,
+      });
     },
-    [applyMutation]
+    [applyMutation],
   );
 
   // Writes an asset pick into a prop. The root decides the form:
@@ -2496,9 +2735,14 @@ export default function App() {
     async (nodeId, propName, picked) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
       if (!state?.editable || !page || !picked?.rel) return;
-      const withoutRoot = picked.rel.split('/').slice(1).join('/');
-      if (picked.root !== 'src') {
-        setProp(nodeId, propName, { type: 'string', value: '/' + withoutRoot }, true);
+      const withoutRoot = picked.rel.split("/").slice(1).join("/");
+      if (picked.root !== "src") {
+        setProp(
+          nodeId,
+          propName,
+          { type: "string", value: "/" + withoutRoot },
+          true,
+        );
         return;
       }
       const abs = picked.abs || `${projectRef.current?.path}/${picked.rel}`;
@@ -2521,15 +2765,15 @@ export default function App() {
             paths,
             withoutRoot,
           }),
-        { immediate: true }
+        { immediate: true },
       );
     },
-    [applyMutation, setProp]
+    [applyMutation, setProp],
   );
 
   const changeNodeKind = useCallback(
     async (nodeId, newTag) => {
-      const name = String(newTag || '').trim();
+      const name = String(newTag || "").trim();
       if (!/^[A-Z][\w$]*$/.test(name)) return false;
       const state = pageStateRef.current.pageState;
       if (!state?.editable) return false;
@@ -2537,15 +2781,18 @@ export default function App() {
       const comp = insertables.find((c) => c.name === name);
       const asset = ASTRO_ASSETS.some((a) => a.name === name);
       if (!already && !comp && !asset) return false;
-      const paths = comp && !already ? await resolveImportPath(comp.path) : null;
+      const paths =
+        comp && !already ? await resolveImportPath(comp.path) : null;
       applyChangeNodeKind(
         nodeId,
         name,
-        paths ? { importPath: chooseImportPath(state.model, paths) } : undefined
+        paths
+          ? { importPath: chooseImportPath(state.model, paths) }
+          : undefined,
       );
       return true;
     },
-    [insertables, resolveImportPath, applyChangeNodeKind]
+    [insertables, resolveImportPath, applyChangeNodeKind],
   );
 
   const layoutSeq = useRef(0);
@@ -2553,14 +2800,20 @@ export default function App() {
     async (layoutName) => {
       const seq = ++layoutSeq.current;
       const format = pageStateRef.current.pageState?.model?.format;
-      const isMd = format === 'md' || format === 'mdx';
+      const isMd = format === "md" || format === "mdx";
       if (isMd) {
-        const layout = layoutName ? scan.layouts.find((l) => l.name === layoutName) : null;
+        const layout = layoutName
+          ? scan.layouts.find((l) => l.name === layoutName)
+          : null;
         if (layoutName && !layout) return;
-        const rel = layout ? (await resolveImportPath(layout.path)).relative : null;
+        const rel = layout
+          ? (await resolveImportPath(layout.path)).relative
+          : null;
         if (seq !== layoutSeq.current) return;
         applyChangeLayout(
-          layoutName ? { name: layout.name, importPath: rel, relativePath: rel } : null
+          layoutName
+            ? { name: layout.name, importPath: rel, relativePath: rel }
+            : null,
         );
         return;
       }
@@ -2579,7 +2832,7 @@ export default function App() {
         importPath: chooseImportPath(model, paths),
       });
     },
-    [scan.layouts, resolveImportPath, applyChangeLayout]
+    [scan.layouts, resolveImportPath, applyChangeLayout],
   );
 
   // ----------------------------------------------------------------
@@ -2595,16 +2848,16 @@ export default function App() {
         layout,
       });
       if (!cp.ok) {
-        showToast(cp.error.message, 'error');
+        showToast(cp.error.message, "error");
         return;
       }
       const { pagePath } = cp.value;
       const result = await rescan(project.path);
       const page = result.pages.find((p) => p.path === pagePath);
       if (page) selectPage(page);
-      showToast(`Created ${name}.astro`, 'success');
+      showToast(`Created ${name}.astro`, "success");
     },
-    [project, scan.layouts, rescan, selectPage, showToast]
+    [project, scan.layouts, rescan, selectPage, showToast],
   );
 
   const deletePage = useCallback(
@@ -2612,15 +2865,18 @@ export default function App() {
       if (
         !(await confirmDialog({
           title: `Delete ${page.name}?`,
-          body: 'This removes the file from disk. It can be brought back from History if it was saved in a version.',
-          confirmLabel: 'Delete page',
+          body: "This removes the file from disk. It can be brought back from History if it was saved in a version.",
+          confirmLabel: "Delete page",
           danger: true,
         }))
       ) {
         return;
       }
       const dp = await ipc.page.delete(page.path);
-      if (!dp.ok) { showToast(dp.error.message, 'error'); return; }
+      if (!dp.ok) {
+        showToast(dp.error.message, "error");
+        return;
+      }
       const result = await rescan(project.path);
       if (currentPage?.path === page.path) {
         const next = result.pages[0] || null;
@@ -2630,9 +2886,9 @@ export default function App() {
           setPageState(null);
         }
       }
-      showToast(`Deleted ${page.name}`, 'success');
+      showToast(`Deleted ${page.name}`, "success");
     },
-    [project, currentPage, rescan, selectPage, showToast]
+    [project, currentPage, rescan, selectPage, showToast],
   );
 
   // Moves/renames a page (drag between folders, inline rename). `to` is the
@@ -2644,7 +2900,10 @@ export default function App() {
         from: page.path,
         to,
       });
-      if (!mp.ok) { showToast(mp.error.message, 'error'); return; }
+      if (!mp.ok) {
+        showToast(mp.error.message, "error");
+        return;
+      }
       const { newPath } = mp.value;
       const result = await rescan(project.path);
       if (pageStateRef.current.currentPage?.path === page.path) {
@@ -2652,56 +2911,75 @@ export default function App() {
         if (np) selectPage(np);
       }
     },
-    [project, rescan, selectPage, showToast]
+    [project, rescan, selectPage, showToast],
   );
 
   // Creates an (empty) folder with a placeholder name; the panel opens an
   // inline rename right after. Returns the created folder's name.
   const createPageFolder = useCallback(async () => {
     const existing = new Set(scan.pageFolders || []);
-    let name = 'new-folder';
+    let name = "new-folder";
     for (let i = 2; existing.has(name); i++) name = `new-folder-${i}`;
-    const cfr = await ipc.page.createFolder({ projectPath: project.path, dir: name });
-    if (!cfr.ok) { showToast(cfr.error.message, 'error'); return null; }
+    const cfr = await ipc.page.createFolder({
+      projectPath: project.path,
+      dir: name,
+    });
+    if (!cfr.ok) {
+      showToast(cfr.error.message, "error");
+      return null;
+    }
     await rescan(project.path);
     return name;
   }, [project, scan, rescan, showToast]);
 
   const renamePageFolder = useCallback(
     async (from, to) => {
-      const rfr = await ipc.page.renameFolder({ projectPath: project.path, from, to });
-      if (!rfr.ok) { showToast(rfr.error.message, 'error'); return; }
+      const rfr = await ipc.page.renameFolder({
+        projectPath: project.path,
+        from,
+        to,
+      });
+      if (!rfr.ok) {
+        showToast(rfr.error.message, "error");
+        return;
+      }
       const result = await rescan(project.path);
       // Re-select the current page if it lived inside the renamed folder.
       const cur = pageStateRef.current.currentPage;
       if (cur && !result.pages.some((p) => p.path === cur.path)) {
-        const newName = cur.name.startsWith(from + '/')
+        const newName = cur.name.startsWith(from + "/")
           ? to + cur.name.slice(from.length)
           : null;
         const np = newName && result.pages.find((p) => p.name === newName);
         if (np) selectPage(np);
       }
     },
-    [project, rescan, selectPage, showToast]
+    [project, rescan, selectPage, showToast],
   );
 
   const deletePageFolder = useCallback(
     async (dir, pageCount) => {
       const inside = pageCount
-        ? `the ${pageCount} page${pageCount === 1 ? '' : 's'} inside it and `
-        : '';
+        ? `the ${pageCount} page${pageCount === 1 ? "" : "s"} inside it and `
+        : "";
       if (
         !(await confirmDialog({
           title: `Delete the folder “${dir}”?`,
           body: `This removes ${inside}the folder from disk.`,
-          confirmLabel: 'Delete folder',
+          confirmLabel: "Delete folder",
           danger: true,
         }))
       ) {
         return;
       }
-      const dfr = await ipc.page.deleteFolder({ projectPath: project.path, dir });
-      if (!dfr.ok) { showToast(dfr.error.message, 'error'); return; }
+      const dfr = await ipc.page.deleteFolder({
+        projectPath: project.path,
+        dir,
+      });
+      if (!dfr.ok) {
+        showToast(dfr.error.message, "error");
+        return;
+      }
       const result = await rescan(project.path);
       const cur = pageStateRef.current.currentPage;
       if (cur && !result.pages.some((p) => p.path === cur.path)) {
@@ -2713,7 +2991,7 @@ export default function App() {
         }
       }
     },
-    [project, rescan, selectPage, showToast]
+    [project, rescan, selectPage, showToast],
   );
 
   // ----------------------------------------------------------------
@@ -2727,18 +3005,22 @@ export default function App() {
   const frontmatterCode = model
     ? [
         ...model.imports.map((i) => `import ${i.name} from '${i.path}';`),
-        ...(model.extraFrontmatter ? ['', model.extraFrontmatter] : []),
-      ].join('\n')
-    : '';
+        ...(model.extraFrontmatter ? ["", model.extraFrontmatter] : []),
+      ].join("\n")
+    : "";
 
   // One entry of a collection, asked for when someone opens it in the picker.
   // The ref is what stops a row that has no answer from asking again forever.
   const requestCollectionSample = (name) => {
-    if (!name || !devUrl || devStatus !== 'on') return;
+    if (!name || !devUrl || devStatus !== "on") return;
     if (sampleAskedRef.current.has(name)) return;
     sampleAskedRef.current.add(name);
-    ipc.content.sampleEntry({ devUrl, name })
-      .then((r) => setCollectionSamples((prev) => ({ ...prev, [name]: r.ok ? r.value?.entry || null : null })));
+    ipc.content.sampleEntry({ devUrl, name }).then((r) =>
+      setCollectionSamples((prev) => ({
+        ...prev,
+        [name]: r.ok ? r.value?.entry || null : null,
+      })),
+    );
   };
 
   // Binding to a collection this page doesn't read yet: the query that fetches
@@ -2751,7 +3033,7 @@ export default function App() {
     // When there is no model yet, still return the auto name the binding would
     // use — same as the pre-relocate helper.
     if (!model) {
-      return autoQueryName(collection, namesInScope('', []));
+      return autoQueryName(collection, namesInScope("", []));
     }
     const peek = ensureCollectionQueryModel(model, collection);
     if (peek.model !== model) {
@@ -2762,8 +3044,8 @@ export default function App() {
 
   const selectedNode =
     model && selectedId
-      ? selectedId === 'frontmatter'
-        ? { id: 'frontmatter', kind: 'frontmatter', value: frontmatterCode }
+      ? selectedId === "frontmatter"
+        ? { id: "frontmatter", kind: "frontmatter", value: frontmatterCode }
         : findNodeById(model.nodes, selectedId)
       : null;
 
@@ -2771,38 +3053,46 @@ export default function App() {
   // slots and layout controls live there), not Style. Keyed on the selection
   // changing, so the user can still switch tabs afterwards.
   const anim = useAnimations(selectedNode?.tag || selectedNode?.name || null); // PROTOTYPE
-  const selectsComponentOrLayout = selectedId === 'layout' || selectedNode?.kind === 'component';
+  const selectsComponentOrLayout =
+    selectedId === "layout" || selectedNode?.kind === "component";
   useEffect(() => {
-    if (selectedId && selectsComponentOrLayout) setRightTab('settings');
+    if (selectedId && selectsComponentOrLayout) setRightTab("settings");
   }, [selectedId, selectsComponentOrLayout]);
 
   // Navigator selection as the code dock binding understands it.
   const dockSelection =
     !selectedId || !selectedNode
-      ? { type: 'none' }
-      : selectedId === 'frontmatter' || selectedNode.kind === 'frontmatter'
-        ? { type: 'frontmatter' }
-        : { type: 'node', node: selectedNode };
+      ? { type: "none" }
+      : selectedId === "frontmatter" || selectedNode.kind === "frontmatter"
+        ? { type: "frontmatter" }
+        : { type: "node", node: selectedNode };
 
   // What the Components panel's create button would act on: the name to suggest
   // for the selected element, or why there's nothing to make a component from.
   const createFrom = useMemo(() => {
-    if (!pageState?.editable) return { reason: 'Open a page to make components from it.' };
-    if (!selectedNode) return { reason: 'Select an element on the canvas first.' };
+    if (!pageState?.editable)
+      return { reason: "Open a page to make components from it." };
+    if (!selectedNode)
+      return { reason: "Select an element on the canvas first." };
     const node = selectedNode;
-    if (node.kind === 'text' || node.kind === 'expr') {
-      return { reason: 'Select the element around this, not the text itself.' };
+    if (node.kind === "text" || node.kind === "expr") {
+      return { reason: "Select the element around this, not the text itself." };
     }
-    if (node.kind === 'frontmatter') return { reason: 'Select an element on the canvas first.' };
-    if (node.id === 'layout') return { reason: 'A layout is already a component of its own.' };
-    if (node.kind !== 'element' && node.kind !== 'component') {
-      return { reason: 'Select an element on the canvas first.' };
+    if (node.kind === "frontmatter")
+      return { reason: "Select an element on the canvas first." };
+    if (node.id === "layout")
+      return { reason: "A layout is already a component of its own." };
+    if (node.kind !== "element" && node.kind !== "component") {
+      return { reason: "Select an element on the canvas first." };
     }
     // Its first class is the name it already goes by — `.project-card` is a
     // better guess at a component name than `Div`. The tag is the fallback.
-    const first = namesIn(node.props?.class)[0] || namesIn(node.props?.['class:list'])[0] || '';
+    const first =
+      namesIn(node.props?.class)[0] ||
+      namesIn(node.props?.["class:list"])[0] ||
+      "";
     return {
-      name: toComponentName(first) || toComponentName(node.name) || 'Component',
+      name: toComponentName(first) || toComponentName(node.name) || "Component",
       label: `<${node.name}>`,
       // The page values it reads, which the new component can take as props.
       props: propsNeededFor(model, node),
@@ -2825,27 +3115,39 @@ export default function App() {
   // and the timer never fires.
   useEffect(() => {
     if (classesForRef.current === selectedId) return undefined;
-    const t = setTimeout(() => setSelectedClasses((prev) => (prev.length ? [] : prev)), 600);
+    const t = setTimeout(
+      () => setSelectedClasses((prev) => (prev.length ? [] : prev)),
+      600,
+    );
     return () => clearTimeout(t);
   }, [selectedId, classesTick]);
 
-  const layoutNode = model ? findNodeById(model.nodes, 'layout') : null;
+  const layoutNode = model ? findNodeById(model.nodes, "layout") : null;
   // The page may import its layout under any local name (e.g. `import Layout
   // from '../layouts/BaseLayout.astro'`) — resolve the wrapper back to a
   // scanned layout file name for display, pickers, and schema lookup.
   const currentLayoutName = (() => {
     // Markdown names its layout by path in frontmatter rather than wrapping
     // the page in a node, so the picker reads it from there.
-    if (model?.format === 'md' || model?.format === 'mdx') {
+    if (model?.format === "md" || model?.format === "mdx") {
       // Read back out of the frontmatter text, not a cached field: editing
       // that text by hand has to move the picker too.
-      const m = (model?.extraFrontmatter || '').match(/^[ \t]*layout[ \t]*:[ \t]*(.+?)[ \t]*$/m);
-      const base = m?.[1].replace(/^['"]|['"]$/g, '').split('/').pop()?.replace(/\.astro$/i, '');
-      return base && scan.layouts.some((l) => l.name === base) ? base : '';
+      const m = (model?.extraFrontmatter || "").match(
+        /^[ \t]*layout[ \t]*:[ \t]*(.+?)[ \t]*$/m,
+      );
+      const base = m?.[1]
+        .replace(/^['"]|['"]$/g, "")
+        .split("/")
+        .pop()
+        ?.replace(/\.astro$/i, "");
+      return base && scan.layouts.some((l) => l.name === base) ? base : "";
     }
-    if (!layoutNode) return '';
+    if (!layoutNode) return "";
     const imp = (model.imports || []).find((i) => i.name === layoutNode.name);
-    const base = imp?.path.split('/').pop()?.replace(/\.astro$/i, '');
+    const base = imp?.path
+      .split("/")
+      .pop()
+      ?.replace(/\.astro$/i, "");
     if (base && scan.layouts.some((l) => l.name === base)) return base;
     return layoutNode.name;
   })();
@@ -2865,10 +3167,12 @@ export default function App() {
     const passesClass =
       entry.hasRest &&
       !own.some((f) => /^class(Name|es)?$/i.test(f.name)) &&
-      !inherited.some((f) => f.name === 'class');
+      !inherited.some((f) => f.name === "class");
     return [
       ...own,
-      ...(passesClass ? [{ name: 'class', type: 'string', optional: true }] : []),
+      ...(passesClass
+        ? [{ name: "class", type: "string", optional: true }]
+        : []),
       ...inherited,
     ];
   };
@@ -2877,37 +3181,39 @@ export default function App() {
   // only appeared once something had already set one. Given first place, right
   // under the tag, on anything that renders an element.
   const withClassField = (fields) =>
-    fields.some((f) => f.name === 'class')
+    fields.some((f) => f.name === "class")
       ? fields
-      : [{ name: 'class', type: 'string', optional: true }, ...fields];
+      : [{ name: "class", type: "string", optional: true }, ...fields];
 
   const selectedSchema =
-    selectedNode && selectedNode.kind !== 'text'
-      ? selectedId === 'layout'
+    selectedNode && selectedNode.kind !== "text"
+      ? selectedId === "layout"
         ? schemaFor(scan.layouts.find((l) => l.name === currentLayoutName))
-        : selectedNode.kind === 'element'
+        : selectedNode.kind === "element"
           ? withClassField(getElementSchema(selectedNode.name))
           : selectedNode.dynamicTag
             ? // `<Tag>` from `const Tag = tag` renders a real element, so it
               // takes a class the same way one does.
               withClassField([])
-          : schemaFor(
-              selectedNode.astroAsset
-                ? astroAssetDef(selectedNode.name)
-                : insertables.find((c) => c.name === selectedNode.name)
-            )
+            : schemaFor(
+                selectedNode.astroAsset
+                  ? astroAssetDef(selectedNode.name)
+                  : insertables.find((c) => c.name === selectedNode.name),
+              )
       : [];
 
   // Slots offered by the selected node's parent (the component or layout the
   // node is slotted into) — turns the `slot` attribute into a dropdown.
   let slotOptions = null;
-  if (model && selectedNode && selectedId !== 'layout') {
+  if (model && selectedNode && selectedId !== "layout") {
     const parent = findParentNode(model.nodes, selectedId);
     if (parent) {
-      if (parent.id === 'layout') {
-        slotOptions = scan.layouts.find((l) => l.name === currentLayoutName)?.slots || null;
-      } else if (parent.kind === 'component') {
-        slotOptions = insertables.find((c) => c.name === parent.name)?.slots || null;
+      if (parent.id === "layout") {
+        slotOptions =
+          scan.layouts.find((l) => l.name === currentLayoutName)?.slots || null;
+      } else if (parent.kind === "component") {
+        slotOptions =
+          insertables.find((c) => c.name === parent.name)?.slots || null;
       }
     }
   }
@@ -2918,11 +3224,11 @@ export default function App() {
   const loopContext =
     model && selectedNode
       ? {
-          frontmatter: model.extraFrontmatter || '',
+          frontmatter: model.extraFrontmatter || "",
           imports: model.imports || [],
           ancestorHeads: (ancestorChain(model.nodes, selectedId) || [])
             .slice(0, -1)
-            .filter((n) => n.kind === 'map')
+            .filter((n) => n.kind === "map")
             .map((n) => n.head),
         }
       : null;
@@ -2935,37 +3241,49 @@ export default function App() {
   // says: it is in the file this one was opened from, at the focused path, and
   // the page's own scope is what its expressions come to.
   const [instanceProps, setInstanceProps] = useState(null);
-  const focusOf = currentPage?.kind === 'component' ? currentPage.focusPath : null;
+  const focusOf =
+    currentPage?.kind === "component" ? currentPage.focusPath : null;
   const hostFile = editStack.length > 1 ? editStack[0] : null;
   useEffect(() => {
-    if (!focusOf || !hostFile?.path) { setInstanceProps(null); return undefined }
+    if (!focusOf || !hostFile?.path) {
+      setInstanceProps(null);
+      return undefined;
+    }
     let dropped = false;
     void (async () => {
       try {
         const rh = await ipc.page.read(hostFile.path);
         const hostModel = rh.ok ? rh.value?.model : null;
         if (dropped || !hostModel) return;
-        const trail = String(focusOf).split('|').pop().split('.').map(Number);
+        const trail = String(focusOf).split("|").pop().split(".").map(Number);
         const instance = nodeAtPath(hostModel.nodes, trail);
-        if (!instance) { setInstanceProps(null); return }
+        if (!instance) {
+          setInstanceProps(null);
+          return;
+        }
         // The scope at the instance: the file's frontmatter, and the loops
         // around it — `project` inside `projects.map(…)` is what its props are
         // written against.
         const chain = ancestorChain(hostModel.nodes, instance.id) || [];
         setInstanceProps(
           resolveInstanceProps(instance, {
-            frontmatter: hostModel.extraFrontmatter || '',
+            frontmatter: hostModel.extraFrontmatter || "",
             imports: hostModel.imports || [],
-            ancestorHeads: chain.slice(0, -1).filter((n) => n.kind === 'map').map((n) => n.head),
+            ancestorHeads: chain
+              .slice(0, -1)
+              .filter((n) => n.kind === "map")
+              .map((n) => n.head),
             collectionSamples,
             collections,
-          })
+          }),
         );
       } catch {
         if (!dropped) setInstanceProps(null);
       }
     })();
-    return () => { dropped = true };
+    return () => {
+      dropped = true;
+    };
   }, [focusOf, hostFile?.path, collectionSamples, collections]);
 
   // Link settings (href fields): pages to link to and the ids on this page
@@ -2975,7 +3293,8 @@ export default function App() {
     const walkIds = (list) =>
       list.forEach((n) => {
         const idv = n.props?.id;
-        if (idv && idv.type === 'string' && idv.value) sectionIds.push(idv.value);
+        if (idv && idv.type === "string" && idv.value)
+          sectionIds.push(idv.value);
         if (Array.isArray(n.children)) walkIds(n.children);
       });
     walkIds(model.nodes);
@@ -3005,33 +3324,34 @@ export default function App() {
       seen.add(name);
       out.push({ name, kind });
     };
-    for (const t of HTML_TAGS) add(t, 'element');
-    for (const c of insertables) add(c.name, c.isLayout ? 'layout' : 'component');
-    for (const a of ASTRO_ASSETS) add(a.name, 'astroAsset');
-    for (const i of model?.imports || []) add(i.name, 'component');
+    for (const t of HTML_TAGS) add(t, "element");
+    for (const c of insertables)
+      add(c.name, c.isLayout ? "layout" : "component");
+    for (const a of ASTRO_ASSETS) add(a.name, "astroAsset");
+    for (const i of model?.imports || []) add(i.name, "component");
     return out;
   }, [insertables, model]);
 
   // Breadcrumb trail for the canvas toolbar: page → ancestors → selection.
   const crumbLabel = (n) => {
-    if (n.id === 'layout') return currentLayoutName || n.name;
+    if (n.id === "layout") return currentLayoutName || n.name;
     switch (n.kind) {
-      case 'text':
-        return 'text';
-      case 'comment':
-        return 'comment';
-      case 'expr':
-        return 'code';
-      case 'map': {
-        const at = n.head.indexOf('.map');
-        return at > 0 ? n.head.slice(0, at + 4) : 'loop';
+      case "text":
+        return "text";
+      case "comment":
+        return "comment";
+      case "expr":
+        return "code";
+      case "map": {
+        const at = n.head.indexOf(".map");
+        return at > 0 ? n.head.slice(0, at + 4) : "loop";
       }
-      case 'cond':
+      case "cond":
         return `if ${n.test}`;
-      case 'branch':
-        return n.name === 'else' ? 'else' : 'then';
-      case 'element':
-      case 'raw':
+      case "branch":
+        return n.name === "else" ? "else" : "then";
+      case "element":
+      case "raw":
         // First class wins; fall back to the bare tag when the element has
         // none. Reads `class:list` too, so a component's inner elements are
         // named the same way the navigator names them.
@@ -3045,7 +3365,7 @@ export default function App() {
   };
   // Floating CodeWindow is file-only (assets / imported symbols). .astro
   // frontmatter / style / script / HTML route into the code dock (#104).
-  const isFileWin = codeWin?.kind === 'file';
+  const isFileWin = codeWin?.kind === "file";
   const codeWinValue = isFileWin ? fileText : null;
 
   // Enter / “Edit code”: open or focus the matching dock pane. Returns whether
@@ -3065,17 +3385,20 @@ export default function App() {
   const openAssetFile = useCallback(
     async ({ rel, name }) => {
       const ra = await ipc.assets.readText({ projectPath: project.path, rel });
-      if (!ra.ok) { showToast(ra.error.message, 'error'); return; }
+      if (!ra.ok) {
+        showToast(ra.error.message, "error");
+        return;
+      }
       const { text } = ra.value;
       setFileText(text);
       setCodeWin({
-        kind: 'file',
+        kind: "file",
         rel,
         title: name,
-        language: /\.css$/i.test(name) ? 'css' : 'javascript',
+        language: /\.css$/i.test(name) ? "css" : "javascript",
       });
     },
-    [project, showToast]
+    [project, showToast],
   );
 
   // Opens the file an imported symbol is defined in, on its declaration —
@@ -3096,29 +3419,32 @@ export default function App() {
         spec: imp.spec,
         name,
       });
-      if (!rr.ok) { showToast(rr.error.message, 'error'); return false; }
+      if (!rr.ok) {
+        showToast(rr.error.message, "error");
+        return false;
+      }
       const r = rr.value;
       if (!r?.ok) {
         showToast(
-          r?.reason === 'too-large'
-            ? 'That file is too large to edit in the app.'
+          r?.reason === "too-large"
+            ? "That file is too large to edit in the app."
             : `Couldn't find where ${name} is defined (${imp.spec}).`,
-          'error'
+          "error",
         );
         return false;
       }
       setFileText(r.text);
       setCodeWin({
-        kind: 'file',
-        area: 'src',
+        kind: "file",
+        area: "src",
         rel: r.rel,
         title: r.rel,
-        language: /\.css$/i.test(r.rel) ? 'css' : 'javascript',
+        language: /\.css$/i.test(r.rel) ? "css" : "javascript",
         revealLine: r.line,
       });
       return true;
     },
-    [project, frontmatterCode, currentPage, showToast]
+    [project, frontmatterCode, currentPage, showToast],
   );
 
   // File edits stream to disk (debounced) — the dev server picks them up.
@@ -3126,23 +3452,23 @@ export default function App() {
   const setAssetFileText = useCallback(
     (text) => {
       setFileText(text);
-      if (!codeWin || codeWin.kind !== 'file') return;
+      if (!codeWin || codeWin.kind !== "file") return;
       const { rel, area } = codeWin;
       // Source files live anywhere in the project; assets are rooted in public/.
-      const write = area === 'src' ? ipc.src.writeText : ipc.assets.writeText;
+      const write = area === "src" ? ipc.src.writeText : ipc.assets.writeText;
       clearTimeout(fileSaveTimer.current);
       fileSaveTimer.current = setTimeout(() => {
         write({ projectPath: project.path, rel, text }).then((r) => {
-          if (!r.ok) showToast(`Save failed: ${r.error.message}`, 'error');
+          if (!r.ok) showToast(`Save failed: ${r.error.message}`, "error");
         });
       }, 300);
     },
-    [codeWin, project, showToast]
+    [codeWin, project, showToast],
   );
 
   const editedRel =
     editStack.length > 1 && project?.path
-      ? editStack[editStack.length - 1].path.replace(project.path + '/', '')
+      ? editStack[editStack.length - 1].path.replace(project.path + "/", "")
       : null;
 
   // The reported classes, keyed by node id — same walk as the render report,
@@ -3150,9 +3476,13 @@ export default function App() {
   const liveClassesById = React.useMemo(
     () =>
       nodeClasses && model
-        ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : '')
+        ? classesByNodeId(
+            nodeClasses,
+            model.nodes,
+            editedRel ? `${editedRel}|` : "",
+          )
         : null,
-    [nodeClasses, model, editedRel]
+    [nodeClasses, model, editedRel],
   );
 
   // The file being edited, relative to src/ — how the CMS addresses a page's
@@ -3160,13 +3490,15 @@ export default function App() {
   const openFileSrcRel = (() => {
     const p = editStack[editStack.length - 1]?.path || currentPage?.path;
     if (!p || !project?.path) return null;
-    const rel = p.startsWith(project.path + '/') ? p.slice(project.path.length + 1) : p;
-    return rel.startsWith('src/') ? rel.slice(4) : rel;
+    const rel = p.startsWith(project.path + "/")
+      ? p.slice(project.path.length + 1)
+      : p;
+    return rel.startsWith("src/") ? rel.slice(4) : rel;
   })();
 
   // A marker path may arrive namespaced (src/…/Card.astro|0.1). The index trail
   // after the pipe is what addresses a node in the open file's tree.
-  const trailOf = (p) => String(p).split('|').pop().split('.').map(Number);
+  const trailOf = (p) => String(p).split("|").pop().split(".").map(Number);
   // An edit renumbers paths, so a report from before it describes nodes that
   // have since moved. Drop it and show nothing until the page has re-rendered
   // and said so again — a marker on the wrong row is worse than none.
@@ -3181,9 +3513,13 @@ export default function App() {
   const [spacingHover, setSpacingHover] = useState(null);
 
   const crumbs = [];
-  if (currentPage) crumbs.push({ id: null, label: currentPage.name.replace(/\.(astro|md)$/i, '') });
-  if (model && selectedId === 'frontmatter') {
-    crumbs.push({ id: 'frontmatter', label: 'Frontmatter' });
+  if (currentPage)
+    crumbs.push({
+      id: null,
+      label: currentPage.name.replace(/\.(astro|md)$/i, ""),
+    });
+  if (model && selectedId === "frontmatter") {
+    crumbs.push({ id: "frontmatter", label: "Frontmatter" });
   } else if (model && selectedId) {
     const chain = ancestorChain(model.nodes, selectedId) || [];
     // A then has no row in the navigator, so the trail doesn't name it either —
@@ -3192,7 +3528,7 @@ export default function App() {
     crumbs.push(
       ...chain
         .filter((n, i) => n !== thenBranch(chain[i - 1]))
-        .map((n) => ({ id: n.id, label: crumbLabel(n) }))
+        .map((n) => ({ id: n.id, label: crumbLabel(n) })),
     );
   }
 
@@ -3211,17 +3547,18 @@ export default function App() {
   // markers were never emitted at all.
   const emptyNodeIds = React.useMemo(() => {
     if (!renderedPaths || !model) return null;
-    const prefix = editedRel ? `${editedRel}|` : '';
+    const prefix = editedRel ? `${editedRel}|` : "";
     const live = new Set();
     for (const p of renderedPaths) {
       const local = prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p;
-      const parts = local.split('.');
-      for (let i = parts.length; i > 0; i--) live.add(parts.slice(0, i).join('.'));
+      const parts = local.split(".");
+      for (let i = parts.length; i > 0; i--)
+        live.add(parts.slice(0, i).join("."));
     }
     // Only kinds where "renders nothing" is a fact about the page. A comment,
     // the frontmatter row or a doctype line never renders and saying so on
     // every one of them would be noise.
-    const MARKABLE = new Set(['element', 'component', 'map']);
+    const MARKABLE = new Set(["element", "component", "map"]);
     // …and neither <Fragment> nor <slot> ever puts an element on the page, so
     // there is nothing for the page to report about them and nothing to carry
     // their path. What they hold answers for them: children of either are
@@ -3238,8 +3575,9 @@ export default function App() {
     const walk = (list, trail, unmarked) => {
       list.forEach((n, i) => {
         const t = [...trail, i];
-        if (!unmarked && answers(n) && !live.has(t.join('.'))) ids.add(n.id);
-        if (Array.isArray(n.children)) walk(n.children, t, unmarked || isInlineRun(n.children));
+        if (!unmarked && answers(n) && !live.has(t.join("."))) ids.add(n.id);
+        if (Array.isArray(n.children))
+          walk(n.children, t, unmarked || isInlineRun(n.children));
       });
     };
     walk(model.nodes, [], false);
@@ -3251,13 +3589,14 @@ export default function App() {
   const stateIds = React.useMemo(() => {
     const empty = { hidden: new Set(), inert: new Set() };
     if (!nodeStates || !model) return empty;
-    const prefix = editedRel ? `${editedRel}|` : '';
-    const local = (p) => (prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p);
+    const prefix = editedRel ? `${editedRel}|` : "";
+    const local = (p) =>
+      prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p;
     const byPath = new Map();
     const walk = (list, trail) => {
       list.forEach((n, i) => {
         const t = [...trail, i];
-        byPath.set(t.join('.'), n.id);
+        byPath.set(t.join("."), n.id);
         if (Array.isArray(n.children)) walk(n.children, t);
       });
     };
@@ -3277,7 +3616,7 @@ export default function App() {
     if (!model || !id) return null;
     const trail = pathOfNode(model.nodes, id);
     if (!trail) return null;
-    const path = trail.join('.');
+    const path = trail.join(".");
     return editedRel ? `${editedRel}|${path}` : path;
   };
   // The right panel stays on whichever tab the user picked, whatever gets
@@ -3295,9 +3634,10 @@ export default function App() {
   // stack, so it's read from the stack rather than parsed out of the key.
   // Through a ref because the menu handler is bound long before this is in scope.
   const relOf = (abs) =>
-    abs && project?.path ? abs.replace(project.path + '/', '') : null;
+    abs && project?.path ? abs.replace(project.path + "/", "") : null;
   const openRel = relOf(currentPage?.path);
-  const leafTrail = model && selectedId ? pathOfNode(model.nodes, selectedId) : null;
+  const leafTrail =
+    model && selectedId ? pathOfNode(model.nodes, selectedId) : null;
   selectionKeysRef.current = !openRel
     ? []
     : [
@@ -3305,13 +3645,15 @@ export default function App() {
           .slice(1)
           .map((entry, i) => {
             const host = relOf(editStack[i].path);
-            return entry.hostKey && host ? `${host}#${trailOf(entry.hostKey).join('.')}` : null;
+            return entry.hostKey && host
+              ? `${host}#${trailOf(entry.hostKey).join(".")}`
+              : null;
           })
           .filter(Boolean),
-        selectedId === 'frontmatter'
+        selectedId === "frontmatter"
           ? `${openRel}#frontmatter`
           : leafTrail
-            ? `${openRel}#${leafTrail.join('.')}`
+            ? `${openRel}#${leafTrail.join(".")}`
             : `${openRel}#`,
       ];
 
@@ -3320,11 +3662,13 @@ export default function App() {
   useLayoutEffect(() => {
     const measure = () => {
       const el = rightTabRefs.current[rightTab];
-      setRightTabInd(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+      setRightTabInd(
+        el ? { left: el.offsetLeft, width: el.offsetWidth } : null,
+      );
     };
     measure();
     const strip = rightTabRefs.current[rightTab]?.parentElement;
-    if (!strip || typeof ResizeObserver === 'undefined') return;
+    if (!strip || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
     ro.observe(strip);
     return () => ro.disconnect();
@@ -3334,17 +3678,18 @@ export default function App() {
     if (!model || !p) return null;
     const n = nodeAtPath(model.nodes, trailOf(p));
     if (!n) return null;
-    const label = n.id === 'layout' ? currentLayoutName || n.name : crumbLabel(n);
+    const label =
+      n.id === "layout" ? currentLayoutName || n.name : crumbLabel(n);
     // A dynamic tag renders an element, so it shouldn't wear the component
     // colour on the canvas either.
     const kind =
-      n.kind === 'component' && !n.dynamicTag
-        ? 'component'
-        : n.kind === 'map' || n.kind === 'cond' || n.kind === 'branch'
-          ? 'map'
-          : 'element';
+      n.kind === "component" && !n.dynamicTag
+        ? "component"
+        : n.kind === "map" || n.kind === "cond" || n.kind === "branch"
+          ? "map"
+          : "element";
     // The tag drives the overlay's icon, so it matches the Navigator row.
-    const tag = n.kind === 'element' || n.kind === 'raw' ? n.name : null;
+    const tag = n.kind === "element" || n.kind === "raw" ? n.name : null;
     return {
       label,
       kind,
@@ -3352,8 +3697,8 @@ export default function App() {
       astroAsset: !!n.astroAsset,
       dynamicTag: !!n.dynamicTag,
       nodeKind: n.kind,
-      isLayout: n.id === 'layout',
-      bound: kind === 'element' && isDataBound(n),
+      isLayout: n.id === "layout",
+      bound: kind === "element" && isDataBound(n),
     };
   };
 
@@ -3369,7 +3714,11 @@ export default function App() {
         <div className="titlebar">
           <span className="spacer" />
         </div>
-        <WelcomeScreen onOpen={loadProject} setBusy={setBusy} showToast={showToast} />
+        <WelcomeScreen
+          onOpen={loadProject}
+          setBusy={setBusy}
+          showToast={showToast}
+        />
         {busy && <BusyOverlay message={busy} />}
         {toast && <Toast toast={toast} />}
         <ConfirmHost />
@@ -3381,10 +3730,13 @@ export default function App() {
   // everything outside the instance being worked on.
   const pageEntry = editStack[0] || currentPage;
   const patternRoute = pageEntry?.route;
-  const focusPath = currentPage?.kind === 'component' ? currentPage.focusPath : null;
-  const focusOcc = currentPage?.kind === 'component' ? currentPage.focusOcc ?? 0 : 0;
+  const focusPath =
+    currentPage?.kind === "component" ? currentPage.focusPath : null;
+  const focusOcc =
+    currentPage?.kind === "component" ? (currentPage.focusOcc ?? 0) : 0;
   // The focus routes clicks either way; this says whether it also draws.
-  const focusWhole = currentPage?.kind === 'component' && !!currentPage.focusWhole;
+  const focusWhole =
+    currentPage?.kind === "component" && !!currentPage.focusWhole;
   // A dynamic page's route is a pattern, not a URL — /posts/[slug] is a 404.
   // Preview one of the entries it actually stands for; `dynamicEntry` is which.
   const dynamicEntry = dynamicPaths[dynamicIndex] || null;
@@ -3396,14 +3748,17 @@ export default function App() {
   //     dynamic route, so `post.data.title` shows this post's actual title
   //   this file's own `interface Props` — no values, but every prop still says
   //     what it is, which is all a component outside a page can offer
-  const editedEntry = insertables.find((c) => c.path === currentPage?.path) || null;
+  const editedEntry =
+    insertables.find((c) => c.path === currentPage?.path) || null;
   const bindContext = loopContext && {
     ...loopContext,
     // A component's frontmatter is not the page's, so the page's entry is not
     // its data. What it does have is the instance it was opened from, whose
     // props are its Astro.props — the values it is rendering with right now.
     propsSample:
-      currentPage?.kind === 'component' ? instanceProps : dynamicEntry?.props || null,
+      currentPage?.kind === "component"
+        ? instanceProps
+        : dynamicEntry?.props || null,
     propsSchema: schemaFor(editedEntry),
     collectionSamples,
     collections,
@@ -3422,10 +3777,10 @@ export default function App() {
         ? {
             index: dynamicIndex,
             count: dynamicPaths.length,
-            label: dynamicEntry?.label || '',
+            label: dynamicEntry?.label || "",
             onStep: (dir) =>
               setDynamicIndex(
-                (i) => (i + dir + dynamicPaths.length) % dynamicPaths.length
+                (i) => (i + dir + dynamicPaths.length) % dynamicPaths.length,
               ),
           }
         : null,
@@ -3434,844 +3789,1006 @@ export default function App() {
   // from an integration, before one is picked — the dev server is still serving
   // a site. Show its root rather than an empty canvas: something running should
   // look like it is running.
-  const rootFallback = !patternRoute && !scan.pages.length && devStatus === 'on' ? '/' : null;
-  const pageRoute = dynamicEntry ? dynamicEntry.route : patternRoute || rootFallback;
+  const rootFallback =
+    !patternRoute && !scan.pages.length && devStatus === "on" ? "/" : null;
+  const pageRoute = dynamicEntry
+    ? dynamicEntry.route
+    : patternRoute || rootFallback;
   const pageUrlPath = pageRoute ? routeToPath(pageRoute, trailingSlash) : null;
   livePathRef.current = pageUrlPath;
   const liveUrl = devUrl && pageUrlPath ? devUrl + pageUrlPath : null;
   liveUrlRef.current = liveUrl;
   // The old version is served by its own dev server, on the same route the
   // editor is on, so switching in and out is a like-for-like comparison.
-  const oldVersionUrl = previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
+  const oldVersionUrl =
+    previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
 
   return (
     <AppModeContext.Provider value={appMode}>
-    <div className={`app${codeOpen && codeFullscreen ? ' code-fullscreen' : ''}`}>
-      <div className="titlebar">
-        <span className="app-title">{project.name}</span>
-        <span className="spacer" />
-        {editStack.length > 1 ? (
-          <ShortcutTooltip commandId="backOutOfComponent" placement="bottom">
-            <button
-              className="page-switch-btn comp-back"
-              aria-label={BY_ID['backOutOfComponent'].label}
-              onClick={closeComponent}
-            >
-              <ChevronLeftIcon size={13} />
-              <span className="comp-back-sep" />
-              <ElementComponentIcon size={13} />
-              <span className="page-switch-label">{currentPage?.name}</span>
-            </button>
-          </ShortcutTooltip>
-        ) : (
-          <PageSwitcher pages={scan.pages} currentPage={currentPage} onSelect={selectPage} />
-        )}
-        <div className="url-group">
-          <span
-            className={`status-dot ${devStatus === 'on' ? 'on' : devStatus === 'starting' ? 'starting' : 'off'}`}
-            title={`Dev server: ${devStatus}`}
-          />
-          <ShortcutTooltip commandId="reloadPreview" placement="bottom">
-            <button
-              className="ghost"
-              disabled={!liveUrl}
-              onClick={() => setRefreshKey((k) => k + 1)}
-            >
-              <RefreshIcon size={13} />
-            </button>
-          </ShortcutTooltip>
-          {/* A real input, not a label: the URL is something you copy out and
-              something you type a route into. Focus selects it all, so one
-              click and ⌘C gets the whole thing. */}
-          <input
-            className="url"
-            spellCheck={false}
-            value={urlDraft ?? liveUrl ?? ''}
-            placeholder={devStatus === 'starting' ? 'Starting Astro dev server…' : 'Preview offline'}
-            readOnly={!liveUrl}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => setUrlDraft(e.target.value)}
-            onBlur={() => setUrlDraft(null)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setUrlDraft(null);
-                e.currentTarget.blur();
-                return;
-              }
-              if (e.key !== 'Enter') return;
-              e.currentTarget.blur();
-              goToUrl(e.currentTarget.value);
-            }}
-          />
-          {/* Which entry of a dynamic route the canvas is showing. The template
-              is what gets edited either way — this only changes the data it's
-              rendered against. */}
-          {patternRoute?.includes('[') && (
-            <DynamicPicker
-              entries={dynamicPaths}
-              index={dynamicIndex}
-              onPick={setDynamicIndex}
-              error={dynamicError}
-              pattern={patternRoute}
+      <div
+        className={`app${codeOpen && codeFullscreen ? " code-fullscreen" : ""}`}
+      >
+        <div className="titlebar">
+          <span className="app-title">{project.name}</span>
+          <span className="spacer" />
+          {editStack.length > 1 ? (
+            <ShortcutTooltip commandId="backOutOfComponent" placement="bottom">
+              <button
+                className="page-switch-btn comp-back"
+                aria-label={BY_ID["backOutOfComponent"].label}
+                onClick={closeComponent}
+              >
+                <ChevronLeftIcon size={13} />
+                <span className="comp-back-sep" />
+                <ElementComponentIcon size={13} />
+                <span className="page-switch-label">{currentPage?.name}</span>
+              </button>
+            </ShortcutTooltip>
+          ) : (
+            <PageSwitcher
+              pages={scan.pages}
+              currentPage={currentPage}
+              onSelect={selectPage}
             />
           )}
-        </div>
-        <span className="spacer" />
-        {/* Both ways of viewing the site, kept together. */}
-        <div className="titlebar-actions">
-          <FloatingDelayGroup delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }} timeoutMs={TOOLTIP_WARMUP_MS}>
-            <ShortcutTooltip commandId="toggleCodeDock" label={codeOpen ? 'Hide Code' : 'Show Code'} placement="bottom">
+          <div className="url-group">
+            <span
+              className={`status-dot ${devStatus === "on" ? "on" : devStatus === "starting" ? "starting" : "off"}`}
+              title={`Dev server: ${devStatus}`}
+            />
+            <ShortcutTooltip commandId="reloadPreview" placement="bottom">
               <button
-                className={`titlebar-btn ${codeOpen ? 'on' : ''}`}
-                aria-label={codeOpen ? 'Hide Code' : 'Show Code'}
-                onClick={() => {
-                  setCodeOpen((v) => {
-                    if (!v) { setTermOpen(false); setAnimOpen(false); }
-                    return !v;
-                  });
-                }}
+                className="ghost"
+                disabled={!liveUrl}
+                onClick={() => setRefreshKey((k) => k + 1)}
               >
-                <CodeIcon size={14} />
+                <RefreshIcon size={13} />
               </button>
             </ShortcutTooltip>
-            <ShortcutTooltip commandId="toggleTerminal" label={termOpen ? 'Hide Terminal' : 'Show Terminal'} placement="bottom">
-              <button
-                className={`titlebar-btn ${termOpen ? 'on' : ''}`}
-                aria-label={termOpen ? 'Hide Terminal' : 'Show Terminal'}
-                onClick={() => {
-                  setTermOpen((v) => {
-                    if (!v) { setCodeOpen(false); setAnimOpen(false); }
-                    return !v;
-                  });
-                }}
+            {/* A real input, not a label: the URL is something you copy out and
+              something you type a route into. Focus selects it all, so one
+              click and ⌘C gets the whole thing. */}
+            <input
+              className="url"
+              spellCheck={false}
+              value={urlDraft ?? liveUrl ?? ""}
+              placeholder={
+                devStatus === "starting"
+                  ? "Starting Astro dev server…"
+                  : "Preview offline"
+              }
+              readOnly={!liveUrl}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => setUrlDraft(e.target.value)}
+              onBlur={() => setUrlDraft(null)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setUrlDraft(null);
+                  e.currentTarget.blur();
+                  return;
+                }
+                if (e.key !== "Enter") return;
+                e.currentTarget.blur();
+                goToUrl(e.currentTarget.value);
+              }}
+            />
+            {/* Which entry of a dynamic route the canvas is showing. The template
+              is what gets edited either way — this only changes the data it's
+              rendered against. */}
+            {patternRoute?.includes("[") && (
+              <DynamicPicker
+                entries={dynamicPaths}
+                index={dynamicIndex}
+                onPick={setDynamicIndex}
+                error={dynamicError}
+                pattern={patternRoute}
+              />
+            )}
+          </div>
+          <span className="spacer" />
+          {/* Both ways of viewing the site, kept together. */}
+          <div className="titlebar-actions">
+            <FloatingDelayGroup
+              delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+              timeoutMs={TOOLTIP_WARMUP_MS}
+            >
+              <ShortcutTooltip
+                commandId="toggleCodeDock"
+                label={codeOpen ? "Hide Code" : "Show Code"}
+                placement="bottom"
               >
-                <TerminalIcon size={14} />
-              </button>
-            </ShortcutTooltip>
-            {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-            <Tooltip content="Animations (prototype)" placement="bottom">
-              <button className={`titlebar-btn ${animOpen ? 'on' : ''}`} aria-label="Animations" onClick={() => { if (!animOpen) { setCodeOpen(false); setTermOpen(false); } setAnimOpen((v) => !v); }}>
-                <PlayIcon size={14} />
-              </button>
-            </Tooltip>
-          </FloatingDelayGroup>
-          <div className="titlebar-divider" role="separator" />
-          {/* Two things put the canvas into a state you are looking at rather
+                <button
+                  className={`titlebar-btn ${codeOpen ? "on" : ""}`}
+                  aria-label={codeOpen ? "Hide Code" : "Show Code"}
+                  onClick={() => {
+                    setCodeOpen((v) => {
+                      if (!v) {
+                        setTermOpen(false);
+                        setAnimOpen(false);
+                      }
+                      return !v;
+                    });
+                  }}
+                >
+                  <CodeIcon size={14} />
+                </button>
+              </ShortcutTooltip>
+              <ShortcutTooltip
+                commandId="toggleTerminal"
+                label={termOpen ? "Hide Terminal" : "Show Terminal"}
+                placement="bottom"
+              >
+                <button
+                  className={`titlebar-btn ${termOpen ? "on" : ""}`}
+                  aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
+                  onClick={() => {
+                    setTermOpen((v) => {
+                      if (!v) {
+                        setCodeOpen(false);
+                        setAnimOpen(false);
+                      }
+                      return !v;
+                    });
+                  }}
+                >
+                  <TerminalIcon size={14} />
+                </button>
+              </ShortcutTooltip>
+              {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
+              <Tooltip content="Animations (prototype)" placement="bottom">
+                <button
+                  className={`titlebar-btn ${animOpen ? "on" : ""}`}
+                  aria-label="Animations"
+                  onClick={() => {
+                    if (!animOpen) {
+                      setCodeOpen(false);
+                      setTermOpen(false);
+                    }
+                    setAnimOpen((v) => !v);
+                  }}
+                >
+                  <PlayIcon size={14} />
+                </button>
+              </Tooltip>
+            </FloatingDelayGroup>
+            <div className="titlebar-divider" role="separator" />
+            {/* Two things put the canvas into a state you are looking at rather
               than working in — the interactive preview, and an older version —
               and this button is where both of them end. Lit for either, so it
               is never on while the only button that turns it off looks idle. */}
-          <ShortcutTooltip
-            commandId="enterPreview"
-            label={previewRef ? 'Back to now' : inPreview ? 'Exit preview' : undefined}
-            placement="bottom"
-          >
-            <button
-              className={`titlebar-btn preview-btn ${inPreview || previewRef ? 'on' : ''}`}
-              aria-label={
-                previewRef ? 'Back to now' : inPreview ? 'Exit preview' : 'Preview the site'
+            <ShortcutTooltip
+              commandId="enterPreview"
+              label={
+                previewRef
+                  ? "Back to now"
+                  : inPreview
+                    ? "Exit preview"
+                    : undefined
               }
-              disabled={!devUrl}
-              onClick={() =>
-                previewRef ? exitCommitPreview() : inPreview ? exitPreview() : enterPreview()
-              }
+              placement="bottom"
             >
-              <PreviewIcon size={15} />
-            </button>
-          </ShortcutTooltip>
-          <ShortcutTooltip commandId="openInBrowser" placement="bottom">
-            <button
-              className="titlebar-btn"
-              aria-label="Open in Browser"
-              disabled={!liveUrl}
-              onClick={() => ipc.shell.openExternal(liveUrl)}
-            >
-              <ExternalIcon size={14} />
-            </button>
-          </ShortcutTooltip>
+              <button
+                className={`titlebar-btn preview-btn ${inPreview || previewRef ? "on" : ""}`}
+                aria-label={
+                  previewRef
+                    ? "Back to now"
+                    : inPreview
+                      ? "Exit preview"
+                      : "Preview the site"
+                }
+                disabled={!devUrl}
+                onClick={() =>
+                  previewRef
+                    ? exitCommitPreview()
+                    : inPreview
+                      ? exitPreview()
+                      : enterPreview()
+                }
+              >
+                <PreviewIcon size={15} />
+              </button>
+            </ShortcutTooltip>
+            <ShortcutTooltip commandId="openInBrowser" placement="bottom">
+              <button
+                className="titlebar-btn"
+                aria-label="Open in Browser"
+                disabled={!liveUrl}
+                onClick={() => ipc.shell.openExternal(liveUrl)}
+              >
+                <ExternalIcon size={14} />
+              </button>
+            </ShortcutTooltip>
+          </div>
+          <GitChip
+            project={project}
+            showToast={showToast}
+            flushSave={flushSave}
+            onWorktreeChanged={reloadFromDisk}
+            commitRequest={commitRequest}
+          />
         </div>
-        <GitChip
-          project={project}
-          showToast={showToast}
-          flushSave={flushSave}
-          onWorktreeChanged={reloadFromDisk}
-          commitRequest={commitRequest}
-        />
-      </div>
 
-      <div className="main">
-        <PanelRail
-          shortcutsOpen={shortcutsOpen}
-          onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
-          active={leftTab}
-          onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
-        />
-
-        {leftTab && (
+        <div className="main">
           <div className="panel left">
-            {leftTab === 'pages' && (
-              <PagesPanel
-                scan={scan}
-                currentPage={currentPage}
-                injectedRoutes={injectedRoutes}
-                onSelectRoute={selectRoute}
-                onSelect={selectPage}
-                onCreate={createPage}
-                onDelete={deletePage}
-                onRescan={() => rescan(project.path)}
-                onMovePage={movePageTo}
-                onCreateFolder={createPageFolder}
-                onRenameFolder={renamePageFolder}
-                onDeleteFolder={deletePageFolder}
-              />
-            )}
-            {leftTab === 'navigator' && (
-              <StructurePanel
-                pageState={pageState}
-                currentPage={currentPage}
-                layouts={scan.layouts}
-                currentLayoutName={currentLayoutName}
-                selectedId={selectedId}
-                emptyNodeIds={emptyNodeIds}
-                hiddenNodeIds={stateIds.hidden}
-                inertNodeIds={stateIds.inert}
-                liveClassesById={liveClassesById}
-                revealTick={revealTick}
-                onSelect={setSelectedId}
-                onHoverNode={setHoverNodeId}
-                onOpenComponent={(name, id) => openComponent(name, pathFor(id))}
-                onChangeLayout={changeLayout}
-                onDropComponent={addComponent}
-                onMoveNode={moveNode}
-                onRemoveNode={removeNode}
-                onCopyNode={copyNode}
-                onDuplicateNode={duplicateNode}
-                onConvertNode={convertNode}
-                onUnlinkNode={unlinkNode}
-                canUnlinkNode={canUnlinkNode}
-                canConvertNode={canConvertNode}
-                onPasteNode={pasteNode}
-                hasClipboard={() => !!nodeClipboardRef.current}
-                onRawChange={setRawSource}
-              />
-            )}
-            {leftTab === 'layouts' && (
-              <LayoutsPanel
-                layouts={scan.layouts}
-                onInsert={(name) => addComponent(name, null)}
-                onDragBegin={() => setLeftTab('navigator')}
-              />
-            )}
-            {leftTab === 'components' && (
-              <PalettePanel
-                components={scan.components}
-                devUrl={devUrl}
-                onInsert={(name) => addComponent(name, null)}
-                onDragBegin={() => setLeftTab('navigator')}
-                createFrom={createFrom}
-                createRequest={createRequest}
-                onCreateComponent={createComponentFromSelection}
-                onCreateBlankComponent={createBlankComponent}
-                onDeleteComponent={deleteComponent}
-                onUsage={componentUsage}
-                pageInstances={pageInstancesOf}
-                onSelectInstance={(id) => { setLeftTab('navigator'); setSelectedId(id) }}
-                onOpenUsage={(entry) => {
-                  // A page is opened as a page; a component or layout is drilled
-                  // into, the same as opening one from the canvas.
-                  const page = scan.pages.find((p) => p.path === entry.path);
-                  if (page) { void selectPage(page); return }
-                  const name = entry.rel.split('/').pop().replace(/\.astro$/, '');
-                  void openComponent(name, undefined, 0, entry.path);
-                }}
-              />
-            )}
-            {leftTab === 'cms' && (
-              <CmsPanel
-                project={project}
-                selectedRel={cmsRel}
-                selectedContent={contentName}
-                onSelectContent={(name) => {
-                  setContentName(name);
-                  if (name) {
-                    setCmsRel(null);
-                    setCmsSettings(false);
-                  }
-                }}
-                currentFile={openFileSrcRel}
-                refreshKey={cmsTick}
-                onSelect={(r) => {
-                  setCmsRel(r);
-                  setCmsSettings(false);
-                  if (r) setContentName(null);
-                  // Closing a collection leaves nothing selected anywhere, so
-                  // the right-hand panels show their empty state rather than
-                  // the node that happened to be picked before.
-                  if (!r) setSelectedId(null);
-                }}
-                onOpenSettings={(r) => {
-                  setCmsRel(r);
-                  setCmsSettings(true);
-                }}
-                showToast={showToast}
-              />
-            )}
-            {leftTab === 'variables' && (
-              <VariablesPanel project={project} selected={varsGroup} onSelect={setVarsGroup} />
-            )}
-            {leftTab === 'templates' && (
-              <div className="panel-section grow">
-                <div className="panel-header"><h2>Templates</h2></div>
-                <div className="panel-body">
-                  <p style={{ color: 'var(--color-text-tertiary)' }}>Templates are coming soon.</p>
-                </div>
+            <PanelRail
+              shortcutsOpen={shortcutsOpen}
+              onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
+              active={leftTab}
+              onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
+            />
+
+            {leftTab && (
+              <div className="panel__pane">
+                {leftTab === "pages" && (
+                  <PagesPanel
+                    scan={scan}
+                    currentPage={currentPage}
+                    injectedRoutes={injectedRoutes}
+                    onSelectRoute={selectRoute}
+                    onSelect={selectPage}
+                    onCreate={createPage}
+                    onDelete={deletePage}
+                    onRescan={() => rescan(project.path)}
+                    onMovePage={movePageTo}
+                    onCreateFolder={createPageFolder}
+                    onRenameFolder={renamePageFolder}
+                    onDeleteFolder={deletePageFolder}
+                  />
+                )}
+                {leftTab === "navigator" && (
+                  <StructurePanel
+                    pageState={pageState}
+                    currentPage={currentPage}
+                    layouts={scan.layouts}
+                    currentLayoutName={currentLayoutName}
+                    selectedId={selectedId}
+                    emptyNodeIds={emptyNodeIds}
+                    hiddenNodeIds={stateIds.hidden}
+                    inertNodeIds={stateIds.inert}
+                    liveClassesById={liveClassesById}
+                    revealTick={revealTick}
+                    onSelect={setSelectedId}
+                    onHoverNode={setHoverNodeId}
+                    onOpenComponent={(name, id) =>
+                      openComponent(name, pathFor(id))
+                    }
+                    onChangeLayout={changeLayout}
+                    onDropComponent={addComponent}
+                    onMoveNode={moveNode}
+                    onRemoveNode={removeNode}
+                    onCopyNode={copyNode}
+                    onDuplicateNode={duplicateNode}
+                    onConvertNode={convertNode}
+                    onUnlinkNode={unlinkNode}
+                    canUnlinkNode={canUnlinkNode}
+                    canConvertNode={canConvertNode}
+                    onPasteNode={pasteNode}
+                    hasClipboard={() => !!nodeClipboardRef.current}
+                    onRawChange={setRawSource}
+                  />
+                )}
+                {leftTab === "layouts" && (
+                  <LayoutsPanel
+                    layouts={scan.layouts}
+                    onInsert={(name) => addComponent(name, null)}
+                    onDragBegin={() => setLeftTab("navigator")}
+                  />
+                )}
+                {leftTab === "components" && (
+                  <PalettePanel
+                    components={scan.components}
+                    devUrl={devUrl}
+                    onInsert={(name) => addComponent(name, null)}
+                    onDragBegin={() => setLeftTab("navigator")}
+                    createFrom={createFrom}
+                    createRequest={createRequest}
+                    onCreateComponent={createComponentFromSelection}
+                    onCreateBlankComponent={createBlankComponent}
+                    onDeleteComponent={deleteComponent}
+                    onUsage={componentUsage}
+                    pageInstances={pageInstancesOf}
+                    onSelectInstance={(id) => {
+                      setLeftTab("navigator");
+                      setSelectedId(id);
+                    }}
+                    onOpenUsage={(entry) => {
+                      // A page is opened as a page; a component or layout is drilled
+                      // into, the same as opening one from the canvas.
+                      const page = scan.pages.find(
+                        (p) => p.path === entry.path,
+                      );
+                      if (page) {
+                        void selectPage(page);
+                        return;
+                      }
+                      const name = entry.rel
+                        .split("/")
+                        .pop()
+                        .replace(/\.astro$/, "");
+                      void openComponent(name, undefined, 0, entry.path);
+                    }}
+                  />
+                )}
+                {leftTab === "cms" && (
+                  <CmsPanel
+                    project={project}
+                    selectedRel={cmsRel}
+                    selectedContent={contentName}
+                    onSelectContent={(name) => {
+                      setContentName(name);
+                      if (name) {
+                        setCmsRel(null);
+                        setCmsSettings(false);
+                      }
+                    }}
+                    currentFile={openFileSrcRel}
+                    refreshKey={cmsTick}
+                    onSelect={(r) => {
+                      setCmsRel(r);
+                      setCmsSettings(false);
+                      if (r) setContentName(null);
+                      // Closing a collection leaves nothing selected anywhere, so
+                      // the right-hand panels show their empty state rather than
+                      // the node that happened to be picked before.
+                      if (!r) setSelectedId(null);
+                    }}
+                    onOpenSettings={(r) => {
+                      setCmsRel(r);
+                      setCmsSettings(true);
+                    }}
+                    showToast={showToast}
+                  />
+                )}
+                {leftTab === "variables" && (
+                  <VariablesPanel
+                    project={project}
+                    selected={varsGroup}
+                    onSelect={setVarsGroup}
+                  />
+                )}
+                {leftTab === "templates" && (
+                  <div className="panel-section grow">
+                    <div className="panel-header">
+                      <h2>Templates</h2>
+                    </div>
+                    <div className="panel-body">
+                      <p style={{ color: "var(--color-text-tertiary)" }}>
+                        Templates are coming soon.
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {leftTab === "framework" && (
+                  <FrameworkPanel project={project} showToast={showToast} />
+                )}
+                {leftTab === "history" && (
+                  <HistoryPanel
+                    project={project}
+                    gitInfo={gitInfo}
+                    previewRef={previewRef}
+                    onRefreshGit={refreshGit}
+                    showToast={showToast}
+                    onOpenFile={(f) => {
+                      // A page opens in the editor. Anything else has no canvas to
+                      // show it on, so the row says where it is and does nothing —
+                      // better than opening an empty editor onto a stylesheet.
+                      const page = scan.pages.find((p) =>
+                        p.path.endsWith(f.path),
+                      );
+                      if (page) selectPage(page);
+                      else
+                        showToast(
+                          `${f.path} isn’t a page — nothing to open on the canvas.`,
+                          "info",
+                        );
+                    }}
+                    onPreviewCommit={previewCommit}
+                    onExitPreview={exitCommitPreview}
+                    onRestoreFile={async (commit, file) => {
+                      if (
+                        !(await confirmDialog({
+                          title: `Put ${file.label} back?`,
+                          body: `It goes back to how it was in “${commit.subject}”, and lands as an unsaved change — so you can look at it and undo it like any other edit.`,
+                          confirmLabel: "Put it back",
+                        }))
+                      ) {
+                        return;
+                      }
+                      try {
+                        const r = await ipc.git.restoreFile({
+                          projectPath: project.path,
+                          ref: commit.hash,
+                          path: file.path,
+                        });
+                        if (!r.ok) throw new Error(r.error.message);
+                        if (r.value?.missing) {
+                          showToast(r.value.message, "error");
+                          return;
+                        }
+                        await refreshGit();
+                        await reloadFromDisk();
+                        showToast(
+                          `${file.label} is back to how it was`,
+                          "success",
+                        );
+                      } catch (err) {
+                        showToast(cleanError(err), "error");
+                      }
+                    }}
+                    onRestoreProject={async (commit) => {
+                      if (
+                        !(await confirmDialog({
+                          title: `Take everything back to “${commit.subject}”?`,
+                          body:
+                            "Anything you haven’t saved is put aside first, so nothing is lost. Your saved " +
+                            "history stays exactly as it is — this lands as a set of unsaved changes you can " +
+                            "look over, keep, or undo.",
+                          confirmLabel: "Take it back",
+                        }))
+                      ) {
+                        return;
+                      }
+                      setBusy("Going back…");
+                      try {
+                        const r = await ipc.git.restoreProject({
+                          projectPath: project.path,
+                          ref: commit.hash,
+                        });
+                        if (!r.ok) throw new Error(r.error.message);
+                        await refreshGit();
+                        await reloadFromDisk();
+                        showToast(
+                          r.value?.parked
+                            ? "The project is back — your unsaved work is waiting on this branch"
+                            : "The project is back to how it was",
+                          "success",
+                        );
+                      } catch (err) {
+                        showToast(cleanError(err), "error");
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                    onSwitchBranch={async (b) => {
+                      // Same as the chip: try it, and only say something if git
+                      // could not carry the work across. Parking is what the chip's
+                      // dialog offers after that, not a thing done pre-emptively.
+                      try {
+                        const r = await ipc.git.checkout({
+                          projectPath: project.path,
+                          branch: b,
+                        });
+                        if (!r.ok) throw new Error(r.error.message);
+                        if (r.value?.blocked) {
+                          showToast(
+                            `${gitInfo?.branch} and ${b} have different versions of ` +
+                              `${r.value.files?.[0] || "a file"} you have unsaved work in — switch from the branch button to decide what to do with it.`,
+                            "error",
+                          );
+                          return;
+                        }
+                        await refreshGit();
+                        await reloadFromDisk();
+                        showToast(
+                          r.value?.restored
+                            ? `Picked your changes back up on ${b}`
+                            : `Switched to ${b}`,
+                          "success",
+                        );
+                      } catch (err) {
+                        showToast(cleanError(err), "error");
+                      }
+                    }}
+                    onMergeBranch={(b) =>
+                      mergeBranchAction({
+                        projectPath: project.path,
+                        branch: b,
+                        into: gitInfo?.branch,
+                        trunk: gitInfo?.trunk,
+                        run: (fn) =>
+                          fn()
+                            .then(async () => {
+                              await refreshGit();
+                              await reloadFromDisk();
+                            })
+                            .catch((err) =>
+                              showToast(cleanError(err), "error"),
+                            ),
+                        showToast,
+                        // Both branches changed the same files. The chooser lives
+                        // on the branch chip, so this points there rather than
+                        // being a second, different answer to the same question.
+                        onConflict: (r) =>
+                          showToast(
+                            `${r.from} and ${r.branch} both changed ` +
+                              `${r.files.length === 1 ? r.files[0].path : `${r.files.length} files`}. ` +
+                              "Open the branch button to choose which versions to keep.",
+                            "info",
+                          ),
+                      })
+                    }
+                    onDeleteBranch={(b) =>
+                      deleteBranchAction({
+                        projectPath: project.path,
+                        branch: b,
+                        parked: (gitInfo?.parked || []).includes(b),
+                        run: (fn) =>
+                          fn()
+                            .then(refreshGit)
+                            .catch((err) =>
+                              showToast(cleanError(err), "error"),
+                            ),
+                        showToast,
+                      })
+                    }
+                  />
+                )}
+                {leftTab === "assets" && (
+                  <AssetsPanel
+                    project={project}
+                    showToast={showToast}
+                    onOpenFile={openAssetFile}
+                    pick={assetPick}
+                    onPickCancel={endAssetPick}
+                    onRecordUndo={pushCommand}
+                  />
+                )}
               </div>
             )}
-            {leftTab === 'framework' && (
-              <FrameworkPanel project={project} showToast={showToast} />
-            )}
-            {leftTab === 'history' && (
-              <HistoryPanel
-                project={project}
-                gitInfo={gitInfo}
-                previewRef={previewRef}
-                onRefreshGit={refreshGit}
-                showToast={showToast}
-                onOpenFile={(f) => {
-                  // A page opens in the editor. Anything else has no canvas to
-                  // show it on, so the row says where it is and does nothing —
-                  // better than opening an empty editor onto a stylesheet.
-                  const page = scan.pages.find((p) => p.path.endsWith(f.path));
-                  if (page) selectPage(page);
-                  else showToast(`${f.path} isn’t a page — nothing to open on the canvas.`, 'info');
-                }}
-                onPreviewCommit={previewCommit}
-                onExitPreview={exitCommitPreview}
-                onRestoreFile={async (commit, file) => {
-                  if (
-                    !(await confirmDialog({
-                      title: `Put ${file.label} back?`,
-                      body: `It goes back to how it was in “${commit.subject}”, and lands as an unsaved change — so you can look at it and undo it like any other edit.`,
-                      confirmLabel: 'Put it back',
-                    }))
-                  ) {
-                    return;
-                  }
-                  try {
-                    const r = await ipc.git.restoreFile({
-                      projectPath: project.path,
-                      ref: commit.hash,
-                      path: file.path,
-                    });
-                    if (!r.ok) throw new Error(r.error.message);
-                    if (r.value?.missing) {
-                      showToast(r.value.message, 'error');
-                      return;
-                    }
-                    await refreshGit();
-                    await reloadFromDisk();
-                    showToast(`${file.label} is back to how it was`, 'success');
-                  } catch (err) {
-                    showToast(cleanError(err), 'error');
-                  }
-                }}
-                onRestoreProject={async (commit) => {
-                  if (
-                    !(await confirmDialog({
-                      title: `Take everything back to “${commit.subject}”?`,
-                      body:
-                        'Anything you haven’t saved is put aside first, so nothing is lost. Your saved ' +
-                        'history stays exactly as it is — this lands as a set of unsaved changes you can ' +
-                        'look over, keep, or undo.',
-                      confirmLabel: 'Take it back',
-                    }))
-                  ) {
-                    return;
-                  }
-                  setBusy('Going back…');
-                  try {
-                    const r = await ipc.git.restoreProject({
-                      projectPath: project.path,
-                      ref: commit.hash,
-                    });
-                    if (!r.ok) throw new Error(r.error.message);
-                    await refreshGit();
-                    await reloadFromDisk();
-                    showToast(
-                      r.value?.parked
-                        ? 'The project is back — your unsaved work is waiting on this branch'
-                        : 'The project is back to how it was',
-                      'success'
-                    );
-                  } catch (err) {
-                    showToast(cleanError(err), 'error');
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-                onSwitchBranch={async (b) => {
-                  // Same as the chip: try it, and only say something if git
-                  // could not carry the work across. Parking is what the chip's
-                  // dialog offers after that, not a thing done pre-emptively.
-                  try {
-                    const r = await ipc.git.checkout({ projectPath: project.path, branch: b });
-                    if (!r.ok) throw new Error(r.error.message);
-                    if (r.value?.blocked) {
-                      showToast(
-                        `${gitInfo?.branch} and ${b} have different versions of ` +
-                          `${r.value.files?.[0] || 'a file'} you have unsaved work in — switch from the branch button to decide what to do with it.`,
-                        'error'
-                      );
-                      return;
-                    }
-                    await refreshGit();
-                    await reloadFromDisk();
-                    showToast(
-                      r.value?.restored ? `Picked your changes back up on ${b}` : `Switched to ${b}`,
-                      'success'
-                    );
-                  } catch (err) {
-                    showToast(cleanError(err), 'error');
-                  }
-                }}
-                onMergeBranch={(b) =>
-                  mergeBranchAction({
-                    projectPath: project.path,
-                    branch: b,
-                    into: gitInfo?.branch,
-                    trunk: gitInfo?.trunk,
-                    run: (fn) =>
-                      fn()
-                        .then(async () => {
-                          await refreshGit();
-                          await reloadFromDisk();
-                        })
-                        .catch((err) => showToast(cleanError(err), 'error')),
-                    showToast,
-                    // Both branches changed the same files. The chooser lives
-                    // on the branch chip, so this points there rather than
-                    // being a second, different answer to the same question.
-                    onConflict: (r) =>
-                      showToast(
-                        `${r.from} and ${r.branch} both changed ` +
-                          `${r.files.length === 1 ? r.files[0].path : `${r.files.length} files`}. ` +
-                          'Open the branch button to choose which versions to keep.',
-                        'info'
-                      ),
-                  })
-                }
-                onDeleteBranch={(b) =>
-                  deleteBranchAction({
-                    projectPath: project.path,
-                    branch: b,
-                    parked: (gitInfo?.parked || []).includes(b),
-                    run: (fn) =>
-                      fn()
-                        .then(refreshGit)
-                        .catch((err) => showToast(cleanError(err), 'error')),
-                    showToast,
-                  })
-                }
-              />
-            )}
-            {leftTab === 'assets' && (
-              <AssetsPanel
-                project={project}
-                showToast={showToast}
-                onOpenFile={openAssetFile}
-                pick={assetPick}
-                onPickCancel={endAssetPick}
-                onRecordUndo={pushCommand}
-              />
-            )}
           </div>
-        )}
 
-        <div className="center">
-          <PreviewPane
-            spacingHover={spacingHover}
-            devUrl={devUrl}
-            devStatus={devStatus}
-            devLog={devLog}
-            devDiag={devDiag}
-            route={pageUrlPath}
-            refreshKey={refreshKey}
-            crumbs={crumbs}
-            onCrumb={(id) => setSelectedId(id)}
-            onRefresh={() => setRefreshKey((k) => k + 1)}
-            onRestart={() => startPreview(project.path)}
-            pathScope={editedRel ? `${editedRel}|` : ''}
-            selPath={pathFor(selectedId)}
-            navHoverPath={pathFor(hoverNodeId)}
-            overlayInfo={overlayInfo}
-            focusPath={focusPath}
-            focusOcc={focusOcc}
-            focusWhole={focusWhole}
-            device={device}
-            onDevice={setDevice}
-            breakpoints={breakpoints}
-            onBreakpointsChange={updateBreakpoints}
-            onBreakpointSetBase={handleBreakpointSetBase}
-            onBreakpointPause={handleBreakpointPause}
-            onBreakpointDelete={handleBreakpointDelete}
-            onSelectPath={(p, info) => {
-              // What the click MEANT — see canvasClick.js. The canvas answers
-              // with a path or with null, and null has two causes that want
-              // opposite things: a click the open file doesn't own, and a click
-              // on something inside it the canvas couldn't name.
-              const reveal = (node) => {
-                if (!node) return;
-                setSelectedId(node.id);
-                // Selecting from the canvas jumps to the node in the tree.
-                setLeftTab('navigator');
-                setRevealTick((t) => t + 1);
-              };
-              const { kind } = canvasClickAction({
-                path: p,
-                outside: !!info?.outside,
-                focusPath,
-                scope: editedRel ? `${editedRel}|` : '',
-              });
-              if (kind === 'nothing') return;
-              if (kind === 'close') { closeComponent(); return; }
-              if (kind === 'layout') { reveal(model && findNodeById(model.nodes, 'layout')); return; }
-              reveal(model && nodeAtPath(model.nodes, trailOf(p)));
-            }}
-            onSelectedClasses={receiveClasses}
-            onRenderedPaths={setRenderedPaths}
-            onNodeStates={setNodeStates}
-            onNodeClasses={setNodeClasses}
-            onOpenPath={(p, occ) => {
-              // Double-clicking a component on the canvas drills into it. With no
-              // path the click landed on chrome the layout renders itself (nav,
-              // footer) — that markup belongs to the layout, so open the layout,
-              // matching what a single click there selects.
-              if (!p) {
-                if (layoutNode) openComponent(layoutNode.name, pathFor('layout'));
-                return;
-              }
-              const n = model && nodeAtPath(model.nodes, trailOf(p));
-              if (!n) return;
-              // astro:assets components have no file behind them to open.
-              if (n.kind === 'component' && !n.astroAsset) {
-                openComponent(n.name, p, occ);
-                return;
-              }
-              // Nothing to drill into. But a double-click on a paragraph asks
-              // to edit its words — that's what the gesture means everywhere
-              // else — so it goes where the words are: Settings, caret in
-              // Content. Only where that field exists; on a wrapper full of
-              // elements the double-click has nothing to offer and does
-              // nothing, rather than opening a panel to say so.
-              if (holdsInlineText(n)) {
-                setRightTab('settings');
-                setContentFocus((t) => t + 1);
-              }
-            }}
-          />
-
-          {/* The CMS edits content, not layout — it covers the canvas rather
-              than replacing it, so the preview keeps its loaded page. */}
-          {varsGroup && leftTab === 'variables' && (
-            <VariablesView
-              project={project}
-              selected={varsGroup}
-              hidden={leftTab !== 'variables'}
-              showToast={showToast}
-              onRecordUndo={pushCommand}
-              onClose={() => setVarsGroup(null)}
-            />
-          )}
-
-          {contentName && (
-            <ContentView
-              project={project}
-              name={contentName}
-              hidden={leftTab !== 'cms'}
-              showToast={showToast}
-              onSaved={() => setCmsTick((t) => t + 1)}
-              onClose={() => setContentName(null)}
-            />
-          )}
-
-          {cmsRel && (
-            <CmsView
-              project={project}
-              rel={cmsRel}
-              hidden={leftTab !== 'cms'}
-              settings={cmsSettings}
-              showToast={showToast}
-              onRecordUndo={pushCommand}
-              onSaved={() => setCmsTick((t) => t + 1)}
-              onCloseSettings={() => setCmsSettings(false)}
-              onDeleted={() => {
-                setCmsRel(null);
-                setCmsSettings(false);
+          <div className="center">
+            <PreviewPane
+              spacingHover={spacingHover}
+              devUrl={devUrl}
+              devStatus={devStatus}
+              devLog={devLog}
+              devDiag={devDiag}
+              route={pageUrlPath}
+              refreshKey={refreshKey}
+              crumbs={crumbs}
+              onCrumb={(id) => setSelectedId(id)}
+              onRefresh={() => setRefreshKey((k) => k + 1)}
+              onRestart={() => startPreview(project.path)}
+              pathScope={editedRel ? `${editedRel}|` : ""}
+              selPath={pathFor(selectedId)}
+              navHoverPath={pathFor(hoverNodeId)}
+              overlayInfo={overlayInfo}
+              focusPath={focusPath}
+              focusOcc={focusOcc}
+              focusWhole={focusWhole}
+              device={device}
+              onDevice={setDevice}
+              breakpoints={breakpoints}
+              onBreakpointsChange={updateBreakpoints}
+              onBreakpointSetBase={handleBreakpointSetBase}
+              onBreakpointPause={handleBreakpointPause}
+              onBreakpointDelete={handleBreakpointDelete}
+              onSelectPath={(p, info) => {
+                // What the click MEANT — see canvasClick.js. The canvas answers
+                // with a path or with null, and null has two causes that want
+                // opposite things: a click the open file doesn't own, and a click
+                // on something inside it the canvas couldn't name.
+                const reveal = (node) => {
+                  if (!node) return;
+                  setSelectedId(node.id);
+                  // Selecting from the canvas jumps to the node in the tree.
+                  setLeftTab("navigator");
+                  setRevealTick((t) => t + 1);
+                };
+                const { kind } = canvasClickAction({
+                  path: p,
+                  outside: !!info?.outside,
+                  focusPath,
+                  scope: editedRel ? `${editedRel}|` : "",
+                });
+                if (kind === "nothing") return;
+                if (kind === "close") {
+                  closeComponent();
+                  return;
+                }
+                if (kind === "layout") {
+                  reveal(model && findNodeById(model.nodes, "layout"));
+                  return;
+                }
+                reveal(model && nodeAtPath(model.nodes, trailOf(p)));
               }}
-              onClose={() => setCmsRel(null)}
+              onSelectedClasses={receiveClasses}
+              onRenderedPaths={setRenderedPaths}
+              onNodeStates={setNodeStates}
+              onNodeClasses={setNodeClasses}
+              onOpenPath={(p, occ) => {
+                // Double-clicking a component on the canvas drills into it. With no
+                // path the click landed on chrome the layout renders itself (nav,
+                // footer) — that markup belongs to the layout, so open the layout,
+                // matching what a single click there selects.
+                if (!p) {
+                  if (layoutNode)
+                    openComponent(layoutNode.name, pathFor("layout"));
+                  return;
+                }
+                const n = model && nodeAtPath(model.nodes, trailOf(p));
+                if (!n) return;
+                // astro:assets components have no file behind them to open.
+                if (n.kind === "component" && !n.astroAsset) {
+                  openComponent(n.name, p, occ);
+                  return;
+                }
+                // Nothing to drill into. But a double-click on a paragraph asks
+                // to edit its words — that's what the gesture means everywhere
+                // else — so it goes where the words are: Settings, caret in
+                // Content. Only where that field exists; on a wrapper full of
+                // elements the double-click has nothing to offer and does
+                // nothing, rather than opening a panel to say so.
+                if (holdsInlineText(n)) {
+                  setRightTab("settings");
+                  setContentFocus((t) => t + 1);
+                }
+              }}
             />
-          )}
-        </div>
 
-        {inPreview && previewSrc && (
-          <div className="preview-mode">
-            <iframe ref={previewIframeRef} src={previewSrc} title="Site preview (interactive)" />
+            {/* The CMS edits content, not layout — it covers the canvas rather
+              than replacing it, so the preview keeps its loaded page. */}
+            {varsGroup && leftTab === "variables" && (
+              <VariablesView
+                project={project}
+                selected={varsGroup}
+                hidden={leftTab !== "variables"}
+                showToast={showToast}
+                onRecordUndo={pushCommand}
+                onClose={() => setVarsGroup(null)}
+              />
+            )}
+
+            {contentName && (
+              <ContentView
+                project={project}
+                name={contentName}
+                hidden={leftTab !== "cms"}
+                showToast={showToast}
+                onSaved={() => setCmsTick((t) => t + 1)}
+                onClose={() => setContentName(null)}
+              />
+            )}
+
+            {cmsRel && (
+              <CmsView
+                project={project}
+                rel={cmsRel}
+                hidden={leftTab !== "cms"}
+                settings={cmsSettings}
+                showToast={showToast}
+                onRecordUndo={pushCommand}
+                onSaved={() => setCmsTick((t) => t + 1)}
+                onCloseSettings={() => setCmsSettings(false)}
+                onDeleted={() => {
+                  setCmsRel(null);
+                  setCmsSettings(false);
+                }}
+                onClose={() => setCmsRel(null)}
+              />
+            )}
           </div>
-        )}
 
-        {/* An old version covers the canvas rather than replacing what it
+          {inPreview && previewSrc && (
+            <div className="preview-mode">
+              <iframe
+                ref={previewIframeRef}
+                src={previewSrc}
+                title="Site preview (interactive)"
+              />
+            </div>
+          )}
+
+          {/* An old version covers the canvas rather than replacing what it
             points at. The editing canvas draws outlines from the model, and
             the model is read from the files on disk — which are the CURRENT
             ones. Pointed at an old server it would draw this version's boxes
             over that version's page: every outline in the wrong place, and
             every click editing a file that isn't what's on screen. An overlay
             cannot do that, because there is nothing to click. */}
-        {oldVersionUrl && (
-          <div className="preview-mode old-version">
-            <div className="preview-banner">
-              <span className="preview-banner-text">
-                You’re looking at <strong>{previewInfo.subject}</strong> — how the site was{' '}
-                {relativeTime(previewInfo.when)}. This is a look, not a place to work.
-              </span>
-              <button className="preview-banner-exit" onClick={exitCommitPreview}>
-                Back to now
-              </button>
-            </div>
-            <iframe src={oldVersionUrl} title="An earlier version of the site" />
-          </div>
-        )}
-
-        {pageState?.editable && !previewRef && (
-          <div className="panel right">
-            {animOpen && <AnimationsInspector s={anim} />}
-            <div style={{ display: animOpen ? 'none' : 'contents' }}>
-            <div className="right-tabs">
-              {rightTabInd && <span className="right-tabs-indicator" style={rightTabInd} />}
-              {[
-                { id: 'settings', label: 'Settings', commandId: 'showSettingsPanel' },
-                { id: 'style', label: 'Style', commandId: 'showStylePanel' },
-              ].map((t) => (
-                <ShortcutTooltip key={t.id} commandId={t.commandId} placement="bottom">
-                  <button
-                    ref={(el) => (rightTabRefs.current[t.id] = el)}
-                    className={rightTab === t.id ? 'on' : ''}
-                    onClick={() => setRightTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                </ShortcutTooltip>
-              ))}
-            </div>
-            {/* Stay mounted (hidden) like Settings: the canvas breakpoint
-                buttons read differingBreakpoints from the style panel host. */}
-            <div style={{ display: rightTab === 'style' ? 'contents' : 'none' }}>
-              <StylePanel
-                project={project}
-                model={model}
-                node={selectedNode}
-                device={device}
-                breakpoints={breakpoints}
-                onWriteStyleNode={(nodeId, css, immediate) => {
-                  // Editing a component: a <style> block of the PAGE is not in
-                  // the model this writes into, and mutating nothing would look
-                  // like a save. Report it instead — the panel holds the edit
-                  // and writes it when the component closes.
-                  const model = pageStateRef.current.pageState?.model;
-                  if (!model || !findNodeById(model.nodes, nodeId)) return false;
-                  setNodeText(nodeId, css, undefined, immediate || 'live');
-                  return true;
-                }}
-                onSelectNode={setSelectedId}
-                onRecordUndo={pushCommand}
-                onAddClass={(name) => addClassToNode(selectedId, name)}
-                onSpacingHover={setSpacingHover}
-                pathOf={pathFor}
-                renderedClasses={selectedClasses}
-                projectClasses={projectClasses}
-                historyTick={historyTick}
-                openFilePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
+          {oldVersionUrl && (
+            <div className="preview-mode old-version">
+              <div className="preview-banner">
+                <span className="preview-banner-text">
+                  You’re looking at <strong>{previewInfo.subject}</strong> — how
+                  the site was {relativeTime(previewInfo.when)}. This is a look,
+                  not a place to work.
+                </span>
+                <button
+                  className="preview-banner-exit"
+                  onClick={exitCommitPreview}
+                >
+                  Back to now
+                </button>
+              </div>
+              <iframe
+                src={oldVersionUrl}
+                title="An earlier version of the site"
               />
             </div>
-            <div style={{ display: rightTab === 'settings' ? 'contents' : 'none' }}>
-            <PropsPanel
-              node={selectedNode}
-              focusClass={classFocus}
-              focusContent={contentFocus}
-              isLayout={selectedId === 'layout'}
-              layouts={scan.layouts}
-              currentLayoutName={currentLayoutName}
-              onChangeLayout={changeLayout}
-              schema={selectedSchema}
-              slotOptions={slotOptions}
-              // Whether this component takes default slot content — the same
-              // test used to decide what an insert or paste can go inside.
-              takesSlotText={
-                selectedNode?.kind === 'component' &&
-                (insertables.find((c) => c.name === selectedNode.name)?.slots || []).includes(
-                  'default'
-                )
-              }
-              loopContext={loopContext}
-              bindContext={bindContext}
-              linkContext={linkContext}
-              projectClasses={projectClasses}
-              allowAttrs={
-                selectedNode?.kind === 'element' ||
-                // A dynamic tag renders a real element, so it takes attributes
-                // even though it has no component file behind it.
-                !!selectedNode?.dynamicTag ||
-                (selectedNode?.kind === 'component' &&
-                  !!insertables.find((c) => c.name === selectedNode.name)?.hasRest)
-              }
-              comment={noteText(commentAbove(model, selectedId)?.value)}
-              onSetComment={(text) => setComment(selectedId, text)}
-              onSetProp={(propName, value, immediate) =>
-                setProp(selectedId, propName, value, immediate)
-              }
-              onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
-              onSetAssetProp={(nodeId, propName, picked) =>
-                setAssetProp(nodeId, propName, picked)
-              }
-              onRenameProp={(oldName, newName) => renameProp(selectedId, oldName, newName)}
-              // A capital is a component name; anything else is a tag. The
-              // component path answers whether the name resolves, so the
-              // field can put the old value back when it doesn't.
-              onChangeTag={(tag) =>
-                /^[A-Z]/.test(tag)
-                  ? changeNodeKind(selectedId, tag)
-                  : changeElementTag(selectedId, tag)
-              }
-              tagOptions={tagOptions}
-              onSetText={(value, renames) =>
-                selectedId === 'frontmatter'
-                  ? setFrontmatter(value)
-                  : setNodeText(selectedId, value, renames)
-              }
-              onSetContent={(value) => setNodeContent(selectedId, value)}
-              onSetInline={(kids) => setNodeInline(selectedId, kids)}
-              onOpenCode={openOrFocusCodeDock}
-              onSetFrontmatter={setExtraFrontmatter}
-              frontmatterSource={frontmatterCode}
-              onOpenSymbol={openSymbolFile}
-              onToggleElse={(want) => toggleElseBranch(selectedId, want)}
-              projectPath={project.path}
-              filePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
-            />
-            </div>
-            </div>
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* Below `.main`, so it spans the full window rather than being boxed in
+          {pageState?.editable && !previewRef && (
+            <div className="panel right">
+              {animOpen && <AnimationsInspector s={anim} />}
+              <div style={{ display: animOpen ? "none" : "contents" }}>
+                <div className="right-tabs">
+                  {rightTabInd && (
+                    <span
+                      className="right-tabs-indicator"
+                      style={rightTabInd}
+                    />
+                  )}
+                  {[
+                    {
+                      id: "settings",
+                      label: "Settings",
+                      commandId: "showSettingsPanel",
+                    },
+                    {
+                      id: "style",
+                      label: "Style",
+                      commandId: "showStylePanel",
+                    },
+                  ].map((t) => (
+                    <ShortcutTooltip
+                      key={t.id}
+                      commandId={t.commandId}
+                      placement="bottom"
+                    >
+                      <button
+                        ref={(el) => (rightTabRefs.current[t.id] = el)}
+                        className={rightTab === t.id ? "on" : ""}
+                        onClick={() => setRightTab(t.id)}
+                      >
+                        {t.label}
+                      </button>
+                    </ShortcutTooltip>
+                  ))}
+                </div>
+                {/* Stay mounted (hidden) like Settings: the canvas breakpoint
+                buttons read differingBreakpoints from the style panel host. */}
+                <div
+                  style={{
+                    display: rightTab === "style" ? "contents" : "none",
+                  }}
+                >
+                  <StylePanel
+                    project={project}
+                    model={model}
+                    node={selectedNode}
+                    device={device}
+                    breakpoints={breakpoints}
+                    onWriteStyleNode={(nodeId, css, immediate) => {
+                      // Editing a component: a <style> block of the PAGE is not in
+                      // the model this writes into, and mutating nothing would look
+                      // like a save. Report it instead — the panel holds the edit
+                      // and writes it when the component closes.
+                      const model = pageStateRef.current.pageState?.model;
+                      if (!model || !findNodeById(model.nodes, nodeId))
+                        return false;
+                      setNodeText(nodeId, css, undefined, immediate || "live");
+                      return true;
+                    }}
+                    onSelectNode={setSelectedId}
+                    onRecordUndo={pushCommand}
+                    onAddClass={(name) => addClassToNode(selectedId, name)}
+                    onSpacingHover={setSpacingHover}
+                    pathOf={pathFor}
+                    renderedClasses={selectedClasses}
+                    projectClasses={projectClasses}
+                    historyTick={historyTick}
+                    openFilePath={
+                      editStack[editStack.length - 1]?.path ||
+                      currentPage?.path ||
+                      null
+                    }
+                  />
+                </div>
+                <div
+                  style={{
+                    display: rightTab === "settings" ? "contents" : "none",
+                  }}
+                >
+                  <PropsPanel
+                    node={selectedNode}
+                    focusClass={classFocus}
+                    focusContent={contentFocus}
+                    isLayout={selectedId === "layout"}
+                    layouts={scan.layouts}
+                    currentLayoutName={currentLayoutName}
+                    onChangeLayout={changeLayout}
+                    schema={selectedSchema}
+                    slotOptions={slotOptions}
+                    // Whether this component takes default slot content — the same
+                    // test used to decide what an insert or paste can go inside.
+                    takesSlotText={
+                      selectedNode?.kind === "component" &&
+                      (
+                        insertables.find((c) => c.name === selectedNode.name)
+                          ?.slots || []
+                      ).includes("default")
+                    }
+                    loopContext={loopContext}
+                    bindContext={bindContext}
+                    linkContext={linkContext}
+                    projectClasses={projectClasses}
+                    allowAttrs={
+                      selectedNode?.kind === "element" ||
+                      // A dynamic tag renders a real element, so it takes attributes
+                      // even though it has no component file behind it.
+                      !!selectedNode?.dynamicTag ||
+                      (selectedNode?.kind === "component" &&
+                        !!insertables.find((c) => c.name === selectedNode.name)
+                          ?.hasRest)
+                    }
+                    comment={noteText(commentAbove(model, selectedId)?.value)}
+                    onSetComment={(text) => setComment(selectedId, text)}
+                    onSetProp={(propName, value, immediate) =>
+                      setProp(selectedId, propName, value, immediate)
+                    }
+                    onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
+                    onSetAssetProp={(nodeId, propName, picked) =>
+                      setAssetProp(nodeId, propName, picked)
+                    }
+                    onRenameProp={(oldName, newName) =>
+                      renameProp(selectedId, oldName, newName)
+                    }
+                    // A capital is a component name; anything else is a tag. The
+                    // component path answers whether the name resolves, so the
+                    // field can put the old value back when it doesn't.
+                    onChangeTag={(tag) =>
+                      /^[A-Z]/.test(tag)
+                        ? changeNodeKind(selectedId, tag)
+                        : changeElementTag(selectedId, tag)
+                    }
+                    tagOptions={tagOptions}
+                    onSetText={(value, renames) =>
+                      selectedId === "frontmatter"
+                        ? setFrontmatter(value)
+                        : setNodeText(selectedId, value, renames)
+                    }
+                    onSetContent={(value) => setNodeContent(selectedId, value)}
+                    onSetInline={(kids) => setNodeInline(selectedId, kids)}
+                    onOpenCode={openOrFocusCodeDock}
+                    onSetFrontmatter={setExtraFrontmatter}
+                    frontmatterSource={frontmatterCode}
+                    onOpenSymbol={openSymbolFile}
+                    onToggleElse={(want) => toggleElseBranch(selectedId, want)}
+                    projectPath={project.path}
+                    filePath={
+                      editStack[editStack.length - 1]?.path ||
+                      currentPage?.path ||
+                      null
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Below `.main`, so it spans the full window rather than being boxed in
           by the panels. Always mounted but inert until opened: terminal spawns
           no shell until then; both docks hide rather than unmount so state
           (scrollback / editors) survives toggles. Mutually exclusive. */}
-      <AnimationsTimeline open={animOpen} s={anim} onClose={() => setAnimOpen(false)} />
-      <TerminalDock
-        projectPath={project.path}
-        open={termOpen}
-        onClose={() => setTermOpen(false)}
-        height={dockHeight}
-        onHeightChange={setSharedDockHeight}
-      />
-      <CodeDock
-        open={codeOpen}
-        fullscreen={codeFullscreen}
-        onToggleFullscreen={() => setCodeFullscreen((f) => !f)}
-        onClose={() => setCodeOpen(false)}
-        height={dockHeight}
-        onHeightChange={setSharedDockHeight}
-        model={model}
-        selection={dockSelection}
-        nudge={dockNudge}
-        editTarget={editTargetChrome({
-          kind: currentPage?.kind,
-          name: currentPage?.name || '',
-          path: currentPage?.path,
-          projectPath: project?.path,
-        })}
-        codec={getTemplateCodec()}
-        onApplyPane={(pane, value) => {
-          if (!model) return { ok: false, reason: REFUSE.missingTarget };
-          const codec = getTemplateCodec();
-          // Codec is only required for HTML round-trip. Frontmatter / CSS / JS
-          // must not refuse when the bridge is briefly unavailable.
-          if (pane === 'html' && !codec) {
-            return { ok: false, reason: EMPTY.htmlNoCodec };
-          }
-
-          // Validate before mutating so HTML refuses stay inline (no toast /
-          // history). Same applyPane path CodeWindow used via setNodeText.
-          const preview = applyPane(model, pane, value, dockSelection, codec);
-          if (!preview.ok) return preview;
-
-          let applied = false;
-          let refused = null;
-          applyMutation(
-            (m) => {
-              const result = applyPane(m, pane, value, dockSelection, codec);
-              if (!result.ok) {
-                refused = result;
-                return { model: m, toast: { kind: 'error', msg: result.reason } };
-              }
-              applied = true;
-              return { model: result.model };
-            },
-            {
-              // Same debounce as the old CodeWindow path for CSS/JS (300ms).
-              // 'live' (120ms) raced Astro's style-module transform and made
-              // the canvas one edit behind more often.
-              immediate: false,
-              coalesceKey: pane === 'css' || pane === 'js' ? `text:dock-${pane}` : `code-dock:${pane}`,
+        <AnimationsTimeline
+          open={animOpen}
+          s={anim}
+          onClose={() => setAnimOpen(false)}
+        />
+        <TerminalDock
+          projectPath={project.path}
+          open={termOpen}
+          onClose={() => setTermOpen(false)}
+          height={dockHeight}
+          onHeightChange={setSharedDockHeight}
+        />
+        <CodeDock
+          open={codeOpen}
+          fullscreen={codeFullscreen}
+          onToggleFullscreen={() => setCodeFullscreen((f) => !f)}
+          onClose={() => setCodeOpen(false)}
+          height={dockHeight}
+          onHeightChange={setSharedDockHeight}
+          model={model}
+          selection={dockSelection}
+          nudge={dockNudge}
+          editTarget={editTargetChrome({
+            kind: currentPage?.kind,
+            name: currentPage?.name || "",
+            path: currentPage?.path,
+            projectPath: project?.path,
+          })}
+          codec={getTemplateCodec()}
+          onApplyPane={(pane, value) => {
+            if (!model) return { ok: false, reason: REFUSE.missingTarget };
+            const codec = getTemplateCodec();
+            // Codec is only required for HTML round-trip. Frontmatter / CSS / JS
+            // must not refuse when the bridge is briefly unavailable.
+            if (pane === "html" && !codec) {
+              return { ok: false, reason: EMPTY.htmlNoCodec };
             }
-          );
-          if (refused) return refused;
-          if (!applied) return { ok: false, reason: REFUSE.missingTarget };
-          // After the model commit — bumping inside the mutation ran a styles
-          // panel rescan against the previous host.nodes and left it stale.
-          if (pane === 'css') {
-            bumpHistoryTick();
-            // Persist is debounced 300ms; style nudge is +150ms. Reload modules
-            // after both so the canvas picks up the written CSS without a
-            // manual refresh (styles panel already reads the in-memory model).
-            clearTimeout(cssCanvasReloadRef.current);
-            cssCanvasReloadRef.current = setTimeout(() => {
-              tellCanvas({ type: 'avb:reload-styles' });
-            }, 500);
-          }
-          return { ok: true };
-        }}
-      />
 
-      {isFileWin && codeWinValue !== null && (
-        <CodeWindow
-          title={codeWin.title}
-          language={codeWin.language}
-          value={codeWinValue}
-          editorKey={`file:${codeWin.rel}`}
-          revealLine={codeWin.revealLine}
-          onChange={setAssetFileText}
-          onClose={() => setCodeWin(null)}
+            // Validate before mutating so HTML refuses stay inline (no toast /
+            // history). Same applyPane path CodeWindow used via setNodeText.
+            const preview = applyPane(model, pane, value, dockSelection, codec);
+            if (!preview.ok) return preview;
+
+            let applied = false;
+            let refused = null;
+            applyMutation(
+              (m) => {
+                const result = applyPane(m, pane, value, dockSelection, codec);
+                if (!result.ok) {
+                  refused = result;
+                  return {
+                    model: m,
+                    toast: { kind: "error", msg: result.reason },
+                  };
+                }
+                applied = true;
+                return { model: result.model };
+              },
+              {
+                // Same debounce as the old CodeWindow path for CSS/JS (300ms).
+                // 'live' (120ms) raced Astro's style-module transform and made
+                // the canvas one edit behind more often.
+                immediate: false,
+                coalesceKey:
+                  pane === "css" || pane === "js"
+                    ? `text:dock-${pane}`
+                    : `code-dock:${pane}`,
+              },
+            );
+            if (refused) return refused;
+            if (!applied) return { ok: false, reason: REFUSE.missingTarget };
+            // After the model commit — bumping inside the mutation ran a styles
+            // panel rescan against the previous host.nodes and left it stale.
+            if (pane === "css") {
+              bumpHistoryTick();
+              // Persist is debounced 300ms; style nudge is +150ms. Reload modules
+              // after both so the canvas picks up the written CSS without a
+              // manual refresh (styles panel already reads the in-memory model).
+              clearTimeout(cssCanvasReloadRef.current);
+              cssCanvasReloadRef.current = setTimeout(() => {
+                tellCanvas({ type: "avb:reload-styles" });
+              }, 500);
+            }
+            return { ok: true };
+          }}
         />
-      )}
 
-      {insertOpen && (
-        <InsertSearch
-          components={insertables}
-          allowSlot={currentPage?.kind === 'component'}
-          onInsert={insertItem}
-          onClose={() => setInsertOpen(false)}
-        />
-      )}
+        {isFileWin && codeWinValue !== null && (
+          <CodeWindow
+            title={codeWin.title}
+            language={codeWin.language}
+            value={codeWinValue}
+            editorKey={`file:${codeWin.rel}`}
+            revealLine={codeWin.revealLine}
+            onChange={setAssetFileText}
+            onClose={() => setCodeWin(null)}
+          />
+        )}
 
-      {shortcutsOpen && (
-        <ShortcutsPanel onClose={() => setShortcutsOpen(false)} />
-      )}
+        {insertOpen && (
+          <InsertSearch
+            components={insertables}
+            allowSlot={currentPage?.kind === "component"}
+            onInsert={insertItem}
+            onClose={() => setInsertOpen(false)}
+          />
+        )}
 
-      {busy && <BusyOverlay message={busy} />}
-      {toast && <Toast toast={toast} />}
-      <ConfirmHost />
-    </div>
+        {shortcutsOpen && (
+          <ShortcutsPanel onClose={() => setShortcutsOpen(false)} />
+        )}
+
+        {busy && <BusyOverlay message={busy} />}
+        {toast && <Toast toast={toast} />}
+        <ConfirmHost />
+      </div>
     </AppModeContext.Provider>
   );
 }
@@ -4288,4 +4805,3 @@ function BusyOverlay({ message }) {
 function Toast({ toast }) {
   return <div className={`toast ${toast.kind}`}>{toast.msg}</div>;
 }
-

@@ -117,7 +117,15 @@
       "Bash(perl *)",
       "Bash(pnpm run *)",
       "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('SCRIPTS:', json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\); print\\('DEPS:', json.dumps\\({k:v for k,v in {**d.get\\('dependencies',{}\\), **d.get\\('devDependencies',{}\\)}.items\\(\\) if 'postcss' in k.lower\\(\\)}, indent=2\\)\\)\")",
-      "Bash(pnpm tokens:docs *)"
+      "Bash(pnpm tokens:docs *)",
+      "Bash(grep -rn \"rgba\\\\?\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/ --include=\"*.css\")",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/styles.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/style-panel/embed-editor.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/style-panel/utilities.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/style-panel/clip-path/clip-path.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/prototypes/animations/prototype.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/base.css)",
+      "Bash(grep -n \"rgba\\\\?\\\\s*\\(\\\\|#[0-9a-fA-F]\\\\{3,8\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/panels/BreakpointManagerPopover.css)"
     ]
   }
 }
