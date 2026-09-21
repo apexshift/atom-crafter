@@ -1132,7 +1132,6 @@ body.is-scrubbing * {
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface-overlay);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
 }
 /* Saturation / brightness square. */
 .u-color-sb {

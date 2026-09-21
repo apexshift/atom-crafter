@@ -5,7 +5,6 @@
   background: var(--bp-manager-bg);
   border: 1px solid var(--color-border-default);
   border-radius: 6px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   padding: 8px;
   font-size: 11px;
   color: var(--color-text-primary);
