@@ -1,0 +1,63 @@
+/*
+ * Primitive colour palette — the raw value layer.
+ * Never consumed by components directly; referenced only from semantic.css.
+ *
+ * Naming: --primitive-<hue>-<step>
+ *   Solid steps: numeric (50–900).
+ *   Alpha variants: numeric opacity suffix (white-06 = 6% white, blue-16 = 16% blue).
+ *
+ * Strategy: sparse — only values in active use are defined here.
+ * Add entries as components require them, not speculatively.
+ */
+
+:root {
+  /* ── Gray ───────────────────────────────────────────────────────────────────
+   * Neutral ramp: 9 steps, 50–900. Light values at the low end, dark at the
+   * high end. No step 600 (not in use); no step 850 (rationalised away). */
+  --primitive-gray-50:  #f5f5f5;
+  --primitive-gray-100: #e0e0e0;
+  --primitive-gray-200: #aaaaaa;
+  --primitive-gray-300: #888888;
+  --primitive-gray-400: #666666;
+  --primitive-gray-500: #555555;
+  --primitive-gray-700: #303030;
+  --primitive-gray-800: #1a1a1a;
+  --primitive-gray-900: #111111;
+
+  /* ── Alpha whites — dark-mode surface overlays ──────────────────────────── */
+  --primitive-white-05: rgba(255, 255, 255, 0.05);
+  --primitive-white-06: rgba(255, 255, 255, 0.06);
+  --primitive-white-08: rgba(255, 255, 255, 0.08);
+  --primitive-white-09: rgba(255, 255, 255, 0.09);
+  --primitive-white-14: rgba(255, 255, 255, 0.14);
+
+  /* ── Alpha blacks — light-mode surface overlays ─────────────────────────── */
+  --primitive-black-04: rgba(0, 0, 0, 0.04);
+  --primitive-black-06: rgba(0, 0, 0, 0.06);
+  --primitive-black-08: rgba(0, 0, 0, 0.08);
+  --primitive-black-09: rgba(0, 0, 0, 0.09);
+  --primitive-black-14: rgba(0, 0, 0, 0.14);
+
+  /* ── Blue — interactive / CTA / selection ───────────────────────────────── */
+  --primitive-blue-400: #24a8ff;
+  --primitive-blue-500: #0099ff;
+  --primitive-blue-16:  rgba(0, 153, 255, 0.16);
+
+  /* ── Red — danger ───────────────────────────────────────────────────────── */
+  --primitive-red-500: #ff453a;
+
+  /* ── Green — success / component indicator ──────────────────────────────── */
+  /* Values deferred; add when first component consuming green is built. */
+
+  /* ── Amber — warning ────────────────────────────────────────────────────── */
+  /* Values deferred; add when first component consuming amber is built. */
+
+  /* ── Purple — collection routes ─────────────────────────────────────────── */
+  /* Values deferred; add when first component consuming purple is built. */
+
+  /* ── Fuchsia — tag backgrounds ──────────────────────────────────────────── */
+  /* Values deferred; add when first component consuming fuchsia is built. */
+
+  /* ── Orange — provenance / embed ────────────────────────────────────────── */
+  /* Values deferred; add when first component consuming orange is built. */
+}
