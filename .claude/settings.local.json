@@ -105,7 +105,13 @@
       "Bash(src/base.css)",
       "Bash(styles.css)",
       "Bash(:root)",
-      "Bash(grep -o '--primitive-[a-z0-9_-]*' /Users/aaron/Sites/apex/stackiwp.local/src/tokens/primitive.css)"
+      "Bash(grep -o '--primitive-[a-z0-9_-]*' /Users/aaron/Sites/apex/stackiwp.local/src/tokens/primitive.css)",
+      "Bash(src/tokens/components/style-panel.css)",
+      "Bash(grep -n \"var\\(--bg\\\\|var\\(--text\\\\|var\\(--border\\\\|var\\(--accent\\\\|var\\(--green\\\\|var\\(--amber\\\\|var\\(--red\\\\|var\\(--collection-purple\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/styles.css)",
+      "Bash(grep -n \"var\\(--bg\\\\|var\\(--text\\\\|var\\(--border\\\\|var\\(--accent\\\\|var\\(--green\\\\|var\\(--amber\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/styles.css)",
+      "Bash(grep -n \"var\\(--bg\\\\|var\\(--text-\\\\|var\\(--border\\\\|var\\(--accent\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\" /Users/aaron/Sites/apex/stackiwp.local/src/styles.css)",
+      "Bash(grep -n \"var\\(--bg\\\\|var\\(--text-\\\\|var\\(--border\\\\|var\\(--accent\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\")",
+      "Bash(grep -v \"#[0-9a-fA-F]\\\\{3,6\\\\}\\)\")"
     ]
   }
 }
