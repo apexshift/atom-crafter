@@ -160,7 +160,7 @@ export default function PropsPanel({
           <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
             <CodeIcon size={13} /> Edit code
           </button>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
             Imports, constants, and data for this page. Opens the Frontmatter
             pane in the code dock.
           </div>
@@ -214,10 +214,10 @@ export default function PropsPanel({
             minRows={1}
             value={node.value}
             spellCheck={false}
-            style={{ fontFamily: 'var(--mono)' }}
+            style={{ fontFamily: 'var(--font-family-mono)' }}
             onChange={(e) => onSetText(e.target.value)}
           />
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
             {isDoctype
               ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
               : 'Written out verbatim, exactly as typed.'}
@@ -270,7 +270,7 @@ export default function PropsPanel({
             bindCtx={bindContext || loopContext}
             onSetText={onSetText}
           />
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
             True renders <strong>then</strong>
             {hasElse ? (
               <>
@@ -373,7 +373,7 @@ export default function PropsPanel({
             <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
               <CodeIcon size={13} /> Edit code
             </button>
-            <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
               Opens the {language === 'css' ? 'CSS' : 'JavaScript'} pane in the
               code dock.
             </div>
@@ -950,7 +950,7 @@ export default function PropsPanel({
               />
             )}
             {isSlot && (
-              <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
                 Shown only when whatever uses this component passes nothing for
                 the slot.
               </div>
@@ -1935,7 +1935,7 @@ function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
               value={fields.item}
               placeholder="e.g. service"
               spellCheck={false}
-              style={itemBad ? { borderColor: 'var(--red)' } : undefined}
+              style={itemBad ? { borderColor: 'var(--color-danger)' } : undefined}
               onChange={(e) => update({ item: e.target.value })}
               onBlur={() => commit(fields)}
               onKeyDown={commitOnEnter}
@@ -1950,7 +1950,7 @@ function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
               value={fields.index}
               placeholder="e.g. index"
               spellCheck={false}
-              style={indexBad ? { borderColor: 'var(--red)' } : undefined}
+              style={indexBad ? { borderColor: 'var(--color-danger)' } : undefined}
               onChange={(e) => update({ index: e.target.value })}
               onBlur={() => commit(fields)}
               onKeyDown={commitOnEnter}
@@ -1960,7 +1960,7 @@ function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
       ) : (
         <div
           className="props-field"
-          style={{ marginTop: 8, fontSize: 11, color: 'var(--text-faint)' }}
+          style={{ marginTop: 8, fontSize: 11, color: 'var(--color-text-tertiary)' }}
         >
           Custom loop code — edit it below.
         </div>

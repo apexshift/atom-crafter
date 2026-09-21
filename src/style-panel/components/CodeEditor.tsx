@@ -55,7 +55,7 @@ const codeEditorTheme = EditorView.theme({
   // Matches the selection used everywhere else; CodeMirror paints its own
   // layer instead of using ::selection.
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
-    backgroundColor: 'var(--selection)',
+    backgroundColor: 'var(--color-selection-bg)',
   },
   // Find results: a quiet wash on every hit, amber on the current one. Set here
   // rather than in CSS because CodeMirror's defaults for these live in a base
@@ -72,8 +72,8 @@ const codeEditorTheme = EditorView.theme({
     outlineOffset: '-1px',
   },
   '.cm-content ::selection': {
-    color: 'var(--selection-text)',
-    backgroundColor: 'var(--selection)',
+    color: '#ffffff',
+    backgroundColor: 'var(--color-selection-bg)',
   },
 }, { dark: true })
 

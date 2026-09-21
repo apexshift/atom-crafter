@@ -1,7 +1,5 @@
 // Tooltip positioning primitive (#161).
 // Uses getBoundingClientRect + createPortal directly — no floating-ui React hooks.
-// Import tokens.css directly so the CSS variables are available regardless
-// of whether StylePanel has mounted.
 
 import React, {
   useState,
@@ -15,8 +13,6 @@ import React, {
   type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import '../style-panel/tokens.css';
-
 // ---------------------------------------------------------------------------
 // Delay-group — warm-up window shared across sibling tooltips
 // ---------------------------------------------------------------------------

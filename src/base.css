@@ -3,9 +3,9 @@
 html, body, #root { height: 100%; }
 
 body {
-  font-family: var(--font);
-  background: var(--bg-panel);
-  color: var(--text);
+  font-family: var(--font-family-sans);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
   font-size: 12px;
   overflow: hidden;
   user-select: none;
@@ -16,10 +16,10 @@ button {
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  color: var(--text);
-  background: var(--bg-input);
+  color: var(--color-text-primary);
+  background: var(--color-bg-inset);
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 6px 12px;
   cursor: pointer;
   transition: background 0.1s;
@@ -35,19 +35,19 @@ button {
    hover and replaced by a faint white wash over the panel *behind* it, which
    lands darker than the control. Hovering made things dimmer.
    `:where()` keeps the exclusion from changing what this rule beats elsewhere. */
-button:hover:not(:disabled):where(:not(.style-panel-host *, .style-panel-surface *)) { background: var(--bg-active); }
+button:hover:not(:disabled):where(:not(.style-panel-host *, .style-panel-surface *)) { background: var(--color-bg-active); }
 button:disabled { opacity: 0.4; cursor: default; }
-button.primary { background: var(--accent); color: white; font-weight: 600; }
+button.primary { background: var(--color-selection-bg); color: white; font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #24a8ff; }
-button.ghost { background: transparent; color: var(--text-dim); padding: 4px; border-radius: 4px; }
-button.ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
-button.danger { color: var(--red); }
+button.ghost { background: transparent; color: var(--color-text-secondary); padding: 4px; border-radius: 4px; }
+button.ghost:hover:not(:disabled) { background: var(--color-bg-hover); color: var(--color-text-primary); }
+button.danger { color: var(--color-danger); }
 
 input, select, textarea {
   font-family: inherit;
   font-size: 12px;
-  color: var(--text);
-  background: var(--bg-input);
+  color: var(--color-text-primary);
+  background: var(--color-bg-inset);
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 6px 8px;
@@ -61,12 +61,12 @@ input, select, textarea {
    below. (This used to paint every input, the style panel's included, which is
    why the panel's fields flickered on the way to a control.) */
 input:focus, select:focus, textarea:focus {
-  border-color: var(--accent);
-  background: var(--bg-input);
+  border-color: var(--color-selection-bg);
+  background: var(--color-bg-inset);
 }
 input[type='checkbox'] {
   width: auto;
-  accent-color: var(--accent);
+  accent-color: var(--color-selection-bg);
 }
 
 /* Focus, in this app's colour.
@@ -83,7 +83,7 @@ input[type='checkbox'] {
    around the first, which is what the attribute editor's value box was drawing.
    `:where()` keeps this at the same weight, so anything that opts out still wins. */
 :focus-visible:where(:not(input):not(textarea):not(select)) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-selection-bg);
   outline-offset: 1px;
 }
 textarea { font-family: inherit; font-size: 12px; line-height: 1.5; resize: none; }

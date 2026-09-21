@@ -3010,12 +3010,12 @@ textarea.embed-editor_value-input.is-expanded {
   /* Match the app's side panel rather than the panel-kit's own page tone: this
      cluster is sticky, so it has to be opaque, and #1c1c1c read as a lighter
      band sitting on the #111 panel. */
-  background: var(--bg-panel, var(--color-bg-page));
+  background: var(--color-bg-surface);
   /* …and correct the surface context to match what's actually painted. The
      rule declares u-surface-surface (#2b2b2b), which it never paints, so
      controls in here lifted two steps to #3b3b3b and looked washed out. One
      step off the panel is enough to read as a control. */
-  --surface: var(--bg-panel, var(--color-bg-page));
+  --surface: var(--color-bg-surface);
   --surface-control: var(--color-bg-surface);
   --surface-control-hover: var(--color-bg-surface-raised);
   --surface-overlay: var(--color-bg-surface-raised);
@@ -3033,7 +3033,7 @@ textarea.embed-editor_value-input.is-expanded {
   right: 0;
   bottom: 100%;
   height: var(--space-5);
-  background: var(--bg-panel, var(--color-bg-page));
+  background: var(--color-bg-surface);
 }
 /* Any open dropdown inside the cluster lifts it one more so it clears other selects. */
 .embed-editor_head:has(.u-select.is-open) {

@@ -4,7 +4,6 @@ import { colorRamp } from '../framework-engine.ts';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
-import '../style-panel/tokens.css';
 import '../style-panel/utilities.css';
 
 // Color groups laid out after Core Framework's Color System: a heading per

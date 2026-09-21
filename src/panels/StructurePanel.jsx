@@ -602,7 +602,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
         className={`structure-node ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
         style={{
           paddingLeft: 6 + depth * 16,
-          ...(isDropInto ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' } : {}),
+          ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
         // A branch is part of its condition's shape, not a node you can move
         // or drop somewhere else.

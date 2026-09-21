@@ -3722,7 +3722,7 @@ export default function App() {
               <div className="panel-section grow">
                 <div className="panel-header"><h2>Templates</h2></div>
                 <div className="panel-body">
-                  <p style={{ color: 'var(--text-faint)' }}>Templates are coming soon.</p>
+                  <p style={{ color: 'var(--color-text-tertiary)' }}>Templates are coming soon.</p>
                 </div>
               </div>
             )}
