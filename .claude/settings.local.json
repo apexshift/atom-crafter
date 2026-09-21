@@ -113,7 +113,9 @@
       "Bash(grep -n \"var\\(--bg\\\\|var\\(--text-\\\\|var\\(--border\\\\|var\\(--accent\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\")",
       "Bash(grep -v \"#[0-9a-fA-F]\\\\{3,6\\\\}\\)\")",
       "Bash(git *)",
-      "Bash(grep -E \"\\\\.\\(css|tsx?\\)$\")"
+      "Bash(grep -E \"\\\\.\\(css|tsx?\\)$\")",
+      "Bash(perl *)",
+      "Bash(pnpm run *)"
     ]
   }
 }
