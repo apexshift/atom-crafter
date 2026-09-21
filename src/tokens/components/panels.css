@@ -1,0 +1,89 @@
+/*
+ * Component tokens — content panels group.
+ * Each token wraps a semantic --color-* token behind a component-scoped name.
+ * The docs generator reads the one-line description comment above each declaration.
+ */
+
+:root {
+
+  /* ── StructurePanel ─────────────────────────────────────────────────────── */
+
+  /* Default text color for navigator tree rows. */
+  --nav-node-color: var(--color-text-secondary);
+  /* Selected-row background for default (element) nodes. */
+  --nav-node-bg-selected: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  /* Text and icon color for component instance rows. */
+  --nav-node-color-component: var(--color-component-tag);
+  /* Selected-row background for component instance rows. */
+  --nav-node-bg-component-selected: var(--color-component-tag-bg);
+  /* Text and icon color for loop/map rows. */
+  --nav-node-color-map: var(--color-loop-tag);
+  /* Selected-row background for loop/map rows. */
+  --nav-node-bg-map-selected: var(--color-loop-tag-bg);
+  /* Background of a focused context-menu row. */
+  --ctx-menu-item-bg-hover: var(--color-selection-bg);
+
+  /* ── PagesPanel ─────────────────────────────────────────────────────────── */
+
+  /* Row background on pointer hover. */
+  --list-item-bg-hover: var(--color-bg-hover);
+  /* Row background for the active/selected page. */
+  --list-item-bg-active: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  /* Icon and label color for collection-route page rows. */
+  --list-item-collection-color: var(--color-collection);
+
+  /* ── AssetsPanel ─────────────────────────────────────────────────────────── */
+
+  /* Folder row background when a dragged asset is over it. */
+  --asset-folder-bg-drop: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  /* Three-dot menu button background on an asset tile. */
+  --asset-tile-menu-bg: color-mix(in srgb, var(--color-bg-inset) 72%, transparent);
+  /* Three-dot menu button border color on an asset tile. */
+  --asset-tile-menu-border: var(--color-border-default);
+
+  /* ── HistoryPanel ────────────────────────────────────────────────────────── */
+
+  /* Timeline dot fill color for unselected commits. */
+  --history-dot-color: var(--color-text-tertiary);
+  /* Row background when a commit is being previewed. */
+  --history-commit-bg-preview: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  /* Badge text color for added files. */
+  --file-status-added-color: var(--color-success);
+  /* Badge text color for deleted files. */
+  --file-status-deleted-color: var(--color-danger);
+  /* Badge text color for unmerged (conflict) files. */
+  --file-status-unmerged-color: var(--color-warning);
+
+  /* ── CmsPanel ────────────────────────────────────────────────────────────── */
+
+  /* Text color for a broken/error-state collection row. */
+  --cms-collection-color-error: var(--color-danger);
+
+  /* ── ShortcutsPanel ──────────────────────────────────────────────────────── */
+
+  /* Overlay panel background. */
+  --shortcuts-panel-bg: var(--color-bg-surface);
+  /* Sticky group-header background (covers scrolled content). */
+  --shortcuts-group-sticky-bg: var(--color-bg-surface);
+
+  /* ── WelcomeScreen ───────────────────────────────────────────────────────── */
+
+  /* WebGL backdrop container background. */
+  --welcome-bg: var(--color-bg-inset);
+  /* Primary CTA button background. */
+  --welcome-cta-bg: var(--color-accent);
+  /* Primary CTA button text color. */
+  --welcome-cta-color: var(--color-accent-inverse);
+  /* Project thumbnail placeholder background. */
+  --recent-thumb-bg: var(--color-bg-page);
+
+  /* ── BreakpointManagerPopover ────────────────────────────────────────────── */
+
+  /* Popover panel background. */
+  --bp-manager-bg: var(--color-bg-surface);
+  /* Icon button and field background in each breakpoint row. */
+  --bp-icon-btn-bg: var(--color-bg-inset);
+  /* Danger action icon color on hover. */
+  --bp-action-danger-color: var(--color-danger);
+
+}
