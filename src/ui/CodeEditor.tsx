@@ -1,0 +1,205 @@
+import React, { useEffect, useRef } from 'react';
+import { EditorView, basicSetup } from 'codemirror';
+import { EditorState } from '@codemirror/state';
+import { keymap } from '@codemirror/view';
+import { indentWithTab } from '@codemirror/commands';
+import { css } from '@codemirror/lang-css';
+import { html } from '@codemirror/lang-html';
+import { javascript } from '@codemirror/lang-javascript';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { syntaxHighlighting, HighlightStyle, LanguageDescription } from '@codemirror/language';
+import { search } from '@codemirror/search';
+import { tags as t } from '@lezer/highlight';
+
+// CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
+// `onChange(text)` out; external value changes replace the doc only when
+// they differ from the editor's current text (so typing doesn't loop).
+// Key the component by node id at the call site so switching nodes resets
+// history and selection.
+
+export const appTheme = EditorView.theme(
+  {
+    '&': {
+      backgroundColor: 'transparent',
+      color: 'var(--color-text-primary)',
+      fontSize: '11.5px',
+      height: '100%',
+    },
+    '.cm-scroller': {
+      fontFamily: 'var(--font-family-mono)',
+      lineHeight: '1.55',
+    },
+    '.cm-content': { caretColor: 'var(--color-selection-bg)', padding: '8px 0' },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--color-selection-bg)' },
+    '&.cm-focused': { outline: 'none' },
+    // The same selection as the rest of the app. CodeMirror paints its own
+    // layer rather than using ::selection, so it has to be told separately or
+    // code is the one place a selection looks different.
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
+      { backgroundColor: 'var(--color-selection-bg)' },
+    '.cm-content ::selection': { backgroundColor: 'var(--color-selection-bg)', color: '#ffffff' },
+    '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
+    // Find results. Every hit gets a quiet blue wash; the one you're ON gets
+    // amber with an edge, so running through matches is a colour changing
+    // places rather than a list of identical highlights to count through.
+    // In the theme (not the app stylesheet) because CodeMirror's own default
+    // for these ships in a base theme, which only a theme reliably outranks.
+    '.cm-searchMatch': {
+      backgroundColor: 'var(--code-search-match-bg)',
+      borderRadius: '2px',
+    },
+    '.cm-searchMatch.cm-searchMatch-selected': {
+      backgroundColor: 'var(--color-warning-bg)',
+      // A ring rather than a heavier fill: CodeMirror also SELECTS the current
+      // match, and two washes over each other came out a muddy third colour.
+      outline: '1px solid var(--code-search-selected-outline)',
+      outlineOffset: '-1px',
+    },
+    '.cm-gutters': {
+      backgroundColor: 'transparent',
+      color: 'var(--color-text-tertiary)',
+      border: 'none',
+    },
+    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-text-secondary)' },
+    '.cm-matchingBracket': {
+      backgroundColor: 'rgba(0, 153, 255, 0.2)',
+      outline: 'none',
+    },
+    '.cm-tooltip': {
+      backgroundColor: 'var(--code-tooltip-bg)',
+      border: '1px solid var(--color-border-strong)',
+      borderRadius: '6px',
+    },
+    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--color-selection-bg)' },
+  },
+  { dark: true }
+);
+
+export const appHighlight = syntaxHighlighting(
+  HighlightStyle.define(
+    [
+      { tag: [t.keyword, t.modifier], color: 'var(--color-code-keyword)' },
+      { tag: [t.propertyName], color: 'var(--color-code-property)' },
+      { tag: [t.className, t.tagName], color: 'var(--color-code-tag)' },
+      { tag: [t.string, t.special(t.string)], color: 'var(--color-code-string)' },
+      { tag: [t.number, t.unit, t.bool, t.null, t.atom], color: 'var(--color-code-number)' },
+      { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-code-function)' },
+      { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--color-text-primary)' },
+      { tag: [t.comment, t.blockComment, t.lineComment], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
+      { tag: [t.operator, t.punctuation, t.separator], color: 'var(--color-code-punctuation)' },
+      { tag: [t.labelName, t.attributeName], color: 'var(--color-code-property)' },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: 'var(--color-code-number)' },
+      // Markdown: the structure of a document rather than of code. Headings
+      // lead, code and links pick up the colours their kind already has
+      // elsewhere in this theme, and the marks (#, *, `) stay quiet.
+      { tag: [t.heading], color: 'var(--color-text-primary)', fontWeight: '600' },
+      { tag: [t.emphasis], fontStyle: 'italic' },
+      { tag: [t.strong], fontWeight: '600', color: 'var(--color-text-primary)' },
+      { tag: [t.link, t.url], color: 'var(--color-code-function)', textDecoration: 'underline' },
+      { tag: [t.monospace], color: 'var(--color-code-string)' },
+      { tag: [t.quote], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
+      { tag: [t.list], color: 'var(--color-code-punctuation)' },
+      { tag: [t.processingInstruction], color: 'var(--color-text-tertiary)' },
+    ],
+    { themeType: 'dark' }
+  )
+);
+
+export interface CodeEditorProps {
+  value?: string;
+  language?: string;
+  onChange?: (text: string) => void;
+  revealLine?: number;
+}
+
+export default function CodeEditor({ value, language, onChange, revealLine }: CodeEditorProps): React.JSX.Element {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const lang =
+      language === 'css'
+        ? css()
+        : language === 'html'
+          ? // Astro markup is mostly HTML tags/attrs; matchClosingTags off so
+            // incomplete mid-edit markup does not fight the cursor.
+            html({ matchClosingTags: false })
+          : language === 'markdown'
+            ? // GFM as the base, and the languages a fenced block is likely to
+              // hold. An .mdx body's imports and JSX read as prose to the
+              // markdown parser — the headings, fences, links and emphasis
+              // around them are what there is to colour, and the alternative
+              // (a JS parser over a document that is mostly prose) colours the
+              // prose wrongly instead.
+              markdown({
+                base: markdownLanguage,
+                codeLanguages: [
+                  LanguageDescription.of({ name: 'css', extensions: ['css'], load: async () => css() }),
+                  LanguageDescription.of({
+                    name: 'javascript',
+                    alias: ['js', 'jsx', 'ts', 'tsx', 'typescript'],
+                    extensions: ['js', 'ts'],
+                    load: async () => javascript({ typescript: true, jsx: true }),
+                  }),
+                ],
+              })
+            : javascript({ typescript: true });
+    const view = new EditorView({
+      parent: host,
+      state: EditorState.create({
+        doc: value ?? '',
+        extensions: [
+          basicSetup,
+          // CodeMirror 6 leaves Tab for focus movement. In a code pane Tab
+          // should indent (and Shift-Tab outdent), matching the style-panel editor.
+          keymap.of([indentWithTab]),
+          // ⌘F opens at the TOP of the editor. The panel takes a couple of rows
+          // wherever it goes; at the bottom it lands over the end of the file,
+          // which is where a search that has run puts you.
+          search({ top: true }),
+          lang,
+          appTheme,
+          appHighlight,
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
+          }),
+        ],
+      }),
+    });
+    viewRef.current = view;
+    return () => {
+      view.destroy();
+      viewRef.current = null;
+    };
+
+  }, [language]);
+
+  // Apply external value changes (file reloads, undo from app level).
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const cur = view.state.doc.toString();
+    if ((value ?? '') !== cur) {
+      view.dispatch({ changes: { from: 0, to: cur.length, insert: value ?? '' } });
+    }
+  }, [value]);
+
+  // Open on a particular line — the declaration you asked to edit, rather than
+  // the top of a file you then have to search.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !revealLine) return;
+    const line = view.state.doc.line(Math.max(1, Math.min(revealLine, view.state.doc.lines)));
+    view.dispatch({
+      selection: { anchor: line.from },
+      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+    });
+    view.focus();
+  }, [revealLine, value]);
+
+  return <div ref={hostRef} className="cm-host" />;
+}

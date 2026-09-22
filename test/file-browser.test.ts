@@ -47,17 +47,26 @@ describe('file-browser — finding a file, and seeing where it lives', () => {
     const tree = buildTree(project);
     expect([...tree.dirs.keys()].join(',') === 'public,src', ['top-level folders are found', [...tree.dirs.keys()].join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(tree.files.map((x: { name: string }) => x.name).join(',') === 'package.json', 'a loose file stays at the top').toBe(true);
-    expect([...tree.dirs.get('src').dirs.keys()].join(',') === 'components,pages,styles', 'folders nest').toBe(true);
-    expect(tree.dirs.get('src').dirs.get('pages').dirs.has('blog'), 'a folder inside a folder').toBe(true);
+    const src = tree.dirs.get('src');
+    expect(src != null, 'src folder exists').toBe(true);
+    if (!src) return;
+    expect([...src.dirs.keys()].join(',') === 'components,pages,styles', 'folders nest').toBe(true);
+    const pages = src.dirs.get('pages');
+    expect(pages != null, 'pages folder exists').toBe(true);
+    if (!pages) return;
+    expect(pages.dirs.has('blog'), 'a folder inside a folder').toBe(true);
 
-    const countFiles = (node: any): number =>
-      node.files.length + [...node.dirs.values()].reduce((n: number, d: any) => n + countFiles(d), 0);
+    type TreeLike = { files: unknown[]; dirs: Map<string, TreeLike> };
+    const countFiles = (node: TreeLike): number =>
+      node.files.length + [...node.dirs.values()].reduce((n, d) => n + countFiles(d), 0);
     expect(countFiles(tree) === project.length, ['no file is lost', `${countFiles(tree)} of ${project.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const pagesFiles = tree.dirs.get('src').dirs.get('pages').files.map((x: { name: string }) => x.name);
+    const pagesFiles = pages.files.map((x: { name: string }) => x.name);
     expect(pagesFiles.join(',') === 'about.astro,index.astro', ['files are in name order', pagesFiles.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const idx = tree.dirs.get('src').dirs.get('pages').files.find((x: { name: string }) => x.name === 'index.astro');
+    const idx = pages.files.find((x: { name: string }) => x.name === 'index.astro');
+    expect(idx != null, 'index.astro is present').toBe(true);
+    if (!idx) return;
     expect(idx.status === 'M', ['status is carried onto the row', JSON.stringify(idx)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(idx.path === 'src/pages/index.astro', ['and the full path with it', idx.path].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
