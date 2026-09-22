@@ -13,6 +13,7 @@ import {
   type ComponentProperties,
 } from '../shared/componentProperties.ts';
 import { err, ok, type Result } from '../shared/result.ts';
+import { MODULE_EXT } from './appPaths.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
@@ -33,7 +34,7 @@ function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) =>
   );
 }
 function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere('./watch.ts');
+  const mod = requireFromHere(`./watch${MODULE_EXT}`);
   if (!isWatchModule(mod)) {
     throw new Error('watch.ts is missing markSelfWrite');
   }

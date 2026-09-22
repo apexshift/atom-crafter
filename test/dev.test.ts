@@ -140,7 +140,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
   });
 
   test('the host registers Dev at ready, wires cleanup, and never inspects the canvas slot', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.ts'), 'utf8');
     expect(/registerDev\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Dev at ready with the full bag', 'Dev is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupDev\(\)/.test(main), 'cleanupAll tears Dev down').toBe(true);

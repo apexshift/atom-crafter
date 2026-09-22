@@ -23,7 +23,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require('./loadElectronTs.cjs');
 
 // project.ts pulls converted `.ts` siblings that `import` from 'electron';
-// strip them to CJS so the stub below can intercept (same hook as main.js).
+// strip them to CJS so the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
 
 class FakeChild extends EventEmitter {
@@ -202,7 +202,7 @@ describe('project on disk — create/install, as a capability', () => {
   });
 
   test('the host registers Project at ready, wires cleanup, and no longer creates/installs itself', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     const projectSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');
     expect(
       /registerProject\(\{ send, projectRoot, getWindow \}\)/.test(main),
@@ -220,7 +220,7 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/ipcMain\.handle\('component:/.test(main), 'component:* moved off the host').toBe(true);
     const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.ts'), 'utf8');
     expect(
-      /require\('\.\/project\.ts'\)/.test(devSrc) && /await projectMod\.install\(\)/.test(devSrc),
+      /require\(`\.\/project\$\{MODULE_EXT\}`\)/.test(devSrc) && /await projectMod\.install\(\)/.test(devSrc),
       'Dev server lazy-requires Project and calls install() when astro is missing'
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(projectSrc), 'Project never writes identity').toBe(true);

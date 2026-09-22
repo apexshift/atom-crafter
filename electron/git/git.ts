@@ -91,7 +91,7 @@ export async function removePreviewWorktree(): Promise<void> {
 }
 
 interface RegisterGitBag {
-  send: (...args: unknown[]) => void;
+  send: (channel: string, payload?: unknown) => void;
   projectRoot: ProjectRoot;
   getWindow: () => unknown;
 }

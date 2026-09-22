@@ -1,7 +1,4 @@
-/** @import { Result, IpcError, IpcErrorCode } from '../src/ipc.ts' */
-/** @import { AvbBridge } from '../shared/avbBridge.ts' */
-
-const {
+import {
   app,
   BrowserWindow,
   screen,
@@ -10,76 +7,57 @@ const {
   shell,
   Menu,
   protocol,
-  net: enet,
+  net as enet,
   nativeImage,
   clipboard,
-} = require('electron');
-const path = require('path');
-const fs = require('fs');
-const { pathToFileURL } = require('url');
-const crypto = require('crypto');
-const { spawn, execFile } = require('child_process');
-const Module = require('module');
-const ts = require('typescript');
+} from 'electron';
+import type { MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { spawn, execFile } from 'node:child_process';
+import { autoUpdater } from 'electron-updater';
+import { appRoot, electronSourceDir } from './appPaths.ts';
+import { locateSelection } from './astroParser.ts';
+import * as thumbs from './thumbs.ts';
+import type { CaptureResult } from './thumbs.ts';
+import { menuTemplate } from './menuTemplate.ts';
+import { openingBounds } from './windowBounds.ts';
+import type { OpeningBounds } from './windowBounds.ts';
+import { registerTerminal, cleanupTerminal } from './terminal.ts';
+import { registerWatch, cleanupWatch } from './watch.ts';
+import { registerGit, cleanupGit } from './git/git.ts';
+import { registerPages, cleanupPages } from './pages.ts';
+import { registerAssets, cleanupAssets } from './assets.ts';
+import { registerStyles, cleanupStyles } from './styles.ts';
+import { registerContent, cleanupContent } from './content/content.ts';
+import { registerProject, cleanupProject } from './project.ts';
+import { registerDev, cleanupDev } from './dev.ts';
+import { registerFramework, cleanupFramework } from './framework.ts';
+import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
+import { registerComponentProperties } from './componentPropertiesIpc.ts';
+import { nodeCliCommand } from './nodeBin.ts';
+import { findFreePort, serverAlive } from './netProbe.ts';
 
-// Load `.ts` modules from the main process by stripping types to CommonJS.
-// Feature modules under electron/ are authored as TypeScript; this hook is the
-// bootstrap that lets `require('./foo.ts')` work without a separate build step.
-Module._extensions['.ts'] = function loadTypeScript(module, filename) {
-  const source = fs.readFileSync(filename, 'utf8');
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-      jsx: ts.JsxEmit.ReactJSX,
-      strict: true,
-      skipLibCheck: true,
-    },
-    fileName: filename,
-  });
-  module._compile(outputText, filename);
-};
-
-const { locateSelection } = require('./astroParser.ts');
-const thumbs = require('./thumbs.ts');
-const { menuTemplate } = require('./menuTemplate.ts');
-const { openingBounds } = require('./windowBounds.ts');
-const { registerTerminal, cleanupTerminal } = require('./terminal.ts');
-const { registerWatch, cleanupWatch } = require('./watch.ts');
-const { registerGit, cleanupGit } = require('./git/git.ts');
-const { registerPages, cleanupPages } = require('./pages.ts');
-const { registerAssets, cleanupAssets } = require('./assets.ts');
-const { registerStyles, cleanupStyles } = require('./styles.ts');
-const { registerContent, cleanupContent } = require('./content/content.ts');
-const { registerProject, cleanupProject } = require('./project.ts');
-const { registerDev, cleanupDev } = require('./dev.ts');
-const { registerFramework, cleanupFramework } = require('./framework.ts');
-const { registerBreakpoints, cleanupBreakpoints } = require('./breakpoints.ts');
-const { registerComponentProperties } = require('./componentPropertiesIpc.ts');
-const { nodeCliCommand } = require('./nodeBin.ts');
-const { findFreePort, serverAlive } = require('./netProbe.ts');
-const { autoUpdater } = require('electron-updater');
-
-let mainWindow = null;
+let mainWindow: BrowserWindow | null = null;
 
 // --- Dev reload ------------------------------------------------------------
 // Only the renderer hot-reloads on its own (Vite). preload.js is re-read from
-// disk on a window reload, but main.js and astroParser.js are bound into this
+// disk on a window reload, but main.ts and astroParser.ts are bound into this
 // process at require time and can only be picked up by starting over — which
 // is what "Reload All Code" does. So the app relaunches itself, leaving the
 // open project in a file for the next process to pick up (the supervisor
 // re-spawns us with the same argv, so there's nothing to hand forward there),
 // landing back where you were instead of on the welcome screen.
-const isDev = !!process.env.VITE_DEV_SERVER_URL;
+const isDev = !!process.env['VITE_DEV_SERVER_URL'];
 // Exiting with this asks scripts/dev-electron.mjs to start us again. Not
 // app.relaunch(): `npm run dev` runs us under `concurrently -k`, so quitting
 // would take the Vite server down with us and the new process would load a
 // dead localhost:5173.
 const RELAUNCH_CODE = 42;
-const reopenFile = () => path.join(app.getPath('userData'), 'dev-reopen.json');
+const reopenFile = (): string => path.join(app.getPath('userData'), 'dev-reopen.json');
 
-function relaunchApp() {
+function relaunchApp(): void {
   try {
     // Identity is the open project. Write it first: cleanupAll must not
     // clear it, and app.exit skips before-quit.
@@ -108,7 +86,7 @@ const isWin = process.platform === 'win32';
 
 const ASSET_SCHEME = 'atomcrafter-asset';
 // Absolute path of the open project, or null. The host is the only writer.
-let openProjectRoot = null;
+let openProjectRoot: string | null = null;
 
 // Must run before the app is ready.
 protocol.registerSchemesAsPrivileged([
@@ -118,9 +96,9 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-function registerAssetProtocol() {
+function registerAssetProtocol(): void {
   protocol.handle(ASSET_SCHEME, (request) => {
-    let abs;
+    let abs: string;
     try {
       abs = decodeURIComponent(new URL(request.url).pathname);
     } catch {
@@ -138,7 +116,7 @@ function registerAssetProtocol() {
   });
 }
 
-async function serveFile(abs, request) {
+async function serveFile(abs: string, request: Request): Promise<Response> {
   const res = await enet.fetch(pathToFileURL(abs).toString(), { headers: request.headers });
   // The renderer is a different origin from this scheme, and font loading is
   // CORS-checked (unlike <img>/<video>), so the Assets panel's "Aa" preview
@@ -153,25 +131,25 @@ async function serveFile(abs, request) {
 // Window
 // ---------------------------------------------------------------------------
 
-const resource = (name) => path.join(__dirname, '..', 'resources', name);
+const resource = (name: string): string => path.join(appRoot(), 'resources', name);
 
 // electron-builder stamps the icon onto packaged builds (build.mac.icon), but
 // `npm run dev` runs the bare Electron binary, which shows its own icon in the
 // Dock. Set it explicitly so dev looks like the real app. macOS takes the
 // padded icon-dock.png; elsewhere the Dock isn't a thing and the window icon
 // below covers it.
-function setApplicationIcon() {
+function setApplicationIcon(): void {
   if (process.platform !== 'darwin') return;
   const img = nativeImage.createFromPath(resource('icon-dock.png'));
   if (!img.isEmpty()) app.dock?.setIcon(img);
 }
 
-function createWindow() {
+function createWindow(): void {
   // Opened filled: the display the pointer is on, minus what the OS keeps (see
-  // windowBounds.js). The display under the pointer rather than the primary
+  // windowBounds.ts). The display under the pointer rather than the primary
   // one — on a laptop with a monitor beside it, the app should open where the
   // person is looking.
-  let bounds;
+  let bounds: OpeningBounds;
   try {
     bounds = openingBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea);
   } catch {
@@ -187,7 +165,7 @@ function createWindow() {
     // Windows/Linux taskbar + window chrome; macOS uses the Dock icon above.
     icon: resource(process.platform === 'darwin' ? 'icon.icns' : 'icon.png'),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(electronSourceDir(), 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       // Run the preload in preview iframes too, so they can report their
@@ -197,14 +175,14 @@ function createWindow() {
     },
   });
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  if (process.env['VITE_DEV_SERVER_URL']) {
+    void mainWindow.loadURL(process.env['VITE_DEV_SERVER_URL']);
   } else {
-    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+    void mainWindow.loadFile(path.join(appRoot(), 'dist', 'index.html'));
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    void shell.openExternal(url);
     return { action: 'deny' };
   });
 
@@ -222,7 +200,7 @@ function createWindow() {
 // Custom menu: on macOS the native menu consumes ⌘Z/⌘C/⌘V before the page
 // sees them, so Undo/Redo/Copy/Paste forward to the renderer, which decides
 // between app-level actions (nodes) and native ones (text fields).
-function buildMenu() {
+function buildMenu(): void {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
       menuTemplate(process.platform === 'darwin', isDev, settings.sound, menuSend, {
@@ -237,9 +215,9 @@ function buildMenu() {
 // The menu owns the sound setting: it is the only place it can be changed,
 // so the tick is the state rather than a copy of it. Other channels are
 // forwarded straight to the renderer.
-function menuSend(channel, payload) {
+function menuSend(channel: string, payload?: unknown): void {
   if (channel === 'menu:sound') {
-    settings = { ...settings, sound: payload };
+    settings = { ...settings, sound: payload === true };
     writeSettings();
   }
   send(channel, payload);
@@ -249,7 +227,7 @@ function menuSend(channel, payload) {
 // set by `project:close` when somebody picks a different project, since letting
 // go of one is done by reloading the window and the choice has to outlive that.
 // Consumed on read.
-let pendingProject = null;
+let pendingProject: string | null = null;
 
 // The project the renderer should pick up as it mounts, or null — which is the
 // welcome screen, and is what a cold start gets.
@@ -274,9 +252,10 @@ ipcMain.handle('project:pending', () => {
   }
   if (!isDev) return null;
   if (openProjectRoot && fs.existsSync(openProjectRoot)) return openProjectRoot;
-  let p = null;
+  let p: string | null = null;
   try {
-    p = JSON.parse(fs.readFileSync(reopenFile(), 'utf8'))?.path || null;
+    const saved: unknown = JSON.parse(fs.readFileSync(reopenFile(), 'utf8'));
+    p = isRecord(saved) && typeof saved['path'] === 'string' && saved['path'] ? saved['path'] : null;
   } catch {
     return null;
   }
@@ -314,7 +293,7 @@ ipcMain.handle('native:redo', () => {
   return { ok: true };
 });
 
-app.whenReady().then(() => {
+void app.whenReady().then(() => {
   // Before the menu, which draws the sound item's tick from it.
   settings = readSettings();
   setApplicationIcon();
@@ -346,8 +325,13 @@ app.whenReady().then(() => {
 // held — a page half-loaded, an undo stack, a watcher, a shell — and none of
 // this survives the reload on its own: a pty outlives the window that opened
 // it, and the dev server outlives everything.
-ipcMain.handle('project:close', async (_e, next) => {
-  pendingProject = typeof next === 'string' && next ? next : null;
+// The project to open once the window has started over, if one was chosen.
+function parseNextProject(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null;
+}
+
+ipcMain.handle('project:close', async (_e, next: unknown) => {
+  pendingProject = parseNextProject(next);
   cleanupAll();
   // Nothing is open, so nothing is in reach: the asset protocol and the
   // terminals both scope themselves to this. After teardown, so watchers
@@ -363,7 +347,7 @@ ipcMain.handle('project:close', async (_e, next) => {
 
 // Every current teardown, any order. Each call is safe to run twice: close
 // then quit, or closed then window-all-closed, both hit this.
-function cleanupAll() {
+function cleanupAll(): void {
   cleanupDev();
   cleanupTerminal();
   cleanupWatch();
@@ -399,7 +383,7 @@ app.on('before-quit', () => cleanupAll());
 // ---------------------------------------------------------------------------
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-let autoUpdateInterval = null;
+let autoUpdateInterval: NodeJS.Timeout | null = null;
 let autoUpdateCheckInFlight = false;
 let autoUpdateErrorDialogShown = false;
 // A check somebody asked for, rather than the scheduled one. It answers in a
@@ -410,9 +394,10 @@ let manualUpdateCheck = false;
 // see a dialog for: they're offline, or a release is mid-publish and its
 // channel file for this platform hasn't uploaded yet. Both resolve on their
 // own by the next check.
-function isExpectedAutoUpdateNetworkError(error) {
-  const code = String(error?.code || '').toUpperCase();
-  const message = String(error?.message || error || '').toLowerCase();
+function isExpectedAutoUpdateNetworkError(error: unknown): boolean {
+  const fields: Record<string, unknown> = isRecord(error) ? error : {};
+  const code = String(fields['code'] || '').toUpperCase();
+  const message = String(fields['message'] || error || '').toLowerCase();
 
   // A release whose other platform published first: the channel file is
   // briefly absent, which surfaces as a 404 on latest-mac.yml / latest.yml.
@@ -453,11 +438,11 @@ function isExpectedAutoUpdateNetworkError(error) {
   ].some((fragment) => message.includes(fragment));
 }
 
-function formatAutoUpdateError(error) {
+function formatAutoUpdateError(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 }
 
-function logAutoUpdate(message, details) {
+function logAutoUpdate(message: string, details?: unknown): void {
   const detailText =
     details === undefined
       ? ''
@@ -477,9 +462,8 @@ function logAutoUpdate(message, details) {
   }
 }
 
-async function promptToInstallDownloadedUpdate(version) {
-  const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-  const { response } = await dialog.showMessageBox(parent, {
+async function promptToInstallDownloadedUpdate(version: string): Promise<void> {
+  const { response } = await showMessageBox({
     type: 'info',
     title: 'Update Ready',
     buttons: ['Restart Now', 'Later'],
@@ -490,12 +474,12 @@ async function promptToInstallDownloadedUpdate(version) {
   });
 
   if (response === 0) {
-    stopDevServer();
+    cleanupDev();
     autoUpdater.quitAndInstall();
   }
 }
 
-function registerAutoUpdaterEvents() {
+function registerAutoUpdaterEvents(): void {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
@@ -522,19 +506,18 @@ function registerAutoUpdaterEvents() {
     if (autoUpdateErrorDialogShown || isExpectedAutoUpdateNetworkError(error)) return;
     autoUpdateErrorDialogShown = true;
 
-    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    void dialog.showMessageBox(parent, {
+    void showMessageBox({
       type: 'warning',
       title: 'Update Check Failed',
       message: 'AtomCrafter could not check for updates.',
       // The raw error carries response headers and a stack trace; the full
       // text is in the log, so show the user only the first line.
-      detail: `${formatAutoUpdateError(error).split('\n')[0].slice(0, 200)}\n\nAtomCrafter will try again later.`,
+      detail: `${firstLine(formatAutoUpdateError(error))}\n\nAtomCrafter will try again later.`,
     });
   });
 }
 
-async function runAutoUpdateCheck() {
+async function runAutoUpdateCheck(): Promise<void> {
   if (!app.isPackaged || autoUpdateCheckInFlight) return;
 
   autoUpdateCheckInFlight = true;
@@ -553,14 +536,12 @@ async function runAutoUpdateCheck() {
 // logs, and speaks up only when there is something to install — but somebody
 // who asks is owed an answer either way, "you already have the latest"
 // included. Otherwise the menu item looks broken every time it works.
-async function checkForUpdatesFromMenu() {
-  const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-
+async function checkForUpdatesFromMenu(): Promise<void> {
   // Nothing to check against: electron-updater reads the feed the installer
   // was built with, and a dev run has no installer. Saying so beats a check
   // that silently does nothing.
   if (!app.isPackaged) {
-    await dialog.showMessageBox(parent, {
+    await showMessageBox({
       type: 'info',
       title: 'Check for Updates',
       message: 'Updates are only checked in the installed app.',
@@ -570,7 +551,7 @@ async function checkForUpdatesFromMenu() {
   }
 
   if (autoUpdateCheckInFlight) {
-    await dialog.showMessageBox(parent, {
+    await showMessageBox({
       type: 'info',
       title: 'Check for Updates',
       message: 'Already checking for updates.',
@@ -587,7 +568,7 @@ async function checkForUpdatesFromMenu() {
     // what electron-updater does only when it is actually newer.
     if (result?.downloadPromise) {
       logAutoUpdate('Manual check found an update', { version: result.updateInfo?.version });
-      await dialog.showMessageBox(parent, {
+      await showMessageBox({
         type: 'info',
         title: 'Update Available',
         message: `AtomCrafter ${result.updateInfo?.version} is downloading.`,
@@ -596,20 +577,20 @@ async function checkForUpdatesFromMenu() {
       return;
     }
     logAutoUpdate('Manual check found no update', { version: app.getVersion() });
-    await dialog.showMessageBox(parent, {
+    await showMessageBox({
       type: 'info',
       title: 'Check for Updates',
       message: `AtomCrafter ${app.getVersion()} is the latest version.`,
     });
   } catch (error) {
     logAutoUpdate('Manual check failed', formatAutoUpdateError(error));
-    await dialog.showMessageBox(parent, {
+    await showMessageBox({
       type: 'warning',
       title: 'Check for Updates',
       // The raw error carries response headers and a stack; the log has all of
       // it, the dialog gets the first line.
       message: 'AtomCrafter could not check for updates.',
-      detail: formatAutoUpdateError(error).split('\n')[0].slice(0, 200),
+      detail: firstLine(formatAutoUpdateError(error)),
     });
   } finally {
     autoUpdateCheckInFlight = false;
@@ -617,7 +598,7 @@ async function checkForUpdatesFromMenu() {
   }
 }
 
-function startAutoUpdateChecks() {
+function startAutoUpdateChecks(): void {
   if (!app.isPackaged) {
     logAutoUpdate('Skipping auto update checks in development');
     return;
@@ -634,49 +615,64 @@ function startAutoUpdateChecks() {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Three-field bag every capability registers from. `run` is not a field;
- * PATH repair stays a host internal.
- *
- * @typedef {object} HostBag
- * @property {(channel: string, payload?: unknown) => void} send
- *   Posts to the editor. No-ops and does not throw when there is no window.
- * @property {() => string | null} projectRoot
- *   Absolute path of the open project, or null. Never relative.
- * @property {() => object | null} getWindow
- *   The editor window, or null.
- */
+// Three-field bag every capability registers from — `send`, `projectRoot`,
+// `getWindow`, below. `run` is not a field; PATH repair stays a host internal.
+//   send         Posts to the editor. No-ops and does not throw when there is
+//                no window.
+//   projectRoot  Absolute path of the open project, or null. Never relative.
+//   getWindow    The editor window, or null.
 
-function getWindow() {
+function getWindow(): BrowserWindow | null {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
 }
 
-function projectRoot() {
+function projectRoot(): string | null {
   if (openProjectRoot == null) return null;
   return path.isAbsolute(openProjectRoot) ? openProjectRoot : path.resolve(openProjectRoot);
 }
 
-function setProjectRoot(dir) {
-  openProjectRoot = dir == null ? null : path.resolve(String(dir));
+function setProjectRoot(dir: string): void {
+  openProjectRoot = path.resolve(dir);
 }
 
-function send(channel, payload) {
+function send(channel: string, payload?: unknown): void {
   const win = getWindow();
   if (!win) return;
   win.webContents.send(channel, payload);
 }
 
-function toPosix(p) {
+function toPosix(p: string): string {
   return p.split(path.sep).join('/');
 }
 
-function isAstroProject(dir) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+
+// The first line of an error's text, capped: the raw text carries response
+// headers and a stack, which belong in the log rather than a dialog.
+const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 200);
+
+// A dialog over the editor window when there is one, free-standing otherwise.
+function showMessageBox(options: MessageBoxOptions): Promise<MessageBoxReturnValue> {
+  const win = getWindow();
+  return win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options);
+}
+
+function showOpenDialog(options: OpenDialogOptions): Promise<OpenDialogReturnValue> {
+  const win = getWindow();
+  return win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options);
+}
+
+function isAstroProject(dir: string): boolean {
   const pkgPath = path.join(dir, 'package.json');
   if (fs.existsSync(pkgPath)) {
     try {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-      const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-      if (deps.astro) return true;
+      const pkg: unknown = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      const deps = isRecord(pkg) ? { ...asRecord(pkg['dependencies']), ...asRecord(pkg['devDependencies']) } : {};
+      if (deps['astro']) return true;
     } catch {
       /* fall through */
     }
@@ -695,21 +691,24 @@ function isAstroProject(dir) {
 
 // Sound is off. An editor that makes a noise the first time somebody touches it
 // is an editor they turn off, so it is asked for rather than opted out of.
+interface Settings {
+  sound: boolean;
+}
 const SETTINGS_DEFAULTS = { sound: false };
-let settings = { ...SETTINGS_DEFAULTS };
+let settings: Settings = { ...SETTINGS_DEFAULTS };
 
-const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+const settingsFile = (): string => path.join(app.getPath('userData'), 'settings.json');
 
-function readSettings() {
+function readSettings(): Settings {
   try {
-    const saved = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
-    return saved && typeof saved === 'object' ? { ...SETTINGS_DEFAULTS, ...saved } : { ...SETTINGS_DEFAULTS };
+    const saved: unknown = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
+    return isRecord(saved) && typeof saved['sound'] === 'boolean' ? { sound: saved['sound'] } : { ...SETTINGS_DEFAULTS };
   } catch {
     return { ...SETTINGS_DEFAULTS };
   }
 }
 
-function writeSettings() {
+function writeSettings(): void {
   try {
     fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2), 'utf8');
   } catch {
@@ -724,18 +723,28 @@ ipcMain.handle('settings:get', () => settings);
 // Recent projects + preview thumbnails
 // ---------------------------------------------------------------------------
 
-const recentsFile = () => path.join(app.getPath('userData'), 'recents.json');
+// An entry keeps whatever else it was saved with; only `path` is relied on.
+interface Recent {
+  path: string;
+  [key: string]: unknown;
+}
 
-function readRecents() {
+const recentsFile = (): string => path.join(app.getPath('userData'), 'recents.json');
+
+function isRecent(value: unknown): value is Recent {
+  return isRecord(value) && typeof value['path'] === 'string';
+}
+
+function readRecents(): Recent[] {
   try {
-    const list = JSON.parse(fs.readFileSync(recentsFile(), 'utf8'));
-    return Array.isArray(list) ? list : [];
+    const list: unknown = JSON.parse(fs.readFileSync(recentsFile(), 'utf8'));
+    return Array.isArray(list) ? list.filter(isRecent) : [];
   } catch {
     return [];
   }
 }
 
-function writeRecents(list) {
+function writeRecents(list: Recent[]): void {
   try {
     fs.writeFileSync(recentsFile(), JSON.stringify(list, null, 2), 'utf8');
   } catch {
@@ -759,7 +768,7 @@ ipcMain.handle('recents:list', async () => {
     // so on the card instead of showing last month's homepage as if it were
     // today's.
     let stale = true;
-    let thumb = null;
+    let thumb: string | null = null;
     try {
       thumb = thumbs.readThumb(userData, r.path);
       stale = thumbs.isStale(userData, r.path);
@@ -772,15 +781,22 @@ ipcMain.handle('recents:list', async () => {
 
 // Astro has to be installed for a page to be rendered at all; without it the
 // card can only offer to open the project.
-function hasDependencies(projectPath) {
+function hasDependencies(projectPath: string): boolean {
   const binName = isWin ? 'astro.cmd' : 'astro';
   return fs.existsSync(path.join(projectPath, 'node_modules', '.bin', binName));
 }
 
-ipcMain.handle('recents:add', async (_e, projectPath) => {
+// The one argument the recents channels take: a project path, from the renderer.
+function parseProjectPath(value: unknown): string {
+  if (typeof value !== 'string' || !value) throw new TypeError('Expected a project path.');
+  return value;
+}
+
+ipcMain.handle('recents:add', async (_e, arg: unknown) => {
+  const projectPath = parseProjectPath(arg);
   // loadProject records the recent then scans. Identity has to be set here,
   // before scan and watch run — those handlers must not write it.
-  if (projectPath) setProjectRoot(projectPath);
+  setProjectRoot(projectPath);
   const list = readRecents().filter((r) => r.path !== projectPath);
   list.unshift({
     path: projectPath,
@@ -791,7 +807,8 @@ ipcMain.handle('recents:add', async (_e, projectPath) => {
   return { ok: true };
 });
 
-ipcMain.handle('recents:remove', async (_e, projectPath) => {
+ipcMain.handle('recents:remove', async (_e, arg: unknown) => {
+  const projectPath = parseProjectPath(arg);
   writeRecents(readRecents().filter((r) => r.path !== projectPath));
   // The picture and the note about when it was taken both go.
   thumbs.forget(app.getPath('userData'), projectPath);
@@ -805,9 +822,9 @@ ipcMain.handle('recents:remove', async (_e, projectPath) => {
 // project happens to be the one currently open — which is what makes "the
 // site as it is now" true for a project that was last edited somewhere else
 // entirely.
-let capturing = null; // one at a time: each capture is a browser and a server
+let capturing: Promise<CaptureResult> | null = null; // one at a time: each capture is a browser and a server
 
-async function captureThumb(projectPath, knownUrl) {
+async function captureThumb(projectPath: string, knownUrl: string | null): Promise<CaptureResult> {
   if (capturing) await capturing.catch(() => {});
   capturing = doCaptureThumb(projectPath, knownUrl);
   try {
@@ -822,7 +839,7 @@ async function captureThumb(projectPath, knownUrl) {
 // read off Dev server's own state, so the host still never inspects that
 // slot. Used when it is still answering; otherwise a temporary server is
 // spun up the usual way.
-async function doCaptureThumb(projectPath, knownUrl) {
+async function doCaptureThumb(projectPath: string, knownUrl: string | null): Promise<CaptureResult> {
   const userData = app.getPath('userData');
   if (knownUrl && (await serverAlive(knownUrl))) {
     return thumbs.capture(userData, projectPath, knownUrl + '/');
@@ -838,7 +855,10 @@ async function doCaptureThumb(projectPath, knownUrl) {
 // showing, and the host does not inspect that slot to try to reuse it. The
 // project's own config is used rather than the app's generated one — the
 // picture is of the site, not of the canvas.
-async function withTemporaryServer(projectPath, fn) {
+async function withTemporaryServer(
+  projectPath: string,
+  fn: (url: string) => Promise<CaptureResult>
+): Promise<CaptureResult> {
   const binName = isWin ? 'astro.cmd' : 'astro';
   const localBin = path.join(projectPath, 'node_modules', '.bin', binName);
   const port = await findFreePort(4400 + Math.floor(Math.random() * 200));
@@ -856,8 +876,8 @@ async function withTemporaryServer(projectPath, fn) {
     env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
   });
   let log = '';
-  proc.stdout.on('data', (d) => (log = (log + d).slice(-4000)));
-  proc.stderr.on('data', (d) => (log = (log + d).slice(-4000)));
+  proc.stdout.on('data', (d: Buffer) => (log = (log + String(d)).slice(-4000)));
+  proc.stderr.on('data', (d: Buffer) => (log = (log + String(d)).slice(-4000)));
 
   const url = `http://127.0.0.1:${port}`;
   const stop = () => {
@@ -872,7 +892,8 @@ async function withTemporaryServer(projectPath, fn) {
     }
     try {
       if (isWin) spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { shell: true });
-      else process.kill(-proc.pid, 'SIGTERM');
+      else if (proc.pid !== undefined) process.kill(-proc.pid, 'SIGTERM');
+      else proc.kill('SIGTERM');
     } catch {
       try {
         proc.kill('SIGTERM');
@@ -901,7 +922,7 @@ async function withTemporaryServer(projectPath, fn) {
   }
 }
 
-const cleanDevLog = (text) =>
+const cleanDevLog = (text: string): string =>
   String(text || '')
     .split('\n')
     .map((l) => l.trim())
@@ -916,10 +937,27 @@ const cleanDevLog = (text) =>
 // The editor's own trigger is a background courtesy, not a request: skipped
 // when the picture is already current, unlike an explicit click on the
 // start screen, which always re-photographs.
-ipcMain.handle('recents:refreshThumb', async (_e, arg) => {
-  const projectPath = typeof arg === 'string' ? arg : arg?.projectPath;
-  const knownUrl = typeof arg === 'string' ? null : arg?.url || null;
-  const background = typeof arg === 'object' && !!arg?.background;
+// A bare project path (the start screen), or the editor's own request with the
+// URL of a server it already has up.
+interface RefreshThumbRequest {
+  projectPath: string;
+  knownUrl: string | null;
+  background: boolean;
+}
+
+function parseRefreshThumbRequest(arg: unknown): RefreshThumbRequest {
+  if (typeof arg === 'string') return { projectPath: parseProjectPath(arg), knownUrl: null, background: false };
+  if (!isRecord(arg)) throw new TypeError('Expected a project path or a refresh request.');
+  const url = arg['url'];
+  return {
+    projectPath: parseProjectPath(arg['projectPath']),
+    knownUrl: typeof url === 'string' && url ? url : null,
+    background: !!arg['background'],
+  };
+}
+
+ipcMain.handle('recents:refreshThumb', async (_e, arg: unknown) => {
+  const { projectPath, knownUrl, background } = parseRefreshThumbRequest(arg);
   const userData = app.getPath('userData');
   if (background && !thumbs.isStale(userData, projectPath)) {
     return { ok: true, thumb: thumbs.readThumb(userData, projectPath), stale: false };
@@ -933,12 +971,12 @@ ipcMain.handle('recents:refreshThumb', async (_e, arg) => {
 // ---------------------------------------------------------------------------
 
 ipcMain.handle('project:openDialog', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const result = await showOpenDialog({
     title: 'Open an Astro project',
     properties: ['openDirectory'],
   });
-  if (result.canceled || !result.filePaths.length) return { canceled: true };
   const dir = result.filePaths[0];
+  if (result.canceled || dir === undefined) return { canceled: true };
   if (!isAstroProject(dir)) {
     return { canceled: false, error: 'That folder does not look like an Astro project (no astro dependency or astro.config found).' };
   }
@@ -946,12 +984,12 @@ ipcMain.handle('project:openDialog', async () => {
 });
 
 ipcMain.handle('project:newDialog', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const result = await showOpenDialog({
     title: 'Choose an empty folder for the new project',
     properties: ['openDirectory', 'createDirectory'],
   });
-  if (result.canceled || !result.filePaths.length) return { canceled: true };
   const dir = result.filePaths[0];
+  if (result.canceled || dir === undefined) return { canceled: true };
   const entries = fs.readdirSync(dir).filter((f) => !f.startsWith('.'));
   if (entries.length > 0) {
     return { canceled: false, error: 'That folder is not empty. Choose or create an empty folder for the new project.' };
@@ -962,7 +1000,7 @@ ipcMain.handle('project:newDialog', async () => {
 // A folder to put a new project IN, rather than the project's own folder: the
 // starter arrives as a directory of its own, named by the user.
 ipcMain.handle('project:parentDialog', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const result = await showOpenDialog({
     title: 'Choose where the site should go',
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -985,12 +1023,24 @@ ipcMain.handle('project:parentDialog', async () => {
 
 // Turns "<file>#<path>" node keys into "<file>:<line>" / "<file>:<from>-<to>"
 // pointers, project-relative. Returns null when there's nothing to point at.
-function selectionTrail(state) {
-  if (!state || !state.projectPath || !Array.isArray(state.keys)) return null;
-  const root = path.resolve(state.projectPath);
-  const trail = [];
-  for (const key of state.keys) {
-    const hash = typeof key === 'string' ? key.indexOf('#') : -1;
+interface SelectionState {
+  projectPath: string;
+  keys: unknown[];
+}
+
+function parseSelectionState(value: unknown): SelectionState | null {
+  if (!isRecord(value)) return null;
+  const { projectPath, keys } = value;
+  if (typeof projectPath !== 'string' || !projectPath || !Array.isArray(keys)) return null;
+  return { projectPath, keys };
+}
+
+function selectionTrail({ projectPath, keys }: SelectionState): string[] | null {
+  const root = path.resolve(projectPath);
+  const trail: string[] = [];
+  for (const key of keys) {
+    if (typeof key !== 'string') continue;
+    const hash = key.indexOf('#');
     if (hash === -1) continue;
     // The key's file half is renderer input; keep it inside the project.
     const abs = path.resolve(root, key.slice(0, hash));
@@ -1005,14 +1055,21 @@ function selectionTrail(state) {
   return trail.length ? trail : null;
 }
 
-ipcMain.handle('selection:copy', async (_e, state) => {
-  const trail = selectionTrail(state);
+ipcMain.handle('selection:copy', async (_e, state: unknown) => {
+  const parsed = parseSelectionState(state);
+  const trail = parsed && selectionTrail(parsed);
   if (!trail) return { ok: false };
   clipboard.writeText(trail.join('\n'));
   return { ok: true, count: trail.length };
 });
 
-ipcMain.handle('shell:openExternal', async (_e, url) => {
-  if (/^https?:\/\//.test(url)) shell.openExternal(url);
+// Only web links leave the app; anything else is dropped.
+function parseExternalUrl(value: unknown): string | null {
+  return typeof value === 'string' && /^https?:\/\//.test(value) ? value : null;
+}
+
+ipcMain.handle('shell:openExternal', async (_e, arg: unknown) => {
+  const url = parseExternalUrl(arg);
+  if (url) void shell.openExternal(url);
   return { ok: true };
 });

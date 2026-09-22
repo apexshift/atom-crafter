@@ -19,7 +19,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require('./loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
-// the stub below can intercept (same hook shape as electron/main.js).
+// the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
 const electronStub = {
   ipcMain: {
@@ -75,7 +75,7 @@ describe('assets — public/ and src/ media, as a capability', () => {
   });
 
   test('the host registers it, cleanup is a no-op, and containment is assetAbs not host assertInProject', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
     expect(
       /registerAssets\(\{ send, projectRoot, getWindow \}\)/.test(main),

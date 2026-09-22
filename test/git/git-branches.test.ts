@@ -30,7 +30,7 @@ const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('../..
   switchBranch: (git: any, opts: any) => Promise<any>;
   resolveMerge: (git: any, opts: any) => Promise<any>;
 };
-// The runner the module takes, without main.js's PATH repair — nothing here
+// The runner the module takes, without main.ts's PATH repair — nothing here
 // runs from a packaged app.
 const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' };
 const git = (cwd: string, args: string[]) =>

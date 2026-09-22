@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { electronSourceDir } from '../appPaths.ts';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -172,7 +173,7 @@ function stageRunner(projectPath: string, configAbs: string): { dir: string; ent
   for (const name of ['stub-astro-content.mjs', 'stub-astro-loaders.mjs', 'introspect.mjs'] as const) {
     fs.writeFileSync(
       path.join(dir, name),
-      fs.readFileSync(path.join(__dirname, 'content-config-stubs', name), 'utf8'),
+      fs.readFileSync(path.join(electronSourceDir(), 'content', 'content-config-stubs', name), 'utf8'),
       'utf8'
     );
   }

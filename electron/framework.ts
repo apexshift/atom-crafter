@@ -125,6 +125,9 @@ function errorMessage(err: unknown): string {
 
 interface RegisterDeps {
   projectRoot: ProjectRoot;
+  // unused — accepted so callers pass one Host bag
+  send?: (channel: string, payload?: unknown) => void;
+  getWindow?: () => unknown;
 }
 
 /**

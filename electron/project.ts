@@ -17,6 +17,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 
+import { MODULE_EXT } from './appPaths.ts';
 import { ensureToolPath } from './run.ts';
 import { scaffoldProject } from './scaffold.ts';
 import { createStarter as buildStarter } from './starter.ts';
@@ -817,13 +818,13 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     // Pages and Dev are lazy-required at the call so CommonJS never sees a
     // half-built exports object, and so capability tests can inject fakes into
     // the module cache before the first scan.
-    const pagesMod: unknown = require('./pages.ts');
+    const pagesMod: unknown = require(`./pages${MODULE_EXT}`);
     if (!isPagesExports(pagesMod)) throw new Error('pages.ts is missing routeForPage');
     const { routeForPage } = pagesMod;
     // Dev and Project on disk call into each other (trailingSlash / install);
     // lazy-required at the call so CommonJS never sees a half-built exports
     // object from either side.
-    const devMod: unknown = require('./dev.ts');
+    const devMod: unknown = require(`./dev${MODULE_EXT}`);
     if (!isDevExports(devMod)) throw new Error('dev.ts is missing trailingSlash');
     const { trailingSlash } = devMod;
 

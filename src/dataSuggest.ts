@@ -533,7 +533,7 @@ export function referencesInScope(frontmatter: string | null | undefined, propsS
 // ---------------------------------------------------------------------------
 
 // The markers the dev-server sampler leaves behind for what JSON can't hold.
-// See PATHS_ENDPOINT in electron/main.js.
+// See PATHS_ENDPOINT in electron/dev.ts.
 const marker = (v: unknown): string | null => {
   if (!isRecord(v)) return null;
   return typeof v.__atomcrafter === 'string' ? v.__atomcrafter : null;
