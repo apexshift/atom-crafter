@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
 import PropertyList from './PropertyList.tsx';
-import PropertyEditor, { EMPTY_PROPERTY } from './PropertyEditor.tsx';
+import PropertyEditor, { EMPTY_PROPERTY, type PropertyRename } from './PropertyEditor.tsx';
 import { PlusIcon } from '../icons/index.ts';
 
 export type PropertyPanelContentProps = {
@@ -14,9 +14,14 @@ export type PropertyPanelContentProps = {
   busy: boolean;
   error: string | null;
   save: (change: PropertyChange) => Promise<boolean>;
+  /** Project-wide prop rename (#274) — omit to leave an existing prop's
+   *  name fixed. Renames only the name; `handleRename` below sequences a
+   *  `save` first when the user also edited other fields in the same
+   *  sitting, since the rename IPC itself only carries from/to. */
+  rename?: (rename: { from: string; to: string }) => Promise<boolean>;
 };
 
-export default function PropertyPanelContent({ data, busy, error, save }: PropertyPanelContentProps) {
+export default function PropertyPanelContent({ data, busy, error, save, rename }: PropertyPanelContentProps) {
   const [selected, setSelected] = useState<string | 'new' | null>(null);
   const advanced = data.advanced;
 
@@ -29,6 +34,32 @@ export default function PropertyPanelContent({ data, busy, error, save }: Proper
 
   const handleSave = async (change: Extract<PropertyChange, { kind: 'save' }>) => {
     if (await save(change)) setSelected(null);
+  };
+
+  const handleRename = async (change: PropertyRename) => {
+    if (!rename) return;
+    const original = data.props.find((p) => p.name === change.from);
+    const otherFieldsChanged =
+      !!original &&
+      (change.type !== original.type ||
+        change.optional !== original.optional ||
+        (change.defaultValue ?? '') !== (original.defaultValue ?? '') ||
+        (change.description ?? '') !== (original.description ?? ''));
+
+    if (otherFieldsChanged) {
+      // Rename itself only carries from/to — save the rest of the draft
+      // first, under the still-current name, so it isn't silently dropped.
+      const saved = await save({
+        kind: 'save',
+        name: change.from,
+        type: change.type,
+        optional: change.optional,
+        defaultValue: change.defaultValue,
+        description: change.description,
+      });
+      if (!saved) return;
+    }
+    if (await rename({ from: change.from, to: change.to })) setSelected(change.to);
   };
 
   const handleDelete = async (name: string) => {
@@ -84,6 +115,7 @@ export default function PropertyPanelContent({ data, busy, error, save }: Proper
           readOnly={selected !== 'new' && selectedProp.readonly}
           busy={busy}
           onSave={handleSave}
+          onRename={rename ? handleRename : undefined}
           onCancel={() => setSelected(null)}
         />
       ) : (

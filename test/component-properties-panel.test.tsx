@@ -11,7 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import ComponentPropertiesPanel from '../src/panels/ComponentPropertiesPanel.tsx';
-import type { EditProperties } from '../src/panels/useComponentProperties.ts';
+import type { EditProperties, RenameProperty } from '../src/panels/useComponentProperties.ts';
 import type { ComponentProperties } from '../shared/componentProperties.ts';
 import type { AppError, Result } from '../shared/result.ts';
 
@@ -58,6 +58,7 @@ describe('ComponentPropertiesPanel', () => {
   type MountOpts = {
     data?: ComponentProperties;
     editProperties?: Mock<EditProperties>;
+    renameProperty?: Mock<RenameProperty>;
   };
 
   async function mount(opts: MountOpts = {}) {
@@ -67,6 +68,9 @@ describe('ComponentPropertiesPanel', () => {
     const editProperties =
       opts.editProperties ??
       vi.fn<EditProperties>(async () => ({ ok: true, value: data }));
+    const renameProperty =
+      opts.renameProperty ??
+      vi.fn<RenameProperty>(async () => ({ ok: true, value: data }));
     const listeners: Array<(files: string[]) => void> = [];
     const onFilesChanged = (cb: (files: string[]) => void) => {
       listeners.push(cb);
@@ -81,6 +85,7 @@ describe('ComponentPropertiesPanel', () => {
           readProperties,
           readSource,
           editProperties,
+          renameProperty,
           onFilesChanged,
         })
       );
@@ -89,7 +94,7 @@ describe('ComponentPropertiesPanel', () => {
       await settle(0);
     });
 
-    return { readProperties, readSource, editProperties, listeners };
+    return { readProperties, readSource, editProperties, renameProperty, listeners };
   }
 
   function rows() {
@@ -182,13 +187,121 @@ describe('ComponentPropertiesPanel', () => {
     expect(host.querySelector('.cpp_editor')).toBeFalsy();
   });
 
-  test('an existing prop’s Name field is fixed — editing it would add a duplicate, not rename it', async () => {
-    await mount();
+  test('editing an existing prop’s Name field and saving asks for confirmation before renaming (#274)', async () => {
+    const { renameProperty } = await mount();
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
-    expect(nameInput.disabled).toBe(true);
+    expect(nameInput.disabled).toBe(false);
+
+    await act(async () => {
+      setValue(nameInput, 'heading');
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+
+    // The project-wide rename hasn't fired yet — it's a confirmation step.
+    expect(renameProperty).not.toHaveBeenCalled();
+    expect(host.querySelector('.cpp_advanced-note')?.textContent).toMatch(/title.*heading/);
+
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(renameProperty).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, { from: 'title', to: 'heading' });
+  });
+
+  test('canceling the rename confirmation leaves the prop untouched', async () => {
+    const { renameProperty } = await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    await act(async () => {
+      setValue(nameInput, 'heading');
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .ghost') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+
+    expect(renameProperty).not.toHaveBeenCalled();
+    // Back on the editor form, not the confirmation.
+    expect(host.querySelector('.cpp_editor input')).toBeTruthy();
+  });
+
+  test('saving without changing the name still fires the single-file save, not a rename', async () => {
+    const { editProperties, renameProperty } = await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(renameProperty).not.toHaveBeenCalled();
+    expect(editProperties).toHaveBeenCalledWith(
+      PROJECT,
+      FILE,
+      SOURCE,
+      expect.objectContaining({ kind: 'save', name: 'title' })
+    );
+  });
+
+  test('renaming while other fields are also edited saves them first, under the old name, then renames', async () => {
+    const { editProperties, renameProperty } = await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const descriptionInput = host.querySelectorAll('.cpp_editor input')[
+      host.querySelectorAll('.cpp_editor input').length - 1
+    ] as HTMLInputElement;
+    await act(async () => {
+      setValue(nameInput, 'heading');
+      setValue(descriptionInput, 'Heading text');
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+    await act(async () => {
+      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    // The description change is saved under the original name first — never
+    // silently dropped in favour of the rename.
+    expect(editProperties).toHaveBeenCalledWith(
+      PROJECT,
+      FILE,
+      SOURCE,
+      expect.objectContaining({ kind: 'save', name: 'title', description: 'Heading text' })
+    );
+    expect(renameProperty).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, { from: 'title', to: 'heading' });
+    // The save ran before the rename, not after.
+    const saveOrder = editProperties.mock.invocationCallOrder[0];
+    const renameOrder = renameProperty.mock.invocationCallOrder[0];
+    expect(saveOrder).toBeLessThan(renameOrder);
   });
 
   test('saving a new prop appends it to the list', async () => {

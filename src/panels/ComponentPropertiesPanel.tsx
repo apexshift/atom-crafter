@@ -10,10 +10,15 @@ import {
   type EditProperties,
   type ReadProperties,
   type ReadSource,
+  type RenameProperty,
   type SubscribeFilesChanged,
 } from './useComponentProperties.ts';
 import PropertyPanelContent from './PropertyPanelContent.tsx';
-import { readComponentProperties, editComponentProperties } from '../componentPropertiesBridge.ts';
+import {
+  readComponentProperties,
+  editComponentProperties,
+  renameComponentProperty,
+} from '../componentPropertiesBridge.ts';
 import { ipc } from '../ipc.ts';
 import './ComponentPropertiesPanel.css';
 
@@ -44,6 +49,7 @@ export type ComponentPropertiesPanelProps = {
   readProperties?: ReadProperties;
   readSource?: ReadSource;
   editProperties?: EditProperties;
+  renameProperty?: RenameProperty;
   onFilesChanged?: SubscribeFilesChanged;
 };
 
@@ -54,14 +60,16 @@ export default function ComponentPropertiesPanel({
   readProperties = readComponentProperties,
   readSource = defaultReadSource,
   editProperties = editComponentProperties,
+  renameProperty = renameComponentProperty,
   onFilesChanged = defaultOnFilesChanged,
 }: ComponentPropertiesPanelProps) {
-  const { status, data, error, busy, save } = useComponentProperties({
+  const { status, data, error, busy, save, rename } = useComponentProperties({
     projectPath,
     file,
     readProperties,
     readSource,
     editProperties,
+    renameProperty,
     onFilesChanged,
     flushPendingWrites,
   });
@@ -85,7 +93,7 @@ export default function ComponentPropertiesPanel({
 
   return (
     <div className="cpp_panel">
-      <PropertyPanelContent data={data} busy={busy} error={error} save={save} />
+      <PropertyPanelContent data={data} busy={busy} error={error} save={save} rename={rename} />
     </div>
   );
 }
