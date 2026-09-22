@@ -1,36 +1,82 @@
-// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
-// .tsx per wayfinder #260's interleaved migration strategy); real types are
-// a follow-up, not part of this pure decomposition refactor (#275).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import StyleEditor, { collapseDeclarations } from '../ui/StyleEditor.jsx';
 import AssetField from '../ui/AssetField.jsx';
 import { looksLikeAssetPath, mediaKindFor } from '../ui/AssetThumb.jsx';
 import { scopeChips, scopeCompletions } from '../dataSuggest.js';
-import { BindField, BindHandle, FieldDataPicker, ValueCodeEditor } from './propBindings.tsx';
+import {
+  BindField,
+  BindHandle,
+  FieldDataPicker,
+  ValueCodeEditor,
+  type BindCtx,
+  type DataCtx,
+  type PropValue,
+} from './propBindings.tsx';
 import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../icons/index.ts';
 
 // HTML attribute editing: the free-form Attributes section (elements and
 // ...rest components), the floating name/value editor it opens, and the
 // object-shaped row editor a `Record<string, …>`-typed prop reuses.
 
+export type AttrValue = { type: 'bare' } | { type: 'expr'; value: string } | { type: 'string'; value: string };
+
+interface AttrNode {
+  id: string;
+  props: Record<string, AttrValue | undefined>;
+}
+
+interface PopupPos {
+  top: number;
+  left: number;
+  width: number;
+}
+
+interface ObjectEntry {
+  key: string;
+  raw: string;
+}
+
 // Displayable text for an attribute value; '' means a bare attribute.
-const decodeAttr = (v) =>
+const decodeAttr = (v: AttrValue | undefined): string =>
   v == null || v.type === 'bare' ? '' : v.type === 'expr' ? `{${v.value}}` : String(v.value);
 // Inverse: '' → bare, "{...}" → expression, anything else → string.
-const encodeAttr = (text) => {
+const encodeAttr = (text: string): AttrValue => {
   if (text === '') return { type: 'bare' };
   const m = text.match(/^\{([\s\S]*)\}$/);
   if (m) return { type: 'expr', value: m[1].trim() };
   return { type: 'string', value: text };
 };
 
+// BindField's value is never "bare" — a bare attribute is what an empty
+// string in that field MEANS, not a third shape it has to draw.
+const attrFieldValue = (text: string): PropValue => {
+  const v = encodeAttr(text);
+  return v.type === 'bare' ? { type: 'string', value: '' } : v;
+};
+
 // Free-form attribute list for elements and ...rest components: + adds,
 // hover-trash deletes, clicking a row opens a name/value editor.
-export function AttributesSection({ node, names, projectPath, bindCtx, onSetProp, onSetProps, onRenameProp }) {
-  const [editor, setEditor] = useState(null); // {attr: string|null, top}
-  const listRef = useRef(null);
+export function AttributesSection({
+  node,
+  names,
+  projectPath,
+  bindCtx,
+  onSetProp,
+  onSetProps,
+  onRenameProp,
+}: {
+  node: AttrNode;
+  names: string[];
+  projectPath?: string;
+  bindCtx: BindCtx;
+  onSetProp: (name: string, value: AttrValue | undefined, commit?: boolean) => void;
+  onSetProps?: (id: string, patch: Record<string, AttrValue>) => void;
+  onRenameProp: (oldName: string, newName: string) => void;
+}) {
+  const [editor, setEditor] = useState<(PopupPos & { attr: string | null }) | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const openEditor = (attr) => {
+  const openEditor = (attr: string | null) => {
     const rect = listRef.current?.getBoundingClientRect();
     setEditor({
       attr,
@@ -98,11 +144,11 @@ export function AttributesSection({ node, names, projectPath, bindCtx, onSetProp
               // New attribute: created once a valid name exists.
               if (clean && !node.props?.[clean]) {
                 onSetProp(clean, { type: 'bare' }, true);
-                setEditor((e) => ({ ...e, attr: clean }));
+                setEditor((e) => (e ? { ...e, attr: clean } : e));
               }
             } else if (clean && clean !== editor.attr) {
               onRenameProp(editor.attr, clean);
-              setEditor((e) => ({ ...e, attr: clean }));
+              setEditor((e) => (e ? { ...e, attr: clean } : e));
             }
           }}
           onChangeValue={(text) => {
@@ -116,13 +162,13 @@ export function AttributesSection({ node, names, projectPath, bindCtx, onSetProp
             if (!clean) return;
             if (editor.attr && editor.attr !== clean) onRenameProp(editor.attr, clean);
             onSetProp(clean, encodeAttr(text), true);
-            setEditor((e) => ({ ...e, attr: clean }));
+            setEditor((e) => (e ? { ...e, attr: clean } : e));
           }}
           // Several pairs pasted at once — written together so it is one undo,
           // and the editor closes because there is no single attribute left
           // for it to be editing.
           onCommitMany={(pairs) => {
-            const patch = {};
+            const patch: Record<string, AttrValue> = {};
             for (const { name: attrName, value: text } of pairs) {
               const clean = attrName.trim();
               if (clean) patch[clean] = encodeAttr(text);
@@ -150,8 +196,8 @@ export function AttributesSection({ node, names, projectPath, bindCtx, onSetProp
 const ATTR_PASTE_RE =
   /([\w@:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\{(?:[^{}]|\{[^{}]*\})*\})|([^\s]+)))?/g;
 
-function parseAttrPaste(text) {
-  const out = [];
+function parseAttrPaste(text: string): { name: string; value: string }[] {
+  const out: { name: string; value: string }[] = [];
   ATTR_PASTE_RE.lastIndex = 0;
   let m;
   while ((m = ATTR_PASTE_RE.exec(text)) !== null) {
@@ -163,21 +209,49 @@ function parseAttrPaste(text) {
 }
 
 // Floating name/value editor for one attribute.
-export function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, dataCtx, onCommitName, onCommitPair, onCommitMany, onChangeValue, onClose }) {
+export function AttrEditor({
+  pos,
+  name,
+  value,
+  isNew,
+  projectPath,
+  bindCtx,
+  dataCtx,
+  onCommitName,
+  onCommitPair,
+  onCommitMany,
+  onChangeValue,
+  onClose,
+}: {
+  pos: PopupPos;
+  name: string;
+  value: string;
+  isNew: boolean;
+  projectPath?: string;
+  bindCtx: BindCtx;
+  dataCtx: DataCtx;
+  onCommitName: (name: string) => void;
+  onCommitPair?: (name: string, value: string) => void;
+  onCommitMany?: (pairs: { name: string; value: string }[]) => void;
+  onChangeValue: (text: string) => void;
+  onClose: () => void;
+  /** Accepted for AttributesSection's call site; not read here. */
+  existingNames?: string[];
+}) {
   const [draftName, setDraftName] = useState(name);
   const [draftValue, setDraftValue] = useState(value);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   // Where the purple dot's picker sits, and the field's own insert-at-the-caret
   // handle — the same pair every schema-driven field uses (see PropField).
-  const [insertAt, setInsertAt] = useState(null);
+  const [insertAt, setInsertAt] = useState<PopupPos | null>(null);
   // Where the bigger value editor sits, when `=` has asked for one.
-  const [bigAt, setBigAt] = useState(null);
+  const [bigAt, setBigAt] = useState<PopupPos | null>(null);
   // What this value can name, for the completions and the chips — the same list
   // the picker beside the field offers.
   const scope = scopeCompletions(bindCtx || {});
-  const scopeNames = new Set(scope.map((c) => c.label.split('.')[0]));
-  const chipsInScope = (text) => scopeChips(text, scopeNames);
-  const bindApiRef = useRef(null);
+  const scopeNames = new Set(scope.map((c: { label: string }) => c.label.split('.')[0]));
+  const chipsInScope = (text: string) => scopeChips(text, scopeNames);
+  const bindApiRef = useRef<{ insert: (path: string) => void } | null>(null);
 
   // Whether the value is an {expression} is settled when the popover opens,
   // so the field can't change shape halfway through typing one. The name is
@@ -203,10 +277,10 @@ export function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, data
   const focusValue = !isNew && !mounted.current;
 
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('mousedown', onDown);
@@ -243,9 +317,9 @@ export function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, data
             if (pairs.length === 1) {
               setDraftName(pairs[0].name);
               setDraftValue(pairs[0].value);
-              onCommitPair(pairs[0].name, pairs[0].value);
+              onCommitPair?.(pairs[0].name, pairs[0].value);
             } else {
-              onCommitMany(pairs);
+              onCommitMany?.(pairs);
             }
           }}
           onChange={(e) => setDraftName(e.target.value.replace(/[^\w@:.-]/g, ''))}
@@ -318,7 +392,7 @@ export function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, data
             // value at all rather than an empty one — the field would show the word
             // "undefined". Empty text is an empty string here; encodeAttr still
             // stores it as bare on the way out.
-            value={draftValue === '' ? { type: 'string', value: '' } : encodeAttr(draftValue)}
+            value={attrFieldValue(draftValue)}
             placeholder="Type, or insert data"
             bindCtx={bindCtx}
             dataCtx={dataCtx}
@@ -392,14 +466,14 @@ export function AttrEditor({ pos, name, value, isNew, projectPath, bindCtx, data
 // Shallow object literal ({ id: "x", tabindex: 3 }) ↔ ordered entries.
 // Returns null for nesting/spreads the row editor can't represent (the
 // caller falls back to the generic expression field).
-export function parseObjectLiteral(src) {
+export function parseObjectLiteral(src: string | null | undefined): ObjectEntry[] | null {
   const t = String(src ?? '').trim();
   const m = t.match(/^\{([\s\S]*)\}$/);
   if (!m) return t === '' ? [] : null;
   const inner = m[1].trim();
   if (!inner) return [];
   if (/[{}]|\.\.\./.test(inner)) return null;
-  const entries = [];
+  const entries: ObjectEntry[] = [];
   const re =
     /\s*(?:"([^"]*)"|'([^']*)'|([\w$@:.-]+))\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|[^,]+?)\s*(?:,|$)/y;
   let pos = 0;
@@ -413,7 +487,7 @@ export function parseObjectLiteral(src) {
   return entries;
 }
 
-export function serializeObjectLiteral(entries) {
+export function serializeObjectLiteral(entries: ObjectEntry[]): string {
   const body = entries
     .map((e) => `${/^[A-Za-z_$][\w$]*$/.test(e.key) ? e.key : JSON.stringify(e.key)}: ${e.raw}`)
     .join(', ');
@@ -422,12 +496,12 @@ export function serializeObjectLiteral(entries) {
 
 // Row display/edit encoding: quoted strings edit as plain text, anything
 // else as {expression}; an empty value means `true`.
-const decodeRaw = (raw) => {
+const decodeRaw = (raw: string): string => {
   const m = String(raw).match(/^"((?:[^"\\]|\\.)*)"$|^'((?:[^'\\]|\\.)*)'$/);
   if (m) return (m[1] ?? m[2]).replace(/\\(.)/g, '$1');
   return raw === 'true' ? '' : `{${raw}}`;
 };
-const encodeRaw = (text) => {
+const encodeRaw = (text: string): string => {
   if (text === '') return 'true';
   const m = text.match(/^\{([\s\S]*)\}$/);
   if (m) return m[1].trim() || 'true';
@@ -437,11 +511,25 @@ const encodeRaw = (text) => {
 // Attributes-object props (containerAttrs = {} etc.): entries edit like
 // element attributes and serialize back to a shallow { key: value } literal.
 // Removing the last row resets the prop to its default.
-export function ObjectAttrsField({ pill, menu, entries, bindCtx, projectPath, onCommit }) {
-  const [editor, setEditor] = useState(null); // {index: number|null, top, left, width}
-  const listRef = useRef(null);
+export function ObjectAttrsField({
+  pill,
+  menu,
+  entries,
+  bindCtx,
+  projectPath,
+  onCommit,
+}: {
+  pill: ReactNode;
+  menu?: ReactNode;
+  entries: ObjectEntry[];
+  bindCtx: BindCtx;
+  projectPath?: string;
+  onCommit: (entries: ObjectEntry[]) => void;
+}) {
+  const [editor, setEditor] = useState<(PopupPos & { index: number | null }) | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const openEditor = (index) => {
+  const openEditor = (index: number | null) => {
     const rect = listRef.current?.getBoundingClientRect();
     setEditor({
       index,
@@ -504,7 +592,7 @@ export function ObjectAttrsField({ pill, menu, entries, bindCtx, projectPath, on
             if (editor.index == null) {
               if (entries.some((en) => en.key === clean)) return;
               onCommit([...entries, { key: clean, raw: 'true' }]);
-              setEditor((ed) => ({ ...ed, index: entries.length }));
+              setEditor((ed) => (ed ? { ...ed, index: entries.length } : ed));
             } else if (clean !== entries[editor.index].key) {
               onCommit(entries.map((en, i) => (i === editor.index ? { ...en, key: clean } : en)));
             }
