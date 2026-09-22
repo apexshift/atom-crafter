@@ -59,7 +59,7 @@ describe('insert-target — inside, or beside', () => {
   });
 
   test('an inserted component is judged the same way', () => {
-    const para = { type: 'component', name: 'Paragraph' };
+    const para = { type: 'component', name: 'Paragraph' } as const;
     const target = insertTargetFor(model, 'head', para, insertables);
     expect(JSON.stringify(target) === JSON.stringify({ parentId: null, index: 3 }), ['a <Paragraph> inserted into a <Heading> lands after it', JSON.stringify(target)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const span = insertTargetFor(model, 'head', { type: 'element', tag: 'span' }, insertables);

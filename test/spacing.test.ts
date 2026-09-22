@@ -12,6 +12,7 @@ import { clampNonNegative, isNonNegative } from '../src/style-panel/lib/css-prop
 import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
 import { sectionOf } from '../src/style-panel/lib/sections.ts';
 import { spacingBands } from '../src/spacingBands.js';
+import type { ElementSpacing, SpacingKind } from '../src/spacingBands.js';
 import { setHost, setModifiers } from '../src/style-panel/lib/host.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -339,7 +340,7 @@ describe('spacing — dragging a side of the spacing box', () => {
       padding: { top: 20, right: 10, bottom: 30, left: 10 },
       margin: { top: 8, right: 4, bottom: 8, left: 4 },
     };
-    const of = (kind: string, sides: string[]) => spacingBands(box, size, kind, sides);
+    const of = (kind: SpacingKind, sides: string[]) => spacingBands(box, size, kind, sides);
     const top = of('padding', ['top'])[0];
     expect(top.y === 50 && top.x === 100, 'the padding-top band starts at the top of the box').toBe(true);
     expect(top.w === 400, ['is as wide as the box', `${top.w}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -417,7 +418,7 @@ describe('spacing — dragging a side of the spacing box', () => {
   });
 
   test('gap bands', () => {
-    const spacing = {
+    const spacing: ElementSpacing = {
       padding: { top: 10, right: 10, bottom: 10, left: 10 },
       margin: { top: 0, right: 0, bottom: 0, left: 0 },
       gaps: [

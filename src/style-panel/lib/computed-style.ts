@@ -63,7 +63,7 @@ function flush(path: string) {
   flushing = null
   if (!props.length) return
   const expected = selectedTag()
-  void queryCanvas(path, [], [], props).then((answer: { computedProps?: Record<string, string | null>; identity?: { tag?: string } } | null) => {
+  void queryCanvas(path, [], [], props).then((answer) => {
     if (!answer?.computedProps) return
     // Only trust values read off the element we asked about. If the page resolved
     // that path to a different tag, the answer describes something else — showing it

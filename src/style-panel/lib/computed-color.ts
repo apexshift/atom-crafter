@@ -62,7 +62,7 @@ async function resolve(path: string, value: string): Promise<string | null> {
   if (answers.has(key)) return answers.get(key) ?? null
   const pending = inFlight.get(key)
   if (pending) return pending
-  const ask = queryCanvas(path, [], [value]).then((answer: { computed?: Record<string, string | null> } | null) => {
+  const ask = queryCanvas(path, [], [value]).then((answer) => {
     const computed = answer?.computed?.[value] ?? null
     answers.set(key, computed)
     inFlight.delete(key)

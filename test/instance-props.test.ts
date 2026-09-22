@@ -22,10 +22,11 @@ const PAGE = {
   ancestorHeads: ['projects.map((project) => ('],
   collectionSamples: { portfolio: ENTRY },
 };
-const instance = (props: Record<string, unknown>) => ({ kind: 'component', name: 'LinkCard', props });
+const instance = (props: Record<string, { type: string; value?: unknown }>) => ({ kind: 'component', name: 'LinkCard', props });
 const expr = (value: string) => ({ type: 'expr', value });
 const text = (value: string) => ({ type: 'string', value });
-const got = (props: Record<string, unknown>, ctx: typeof PAGE = PAGE) => resolveInstanceProps(instance(props), ctx) as any;
+const got = (props: Record<string, { type: string; value?: unknown }>, ctx: typeof PAGE = PAGE) =>
+  resolveInstanceProps(instance(props), ctx);
 
 describe('instance-props — resolved, refused, offered', () => {
   test('what it can answer', () => {
@@ -40,7 +41,7 @@ describe('instance-props — resolved, refused, offered', () => {
   });
 
   test('what it refuses to answer', () => {
-    const unsure = (props: Record<string, unknown>, why: string) =>
+    const unsure = (props: Record<string, { type: string; value?: unknown }>, why: string) =>
       expect(got(props) === null || !(Object.keys(props)[0] in (got(props) || {})), [why, JSON.stringify(got(props))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     unsure({ meta: expr('formatDate(project.data.date)') }, 'a call is not worked out');
     unsure({ heading: expr('mystery.title') }, 'nor is a name the page never had');
@@ -59,9 +60,9 @@ describe('instance-props — resolved, refused, offered', () => {
       { name: 'variant', type: 'enum', optional: true, default: 'cover' },
       { name: 'meta', type: 'string', optional: true },
     ];
-    const rows = (sample: unknown) =>
+    const rows = (sample: Record<string, unknown> | null) =>
       Object.fromEntries(
-        dataTree({ frontmatter: '', imports: [], propsSample: sample, propsSchema: SCHEMA }).map((n: { path: string; preview?: string; kind: string }) => [
+        dataTree({ frontmatter: '', imports: [], propsSample: sample, propsSchema: SCHEMA }).map((n) => [
           n.path,
           n.preview || n.kind,
         ])

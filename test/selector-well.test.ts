@@ -109,7 +109,8 @@ describe('selector-well — spinner while the scan is running', () => {
     expect(panelChips()[0]?.textContent === 'section', ['as the selector that stylesheet holds', panelChips()[0]?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(panelSpinner() == null, 'and the spinner goes with it').toBe(true);
 
-    setCanvasFrame({ postMessage() {} });
+    const fakeFrame: Pick<Window, 'postMessage'> = { postMessage() {} };
+    setCanvasFrame(fakeFrame);
     setHost({ selectedId: 'n2' });
     await wait(120);
     expect(panelChips().length === 0, ['picking another element empties the well', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

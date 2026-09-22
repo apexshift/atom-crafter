@@ -69,7 +69,7 @@ const isElementChip = (chip: FieldChip): chip is Element => 'getAttribute' in ch
 
 // `bindings.js` hands back a plain `{type, value}` object it doesn't type as
 // a literal union; this checks it actually is one before trusting it as one.
-export function isPropValue(v: { type: string; value: unknown } | undefined): v is PropValue {
+export function isPropValue(v: { type: string; value?: unknown } | undefined): v is PropValue {
   return !!v && (v.type === 'expr' || v.type === 'string');
 }
 
