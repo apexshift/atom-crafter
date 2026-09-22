@@ -378,7 +378,15 @@ describe('binding — values, chips, and the picker', () => {
     });
 
     test('the field really draws them, and pressing one repoints that hole alone', () => {
-      const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
+      // PropsPanel.jsx was decomposed into single-responsibility modules (see
+      // wayfinder #260 / #275); BindField now lives in propBindings.tsx, so
+      // the source check reads both concatenated.
+      const panel = [
+        'panels/PropsPanel.jsx',
+        'panels/propBindings.tsx',
+      ]
+        .map((rel) => fs.readFileSync(path.join(__dirname, '..', 'src', rel), 'utf8'))
+        .join('\n');
       expect(/const holes = templateHoles\(text\)/.test(panel), 'the code field marks its holes').toBe(true);
       expect(/scopeChips\(text, scopeNames\)/.test(panel), 'and the values the code names').toBe(true);
       expect(/onChipClick=\{\(hit\) => open\(hit\)\}/.test(panel), 'a press on one opens the picker').toBe(true);

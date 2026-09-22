@@ -129,7 +129,15 @@ describe('code-prop — a prop that takes an array, typed into', () => {
   });
 
   test('the rule, where it lives', () => {
-    const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
+    // PropsPanel.jsx was decomposed into single-responsibility modules (see
+    // wayfinder #260 / #275); BindField's code-vs-template rule now lives in
+    // propBindings.tsx, so the source check reads both concatenated.
+    const panel = [
+      'panels/PropsPanel.jsx',
+      'panels/propBindings.tsx',
+    ]
+      .map((rel) => fs.readFileSync(path.join(ROOT, 'src', rel), 'utf8'))
+      .join('\n');
     expect(/field\?\.type === 'code' \|\|/.test(panel), ['a code prop is written as an expression', 'nothing marks an array prop as written-as-code'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/mode: field\?\.type === 'code' \? 'code' : mode/.test(panel), ['and its parts join as code rather than into a template', 'text beside a chip would be quoted into a template string'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
