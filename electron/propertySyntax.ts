@@ -165,3 +165,26 @@ export function optionsTypeString(options: readonly string[]): string {
     .map((value) => (/^-?\d+(\.\d+)?$/.test(value) ? value : JSON.stringify(value)))
     .join(' | ');
 }
+
+/** The inverse of `optionsTypeString` — the option values a simple literal
+ *  union type was built from, or null when `type` isn't one (an imported
+ *  type, `string`, a non-literal member, …) and can't be diffed for renames. */
+export function parseOptionValues(type: string): string[] | null {
+  const parts = type.split('|').map((p) => p.trim());
+  if (!parts.length || parts.some((p) => !p)) return null;
+  const values: string[] = [];
+  for (const part of parts) {
+    if (/^-?\d+(\.\d+)?$/.test(part)) {
+      values.push(part);
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(part.replace(/^'([\s\S]*)'$/, '"$1"'));
+      if (typeof parsed !== 'string') return null;
+      values.push(parsed);
+    } catch {
+      return null;
+    }
+  }
+  return values;
+}

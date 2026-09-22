@@ -24,3 +24,19 @@ export function editComponentProperties(
 ): Promise<Result<ComponentProperties>> {
   return (window as any).avb.editComponentProperties({ projectPath, file, source, change });
 }
+
+/**
+ * Renames a prop everywhere in the project: the definition file's `Props`
+ * member and its own `Astro.props`/`Props[...]` accesses, plus every
+ * consumer's call-site attribute. Refuses (writing nothing) when any
+ * consumer can't be safely rewritten — a dynamic spread, a re-export, a
+ * name collision, or a file type this can't parse.
+ */
+export function renameComponentProperty(
+  projectPath: string,
+  file: string,
+  source: string,
+  rename: { from: string; to: string }
+): Promise<Result<ComponentProperties>> {
+  return (window as any).avb.renameComponentProperty({ projectPath, file, source, rename });
+}

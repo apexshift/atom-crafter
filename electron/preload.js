@@ -2009,6 +2009,7 @@ contextBridge.exposeInMainWorld("avb", {
   componentUsage: invoke("component:usage"),
   readComponentProperties: invoke("component:properties"),
   editComponentProperties: invoke("component:editProperties"),
+  renameComponentProperty: invoke("component:renameProperty"),
   dynamicPaths: invoke("page:dynamicPaths"),
   injectedRoutes: invoke("project:injectedRoutes"),
   sampleEntry: invoke("content:sampleEntry"),
