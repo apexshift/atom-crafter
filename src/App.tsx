@@ -24,7 +24,7 @@ import {
   rendersOwnElement,
 } from "./class/liveClasses.js";
 import { setSoundEnabled } from "./ui/sound.js";
-import { createPreviewWatch } from "./previewRecovery.js";
+import { createPreviewWatch, type PreviewProbeResult } from "./previewRecovery.js";
 import { tellCanvas } from "./canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
 import SettingsPane from "./panels/SettingsPane.tsx";
@@ -61,7 +61,9 @@ import {
   VOID_TAGS,
   canContainTag,
 } from "./schema/elementSchemas.js";
-import { insertTargetFor as placeInsert } from "./insertTarget.js";
+import { insertTargetFor as placeInsert, type InsertItem } from "./insertTarget.js";
+import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
+import type { CollectionInfo } from "./dataSuggest.js";
 import { isInlineOnly } from "./ui/RichContent.jsx";
 import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
 import { isDataBound } from "./bindings.js";
@@ -77,10 +79,19 @@ import CodeDock from "./panels/CodeDock.jsx";
 import {
   AnimationsInspector,
   AnimationsTimeline,
-} from "./prototypes/animations/AnimationsCombo.jsx"; // PROTOTYPE (throwaway)
-import { useAnimations } from "./prototypes/animations/model.js";
+  useAnimations,
+} from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
 import { cleanError, stripAnsi } from "./cleanError.js";
-import { usePageModel } from "./page/usePageModel";
+import { usePageModel, type EditorPageState } from "./page/usePageModel";
+import type { GitInfo, GitResolveMergeRequest } from "./ipc";
+import type { PaneId, DockSelection } from "./code-dock/codeDockBinding.ts";
+import type { Breakpoint } from "./breakpointEditing.ts";
+import type { WireConflictResult, WireMergeClash, ConflictChoices } from "./panels/gitConflictModel.ts";
+import type { MergeConflictPayload } from "./git/gitActions.js";
+import type { AssetPickRequest } from "./asset/assetPick.ts";
+import type { ScanPage, ScanLayout, InjectedRoute } from "./panels/PagesPanel.tsx";
+import type { PaletteComponent, ComponentUsageResult } from "./panels/PalettePanel.tsx";
+import type { SpacingBand } from "./spacingBands.ts";
 import {
   localDockHeightStore,
   readDockHeight,
@@ -120,6 +131,13 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
+  type Node,
+  type PageModel,
+  type Insertable,
+  type Toast as PageToast,
+  type ImportPaths,
+  type PropValue,
+  type MoveTarget,
 } from "./page/pageModel";
 import { ipc } from "./ipc";
 import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.ts";
@@ -135,7 +153,7 @@ import {
   runSetBase,
 } from "./runBreakpointAction.ts";
 import { elementLabel } from "./class/classNames.js";
-import { unlinkComponent } from "./page/unlinkComponent.ts";
+import { unlinkComponent, type UnlinkResult } from "./page/unlinkComponent.ts";
 import { installIframeDismissBridge } from "./ui/iframeDismissBridge.js";
 import {
   autoQueryName,
@@ -157,6 +175,231 @@ import {
   PlayIcon,
   ComponentPropertiesIcon,
 } from "./icons/index.ts";
+
+
+// ---------------------------------------------------------------------------
+// App-local types (pragmatic shapes for root typecheck)
+// ---------------------------------------------------------------------------
+
+type ProjectRef = { path: string; name: string };
+
+type AppSpacingHover = {
+  kind: "padding" | "margin" | "gap";
+  sides?: readonly string[] | null;
+  labels?: Record<string, string>;
+};
+
+type AppCrumb = { id: string; label: string };
+
+type ScanComponent = PaletteComponent & Insertable & {
+  props?: unknown;
+  rest?: boolean;
+  htmlBase?: string;
+  [key: string]: unknown;
+};
+
+type ScanLayoutEntry = ScanLayout & Insertable & {
+  slots?: string[];
+  slotText?: boolean;
+  hasRest?: boolean;
+  props?: unknown;
+  htmlBase?: string;
+  rest?: boolean;
+  [key: string]: unknown;
+};
+
+type ProjectScan = {
+  pages: ScanPage[];
+  layouts: ScanLayoutEntry[];
+  components: ScanComponent[];
+  pageFolders?: string[];
+  trailingSlash?: string;
+  [key: string]: unknown;
+};
+
+type PageReadResult = {
+  editable: boolean;
+  model?: PageModel;
+  source?: string;
+  reason?: string;
+  [key: string]: unknown;
+};
+
+function isPageReadResult(value: unknown): value is PageReadResult {
+  if (!value || typeof value !== "object") return false;
+  return typeof Reflect.get(value, "editable") === "boolean";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object";
+}
+
+
+
+function asHostModel(value: unknown): { nodes?: import("./style-panel/lib/host.ts").HostNode[] } | null | undefined {
+  if (value == null) return value;
+  if (!isRecord(value)) return null;
+  return value as { nodes?: import("./style-panel/lib/host.ts").HostNode[] };
+}
+
+function asPropsNode(value: unknown): import("./panels/PropsPanel.tsx").PropsNode | null | undefined {
+  if (value == null) return value;
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== "string" || typeof value.kind !== "string") return null;
+  const node: import("./panels/PropsPanel.tsx").PropsNode = {
+    id: value.id,
+    kind: value.kind,
+  };
+  if (typeof value.name === "string") node.name = value.name;
+  if (typeof value.value === "string") node.value = value.value;
+  if (typeof value.test === "string") node.test = value.test;
+  if (typeof value.head === "string") node.head = value.head;
+  if (typeof value.astroAsset === "boolean") node.astroAsset = value.astroAsset;
+  return node;
+}
+
+function asBindCtx(value: unknown): import("./panels/propBindings.tsx").BindCtx | undefined {
+  if (value == null) return undefined;
+  if (!isRecord(value)) return undefined;
+  return value as import("./panels/propBindings.tsx").BindCtx;
+}
+
+type NodeClipboard = {
+  node: Node;
+  vars: string[];
+  frontmatter?: string;
+  imports?: PageModel["imports"];
+  pagePath?: string | null;
+};
+
+type ComponentUsage = ComponentUsageResult;
+
+type CreatedComponent = {
+  path: string;
+  rel?: string;
+  name?: string;
+  [key: string]: unknown;
+};
+
+function isCreatedComponent(value: unknown): value is CreatedComponent {
+  return isRecord(value) && typeof value.path === "string";
+}
+
+function isComponentUsage(value: unknown): value is ComponentUsage {
+  return value == null || (isRecord(value) && (value.files == null || Array.isArray(value.files)));
+}
+
+
+type EditStackEntry = {
+  kind: string;
+  name: string;
+  path?: string;
+  route?: string;
+  from?: string;
+  focusPath?: string | null;
+  focusOcc?: number;
+  focusWhole?: boolean;
+  hostKey?: string | null;
+  [key: string]: unknown;
+};
+
+type CurrentPage = EditStackEntry;
+
+type ParentList = { list: Node[]; index: number };
+
+type DevDiag = {
+  kind?: string;
+  nodePath?: string;
+  nodeVersion?: string;
+  [key: string]: unknown;
+};
+
+type CodeWin = {
+  kind: "file";
+  rel: string;
+  title: string;
+  language: string;
+  area?: string;
+  revealLine?: number;
+  [key: string]: unknown;
+};
+
+type DockNudge = { pane: PaneId; seq: number };
+
+type PreviewInfo = { url: string; subject?: string; when?: string | number; [key: string]: unknown };
+
+type RightTabInd = { left: number; width: number };
+
+type VarsGroup = { file: string; index: number };
+
+type BranchSwitch = { from: string; branch: string; files: string[] };
+
+type NodeStatesMap = { hidden?: Iterable<string>; inert?: Iterable<string>; [key: string]: unknown } | null;
+type NodeClassesMap = Record<string, string[] | undefined> | null;
+type RenderedPathsSet = ReadonlySet<string> | string[] | null;
+
+type PageStateMirror = {
+  currentPage: CurrentPage | null;
+  pageState: EditorPageState;
+};
+
+type ShowToastFn = (msg: string, kind?: PageToast["kind"] | string) => void;
+
+function isWireMergeClash(value: unknown): value is WireMergeClash {
+  if (!value || typeof value !== "object") return false;
+  return typeof Reflect.get(value, "path") === "string";
+}
+
+/** Narrow a merge-conflict IPC payload to the shape MergeConflictModal expects. */
+function asWireConflict(value: MergeConflictPayload): WireConflictResult | null {
+  if (value.conflicted !== true) return null;
+  if (typeof value.branch !== "string" || typeof value.from !== "string") return null;
+  const filesUnknown: unknown = Reflect.get(value, "files");
+  if (!Array.isArray(filesUnknown)) return null;
+  const files: WireMergeClash[] = [];
+  for (const item of filesUnknown) {
+    if (!isWireMergeClash(item)) return null;
+    files.push(item);
+  }
+  const result: WireConflictResult = {
+    ok: false,
+    conflicted: true,
+    branch: value.branch,
+    from: value.from,
+    files,
+  };
+  if (value.deleteAfter === true) result.deleteAfter = true;
+  return result;
+}
+
+/**
+ * The resolve-merge IPC contract types choices as ours/theirs only, but the
+ * host also accepts a per-hunk ConflictPick[] (see electron/git/gitBranches.js).
+ */
+function asResolveMergeChoices(
+  choices: ConflictChoices,
+): GitResolveMergeRequest["choices"] {
+  if (choices == null) throw new Error("Invalid merge choice");
+  if (typeof choices !== "object") throw new Error("Invalid merge choice");
+  if (Array.isArray(choices)) throw new Error("Invalid merge choice");
+  for (const value of Object.values(choices)) {
+    if (value === "ours" || value === "theirs") continue;
+    if (Array.isArray(value)) continue;
+    throw new Error("Invalid merge choice");
+  }
+  return choices as GitResolveMergeRequest["choices"];
+}
+
+function isProjectScan(value: unknown): value is ProjectScan {
+  if (!isRecord(value)) return false;
+  return Array.isArray(value.pages) && Array.isArray(value.layouts) && Array.isArray(value.components);
+}
+
+function asPageNode(value: unknown): Node | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== "string" || typeof value.kind !== "string") return null;
+  return value as Node;
+}
 
 const dockHeightStore = localDockHeightStore();
 
@@ -203,7 +446,7 @@ const DEFAULT_TEXT = {
 // Tree helpers (model.nodes is a tree of {id, kind, name?, props?, children?})
 // ---------------------------------------------------------------------------
 
-function countInstancesOf(nodes, name) {
+function countInstancesOf(nodes: Node[] | null | undefined, name: string): number {
   let n = 0;
   for (const node of nodes || []) {
     if (node.kind === "component" && node.name === name) n++;
@@ -213,11 +456,11 @@ function countInstancesOf(nodes, name) {
   return n;
 }
 
-function findNodeById(nodes, id) {
-  for (const node of nodes) {
+function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
+  for (const node of nodes || []) {
     if (node.id === id) return node;
     if (Array.isArray(node.children)) {
-      const found = findNodeById(node.children, id);
+      const found: Node | null = findNodeById(node.children, id);
       if (found) return found;
     }
   }
@@ -231,7 +474,7 @@ function findNodeById(nodes, id) {
 // the page's `title`, and in Card.astro it reads nothing at all. Not something
 // to refuse over (the fix is a prop, and only the author knows its name) but
 // very much something to say out loud.
-function usesPageScope(node) {
+function usesPageScope(node: Node | null | undefined): boolean {
   if (!node || typeof node !== "object") return false;
   if (["expr", "cond", "map", "branch"].includes(node.kind)) return true;
   for (const value of Object.values(node.props || {})) {
@@ -240,13 +483,13 @@ function usesPageScope(node) {
   return (node.children || []).some(usesPageScope);
 }
 
-function findParentList(model, id) {
-  const search = (list) => {
-    const index = list.findIndex((n) => n.id === id);
+function findParentList(model: PageModel, id: string): ParentList | null {
+  const search = (list: Node[]): ParentList | null => {
+    const index = list.findIndex((n: Node) => n.id === id);
     if (index !== -1) return { list, index };
     for (const node of list) {
       if (Array.isArray(node.children)) {
-        const found = search(node.children);
+        const found: ParentList | null = search(node.children);
         if (found) return found;
       }
     }
@@ -255,7 +498,7 @@ function findParentList(model, id) {
   return search(model.nodes);
 }
 
-function isDescendantOf(candidateParent, id) {
+function isDescendantOf(candidateParent: Node, id: string): boolean {
   if (!Array.isArray(candidateParent.children)) return false;
   return (
     !!findNodeById(candidateParent.children, id) || candidateParent.id === id
@@ -264,12 +507,12 @@ function isDescendantOf(candidateParent, id) {
 
 // Position (index trail) of a node in the tree, for re-selecting the
 // equivalent node after an external reload regenerates ids.
-function pathOfNode(nodes, id, trail = []) {
+function pathOfNode(nodes: Node[], id: string, trail: number[] = []): number[] | null {
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (n.id === id) return [...trail, i];
     if (Array.isArray(n.children)) {
-      const p = pathOfNode(n.children, id, [...trail, i]);
+      const p: number[] | null = pathOfNode(n.children, id, [...trail, i]);
       if (p) return p;
     }
   }
@@ -277,22 +520,22 @@ function pathOfNode(nodes, id, trail = []) {
 }
 
 // Ancestor chain (root → … → node) for breadcrumbs.
-function ancestorChain(nodes, id, trail = []) {
+function ancestorChain(nodes: Node[], id: string, trail: Node[] = []): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
     if (Array.isArray(node.children)) {
-      const r = ancestorChain(node.children, id, [...trail, node]);
+      const r: Node[] | null = ancestorChain(node.children, id, [...trail, node]);
       if (r) return r;
     }
   }
   return null;
 }
 
-function nodeAtPath(nodes, trail) {
-  let list = nodes;
-  let node = null;
+function nodeAtPath(nodes: Node[] | null | undefined, trail: number[]): Node | null {
+  let list: Node[] | null | undefined = nodes;
+  let node: Node | null = null;
   for (const i of trail) {
-    node = list?.[i];
+    node = list?.[i] ?? null;
     if (!node) return null;
     list = Array.isArray(node.children) ? node.children : [];
   }
@@ -300,11 +543,11 @@ function nodeAtPath(nodes, trail) {
 }
 
 // The node whose children list holds `id` — null when it sits at the page root.
-function findParentNode(nodes, id) {
+function findParentNode(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
     if (!Array.isArray(n.children)) continue;
-    if (n.children.some((c) => c.id === id)) return n;
-    const found = findParentNode(n.children, id);
+    if (n.children.some((c: Node) => c.id === id)) return n;
+    const found: Node | null = findParentNode(n.children, id);
     if (found) return found;
   }
   return null;
@@ -317,7 +560,7 @@ const SLOT_TRANSPARENT = new Set(["map", "cond", "branch", "chunk-group"]);
 // The component (or layout) whose slots a node's `slot` attribute names,
 // looking past those pass-through wrappers. Null when the node lands in a
 // plain element or at the page root — nothing there reads a slot name.
-function slotHostOf(model, id) {
+function slotHostOf(model: PageModel, id: string): Node | null {
   let node = findParentNode(model.nodes, id);
   while (node && SLOT_TRANSPARENT.has(node.kind)) {
     node = findParentNode(model.nodes, node.id);
@@ -329,15 +572,19 @@ function slotHostOf(model, id) {
 // name of its own (`import Layout from '../layouts/BaseLayout.astro'`) — so
 // fall back to the file the import points at. Null means "no definition
 // scanned", which is never the same answer as "has no slots".
-function definitionOf(model, node, insertables) {
-  const byName = insertables.find((c) => c.name === node.name);
+function definitionOf(
+  model: PageModel,
+  node: Node,
+  insertables: Insertable[],
+): Insertable | null {
+  const byName = insertables.find((c: Insertable) => c.name === node.name);
   if (byName) return byName;
   const imp = (model.imports || []).find((i) => i.name === node.name);
   const base = imp?.path
     .split("/")
     .pop()
     ?.replace(/\.astro$/i, "");
-  return (base && insertables.find((c) => c.name === base)) || null;
+  return (base && insertables.find((c: Insertable) => c.name === base)) || null;
 }
 
 // ---------------------------------------------------------------------------
@@ -351,14 +598,14 @@ function definitionOf(model, node, insertables) {
 const MAP_HEAD_RE =
   /^([\s\S]+?)\.map\(\s*\(\s*([\w$]+)\s*(?:,\s*([\w$]+)\s*)?\)\s*=>\s*\($/;
 
-function splitMapHead(head) {
+function splitMapHead(head: unknown): { data: string; item: string; index: string } | null {
   const m = String(head).trim().match(MAP_HEAD_RE);
   return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
 }
 
 // Whole identifier only: `service` but never the `service` in `x.service`
 // (a property of something else) or in `services`.
-const renameIdent = (code, from, to) =>
+const renameIdent = (code: unknown, from: string, to: string): string =>
   String(code ?? "").replace(
     new RegExp(`(?<![.\\w$])${from}(?![\\w$])`, "g"),
     to,
@@ -366,13 +613,13 @@ const renameIdent = (code, from, to) =>
 
 // Text nodes are prose with {expressions} in it — rewrite only the braces,
 // so a loop variable named `title` doesn't rewrite the word in a sentence.
-const renameInBraces = (text, from, to) =>
+const renameInBraces = (text: unknown, from: string, to: string): string =>
   String(text ?? "").replace(
     /\{([^{}]*)\}/g,
-    (_, inner) => `{${renameIdent(inner, from, to)}}`,
+    (_: string, inner: string) => `{${renameIdent(inner, from, to)}}`,
   );
 
-function renameLoopVar(nodes, from, to) {
+function renameLoopVar(nodes: Node[], from: string, to: string): void {
   for (const n of nodes) {
     if (n.kind === "map") {
       const p = splitMapHead(n.head);
@@ -386,7 +633,7 @@ function renameLoopVar(nodes, from, to) {
         // Declarations in a statement-body loop read the outer item as
         // freely as the markup does.
         if (Array.isArray(n.body))
-          n.body = n.body.map((line) => renameIdent(line, from, to));
+          n.body = n.body.map((line: string) => renameIdent(line, from, to));
         // A nested loop that re-declares the name shadows the outer one, so
         // everything below it means something else by it.
         if (p.item === from || p.index === from) continue;
@@ -400,9 +647,12 @@ function renameLoopVar(nodes, from, to) {
     } else if (n.kind === "text") {
       n.value = renameInBraces(n.value, from, to);
     }
-    for (const [key, v] of Object.entries(n.props || {})) {
-      if (v?.type === "expr")
+    for (const key of Object.keys(n.props || {})) {
+      const v = n.props?.[key];
+      if (v?.type === "expr") {
+        if (!n.props) n.props = {};
         n.props[key] = { ...v, value: renameIdent(v.value, from, to) };
+      }
     }
     if (Array.isArray(n.children)) renameLoopVar(n.children, from, to);
   }
@@ -411,11 +661,11 @@ function renameLoopVar(nodes, from, to) {
 // First element with this tag, depth-first. Used to land the selection on a
 // layout's <body> when it is opened: the html/head wrapper above it is not
 // what anyone came to edit, and <body> is the page's real root.
-function findElementByTag(nodes, tag) {
+function findElementByTag(nodes: Node[] | null | undefined, tag: string): Node | null {
   for (const n of nodes || []) {
     if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
     if (Array.isArray(n.children)) {
-      const found = findElementByTag(n.children, tag);
+      const found: Node | null = findElementByTag(n.children, tag);
       if (found) return found;
     }
   }
@@ -426,7 +676,7 @@ function findElementByTag(nodes, tag) {
 // document (a layout), otherwise the first thing its markup renders. Leading
 // comments and text aren't what the file is about, so they're skipped; if
 // there's nothing else, the first node of any kind is better than nothing.
-function openingSelection(nodes) {
+function openingSelection(nodes: Node[] | null | undefined): Node | null {
   const list = Array.isArray(nodes) ? nodes : [];
   return findElementByTag(list, "body") || outermostNode(list);
 }
@@ -435,10 +685,10 @@ function openingSelection(nodes) {
 // otherwise the first real node. A doctype line, a leading comment or stray
 // whitespace isn't what the page is about, so those are skipped — but any
 // node beats selecting nothing.
-function outermostNode(nodes) {
+function outermostNode(nodes: Node[] | null | undefined): Node | null {
   const list = Array.isArray(nodes) ? nodes : [];
   return (
-    list.find((n) => n.kind === "element" || n.kind === "component") ||
+    list.find((n: Node) => n.kind === "element" || n.kind === "component") ||
     list[0] ||
     null
   );
@@ -449,7 +699,7 @@ function outermostNode(nodes) {
 // different thing: Astro's dev server serves exactly one of those spellings,
 // and answers the other with a 404 help page. So the project's trailingSlash
 // is applied on the way from one to the other, never before.
-function routeToPath(route, trailingSlash) {
+function routeToPath(route: string | null | undefined, trailingSlash: string): string {
   if (!route || route === "/") return route || "/";
   // An extension means a file, not a directory-style route: /rss.xml keeps
   // its shape under every setting, which is also how Astro checks it.
@@ -462,7 +712,10 @@ function routeToPath(route, trailingSlash) {
 // Chooses an import path matching the page's existing style: if it already
 // imports via a src alias (e.g. "@/components/X.astro"), reuse that alias
 // root for the new import; otherwise fall back to a relative path.
-function chooseImportPath(model, { relative, srcRelative }) {
+function chooseImportPath(
+  model: PageModel,
+  { relative, srcRelative }: { relative?: string; srcRelative?: string },
+): string | undefined {
   if (srcRelative) {
     for (const imp of model.imports) {
       if (imp.path.startsWith(".")) continue;
@@ -477,7 +730,7 @@ function chooseImportPath(model, { relative, srcRelative }) {
 
 // `data.map((item[, index]) => (` → its pieces, or null when the head is
 // hand-written code the loop editor can't model.
-function parseLoopHead(head) {
+function parseLoopHead(head: unknown): { data: string; item: string; index: string } | null {
   const m = String(head || "").match(
     /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/,
   );
@@ -485,9 +738,9 @@ function parseLoopHead(head) {
 }
 
 // The loop variables in scope at a node: every enclosing map's item/index.
-function loopVarsAt(nodes, id) {
-  const vars = [];
-  const walk = (list, scope) => {
+function loopVarsAt(nodes: Node[], id: string): string[] {
+  const vars: string[] = [];
+  const walk = (list: Node[], scope: string[]): boolean => {
     for (const n of list) {
       if (n.id === id) {
         vars.push(...scope);
@@ -501,7 +754,7 @@ function loopVarsAt(nodes, id) {
                 ...[
                   parseLoopHead(n.head)?.item,
                   parseLoopHead(n.head)?.index,
-                ].filter(Boolean),
+                ].filter((x): x is string => Boolean(x)),
               ]
             : scope;
         if (walk(n.children, next)) return true;
@@ -518,7 +771,7 @@ function loopVarsAt(nodes, id) {
 // are all text and simple inline tags, or an element still empty and able to
 // hold text. Kept in step with it by hand; the two disagreeing would mean a
 // double-click that focuses a field which isn't there.
-function holdsInlineText(node) {
+function holdsInlineText(node: Node | null | undefined): boolean {
   if (!node || node.kind !== "element") return false;
   if (VOID_TAGS.has(String(node.name).toLowerCase())) return false;
   const kids = node.children;
@@ -526,72 +779,78 @@ function holdsInlineText(node) {
 }
 
 export default function App() {
-  const [project, setProject] = useState(null); // {path, name}
-  const [scan, setScan] = useState({ pages: [], layouts: [], components: [] });
-  const [projectClasses, setProjectClasses] = useState([]);
-  const [currentPage, setCurrentPage] = useState(null); // active file {path, name, route?, kind}
+  const [project, setProject] = useState<ProjectRef | null>(null); // {path, name}
+  const [scan, setScan] = useState<ProjectScan>({ pages: [], layouts: [], components: [] });
+  const [projectClasses, setProjectClasses] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState<CurrentPage | null>(null); // active file {path, name, route?, kind}
   // Drill-down trail: [page, component, nested component, …]. The last entry
   // is what's on screen; anything before it is what Back/Escape returns to.
-  const [editStack, setEditStack] = useState([]);
+  const [editStack, setEditStack] = useState<EditStackEntry[]>([]);
   // Classes the selected element actually carries on the page, reported by the
   // preview. An expression-valued class attribute (`class:list={[…]}`,
   // `class={x}`) has no readable text in the source, so this is what lets the
   // style panel show the classes this instance resolved to.
-  const [selectedClasses, setSelectedClasses] = useState([]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   // Which selection the classes above describe, and a counter that lets the
   // effect below re-check the moment a report lands rather than on a timer.
-  const classesForRef = useRef(null);
+  const classesForRef = useRef<string | null>(null);
   const [classesTick, setClassesTick] = useState(0);
-  const [hoverNodeId, setHoverNodeId] = useState(null); // navigator row hover
+  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null); // navigator row hover
   // Paths the page reports as having actually rendered something. Null until
   // the page has said anything, which is not the same as "nothing rendered".
-  const [renderedPaths, setRenderedPaths] = useState(null);
+  const [renderedPaths, setRenderedPaths] = useState<RenderedPathsSet>(null);
   // Nodes the page says are there but taking no part: display:none, and
   // pointer-events:none. Marked in the navigator (see StructurePanel).
-  const [nodeStates, setNodeStates] = useState(null);
+  const [nodeStates, setNodeStates] = useState<NodeStatesMap>(null);
   // path -> the classes that node rendered with, for labelling rows whose
   // class is an expression the source can't resolve.
-  const [nodeClasses, setNodeClasses] = useState(null);
-  const [devUrl, setDevUrl] = useState(null);
+  const [nodeClasses, setNodeClasses] = useState<NodeClassesMap>(null);
+  const [devUrl, setDevUrl] = useState<string | null>(null);
   const [trailingSlash, setTrailingSlash] = useState("ignore");
   const [devStatus, setDevStatus] = useState("off"); // off | starting | on
   const [devLog, setDevLog] = useState("");
-  const [devDiag, setDevDiag] = useState(null); // {kind, nodePath, nodeVersion, …}
-  const [busy, setBusy] = useState(null); // string message
-  const [toast, setToast] = useState(null); // {msg, kind}
+  const [devDiag, setDevDiag] = useState<DevDiag | null>(null); // {kind, nodePath, nodeVersion, …}
+  const [busy, setBusy] = useState<string | null>(null); // string message
+  const [toast, setToast] = useState<PageToast | null>(null); // {msg, kind}
   const [refreshKey, setRefreshKey] = useState(0);
   // Concrete paths behind a dynamic route, and which one the canvas is showing.
-  const [dynamicPaths, setDynamicPaths] = useState([]);
+  type DynamicEntry = {
+    route?: string;
+    label?: string;
+    props?: unknown;
+    [key: string]: unknown;
+  };
+  const [dynamicPaths, setDynamicPaths] = useState<DynamicEntry[]>([]);
   // Routes the dev server serves that aren't files here — pages an integration
   // injected. A project can consist entirely of these (a site whose pages ship
   // in a package), in which case they are the only pages there are to show.
-  const [injectedRoutes, setInjectedRoutes] = useState([]);
+  const [injectedRoutes, setInjectedRoutes] = useState<InjectedRoute[]>([]);
   // One sampled entry per collection the open file reads by name, for the
   // binding picker. Keyed by collection; a name present with a null value has
   // been asked for and has no answer, which stops it being asked again.
-  const [collectionSamples, setCollectionSamples] = useState({});
+  const [collectionSamples, setCollectionSamples] = useState<Record<string, unknown>>({});
   // Every collection the project has, so data anywhere in the site is
   // reachable from the picker — not only what this page already reads.
-  const [collections, setCollections] = useState([]);
-  const sampleAskedRef = useRef(new Set());
+  const [collections, setCollections] = useState<CollectionInfo[]>([]);
+  const sampleAskedRef = useRef<Set<string>>(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
-  const [dynamicError, setDynamicError] = useState(null);
-  const [leftTab, setLeftTab] = useState("navigator"); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
-  const [cmsRel, setCmsRel] = useState(null); // JSON file open in the CMS editor
+  const [dynamicError, setDynamicError] = useState<string | null>(null);
+  const [leftTab, setLeftTab] = useState<string | null>("navigator"); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
+  const [cmsRel, setCmsRel] = useState<string | null>(null); // JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
-  const [contentName, setContentName] = useState(null);
+  const [contentName, setContentName] = useState<string | null>(null);
   // Which stylesheet group the variables sheet is showing: { file, index }.
-  const [varsGroup, setVarsGroup] = useState(null);
+  const [varsGroup, setVarsGroup] = useState<VarsGroup | null>(null);
   const [cmsTick, setCmsTick] = useState(0); // bumped on save, refreshes counts
   const [cmsSettings, setCmsSettings] = useState(false); // editing that collection's fields
   const [inPreview, setInPreview] = useState(false); // interactive full-site preview
-  const [previewSrc, setPreviewSrc] = useState(null);
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
-  const livePathRef = useRef(null);
-  const liveUrlRef = useRef(null);
+  const livePathRef = useRef<string | null>(null);
+  const liveUrlRef = useRef<string | null>(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
   const [animOpen, setAnimOpen] = useState(false); // PROTOTYPE: animations editor overlay
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
@@ -599,20 +858,20 @@ export default function App() {
   const [codeFullscreen, setCodeFullscreen] = useState(false);
   // Selection-driven focus into the dock (#104): expand the matching pane.
   // `seq` bumps so re-routing the same pane still nudges after collapse.
-  const [dockNudge, setDockNudge] = useState(null); // { pane, seq }
+  const [dockNudge, setDockNudge] = useState<DockNudge | null>(null); // { pane, seq }
   const [dockHeight, setDockHeight] = useState(() =>
     readDockHeight(dockHeightStore),
   );
-  const setSharedDockHeight = useCallback((next) => {
+  const setSharedDockHeight = useCallback((next: number) => {
     setDockHeight(next);
     writeDockHeight(dockHeightStore, next, window.innerHeight);
   }, []);
-  const [codeWin, setCodeWin] = useState(null); // file-only: { kind:'file', rel, title, language, … }
-  const openCodeDockRef = useRef(null); // latest dock-routing open, for Enter
-  const selectionKeysRef = useRef([]); // node keys ⇧⌘C resolves to file:line
+  const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // file-only: { kind:'file', rel, title, language, … }
+  const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
+  const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
-  const cssCanvasReloadRef = useRef(null);
+  const cssCanvasReloadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fileText, setFileText] = useState(""); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
@@ -622,7 +881,7 @@ export default function App() {
   // atomcrafter.breakpoints.json, and the single source both the canvas buttons
   // and the style panel's breakpoint list render from, so a breakpoint
   // resolves to the same width in both.
-  const [breakpoints, setBreakpoints] = useState(DEFAULT_BREAKPOINTS);
+  const [breakpoints, setBreakpoints] = useState<Breakpoint[]>(DEFAULT_BREAKPOINTS);
   useEffect(() => {
     if (!project?.path) return undefined;
     let live = true;
@@ -643,7 +902,7 @@ export default function App() {
   // here (rather than inside the popover) keeps atomcrafter.breakpoints.json in
   // sync with the one piece of state the canvas buttons and style panel both
   // already render from.
-  const updateBreakpoints = useCallback((next) => {
+  const updateBreakpoints = useCallback((next: Breakpoint[]) => {
     setBreakpoints(next);
     ipc.breakpoints.write({ breakpoints: next });
   }, []);
@@ -657,32 +916,32 @@ export default function App() {
   // Git state, read here so the History panel and the title-bar chip cannot
   // disagree about which branch is checked out. The chip still refreshes it on
   // its own schedule; this is the copy the panel reads.
-  const [gitInfo, setGitInfo] = useState(null);
+  const [gitInfo, setGitInfo] = useState<GitInfo | null>(null);
   // The commit being previewed, or null for the working tree. See phase 4:
   // while this is set the canvas points at a separate server and the editor is
   // read-only.
-  const [previewRef, setPreviewRef] = useState(null);
-  const [previewInfo, setPreviewInfo] = useState(null); // {url, subject, when}
+  const [previewRef, setPreviewRef] = useState<string | null>(null);
+  const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // {url, subject, when}
   const [classFocus, setClassFocus] = useState(0);
   const [contentFocus, setContentFocus] = useState(0);
   // Sliding highlight behind the active Style/Settings tab, measured from the
   // buttons so it tracks their real geometry (and any panel resize).
-  const rightTabRefs = useRef({});
-  const [rightTabInd, setRightTabInd] = useState(null);
+  const rightTabRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [rightTabInd, setRightTabInd] = useState<RightTabInd | null>(null);
   // The asset request a field is waiting on, and the tab to go back to once
   // it's answered — "Choose Image…" borrows the left panel rather than
   // opening a window over the canvas.
-  const [assetPick, setAssetPick] = useState(null);
-  const tabBeforePick = useRef(null);
+  const [assetPick, setAssetPick] = useState<AssetPickRequest | null>(null);
+  const tabBeforePick = useRef<string | null>(null);
   // Bumped by ⌘⇧A: the Components panel opens its naming dialog when it changes.
   const [createRequest, setCreateRequest] = useState(0);
   // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
   const [commitRequest, setCommitRequest] = useState(0);
-  const [mergeConflict, setMergeConflict] = useState(null);
+  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>(null);
   // Branch switch refused because uncommitted work cannot come along —
   // { from, branch, files }. Same question the chip asks; History opens it too.
-  const [branchSwitch, setBranchSwitch] = useState(null);
-  const [branchSwitchBusy, setBranchSwitchBusy] = useState(null);
+  const [branchSwitch, setBranchSwitch] = useState<BranchSwitch | null>(null);
+  const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null);
 
   // A layout is just a component that lives in src/layouts — it can be
   // placed on a page like any other. Every lookup that answers "what do we
@@ -695,24 +954,25 @@ export default function App() {
   );
 
   const devLogRef = useRef("");
-  const pageStateRef = useRef(null);
-  const selectedIdRef = useRef(null);
+  const pageStateRef = useRef<PageStateMirror>({ currentPage: null, pageState: null });
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectedIdRef = useRef<string | null>(null);
 
   // A report from the canvas about what the selected element's classes really
   // are. It is always about whatever is selected right now — the canvas is
   // asked for the tracked path — so this records which element it answered
   // for, which is what lets the panel tell a fresh answer from a stale one.
-  const receiveClasses = useCallback((list) => {
+  const receiveClasses = useCallback((list: string[]) => {
     classesForRef.current = selectedIdRef.current;
     setSelectedClasses(list);
     setClassesTick((n) => n + 1);
   }, []);
-  const editStackRef = useRef([]);
+  const editStackRef = useRef<EditStackEntry[]>([]);
   editStackRef.current = editStack;
   const inPreviewRef = useRef(false);
   inPreviewRef.current = inPreview;
-  const previewPathRef = useRef(null);
-  const previewIframeRef = useRef(null);
+  const previewPathRef = useRef<string | null>(null);
+  const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // ----------------------------------------------------------------
   // Toasts & events
@@ -725,12 +985,18 @@ export default function App() {
   const diagnose = useCallback(() => {
     const p = projectRef.current?.path;
     if (!p) return;
-    ipc.dev.diagnose(p).then((r) => setDevDiag(r.ok ? r.value : null));
+    ipc.dev.diagnose(p).then((r) => {
+      if (!r.ok || !isRecord(r.value)) {
+        setDevDiag(null);
+        return;
+      }
+      setDevDiag(r.value);
+    });
   }, []);
 
   // `picked` is passed as literal true by the pick itself — the Cancel button
   // hands this its click event, which must not read as a pick.
-  const endAssetPick = useCallback((picked) => {
+  const endAssetPick = useCallback((picked?: boolean | Event) => {
     clearAssetRequest();
     setAssetPick(null);
     setLeftTab((t) => {
@@ -768,17 +1034,19 @@ export default function App() {
     });
   }, [endAssetPick]);
 
-  const showToast = useCallback((msg, kind = "info") => {
-    setToast({ msg, kind });
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => setToast(null), 5000);
+  const showToast = useCallback<ShowToastFn>((msg, kind = "info") => {
+    const toastKind: PageToast["kind"] =
+      kind === "error" || kind === "success" || kind === "info" ? kind : "info";
+    setToast({ msg, kind: toastKind });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const persistPage = useCallback(async (pagePath, model) => {
+  const persistPage = useCallback(async (pagePath: string, model: PageModel) => {
     const r = await ipc.page.write({ pagePath, model });
     if (!r.ok) throw new Error(r.error.message);
   }, []);
-  const persistSource = useCallback(async (pagePath, source) => {
+  const persistSource = useCallback(async (pagePath: string, source: string) => {
     const r = await ipc.page.writeRaw({ pagePath, source });
     if (!r.ok) throw new Error(r.error.message);
   }, []);
@@ -819,7 +1087,7 @@ export default function App() {
   // every compiled style-model file as one grouped undo command. Plain list
   // edits (add/rename/reorder/icon) still go through updateBreakpoints alone.
   const handleBreakpointSetBase = useCallback(
-    async (id) => {
+    async (id: string) => {
       const next = setBaseBreakpoint(breakpoints, id);
       if (next === breakpoints) return;
       const label = next.find((bp) => bp.id === id)?.label ?? id;
@@ -836,7 +1104,7 @@ export default function App() {
   );
 
   const handleBreakpointPause = useCallback(
-    async (id, paused) => {
+    async (id: string, paused: boolean) => {
       const next = pauseBreakpoint(breakpoints, id, paused);
       if (next === breakpoints) return;
       try {
@@ -851,7 +1119,7 @@ export default function App() {
   );
 
   const handleBreakpointDelete = useCallback(
-    async (id) => {
+    async (id: string) => {
       const target = breakpoints.find((bp) => bp.id === id);
       if (!target || target.base) return;
       const next = deleteBreakpoint(breakpoints, id);
@@ -891,10 +1159,12 @@ export default function App() {
   selectedIdRef.current = selectedId;
 
   useEffect(() => {
-    const offProgress = ipc.dev.onProgress(({ message }) =>
-      setBusy(message || null),
-    );
-    const offExit = ipc.dev.onExit(({ log }) => {
+    const offProgress = ipc.dev.onProgress((data: unknown) => {
+      const message = isRecord(data) ? data.message : undefined;
+      setBusy(typeof message === "string" ? message : null);
+    });
+    const offExit = ipc.dev.onExit((data: unknown) => {
+      const log = isRecord(data) && typeof data.log === "string" ? data.log : null;
       setDevStatus("off");
       setDevUrl(null);
       if (log) {
@@ -937,16 +1207,19 @@ export default function App() {
       return undefined;
     }
     const watch = createPreviewWatch({
-      probe: async () => {
+      probe: async (): Promise<PreviewProbeResult> => {
         const r = await ipc.dev.probePage(
           devUrl + (livePathRef.current || "/"),
         );
-        return r.ok ? r.value : { ok: false };
+        if (r.ok && isRecord(r.value) && typeof r.value.ok === "boolean") {
+          return { ok: r.value.ok };
+        }
+        return { ok: false };
       },
       onRecover: () => setRefreshKey((k) => k + 1),
     });
     // Every write the app makes, plus every change made outside it.
-    const offWrite = ipc.page.onMaybeChanged((d) => {
+    const offWrite = ipc.page.onMaybeChanged((d: unknown) => {
       watch.poke();
       // A change from outside the app — an editor, a script, a checkout. The
       // canvas normally hears about it over the dev server's HMR socket, and
@@ -954,11 +1227,11 @@ export default function App() {
       // that stayed open, a machine that slept) nothing says so: the page just
       // stops updating and the only way to see an edit is the refresh button.
       // The app's own watcher saw this change, so it says it directly too.
-      if (d?.external) tellCanvas({ type: "avb:patch-now" });
+      if (isRecord(d) && d.external) tellCanvas({ type: "avb:patch-now" });
       // `<style>` text changed in a persisted .astro file (dock or styles
       // panel). Morph does not re-fetch already-loaded style modules, so
       // ask the canvas to patch them from a fresh no-store fetch.
-      if (d?.styles) tellCanvas({ type: "avb:reload-styles" });
+      if (isRecord(d) && d.styles) tellCanvas({ type: "avb:reload-styles" });
     });
     return () => {
       offWrite();
@@ -970,20 +1243,23 @@ export default function App() {
   // Project lifecycle
   // ----------------------------------------------------------------
 
-  const rescan = useCallback(async (projectPath) => {
+  const rescan = useCallback(async (projectPath: string): Promise<ProjectScan | null> => {
     const r = await ipc.project.scan(projectPath);
-    const result = r.ok ? r.value : null;
-    setScan(result);
-    if (result?.trailingSlash) setTrailingSlash(result.trailingSlash);
+    const result = r.ok && isProjectScan(r.value) ? r.value : null;
+    if (result) setScan(result);
+    if (result?.trailingSlash) setTrailingSlash(String(result.trailingSlash));
     ipc.project
       .listClasses(projectPath)
-      .then((rc) => setProjectClasses(rc.ok ? rc.value || [] : []))
+      .then((rc) => {
+        const classes = rc.ok && Array.isArray(rc.value) ? rc.value.filter((c): c is string => typeof c === "string") : [];
+        setProjectClasses(classes);
+      })
       .catch(() => {});
     return result;
   }, []);
 
   const startPreview = useCallback(
-    async (projectPath) => {
+    async (projectPath: string) => {
       setDevStatus("starting");
       const result = await ipc.dev.startServer(projectPath);
       if (!result.ok) {
@@ -999,7 +1275,10 @@ export default function App() {
         diagnose();
         return;
       }
-      const { url, external, trailingSlash: resolved } = result.value;
+      const value = isRecord(result.value) ? result.value : {};
+      const url = typeof value.url === "string" ? value.url : "";
+      const external = Boolean(value.external);
+      const resolved = typeof value.trailingSlash === "string" ? value.trailingSlash : undefined;
       setDevUrl(url);
       if (resolved) setTrailingSlash(resolved);
       setDevStatus("on");
@@ -1022,8 +1301,8 @@ export default function App() {
   );
 
   const loadProject = useCallback(
-    async (projectPath) => {
-      const name = projectPath.split(/[\\/]/).filter(Boolean).pop();
+    async (projectPath: string) => {
+      const name = projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
       setProject({ path: projectPath, name });
       setLeftTab("navigator");
       // Every project opens on its base breakpoint — a breakpoint left over
@@ -1033,6 +1312,11 @@ export default function App() {
       setDevice("desktop");
       ipc.recents.add(projectPath);
       const result = await rescan(projectPath);
+      if (!result) {
+        setBusy(null);
+        showToast("Couldn't scan that project.", "error");
+        return;
+      }
 
       const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
       const hasDeps = hasDepsResult.ok ? hasDepsResult.value : false;
@@ -1052,7 +1336,7 @@ export default function App() {
         null;
       if (first) selectPage(first);
     },
-    [rescan, startPreview], // eslint-disable-line react-hooks/exhaustive-deps
+    [rescan, startPreview],
   );
 
   // A window can come up owing a project: one was picked from the menu and the
@@ -1066,7 +1350,7 @@ export default function App() {
     ipc.project
       .pending()
       .then((r) => {
-        if (r.ok && r.value) loadProject(r.value);
+        if (r.ok && typeof r.value === "string") loadProject(r.value);
       })
       .catch(() => {});
   }, [loadProject]);
@@ -1083,7 +1367,7 @@ export default function App() {
   // which main holds for the window that comes back: a choice made before a
   // reload has to survive it. Anything unsaved goes to disk first.
   const leaveProject = useCallback(
-    async (next = null) => {
+    async (next: string | null = null) => {
       await flushSave();
       await ipc.project.close(next);
     },
@@ -1096,8 +1380,9 @@ export default function App() {
     });
     const offOpen = ipc.menu.on("openProject", async () => {
       const openResult = await ipc.project.openDialog();
-      const picked = openResult.ok ? openResult.value : null;
-      const next = picked?.projectPath || picked?.path || null;
+      const picked = openResult.ok && isRecord(openResult.value) ? openResult.value : null;
+      const nextRaw = picked?.projectPath || picked?.path || null;
+      const next = typeof nextRaw === "string" ? nextRaw : null;
       if (!next) return;
       // Nothing open yet: this IS the welcome screen's own button.
       if (!projectRef.current) {
@@ -1116,12 +1401,16 @@ export default function App() {
   // `currentPage` is simply whatever is being edited, so saving, undo, the
   // navigator, and the props panel all follow without special cases.
   const openFile = useCallback(
-    async (entry) => {
+    async (entry: CurrentPage) => {
       await flushSave();
       setCurrentPage(entry);
       setSelectedId(null);
       const rp = await ipc.page.read(entry.path);
-      const result = rp.ok ? rp.value : null;
+      const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
+      if (!result) {
+        setPageState(null);
+        return;
+      }
       setPageState({ ...result, dirty: false, path: entry.path });
       // Whatever opens, opens on something rather than nothing: a component on
       // its <body> when it has one, else the first element it renders; a page
@@ -1141,10 +1430,10 @@ export default function App() {
   // What's typed in the URL bar while it's being edited; null means "show the
   // real one". Kept separate so the bar keeps tracking the canvas until you
   // actually start typing.
-  const [urlDraft, setUrlDraft] = useState(null);
+  const [urlDraft, setUrlDraft] = useState<string | null>(null);
 
   const selectPage = useCallback(
-    async (page) => {
+    async (page: ScanPage) => {
       // Opening a page from the switcher leaves any component drill-down.
       setEditStack([{ ...page, kind: "page" }]);
       await openFile({ ...page, kind: "page" });
@@ -1156,14 +1445,14 @@ export default function App() {
   // in a dependency — so this points the canvas at it and leaves the editor
   // empty rather than pretending there is a model behind it.
   const selectRoute = useCallback(
-    async (entry) => {
+    async (entry: InjectedRoute) => {
       await flushSave();
       setEditStack([]);
       setCurrentPage({
         kind: "route",
         name: entry.route,
         route: entry.route,
-        from: entry.from,
+        from: entry.from ?? undefined,
       });
       setPageState(null);
       setSelectedId(null);
@@ -1176,7 +1465,7 @@ export default function App() {
   // nothing about — the model and the canvas showing different pages is the
   // one state the app can't represent.
   const goToUrl = useCallback(
-    (typed) => {
+    (typed: string) => {
       setUrlDraft(null);
       const raw = String(typed || "").trim();
       if (!raw) return;
@@ -1186,7 +1475,7 @@ export default function App() {
       if (m) route = m[1] || "/";
       if (!route.startsWith("/")) route = "/" + route;
       route = route.replace(/\?.*$|#.*$/, "");
-      const norm = (r) => (r !== "/" ? r.replace(/\/$/, "") : r);
+      const norm = (r: string) => (r !== "/" ? r.replace(/\/$/, "") : r);
       const page = (scan.pages || []).find(
         (p) => norm(p.route) === norm(route),
       );
@@ -1209,7 +1498,7 @@ export default function App() {
     const open = pageStateRef.current.currentPage;
     if (!proj) return;
     const result = await rescan(proj.path);
-    if (!open) return;
+    if (!open || !result) return;
     // The open file may not exist on the branch just switched to.
     const stillThere =
       result.pages.some((p) => p.path === open.path) ||
@@ -1217,7 +1506,8 @@ export default function App() {
       result.layouts.some((l) => l.path === open.path);
     if (stillThere) {
       const rf = await ipc.page.read(open.path);
-      const fresh = rf.ok ? rf.value : null;
+      const fresh = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
+      if (!fresh) return;
       setPageState({ ...fresh, dirty: false, path: open.path });
       setSelectedId(null);
       dropPageHistory(); // page snapshots don't apply to another page; commands stay
@@ -1238,7 +1528,7 @@ export default function App() {
   // stack remembers what to come back to (pages and components alike, so
   // nesting works to any depth).
   const openComponent = useCallback(
-    async (name, hostPath, hostOcc = 0, filePath = null) => {
+    async (name: string, hostPath: string | null | undefined, hostOcc = 0, filePath: string | null = null) => {
       // A tag is only a local binding — `import Layout from
       // '@/layouts/BaseLayout.astro'` renders as <Layout> — so follow the
       // page's own import first, and fall back to matching by filename.
@@ -1258,20 +1548,20 @@ export default function App() {
           };
       }
       if (!comp && spec && host?.path) {
+        const proj = projectRef.current;
+        if (!proj) return;
         const resolveResult = await ipc.project.resolveImport({
-          projectPath: projectRef.current.path,
+          projectPath: proj.path,
           fromFile: host.path,
           spec,
         });
-        const { path: file } = resolveResult.ok
-          ? resolveResult.value
-          : { path: null };
+        const file =
+          resolveResult.ok && isRecord(resolveResult.value) && typeof resolveResult.value.path === "string"
+            ? resolveResult.value.path
+            : null;
         if (file && /\.astro$/i.test(file)) {
           comp = {
-            name: file
-              .split("/")
-              .pop()
-              .replace(/\.astro$/i, ""),
+            name: (file.split("/").pop() || name).replace(/\.astro$/i, ""),
             path: file,
           };
         } else if (file) {
@@ -1313,7 +1603,7 @@ export default function App() {
       const hostNode = hostPath
         ? nodeAtPath(
             state?.model?.nodes || [],
-            String(hostPath).split("|").pop().split(".").map(Number),
+            (String(hostPath).split("|").pop() || "0").split(".").map(Number),
           )
         : null;
       const focusPath = top?.focusPath ?? hostPath ?? null;
@@ -1366,7 +1656,7 @@ export default function App() {
   // disposable checkout, so anything typed into them would be thrown away the
   // moment the preview ends, with nothing to say it had happened.
   const previewCommit = useCallback(
-    async (commit) => {
+    async (commit: { hash: string; subject?: string; when?: string | number }) => {
       if (!project) return;
       setBusy("Getting that version ready…");
       try {
@@ -1376,8 +1666,9 @@ export default function App() {
         });
         if (!r.ok) throw new Error(r.error.message);
         setPreviewRef(commit.hash);
+        const previewVal = isRecord(r.value) ? r.value : {};
         setPreviewInfo({
-          url: r.value.url,
+          url: typeof previewVal.url === "string" ? previewVal.url : "",
           subject: commit.subject,
           when: commit.when,
         });
@@ -1405,7 +1696,7 @@ export default function App() {
     return () => {
       ipc.preview.stop({ projectPath: project.path });
     };
-  }, [project?.path]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project?.path]);
 
   const refreshGit = useCallback(async () => {
     if (!project) return null;
@@ -1424,20 +1715,25 @@ export default function App() {
   // ----------------------------------------------------------------
 
   useEffect(() => {
-    const off = ipc.fs.onChanged(async ({ files }) => {
+    const off = ipc.fs.onChanged(async (data: unknown) => {
+      const filesUnknown = isRecord(data) ? data.files : undefined;
+      const files = Array.isArray(filesUnknown)
+        ? filesUnknown.filter((f): f is string => typeof f === "string")
+        : [];
       const proj = projectRef.current;
       if (!proj) return;
 
       // Refresh pages list, palette, and prop schemas.
       const scanResult = await rescan(proj.path);
+      if (!scanResult) return;
 
       const { currentPage: page, pageState: state } = pageStateRef.current;
       if (!page) return;
       // Chunk .html files feed the open page's Fragment subtrees — treat a
       // change to any of them like a change to the page itself.
       const affectsPage =
-        files.includes(page.path) ||
-        files.some((f) => f.toLowerCase().endsWith(".html"));
+        files.includes(page.path || "") ||
+        files.some((f: string) => f.toLowerCase().endsWith(".html"));
       if (!affectsPage) return;
 
       // Current page deleted externally.
@@ -1453,21 +1749,22 @@ export default function App() {
       if (state?.dirty) return;
 
       const rr = await ipc.page.read(page.path);
-      if (!rr.ok) return;
+      if (!rr.ok || !isPageReadResult(rr.value)) return;
       const result = rr.value;
+      if (!result.editable || !result.model || !state?.model) {
+        setPageState({ ...result, dirty: false, path: page.path });
+        setSelectedId(null);
+        return;
+      }
 
       // Re-select the node at the same tree position (ids regenerate).
       const selId = selectedIdRef.current;
       let nextSelected = selId;
       if (selId && selId !== "layout" && selId !== "frontmatter") {
-        if (state?.editable && result.editable) {
-          const trail = pathOfNode(state.model.nodes, selId);
-          nextSelected = trail
-            ? (nodeAtPath(result.model.nodes, trail)?.id ?? null)
-            : null;
-        } else {
-          nextSelected = null;
-        }
+        const trail = pathOfNode(state.model.nodes, selId);
+        nextSelected = trail
+          ? (nodeAtPath(result.model.nodes, trail)?.id ?? null)
+          : null;
       }
       setPageState({ ...result, dirty: false, path: page.path });
       setSelectedId(nextSelected);
@@ -1479,26 +1776,31 @@ export default function App() {
   // Model operations
   // ----------------------------------------------------------------
 
-  const projectRef = useRef(null);
+  const projectRef = useRef<ProjectRef | null>(null);
   projectRef.current = project;
 
-  const resolveImportPath = useCallback(async (targetPath) => {
+  const resolveImportPath = useCallback(async (targetPath: string): Promise<ImportPaths> => {
     const page = pageStateRef.current.currentPage;
+    if (!page?.path) throw new Error("No page open");
     const pr = await ipc.page.importPathFor({
       pagePath: page.path,
       targetPath,
       projectPath: projectRef.current?.path,
     });
     if (!pr.ok) throw new Error(pr.error.message);
-    return pr.value;
+    if (!isRecord(pr.value)) return {};
+    return {
+      relative: typeof pr.value.relative === "string" ? pr.value.relative : undefined,
+      srcRelative: typeof pr.value.srcRelative === "string" ? pr.value.srcRelative : undefined,
+    };
   }, []);
 
   // target: {parentId: string|null, index: number} | null (append at end)
   const addComponent = useCallback(
-    async (componentName, target) => {
+    async (componentName: string, target: MoveTarget) => {
       const comp = insertables.find((c) => c.name === componentName);
       const page = pageStateRef.current.currentPage;
-      if (!comp || !page) return;
+      if (!comp || !page || !comp.path) return;
       const paths = await resolveImportPath(comp.path);
       // A component whose default slot sits in a text context arrives with a
       // word in it, the way an inserted <h1> or <p> does — something on the
@@ -1527,7 +1829,7 @@ export default function App() {
   // The page values a subtree reads — the props it would need once it's a file
   // of its own. Asked twice (once to show in the dialog, once to act on) and
   // both times of the live model, so nothing can drift between them.
-  const propsNeededFor = useCallback((model, node) => {
+  const propsNeededFor = useCallback((model: PageModel, node: Node) => {
     if (!model || !node) return [];
     const scope = namesInScope(
       model.extraFrontmatter || "",
@@ -1542,7 +1844,7 @@ export default function App() {
   // Where a component is used, for the palette's instance count. Asked of the
   // project (not the open file) so it covers pages and components alike; the
   // component's own file is left out — a file is not one of its own users.
-  const componentUsage = useCallback(async (comp) => {
+  const componentUsage = useCallback(async (comp: PaletteComponent): Promise<ComponentUsageResult> => {
     if (!projectRef.current?.path) return { files: [] };
     // Reported, never swallowed into an empty list: "we couldn't look" and
     // "it isn't used anywhere" are opposite answers, and the second one is
@@ -1550,9 +1852,11 @@ export default function App() {
     const r = await ipc.component.usage({
       projectPath: projectRef.current.path,
       name: comp.name,
-      exclude: comp.path,
+      exclude: typeof comp.path === "string" ? comp.path : undefined,
     });
-    return r.ok ? r.value : { error: r.error.message };
+    if (!r.ok) return { error: r.error.message };
+    if (isComponentUsage(r.value)) return r.value ?? { files: [] };
+    return { files: [] };
   }, []);
 
   // Ask the Components panel to open its convert dialog for the current
@@ -1568,7 +1872,7 @@ export default function App() {
 
   // Whether an element can become a component — the same rule as the panel's
   // convert button, applied to any node rather than the selected one.
-  const canConvertNode = useCallback((nodeId) => {
+  const canConvertNode = useCallback((nodeId: string) => {
     const m = pageStateRef.current.pageState;
     if (
       !m?.editable ||
@@ -1577,6 +1881,7 @@ export default function App() {
       nodeId === "frontmatter"
     )
       return false;
+    if (!m.model) return false;
     const node = findNodeById(m.model.nodes, nodeId);
     return !!node && (node.kind === "element" || node.kind === "component");
   }, []);
@@ -1584,7 +1889,7 @@ export default function App() {
   // Convert from the Navigator's context menu: the menu was opened on a node
   // that is not necessarily the selected one, so select it first.
   const convertNode = useCallback(
-    (nodeId) => {
+    (nodeId: string) => {
       if (!canConvertNode(nodeId)) return;
       setSelectedId(nodeId);
       requestConvert();
@@ -1593,9 +1898,9 @@ export default function App() {
   );
 
   // Whether a node is a component instance with a file to unlink it to.
-  const canUnlinkNode = useCallback((nodeId) => {
+  const canUnlinkNode = useCallback((nodeId: string) => {
     const st = pageStateRef.current.pageState;
-    if (!st?.editable || !nodeId) return false;
+    if (!st?.editable || !st.model || !nodeId) return false;
     const node = findNodeById(st.model.nodes, nodeId);
     return (
       !!node &&
@@ -1609,28 +1914,35 @@ export default function App() {
   // file is read and its relative imports re-aimed from this page's folder;
   // the rewrite itself is a page mutation, so it undoes like any other edit.
   const unlinkNode = useCallback(
-    async (nodeId) => {
+    async (nodeId: string) => {
       const { currentPage: host, pageState: state } = pageStateRef.current;
       const node = state?.model
         ? findNodeById(state.model.nodes, nodeId)
         : null;
-      if (!host || !node || !canUnlinkNode(nodeId)) return;
-      const spec = (state.model.imports || []).find(
+      if (!host || !node || !state?.model || !canUnlinkNode(nodeId)) return;
+      const model = state.model;
+      const spec = (model.imports || []).find(
         (i) => i.name === node.name,
       )?.path;
-      let file = null;
+      let file: string | null = null;
       if (spec) {
+        const proj = projectRef.current;
+        if (!proj || !host.path) return;
         const rr = await ipc.project.resolveImport({
-          projectPath: projectRef.current.path,
+          projectPath: proj.path,
           fromFile: host.path,
           spec,
         });
-        file = rr.ok ? rr.value.path : null;
+        file =
+          rr.ok && isRecord(rr.value) && typeof rr.value.path === "string"
+            ? rr.value.path
+            : null;
       }
       file =
         file ||
         scan.components.find((c) => c.name === node.name)?.path ||
-        scan.layouts.find((l) => l.name === node.name)?.path;
+        scan.layouts.find((l) => l.name === node.name)?.path ||
+        null;
       if (!file || !/\.astro$/i.test(file)) {
         showToast(
           `<${node.name}> isn't an Astro file, so there is no markup to unlink it to.`,
@@ -1639,23 +1951,28 @@ export default function App() {
         return;
       }
       const rf = await ipc.page.read(file);
-      if (!rf.ok || !rf.value?.editable || !rf.value.model) {
+      const readVal = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
+      if (!readVal?.editable || !readVal.model || !host.path) {
         showToast(`Couldn't read <${node.name}> to unlink it.`, "error");
         return;
       }
-      const cm = rf.value.model;
-      const imports = [];
+      const cm = readVal.model;
+      const imports: PageModel["imports"] = [];
       for (const imp of cm.imports || []) {
         const rb = await ipc.page.rebaseImport({
           fromPagePath: file,
           toPagePath: host.path,
           spec: imp.path,
         });
-        imports.push({ ...imp, path: rb.ok ? rb.value.path : imp.path });
+        const nextPath =
+          rb.ok && isRecord(rb.value) && typeof rb.value.path === "string"
+            ? rb.value.path
+            : imp.path;
+        imports.push({ ...imp, path: nextPath });
       }
       // Asked once the component is known to be readable, so a refusal never
       // follows a confirmation.
-      const others = countInstancesOf(state.model.nodes, node.name) - 1;
+      const others = countInstancesOf(model.nodes, node.name || "") - 1;
       if (
         !(await confirmDialog({
           title: `Unlink ${node.name}?`,
@@ -1671,7 +1988,7 @@ export default function App() {
       ) {
         return;
       }
-      let outcome = null;
+      const unlinkBox: { outcome: UnlinkResult | null } = { outcome: null };
       applyMutation(
         (m) => {
           const result = unlinkComponent(m, {
@@ -1679,7 +1996,7 @@ export default function App() {
             component: cm,
             imports,
           });
-          outcome = result;
+          unlinkBox.outcome = result;
           // An error rides the toast, which applyMutation treats as "nothing
           // changed" — no history entry, no save.
           return result.error
@@ -1687,17 +2004,18 @@ export default function App() {
                 model: result.model,
                 toast: { msg: result.error, kind: "error" },
               }
-            : result;
+            : { model: result.model };
         },
         { immediate: true },
       );
+      const outcome = unlinkBox.outcome;
       if (!outcome || outcome.error) return;
-      if (outcome?.nodeIds?.length) setSelectedId(outcome.nodeIds[0]);
+      if (outcome.nodeIds.length) setSelectedId(outcome.nodeIds[0]);
       showToast(
-        outcome?.warnings?.length
+        outcome.warnings.length
           ? `Unlinked ${node.name}. ${outcome.warnings.join(" ")}`
           : `Unlinked ${node.name}`,
-        outcome?.warnings?.length ? "error" : "success",
+        outcome.warnings.length ? "error" : "success",
       );
     },
     [applyMutation, canUnlinkNode, scan.components, scan.layouts, showToast],
@@ -1712,10 +2030,10 @@ export default function App() {
   // nothing, so the confirmation says how many places that is — and if the
   // usage scan can't answer, that is said too rather than assumed to be zero.
   const deleteComponent = useCallback(
-    async (comp) => {
+    async (comp: ScanComponent) => {
       const usage = await componentUsage(comp);
-      const files = usage.files || [];
-      const total = files.reduce((n, f) => n + (f.count || 0), 0);
+      const files = Array.isArray(usage?.files) ? usage.files : [];
+      const total = files.reduce((n: number, f: { count?: number }) => n + (f.count || 0), 0);
       const body = usage.error
         ? `Couldn't check where <${comp.name}> is used, so pages using it may break. This removes the file from disk.`
         : total
@@ -1744,7 +2062,8 @@ export default function App() {
         showToast(dr.error.message, "error");
         return;
       }
-      await rescan(projectRef.current.path);
+      const proj = projectRef.current;
+      if (proj) await rescan(proj.path);
       showToast(`Deleted ${comp.name}`, "success");
     },
     [componentUsage, openFile, rescan, showToast],
@@ -1752,11 +2071,11 @@ export default function App() {
 
   // The instances in the file that's already open — those a click can select
   // rather than navigate to.
-  const pageInstancesOf = useCallback((name) => {
+  const pageInstancesOf = useCallback((name: string) => {
     const model = pageStateRef.current.pageState?.model;
     if (!model) return [];
-    const out = [];
-    const walk = (list) => {
+    const out: { id: string }[] = [];
+    const walk = (list: Node[] | null | undefined) => {
       for (const n of list || []) {
         if (n.kind === "component" && n.name === name) out.push({ id: n.id });
         if (Array.isArray(n.children)) walk(n.children);
@@ -1772,7 +2091,7 @@ export default function App() {
   // edit to two files, and the component file is written first: a page that
   // imports a file that isn't there yet is a broken page, however briefly.
   const createComponentFromSelection = useCallback(
-    async (name, { withProps = true } = {}) => {
+    async (name: string, { withProps = true }: { withProps?: boolean } = {}) => {
       const page = pageStateRef.current.currentPage;
       const model = pageStateRef.current.pageState?.model;
       const node =
@@ -1793,13 +2112,23 @@ export default function App() {
         showToast(cr.error.message, "error");
         return;
       }
+      if (!isCreatedComponent(cr.value)) {
+        showToast("Couldn't create that component.", "error");
+        return;
+      }
       const created = cr.value;
+      if (!page.path) return;
       const pr = await ipc.page.importPathFor({
         pagePath: page.path,
         targetPath: created.path,
         projectPath: projectRef.current?.path,
       });
-      const paths = pr.ok ? pr.value : null;
+      const paths: ImportPaths | null = pr.ok && isRecord(pr.value)
+        ? {
+            relative: typeof pr.value.relative === "string" ? pr.value.relative : undefined,
+            srcRelative: typeof pr.value.srcRelative === "string" ? pr.value.srcRelative : undefined,
+          }
+        : null;
       // The instance passes each value straight back in under its own name.
       // That's what reconnects it: `title` meant the page's title where this
       // markup used to sit, and it still does, one level out.
@@ -1818,7 +2147,8 @@ export default function App() {
         { immediate: true },
       );
       if (newNodeId) setSelectedId(newNodeId);
-      await rescan(projectRef.current.path);
+      const proj = projectRef.current;
+      if (proj) await rescan(proj.path);
       // Anything left reading the page's scope can't be reconnected on its own
       // — an expression naming something that isn't a value the page holds, or
       // props turned off. The person who just moved it knows what it needs.
@@ -1838,7 +2168,7 @@ export default function App() {
   // way opening any component does, so the first thing on screen is the new
   // component ready to be edited.
   const createBlankComponent = useCallback(
-    async (name) => {
+    async (name: string) => {
       const cr = await ipc.component.create({
         projectPath: projectRef.current?.path,
         pagePath: pageStateRef.current.currentPage?.path,
@@ -1849,10 +2179,15 @@ export default function App() {
         showToast(cr.error.message, "error");
         return;
       }
+      if (!isCreatedComponent(cr.value)) {
+        showToast("Couldn't create that component.", "error");
+        return;
+      }
       const created = cr.value;
-      await rescan(projectRef.current.path);
+      const proj = projectRef.current;
+      if (proj) await rescan(proj.path);
       await openComponent(name, undefined, 0, created.path);
-      showToast(`Created ${created.rel}`);
+      showToast(`Created ${typeof created.rel === "string" ? created.rel : name}`);
     },
     [openComponent, rescan, showToast],
   );
@@ -1861,11 +2196,11 @@ export default function App() {
   // Clipboard: copy / paste / duplicate nodes
   // ----------------------------------------------------------------
 
-  const nodeClipboardRef = useRef(null);
+  const nodeClipboardRef = useRef<NodeClipboard | null>(null);
 
-  const cloneWithNewIds = (node) => {
+  const cloneWithNewIds = (node: Node): Node => {
     const clone = structuredClone(node);
-    const walk = (n) => {
+    const walk = (n: Node) => {
       n.id = newId();
       if (Array.isArray(n.children)) n.children.forEach(walk);
     };
@@ -1874,9 +2209,9 @@ export default function App() {
   };
 
   const copyNode = useCallback(
-    (nodeId) => {
+    (nodeId: string) => {
       const state = pageStateRef.current.pageState;
-      if (!state?.editable) return;
+      if (!state?.editable || !state.model) return;
       const node = findNodeById(state.model.nodes, nodeId);
       if (!node) return;
       nodeClipboardRef.current = {
@@ -1907,25 +2242,26 @@ export default function App() {
   const pasteNode = useCallback(async () => {
     const clip = nodeClipboardRef.current;
     const state = pageStateRef.current.pageState;
-    if (!clip || !state?.editable) return;
+    if (!clip || !state?.editable || !state.model) return;
+    const model = state.model;
 
     // Everything the subtree reads: the components it renders and every name in
     // the code hanging off it — `options={jobs}`, a loop's `posts.map`, a
     // condition's test.
     const names = namesUsedIn([clip.node]);
-    const knows = (nm) =>
-      state.model.imports.some((i) => i.name === nm) ||
+    const knows = (nm: string) =>
+      model.imports.some((i) => i.name === nm) ||
       new RegExp(`\\b${nm.replace(/\$/g, "\\$")}\\b`).test(
-        state.model.extraFrontmatter || "",
+        model.extraFrontmatter || "",
       );
     const missing = [...names].filter((nm) => !knows(nm));
     // A component this project has is imported from where it actually lives,
     // whatever the page it was copied from called it.
-    const resolved = [];
-    const byScan = new Set();
+    const resolved: { name: string; paths: ImportPaths }[] = [];
+    const byScan = new Set<string>();
     for (const nm of missing) {
       const target = insertables.find((c) => c.name === nm);
-      if (target) {
+      if (target?.path) {
         byScan.add(nm);
         resolved.push({
           name: nm,
@@ -1943,21 +2279,24 @@ export default function App() {
       imports: clip.imports || [],
       has: knows,
     });
-    const carriedImports = [];
+    const carriedImports: PageModel["imports"] = [];
     for (const imp of carried.imports) {
       // A relative path means something different from another page's folder.
-      let rebased;
+      let nextPath = imp.path;
       if (clip.pagePath && String(imp.path || "").startsWith(".")) {
-        const rb = await ipc.page.rebaseImport({
-          fromPagePath: clip.pagePath,
-          toPagePath: pageStateRef.current.currentPage?.path,
-          spec: imp.path,
-        });
-        rebased = rb.ok ? rb.value : { path: imp.path };
-      } else {
-        rebased = { path: imp.path };
+        const toPage = pageStateRef.current.currentPage?.path;
+        if (toPage) {
+          const rb = await ipc.page.rebaseImport({
+            fromPagePath: clip.pagePath,
+            toPagePath: toPage,
+            spec: imp.path,
+          });
+          if (rb.ok && isRecord(rb.value) && typeof rb.value.path === "string") {
+            nextPath = rb.value.path;
+          }
+        }
       }
-      carriedImports.push({ name: imp.name, path: rebased?.path || imp.path });
+      carriedImports.push({ name: imp.name, path: nextPath || imp.path || "" });
     }
 
     const clone = cloneWithNewIds(clip.node);
@@ -1979,7 +2318,7 @@ export default function App() {
     applyMutation(
       (model) => {
         const inScope = loopVarsAt(model.nodes, clone.id);
-        const lost = (clip.vars || []).filter((v) => !inScope.includes(v));
+        const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
         return stripBindingsAt(model, clone.id, lost);
       },
       { immediate: true },
@@ -2012,7 +2351,7 @@ export default function App() {
   // Unscoped modifiers mean these still work while a text field or the dock
   // itself has focus.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id === "toggleCodeFullscreen") {
         e.preventDefault();
@@ -2045,7 +2384,7 @@ export default function App() {
   shortcutsOpenRef.current = shortcutsOpen;
 
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id !== "showShortcuts") return;
       e.preventDefault();
@@ -2079,7 +2418,8 @@ export default function App() {
   useEffect(() => {
     let live = true;
     ipc.settings.get().then((r) => {
-      if (live) setSoundEnabled(!!(r.ok && r.value?.sound));
+      const sound = r.ok && isRecord(r.value) ? r.value.sound : false;
+      if (live) setSoundEnabled(!!sound);
     });
     const off = ipc.menu.on("sound", (on) => setSoundEnabled(!!on));
     return () => {
@@ -2104,7 +2444,7 @@ export default function App() {
     // Keys pressed while the canvas holds focus are relayed as avb:keydown.
     // Replay on document so existing listeners resolve them through the matcher —
     // a document-dispatched event bubbles to window, so window listeners see it too.
-    const onMsg = (e) => {
+    const onMsg = (e: MessageEvent) => {
       if (e.data?.type !== "avb:keydown") return;
       const d = e.data;
       document.dispatchEvent(
@@ -2131,19 +2471,30 @@ export default function App() {
   // "why did that land next to the section instead of in it?" answer can be
   // read, and tested, without a running app.
   const insertTargetFor = useCallback(
-    (model, selId, item) => placeInsert(model, selId, item, insertables),
+    (model: PageModel, selId: string | null | undefined, item: InsertItem | InsertSearchItem) => {
+      let insertItemArg: InsertItem = null;
+      if (item != null && item.type === "component" && typeof item.name === "string") {
+        insertItemArg = { type: "component", name: item.name };
+      } else if (item != null && item.type === "element") {
+        const tag = "tag" in item && typeof item.tag === "string" ? item.tag : null;
+        if (tag) insertItemArg = { type: "element", tag };
+      }
+      // Non element/component insertables are placed with a null item hint —
+      // placeInsert only special-cases those two; App builds the node itself.
+      return placeInsert(model, selId, insertItemArg, insertables);
+    },
     [insertables],
   );
 
   const insertItem = useCallback(
-    (item) => {
+    (item: InsertSearchItem) => {
       setInsertOpen(false);
       const state = pageStateRef.current.pageState;
-      if (!state?.editable) return;
+      if (!state?.editable || !state.model) return;
       const target = insertTargetFor(state.model, selectedIdRef.current, item);
 
       if (item.type === "component") {
-        addComponent(item.name, target);
+        if (typeof item.name === "string") addComponent(item.name, target);
         return;
       }
 
@@ -2157,7 +2508,7 @@ export default function App() {
         applyMutation(
           (model) => {
             const result = insertAstroAsset(model, {
-              name: item.name,
+              name: item.name || "Image",
               target,
             });
             assetId = result.nodeId;
@@ -2172,13 +2523,15 @@ export default function App() {
       const id = newId();
       let node = null;
       if (item.type === "element") {
-        const placeholder = DEFAULT_TEXT[item.tag];
+        const tag = typeof item.tag === "string" ? item.tag : "div";
+        const defaults: Record<string, string> = DEFAULT_TEXT;
+        const placeholder = defaults[tag];
         node = {
           id,
           kind: "element",
-          name: item.tag,
+          name: tag,
           props: {},
-          children: VOID_ELEMENTS.has(item.tag)
+          children: VOID_ELEMENTS.has(tag)
             ? null
             : placeholder
               ? [{ id: newId(), kind: "text", value: placeholder }]
@@ -2259,7 +2612,7 @@ export default function App() {
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
   useEffect(() => {
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       switch (matchEvent(e, appModeRef.current)) {
         case "redo": {
           e.preventDefault();
@@ -2285,9 +2638,10 @@ export default function App() {
           return;
         }
         case "unlinkComponent": {
-          if (!canUnlinkNodeRef.current(selectedIdRef.current)) return;
+          const unlinkId = selectedIdRef.current;
+          if (!unlinkId || !canUnlinkNodeRef.current(unlinkId)) return;
           e.preventDefault();
-          void unlinkNodeRef.current(selectedIdRef.current);
+          void unlinkNodeRef.current(unlinkId);
           return;
         }
         case "focusClassField": {
@@ -2410,8 +2764,9 @@ export default function App() {
           projectPath: projectRef.current?.path,
           keys: selectionKeysRef.current,
         });
-        if (res.ok && res.value?.ok)
-          showToast("Selection copied — paste it into your AI chat.");
+        const copied =
+          res.ok && isRecord(res.value) && res.value.ok === true;
+        if (copied) showToast("Selection copied — paste it into your AI chat.");
         else showToast("Nothing selected to copy.", "error");
       }),
     ];
@@ -2455,7 +2810,7 @@ export default function App() {
   // Track navigation inside the preview iframe (the preload posts
   // avb:navigated from every loaded frame).
   useEffect(() => {
-    const onMsg = (e) => {
+    const onMsg = (e: MessageEvent) => {
       if (e.data?.type !== "avb:navigated" || !inPreviewRef.current) return;
       const ifr = previewIframeRef.current;
       if (ifr && e.source === ifr.contentWindow) {
@@ -2468,7 +2823,7 @@ export default function App() {
 
   // Escape exits preview mode.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "exitPreview") return;
       e.preventDefault();
       if (previewRef) exitCommitPreview();
@@ -2481,7 +2836,7 @@ export default function App() {
   // global-shortcut: enterPreview (⌘⇧V), openInBrowser (⌘⇧B),
   // reloadPreview (⌥R), gitCommit (⌘⇧G).
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id === "enterPreview") {
         e.preventDefault();
@@ -2505,7 +2860,7 @@ export default function App() {
   // wins (scope). ⌘F find (`.cm-panel`) keeps Esc first — stays with the
   // listener, not the matcher, so the find panel does not need a scope term.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const findOpen = !!document.querySelector(".code-dock.on .cm-panel");
       if (findOpen) return;
       if (matchEvent(e, appModeRef.current) !== "exitCodeFullscreen") return;
@@ -2521,7 +2876,7 @@ export default function App() {
 
   // Escape backs out of a drilled-into component, one level at a time.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "backOutOfComponent") return;
       e.preventDefault();
       closeComponent();
@@ -2540,7 +2895,11 @@ export default function App() {
     }
     let live = true;
     ipc.project.injectedRoutes({ projectPath: project.path }).then((r) => {
-      if (live) setInjectedRoutes(r.ok ? r.value?.routes || [] : []);
+      if (live) setInjectedRoutes(
+          r.ok && isRecord(r.value) && Array.isArray(r.value.routes)
+            ? r.value.routes.filter((x): x is { route: string; from?: string } => isRecord(x) && typeof x.route === "string")
+            : [],
+        );
     });
     return () => {
       live = false;
@@ -2572,11 +2931,16 @@ export default function App() {
           setDynamicPaths([]);
           return;
         }
-        setDynamicPaths(r.value?.entries || []);
+        const entries =
+        isRecord(r.value) && Array.isArray(r.value.entries)
+          ? r.value.entries.filter((x): x is DynamicEntry => isRecord(x))
+          : [];
+      setDynamicPaths(entries);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list.
-        setDynamicIndex((i) => (i < (r.value?.entries || []).length ? i : 0));
-        if (r.value?.error) setDynamicError(r.value.error);
+        setDynamicIndex((i) => (i < entries.length ? i : 0));
+        const dynErr = isRecord(r.value) && typeof r.value.error === "string" ? r.value.error : null;
+        if (dynErr) setDynamicError(dynErr);
         else setDynamicError(null);
       });
     return () => {
@@ -2608,13 +2972,47 @@ export default function App() {
     ipc.content
       .collections(project.path)
       .then(
-        (r) => live && setCollections(r.ok ? r.value?.collections || [] : []),
+        (r) => {
+          if (!live) return;
+          const cols =
+            (() => {
+              const emptyCols: CollectionInfo[] = [];
+              if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))) return emptyCols;
+              const cols: CollectionInfo[] = [];
+              for (const c of r.value.collections) {
+                if (!isRecord(c) || typeof c.name !== "string") continue;
+                cols.push({
+                  name: c.name,
+                  count: typeof c.count === "number" ? c.count : undefined,
+                });
+              }
+              return cols;
+            })();
+          setCollections(cols);
+        },
       );
     const off = ipc.cms.onChanged(() => {
       ipc.content
         .collections(project.path)
         .then(
-          (r) => live && setCollections(r.ok ? r.value?.collections || [] : []),
+          (r) => {
+          if (!live) return;
+          const cols =
+            (() => {
+              const emptyCols: CollectionInfo[] = [];
+              if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))) return emptyCols;
+              const cols: CollectionInfo[] = [];
+              for (const c of r.value.collections) {
+                if (!isRecord(c) || typeof c.name !== "string") continue;
+                cols.push({
+                  name: c.name,
+                  count: typeof c.count === "number" ? c.count : undefined,
+                });
+              }
+              return cols;
+            })();
+          setCollections(cols);
+        },
         );
     });
     return () => {
@@ -2644,8 +3042,15 @@ export default function App() {
     Promise.all(
       wanted.map((w) =>
         ipc.content
-          .sampleEntry({ devUrl, name: w.name, id: w.id })
-          .then((r) => [w.key, r.ok ? r.value?.entry || null : null]),
+          .sampleEntry({
+            devUrl,
+            name: w.name,
+            ...("id" in w && w.id != null ? { id: w.id } : {}),
+          })
+          .then((r) => [
+            w.key,
+            r.ok && isRecord(r.value) ? r.value.entry ?? null : null,
+          ]),
       ),
     )
       .then((pairs) => {
@@ -2707,7 +3112,7 @@ export default function App() {
   // The comment sitting directly above a node. The navigator folds it into
   // that node's row rather than giving it one of its own, and the props panel
   // edits it there — so a section's label and its note stay together.
-  const commentAbove = (model, nodeId) => {
+  const commentAbove = (model: PageModel, nodeId: string) => {
     if (!model || !nodeId) return null;
     const found = findParentList(model, nodeId);
     if (!found || found.index === 0) return null;
@@ -2722,7 +3127,7 @@ export default function App() {
   // element whose class is some other expression is code we would have to
   // understand to extend, so that one is said out loud rather than dropped.
   const addClassToNode = useCallback(
-    (nodeId, className) => {
+    (nodeId: string, className: string) => {
       const clean = String(className || "").trim();
       if (!nodeId || !clean) return;
       applyMutation((model) => addClass(model, nodeId, clean), {
@@ -2742,9 +3147,10 @@ export default function App() {
   // can't happen. An element gets `hero.src` instead — a plain <img> needs the
   // URL out of the imported object, not the object.
   const setAssetProp = useCallback(
-    async (nodeId, propName, picked) => {
+    async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
-      if (!state?.editable || !page || !picked?.rel) return;
+      if (!state?.editable || !state.model || !page) return;
+      if (!isRecord(picked) || typeof picked.rel !== "string") return;
       const withoutRoot = picked.rel.split("/").slice(1).join("/");
       if (picked.root !== "src") {
         setProp(
@@ -2755,14 +3161,20 @@ export default function App() {
         );
         return;
       }
-      const abs = picked.abs || `${projectRef.current?.path}/${picked.rel}`;
+      const abs =
+      typeof picked.abs === "string"
+        ? picked.abs
+        : `${projectRef.current?.path || ""}/${picked.rel}`;
       const ipr = await ipc.page.importPathFor({
         pagePath: page.path,
         targetPath: abs,
         projectPath: projectRef.current?.path,
       });
-      if (!ipr.ok) return;
-      const paths = ipr.value;
+      if (!ipr.ok || !isRecord(ipr.value)) return;
+      const paths: ImportPaths = {
+        relative: typeof ipr.value.relative === "string" ? ipr.value.relative : undefined,
+        srcRelative: typeof ipr.value.srcRelative === "string" ? ipr.value.srcRelative : undefined,
+      };
       // Reuse the binding if this file is already imported — importing the
       // same asset twice under two names is just noise. Picking a second
       // image over a first leaves the first one's import behind with nothing
@@ -2782,11 +3194,11 @@ export default function App() {
   );
 
   const changeNodeKind = useCallback(
-    async (nodeId, newTag) => {
+    async (nodeId: string, newTag: string) => {
       const name = String(newTag || "").trim();
       if (!/^[A-Z][\w$]*$/.test(name)) return false;
       const state = pageStateRef.current.pageState;
-      if (!state?.editable) return false;
+      if (!state?.editable || !state.model) return false;
       const already = (state.model.imports || []).some((i) => i.name === name);
       const comp = insertables.find((c) => c.name === name);
       const asset = ASTRO_ASSETS.some((a) => a.name === name);
@@ -2797,7 +3209,7 @@ export default function App() {
         nodeId,
         name,
         paths
-          ? { importPath: chooseImportPath(state.model, paths) }
+          ? { importPath: chooseImportPath(state.model, paths) || paths.relative || "" }
           : undefined,
       );
       return true;
@@ -2807,7 +3219,7 @@ export default function App() {
 
   const layoutSeq = useRef(0);
   const changeLayout = useCallback(
-    async (layoutName) => {
+    async (layoutName: string) => {
       const seq = ++layoutSeq.current;
       const format = pageStateRef.current.pageState?.model?.format;
       const isMd = format === "md" || format === "mdx";
@@ -2821,8 +3233,8 @@ export default function App() {
           : null;
         if (seq !== layoutSeq.current) return;
         applyChangeLayout(
-          layoutName
-            ? { name: layout.name, importPath: rel, relativePath: rel }
+          layoutName && layout
+            ? { name: layout.name, importPath: rel || "", relativePath: rel || "" }
             : null,
         );
         return;
@@ -2839,7 +3251,7 @@ export default function App() {
       if (!model) return;
       applyChangeLayout({
         name: layout.name,
-        importPath: chooseImportPath(model, paths),
+        importPath: chooseImportPath(model, paths) || paths.relative || "",
       });
     },
     [scan.layouts, resolveImportPath, applyChangeLayout],
@@ -2850,7 +3262,8 @@ export default function App() {
   // ----------------------------------------------------------------
 
   const createPage = useCallback(
-    async (name, layoutName) => {
+    async (name: string, layoutName?: string | null) => {
+      if (!project) return;
       const layout = scan.layouts.find((l) => l.name === layoutName) || null;
       const cp = await ipc.page.create({
         projectPath: project.path,
@@ -2861,8 +3274,13 @@ export default function App() {
         showToast(cp.error.message, "error");
         return;
       }
-      const { pagePath } = cp.value;
+      const pagePath =
+        isRecord(cp.value) && typeof cp.value.pagePath === "string"
+          ? cp.value.pagePath
+          : null;
+      if (!pagePath) return;
       const result = await rescan(project.path);
+      if (!result) return;
       const page = result.pages.find((p) => p.path === pagePath);
       if (page) selectPage(page);
       showToast(`Created ${name}.astro`, "success");
@@ -2871,7 +3289,8 @@ export default function App() {
   );
 
   const deletePage = useCallback(
-    async (page) => {
+    async (page: ScanPage) => {
+      if (!project) return;
       if (
         !(await confirmDialog({
           title: `Delete ${page.name}?`,
@@ -2887,7 +3306,9 @@ export default function App() {
         showToast(dp.error.message, "error");
         return;
       }
+      if (!project) return;
       const result = await rescan(project.path);
+      if (!result) return;
       if (currentPage?.path === page.path) {
         const next = result.pages[0] || null;
         if (next) selectPage(next);
@@ -2904,7 +3325,8 @@ export default function App() {
   // Moves/renames a page (drag between folders, inline rename). `to` is the
   // new path relative to src/pages including the extension.
   const movePageTo = useCallback(
-    async (page, to) => {
+    async (page: { path: string; name: string }, to: string) => {
+      if (!project) return;
       const mp = await ipc.page.move({
         projectPath: project.path,
         from: page.path,
@@ -2914,8 +3336,13 @@ export default function App() {
         showToast(mp.error.message, "error");
         return;
       }
-      const { newPath } = mp.value;
+      const newPath =
+        isRecord(mp.value) && typeof mp.value.newPath === "string"
+          ? mp.value.newPath
+          : null;
+      if (!newPath) return;
       const result = await rescan(project.path);
+      if (!result) return;
       if (pageStateRef.current.currentPage?.path === page.path) {
         const np = result.pages.find((p) => p.path === newPath);
         if (np) selectPage(np);
@@ -2927,6 +3354,7 @@ export default function App() {
   // Creates an (empty) folder with a placeholder name; the panel opens an
   // inline rename right after. Returns the created folder's name.
   const createPageFolder = useCallback(async () => {
+    if (!project) return null;
     const existing = new Set(scan.pageFolders || []);
     let name = "new-folder";
     for (let i = 2; existing.has(name); i++) name = `new-folder-${i}`;
@@ -2943,7 +3371,8 @@ export default function App() {
   }, [project, scan, rescan, showToast]);
 
   const renamePageFolder = useCallback(
-    async (from, to) => {
+    async (from: string, to: string) => {
+      if (!project) return;
       const rfr = await ipc.page.renameFolder({
         projectPath: project.path,
         from,
@@ -2954,6 +3383,7 @@ export default function App() {
         return;
       }
       const result = await rescan(project.path);
+      if (!result) return;
       // Re-select the current page if it lived inside the renamed folder.
       const cur = pageStateRef.current.currentPage;
       if (cur && !result.pages.some((p) => p.path === cur.path)) {
@@ -2968,7 +3398,8 @@ export default function App() {
   );
 
   const deletePageFolder = useCallback(
-    async (dir, pageCount) => {
+    async (dir: string, pageCount: number) => {
+      if (!project) return;
       const inside = pageCount
         ? `the ${pageCount} page${pageCount === 1 ? "" : "s"} inside it and `
         : "";
@@ -2991,6 +3422,7 @@ export default function App() {
         return;
       }
       const result = await rescan(project.path);
+      if (!result) return;
       const cur = pageStateRef.current.currentPage;
       if (cur && !result.pages.some((p) => p.path === cur.path)) {
         const next = result.pages[0] || null;
@@ -3021,14 +3453,14 @@ export default function App() {
 
   // One entry of a collection, asked for when someone opens it in the picker.
   // The ref is what stops a row that has no answer from asking again forever.
-  const requestCollectionSample = (name) => {
+  const requestCollectionSample = (name: string) => {
     if (!name || !devUrl || devStatus !== "on") return;
     if (sampleAskedRef.current.has(name)) return;
     sampleAskedRef.current.add(name);
     ipc.content.sampleEntry({ devUrl, name }).then((r) =>
       setCollectionSamples((prev) => ({
         ...prev,
-        [name]: r.ok ? r.value?.entry || null : null,
+        [name]: r.ok && isRecord(r.value) ? r.value.entry ?? null : null,
       })),
     );
   };
@@ -3037,7 +3469,7 @@ export default function App() {
   // it is written here, and the binding then names it like any other value.
   // A query already targeting that collection is reused — one page asking the
   // same content twice is a page doing the same work twice.
-  const ensureCollectionQuery = (collection) => {
+  const ensureCollectionQuery = (collection: string) => {
     // Peek for the name (and skip work when the query already exists), then
     // apply through the page-model seam so App does not own the recipe body.
     // When there is no model yet, still return the auto name the binding would
@@ -3062,7 +3494,11 @@ export default function App() {
   // Selecting a component instance or the layout lands on Settings (its props,
   // slots and layout controls live there), not Style. Keyed on the selection
   // changing, so the user can still switch tabs afterwards.
-  const anim = useAnimations(selectedNode?.tag || selectedNode?.name || null); // PROTOTYPE
+  const animLabel =
+    typeof selectedNode?.tag === "string"
+      ? selectedNode.tag
+      : selectedNode?.name || null;
+  const anim = useAnimations(animLabel); // PROTOTYPE
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
   useEffect(() => {
@@ -3070,7 +3506,7 @@ export default function App() {
   }, [selectedId, selectsComponentOrLayout]);
 
   // Navigator selection as the code dock binding understands it.
-  const dockSelection =
+  const dockSelection: DockSelection =
     !selectedId || !selectedNode
       ? { type: "none" }
       : selectedId === "frontmatter" || selectedNode.kind === "frontmatter"
@@ -3105,7 +3541,7 @@ export default function App() {
       name: toComponentName(first) || toComponentName(node.name) || "Component",
       label: `<${node.name}>`,
       // The page values it reads, which the new component can take as props.
-      props: propsNeededFor(model, node),
+      props: model ? propsNeededFor(model, node) : [],
     };
   }, [pageState?.editable, selectedNode, model, propsNeededFor]);
 
@@ -3153,7 +3589,7 @@ export default function App() {
       return base && scan.layouts.some((l) => l.name === base) ? base : "";
     }
     if (!layoutNode) return "";
-    const imp = (model.imports || []).find((i) => i.name === layoutNode.name);
+    const imp = (model?.imports || []).find((i) => i.name === layoutNode.name);
     const base = imp?.path
       .split("/")
       .pop()
@@ -3163,19 +3599,23 @@ export default function App() {
   })();
   // A component whose Props extends HTMLAttributes<"tag"> also accepts that
   // element's built-in attributes — merge them in after its own props.
-  const schemaFor = (entry) => {
-    if (!entry) return [];
-    const own = entry.schema || [];
+  const schemaFor = (entry: unknown): { name: string; [key: string]: unknown }[] => {
+    if (!isRecord(entry)) return [];
+    const ownRaw = entry.schema;
+    const own: { name: string; [key: string]: unknown }[] = Array.isArray(ownRaw)
+      ? ownRaw.filter((f): f is { name: string; [key: string]: unknown } => isRecord(f) && typeof f.name === "string")
+      : [];
     const ownNames = new Set(own.map((f) => f.name));
-    const inherited = entry.extendsTag
-      ? getElementSchema(entry.extendsTag).filter((f) => !ownNames.has(f.name))
+    const extendsTag = typeof entry.extendsTag === "string" ? entry.extendsTag : null;
+    const inherited = extendsTag
+      ? getElementSchema(extendsTag).filter((f) => !ownNames.has(f.name))
       : [];
     // A component that spreads `...rest` passes class straight through to
     // whatever it renders, so styling one is a normal thing to want — give it
     // the same class field an element has rather than making the user add it
     // by hand in Attributes.
     const passesClass =
-      entry.hasRest &&
+      Boolean(entry.hasRest) &&
       !own.some((f) => /^class(Name|es)?$/i.test(f.name)) &&
       !inherited.some((f) => f.name === "class");
     return [
@@ -3183,17 +3623,21 @@ export default function App() {
       ...(passesClass
         ? [{ name: "class", type: "string", optional: true }]
         : []),
-      ...inherited,
+      ...inherited.map((f) => ({ ...f, name: f.name })),
     ];
   };
   // Every element takes a class, and it's the field people reach for most —
   // but it lives in the global attributes, not in any tag's own schema, so it
   // only appeared once something had already set one. Given first place, right
   // under the tag, on anything that renders an element.
-  const withClassField = (fields) =>
-    fields.some((f) => f.name === "class")
-      ? fields
-      : [{ name: "class", type: "string", optional: true }, ...fields];
+  const withClassField = (
+    fields: readonly { name: string }[] | null | undefined,
+  ): { name: string; [key: string]: unknown }[] => {
+    const list = (fields ? [...fields] : []).map((f) => ({ ...f }));
+    return list.some((f) => f.name === "class")
+      ? list
+      : [{ name: "class", type: "string", optional: true }, ...list];
+  };
 
   const selectedSchema =
     selectedNode && selectedNode.kind !== "text"
@@ -3214,16 +3658,16 @@ export default function App() {
 
   // Slots offered by the selected node's parent (the component or layout the
   // node is slotted into) — turns the `slot` attribute into a dropdown.
-  let slotOptions = null;
-  if (model && selectedNode && selectedId !== "layout") {
+  let slotOptions: string[] | null = null;
+  if (model && selectedNode && selectedId && selectedId !== "layout") {
     const parent = findParentNode(model.nodes, selectedId);
     if (parent) {
       if (parent.id === "layout") {
         slotOptions =
           scan.layouts.find((l) => l.name === currentLayoutName)?.slots || null;
       } else if (parent.kind === "component") {
-        slotOptions =
-          insertables.find((c) => c.name === parent.name)?.slots || null;
+        const slots = insertables.find((c) => c.name === parent.name)?.slots;
+        slotOptions = Array.isArray(slots) ? slots.filter((s): s is string => typeof s === "string") : null;
       }
     }
   }
@@ -3232,16 +3676,19 @@ export default function App() {
   // imports, plus the item/index variables of every enclosing loop. Feeds the
   // loop editor's source list and the content editor's expression chips.
   const loopContext =
-    model && selectedNode
+    model && selectedNode && selectedId
       ? {
           frontmatter: model.extraFrontmatter || "",
           imports: model.imports || [],
           ancestorHeads: (ancestorChain(model.nodes, selectedId) || [])
             .slice(0, -1)
             .filter((n) => n.kind === "map")
-            .map((n) => n.head),
+            .map((n) => (typeof n.head === "string" ? n.head : undefined))
+            .filter((h): h is string => typeof h === "string"),
         }
       : null;
+  // PropsPanel's BindCtx types `imports` as source text; the richer object below
+  // is still what the data picker reads at runtime (excess fields).
 
   // What the instance being edited is given.
   //
@@ -3250,7 +3697,7 @@ export default function App() {
   // field showing `{heading}` could not say what heading was. The instance
   // says: it is in the file this one was opened from, at the focused path, and
   // the page's own scope is what its expressions come to.
-  const [instanceProps, setInstanceProps] = useState(null);
+  const [instanceProps, setInstanceProps] = useState<Record<string, unknown> | null>(null);
   const focusOf =
     currentPage?.kind === "component" ? currentPage.focusPath : null;
   const hostFile = editStack.length > 1 ? editStack[0] : null;
@@ -3263,9 +3710,10 @@ export default function App() {
     void (async () => {
       try {
         const rh = await ipc.page.read(hostFile.path);
-        const hostModel = rh.ok ? rh.value?.model : null;
+        const hostModel =
+          rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
         if (dropped || !hostModel) return;
-        const trail = String(focusOf).split("|").pop().split(".").map(Number);
+        const trail = (String(focusOf).split("|").pop() || "0").split(".").map(Number);
         const instance = nodeAtPath(hostModel.nodes, trail);
         if (!instance) {
           setInstanceProps(null);
@@ -3282,7 +3730,8 @@ export default function App() {
             ancestorHeads: chain
               .slice(0, -1)
               .filter((n) => n.kind === "map")
-              .map((n) => n.head),
+              .map((n) => n.head)
+              .filter((h): h is string => typeof h === "string"),
             collectionSamples,
             collections,
           }),
@@ -3298,12 +3747,12 @@ export default function App() {
 
   // Link settings (href fields): pages to link to and the ids on this page
   // that anchor links can target.
-  const sectionIds = [];
+  const sectionIds: string[] = [];
   if (model) {
-    const walkIds = (list) =>
-      list.forEach((n) => {
+    const walkIds = (list: Node[] | null | undefined) =>
+      list?.forEach((n: Node) => {
         const idv = n.props?.id;
-        if (idv && idv.type === "string" && idv.value)
+        if (idv && idv.type === "string" && typeof idv.value === "string")
           sectionIds.push(idv.value);
         if (Array.isArray(n.children)) walkIds(n.children);
       });
@@ -3315,7 +3764,7 @@ export default function App() {
   // leaves a node named after its tag, or after a variable in the case of a
   // dynamic `<Tag>`. The page reports what each node rendered with, so the
   // breadcrumb and the canvas chip can say the same thing the navigator does.
-  const liveLabel = (n, fromSource) => {
+  const liveLabel = (n: Node, fromSource: string) => {
     if (fromSource && fromSource !== n.name) return fromSource;
     const live = liveClassesById?.get(n.id);
     return live?.length ? live[0] : fromSource;
@@ -3327,9 +3776,10 @@ export default function App() {
   // Each option carries what it is, so the list can wear the same icons the
   // insert palette does — a tag, a component, a layout, one of Astro's.
   const tagOptions = React.useMemo(() => {
-    const out = [];
-    const seen = new Set();
-    const add = (name, kind) => {
+    type TagKind = "element" | "component" | "layout" | "astroAsset";
+    const out: { name: string; kind?: TagKind }[] = [];
+    const seen = new Set<string>();
+    const add = (name: string, kind?: TagKind) => {
       if (!name || seen.has(name)) return;
       seen.add(name);
       out.push({ name, kind });
@@ -3343,7 +3793,7 @@ export default function App() {
   }, [insertables, model]);
 
   // Breadcrumb trail for the canvas toolbar: page → ancestors → selection.
-  const crumbLabel = (n) => {
+  const crumbLabel = (n: Node) => {
     if (n.id === "layout") return currentLayoutName || n.name;
     switch (n.kind) {
       case "text":
@@ -3353,8 +3803,9 @@ export default function App() {
       case "expr":
         return "code";
       case "map": {
-        const at = n.head.indexOf(".map");
-        return at > 0 ? n.head.slice(0, at + 4) : "loop";
+        const head = typeof n.head === "string" ? n.head : "";
+        const at = head.indexOf(".map");
+        return at > 0 ? head.slice(0, at + 4) : "loop";
       }
       case "cond":
         return `if ${n.test}`;
@@ -3393,13 +3844,14 @@ export default function App() {
 
   // Opens a public/ text file in the floating editor.
   const openAssetFile = useCallback(
-    async ({ rel, name }) => {
+    async ({ rel, name }: { rel: string; name: string }) => {
+      if (!project) return;
       const ra = await ipc.assets.readText({ projectPath: project.path, rel });
-      if (!ra.ok) {
-        showToast(ra.error.message, "error");
+      if (!ra.ok || !isRecord(ra.value) || typeof ra.value.text !== "string") {
+        showToast(ra.ok ? "Couldn't read that file." : ra.error.message, "error");
         return;
       }
-      const { text } = ra.value;
+      const text = ra.value.text;
       setFileText(text);
       setCodeWin({
         kind: "file",
@@ -3416,7 +3868,7 @@ export default function App() {
   // declared in this file's own frontmatter never come here: those are edited
   // in place, in the panel (see the props panel's source popup).
   const openSymbolFile = useCallback(
-    async (name) => {
+    async (name: string) => {
       if (!project) return false;
       const imp = findImportOf(frontmatterCode, name);
       if (!imp) return false;
@@ -3433,10 +3885,10 @@ export default function App() {
         showToast(rr.error.message, "error");
         return false;
       }
-      const r = rr.value;
-      if (!r?.ok) {
+      const r = isRecord(rr.value) ? rr.value : null;
+      if (!r || r.ok !== true || typeof r.text !== "string" || typeof r.rel !== "string") {
         showToast(
-          r?.reason === "too-large"
+          r && r.reason === "too-large"
             ? "That file is too large to edit in the app."
             : `Couldn't find where ${name} is defined (${imp.spec}).`,
           "error",
@@ -3450,7 +3902,7 @@ export default function App() {
         rel: r.rel,
         title: r.rel,
         language: /\.css$/i.test(r.rel) ? "css" : "javascript",
-        revealLine: r.line,
+        revealLine: typeof r.line === "number" ? r.line : undefined,
       });
       return true;
     },
@@ -3458,17 +3910,19 @@ export default function App() {
   );
 
   // File edits stream to disk (debounced) — the dev server picks them up.
-  const fileSaveTimer = useRef(null);
+  const fileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setAssetFileText = useCallback(
-    (text) => {
+    (text: string) => {
       setFileText(text);
       if (!codeWin || codeWin.kind !== "file") return;
       const { rel, area } = codeWin;
       // Source files live anywhere in the project; assets are rooted in public/.
       const write = area === "src" ? ipc.src.writeText : ipc.assets.writeText;
-      clearTimeout(fileSaveTimer.current);
+      if (fileSaveTimer.current != null) clearTimeout(fileSaveTimer.current);
       fileSaveTimer.current = setTimeout(() => {
-        write({ projectPath: project.path, rel, text }).then((r) => {
+        const proj = project;
+      if (!proj) return;
+      write({ projectPath: proj.path, rel, text }).then((r) => {
           if (!r.ok) showToast(`Save failed: ${r.error.message}`, "error");
         });
       }, 300);
@@ -3476,10 +3930,11 @@ export default function App() {
     [codeWin, project, showToast],
   );
 
-  const editedRel =
-    editStack.length > 1 && project?.path
-      ? editStack[editStack.length - 1].path.replace(project.path + "/", "")
-      : null;
+  const editedRel = (() => {
+    const top = editStack.length > 1 ? editStack[editStack.length - 1] : null;
+    if (!top?.path || !project?.path) return null;
+    return top.path.replace(project.path + "/", "");
+  })();
 
   // The reported classes, keyed by node id — same walk as the render report,
   // so a path only has to be resolved once.
@@ -3508,7 +3963,7 @@ export default function App() {
 
   // A marker path may arrive namespaced (src/…/Card.astro|0.1). The index trail
   // after the pipe is what addresses a node in the open file's tree.
-  const trailOf = (p) => String(p).split("|").pop().split(".").map(Number);
+  const trailOf = (p: string) => String(p).split("|").pop()!.split(".").map(Number);
   // An edit renumbers paths, so a report from before it describes nodes that
   // have since moved. Drop it and show nothing until the page has re-rendered
   // and said so again — a marker on the wrong row is worse than none.
@@ -3520,12 +3975,12 @@ export default function App() {
 
   // What the spacing box is pointing at, drawn over the selected element on the
   // canvas — see spacingBands.js.
-  const [spacingHover, setSpacingHover] = useState(null);
+  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>(null);
 
-  const crumbs = [];
+  const crumbs: AppCrumb[] = [];
   if (currentPage)
     crumbs.push({
-      id: null,
+      id: "",
       label: currentPage.name.replace(/\.(astro|md)$/i, ""),
     });
   if (model && selectedId === "frontmatter") {
@@ -3538,7 +3993,7 @@ export default function App() {
     crumbs.push(
       ...chain
         .filter((n, i) => n !== thenBranch(chain[i - 1]))
-        .map((n) => ({ id: n.id, label: crumbLabel(n) })),
+        .map((n) => ({ id: n.id, label: crumbLabel(n) || n.name || n.kind })),
     );
   }
 
@@ -3558,7 +4013,7 @@ export default function App() {
   const emptyNodeIds = React.useMemo(() => {
     if (!renderedPaths || !model) return null;
     const prefix = editedRel ? `${editedRel}|` : "";
-    const live = new Set();
+    const live = new Set<string>();
     for (const p of renderedPaths) {
       const local = prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p;
       const parts = local.split(".");
@@ -3575,15 +4030,15 @@ export default function App() {
     // marked, and a live child makes its ancestors live. `<Fragment set:html>`
     // has no children to speak up, which is exactly the case where the panel
     // cannot tell — and saying "renders nothing" is the wrong half to guess.
-    const answers = (n) => MARKABLE.has(n.kind) && rendersOwnElement(n);
-    const ids = new Set();
+    const answers = (n: Node) => MARKABLE.has(n.kind) && rendersOwnElement(n);
+    const ids = new Set<string>();
     // An inline run — words with <a>, <strong>, <span> among them — is written
     // as one line, and markers inside it would render as spaces, so nothing in
     // there carries one. The page therefore says nothing about those nodes,
     // which is not the same as saying they rendered nothing: `unmarked` keeps
     // a link sitting in a sentence from being reported as invisible.
-    const walk = (list, trail, unmarked) => {
-      list.forEach((n, i) => {
+    const walk = (list: Node[], trail: number[], unmarked: boolean) => {
+      list.forEach((n: Node, i: number) => {
         const t = [...trail, i];
         if (!unmarked && answers(n) && !live.has(t.join("."))) ids.add(n.id);
         if (Array.isArray(n.children))
@@ -3597,22 +4052,22 @@ export default function App() {
   // The reported paths as node ids, so the navigator can mark rows without
   // knowing anything about index paths.
   const stateIds = React.useMemo(() => {
-    const empty = { hidden: new Set(), inert: new Set() };
+    const empty = { hidden: new Set<string>(), inert: new Set<string>() };
     if (!nodeStates || !model) return empty;
     const prefix = editedRel ? `${editedRel}|` : "";
-    const local = (p) =>
+    const local = (p: string) =>
       prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p;
-    const byPath = new Map();
-    const walk = (list, trail) => {
-      list.forEach((n, i) => {
+    const byPath = new Map<string, string>();
+    const walk = (list: Node[], trail: number[]) => {
+      list.forEach((n: Node, i: number) => {
         const t = [...trail, i];
         byPath.set(t.join("."), n.id);
         if (Array.isArray(n.children)) walk(n.children, t);
       });
     };
     walk(model.nodes, []);
-    const ids = (paths) => {
-      const set = new Set();
+    const ids = (paths: Iterable<string> | null | undefined) => {
+      const set = new Set<string>();
       for (const p of paths || []) {
         const id = byPath.get(local(p));
         if (id) set.add(id);
@@ -3622,7 +4077,8 @@ export default function App() {
     return { hidden: ids(nodeStates.hidden), inert: ids(nodeStates.inert) };
   }, [nodeStates, model, editedRel]);
 
-  const pathFor = (id) => {
+  const pathFor = (id: string | null | undefined) => {
+      if (!id) return null;
     if (!model || !id) return null;
     const trail = pathOfNode(model.nodes, id);
     if (!trail) return null;
@@ -3643,8 +4099,10 @@ export default function App() {
   // say which file it belongs to. The file is the one open at that level of the
   // stack, so it's read from the stack rather than parsed out of the key.
   // Through a ref because the menu handler is bound long before this is in scope.
-  const relOf = (abs) =>
-    abs && project?.path ? abs.replace(project.path + "/", "") : null;
+  const relOf = (abs: string | null | undefined) => {
+    if (!abs || !project?.path) return null;
+    return abs.replace(project.path + "/", "");
+  };
   const openRel = relOf(currentPage?.path);
   const leafTrail =
     model && selectedId ? pathOfNode(model.nodes, selectedId) : null;
@@ -3654,12 +4112,12 @@ export default function App() {
         ...editStack
           .slice(1)
           .map((entry, i) => {
-            const host = relOf(editStack[i].path);
+            const host = relOf(editStack[i]?.path);
             return entry.hostKey && host
               ? `${host}#${trailOf(entry.hostKey).join(".")}`
               : null;
           })
-          .filter(Boolean),
+          .filter((x): x is string => typeof x === "string"),
         selectedId === "frontmatter"
           ? `${openRel}#frontmatter`
           : leafTrail
@@ -3684,7 +4142,7 @@ export default function App() {
     return () => ro.disconnect();
   }, [rightTab, pageState?.editable]);
 
-  const overlayInfo = (p) => {
+  const overlayInfo = (p: string) => {
     if (!model || !p) return null;
     const n = nodeAtPath(model.nodes, trailOf(p));
     if (!n) return null;
@@ -3787,13 +4245,13 @@ export default function App() {
         ? {
             index: dynamicIndex,
             count: dynamicPaths.length,
-            label: dynamicEntry?.label || "",
-            onStep: (dir) =>
+            label: typeof dynamicEntry?.label === "string" ? dynamicEntry.label : "",
+            onStep: (dir: number) =>
               setDynamicIndex(
                 (i) => (i + dir + dynamicPaths.length) % dynamicPaths.length,
               ),
           }
-        : null,
+        : undefined,
   };
   // With no page selected and none to select — a project whose routes all come
   // from an integration, before one is picked — the dev server is still serving
@@ -3824,8 +4282,13 @@ export default function App() {
       : selectedNode?.kind === "component" && model
         ? definitionOf(model, selectedNode, insertables)
         : null;
-  const propsFile = authoringComponent ? currentPage.path : selectedDefinition?.path || null;
-  const propsFileLabel = propsFile ? String(propsFile).split("/").pop() : "";
+  const propsFile =
+    authoringComponent && currentPage?.path
+      ? currentPage.path
+      : selectedDefinition?.path || null;
+  const propsFileLabel = propsFile
+    ? (String(propsFile).split("/").pop() ?? "")
+    : "";
   const contentSubject = !selectedNode
     ? ""
     : selectedId === "layout"
@@ -3856,7 +4319,15 @@ export default function App() {
           ) : (
             <PageSwitcher
               pages={scan.pages}
-              currentPage={currentPage}
+              currentPage={
+                currentPage?.path && typeof currentPage.route === "string"
+                  ? {
+                      name: currentPage.name,
+                      route: currentPage.route,
+                      path: currentPage.path,
+                    }
+                  : null
+              }
               onSelect={selectPage}
             />
           )}
@@ -3906,7 +4377,12 @@ export default function App() {
               rendered against. */}
             {patternRoute?.includes("[") && (
               <DynamicPicker
-                entries={dynamicPaths}
+                entries={dynamicPaths.map((e) => ({
+                  label:
+                    typeof e.label === "string"
+                      ? e.label
+                      : String(e.route || ""),
+                }))}
                 index={dynamicIndex}
                 onPick={setDynamicIndex}
                 error={dynamicError}
@@ -4022,7 +4498,9 @@ export default function App() {
                 className="titlebar-btn"
                 aria-label="Open in Browser"
                 disabled={!liveUrl}
-                onClick={() => ipc.shell.openExternal(liveUrl)}
+                onClick={() => {
+                  if (liveUrl) ipc.shell.openExternal(liveUrl);
+                }}
               >
                 <ExternalIcon size={14} />
               </button>
@@ -4051,7 +4529,15 @@ export default function App() {
                 {leftTab === "pages" && (
                   <PagesPanel
                     scan={scan}
-                    currentPage={currentPage}
+                    currentPage={
+                      currentPage?.path && typeof currentPage.route === "string"
+                        ? {
+                            path: currentPage.path,
+                            name: currentPage.name,
+                            route: currentPage.route,
+                          }
+                        : null
+                    }
                     injectedRoutes={injectedRoutes}
                     onSelectRoute={selectRoute}
                     onSelect={selectPage}
@@ -4081,7 +4567,10 @@ export default function App() {
                     onOpenComponent={(name, id) =>
                       openComponent(name, pathFor(id))
                     }
-                    onChangeLayout={changeLayout}
+                    onChangeLayout={(layout: unknown) => {
+                      if (typeof layout === "string") void changeLayout(layout);
+                      else if (layout == null) void changeLayout("");
+                    }}
                     onDropComponent={addComponent}
                     onMoveNode={moveNode}
                     onRemoveNode={removeNode}
@@ -4130,10 +4619,8 @@ export default function App() {
                         void selectPage(page);
                         return;
                       }
-                      const name = entry.rel
-                        .split("/")
-                        .pop()
-                        .replace(/\.astro$/, "");
+                      const base = entry.rel?.split("/").pop() ?? entry.path.split("/").pop() ?? "";
+                      const name = base.replace(/\.astro$/, "");
                       void openComponent(name, undefined, 0, entry.path);
                     }}
                   />
@@ -4230,8 +4717,14 @@ export default function App() {
                           path: file.path,
                         });
                         if (!r.ok) throw new Error(r.error.message);
-                        if (r.value?.missing) {
-                          showToast(r.value.message, "error");
+                        const restored = isRecord(r.value) ? r.value : null;
+                        if (restored?.missing === true) {
+                          showToast(
+                            typeof restored.message === "string"
+                              ? restored.message
+                              : "Could not restore that file",
+                            "error",
+                          );
                           return;
                         }
                         await refreshGit();
@@ -4264,10 +4757,11 @@ export default function App() {
                           ref: commit.hash,
                         });
                         if (!r.ok) throw new Error(r.error.message);
+                        const restored = isRecord(r.value) ? r.value : null;
                         await refreshGit();
                         await reloadFromDisk();
                         showToast(
-                          r.value?.parked
+                          restored?.parked
                             ? "The project is back — your unsaved work is waiting on this branch"
                             : "The project is back to how it was",
                           "success",
@@ -4312,7 +4806,7 @@ export default function App() {
                       mergeBranchAction({
                         projectPath: project.path,
                         branch: b,
-                        into: gitInfo?.branch,
+                        into: gitInfo?.branch || "",
                         trunk: gitInfo?.trunk,
                         run: (fn) =>
                           fn()
@@ -4324,7 +4818,10 @@ export default function App() {
                               showToast(cleanError(err), "error"),
                             ),
                         showToast,
-                        onConflict: (r) => setMergeConflict(r),
+                        onConflict: (r) => {
+                          const wire = asWireConflict(r);
+                          if (wire) setMergeConflict(wire);
+                        },
                       })
                     }
                     onDeleteBranch={(b) =>
@@ -4367,7 +4864,7 @@ export default function App() {
               route={pageUrlPath}
               refreshKey={refreshKey}
               crumbs={crumbs}
-              onCrumb={(id) => setSelectedId(id)}
+              onCrumb={(id) => setSelectedId(id || null)}
               onRefresh={() => setRefreshKey((k) => k + 1)}
               onRestart={() => startPreview(project.path)}
               pathScope={editedRel ? `${editedRel}|` : ""}
@@ -4389,7 +4886,7 @@ export default function App() {
                 // with a path or with null, and null has two causes that want
                 // opposite things: a click the open file doesn't own, and a click
                 // on something inside it the canvas couldn't name.
-                const reveal = (node) => {
+                const reveal = (node: Node | null | undefined) => {
                   if (!node) return;
                   setSelectedId(node.id);
                   // Selecting from the canvas jumps to the node in the tree.
@@ -4411,12 +4908,43 @@ export default function App() {
                   reveal(model && findNodeById(model.nodes, "layout"));
                   return;
                 }
-                reveal(model && nodeAtPath(model.nodes, trailOf(p)));
+                if (p && model) reveal(nodeAtPath(model.nodes, trailOf(p)));
               }}
               onSelectedClasses={receiveClasses}
-              onRenderedPaths={setRenderedPaths}
-              onNodeStates={setNodeStates}
-              onNodeClasses={setNodeClasses}
+              onRenderedPaths={(paths: unknown) => {
+                if (paths == null) {
+                  setRenderedPaths(null);
+                  return;
+                }
+                if (paths instanceof Set) {
+                  const next = new Set<string>();
+                  for (const p of paths) if (typeof p === "string") next.add(p);
+                  setRenderedPaths(next);
+                  return;
+                }
+                if (Array.isArray(paths)) {
+                  setRenderedPaths(paths.filter((p): p is string => typeof p === "string"));
+                }
+              }}
+              onNodeStates={(states: unknown) => {
+                if (states == null || !isRecord(states)) {
+                  setNodeStates(null);
+                  return;
+                }
+                setNodeStates(states);
+              }}
+              onNodeClasses={(classes: unknown) => {
+                if (classes == null || !isRecord(classes)) {
+                  setNodeClasses(null);
+                  return;
+                }
+                const next: Record<string, string[] | undefined> = {};
+                for (const [k, v] of Object.entries(classes)) {
+                  if (Array.isArray(v) && v.every((x) => typeof x === "string")) next[k] = v;
+                  else if (v == null) next[k] = undefined;
+                }
+                setNodeClasses(next);
+              }}
               onOpenPath={(p, occ) => {
                 // Double-clicking a component on the canvas drills into it. With no
                 // path the click landed on chrome the layout renders itself (nav,
@@ -4424,14 +4952,14 @@ export default function App() {
                 // matching what a single click there selects.
                 if (!p) {
                   if (layoutNode)
-                    openComponent(layoutNode.name, pathFor("layout"));
+                    if (layoutNode.name) openComponent(layoutNode.name, pathFor("layout"));
                   return;
                 }
                 const n = model && nodeAtPath(model.nodes, trailOf(p));
                 if (!n) return;
                 // astro:assets components have no file behind them to open.
                 if (n.kind === "component" && !n.astroAsset) {
-                  openComponent(n.name, p, occ);
+                  if (n.name) openComponent(n.name, p, occ ?? undefined);
                   return;
                 }
                 // Nothing to drill into. But a double-click on a paragraph asks
@@ -4507,12 +5035,12 @@ export default function App() {
             over that version's page: every outline in the wrong place, and
             every click editing a file that isn't what's on screen. An overlay
             cannot do that, because there is nothing to click. */}
-          {oldVersionUrl && (
+          {oldVersionUrl && previewInfo && (
             <div className="preview-mode old-version">
               <div className="preview-banner">
                 <span className="preview-banner-text">
-                  You’re looking at <strong>{previewInfo.subject}</strong> — how
-                  the site was {relativeTime(previewInfo.when)}. This is a look,
+                  You’re looking at <strong>{String(previewInfo.subject ?? "")}</strong> — how
+                  the site was {relativeTime(String(previewInfo.when ?? ""))}. This is a look,
                   not a place to work.
                 </span>
                 <button
@@ -4559,7 +5087,9 @@ export default function App() {
                       placement="bottom"
                     >
                       <button
-                        ref={(el) => (rightTabRefs.current[t.id] = el)}
+                        ref={(el) => {
+                    rightTabRefs.current[t.id] = el;
+                  }}
                         className={rightTab === t.id ? "on" : ""}
                         onClick={() => setRightTab(t.id)}
                       >
@@ -4577,7 +5107,7 @@ export default function App() {
                 >
                   <StylePanel
                     project={project}
-                    model={model}
+                    model={asHostModel(model)}
                     node={selectedNode}
                     device={device}
                     breakpoints={breakpoints}
@@ -4594,7 +5124,9 @@ export default function App() {
                     }}
                     onSelectNode={setSelectedId}
                     onRecordUndo={pushCommand}
-                    onAddClass={(name) => addClassToNode(selectedId, name)}
+                    onAddClass={(name) => {
+                if (selectedId) addClassToNode(selectedId, name);
+              }}
                     onSpacingHover={setSpacingHover}
                     pathOf={pathFor}
                     renderedClasses={selectedClasses}
@@ -4620,15 +5152,18 @@ export default function App() {
                     contentLabel={contentSubject}
                   >
                   <PropsPanel
-                    node={selectedNode}
+                    node={asPropsNode(selectedNode)}
                     focusClass={classFocus}
                     focusContent={contentFocus}
                     isLayout={selectedId === "layout"}
                     layouts={scan.layouts}
                     currentLayoutName={currentLayoutName}
-                    onChangeLayout={changeLayout}
+                    onChangeLayout={(layout: unknown) => {
+                      if (typeof layout === "string") void changeLayout(layout);
+                      else if (layout == null) void changeLayout("");
+                    }}
                     schema={selectedSchema}
-                    slotOptions={slotOptions}
+                    slotOptions={slotOptions ?? undefined}
                     // Whether this component takes default slot content — the same
                     // test used to decide what an insert or paste can go inside.
                     takesSlotText={
@@ -4638,8 +5173,8 @@ export default function App() {
                           ?.slots || []
                       ).includes("default")
                     }
-                    loopContext={loopContext}
-                    bindContext={bindContext}
+                    loopContext={asBindCtx(loopContext)}
+                    bindContext={asBindCtx(bindContext)}
                     linkContext={linkContext}
                     projectClasses={projectClasses}
                     allowAttrs={
@@ -4651,44 +5186,62 @@ export default function App() {
                         !!insertables.find((c) => c.name === selectedNode.name)
                           ?.hasRest)
                     }
-                    comment={noteText(commentAbove(model, selectedId)?.value)}
-                    onSetComment={(text) => setComment(selectedId, text)}
-                    onSetProp={(propName, value, immediate) =>
-                      setProp(selectedId, propName, value, immediate)
+                    comment={
+                      model && selectedId
+                        ? noteText(commentAbove(model, selectedId)?.value)
+                        : undefined
                     }
+                    onSetComment={(text) => {
+                      if (selectedId) setComment(selectedId, text);
+                    }}
+                    onSetProp={(propName, value, immediate) => {
+                      if (selectedId) setProp(selectedId, propName, value, immediate);
+                    }}
                     onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
                     onSetAssetProp={(nodeId, propName, picked) =>
                       setAssetProp(nodeId, propName, picked)
                     }
-                    onRenameProp={(oldName, newName) =>
-                      renameProp(selectedId, oldName, newName)
-                    }
+                    onRenameProp={(oldName, newName) => {
+                      if (selectedId) renameProp(selectedId, oldName, newName);
+                    }}
                     // A capital is a component name; anything else is a tag. The
                     // component path answers whether the name resolves, so the
                     // field can put the old value back when it doesn't.
-                    onChangeTag={(tag) =>
-                      /^[A-Z]/.test(tag)
-                        ? changeNodeKind(selectedId, tag)
-                        : changeElementTag(selectedId, tag)
-                    }
+                    onChangeTag={async (tag) => {
+                      if (!selectedId) return false;
+                      if (/^[A-Z]/.test(tag)) return changeNodeKind(selectedId, tag);
+                      await changeElementTag(selectedId, tag);
+                      return true;
+                    }}
                     tagOptions={tagOptions}
-                    onSetText={(value, renames) =>
-                      selectedId === "frontmatter"
-                        ? setFrontmatter(value)
-                        : setNodeText(selectedId, value, renames)
-                    }
-                    onSetContent={(value) => setNodeContent(selectedId, value)}
-                    onSetInline={(kids) => setNodeInline(selectedId, kids)}
+                    onSetText={(value, renames) => {
+                      if (selectedId === "frontmatter") setFrontmatter(value);
+                      else if (selectedId) setNodeText(selectedId, value, renames);
+                    }}
+                    onSetContent={(value) => {
+                      if (selectedId) setNodeContent(selectedId, value);
+                    }}
+                    onSetInline={(kids) => {
+                      if (!selectedId) return;
+                      const asNodes: Node[] = [];
+                      for (const k of kids) {
+                        const node = asPageNode(k);
+                        if (node) asNodes.push(node);
+                      }
+                      setNodeInline(selectedId, asNodes);
+                    }}
                     onOpenCode={openOrFocusCodeDock}
                     onSetFrontmatter={setExtraFrontmatter}
                     frontmatterSource={frontmatterCode}
                     onOpenSymbol={openSymbolFile}
-                    onToggleElse={(want) => toggleElseBranch(selectedId, want)}
+                    onToggleElse={(want) => {
+                      if (selectedId) toggleElseBranch(selectedId, want);
+                    }}
                     projectPath={project.path}
                     filePath={
                       editStack[editStack.length - 1]?.path ||
                       currentPage?.path ||
-                      null
+                      undefined
                     }
                   />
                   </SettingsPane>
@@ -4726,7 +5279,7 @@ export default function App() {
           selection={dockSelection}
           nudge={dockNudge}
           editTarget={editTargetChrome({
-            kind: currentPage?.kind,
+            kind: currentPage?.kind || "",
             name: currentPage?.name || "",
             path: currentPage?.path,
             projectPath: project?.path,
@@ -4781,12 +5334,12 @@ export default function App() {
               // Persist is debounced 300ms; style nudge is +150ms. Reload modules
               // after both so the canvas picks up the written CSS without a
               // manual refresh (styles panel already reads the in-memory model).
-              clearTimeout(cssCanvasReloadRef.current);
+              if (cssCanvasReloadRef.current != null) clearTimeout(cssCanvasReloadRef.current);
               cssCanvasReloadRef.current = setTimeout(() => {
                 tellCanvas({ type: "avb:reload-styles" });
               }, 500);
             }
-            return { ok: true };
+            return preview;
           }}
         />
 
@@ -4827,7 +5380,7 @@ export default function App() {
                 const resolveResult = await ipc.git.resolveMerge({
                   projectPath: project.path,
                   branch: mergeConflict.branch,
-                  choices,
+                  choices: asResolveMergeChoices(choices),
                 });
                 if (!resolveResult.ok) throw new Error(resolveResult.error.message);
                 const r = resolveResult.value;
@@ -4835,7 +5388,7 @@ export default function App() {
                   await tidyUp({
                     projectPath: project.path,
                     branch: mergeConflict.branch,
-                    into: r.into,
+                    into: r.into || "",
                     changed: true,
                     showToast,
                   });
@@ -4905,7 +5458,7 @@ export default function App() {
   );
 }
 
-function BusyOverlay({ message }) {
+function BusyOverlay({ message }: { message: string }) {
   return (
     <div className="busy-overlay">
       <div className="spinner" />
@@ -4914,6 +5467,6 @@ function BusyOverlay({ message }) {
   );
 }
 
-function Toast({ toast }) {
+function Toast({ toast }: { toast: PageToast }) {
   return <div className={`toast ${toast.kind}`}>{toast.msg}</div>;
 }

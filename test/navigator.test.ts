@@ -199,7 +199,7 @@ describe('navigator — the rows for a condition', () => {
   });
 
   test('a new condition is the one thing it is', () => {
-    const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
+    const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
     const insert = app.slice(app.indexOf("item.type === 'cond'"), app.indexOf("item.type === 'comment'"));
     expect(/op: '&&'/.test(insert), ["a new condition is `test && (…)`", insert.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((insert.match(/kind: 'branch'/g) || []).length === 1, ['with one branch in it', insert.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

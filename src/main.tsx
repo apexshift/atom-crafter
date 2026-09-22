@@ -10,4 +10,8 @@ import './tokens/components/panels.css';
 import './base.css';
 import './styles.css';
 
-createRoot(document.getElementById('root')).render(<App />);
+const root = document.getElementById('root');
+if (!root) {
+  throw new Error('Missing #root element');
+}
+createRoot(root).render(<App />);

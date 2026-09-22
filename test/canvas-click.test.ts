@@ -52,7 +52,7 @@ describe('canvas-click — what a click on the canvas means', () => {
 
   describe('source checks', () => {
     test('the panel goes through canvasClickAction', () => {
-      const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
+      const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
       expect(/canvasClickAction\(\{/.test(app), 'the canvas handler goes through it').toBe(true);
       expect(/outside: !!info\?\.outside/.test(app), 'and passes what the canvas said about the click').toBe(true);
     });
@@ -65,7 +65,7 @@ describe('canvas-click — what a click on the canvas means', () => {
     });
 
     test('closing is the only thing that closes', () => {
-      const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
+      const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
       expect((app.match(/kind === 'close'/g) || []).length === 1 && /if \(kind === 'nothing'\) return;/.test(app), 'and closing is the only thing that closes').toBe(true);
     });
   });
