@@ -71,18 +71,24 @@ class BrowserWindow {
   }
 }
 
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
 const electronStub = { BrowserWindow, app: { on() {}, whenReady: async () => {} }, nativeImage: {} };
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
 };
-const thumbs = require('../electron/thumbs.js') as {
+const thumbs = require('../electron/thumbs.ts') as {
   capture: (userData: string, projectDir: string, url: string) => Promise<{ ok: boolean; error?: string }>;
   isStale: (userData: string, projectDir: string) => boolean;
   forget: (userData: string, projectDir: string) => void;
   thumbPathFor: (userData: string, projectDir: string) => string;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 const HERO = { r: 220, g: 40, b: 60 };
 const BELOW = { r: 20, g: 120, b: 220 };
 

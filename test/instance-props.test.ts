@@ -78,7 +78,7 @@ describe('instance-props — resolved, refused, offered', () => {
   test('against the real project, if it is on this machine', () => {
     const REAL = '/Users/timothyricks/Documents/Projects/remarkable-agency/src/pages/index.astro';
     if (!fs.existsSync(REAL)) return;
-    const { parsePage } = require(path.join(__dirname, '..', 'electron', 'astroParser.js'));
+    const { parsePage } = require(path.join(__dirname, '..', 'electron', 'astroParser.ts'));
     const page = parsePage(fs.readFileSync(REAL, 'utf8'));
     const found: { n: any; chain: any[] }[] = [];
     const walk = (list: any[], chain: any[]) => {

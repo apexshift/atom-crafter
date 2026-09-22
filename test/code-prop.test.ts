@@ -13,7 +13,7 @@ import { createRequire } from 'module';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.js') as {
+const { parsePropSchema } = require('../electron/astroParser.ts') as {
   parsePropSchema: (src: string) => any[];
 };
 describe('code-prop — a prop that takes an array, typed into', () => {

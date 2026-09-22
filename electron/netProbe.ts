@@ -4,12 +4,14 @@
 // preview spawns — none of them owns the other's notion of "is this server up
 // yet", so the probe lives on its own rather than in either.
 
-const net = require('net');
+import net from 'node:net';
 
-function findFreePort(start) {
+export function findFreePort(start: number): Promise<number> {
   return new Promise((resolve) => {
     const server = net.createServer();
-    server.once('error', () => resolve(findFreePort(start + 1)));
+    server.once('error', () => {
+      void resolve(findFreePort(start + 1));
+    });
     server.once('listening', () => {
       server.close(() => resolve(start));
     });
@@ -17,7 +19,7 @@ function findFreePort(start) {
   });
 }
 
-function portAnswers(port, host = '127.0.0.1') {
+export function portAnswers(port: number, host = '127.0.0.1'): Promise<boolean> {
   return new Promise((resolve) => {
     const sock = net.connect(port, host);
     sock.setTimeout(1500);
@@ -35,7 +37,7 @@ function portAnswers(port, host = '127.0.0.1') {
 
 // Probes the URL's port on its hostname plus both loopback families —
 // on macOS "localhost" may resolve to ::1 while the server listens on IPv4.
-async function serverAlive(urlString) {
+export async function serverAlive(urlString: string): Promise<boolean> {
   const u = new URL(urlString);
   const port = Number(u.port || 80);
   for (const host of [u.hostname, '127.0.0.1', '::1']) {
@@ -43,5 +45,3 @@ async function serverAlive(urlString) {
   }
   return false;
 }
-
-module.exports = { findFreePort, portAnswers, serverAlive };

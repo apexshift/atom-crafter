@@ -29,7 +29,13 @@ import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const wt = require('../electron/previewWorktree.js') as any;
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const wt = require('../electron/previewWorktree.ts') as any;
+restoreTsLoader();
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {

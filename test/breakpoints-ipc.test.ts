@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tests for electron/breakpoints.js (#210) — the IPC module that reads,
+// Tests for electron/breakpoints.ts (#210) — the IPC module that reads,
 // writes, and removes atomcrafter.breakpoints.json, seeding Bricks-matched
 // defaults the first time a project is read. ipcMain is stubbed; the real fs
 // is exercised under os.tmpdir().
@@ -15,6 +15,10 @@ import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
 
 // --- stubs -----------------------------------------------------------------
 
@@ -33,10 +37,11 @@ const watchStub = {
   markSelfWrite(p: string) { selfWritten.push(p); },
 };
 
+installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (id === './watch') return watchStub;
+  if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
   return realRequire.apply(this, arguments as any);
 };
 
@@ -44,13 +49,14 @@ const {
   registerBreakpoints,
   cleanupBreakpoints,
   BREAKPOINTS_JSON,
-} = require('../electron/breakpoints.js') as {
+} = require('../electron/breakpoints.ts') as {
   registerBreakpoints: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
   cleanupBreakpoints: () => void;
   BREAKPOINTS_JSON: string;
 };
 
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 // --- helpers ---------------------------------------------------------------
 

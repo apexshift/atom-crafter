@@ -8,7 +8,12 @@ import path from 'path';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { renameVariables, setSectionTitle, removeSection, addSection, moveHeading, readVariables } = require('../electron/cssVars.js') as {
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const { renameVariables, setSectionTitle, removeSection, addSection, moveHeading, readVariables } = require('../electron/cssVars.ts') as {
   renameVariables: (dir: string, opts: any) => any;
   setSectionTitle: (dir: string, opts: any) => any;
   removeSection: (dir: string, opts: any) => any;
@@ -16,6 +21,7 @@ const { renameVariables, setSectionTitle, removeSection, addSection, moveHeading
   moveHeading: (dir: string, opts: any) => any;
   readVariables: (dir: string) => any;
 };
+restoreTsLoader();
 const FILES = {
   'src/styles/base.css': `:root {
   --max-width-small: 50rem;

@@ -19,7 +19,13 @@ import { acceleratorFor, BY_ID } from '../shared/shortcuts/registry.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const { menuTemplate } = require(path.join(__dirname, '..', 'electron', 'menuTemplate.js'));
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const { menuTemplate } = require(path.join(__dirname, '..', 'electron', 'menuTemplate.ts'));
+restoreTsLoader();
 
 // ---------------------------------------------------------------------------
 // Helpers

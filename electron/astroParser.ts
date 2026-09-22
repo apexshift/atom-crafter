@@ -13,9 +13,152 @@
 // Pages whose template can't be represented (stray '<', unclosed tags,
 // fragments) are reported as not editable so the UI falls back to code view.
 
-const fs = require('fs');
-const path = require('path');
-const { decodeEntities, encodeText } = require('./htmlText');
+import fs from 'node:fs';
+import path from 'node:path';
+import { decodeEntities, encodeText } from './htmlText.ts';
+
+
+export type PropValue =
+  | { type: 'string'; value: string }
+  | { type: 'expr'; value: string }
+  | { type: 'bare' }
+  | { type: 'spread'; value: string };
+
+export interface PageImport {
+  name: string;
+  path: string;
+  quote?: string | undefined;
+  named?: boolean | undefined;
+  imported?: string | undefined;
+  typeOnly?: boolean | undefined;
+  at?: number | undefined;
+}
+
+/** Editable template node produced by parseTemplate / parsePage. */
+export interface AstroNode {
+  id: string;
+  kind: string;
+  name?: string | undefined;
+  props?: Record<string, PropValue> | undefined;
+  children?: AstroNode[] | null | undefined;
+  value?: string | undefined;
+  source?: string | undefined;
+  attrSource?: string | undefined;
+  closeSource?: string | undefined;
+  tightClose?: boolean | undefined;
+  blankBefore?: number | undefined;
+  blankAfter?: number | undefined;
+  inner?: string | undefined;
+  head?: string | undefined;
+  headSource?: string | undefined;
+  body?: string[] | undefined;
+  bare?: boolean | undefined;
+  test?: string | undefined;
+  op?: string | undefined;
+  jsx?: boolean | undefined;
+  start?: number | undefined;
+  end?: number | undefined;
+  chunkFile?: string | undefined;
+  chunkAggregate?: boolean | undefined;
+  dynamicTag?: boolean | undefined;
+  astroAsset?: boolean | undefined;
+  // Markdown round-trip fields (markdownParser).
+  mdBlanksBefore?: number | undefined;
+  mdEsm?: boolean | undefined;
+  mdSource?: string | undefined;
+  mdIndent?: string | undefined;
+  mdFence?: string | undefined;
+  mdInfo?: string | undefined;
+  mdUnclosed?: boolean | undefined;
+  mdRaw?: string | undefined;
+  mdGap?: string | undefined;
+  mdTrail?: string | undefined;
+  mdSetext?: string | undefined;
+  mdImage?: boolean | undefined;
+  mdMarker?: string | undefined;
+  mdLoose?: boolean | undefined;
+  mdNumbers?: number[] | undefined;
+}
+
+export interface PageModel {
+  imports: PageImport[];
+  frontmatterLead?: string | undefined;
+  extraFrontmatter?: string | undefined;
+  extraFrontmatterSpaced?: boolean | undefined;
+  hadFrontmatter?: boolean | undefined;
+  trailingBlank?: number | undefined;
+  nodes: AstroNode[];
+  bodyStart?: number | undefined;
+  format?: string | undefined;
+  esm?: string | string[] | undefined;
+  mdEol?: string | undefined;
+  mdEndsWithNewline?: boolean | undefined;
+  mdHasFrontmatter?: boolean | undefined;
+  frontmatterLang?: string | undefined;
+  layoutPath?: string | null | undefined;
+}
+
+export type ParsePageOpts = {
+  locs?: boolean;
+};
+
+export type ParsePageResult =
+  | {
+      editable: true;
+      model: PageModel;
+    }
+  | {
+      editable: false;
+      reason: string;
+      bail: { what: string; near: string } | null;
+    };
+
+export type ParseTemplateResult = {
+  nodes: AstroNode[];
+  clean: boolean;
+  trailingBlank?: number;
+};
+
+export type BailInfo = { what: string; near: string };
+
+export type NumberRule = {
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  integer?: boolean | undefined;
+  minExclusive?: boolean | undefined;
+  maxExclusive?: boolean | undefined;
+};
+
+export type NormalizedType = {
+  type: string;
+  options?: string[] | undefined;
+  element?: NormalizedType | undefined;
+  value?: string | undefined;
+  numeric?: boolean | undefined;
+};
+
+export type PropSchemaEntry = {
+  name: string;
+  type: string;
+  optional?: boolean;
+  default?: unknown;
+  doc?: string;
+  normalized?: NormalizedType;
+  when?: unknown;
+  [key: string]: unknown;
+};
+
+export type RootTagResult =
+  | { tag?: string; prop?: string; options?: string[] }
+  | null;
+
+export type SelectionLocation = {
+  file: string;
+  startLine?: number;
+  endLine?: number;
+};
+
 
 const IMPORT_RE = /import\s+(\w+)\s+from\s+(['"])([^'"]+)\2;?/g;
 // `import { Image, Picture } from 'astro:assets'` — Astro's own components come
@@ -43,8 +186,8 @@ const makeId = () => `n${nextId++}`;
 // character — and it is written back WITHOUT its braces, turning
 // `<Foo {...rest} />` into `<Foo ...rest />`, which does not compile. Spreads
 // are everywhere in Astro, so this corrupts real components.
-function parseAttrs(attrString) {
-  const props = {};
+export function parseAttrs(attrString: string): Record<string, PropValue> {
+  const props: Record<string, PropValue> = {};
   // The spread body takes one level of nested braces, the same depth the
   // value form below allows — `{...cond ? { href } : { type: "button" }}` is
   // ordinary Astro, and stopping at the first inner brace would truncate it.
@@ -61,6 +204,7 @@ function parseAttrs(attrString) {
       continue;
     }
     const name = m[2];
+    if (name === undefined) continue;
     if (m[3] !== undefined) props[name] = { type: 'string', value: m[3] };
     else if (m[4] !== undefined) props[name] = { type: 'string', value: m[4] };
     else if (m[5] !== undefined) props[name] = { type: 'expr', value: m[5].trim() };
@@ -74,14 +218,14 @@ function parseAttrs(attrString) {
 // out, so the question asked is "do these say the same thing", not "were they
 // laid out the same way". Editing one attribute reflows the tag onto a line,
 // which is the same bargain struck everywhere else here.
-function attrsAsWritten(node) {
+function attrsAsWritten(node: AstroNode): string | null {
   if (!node.attrSource) return null;
-  const flat = (t) => t.replace(/\s+/g, ' ').trim();
+  const flat = (t: string): string => t.replace(/\s+/g, ' ').trim();
   return flat(node.attrSource) === flat(serializeAttrs(node.props)) ? node.attrSource : null;
 }
 
-function serializeAttrs(props) {
-  const parts = [];
+export function serializeAttrs(props: Record<string, PropValue> | null | undefined): string {
+  const parts: string[] = [];
   for (const [name, v] of Object.entries(props || {})) {
     if (v?.type === 'spread') {
       parts.push(`{...${v.value}}`);
@@ -107,14 +251,14 @@ const TAG_RE = /<([A-Za-z][\w.-]*)((?:[^>"'{]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]
 // background */}` is an ordinary JSX comment, and without this the apostrophe
 // opens a "string" that never closes, so the scan runs off the end of the file
 // and the whole page is declared unrepresentable.
-function skipStringOrComment(str, i) {
-  const ch = str[i];
+function skipStringOrComment(str: string, i: number): number {
+  const ch = str.charAt(i);
   // A template literal is the one quote that spans lines, so it is followed
   // wherever it goes.
   if (ch === '`') {
     i++;
-    while (i < str.length && str[i] !== ch) {
-      if (str[i] === '\\') i++;
+    while (i < str.length && str.charAt(i) !== ch) {
+      if (str.charAt(i) === '\\') i++;
       i++;
     }
     return i + 1;
@@ -132,18 +276,18 @@ function skipStringOrComment(str, i) {
     // line break, and neither can an HTML attribute value in any markup this
     // has to read.
     let j = i + 1;
-    while (j < str.length && str[j] !== ch && str[j] !== '\n') {
-      j += str[j] === '\\' ? 2 : 1;
+    while (j < str.length && str.charAt(j) !== ch && str.charAt(j) !== '\n') {
+      j += str.charAt(j) === '\\' ? 2 : 1;
     }
-    return str[j] === ch ? j + 1 : i;
+    return str.charAt(j) === ch ? j + 1 : i;
   }
-  if (ch === '/' && str[i + 1] === '/') {
+  if (ch === '/' && str.charAt(i + 1) === '/') {
     // `https://…` is not a comment, wherever it is written.
-    if (str[i - 1] === ':') return i;
+    if (str.charAt(i - 1) === ':') return i;
     const nl = str.indexOf('\n', i + 2);
     return nl === -1 ? str.length : nl; // leave the newline itself unconsumed
   }
-  if (ch === '/' && str[i + 1] === '*') {
+  if (ch === '/' && str.charAt(i + 1) === '*') {
     const end = str.indexOf('*/', i + 2);
     return end === -1 ? str.length : end + 2;
   }
@@ -153,7 +297,7 @@ function skipStringOrComment(str, i) {
 // Finds the index of the '}' matching the '{' at `start`, skipping strings,
 // template literals, and comments so quotes/braces inside them don't confuse
 // counting.
-function findMatchingBrace(str, start) {
+function findMatchingBrace(str: string, start: number): number {
   let depth = 0;
   for (let i = start; i < str.length; i++) {
     const skipped = skipStringOrComment(str, i);
@@ -161,7 +305,7 @@ function findMatchingBrace(str, start) {
       i = skipped - 1;
       continue;
     }
-    const ch = str[i];
+    const ch = str.charAt(i);
     if (ch === '{') depth++;
     else if (ch === '}') {
       depth--;
@@ -173,7 +317,7 @@ function findMatchingBrace(str, start) {
 
 // Finds the index of the ')' matching the '(' at `start`, skipping strings and
 // comments.
-function findMatchingParen(str, start) {
+function findMatchingParen(str: string, start: number): number {
   let depth = 0;
   for (let i = start; i < str.length; i++) {
     const skipped = skipStringOrComment(str, i);
@@ -181,7 +325,7 @@ function findMatchingParen(str, start) {
       i = skipped - 1;
       continue;
     }
-    const ch = str[i];
+    const ch = str.charAt(i);
     if (ch === '(') depth++;
     else if (ch === ')') {
       depth--;
@@ -196,28 +340,33 @@ function findMatchingParen(str, start) {
 // Returns null when the expression doesn't fit the pattern.
 // The head as one line, for the Loop panel's field and for comparing an edited
 // head against the source it came from.
-const normalizeHead = (text) => text.replace(/\s+/g, ' ').trim();
+const normalizeHead = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 // The head's own lines with their shared indentation removed, so the serializer
 // can lay them back out under whatever indent the node ends up at.
-function dedentHead(text) {
+function dedentHead(text: string): string {
   const lines = text.split('\n');
-  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !(lines[0] ?? '').trim()) lines.shift();
   if (lines.length < 2) return normalizeHead(text);
-  const indents = lines.filter((l) => l.trim()).map((l) => l.match(/^[ \t]*/)[0].length);
+  const indents = lines
+    .filter((l) => l.trim())
+    .map((l) => {
+      const m = l.match(/^[ \t]*/);
+      return m && m[0] !== undefined ? m[0].length : 0;
+    });
   const common = Math.min(...indents);
   return lines.map((l) => (l.trim() ? l.slice(common) : '')).join('\n').trimEnd();
 }
 
 // Splits a statement block on the semicolons that actually end statements —
 // not the ones inside strings, template literals, parens, braces or brackets.
-function topLevelStatements(src) {
-  const out = [];
+function topLevelStatements(src: string): string[] {
+  const out: string[] = [];
   let depth = 0;
-  let quote = null;
+  let quote: string | null = null;
   let start = 0;
   for (let i = 0; i < src.length; i++) {
-    const c = src[i];
+    const c = src.charAt(i);
     if (quote) {
       if (c === '\\') i++;
       else if (c === quote) quote = null;
@@ -251,12 +400,12 @@ function topLevelStatements(src) {
 // Anything else in there (an if, a side effect, more than one return) can't be
 // represented, so the whole expression stays code.
 // Returns { body: string[], markup: string } or null.
-function splitBlockLoopBody(block) {
+function splitBlockLoopBody(block: string): { body: string[]; markup: string } | null {
   const statements = topLevelStatements(block);
   if (!statements.length) return null;
-  const body = [];
+  const body: string[] = [];
   for (let i = 0; i < statements.length; i++) {
-    const text = statements[i].trim();
+    const text = (statements[i] ?? '').trim();
     if (!text) continue;
     if (/^return\b/.test(text)) {
       // The return must be the last thing in the block.
@@ -276,9 +425,9 @@ function splitBlockLoopBody(block) {
 
 // `data.map((i) => (` → `data.map((i) => {`, for writing a loop that carries
 // declarations back out in the shape it was written in.
-const blockHead = (head) => head.replace(/\($/, '{');
+const blockHead = (head: string): string => head.replace(/\($/, '{');
 
-function tryParseMap(exprText, base = null) {
+function tryParseMap(exprText: string, base: number | null = null): AstroNode | null {
   const inner = exprText.slice(1, -1); // strip the outer { }
   // Every form is tried: the concise matcher's lazy prefix can run past a
   // block body's `=> {`, or past a bare body's `=> <`, and match a NESTED
@@ -292,7 +441,7 @@ function tryParseMap(exprText, base = null) {
   );
 }
 
-function tryParseConciseMap(inner, base = null) {
+function tryParseConciseMap(inner: string, base: number | null = null): AstroNode | null {
   // The callback's parameter list may be parenthesized — `(post)`, `(post, i)`,
   // `([k, v])` — or a bare name, which is how many people write a one-argument
   // arrow. Both are the same loop; only the first used to be recognized.
@@ -301,6 +450,7 @@ function tryParseConciseMap(inner, base = null) {
   );
   if (!arrow) return null;
   const headRaw = arrow[1];
+  if (headRaw === undefined) return null;
   const openIdx = arrow[0].length - 1; // the arrow-body '('
   const closeIdx = findMatchingParen(inner, openIdx);
   if (closeIdx === -1) return null;
@@ -328,12 +478,13 @@ function tryParseConciseMap(inner, base = null) {
 // The body runs to the `)` that closes `.map(`, so that paren is found rather
 // than assumed. Normalized to the same node the parenthesized form produces,
 // with `bare` remembering how it was written.
-function tryParseBareMap(inner, base = null) {
+function tryParseBareMap(inner: string, base: number | null = null): AstroNode | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)</
   );
   if (!arrow) return null;
   const headRaw = arrow[1];
+  if (headRaw === undefined) return null;
   const mapOpen = headRaw.lastIndexOf('.map(') + '.map'.length;
   const mapClose = findMatchingParen(inner, mapOpen);
   if (mapClose === -1) return null;
@@ -356,7 +507,7 @@ function tryParseBareMap(inner, base = null) {
 // The same loop, written with a statement body. Normalized to the same node
 // the concise form produces — head ending in `=> (` so the Loop editor reads
 // it unchanged — with the declarations parked in `body` for serializing back.
-function tryParseBlockMap(inner, base = null) {
+function tryParseBlockMap(inner: string, base: number | null = null): AstroNode | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)\{/
   );
@@ -388,7 +539,7 @@ function tryParseBlockMap(inner, base = null) {
 // split it, not the ones nested in a call, an object, a string, or a JSX tag.
 // `?.` and `??` are single tokens, and `client:load` is an attribute name, so
 // none of those count.
-function topLevelOps(src) {
+function topLevelOps(src: string): Array<{ op: string; at: number }> {
   const out = [];
   let depth = 0;
   for (let i = 0; i < src.length; i++) {
@@ -397,7 +548,7 @@ function topLevelOps(src) {
       i = skipped - 1;
       continue;
     }
-    const ch = src[i];
+    const ch = src.charAt(i);
     if (ch === '(' || ch === '[' || ch === '{') {
       depth++;
       continue;
@@ -407,7 +558,7 @@ function topLevelOps(src) {
       continue;
     }
     // A JSX tag's own attributes are not part of the expression around it.
-    if (ch === '<' && /[A-Za-z/]/.test(src[i + 1] || '')) {
+    if (ch === '<' && /[A-Za-z/]/.test(src.charAt(i + 1) || '')) {
       let j = i + 1;
       while (j < src.length) {
         const s = skipStringOrComment(src, j);
@@ -415,7 +566,7 @@ function topLevelOps(src) {
           j = s;
           continue;
         }
-        if (src[j] === '>') break;
+        if (src.charAt(j) === '>') break;
         j++;
       }
       i = j;
@@ -423,11 +574,11 @@ function topLevelOps(src) {
     }
     if (depth !== 0) continue;
     if (ch === '?') {
-      if (src[i + 1] === '?' || src[i + 1] === '.') i++; // ?? and ?. aren't ternaries
+      if (src.charAt(i + 1) === '?' || src.charAt(i + 1) === '.') i++; // ?? and ?. aren't ternaries
       else out.push({ op: '?', at: i });
     } else if (ch === ':') {
       out.push({ op: ':', at: i });
-    } else if (ch === '&' && src[i + 1] === '&') {
+    } else if (ch === '&' && src.charAt(i + 1) === '&') {
       out.push({ op: '&&', at: i });
       i++;
     }
@@ -442,7 +593,7 @@ function topLevelOps(src) {
 // without it every node inside a conditional came back unplaced, and a
 // component written as `{render && ( … )}` (which is most of them) could not
 // turn a selection into a line range at all.
-function branchNodes(raw, base = null) {
+function branchNodes(raw: string, base: number | null = null): AstroNode[] | null {
   const text = String(raw);
   let t = text.trimStart();
   let at = base === null ? null : base + (text.length - t.length);
@@ -471,13 +622,13 @@ function branchNodes(raw, base = null) {
   return nested ? [nested] : null;
 }
 
-function makeBranch(name, children) {
+function makeBranch(name: string, children: AstroNode[]): AstroNode {
   return { id: makeId(), kind: 'branch', name, children };
 }
 
 // Whether a branch renders markup, as opposed to a value.
-const branchIsMarkup = (kids) =>
-  (kids || []).some((k) => k.kind !== 'expr' && k.kind !== 'text');
+const branchIsMarkup = (kids: AstroNode[] | null | undefined): boolean =>
+  (kids || []).some((k: AstroNode) => k.kind !== 'expr' && k.kind !== 'text');
 
 // The other side of a conditional whose one side is markup: a plain value, as
 // an expression child.
@@ -490,7 +641,7 @@ const branchIsMarkup = (kids) =>
 // Written with braces, like every other expression node: it lands in JSX
 // context on the canvas (inside the branch's Fragment). The writer takes them
 // off again for the file, where a branch's parens are JS.
-function exprBranch(raw, base = null) {
+function exprBranch(raw: string, base: number | null = null): AstroNode[] | null {
   const text = String(raw);
   let t = text.trimStart();
   let at = base === null ? null : base + (text.length - t.length);
@@ -504,7 +655,7 @@ function exprBranch(raw, base = null) {
   // Markup that failed to parse is not a value — sending it back as an opaque
   // expression would hide a real bail behind a node that looks fine.
   if (!t || t.startsWith('<')) return null;
-  const node = { id: makeId(), kind: 'expr', value: `{${t}}` };
+  const node: AstroNode = { id: makeId(), kind: 'expr', value: `{${t}}` };
   if (at !== null) {
     node.start = at;
     node.end = at + t.length;
@@ -515,7 +666,7 @@ function exprBranch(raw, base = null) {
 // `test ? ( … ) : ( … )` and `test && ( … )` as a structural node. Returns null
 // for anything whose branches aren't markup (a ternary picking between two
 // strings, say) — those stay code.
-function parseCondSource(src, base = null) {
+function parseCondSource(src: string, base: number | null = null): AstroNode | null {
   const raw = String(src);
   const text = raw.trim();
   if (!text) return null;
@@ -570,13 +721,13 @@ function parseCondSource(src, base = null) {
 // Recognizes conditional markup — {cond ? ( … ) : ( … )}, {cond && ( … )} —
 // and turns it into a 'cond' node whose branches are parsed child trees, so
 // each side is navigable and editable instead of a wall of code.
-function tryParseMapWithSource(exprText, base = null) {
+function tryParseMapWithSource(exprText: string, base: number | null = null): AstroNode | null {
   const node = tryParseMap(exprText, base);
   if (node) node.source = exprText;
   return node;
 }
 
-function tryParseCond(exprText, base = null) {
+function tryParseCond(exprText: string, base: number | null = null): AstroNode | null {
   const node = parseCondSource(exprText.slice(1, -1), base === null ? null : base + 1);
   // The text it was written as. A condition that has not been edited is
   // written back exactly, rather than reflowed onto the shape this file would
@@ -590,8 +741,14 @@ function tryParseCond(exprText, base = null) {
 // parseTemplate recurses into children, and the innermost frame is the one that
 // actually found the problem — so only the first bail of a run is kept, and
 // parsePage clears it before starting.
-let lastBail = null;
-function bail(nodes, str, at, what) {
+let lastBail: BailInfo | null = null;
+function getLastBail(): BailInfo | null {
+  return lastBail;
+}
+function clearLastBail(): void {
+  lastBail = null;
+}
+function bail(nodes: AstroNode[], str: string, at: number, what: string): ParseTemplateResult {
   if (!lastBail) lastBail = { what, near: str.slice(at, at + 60) };
   return { nodes, clean: false };
 }
@@ -604,8 +761,8 @@ function bail(nodes, str, at, what) {
 // (what locateSelection turns into line numbers). The editor's own parse
 // leaves it null on purpose: offsets describe the file as it was on disk and
 // go stale the moment the model is mutated, so only a fresh parse may use them.
-function parseTemplate(str, base = null) {
-  const nodes = [];
+export function parseTemplate(str: string, base: number | null = null): ParseTemplateResult {
+  const nodes: AstroNode[] = [];
   let pos = 0;
   // Blank lines between nodes are the author's paragraphing. They are not
   // nodes themselves — the whitespace they live in is dropped — so they are
@@ -617,8 +774,8 @@ function parseTemplate(str, base = null) {
   // between `</a>` and `<span>` is the space the page shows between them. The
   // run's shape isn't known until every sibling is in, so the positions are
   // noted here and the spaces put back at the end.
-  const gaps = [];
-  const emit = (node) => {
+  const gaps: number[] = [];
+  const emit = (node: AstroNode): AstroNode => {
     if (pendingBlank) {
       node.blankBefore = pendingBlank;
       pendingBlank = 0;
@@ -629,7 +786,7 @@ function parseTemplate(str, base = null) {
 
   // Tags a node with its source range and returns it — a no-op when offsets
   // weren't asked for.
-  const at = (node, from, to) => {
+  const at = (node: AstroNode, from: number, to: number): AstroNode => {
     if (base !== null) {
       node.start = base + from;
       node.end = base + to;
@@ -660,7 +817,7 @@ function parseTemplate(str, base = null) {
       // edited the node since), and one written with entities in it — `&copy;`
       // and `©` are the same character to a reader and not to a diff, and the
       // file's own spelling is the file's to keep.
-      const node = { id: makeId(), kind: 'text', value: textValue(text) };
+      const node: AstroNode = { id: makeId(), kind: 'text', value: textValue(text) };
       if (text.includes('\n') || /&[#a-zA-Z]/.test(text)) node.source = text;
       emit(at(node, pos, textEnd));
     }
@@ -714,7 +871,11 @@ function parseTemplate(str, base = null) {
     const m = TAG_RE.exec(str);
     if (!m) return bail(nodes, str, lt, 'a stray < or a <> fragment');
 
-    const [full, name, attrs, selfClose] = m;
+    const full = m[0];
+    const name = m[1];
+    const attrs = m[2] ?? '';
+    const selfClose = m[3] ?? '';
+    if (!full || !name) return bail(nodes, str, lt, 'a stray < or a <> fragment');
     // One level of nested braces in an attribute ({{ a: 1 }}) is supported;
     // anything deeper would be corrupted by the attr parser — bail to code
     // view instead.
@@ -799,8 +960,9 @@ function parseTemplate(str, base = null) {
   // renders as nothing, so it is left out.
   if (gaps.length && isInlineRun(nodes)) {
     for (let i = gaps.length - 1; i >= 0; i--) {
-      if (gaps[i] >= nodes.length) continue;
-      nodes.splice(gaps[i], 0, { id: makeId(), kind: 'text', value: ' ' });
+      const gapAt = gaps[i];
+      if (gapAt === undefined || gapAt >= nodes.length) continue;
+      nodes.splice(gapAt, 0, { id: makeId(), kind: 'text', value: ' ' });
     }
   }
   return { nodes, clean: true, trailingBlank: pendingBlank };
@@ -821,7 +983,7 @@ function parseTemplate(str, base = null) {
 // not treated as fatal here — it is only text this scan can't use — so the
 // scan carries on past the opener and whatever is really wrong with the page
 // is reported by the parse itself.
-function findMatchingClose(str, from, name) {
+function findMatchingClose(str: string, from: number, name: string): number {
   const tag = escapeRe(name);
   const re = new RegExp(
     `<!--|<(script|style)(?=[\\s/>])|<${tag}(?=[\\s/>])(?:[^>"']|"[^"]*"|'[^']*')*?(/?)>|</${tag}\\s*>`,
@@ -853,11 +1015,11 @@ function findMatchingClose(str, from, name) {
   return -1;
 }
 
-function escapeRe(s) {
+function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function collapseWhitespace(text) {
+function collapseWhitespace(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
@@ -866,7 +1028,7 @@ function collapseWhitespace(text) {
 // newline-and-indent boundary renders as one space, and "people
 // <strong>Acme</strong>" would otherwise lose the gap. The source's own
 // spelling is kept: entities are still entities here.
-function collapseText(raw) {
+function collapseText(raw: string): string {
   return (
     (/^\s/.test(raw) ? ' ' : '') + collapseWhitespace(raw) + (/\s$/.test(raw) ? ' ' : '')
   );
@@ -880,7 +1042,7 @@ function collapseText(raw) {
 //
 // Shared with the serializer, which recomputes it to tell an edited node from
 // an untouched one.
-function textValue(raw) {
+function textValue(raw: string): string {
   return decodeEntities(collapseText(raw));
 }
 
@@ -895,22 +1057,26 @@ function textValue(raw) {
 // `opts.locs` records source offsets on every node and the body's own start
 // offset on the model — for reading a location out of the file on disk, not
 // for the editor's live model (see parseTemplate).
-function parsePage(source, opts = {}) {
+export function parsePage(source: string, opts: ParsePageOpts = {}): ParsePageResult {
   const fm = source.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---\r?\n?/);
   const frontmatter = fm ? fm[1] || '' : '';
   const hadFrontmatter = !!fm;
   const bodyStart = fm ? fm[0].length : 0;
   const body = source.slice(bodyStart);
 
-  const imports = [];
+  const imports: PageImport[] = [];
   // Where each import's text sits, so the block can be cut out by position.
   // A `.replace(m[0], '')` left behind the line break that ended the
   // statement, and the blank lines those leave built up on every save.
-  const cuts = [];
-  let m;
+  const cuts: Array<[number, number]> = [];
+  let m: RegExpExecArray | null;
   IMPORT_RE.lastIndex = 0;
   while ((m = IMPORT_RE.exec(frontmatter)) !== null) {
-    imports.push({ name: m[1], path: m[3], quote: m[2], at: m.index });
+    const impName = m[1];
+    const impPath = m[3];
+    const impQuote = m[2];
+    if (!impName || !impPath || !impQuote) continue;
+    imports.push({ name: impName, path: impPath, quote: impQuote, at: m.index });
     cuts.push([m.index, m.index + m[0].length]);
   }
   // Named imports become one entry per specifier, so "is this name imported"
@@ -922,7 +1088,11 @@ function parsePage(source, opts = {}) {
     // a page, and re-emitting it as a value import would break the build. Left
     // in the frontmatter text untouched.
     if (/import\s+type\s*\{/.test(m[0])) continue;
-    const specs = m[1]
+    const namedBody = m[1];
+    const namedPath = m[3];
+    const namedQuote = m[2];
+    if (!namedBody || !namedPath || !namedQuote) continue;
+    const specs = namedBody
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
@@ -930,15 +1100,18 @@ function parsePage(source, opts = {}) {
       // An inline `type X` sits alongside real values; it's carried through so
       // the line comes back whole, but it is never a component.
       const typeOnly = /^type\s/.test(spec);
-      const [imported, local] = spec
+      const parts = spec
         .replace(/^type\s+/, '')
         .split(/\s+as\s+/)
         .map((s) => s.trim());
+      const imported = parts[0];
+      const local = parts[1];
+      if (!imported) continue;
       imports.push({
         name: local || imported,
         imported,
-        path: m[3],
-        quote: m[2],
+        path: namedPath,
+        quote: namedQuote,
         named: true,
         at: m.index,
         ...(typeOnly ? { typeOnly: true } : {}),
@@ -957,17 +1130,21 @@ function parsePage(source, opts = {}) {
   // import block by every save — a loud diff for an edit that never went
   // near it. Anything between or after the imports still gathers below them,
   // which is where it already was.
-  const firstImport = cuts.length ? cuts[0][0] : -1;
+  const firstCut = cuts[0];
+  const firstImport = firstCut ? firstCut[0] : -1;
   const frontmatterLead = firstImport === -1 ? '' : frontmatter.slice(0, firstImport).trim();
   let rest = firstImport === -1 ? frontmatter : frontmatter.slice(firstImport);
   // Back to front, so an earlier cut can't shift a later one's offsets. The
   // statement goes with the line break that ended it, or removing it would
   // leave the blank line behind.
   for (let i = cuts.length - 1; i >= 0; i--) {
-    const from = cuts[i][0] - firstImport;
-    const to = cuts[i][1] - firstImport;
+    const cut = cuts[i];
+    if (!cut) continue;
+    const from = cut[0] - firstImport;
+    const to = cut[1] - firstImport;
     const eol = rest.slice(to).match(/^[ \t]*\r?\n/);
-    rest = rest.slice(0, from) + rest.slice(eol ? to + eol[0].length : to);
+    const eolLen = eol && eol[0] !== undefined ? eol[0].length : 0;
+    rest = rest.slice(0, from) + rest.slice(eol ? to + eolLen : to);
   }
   // Whether a blank line stood between the import block and what follows.
   // Writing one unconditionally moved `import type { … }` — which stays in the
@@ -976,38 +1153,42 @@ function parsePage(source, opts = {}) {
   const extraFrontmatterSpaced = /^[ \t]*\r?\n/.test(rest);
   const extraFrontmatter = rest.trim();
 
-  lastBail = null;
+  clearLastBail();
   const { nodes: topNodes, clean, trailingBlank } = parseTemplate(body, opts.locs ? bodyStart : null);
+  const bailInfo = getLastBail();
   // A newline at the very start of the body is a blank line, because the
   // frontmatter's closing --- already ended its own line. Everywhere else a
   // leading newline is just the break after the tag before it, which is why
   // parseTemplate counts one fewer — so the first node is told directly.
   if (topNodes.length) {
-    const lead = (body.match(/^(?:[ \t]*\r?\n)+/) || [''])[0];
+    const lead = (body.match(/^(?:[ \t]*\r?\n)+/) || [''])[0] ?? '';
     const blanks = (lead.match(/\n/g) || []).length;
-    if (blanks) topNodes[0].blankBefore = blanks;
-    else delete topNodes[0].blankBefore;
+    const first = topNodes[0];
+    if (first) {
+      if (blanks) first.blankBefore = blanks;
+      else delete first.blankBefore;
+    }
   }
   if (!clean) {
     // Name the construct and point at it. The bail records the text it stopped
     // on, so find that text back in the file for a line number — far more
     // actionable than "something in this page".
     let where = '';
-    if (lastBail) {
-      const at = source.indexOf(lastBail.near);
+    if (bailInfo) {
+      const at = source.indexOf(bailInfo.near);
       const line = at === -1 ? 0 : source.slice(0, at).split('\n').length;
-      where = ` Found ${lastBail.what}${line ? ` on line ${line}` : ''}.`;
+      where = ` Found ${bailInfo.what}${line ? ` on line ${line}` : ''}.`;
     }
     return {
       editable: false,
       reason: `Page contains markup the visual editor cannot represent.${where}`,
-      bail: lastBail ? { what: lastBail.what, near: lastBail.near } : null,
+      bail: bailInfo ? { what: bailInfo.what, near: bailInfo.near } : null,
     };
   }
 
   // Type-only specifiers name types, not values, so nothing on the page can be
   // one of them — they must not count as "this component is imported".
-  const importsByName = Object.fromEntries(
+  const importsByName: Record<string, PageImport> = Object.fromEntries(
     imports.filter((i) => !i.typeOnly).map((i) => [i.name, i])
   );
 
@@ -1016,21 +1197,23 @@ function parsePage(source, opts = {}) {
   // whose import path mentions "layout". The wrapper keeps its place in the
   // tree; it's just tagged with the well-known id 'layout'.
   const significant = topNodes.filter((n) => n.kind !== 'comment');
-  let wrapper = null;
+  let wrapper: AstroNode | null = null;
+  const only = significant[0];
   if (
     significant.length === 1 &&
-    significant[0].kind === 'component' &&
-    significant[0].children !== null
+    only &&
+    only.kind === 'component' &&
+    only.children !== null
   ) {
-    wrapper = significant[0];
+    wrapper = only;
   } else if (significant.length > 1) {
     const layoutish = significant.filter(
       (n) =>
         n.kind === 'component' &&
         n.children !== null &&
-        /layout/i.test(importsByName[n.name]?.path || '')
+        /layout/i.test((n.name ? importsByName[n.name]?.path : undefined) || '')
     );
-    if (layoutish.length === 1) wrapper = layoutish[0];
+    if (layoutish.length === 1) wrapper = layoutish[0] ?? null;
   }
   if (wrapper) wrapper.id = 'layout';
 
@@ -1038,10 +1221,10 @@ function parsePage(source, opts = {}) {
   // `const Tag = tag` then `<Tag>` is how an Astro component renders a
   // caller-chosen element. Flag those so the UI treats them as elements —
   // they have no file to open and no props of their own.
-  const markDynamic = (list) => {
+  const markDynamic = (list: AstroNode[]): void => {
     for (const n of list) {
       if (n.kind === 'component') {
-        const imp = importsByName[n.name];
+        const imp = n.name ? importsByName[n.name] : undefined;
         if (!imp) n.dynamicTag = true;
         // Astro's own <Image>/<Picture>, identified by where the name came
         // from rather than by the name itself — a project is perfectly
@@ -1074,7 +1257,7 @@ function parsePage(source, opts = {}) {
 // together, at the position of the first one, so `{ Image, Picture }` comes
 // back as the single line it was written as. `specFor` lets the marked writer
 // rewrite a path without duplicating any of this.
-function serializeImports(model, lines, specFor) {
+function serializeImports(model: PageModel, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
   const done = new Set();
   for (const imp of model.imports) {
     if (done.has(imp)) continue;
@@ -1099,7 +1282,7 @@ function serializeImports(model, lines, specFor) {
 // imports, the import block, then the rest. The blank line only appears
 // between two things that are both there — on a page with no imports it used
 // to open the frontmatter with an empty line.
-function serializeFrontmatter(model, lines, specFor) {
+function serializeFrontmatter(model: PageModel, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
   const start = lines.length;
   if (model.frontmatterLead) lines.push(model.frontmatterLead);
   serializeImports(model, lines, specFor);
@@ -1111,11 +1294,11 @@ function serializeFrontmatter(model, lines, specFor) {
   }
 }
 
-function serializePage(model) {
+export function serializePage(model: PageModel): string {
   // A file that never had a frontmatter block does not acquire one. Writing
   // `---` twice at the top of a component that had none is a change to every
   // line number in it, for nothing.
-  const fmLines = [];
+  const fmLines: string[] = [];
   serializeFrontmatter(model, fmLines);
   const lines = [];
   if (fmLines.length || model.hadFrontmatter !== false) {
@@ -1136,11 +1319,11 @@ const INLINE_TAGS = new Set([
 ]);
 
 // Simple {expr} interpolations (single braces, no JSX) count as inline.
-function isSimpleExpr(n) {
-  return n.kind === 'expr' && /^\{[^{}]*\}$/.test(n.value) && !n.value.includes('<');
+function isSimpleExpr(n: AstroNode): boolean {
+  return n.kind === 'expr' && !!n.value && /^\{[^{}]*\}$/.test(n.value) && !n.value.includes('<');
 }
 
-function isInlineRun(nodes) {
+function isInlineRun(nodes: AstroNode[]): boolean {
   return (
     nodes.length > 0 &&
     nodes.every(
@@ -1148,28 +1331,32 @@ function isInlineRun(nodes) {
         n.kind === 'text' ||
         isSimpleExpr(n) ||
         (n.kind === 'element' &&
+          !!n.name &&
           INLINE_TAGS.has(n.name.toLowerCase()) &&
-          (n.children === null || n.children.length === 0 || isInlineRun(n.children)))
+          (n.children === null ||
+            n.children === undefined ||
+            n.children.length === 0 ||
+            isInlineRun(n.children)))
     )
   );
 }
 
-function inlineString(nodes) {
+function inlineString(nodes: AstroNode[]): string {
   let out = '';
   for (const n of nodes) {
     // Same rule as a text node on its own (see the 'text' case in
     // serializeNode): the file keeps its own spelling of a character until
     // somebody edits the words, and then the characters are what there is.
     if (n.kind === 'text') out += textOut(n);
-    else if (n.kind === 'expr') out += n.value;
+    else if (n.kind === 'expr') out += n.value ?? '';
     else if (n.children === null) {
       out += n.name === 'br' ? '<br />' : `<${n.name}${serializeAttrs(n.props)} />`;
-    } else if (n.children.length === 0) {
+    } else if ((n.children ?? []).length === 0) {
       // Written as a pair with nothing between them. Closing it as `<span />`
       // says the same thing to a browser and a different thing to a diff.
       out += `<${n.name}${serializeAttrs(n.props)}></${n.name}>`;
     } else {
-      out += `<${n.name}${serializeAttrs(n.props)}>${inlineString(n.children)}</${n.name}>`;
+      out += `<${n.name}${serializeAttrs(n.props)}>${inlineString(n.children ?? [])}</${n.name}>`;
     }
   }
   return out;
@@ -1184,11 +1371,11 @@ function inlineString(nodes) {
 // element is addressed), so the attribute does the whole job and adds nothing
 // to the DOM. The stored `source` goes: it would put the run back verbatim,
 // tags and all, without them.
-function tagInlineRun(nodes, path) {
+function tagInlineRun(nodes: AstroNode[], path: string): AstroNode[] {
   return nodes.map((n, i) => {
     if (n.kind !== 'element') return n;
     const childPath = `${path}.${i}`;
-    const tagged = {
+    const tagged: AstroNode = {
       ...n,
       source: undefined,
       props: { ...n.props, 'data-avb-p': { type: 'string', value: childPath } },
@@ -1203,7 +1390,7 @@ function tagInlineRun(nodes, path) {
 // A node still saying exactly what the file said keeps the lines it was
 // written on — the same bargain `headSource` strikes for a loop head. A text
 // node with no `source` never had lines to lose, so its value is the original.
-function textAsWritten(node) {
+function textAsWritten(node: AstroNode): string | null | undefined {
   if (!node.source) return node.value;
   return textValue(node.source) === node.value ? node.source : null;
 }
@@ -1214,7 +1401,7 @@ function textAsWritten(node) {
 // open. Edited (or never read from a file at all), the characters are what
 // there is, and the three that would otherwise be markup — plus the spaces a
 // source file cannot show — become entities again.
-function textOut(node) {
+function textOut(node: AstroNode): string {
   const source = node.source;
   return source != null && textValue(source) === node.value
     ? collapseText(source)
@@ -1227,27 +1414,28 @@ function textOut(node) {
 // would otherwise hold the indentation of wherever it used to live. The last
 // line of the stored inner is the whitespace before the closing tag, which is
 // the indent the element was written at.
-function reindentRun(source, indent) {
+function reindentRun(source: string, indent: string): string {
   const lines = source.split('\n');
   const base = lines[lines.length - 1];
-  if (lines.length < 2 || !/^[ \t]*$/.test(base) || base === indent) return source;
-  let shift;
+  if (base === undefined || lines.length < 2 || !/^[ \t]*$/.test(base) || base === indent) return source;
+  let shift: (line: string) => string;
   if (indent.startsWith(base)) {
     const add = indent.slice(base.length);
-    shift = (line) => (line.trim() ? add + line : line);
+    shift = (line: string) => (line.trim() ? add + line : line);
   } else if (base.startsWith(indent)) {
     const drop = base.slice(indent.length);
-    shift = (line) => (line.startsWith(drop) ? line.slice(drop.length) : line);
+    shift = (line: string) => (line.startsWith(drop) ? line.slice(drop.length) : line);
   } else {
     return source; // tabs against spaces — no shift that isn't a guess
   }
-  return [lines[0], ...lines.slice(1, -1).map(shift), indent].join('\n');
+  const first = lines[0] ?? '';
+  return [first, ...lines.slice(1, -1).map(shift), indent].join('\n');
 }
 
-const flatten = (t) => t.replace(/\s+/g, ' ').trim();
+const flatten = (t: string): string => t.replace(/\s+/g, ' ').trim();
 // Whitespace between two inline tags lives in text nodes the tree drops, so
 // comparing runs has to ignore it entirely rather than merely collapse it.
-const squash = (t) => t.replace(/\s+/g, '');
+const squash = (t: string): string => t.replace(/\s+/g, '');
 
 // Does an element's stored inner still describe the run hanging off it? Both
 // sides collapse to the same words when nothing has been edited: a changed
@@ -1255,7 +1443,7 @@ const squash = (t) => t.replace(/\s+/g, '');
 // run is reflowed onto one line as before. Compared trimmed because the
 // whitespace-only tail before a closing tag is in the source and not in the
 // tree — which is the whole reason the source is kept.
-function inlineRunUnchanged(node) {
+function inlineRunUnchanged(node: AstroNode): boolean {
   return (
     !!node.source &&
     node.source.includes('\n') &&
@@ -1263,7 +1451,7 @@ function inlineRunUnchanged(node) {
     // `&rsquo;` back as `&rsquo;` for a node nobody has touched, and decoding
     // one side would call every hand-wrapped run with an entity in it changed
     // — reflowing the paragraph onto one line for having been looked at.
-    squash(collapseText(node.source)) === squash(inlineString(node.children))
+    squash(collapseText(node.source)) === squash(inlineString(node.children || []))
   );
 }
 
@@ -1274,16 +1462,17 @@ function inlineRunUnchanged(node) {
 // rather than whether they were laid out the same way. Rebuilding by running
 // the serializer over a copy with the source removed means there is only one
 // description of how these are written, and this cannot drift from it.
-function blockAsWritten(node, indent) {
+function blockAsWritten(node: AstroNode, indent: string): string[] | null {
   if (!node.source) return null;
-  const probe = { ...node, source: undefined, blankBefore: 0, blankAfter: 0 };
-  const rebuilt = [];
+  const probe: AstroNode = { ...node, source: undefined, blankBefore: 0, blankAfter: 0 };
+  const rebuilt: string[] = [];
   serializeNode(probe, '', rebuilt);
-  const flat = (t) => t.replace(/[\s(){}]+/g, '').trim();
+  const flat = (t: string): string => t.replace(/[\s(){}]+/g, '').trim();
   if (flat(rebuilt.join('\n')) !== flat(node.source)) return null;
   const src = node.source.split('\n');
-  const base = (src[src.length - 1].match(/^[ \t]*/) || [''])[0];
-  return src.map((line, i) =>
+  const lastSrc = src[src.length - 1] ?? '';
+  const base = (lastSrc.match(/^[ \t]*/) || [''])[0] ?? '';
+  return src.map((line: string, i: number) =>
     i === 0
       ? indent + line
       : line.startsWith(base)
@@ -1295,12 +1484,12 @@ function blockAsWritten(node, indent) {
 // A conditional without the { } that put it in markup context. An else-if
 // chain is one of these directly inside another's else — writing the braces
 // there would make it an object literal, not a nested condition.
-function serializeCondBody(node, indent, lines) {
-  const kidsOf = (i) => node.children?.[i]?.children || [];
+function serializeCondBody(node: AstroNode, indent: string, lines: string[]): void {
+  const kidsOf = (i: number): AstroNode[] => node.children?.[i]?.children || [];
   const thenKids = kidsOf(0);
   const elseKids = node.op === '&&' ? null : kidsOf(1);
   const chained =
-    elseKids && elseKids.length === 1 && elseKids[0].kind === 'cond' ? elseKids[0] : null;
+    elseKids && elseKids.length === 1 && elseKids[0]?.kind === 'cond' ? elseKids[0] : null;
   // `()` is a syntax error, so a branch holding nothing is written as `null` —
   // the same thing a hand-written conditional does.
   const tail = elseKids === null ? '' : chained ? ' :' : elseKids.length ? ' : (' : ' : null';
@@ -1308,9 +1497,10 @@ function serializeCondBody(node, indent, lines) {
   // A branch's parens are JS, not JSX: an expression goes in there as itself.
   // `{heading}` would be a block, and `{ a: 1 }` an object — neither is what
   // the author wrote.
-  const branchOut = (kids, at) => {
-    if (kids.length === 1 && kids[0].kind === 'expr') {
-      const raw = String(kids[0].value ?? '').trim().replace(/^\{/, '').replace(/\}$/, '');
+  const branchOut = (kids: AstroNode[], at: string): void => {
+    const only = kids[0];
+    if (kids.length === 1 && only && only.kind === 'expr') {
+      const raw = String(only.value ?? '').trim().replace(/^\{/, '').replace(/\}$/, '');
       raw.split('\n').forEach((line, i) => lines.push(i === 0 ? at + line : line));
       return;
     }
@@ -1331,7 +1521,7 @@ function serializeCondBody(node, indent, lines) {
   }
 }
 
-function serializeNode(node, indent, lines) {
+function serializeNode(node: AstroNode, indent: string, lines: string[]): void {
   // Chunk containers: children live in external .html files (set:html),
   // never in the page — emit the component self-closing, skip the subtree.
   if (node.kind === 'chunk-group') return; // synthetic, not in page source
@@ -1347,7 +1537,7 @@ function serializeNode(node, indent, lines) {
       // it on. Each line already carries its own indentation; only the first
       // takes the tree's, the way a multi-line expression does.
       const written = textAsWritten(node);
-      if (written === null || !written.includes('\n')) {
+      if (written == null || !written.includes('\n')) {
         // The space at either end of the value is the boundary space — the one
         // a browser renders where the source had any whitespace. On a line of
         // its own the line breaks either side already ARE that whitespace, and
@@ -1360,7 +1550,7 @@ function serializeNode(node, indent, lines) {
         return;
       }
       const body = written.replace(/^[ \t]*\r?\n/, '').replace(/\s+$/, '');
-      const [first, ...more] = body.split('\n');
+      const [first = '', ...more] = body.split('\n');
       lines.push(indent + first.replace(/^[ \t]+/, ''));
       for (const line of more) lines.push(line);
       return;
@@ -1368,9 +1558,9 @@ function serializeNode(node, indent, lines) {
     case 'expr': {
       // Verbatim, multi-line safe: only the first line gets the tree indent
       // (subsequent lines carry their original indentation).
-      const exprLines = node.value.split('\n');
-      lines.push(indent + exprLines[0]);
-      for (let i = 1; i < exprLines.length; i++) lines.push(exprLines[i]);
+      const exprLines = (node.value ?? '').split('\n');
+      lines.push(indent + (exprLines[0] ?? ''));
+      for (let i = 1; i < exprLines.length; i++) lines.push(exprLines[i] ?? '');
       return;
     }
     case 'map': {
@@ -1383,7 +1573,7 @@ function serializeNode(node, indent, lines) {
       // A loop whose body declares things keeps the statement form: the
       // declarations, then the markup inside `return ( … )`.
       if (node.body && node.body.length) {
-        lines.push(indent + '  ' + blockHead(node.head));
+        lines.push(indent + '  ' + blockHead(node.head ?? ''));
         for (const line of node.body) lines.push(indent + '    ' + line);
         lines.push(indent + '    return (');
         for (const child of node.children || []) {
@@ -1397,7 +1587,7 @@ function serializeNode(node, indent, lines) {
       // A loop written without parens around its body keeps that shape —
       // adding them would rewrite a line the user never edited.
       if (node.bare) {
-        lines.push(indent + '  ' + node.head.replace(/\($/, '').trimEnd());
+        lines.push(indent + '  ' + (node.head ?? '').replace(/\($/, '').trimEnd());
         for (const child of node.children || []) {
           serializeNode(child, indent + '    ', lines);
         }
@@ -1416,9 +1606,10 @@ function serializeNode(node, indent, lines) {
       if (kept) {
         const headLines = kept.split('\n');
         for (const line of headLines) lines.push(line ? indent + '  ' + line : '');
-        inner = headLines[headLines.length - 1].match(/^[ \t]*/)[0];
+        const lastHead = headLines[headLines.length - 1] ?? '';
+        inner = (lastHead.match(/^[ \t]*/) ?? [''])[0] ?? '';
       } else {
-        lines.push(indent + '  ' + node.head);
+        lines.push(indent + '  ' + (node.head ?? ''));
       }
       for (const child of node.children || []) {
         serializeNode(child, indent + '  ' + inner + '  ', lines);
@@ -1456,7 +1647,7 @@ function serializeNode(node, indent, lines) {
       // Keep raw inner verbatim. Only the line break that ends the last line
       // goes, since the closing tag supplies its own — trimming all trailing
       // whitespace also took away a blank line the author left in the CSS.
-      const inner = node.inner.replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '');
+      const inner = (node.inner ?? '').replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '');
       // A block with nothing in it is one tag: `<script src="…"></script>`.
       // Putting the close on its own line made the block a line taller on
       // every save — the next parse reads that line as content, keeps it, and
@@ -1481,7 +1672,7 @@ function serializeNode(node, indent, lines) {
         node.closeSource && node.closeSource.startsWith(`</${node.name}`)
           ? node.closeSource
           : `</${node.name}>`;
-      const openTag = (close) => {
+      const openTag = (close: string): void => {
         // Preserved attributes carry their own trailing whitespace — the line
         // break before the closing bracket — so the usual leading space would
         // be one too many.
@@ -1494,25 +1685,25 @@ function serializeNode(node, indent, lines) {
         return;
       }
       // Inline runs stay on one line: <p>We're <strong>Acme</strong>.</p>
-      if (node.children.length > 0 && isInlineRun(node.children)) {
+      if ((node.children ?? []).length > 0 && isInlineRun(node.children ?? [])) {
         // Unless the file already wrote the run across several lines and
         // nothing has touched it since. Re-flowing a hand-wrapped paragraph
         // onto one long line is a diff on a page that was only opened, and
         // the stored inner puts the tag back whole — its line breaks, its
         // indentation, and the break before the closing tag.
         if (inlineRunUnchanged(node)) {
-          openTag(`>${reindentRun(node.source, indent)}${closeTag}`);
+          openTag(`>${reindentRun(node.source ?? '', indent)}${closeTag}`);
           return;
         }
-        openTag(`>${inlineString(node.children).trim()}${closeTag}`);
+        openTag(`>${inlineString(node.children ?? []).trim()}${closeTag}`);
         return;
       }
-      if (node.children.length === 0) {
+      if ((node.children ?? []).length === 0) {
         openTag(`>${node.source ? reindentRun(node.source, indent) : ''}${closeTag}`);
         return;
       }
       openTag('>');
-      for (const child of node.children) serializeNode(child, indent + '  ', lines);
+      for (const child of node.children ?? []) serializeNode(child, indent + '  ', lines);
       for (let i = 0; i < (node.blankAfter || 0); i++) lines.push('');
       for (const line of `${indent}${closeTag}`.split('\n')) lines.push(line);
     }
@@ -1539,9 +1730,9 @@ function serializeNode(node, indent, lines) {
 // with the page’s. A page marks as "0.1"; src/components/Card.astro marks as
 // "src/components/Card.astro|0.1", and the app asks for that namespace while
 // that component is the file being edited.
-function serializePageMarked(model, prefix = '') {
+export function serializePageMarked(model: PageModel, prefix: string = ''): string {
   const marks = chunkImportMarks(model);
-  const lines = ['---'];
+  const lines: string[] = ['---'];
   // Through the same writer as a real save: `frontmatterLead` is ordinary
   // frontmatter that happens to sit above the imports, and a preview that
   // dropped it would be missing whatever it declares.
@@ -1566,7 +1757,7 @@ function serializePageMarked(model, prefix = '') {
 // stripped in slot content. Where a plain comment wouldn't survive, the same
 // comment goes in as raw html through a Fragment, which renders nothing of
 // its own — so what lands in the DOM is still just a comment.
-const markerFor = (path, kind, inSlotContent) =>
+const markerFor = (path: string, kind: string, inSlotContent: boolean): string =>
   inSlotContent
     ? `<Fragment set:html={${JSON.stringify(`<!--avb-${kind}:${path}-->`)}} />`
     : `<!--avb-${kind}:${path}-->`;
@@ -1610,7 +1801,7 @@ const markerFor = (path, kind, inSlotContent) =>
 // The markers stay either way: they are what works when nothing interferes,
 // they say where a node ENDS, and they carry the nodes an attribute can't
 // (text, a loop, a branch).
-function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot = false) {
+function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], path: string, inSlot: boolean = false, atRoot: boolean = false): void {
   if (node.kind === 'chunk-group') return; // synthetic, not in page source
   // A slotted node can't be wrapped: a marker beside it lands in the default
   // slot while the node itself renders in the named one, so the pair ends up
@@ -1624,7 +1815,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
   // A slotted COMPONENT still gets the <template> pair: an attribute on an
   // instance is a prop, and only reaches the DOM if that component spreads
   // its rest props — so it can't be relied on to carry the mapping.
-  const slotVal = node.props?.slot;
+  const slotVal = node.props?.['slot'];
   const slotted = slotVal && slotVal.type === 'string' && !!slotVal.value;
   const tagInPlace = slotted && node.kind === 'element';
   const slotAttr = slotted ? ` slot="${slotVal.value}"` : '';
@@ -1662,10 +1853,10 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
   // nowhere better to be. On a page the same expression reads undefined and
   // falls away, since a page has no caller.
   const carriesCaller = forwards || atRoot;
-  const pathProp = carriesCaller
+  const pathProp: PropValue = carriesCaller
     ? { type: 'expr', value: `[${JSON.stringify(path)}, Astro.props["data-avb-p"]].filter(Boolean).join(" ")` }
     : { type: 'string', value: path };
-  const markedProps = !carryPath
+  const markedProps: Record<string, PropValue> | undefined = !carryPath
     ? node.props
     : forwards && node.kind === 'element'
       ? { 'data-avb-p': pathProp, ...node.props }
@@ -1682,7 +1873,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
     const attrs = serializeAttrs(markedProps);
     lines.push(`${indent}<${node.name}${attrs}>`);
     node.children.forEach((child, i) =>
-      serializeNodeMarked(child, indent + '  ', lines, `${path}.${i}`, node.kind === 'component')
+      serializeNodeMarked(child, indent + '  ', lines, `${path}.${i}`, node.kind === 'component'),
     );
     lines.push(`${indent}</${node.name}>`);
   } else if (node.kind === 'map') {
@@ -1701,7 +1892,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
     // `set:html` — hence inSlot. Missing that is silent: the page builds and
     // the loop renders, but nothing inside it can be outlined.
     lines.push(indent + '{');
-    const loopBody = (bodyIndent) => {
+    const loopBody = (bodyIndent: string): void => {
       lines.push(bodyIndent + '<Fragment>');
       (node.children || []).forEach((child, i) =>
         serializeNodeMarked(child, bodyIndent + '  ', lines, `${path}.${i}`, true)
@@ -1709,7 +1900,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
       lines.push(bodyIndent + '</Fragment>');
     };
     if (node.body && node.body.length) {
-      lines.push(indent + '  ' + blockHead(node.head));
+      lines.push(indent + '  ' + blockHead(node.head ?? ''));
       for (const line of node.body) lines.push(indent + '    ' + line);
       lines.push(indent + '    return (');
       loopBody(indent + '      ');
@@ -1736,7 +1927,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
     // siblings of the content in the DOM, which is what the canvas needs.
     const branches = node.children || [];
     const inner = indent + '    ';
-    const branchOut = (branch, i) => {
+    const branchOut = (branch: AstroNode | undefined, i: number): void => {
       lines.push(inner + '<Fragment>');
       // Slot content of that Fragment, so the markers must be the `set:html`
       // form — a plain comment directly inside a component is dropped, which
@@ -1774,7 +1965,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
       isInlineRun(node.children);
     serializeNode(
       inlineKids
-        ? { ...base, source: undefined, children: tagInlineRun(node.children, path) }
+        ? { ...base, source: undefined, children: tagInlineRun(node.children ?? [], path) }
         : base,
       indent,
       lines
@@ -1796,7 +1987,7 @@ function serializeNodeMarked(node, indent, lines, path, inSlot = false, atRoot =
 // Returns [{name, type: 'string'|'number'|'boolean'|'other', optional, default}]
 // Splits a type expression on a top-level operator, ignoring ones inside
 // braces, parens, brackets or strings.
-function splitTypeTop(expr, op) {
+function splitTypeTop(expr: string, op: string): string[] {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -1806,7 +1997,7 @@ function splitTypeTop(expr, op) {
       i = skipped - 1;
       continue;
     }
-    const c = expr[i];
+    const c = expr.charAt(i);
     if ('([{<'.includes(c)) depth++;
     else if (')]}>'.includes(c)) depth--;
     else if (c === op && depth === 0) {
@@ -1822,7 +2013,7 @@ function splitTypeTop(expr, op) {
 // holds several members between semicolons. Both walkers below read one member
 // per line, so the top-level semicolons become newlines first — nested ones
 // (inside a nested object or a generic) are left alone.
-function explodeMembers(block) {
+function explodeMembers(block: string): string {
   return splitTypeTop(block, ';').join('\n');
 }
 
@@ -1834,7 +2025,7 @@ function explodeMembers(block) {
 // names exactly one, a hint when it names several, and nothing when it is
 // prose. Used twice: once for the field itself, and once per union branch,
 // where a prop written in several branches has a different answer in each.
-function statedDefault(doc) {
+function statedDefault(doc: string): { value?: unknown; when?: unknown; hint?: string } {
   if (!doc) return {};
   const stated =
     doc.match(/defaults?\s*(?:to|:)\s*\`([^\`]+)\`/i) ||
@@ -1891,7 +2082,7 @@ function statedDefault(doc) {
     return hint ? { hint } : {};
   }
 
-  const text = stated[1].trim().replace(/^["']|["']$/g, '');
+  const text = (stated[1] ?? '').trim().replace(/^["']|["']$/g, '');
   if (text && text.length <= 24 && !/\s(the|a|an|whatever|sensible)\s/i.test(` ${text} `)) {
     return { value: /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text };
   }
@@ -1899,7 +2090,7 @@ function statedDefault(doc) {
 }
 
 // file access; this doesn't) resolves and reads them.
-function parsePropSchema(source, prelude = '') {
+export function parsePropSchema(source: string, prelude: string = ''): PropSchemaEntry[] {
   const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const frontmatter = (prelude ? prelude + '\n' : '') + (fm ? fm[1] : '');
   const schema = new Map();
@@ -1936,7 +2127,7 @@ function parsePropSchema(source, prelude = '') {
           i = skipped - 1;
           continue;
         }
-        const c = frontmatter[i];
+        const c = frontmatter.charAt(i);
         if ('([{'.includes(c)) depth++;
         else if (')]}'.includes(c)) depth--;
         else if (c === ';' && depth === 0) break;
@@ -1947,7 +2138,7 @@ function parsePropSchema(source, prelude = '') {
   }
 
   // An alias standing in for a union of literals, expanded to those literals.
-  const expandAlias = (part, seen = new Set()) => {
+  const expandAlias = (part: string, seen: Set<string> = new Set()): string[] => {
     const body = aliases.get(part);
     if (!body || seen.has(part) || /[{}]/.test(body)) return [part];
     seen.add(part);
@@ -1967,11 +2158,11 @@ function parsePropSchema(source, prelude = '') {
   // and unions are flattened and local aliases are followed, so
   // `Base & ({ a } | { b })` yields Base's members plus both branches. A prop
   // in ANY branch is a prop the component can take.
-  const memberBlocks = (expr, seen = new Set(), out = []) => {
+  const memberBlocks = (expr: string | null | undefined, seen: Set<string> = new Set(), out: string[] = []): string[] => {
     if (!expr || seen.size > 12) return out;
     let i = 0;
     while (i < expr.length) {
-      if (expr[i] === '{') {
+      if (expr.charAt(i) === '{') {
         const close = findMatchingBrace(expr, i);
         if (close === -1) break;
         out.push(expr.slice(i + 1, close));
@@ -1992,7 +2183,7 @@ function parsePropSchema(source, prelude = '') {
     return out;
   };
 
-  const blocks = [];
+  const blocks: string[] = [];
   if (propsDecl) {
     // `interface Props extends HTMLAttributes<"button">` — the extended type
     // is part of the shape too.
@@ -2017,8 +2208,8 @@ function parsePropSchema(source, prelude = '') {
   // (`never`) and which values it PINS — and the panel decides what to show by
   // matching the node's current props against it. Flattening the union instead
   // offers every prop at once, including ones the type has already ruled out.
-  const unionTables = [];
-  const collectUnions = (expr, seen = new Set()) => {
+  const unionTables: string[][] = [];
+  const collectUnions = (expr: string | null | undefined, seen: Set<string> = new Set()): void => {
     if (!expr) return;
     for (const part of splitTypeTop(expr, '&')) {
       // The declaration's own semicolon rides along on the last part.
@@ -2043,7 +2234,7 @@ function parsePropSchema(source, prelude = '') {
   collectUnions(propsDecl && propsDecl[2]);
   collectUnions(asType && aliases.get(asType[1]));
 
-  const memberEntries = (block) => {
+  const memberEntries = (block: string): Map<string, string> => {
     const out = new Map();
     // Line by line first — that reads members written one per line, including
     // several separated by commas rather than semicolons.
@@ -2056,7 +2247,7 @@ function parsePropSchema(source, prelude = '') {
       // — where it has no type — and a list of rows came out as raw code.
       const text = line.trim().replace(/[;,]\s*$/, '');
       const m = text.match(/^(?:readonly\s+)?([\w$]+)\??\s*:\s*([\s\S]+)$/);
-      if (m) out.set(m[1], m[2].trim());
+      if (m && m[1] !== undefined && m[2] !== undefined) out.set(m[1], m[2].trim());
     }
     // …then whole members, for a type that spans lines:
     //   variant?:
@@ -2074,12 +2265,12 @@ function parsePropSchema(source, prelude = '') {
         .trim();
       if (!flat.includes('\n') && out.size && !/\|/.test(flat)) continue;
       const m = flat.match(/^(?:readonly\s+)?([\w$]+)\??\s*:\s*(.+?),?$/);
-      if (m && !out.has(m[1])) out.set(m[1], m[2].trim());
+      if (m && m[1] !== undefined && m[2] !== undefined && !out.has(m[1])) out.set(m[1], m[2].trim());
     }
     return out;
   };
   const unions = [];
-  const memberDocs = (block) => {
+  const memberDocs = (block: string): Map<string, string> => {
     const out = new Map();
     let doc = [];
     let inBlock = false;
@@ -2119,21 +2310,22 @@ function parsePropSchema(source, prelude = '') {
     const maps = branchBlocks.map(memberEntries);
     const docMaps = branchBlocks.map(memberDocs);
     const names = new Set(maps.flatMap((m) => [...m.keys()]));
-    const branches = maps.map((m, at) => {
-      const forbids = [];
-      const pins = {};
+    const branches = maps.map((m: Map<string, string>, at: number) => {
+      const forbids: string[] = [];
+      const pins: Record<string, string[]> = {};
       // What this branch's own doc comments say a prop falls back to. A label
       // that reads Play in the play branch and Close in the close one has no
       // single answer for the field, but it has one per branch — and the
       // branch is decided by props the panel already knows.
-      const defaults = {};
-      const rules = {};
-      const docs = {};
-      for (const [name, doc] of docMaps[at]) {
+      const defaults: Record<string, unknown> = {};
+      const rules: Record<string, unknown> = {};
+      const docs: Record<string, string> = {};
+      const docMap = docMaps[at] ?? new Map<string, string>();
+      for (const [name, doc] of docMap) {
         docs[name] = doc;
         const said = statedDefault(doc);
-        if (said.value !== undefined) defaults[name] = said.value;
-        if (said.when) rules[name] = said.when;
+        if (said && typeof said === 'object' && 'value' in said && said.value !== undefined) defaults[name] = said.value;
+        if (said && typeof said === 'object' && 'when' in said && said.when) rules[name] = said.when;
       }
       for (const name of names) {
         const t = m.get(name);
@@ -2150,10 +2342,10 @@ function parsePropSchema(source, prelude = '') {
           continue;
         }
         const parts = splitTypeTop(t, '|')
-          .flatMap((x) => expandAlias(x.trim()))
-          .map((x) => x.trim())
-          .filter((x) => x && x !== 'undefined' && x !== 'null');
-        const isLiteral = (x) =>
+          .flatMap((x: string) => expandAlias(x.trim()))
+          .map((x: string) => x.trim())
+          .filter((x: string) => x && x !== 'undefined' && x !== 'null');
+        const isLiteral = (x: string): boolean =>
           /^(['"`]).*\1$/.test(x) || /^(true|false|-?\d+(\.\d+)?)$/.test(x);
         if (parts.length && parts.every(isLiteral)) {
           pins[name] = parts.map((x) => (/^['"`]/.test(x) ? x.slice(1, -1) : x));
@@ -2232,7 +2424,7 @@ function parsePropSchema(source, prelude = '') {
     let inBlock = false;
     const lines = explodeMembers(block).split('\n');
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
+      const line = (lines[i] ?? '').trim();
       if (inBlock) {
         // Closing a block that opened on an earlier line.
         const end = line.indexOf('*/');
@@ -2268,7 +2460,7 @@ function parsePropSchema(source, prelude = '') {
       if (!m && /^(?:readonly\s+)?[\w$]+\??\s*:\s*$/.test(line)) {
         const rest = [];
         while (i + 1 < lines.length) {
-          const next = lines[i + 1].trim();
+          const next = (lines[i + 1] ?? '').trim();
           if (!next || next.startsWith('/*') || next.startsWith('//')) break;
           if (entryRe.test(next) || /^(?:readonly\s+)?[\w$]+\??\s*:\s*$/.test(next)) break;
           rest.push(next);
@@ -2285,8 +2477,9 @@ function parsePropSchema(source, prelude = '') {
         continue;
       }
       const name = m[1];
-      let typeStr = m[3].trim();
-      if (aliases.has(typeStr)) typeStr = aliases.get(typeStr);
+      if (name === undefined || m[3] === undefined) continue;
+      let typeStr: string = m[3].trim();
+      if (aliases.has(typeStr)) typeStr = aliases.get(typeStr) ?? typeStr;
       // `never` is how a union branch says "not in this shape" — it describes
       // the branch, not the prop, so it contributes no type and no
       // optionality. It DOES fix the prop's position though: a component that
@@ -2336,10 +2529,11 @@ function parsePropSchema(source, prelude = '') {
   }
 
   const destructure = frontmatter.match(/(?:const|let)\s*\{([\s\S]*?)\}\s*=\s*Astro\.props/);
-  if (destructure) {
+  const destructureBody = destructure?.[1];
+  if (destructureBody !== undefined) {
     // Rest params (...rest) aren't real props, and renames (class: className)
     // should register under the real prop name only.
-    destructure[1] = destructure[1]
+    const cleanedDestructure = destructureBody
       .replace(/\.\.\.\s*\w+/g, '')
       .replace(/(\w+)\s*:\s*\w+/g, '$1');
     // Defaults can be quoted strings, shallow object/array literals ({} or
@@ -2348,7 +2542,7 @@ function parsePropSchema(source, prelude = '') {
     const entryRe =
       /(\w+)(?:\s*=\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\{[^{}]*\}|\[[^\][]*\]|[^,\n}]+))?/g;
     let m;
-    while ((m = entryRe.exec(destructure[1])) !== null) {
+    while ((m = entryRe.exec(cleanedDestructure)) !== null) {
       if (!m[1]) continue;
       const existing = schema.get(m[1]) || {
         name: m[1],
@@ -2419,6 +2613,7 @@ function parsePropSchema(source, prelude = '') {
     );
     if (nullish) {
       const lit = nullish[1];
+      if (lit === undefined) continue;
       field.default = /^["'\`]/.test(lit)
         ? lit.slice(1, -1)
         : /^(true|false)$/.test(lit)
@@ -2432,7 +2627,7 @@ function parsePropSchema(source, prelude = '') {
     // contains the comma the bare form has to stop at.
     if (splitFallback.has(field.name)) continue;
 
-    const said = statedDefault(field.doc);
+    const said = statedDefault(field.doc ?? '');
     if (said.value !== undefined) {
       field.default = said.value;
       continue;
@@ -2484,7 +2679,7 @@ function parsePropSchema(source, prelude = '') {
 //
 // Scans forward from the reference to the end of the call it sits in, so a
 // second call further down the file can't lend it a name.
-function slotApiUses(source) {
+function slotApiUses(source: string): Array<{ slot: string; varName: string | null }> {
   const text = withoutComments(source);
   const uses = [];
   const re = /Astro\s*\.\s*slots\b(\s*\.\s*(?:render|has)\s*\()?/g;
@@ -2496,7 +2691,7 @@ function slotApiUses(source) {
     let depth = 1;
     let name = null;
     for (let i = m.index + m[0].length; i < text.length; i++) {
-      const c = text[i];
+      const c = text.charAt(i);
       if (c === '"' || c === "'" || c === '`') {
         const close = text.indexOf(c, i + 1);
         const quoted = text.slice(i + 1, close === -1 ? text.length : close);
@@ -2516,7 +2711,7 @@ function slotApiUses(source) {
     const decl = text
       .slice(0, m.index)
       .match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?[^;\n]*$/);
-    uses.push({ slot: name || 'default', varName: decl ? decl[1] : null });
+    uses.push({ slot: name || 'default', varName: decl && decl[1] !== undefined ? decl[1] : null });
   }
   return uses;
 }
@@ -2530,10 +2725,10 @@ function slotApiUses(source) {
 // Only frontmatter takes `//` and `/* */`: in the template body a `//` is far
 // more likely to be the middle of a URL than the start of a comment. Html
 // comments are blanked wherever they are.
-function withoutComments(source) {
+function withoutComments(source: string): string {
   const fm = source.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/);
   const chars = [...source];
-  const blank = (from, to) => {
+  const blank = (from: number, to: number): void => {
     for (let i = from; i < to && i < chars.length; i++) {
       if (chars[i] !== '\n') chars[i] = ' ';
     }
@@ -2542,7 +2737,7 @@ function withoutComments(source) {
   for (let i = 0; i < end; i++) {
     const skipped = skipStringOrComment(source, i);
     if (skipped === i) continue;
-    if (source[i] === '/') blank(i, skipped);
+    if (source.charAt(i) === '/') blank(i, skipped);
     i = skipped - 1;
   }
   for (const m of source.matchAll(/<!--[\s\S]*?-->/g)) blank(m.index, m.index + m[0].length);
@@ -2553,15 +2748,16 @@ function withoutComments(source) {
 // plus any <slot name="x">, plus any slot the frontmatter reads through
 // `Astro.slots` (see slotApiUses). Default first, then named in appearance
 // order.
-function parseSlots(source) {
+export function parseSlots(source: string): string[] {
   const fm = source.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/);
   const body = fm ? source.slice(fm[0].length) : source;
-  const found = new Set();
+  const found = new Set<string>();
   const re = /<slot\b((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^}]*\})*?)\/?>/g;
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(body)) !== null) {
-    const nameMatch = m[1].match(/\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/);
-    found.add(nameMatch ? nameMatch[1] ?? nameMatch[2] : 'default');
+    const attrs = m[1] ?? '';
+    const nameMatch = attrs.match(/\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+    found.add(nameMatch ? nameMatch[1] ?? nameMatch[2] ?? 'default' : 'default');
   }
   for (const use of slotApiUses(source)) found.add(use.slot);
   const named = [...found].filter((s) => s !== 'default');
@@ -2583,20 +2779,22 @@ const TEXT_TAGS = new Set([
 // it holds. `const Tag = tag;` with `tag = "h2"` in the props destructure is
 // the common shape; `const Tag = isLink ? "a" : "button"` names its options
 // outright. Returns every tag it could be, or [] when that can't be told.
-function dynamicTagLiterals(frontmatter, name) {
+function dynamicTagLiterals(frontmatter: string, name: string): string[] {
   const decl = frontmatter.match(
     new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`)
   );
-  if (!decl) return [];
-  const literals = [...decl[1].matchAll(/["'`]([A-Za-z][\w-]*)["'`]/g)].map((m) => m[1]);
+  if (!decl || decl[1] === undefined) return [];
+  const literals = [...decl[1].matchAll(/["'`]([A-Za-z][\w-]*)["'`]/g)]
+    .map((m) => m[1])
+    .filter((v): v is string => v !== undefined);
   if (literals.length) return literals;
   const ident = decl[1].trim().match(/^([A-Za-z_$][\w$]*)$/);
-  if (!ident) return [];
+  if (!ident || ident[1] === undefined) return [];
   // `const Tag = tag` — the default sits in the destructure or its own const.
   const viaDefault = frontmatter.match(
     new RegExp(`\\b${ident[1]}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`)
   );
-  return viaDefault ? [viaDefault[1]] : [];
+  return viaDefault && viaDefault[1] !== undefined ? [viaDefault[1]] : [];
 }
 
 // The HTML tag a component renders as, so nesting rules can reach through it:
@@ -2604,7 +2802,7 @@ function dynamicTagLiterals(frontmatter, name) {
 // component is named. Returns { tag } when it's fixed, { prop, fallback,
 // options } when a prop decides it (`<Tag>` from `const Tag = tag`, with
 // `tag = "h2"` in the destructure), or null when it can't be told.
-function rootTag(source) {
+export function rootTag(source: string): RootTagResult {
   const fm = source.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/);
   const frontmatter = fm ? fm[0] : '';
   const body = fm ? source.slice(fm[0].length) : source;
@@ -2612,8 +2810,9 @@ function rootTag(source) {
   const re = /<(\/?)([A-Za-z][\w.-]*)\b((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^}]*\})*?)(\/?)>/g;
   let m;
   while ((m = re.exec(body)) !== null) {
-    const [, closing, name] = m;
-    if (closing) continue;
+    const closing = m[1] ?? '';
+    const name = m[2];
+    if (!name || closing) continue;
     const lower = name.toLowerCase();
     if (lower === 'fragment' || lower === 'slot' || lower === 'style' || lower === 'script') continue;
     if (!/^[A-Z]/.test(name)) return { tag: lower };
@@ -2622,22 +2821,26 @@ function rootTag(source) {
     const decl = frontmatter.match(
       new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`)
     );
-    if (!decl) return null;
+    if (!decl || decl[1] === undefined) return null;
     const expr = decl[1].trim();
     // `const Tag = tag` — the prop decides, so report it along with the
     // default, and an instance that sets the prop overrides the default.
     const ident = expr.match(/^([A-Za-z_$][\w$]*)$/);
-    if (ident) {
+    if (ident && ident[1] !== undefined) {
       const prop = ident[1];
       const dflt = frontmatter.match(
         new RegExp(`\\b${prop}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`)
       );
-      return dflt ? { prop, tag: dflt[1].toLowerCase() } : { prop };
+      const dfltTag = dflt?.[1];
+      return dfltTag !== undefined ? { prop, tag: dfltTag.toLowerCase() } : { prop };
     }
     // `const Tag = isLink ? "a" : "button"` — it's one of these, and which
     // one depends on values only the page knows.
-    const lits = [...expr.matchAll(/["'`]([A-Za-z][\w-]*)["'`]/g)].map((x) => x[1].toLowerCase());
-    if (lits.length === 1) return { tag: lits[0] };
+    const lits = [...expr.matchAll(/["'`]([A-Za-z][\w-]*)["'`]/g)]
+      .map((x) => x[1]?.toLowerCase())
+      .filter((v): v is string => !!v);
+    const onlyLit = lits[0];
+    if (lits.length === 1 && onlyLit !== undefined) return { tag: onlyLit };
     if (lits.length > 1) return { options: lits };
     return null;
   }
@@ -2652,25 +2855,28 @@ function rootTag(source) {
 // is the same placeholder under another name — `<Fragment set:html={content}/>`
 // inside a <Tag> is where the default slot renders. Which const holds it comes
 // from slotApiUses.
-function defaultSlotInline(source) {
+export function defaultSlotInline(source: string): boolean {
   const fm = source.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/);
   const frontmatter = fm ? fm[0] : '';
   const body = fm ? source.slice(fm[0].length) : source;
-  const heldBy = new Set(
-    slotApiUses(source)
-      .filter((u) => u.slot === 'default' && u.varName)
-      .map((u) => u.varName)
-  );
-  const stack = [];
+  const heldBy = new Set<string>();
+  for (const u of slotApiUses(source)) {
+    if (u.slot === 'default' && u.varName) heldBy.add(u.varName);
+  }
+  const stack: string[] = [];
   const re = /<(\/?)([A-Za-z][\w.-]*)\b((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^}]*\})*?)(\/?)>/g;
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(body)) !== null) {
-    const [, closing, tag, attrs, selfClosing] = m;
+    const closing = m[1] ?? '';
+    const tag = m[2];
+    const attrs = m[3] ?? '';
+    const selfClosing = m[4] ?? '';
+    if (!tag) continue;
     const html = !closing && attrs.match(/\bset:html\s*=\s*\{\s*([A-Za-z_$][\w$]*)\s*\}/);
     const isSlot = tag.toLowerCase() === 'slot' && !closing && !/\bname\s*=/.test(attrs);
     // A <Fragment> renders nothing of its own, so what wraps the content is
     // the tag above it. Anything else IS the wrapper.
-    const placeholder = isSlot || (html && heldBy.has(html[1]));
+    const placeholder = isSlot || (html && html[1] !== undefined && heldBy.has(html[1]));
     if (placeholder) {
       const parent = isSlot || tag === 'Fragment' ? stack[stack.length - 1] : tag;
       if (!parent) return false;
@@ -2691,13 +2897,13 @@ function defaultSlotInline(source) {
 
 // Extracts the tag from `interface Props extends HTMLAttributes<"button">`
 // so the UI can offer that element's built-in attributes (type, disabled, …).
-function parseExtendsTag(source) {
+export function parseExtendsTag(source: string): string | null {
   const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const frontmatter = fm ? fm[1] : '';
+  const frontmatter = fm ? fm[1] ?? '' : '';
   const m = frontmatter.match(
     /interface\s+Props\s+extends\s+(?:astroHTML\.JSX\.)?HTMLAttributes\s*<\s*['"](\w+)['"]\s*>/
   );
-  return m ? m[1] : null;
+  return m && m[1] !== undefined ? m[1] : null;
 }
 
 // What a number prop will actually accept. TypeScript can't say "greater than
@@ -2705,12 +2911,12 @@ function parseExtendsTag(source) {
 // exact, or in the sentence a human reads, which is a guess and can be
 // overridden by a tag. Returns {} when the doc says nothing about a range.
 const NUMBER_RE = String.raw`-?\d+(?:\.\d+)?`;
-function numberRules(doc) {
+export function numberRules(doc: string): NumberRule {
   if (!doc) return {};
-  const rules = {};
-  const tag = (name) => {
+  const rules: NumberRule = {};
+  const tag = (name: string): number | undefined => {
     const m = doc.match(new RegExp(`@${name}\\s+(${NUMBER_RE})`, 'i'));
-    return m ? parseFloat(m[1]) : undefined;
+    return m && m[1] !== undefined ? parseFloat(m[1]) : undefined;
   };
   const min = tag('min');
   const max = tag('max');
@@ -2726,10 +2932,10 @@ function numberRules(doc) {
   // read, so "no more than 8" can't be picked up a second time by the bare
   // "more than" pattern underneath it and turned into a minimum.
   let prose = doc.replace(/@\w+\s+-?[\d.]+/g, ' ');
-  const take = (re, apply) => {
+  const take = (re: RegExp, apply: (...nums: number[]) => void): void => {
     const m = prose.match(re);
     if (!m) return;
-    apply(...m.slice(1).map(parseFloat));
+    apply(...m.slice(1).map((x) => parseFloat(x ?? '')));
     prose = prose.replace(m[0], ' ');
   };
   take(new RegExp(`between\\s+(${NUMBER_RE})\\s+and\\s+(${NUMBER_RE})`, 'i'), (a, b) => {
@@ -2761,7 +2967,7 @@ function numberRules(doc) {
   return rules;
 }
 
-function normalizeType(t) {
+function normalizeType(t: string): NormalizedType {
   // Union of string literals ('primary' | 'secondary') → enum with options.
   const parts = t.split('|').map((s) => s.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -2802,8 +3008,8 @@ function normalizeType(t) {
 }
 
 // Serializes a plain node list (used for standalone HTML chunk files).
-function serializeNodes(nodes) {
-  const lines = [];
+export function serializeNodes(nodes: AstroNode[]): string {
+  const lines: string[] = [];
   for (const node of nodes) serializeNode(node, '', lines);
   return lines.join('\n') + '\n';
 }
@@ -2818,9 +3024,9 @@ function serializeNodes(nodes) {
 
 let chunkGroupId = 1;
 
-function resolveChunks(model, pagePath, opts = {}) {
+export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePageOpts = {}): void {
   // ident -> absolute chunk file path
-  const rawImports = new Map();
+  const rawImports = new Map<string, string>();
   for (const imp of model.imports) {
     if (/\.html\?raw$/i.test(imp.path) && imp.path.startsWith('.')) {
       rawImports.set(
@@ -2832,17 +3038,19 @@ function resolveChunks(model, pagePath, opts = {}) {
   if (!rawImports.size) return;
 
   // const main = [a, b, c].join("") aggregations in the frontmatter.
-  const aggregates = new Map();
+  const aggregates = new Map<string, string[]>();
   const aggRe = /(?:const|let)\s+(\w+)\s*=\s*\[([^\]]*)\]\s*\.join\(/g;
-  let am;
+  let am: RegExpExecArray | null;
   while ((am = aggRe.exec(model.extraFrontmatter || '')) !== null) {
-    const idents = am[2].split(',').map((s) => s.trim()).filter(Boolean);
-    if (idents.length && idents.every((i) => /^\w+$/.test(i))) {
-      aggregates.set(am[1], idents);
+    const body = am[2] ?? '';
+    const idents = body.split(',').map((s) => s.trim()).filter(Boolean);
+    const key = am[1];
+    if (key && idents.length && idents.every((i) => /^\w+$/.test(i))) {
+      aggregates.set(key, idents);
     }
   }
 
-  const parseChunkFile = (filePath) => {
+  const parseChunkFile = (filePath: string): AstroNode[] | null => {
     try {
       // Chunk offsets are into the chunk file, not the page — locateSelection
       // switches files at the boundary node.
@@ -2856,7 +3064,7 @@ function resolveChunks(model, pagePath, opts = {}) {
     }
   };
 
-  const walk = (list) => {
+  const walk = (list: AstroNode[]): void => {
     for (const node of list) {
       if (
         node.kind === 'component' &&
@@ -2866,6 +3074,7 @@ function resolveChunks(model, pagePath, opts = {}) {
         const ref = node.props['set:html'].value.trim();
         if (rawImports.has(ref)) {
           const file = rawImports.get(ref);
+          if (!file) continue;
           const children = parseChunkFile(file);
           if (children) {
             node.chunkFile = file;
@@ -2874,10 +3083,12 @@ function resolveChunks(model, pagePath, opts = {}) {
           continue;
         }
         if (aggregates.has(ref)) {
-          const groups = [];
-          for (const ident of aggregates.get(ref)) {
+          const groups: AstroNode[] = [];
+          const idents = aggregates.get(ref) ?? [];
+          for (const ident of idents) {
             if (!rawImports.has(ident)) continue;
             const file = rawImports.get(ident);
+            if (!file) continue;
             const children = parseChunkFile(file);
             if (children) {
               groups.push({
@@ -2906,14 +3117,19 @@ function resolveChunks(model, pagePath, opts = {}) {
 // import's identifier: the Fragment's own path for a lone chunk, the
 // chunk-group's path for each member of a joined aggregate. Requires a model
 // that's been through resolveChunks.
-function chunkImportMarks(model) {
+function chunkImportMarks(model: PageModel): Map<string, { path: string; group: boolean }> {
   const marks = new Map();
-  const walk = (list, prefix) => {
-    list.forEach((node, i) => {
+  const walk = (list: AstroNode[], prefix: string): void => {
+    list.forEach((node: AstroNode, i: number) => {
       const p = prefix ? `${prefix}.${i}` : String(i);
       if (node.chunkFile) {
         const group = node.kind === 'chunk-group';
-        const ident = group ? node.name : node.props?.['set:html']?.value?.trim();
+        const setHtml = node.props?.['set:html'];
+        const ident = group
+          ? node.name
+          : setHtml && setHtml.type !== 'bare' && 'value' in setHtml
+            ? String(setHtml.value ?? '').trim()
+            : undefined;
         if (ident) marks.set(ident, { path: p, group });
       }
       if (Array.isArray(node.children)) walk(node.children, p);
@@ -2929,10 +3145,10 @@ function chunkImportMarks(model) {
 // "<file>#<path>" key — the file half rides along untouched. A group also gets
 // a marker pair of its own — nothing in the page wraps it. Returns null when
 // the chunk isn't representable, so the caller can serve it unmarked.
-function markChunkHtml(source, prefix, group) {
+export function markChunkHtml(source: string, prefix: string, group?: boolean): string | null {
   const { nodes, clean } = parseTemplate(source);
   if (!clean) return null;
-  const lines = [];
+  const lines: string[] = [];
   if (group) lines.push(`<!--avb-s:${prefix}-->`);
   nodes.forEach((node, i) => serializeNodeMarked(node, '', lines, `${prefix}.${i}`));
   if (group) lines.push(`<!--avb-e:${prefix}-->`);
@@ -2944,10 +3160,10 @@ function markChunkHtml(source, prefix, group) {
 // ---------------------------------------------------------------------------
 
 // 1-based line number of a source offset.
-function lineOf(source, offset) {
+function lineOf(source: string, offset: number): number {
   let line = 1;
   for (let i = 0; i < offset && i < source.length; i++) {
-    if (source[i] === '\n') line++;
+    if (source.charAt(i) === '\n') line++;
   }
   return line;
 }
@@ -2961,7 +3177,7 @@ function lineOf(source, offset) {
 // in the imported .html, not in the page that pulls it in. A node with no
 // range of its own (an unrepresentable file, a synthetic chunk group, a path
 // that no longer resolves) comes back as a bare file.
-function locateSelection(absPath, indexPath) {
+export function locateSelection(absPath: string, indexPath?: string | null): SelectionLocation | null {
   let source;
   try {
     source = fs.readFileSync(absPath, 'utf8');
@@ -2981,28 +3197,33 @@ function locateSelection(absPath, indexPath) {
   resolveChunks(parsed.model, absPath, { locs: true });
 
   let file = absPath;
-  let list = parsed.model.nodes;
-  let node = null;
+  let list: AstroNode[] | null | undefined = parsed.model.nodes;
+  let node: AstroNode | null = null;
   for (const part of indexPath.split('.')) {
     // Stepping past a chunk boundary: everything below it is written in the
     // chunk file, while the boundary node itself belongs to the page.
     if (node?.chunkFile) file = node.chunkFile;
-    node = Array.isArray(list) ? list[Number(part)] : null;
+    node = Array.isArray(list) ? list[Number(part)] ?? null : null;
     if (!node) return { file };
     list = node.children;
   }
+  if (!node) return { file };
   // A branch has no markup of its own. `{render && ( … )}` writes one brace, a
   // condition and then the contents — so nothing in the file is the branch, and
   // it was the one kind of node a selection could not be turned into a line
   // range. What it stands for is what is inside it.
-  let span = node;
-  if (typeof span.start !== 'number' && Array.isArray(node.children)) {
+  let spanStart = node.start;
+  let spanEnd = node.end;
+  if (typeof spanStart !== 'number' && Array.isArray(node.children)) {
     const placed = node.children.filter((c) => typeof c.start === 'number');
-    if (placed.length) {
-      span = { start: placed[0].start, end: placed[placed.length - 1].end };
+    const firstPlaced = placed[0];
+    const lastPlaced = placed[placed.length - 1];
+    if (firstPlaced && lastPlaced && typeof firstPlaced.start === 'number' && typeof lastPlaced.end === 'number') {
+      spanStart = firstPlaced.start;
+      spanEnd = lastPlaced.end;
     }
   }
-  if (typeof span.start !== 'number') return { file };
+  if (typeof spanStart !== 'number' || typeof spanEnd !== 'number') return { file };
 
   let text = source;
   if (file !== absPath) {
@@ -3015,28 +3236,10 @@ function locateSelection(absPath, indexPath) {
   // Text nodes run from the end of the previous tag, so their range starts and
   // ends in whitespace on lines that hold nothing else. Tighten it to the
   // lines the content is actually on.
-  let start = span.start;
-  let end = Math.min(span.end, text.length);
-  while (start < end && /\s/.test(text[start])) start++;
-  while (end > start && /\s/.test(text[end - 1])) end--;
+  let start = spanStart;
+  let end = Math.min(spanEnd, text.length);
+  while (start < end && /\s/.test(text.charAt(start))) start++;
+  while (end > start && /\s/.test(text.charAt(end - 1))) end--;
   return { file, startLine: lineOf(text, start), endLine: lineOf(text, end - 1) };
 }
 
-module.exports = {
-  parsePage,
-  locateSelection,
-  serializePage,
-  serializePageMarked,
-  parseTemplate,
-  serializeNodes,
-  resolveChunks,
-  markChunkHtml,
-  parsePropSchema,
-  parseExtendsTag,
-  parseSlots,
-  defaultSlotInline,
-  rootTag,
-  numberRules,
-  parseAttrs,
-  serializeAttrs,
-};

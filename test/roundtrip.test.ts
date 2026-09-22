@@ -29,7 +29,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { parsePage, serializePage } = require('../electron/astroParser.js') as {
+const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { editable: boolean; model: any; reason?: string };
   serializePage: (model: any) => string;
 };

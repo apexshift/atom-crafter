@@ -12,7 +12,13 @@ import { fileURLToPath } from 'url';
 import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const cssVars = require('../electron/cssVars.js');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const cssVars = require('../electron/cssVars.ts');
+restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('vars-panel — stylesheets, and what is in them', () => {

@@ -10,7 +10,7 @@ import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const require = createRequire(import.meta.url);
-const { parseSlots, defaultSlotInline } = require('../electron/astroParser.js') as {
+const { parseSlots, defaultSlotInline } = require('../electron/astroParser.ts') as {
   parseSlots: (src: string) => string[];
   defaultSlotInline: (src: string) => boolean;
 };

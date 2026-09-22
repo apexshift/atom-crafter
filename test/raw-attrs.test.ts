@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePage } = require('../electron/astroParser.js') as {
+const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { model: { nodes: any[] } };
   serializePage: (model: any) => string;
 };

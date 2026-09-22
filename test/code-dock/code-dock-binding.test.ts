@@ -12,7 +12,7 @@ import {
 } from '../../src/code-dock/codeDockBinding';
 
 const require = createRequire(import.meta.url);
-const { serializeNodes, parseTemplate } = require('../../electron/astroParser.js') as TemplateCodec;
+const { serializeNodes, parseTemplate } = require('../../electron/astroParser.ts') as TemplateCodec;
 
 const codec: TemplateCodec = { serializeNodes, parseTemplate };
 

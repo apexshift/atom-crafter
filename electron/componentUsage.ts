@@ -9,18 +9,18 @@
 // list would be missing something the number promised, and nothing would say
 // which of them was lying.
 
-const fs = require('fs');
-const path = require('path');
-const { aliasMap, boundNames, resolveSpec } = require('./content/cmsRefs.ts');
+import fs from 'node:fs';
+import path from 'node:path';
+import { aliasMap, boundNames, resolveSpec, type PathAlias } from './content/cmsRefs.ts';
 
-const toPosix = (p) => p.split(path.sep).join('/');
+const toPosix = (p: string): string => p.split(path.sep).join('/');
 
 /** Every file that can hold an instance: .astro anywhere, and markdown pages,
  *  which render components too. The same set the palette's own count walks. */
-function astroFiles(dir) {
+export function astroFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
-  const out = [];
-  const walk = (d) => {
+  const out: string[] = [];
+  const walk = (d: string): void => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
       const full = path.join(d, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -42,18 +42,23 @@ function astroFiles(dir) {
  * palette was the number of times the name appeared, which is not the same
  * thing as the number of times the component is used.
  */
-function templateOf(source) {
+export function templateOf(source: unknown): string {
   return String(source ?? '').replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/, '');
 }
 
 /** How many times `source` uses `<Name …>`. Closing tags and frontmatter code
  *  don't count. */
-function countIn(source, name) {
+export function countIn(source: unknown, name: unknown): number {
   if (!/^[A-Za-z][A-Za-z0-9]*$/.test(String(name || ''))) return 0;
-  return (templateOf(source).match(new RegExp(`<${name}[\\s/>]`, 'g')) || []).length;
+  return (templateOf(source).match(new RegExp(`<${String(name)}[\\s/>]`, 'g')) || []).length;
 }
 
 const IMPORT_RE = /^[ \t]*import\s+([^;'"]*?)\s+from\s*['"]([^'"]+)['"]/gm;
+
+interface ImportBinding {
+  names: string[];
+  candidates: Set<string>;
+}
 
 /**
  * What each import in a file brings in, as `{ names, candidates }`.
@@ -67,15 +72,18 @@ const IMPORT_RE = /^[ \t]*import\s+([^;'"]*?)\s+from\s*['"]([^'"]+)['"]/gm;
  * of a layout on every page in the project. The name to count is whatever THAT
  * file calls it.
  */
-function importsOf(source, file, aliases) {
-  const out = [];
+export function importsOf(source: unknown, file: string, aliases: PathAlias[]): ImportBinding[] {
+  const out: ImportBinding[] = [];
   IMPORT_RE.lastIndex = 0;
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = IMPORT_RE.exec(String(source))) !== null) {
-    const names = boundNames(m[1]);
+    const clause = m[1];
+    const spec = m[2];
+    if (clause === undefined || spec === undefined) continue;
+    const names = boundNames(clause);
     if (!names.length) continue;
-    const candidates = new Set();
-    for (const base of resolveSpec(m[2], file, aliases)) {
+    const candidates = new Set<string>();
+    for (const base of resolveSpec(spec, file, aliases)) {
       candidates.add(base);
       // A specifier can leave the extension off; components are .astro.
       if (!/\.[a-z]+$/i.test(base)) candidates.add(`${base}.astro`);
@@ -85,17 +93,24 @@ function importsOf(source, file, aliases) {
   return out;
 }
 
+export interface InstancesOpts {
+  file: string;
+  targetPath?: string | null;
+  name: string;
+  aliases?: PathAlias[];
+}
+
 /**
  * How many instances of one component a file holds — counted under the name
  * that file imports it as. A file that doesn't import it falls back to the
  * component's own name: markdown pages and auto-import integrations render
  * components they never name in an import.
  */
-function instancesIn(source, { file, targetPath, name, aliases = [] }) {
+export function instancesIn(source: unknown, { file, targetPath, name, aliases = [] }: InstancesOpts): number {
   const target = targetPath ? path.resolve(targetPath) : null;
   if (target) {
     const imports = importsOf(source, file, aliases);
-    const local = [];
+    const local: string[] = [];
     for (const imp of imports) {
       if ([...imp.candidates].some((c) => path.resolve(c) === target)) local.push(...imp.names);
     }
@@ -108,6 +123,21 @@ function instancesIn(source, { file, targetPath, name, aliases = [] }) {
   return countIn(source, name);
 }
 
+export type UsageKind = 'page' | 'layout' | 'component' | 'file';
+
+export interface UsageFile {
+  rel: string;
+  path: string;
+  kind: UsageKind;
+  count: number;
+}
+
+export interface ComponentUsageOpts {
+  projectPath: string;
+  name: string;
+  exclude?: string | null;
+}
+
 /**
  * The files that hold instances of `name`, most-used first, each as
  * `{ rel, path, kind, count }`. `kind` is where the file lives — a page, a
@@ -117,13 +147,16 @@ function instancesIn(source, { file, targetPath, name, aliases = [] }) {
  * The component's own file is left out: a file is not one of its own users, and
  * a recursive component would otherwise list itself above everything else.
  */
-function componentUsage({ projectPath, name, exclude }) {
+export function componentUsage({ projectPath, name, exclude }: ComponentUsageOpts): {
+  files: UsageFile[];
+  total: number;
+} {
   const src = path.join(projectPath, 'src');
   const skip = exclude ? path.resolve(exclude) : null;
   // `exclude` is the component's own file, which is also the file every other
   // file's import has to resolve to for its local name to count.
   const aliases = aliasMap(projectPath);
-  const kindOf = (file) => {
+  const kindOf = (file: string): UsageKind => {
     const rel = toPosix(path.relative(src, file));
     if (rel.startsWith('pages/')) return 'page';
     if (rel.startsWith('layouts/')) return 'layout';
@@ -131,16 +164,18 @@ function componentUsage({ projectPath, name, exclude }) {
     return 'file';
   };
 
-  const files = [];
+  const files: UsageFile[] = [];
   for (const file of astroFiles(src)) {
     if (skip && path.resolve(file) === skip) continue;
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(file, 'utf8');
     } catch {
       continue;
     }
-    const count = instancesIn(text, { file, targetPath: exclude, name, aliases });
+    const instanceOpts: InstancesOpts = { file, name, aliases };
+    if (exclude !== undefined) instanceOpts.targetPath = exclude;
+    const count = instancesIn(text, instanceOpts);
     if (!count) continue;
     files.push({
       rel: toPosix(path.relative(projectPath, file)),
@@ -153,5 +188,3 @@ function componentUsage({ projectPath, name, exclude }) {
   files.sort((a, b) => b.count - a.count || a.rel.localeCompare(b.rel));
   return { files, total: files.reduce((n, f) => n + f.count, 0) };
 }
-
-module.exports = { componentUsage, countIn, instancesIn, importsOf, templateOf, astroFiles };

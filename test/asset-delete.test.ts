@@ -141,7 +141,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
   });
 
   test('the file goes somewhere it can be got back from', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.js'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
     const handler = assetsSrc.slice(assetsSrc.indexOf("ipcMain.handle('assets:delete'"), assetsSrc.indexOf("ipcMain.handle('assets:readText'"));
     expect(/shell\.trashItem\(abs\)/.test(handler), ['deleting sends the file to the bin', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/unlinkSync|rmSync/.test(handler), ['never unlinks it outright', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

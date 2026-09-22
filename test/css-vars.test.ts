@@ -8,11 +8,17 @@ import path from 'path';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { readVariables, setVariable, readDeclarations } = require('../electron/cssVars.js') as {
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const { readVariables, setVariable, readDeclarations } = require('../electron/cssVars.ts') as {
   readVariables: (root: string) => any;
   setVariable: (root: string, opts: any) => any;
   readDeclarations: (css: string) => any[];
 };
+restoreTsLoader();
 const DEFAULT = path.join(os.homedir(), 'Documents', 'Projects', 'lumos-framework');
 const source = path.resolve(process.env.ATOMCRAFTER_CSS_FIXTURE || DEFAULT);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'styles'));

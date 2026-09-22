@@ -3,7 +3,7 @@
 // text + the local names each consumer binds the component to — it does not
 // parse templates or rewrite anything (that's propertyRename.ts).
 //
-// Import resolution reuses the same alias/binding helpers componentUsage.js
+// Import resolution reuses the same alias/binding helpers componentUsage.ts
 // already uses for the "used in" list, so a consumer found here is a consumer
 // the palette already agrees exists.
 
@@ -104,7 +104,7 @@ function specsResolveToTarget(
 }
 
 /** The template body — everything after the closing frontmatter fence, or
- *  the whole file when there's none. Mirrors componentUsage.js's split. */
+ *  the whole file when there's none. Mirrors componentUsage.ts's split. */
 function templateBody(source: string): string {
   const match = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(source);
   return match ? source.slice(match[0].length) : source;

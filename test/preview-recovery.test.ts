@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 import { createPreviewWatch } from '../src/previewRecovery.js';
 
 const require = createRequire(import.meta.url);
-const { probeUrl } = require('../electron/devProbe.js') as {
+const { probeUrl } = require('../electron/devProbe.ts') as {
   probeUrl: (url: string) => Promise<{ ok: boolean; status: number }>;
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -203,7 +203,7 @@ describe('preview-recovery — getting the preview back after a compile error', 
   });
 
   test('who asks the first question', () => {
-    const watch = fs.readFileSync(path.join(ROOT, 'electron', 'watch.js'), 'utf8');
+    const watch = fs.readFileSync(path.join(ROOT, 'electron', 'watch.ts'), 'utf8');
     const at = watch.indexOf('watcher = fs.watch(srcDir');
     const handler = watch.slice(at, watch.indexOf('const publicDir', at));
     expect(at !== -1, 'the src watcher is still there').toBe(true);
@@ -212,6 +212,6 @@ describe('preview-recovery — getting the preview back after a compile error', 
     expect(poke !== -1, ['a change under src says the site may have changed', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(poke !== -1 && firstBranchReturn !== -1 && poke < firstBranchReturn, ['before anything decides the kind is not interesting', `poke at ${poke}, first return at ${firstBranchReturn}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/if \(!isSelfWrite\(changed\)\) notePageMayHaveChanged\(true\);/.test(handler), ['and not for the app’s own writes, which say it themselves', handler.slice(0, 400)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/function markSelfWrite\(p\) \{[\s\S]{0,160}notePageMayHaveChanged\(\);/.test(watch), ['a write the app makes says it through markSelfWrite', 'an in-app write would go unannounced'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/function markSelfWrite\(p(?::\s*string)?\)(?::\s*void)?\s*\{[\s\S]{0,160}notePageMayHaveChanged\(\);/.test(watch), ['a write the app makes says it through markSelfWrite', 'an in-app write would go unannounced'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

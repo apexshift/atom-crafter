@@ -13,7 +13,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
 
+// Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
+// the stub below can intercept (same hook shape as electron/main.js).
+installTsLoader();
 const electronStub = {
   ipcMain: {
     handle() {},
@@ -27,7 +34,7 @@ Module.prototype.require = function (id: string) {
 const {
   registerStyles,
   cleanupStyles,
-} = require('../electron/styles.js') as {
+} = require('../electron/styles.ts') as {
   registerStyles: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -36,6 +43,7 @@ const {
   cleanupStyles: () => void;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -66,7 +74,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
 
   test('the host registers it, cleanup is a no-op, and containment is host assertInProject', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.js'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
     expect(
       /registerStyles\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Styles at ready with the full bag', 'Styles is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -76,23 +84,26 @@ describe('styles — css:* and style:* handles, as a capability', () => {
       ['and includes cleanupStyles in cleanupAll', 'the host never tears Styles down'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
     expect(
-      /function cleanupStyles\(\) \{\}/.test(stylesSrc),
+      /function cleanupStyles\(\)(?::\s*void)? \{\}/.test(stylesSrc),
       ['cleanupStyles is a no-op — Styles owns no watcher or child', 'cleanup grew a body'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
-    expect(/require\('\.\/assertInProject'\)/.test(stylesSrc), 'Styles requires host assertInProject').toBe(true);
+    expect(
+      /from '\.\/assertInProject\.ts'/.test(stylesSrc),
+      'Styles requires host assertInProject'
+    ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(stylesSrc), 'Styles never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(stylesSrc), 'Styles does not construct a window').toBe(true);
     expect(!/fs\.watch/.test(stylesSrc), 'watchers stay off Styles').toBe(true);
   });
 
   test('every handle ignores renderer projectPath', () => {
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.js'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
     expect(!/\{\s*projectPath/.test(stylesSrc), ['no handle destructures renderer projectPath', 'a handle still trusts the renderer path'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/requireRoot\(\)/.test(stylesSrc), 'handles read identity through requireRoot() instead').toBe(true);
   });
 
   test('a css write and style:writeFile both send css:changed; no style:changed channel exists', () => {
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.js'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
     expect(!/style:changed/.test(stylesSrc), 'no new style:changed channel').toBe(true);
     const writeFileHandle = stylesSrc.slice(stylesSrc.indexOf("'style:writeFile'"));
     expect(/send\('css:changed', \{\}\)/.test(writeFileHandle), 'style:writeFile notifies css:changed').toBe(true);

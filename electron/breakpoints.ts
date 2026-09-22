@@ -1,0 +1,178 @@
+// Breakpoints IPC (#210) — read/write/remove atomcrafter.breakpoints.json.
+//
+// Independent of atomcrafter.framework.json/Framework's enabled state: every
+// project has a breakpoint list, seeded with Bricks-matched defaults the
+// first time it's read, the same way a project has a page tree whether or
+// not Framework is on.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { ipcMain } from 'electron';
+import {
+  DEFAULT_BREAKPOINTS,
+  isValidBreakpointList,
+  type Breakpoint,
+} from '../shared/breakpoints.ts';
+import type { BreakpointModelFile, BreakpointsWriteRequest } from '../shared/ipcContracts.ts';
+import { markSelfWrite } from './watch.ts';
+
+type ProjectRoot = () => string | null;
+
+let projectRoot: ProjectRoot = () => null;
+
+function requireRoot(): string {
+  const root = projectRoot();
+  if (!root) throw new Error('No project is open.');
+  return root;
+}
+
+export const BREAKPOINTS_JSON = 'atomcrafter.breakpoints.json';
+
+// Same skip set styles.ts uses for stylesheet walks — keep the model-file
+// scan off node_modules / build output / the app's own generated config.
+const MODEL_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
+const MODEL_MARKER = 'atomcrafter:model';
+const ASTRO_SCAN_LIMIT = 512 * 1024;
+
+function writeBreakpoints(jsonPath: string, breakpoints: unknown): void {
+  markSelfWrite(jsonPath);
+  fs.writeFileSync(jsonPath, JSON.stringify(breakpoints, null, 2) + '\n', 'utf8');
+}
+
+function toPosix(p: string): string {
+  return p.split(path.sep).join('/');
+}
+
+/**
+ * Every .css / .astro file under the project that currently holds a compiled
+ * style-model block (#214). The engine-backed breakpoint actions (base flip,
+ * delete, pause) rewrite these and nothing else — hand-authored CSS outside
+ * the markers is never touched. Astro scan covers every `<style>` region
+ * (scoped and global), not only `is:global`.
+ */
+export function listModelFiles(root: string): BreakpointModelFile[] {
+  const out: BreakpointModelFile[] = [];
+  const walk = (dir: string, rel: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (MODEL_SKIP_DIRS.has(entry.name)) continue;
+        walk(full, relPath);
+        continue;
+      }
+      const isCss = /\.(css|scss|sass|less)$/i.test(entry.name);
+      const isAstro = /\.astro$/i.test(entry.name);
+      if (!isCss && !isAstro) continue;
+      try {
+        const { size } = fs.statSync(full);
+        if (isAstro && size > ASTRO_SCAN_LIMIT) continue;
+        const text = fs.readFileSync(full, 'utf8');
+        if (!text.includes(MODEL_MARKER)) continue;
+        out.push({
+          rel: toPosix(relPath),
+          name: entry.name,
+          path: full,
+          kind: isAstro ? 'astro' : 'css',
+        });
+      } catch {
+        /* unreadable — skip */
+      }
+    }
+  };
+  walk(root, '');
+  return out.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+function isBreakpointsWriteRequest(value: unknown): value is BreakpointsWriteRequest {
+  // Mirror the pre-typed destructure: any `{ breakpoints }` payload is written
+  // through. Shape validation belongs to read, not write.
+  if (!value || typeof value !== 'object') return false;
+  return Array.isArray(Reflect.get(value, 'breakpoints'));
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+interface RegisterDeps {
+  projectRoot: ProjectRoot;
+}
+
+/**
+ * @param bag Host bag — only `projectRoot` is used.
+ */
+export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
+  projectRoot = pr;
+
+  ipcMain.handle(
+    'breakpoints:read',
+    async (): Promise<Breakpoint[] | { error: string }> => {
+      const root = requireRoot();
+      const jsonPath = path.join(root, BREAKPOINTS_JSON);
+      if (!fs.existsSync(jsonPath)) {
+        writeBreakpoints(jsonPath, DEFAULT_BREAKPOINTS);
+        return DEFAULT_BREAKPOINTS;
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      } catch (err) {
+        return { error: String(errorMessage(err) || err) };
+      }
+      // Valid JSON that isn't a valid breakpoint list (a hand edit dropped
+      // `base` from every entry, an empty array, …) is an error too — the
+      // caller falls back to defaults the same way it does for a parse
+      // failure, rather than passing a list downstream that would throw the
+      // first time something asks for the base breakpoint.
+      if (!isValidBreakpointList(parsed)) {
+        return {
+          error:
+            'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base',
+        };
+      }
+      return parsed;
+    }
+  );
+
+  ipcMain.handle('breakpoints:write', async (_e, payload: unknown): Promise<{ ok: true }> => {
+    if (!isBreakpointsWriteRequest(payload)) {
+      throw new Error('breakpoints:write expects { breakpoints }');
+    }
+    const { breakpoints } = payload;
+    const root = requireRoot();
+    const jsonPath = path.join(root, BREAKPOINTS_JSON);
+    writeBreakpoints(jsonPath, breakpoints);
+    return { ok: true };
+  });
+
+  ipcMain.handle('breakpoints:remove', async (): Promise<{ ok: true }> => {
+    const root = requireRoot();
+    const jsonPath = path.join(root, BREAKPOINTS_JSON);
+    if (fs.existsSync(jsonPath)) {
+      markSelfWrite(jsonPath);
+      try {
+        fs.unlinkSync(jsonPath);
+      } catch {
+        /* already gone */
+      }
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle(
+    'breakpoints:listModelFiles',
+    async (): Promise<{ files: BreakpointModelFile[] }> => {
+      return { files: listModelFiles(requireRoot()) };
+    }
+  );
+}
+
+export function cleanupBreakpoints(): void {}

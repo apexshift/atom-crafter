@@ -9,17 +9,32 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { covers } from './buildPatterns';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ENTRY = path.join('electron', 'astroParser.js');
+const ENTRY = path.join('electron', 'astroParser.ts');
+
+function resolveLocal(fromRel: string, spec: string): string | null {
+  let next = path.join(path.dirname(fromRel), spec);
+  if (fs.existsSync(path.join(ROOT, next))) return next;
+  for (const ext of ['.ts', '.js', '.mjs', '.cjs']) {
+    if (fs.existsSync(path.join(ROOT, next + ext))) return next + ext;
+  }
+  return null;
+}
 
 function closureOf(rel: string, seen = new Set<string>()) {
   if (seen.has(rel)) return seen;
   seen.add(rel);
   const source = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  for (const m of source.matchAll(/require\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
-    let next = path.join(path.dirname(rel), m[1]);
-    if (!fs.existsSync(path.join(ROOT, next))) next += '.js';
-    if (!fs.existsSync(path.join(ROOT, next))) {
-      expect(false, [`the require ${JSON.stringify(m[1])} in ${rel} resolves`, 'nothing on disk answers to it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  // Follow both CJS requires and ESM relative imports (converted modules use
+  // `import … from './htmlText.ts'`).
+  const specs = [
+    ...source.matchAll(/require\(\s*['"](\.[^'"]+)['"]\s*\)/g),
+    ...source.matchAll(/\bfrom\s*['"](\.[^'"]+)['"]/g),
+    ...source.matchAll(/\bimport\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g),
+  ];
+  for (const m of specs) {
+    const next = resolveLocal(rel, m[1]);
+    if (!next) {
+      expect(false, [`the import ${JSON.stringify(m[1])} in ${rel} resolves`, 'nothing on disk answers to it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       continue;
     }
     closureOf(next, seen);
@@ -33,7 +48,7 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
   const files = [...closureOf(ENTRY)];
 
   test('the parser and everything it pulls in is unpacked', () => {
-    expect(/astroParser\.js/.test(fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
+    expect(/astroParser\.ts/.test(fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
     expect(files.length > 1, ['and it pulls in more than itself', files.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const rel of files) {
       expect(patterns.some((p) => covers(p, rel)), [`${rel} is unpacked, so plain Node can read it`, `no asarUnpack pattern covers it — ${patterns.join(' , ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

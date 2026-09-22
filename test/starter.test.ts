@@ -9,10 +9,16 @@ import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { createStarter, STARTERS } = require('../electron/starter.js') as {
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const { createStarter, STARTERS } = require('../electron/starter.ts') as {
   createStarter: (options: any) => Promise<any>;
   STARTERS: Record<string, { create: string }>;
 };
+restoreTsLoader();
 const git = (cwd: string, args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
 

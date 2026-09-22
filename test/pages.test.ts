@@ -14,6 +14,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+
+// Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
+// the stub below can intercept (same hook shape as electron/main.js).
+installTsLoader();
 
 const templateHandlers: Record<string, (event: { returnValue?: unknown }, ...args: unknown[]) => void> = {};
 const electronStub = {
@@ -33,7 +41,7 @@ const {
   cleanupPages,
   routeForPage,
   writePageText,
-} = require('../electron/pages.js') as {
+} = require('../electron/pages.ts') as {
   registerPages: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -44,6 +52,7 @@ const {
   writePageText: (pagePath: string, text: string) => void;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -194,7 +203,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
 
   test('the host registers it, and Pages stays off Dev, selection and injected routes', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const pagesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'pages.js'), 'utf8');
+    const pagesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'pages.ts'), 'utf8');
     expect(
       /registerPages\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Pages at ready with the full bag', 'Pages is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -218,7 +227,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(!/openProjectRoot\s*=/.test(pagesSrc), 'Pages never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(pagesSrc), 'Pages does not construct a window').toBe(true);
     expect(
-      /function cleanupPages\(\) \{\n  for \(const t of styleNudges\.values\(\)\) clearTimeout\(t\);\n  styleNudges\.clear\(\);\n\}/.test(pagesSrc),
+      /export function cleanupPages\(\)(?::\s*void)? \{\n  for \(const t of styleNudges\.values\(\)\) clearTimeout\(t\);\n  styleNudges\.clear\(\);\n\}/.test(pagesSrc),
       ['cleanupPages cancels nudge timers without flushing them', 'a flush snuck into cleanup'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
   });

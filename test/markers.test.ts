@@ -5,7 +5,7 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePageMarked } = require('../electron/astroParser.js') as {
+const { parsePage, serializePageMarked } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { editable: boolean; model: any };
   serializePageMarked: (model: any) => string;
 };

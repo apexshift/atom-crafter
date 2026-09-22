@@ -5,13 +5,19 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parseConflict, renderResolved, clashCount, threeWay, mergeInline } = require('../electron/conflicts.js') as {
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const { parseConflict, renderResolved, clashCount, threeWay, mergeInline } = require('../electron/conflicts.ts') as {
   parseConflict: (text: any) => any[];
   renderResolved: (parts: any, picks?: any[]) => string;
   clashCount: (parts: any[]) => number;
   threeWay: (base: string[], ours: string[], theirs: string[]) => any[];
   mergeInline: (base: string | null, ours: string, theirs: string) => string | null;
 };
+restoreTsLoader();
 const conflicted = [
   'top unchanged',
   '<<<<<<< HEAD',

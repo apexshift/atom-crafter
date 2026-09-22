@@ -17,16 +17,16 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 
-const { ensureToolPath } = require('./run');
-const { scaffoldProject } = require('./scaffold');
-const { createStarter: buildStarter } = require('./starter');
-const { assertInProject, MAX_EDITABLE_BYTES } = require('./assertInProject');
-const { markSelfWrite } = require('./watch');
-const { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag } = require('./astroParser');
-const { findCollections, replaceCollection, readGeneral, writeGeneral, GENERAL } = require('./jsCollections');
+const { ensureToolPath } = require('./run.ts');
+const { scaffoldProject } = require('./scaffold.ts');
+const { createStarter: buildStarter } = require('./starter.ts');
+const { assertInProject, MAX_EDITABLE_BYTES } = require('./assertInProject.ts');
+const { markSelfWrite } = require('./watch.ts');
+const { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag } = require('./astroParser.ts');
+const { findCollections, replaceCollection, readGeneral, writeGeneral, GENERAL } = require('./jsCollections.ts');
 const { aliasMap, importersOf, resolveImport } = require('./content/cmsRefs.ts');
-const { componentFile } = require('./componentFile');
-const { componentUsage, instancesIn } = require('./componentUsage');
+const { componentFile } = require('./componentFile.ts');
+const { componentUsage, instancesIn } = require('./componentUsage.ts');
 
 const isWin = process.platform === 'win32';
 
@@ -643,7 +643,7 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   ipcMain.handle('project:scan', async () => {
     const projectPath = requireRoot();
-    const { routeForPage } = require('./pages');
+    const { routeForPage } = require('./pages.ts');
     // Dev and Project on disk call into each other (trailingSlash / install);
     // lazy-required at the call so CommonJS never sees a half-built exports
     // object from either side.

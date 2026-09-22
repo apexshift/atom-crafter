@@ -154,6 +154,12 @@ describe('vars-drop — what a drop on the variable list means', () => {
   describe('file-system round-trip', () => {
     let dir: string;
     let sheet: string;
+    let cssVars: {
+      readVariables: (root: string) => {
+        files: Array<{ groups: Array<{ blocks: Array<{ title?: string; rows: Array<{ name: string }> }> }> }>;
+      };
+      moveVariable: (root: string, move: unknown) => void;
+    };
 
     beforeAll(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-drop-'));
@@ -170,6 +176,13 @@ describe('vars-drop — what a drop on the variable list means', () => {
   --primary-bold: 700;
 }
 `);
+      const { install: installTsLoader, restore: restoreTsLoader }: {
+        install: () => void;
+        restore: () => void;
+      } = require('./loadElectronTs.cjs');
+      installTsLoader();
+      cssVars = require(path.join(__dirname, '..', 'electron', 'cssVars.ts'));
+      restoreTsLoader();
     });
 
     afterAll(() => {
@@ -177,7 +190,6 @@ describe('vars-drop — what a drop on the variable list means', () => {
     });
 
     test('a variable dropped into an empty group ends up in it', () => {
-      const cssVars = require(path.join(__dirname, '..', 'electron', 'cssVars.js'));
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
       const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());
@@ -191,7 +203,6 @@ describe('vars-drop — what a drop on the variable list means', () => {
     });
 
     test('a variable dropped onto another lands in front of it', () => {
-      const cssVars = require(path.join(__dirname, '..', 'electron', 'cssVars.js'));
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
       const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());
@@ -205,7 +216,6 @@ describe('vars-drop — what a drop on the variable list means', () => {
     });
 
     test('a variable dropped past everything goes to the last group', () => {
-      const cssVars = require(path.join(__dirname, '..', 'electron', 'cssVars.js'));
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
       const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());

@@ -41,24 +41,24 @@ Module._extensions['.ts'] = function loadTypeScript(module, filename) {
   module._compile(outputText, filename);
 };
 
-const { locateSelection } = require('./astroParser');
-const thumbs = require('./thumbs');
-const { menuTemplate } = require('./menuTemplate');
-const { openingBounds } = require('./windowBounds');
+const { locateSelection } = require('./astroParser.ts');
+const thumbs = require('./thumbs.ts');
+const { menuTemplate } = require('./menuTemplate.ts');
+const { openingBounds } = require('./windowBounds.ts');
 const { registerTerminal, cleanupTerminal } = require('./terminal');
-const { registerWatch, cleanupWatch } = require('./watch');
+const { registerWatch, cleanupWatch } = require('./watch.ts');
 const { registerGit, cleanupGit } = require('./git/git.ts');
-const { registerPages, cleanupPages } = require('./pages');
-const { registerAssets, cleanupAssets } = require('./assets');
-const { registerStyles, cleanupStyles } = require('./styles');
+const { registerPages, cleanupPages } = require('./pages.ts');
+const { registerAssets, cleanupAssets } = require('./assets.ts');
+const { registerStyles, cleanupStyles } = require('./styles.ts');
 const { registerContent, cleanupContent } = require('./content/content.ts');
 const { registerProject, cleanupProject } = require('./project');
 const { registerDev, cleanupDev } = require('./dev');
-const { registerFramework, cleanupFramework } = require('./framework');
-const { registerBreakpoints, cleanupBreakpoints } = require('./breakpoints');
+const { registerFramework, cleanupFramework } = require('./framework.ts');
+const { registerBreakpoints, cleanupBreakpoints } = require('./breakpoints.ts');
 const { registerComponentProperties } = require('./componentPropertiesIpc.ts');
-const { nodeCliCommand } = require('./nodeBin');
-const { findFreePort, serverAlive } = require('./netProbe');
+const { nodeCliCommand } = require('./nodeBin.ts');
+const { findFreePort, serverAlive } = require('./netProbe.ts');
 const { autoUpdater } = require('electron-updater');
 
 let mainWindow = null;

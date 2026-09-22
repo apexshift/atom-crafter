@@ -12,11 +12,11 @@
 // import that came along can't simply be copied — a relative path is relative
 // to the file it was written in, and the new file is somewhere else.
 
-const fs = require('fs');
-const path = require('path');
-const { serializePage, serializeNodes } = require('./astroParser');
+import fs from 'node:fs';
+import path from 'node:path';
+import { serializePage, serializeNodes, type AstroNode, type PageImport } from './astroParser.ts';
 
-const toPosix = (p) => p.split(path.sep).join('/');
+const toPosix = (p: string): string => p.split(path.sep).join('/');
 
 // A component's name is a filename, an import and a tag all at once — and the
 // capital is load-bearing: Astro reads a lowercase tag as an HTML element, so
@@ -32,7 +32,23 @@ const STARTER_BLOCKS = '<style>\n</style>\n\n<script>\n</script>\n';
  * the name can't be used — nothing is written here; the caller does that, so
  * every write to the project stays in one place.
  */
-function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [], blank = false }) {
+export type ComponentFileOpts = {
+  projectPath: string;
+  pagePath: string;
+  name: string;
+  nodes?: AstroNode[];
+  imports?: PageImport[];
+  props?: string[];
+  blank?: boolean;
+};
+
+export type ComponentFileResult = {
+  path: string;
+  rel: string;
+  text: string;
+};
+
+export function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [], blank = false }: ComponentFileOpts): ComponentFileResult {
   if (!VALID_NAME.test(String(name || ''))) {
     throw new Error('A component name has to be a word starting with a capital letter.');
   }
@@ -45,7 +61,7 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
   // Case-insensitively: on a Mac, Card.astro and card.astro are the same file,
   // and writing the second silently replaces the first.
   const clash = fs.existsSync(componentsDir)
-    ? fs.readdirSync(componentsDir).find((f) => f.toLowerCase() === `${name.toLowerCase()}.astro`)
+    ? fs.readdirSync(componentsDir).find((f: string) => f.toLowerCase() === `${name.toLowerCase()}.astro`)
     : null;
   if (clash) {
     throw new Error(`There's already a component called ${path.basename(clash, '.astro')}.`);
@@ -61,17 +77,17 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
   // Which of the page's imports this piece actually uses. Matched against the
   // serialized markup rather than the node kinds, so a name used inside an
   // expression (`{items.map(…)}`, `<Fragment set:html={raw} />`) counts too.
-  const markup = serializeNodes(nodes);
+  const markup = serializeNodes(nodes ?? []);
   const used = imports.filter(
-    (imp) =>
-      imp?.name && new RegExp(`(^|[^A-Za-z0-9_$])${imp.name}([^A-Za-z0-9_$]|$)`).test(markup)
+    (imp: PageImport) =>
+      !!imp.name && new RegExp(`(^|[^A-Za-z0-9_$])${imp.name}([^A-Za-z0-9_$]|$)`).test(markup)
   );
 
   // `@/components/Button.astro` and bare package names mean the same thing from
   // any file and travel untouched. A relative path was written from the page's
   // folder and has to be re-aimed from src/components.
   const pageDir = path.dirname(pagePath);
-  const moved = used.map((imp) => {
+  const moved = used.map((imp: PageImport): PageImport => {
     const spec = String(imp.path || '');
     if (!spec.startsWith('.')) return { ...imp };
     const rel = toPosix(path.relative(componentsDir, path.resolve(pageDir, spec)));
@@ -81,13 +97,13 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
   // The values the piece was reading from the page, now read from its props
   // instead. Astro's own convention, and the one the props panel reads back:
   // a destructure off Astro.props IS the component's interface.
-  const names = props.filter((p) => /^[A-Za-z_$][\w$]*$/.test(String(p || '')));
+  const names = props.filter((p: string) => /^[A-Za-z_$][\w$]*$/.test(String(p || '')));
   const extraFrontmatter = names.length ? `const { ${names.join(', ')} } = Astro.props;` : '';
 
   const body = serializePage({
     imports: moved,
     extraFrontmatter,
-    nodes,
+    nodes: nodes ?? [],
     // No imports and no props, no `---` block: a component that needs no
     // frontmatter shouldn't be handed an empty one.
     hadFrontmatter: moved.length > 0 || names.length > 0,
@@ -97,4 +113,3 @@ function componentFile({ projectPath, pagePath, name, nodes, imports = [], props
   return { path: target, rel: toPosix(path.relative(projectPath, target)), text };
 }
 
-module.exports = { componentFile };

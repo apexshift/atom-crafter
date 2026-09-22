@@ -21,15 +21,33 @@ const ID_KEY = /^[A-Za-z_$][\w$]*$/;
  * stays computed instead of being flattened into whatever it evaluated to
  * once. The key is exported so the renderer can recognise one.
  */
-const EXPR = '__expr';
-const isExpr = (v) =>
-  !!v && typeof v === 'object' && !Array.isArray(v) && typeof v[EXPR] === 'string';
+export const EXPR = '__expr' as const;
+
+export type ExprValue = { [EXPR]: string };
+
+export type LiteralValue =
+  | null
+  | boolean
+  | number
+  | string
+  | LiteralValue[]
+  | { [key: string]: LiteralValue }
+  | ExprValue;
+
+export function isExpr(v: unknown): v is ExprValue {
+  return (
+    !!v &&
+    typeof v === 'object' &&
+    !Array.isArray(v) &&
+    typeof Reflect.get(v, EXPR) === 'string'
+  );
+}
 
 /**
  * Past the quoted run starting at `i`. A scanner, not a parser: it only needs
  * the end, so a template's `${…}` is stepped over rather than understood.
  */
-function skipQuoted(src, i) {
+function skipQuoted(src: string, i: number): number {
   const q = src[i];
   i += 1;
   while (i < src.length) {
@@ -68,7 +86,7 @@ const NEXT_STATEMENT = /^(?:(?:export|import|const|let|var|function|class|return
  * End of the expression starting at `i`: its `;`, or the line break that ends
  * it when the file doesn't use semicolons.
  */
-function scanStatement(src, i) {
+function scanStatement(src: string, i: number): number {
   let depth = 0;
   while (i < src.length) {
     const ch = src[i];
@@ -102,9 +120,13 @@ function scanStatement(src, i) {
   return i;
 }
 
-function skipTrivia(src, i) {
+function skipTrivia(src: string, i: number): number {
   for (;;) {
-    while (i < src.length && /\s/.test(src[i])) i += 1;
+    while (i < src.length) {
+      const ch = src[i];
+      if (ch === undefined || !/\s/.test(ch)) break;
+      i += 1;
+    }
     if (src.startsWith('//', i)) {
       const nl = src.indexOf('\n', i);
       i = nl === -1 ? src.length : nl + 1;
@@ -121,15 +143,29 @@ function skipTrivia(src, i) {
 
 class Unsupported extends Error {}
 
-function parseString(src, i) {
+interface ParseResult {
+  value: LiteralValue;
+  next: number;
+}
+
+function parseString(src: string, i: number): ParseResult {
   const quote = src[i];
   let out = '';
   i += 1;
   while (i < src.length) {
     const ch = src[i];
+    if (ch === undefined) break;
     if (ch === '\\') {
       const next = src[i + 1];
-      const simple = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', '0': '\0' };
+      const simple: Record<string, string> = {
+        n: '\n',
+        t: '\t',
+        r: '\r',
+        b: '\b',
+        f: '\f',
+        v: '\v',
+        '0': '\0',
+      };
       if (next === 'u') {
         // \uXXXX and \u{XXXXX}
         if (src[i + 2] === '{') {
@@ -142,7 +178,12 @@ function parseString(src, i) {
         }
         continue;
       }
-      out += Object.prototype.hasOwnProperty.call(simple, next) ? simple[next] : next;
+      if (typeof next === 'string' && Object.prototype.hasOwnProperty.call(simple, next)) {
+        const escaped = simple[next];
+        out += escaped !== undefined ? escaped : next;
+      } else {
+        out += next ?? '';
+      }
       i += 2;
       continue;
     }
@@ -156,12 +197,12 @@ function parseString(src, i) {
   throw new Unsupported('unterminated string');
 }
 
-function parseValue(src, i) {
+function parseValue(src: string, i: number): ParseResult {
   i = skipTrivia(src, i);
   const ch = src[i];
   if (ch === '"' || ch === "'" || ch === '`') return parseString(src, i);
   if (ch === '[') {
-    const arr = [];
+    const arr: LiteralValue[] = [];
     i = skipTrivia(src, i + 1);
     while (src[i] !== ']') {
       if (i >= src.length) throw new Unsupported('unterminated array');
@@ -173,15 +214,15 @@ function parseValue(src, i) {
     return { value: arr, next: i + 1 };
   }
   if (ch === '{') {
-    const obj = {};
+    const obj: { [key: string]: LiteralValue } = {};
     i = skipTrivia(src, i + 1);
     while (src[i] !== '}') {
       if (i >= src.length) throw new Unsupported('unterminated object');
       if (src.startsWith('...', i)) throw new Unsupported('spread');
-      let key;
+      let key: string;
       if (src[i] === '"' || src[i] === "'") {
         const k = parseString(src, i);
-        key = k.value;
+        key = String(k.value);
         i = skipTrivia(src, k.next);
       } else {
         const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i));
@@ -199,8 +240,15 @@ function parseValue(src, i) {
   }
   const word = /^(true|false|null|undefined)\b/.exec(src.slice(i));
   if (word) {
-    const v = { true: true, false: false, null: null, undefined: null }[word[1]];
-    return { value: v, next: i + word[0].length };
+    const token = word[1];
+    const literals: Record<string, LiteralValue> = {
+      true: true,
+      false: false,
+      null: null,
+      undefined: null,
+    };
+    const v = token !== undefined ? literals[token] : undefined;
+    return { value: v === undefined ? null : v, next: i + word[0].length };
   }
   const num = /^-?(?:0[xX][\da-fA-F]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?|\.\d+)/.exec(src.slice(i));
   if (num) return { value: Number(num[0].replace(/_/g, '')), next: i + num[0].length };
@@ -215,11 +263,24 @@ function parseValue(src, i) {
  *     In a data file that's a constant, not content; in a page's frontmatter
  *     (`const rotatingWords = ["found.", …]`) it's exactly what's being edited.
  */
-const declRe = (requireExport, tail) =>
+export interface CollectionScanOpts {
+  requireExport?: boolean;
+  allowPlainLists?: boolean;
+}
+
+const declRe = (requireExport: boolean, tail: string): RegExp =>
   new RegExp(
     `${requireExport ? 'export\\s+' : '(?:^|[\\n;{])[ \\t]*(?:export\\s+)?'}const\\s+([A-Za-z_$][\\w$]*)\\s*(?::[^=]+)?=\\s*${tail}`,
     'g'
   );
+
+export interface CollectionHit {
+  name: string;
+  data: LiteralValue[] | null;
+  start: number;
+  end: number;
+  reason?: string;
+}
 
 /**
  * Every `export const NAME = [ … ]` whose array holds object literals.
@@ -227,19 +288,23 @@ const declRe = (requireExport, tail) =>
  * A collection whose contents aren't plain literals is returned with
  * `data: null` and a `reason`, so the UI can show it as read-only.
  */
-function findCollections(source, opts = {}) {
-  const { requireExport = true, allowPlainLists = false } = opts;
-  const out = [];
+export function findCollections(source: string, opts: CollectionScanOpts = {}): CollectionHit[] {
+  const requireExport = opts.requireExport ?? true;
+  const allowPlainLists = opts.allowPlainLists ?? false;
+  const out: CollectionHit[] = [];
   // `export const NAME` with an optional type annotation, then `= [`.
   const re = declRe(requireExport, '\\[');
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(source)) !== null) {
+    const name = m[1];
+    if (name === undefined) continue;
     const start = m.index + m[0].length - 1; // at the '['
-    let parsed;
+    let parsed: ParseResult;
     try {
       parsed = parseValue(source, start);
     } catch (err) {
-      out.push({ name: m[1], data: null, start, end: start, reason: err.message });
+      const reason = err instanceof Error ? err.message : String(err);
+      out.push({ name, data: null, start, end: start, reason });
       continue;
     }
     const value = parsed.value;
@@ -247,11 +312,12 @@ function findCollections(source, opts = {}) {
     // A collection is a list of records; an array of bare strings is a
     // constant in a data file, but it is content in a page.
     const isRecords =
-      value.length > 0 && value.every((v) => v && typeof v === 'object' && !Array.isArray(v));
+      value.length > 0 &&
+      value.every((v) => v && typeof v === 'object' && !Array.isArray(v));
     const isPlainList =
       allowPlainLists && value.every((v) => v === null || typeof v !== 'object');
     if (!isRecords && !isPlainList) continue;
-    out.push({ name: m[1], data: value, start, end: parsed.next });
+    out.push({ name, data: value, start, end: parsed.next });
   }
   return out;
 }
@@ -260,10 +326,14 @@ function findCollections(source, opts = {}) {
 // Serializing
 // ---------------------------------------------------------------------------
 
-const quote = (s) =>
+// WIDTH matches Prettier's default so re-saving a formatted file is a no-op;
+// +1 leaves room for the trailing comma the caller adds.
+const WIDTH = 80;
+
+const quote = (s: unknown): string =>
   `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`;
 
-function literal(value, indent, pad) {
+function literal(value: unknown, indent: string, pad: string): string {
   // A value the CMS is carrying as source rather than data — a computed const
   // (`new Date().getFullYear() - FOUNDED`) round-trips as the text it is.
   if (isExpr(value)) return value[EXPR];
@@ -276,13 +346,13 @@ function literal(value, indent, pad) {
     const inner = pad + indent;
     return `[\n${value.map((v) => inner + literal(v, indent, inner)).join(',\n')},\n${pad}]`;
   }
+  if (!value || typeof value !== 'object') return 'null';
   const entries = Object.entries(value).filter(([, v]) => v !== undefined);
   if (!entries.length) return '{}';
-  const pair = ([k, v]) => `${ID_KEY.test(k) ? k : quote(k)}: ${literal(v, indent, pad + indent)}`;
+  const pair = ([k, v]: [string, unknown]): string =>
+    `${ID_KEY.test(k) ? k : quote(k)}: ${literal(v, indent, pad + indent)}`;
   // Keep short records on one line — that's how these files are written by
   // hand, and expanding every one would churn the whole file on first save.
-  // WIDTH matches Prettier's default so re-saving a formatted file is a no-op;
-  // +1 leaves room for the trailing comma the caller adds.
   const oneLine = `{ ${entries.map(pair).join(', ')} }`;
   if (pad.length + oneLine.length + 1 <= WIDTH && !oneLine.includes('\n')) return oneLine;
   const inner = pad + indent;
@@ -301,17 +371,27 @@ function literal(value, indent, pad) {
 }
 
 /** The array literal text for `data`, indented to sit at column 0 of a statement. */
-function serializeCollection(data, indent = '  ') {
+export function serializeCollection(data: unknown[], indent = '  '): string {
   if (!data.length) return '[]';
   return `[\n${data.map((row) => indent + literal(row, indent, indent)).join(',\n')},\n]`;
 }
 
 /** Replace one collection's array in `source`, leaving everything else alone. */
-function replaceCollection(source, name, data, opts) {
+export function replaceCollection(
+  source: string,
+  name: string,
+  data: unknown[],
+  opts?: CollectionScanOpts
+): string | null {
   const found = findCollections(source, opts).find((c) => c.name === name);
   if (!found || found.data === null) return null;
   const indentMatch = /\n([ \t]+)\S/.exec(source);
-  const indent = indentMatch ? (indentMatch[1][0] === '\t' ? '\t' : ' '.repeat(indentMatch[1].length)) : '  ';
+  const indentGroup = indentMatch?.[1];
+  const indent = indentGroup
+    ? indentGroup[0] === '\t'
+      ? '\t'
+      : ' '.repeat(indentGroup.length)
+    : '  ';
   return source.slice(0, found.start) + serializeCollection(data, indent) + source.slice(found.end);
 }
 
@@ -321,20 +401,30 @@ function replaceCollection(source, name, data, opts) {
 
 /** The address suffix for a file's non-repeating exports. Not a valid
  *  identifier, so it can never collide with a real export name. */
-const GENERAL = '*general';
+export const GENERAL = '*general';
+
+export interface ScalarExport {
+  name: string;
+  value: LiteralValue;
+  start: number;
+  end: number;
+  code?: boolean;
+}
 
 /**
  * Every `export const NAME = <literal>` whose value is a single value rather
  * than a list of records — site name, url, a count. These have no rows to
  * repeat, so the CMS shows them together as one "General" record.
  */
-function findScalarExports(source, opts = {}) {
-  const out = [];
+export function findScalarExports(source: string, opts: CollectionScanOpts = {}): ScalarExport[] {
+  const out: ScalarExport[] = [];
   const re = declRe(opts.requireExport !== false, '');
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(source)) !== null) {
+    const name = m[1];
+    if (name === undefined) continue;
     const start = m.index + m[0].length;
-    let parsed;
+    let parsed: ParseResult;
     try {
       parsed = parseValue(source, start);
     } catch {
@@ -342,23 +432,26 @@ function findScalarExports(source, opts = {}) {
       // edited, rather than being invisible.
       const end = scanStatement(source, start);
       const text = source.slice(start, end).trim();
-      if (text) out.push({ name: m[1], value: { [EXPR]: text }, start, end: start + text.length, code: true });
+      if (text) out.push({ name, value: { [EXPR]: text }, start, end: start + text.length, code: true });
       continue;
     }
     const v = parsed.value;
     // An array is a collection of its own; an object rides along here as a
     // group of fields.
     if (Array.isArray(v)) continue;
-    out.push({ name: m[1], value: v, start, end: parsed.next });
+    out.push({ name, value: v, start, end: parsed.next });
   }
   return out;
 }
 
 /** A file's single values as one record, or null when it has none. */
-function readGeneral(source, opts) {
+export function readGeneral(
+  source: string,
+  opts?: CollectionScanOpts
+): { [key: string]: LiteralValue } | null {
   const found = findScalarExports(source, opts);
   if (!found.length) return null;
-  const out = {};
+  const out: { [key: string]: LiteralValue } = {};
   for (const f of found) out[f.name] = f.value;
   return out;
 }
@@ -368,7 +461,11 @@ function readGeneral(source, opts) {
  * rewritten, and each is replaced in place — so an untouched export keeps its
  * exact formatting, including a string the file wrapped onto its own line.
  */
-function writeGeneral(source, data, opts) {
+export function writeGeneral(
+  source: string,
+  data: { [key: string]: unknown },
+  opts?: CollectionScanOpts
+): string {
   const found = findScalarExports(source, opts).filter((f) =>
     Object.prototype.hasOwnProperty.call(data, f.name)
   );
@@ -390,15 +487,3 @@ function writeGeneral(source, data, opts) {
   }
   return out;
 }
-
-module.exports = {
-  EXPR,
-  isExpr,
-  findCollections,
-  replaceCollection,
-  serializeCollection,
-  findScalarExports,
-  readGeneral,
-  writeGeneral,
-  GENERAL,
-};

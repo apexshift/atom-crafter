@@ -67,10 +67,23 @@ for (const line of ipcObj.split('\n')) {
 const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8');
 const handled = new Set<string>();
 const mainSide = [main];
-for (const m of main.matchAll(/require\(\s*'\.\/([\w./-]+?)(?:\.js)?'\s*\)/g)) {
-  try {
-    mainSide.push(fs.readFileSync(path.join(root, 'electron', `${m[1]}.js`), 'utf8'));
-  } catch {
+// Main requires a mix of still-JS siblings and converted `.ts` modules
+// (`./styles.ts`, `./git/git.ts`, extensionless `./project`). Try the
+// captured id as written, then with each runtime extension.
+for (const m of main.matchAll(/require\(\s*'\.\/([\w./-]+)'\s*\)/g)) {
+  const id = m[1];
+  const stem = id.replace(/\.(?:js|ts)$/, '');
+  let loaded = false;
+  for (const cand of [id, `${stem}.ts`, `${stem}.js`, stem]) {
+    try {
+      mainSide.push(fs.readFileSync(path.join(root, 'electron', cand), 'utf8'));
+      loaded = true;
+      break;
+    } catch {
+      /* try next */
+    }
+  }
+  if (!loaded) {
     /* not a file of ours */
   }
 }

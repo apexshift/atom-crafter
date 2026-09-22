@@ -5,28 +5,39 @@
 // Global <style> in .astro files stays here too — Pages owns the page, not
 // its stylesheet.
 
-const { ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
+import fs from 'node:fs';
+import path from 'node:path';
+import { ipcMain } from 'electron';
+import { assertInProject } from './assertInProject.ts';
+import * as cssVars from './cssVars.ts';
+import { markSelfWrite } from './watch.ts';
 
-const cssVars = require('./cssVars');
-const { markSelfWrite } = require('./watch');
-const { assertInProject } = require('./assertInProject');
+type CssWriteResult = ReturnType<typeof cssVars.addVariable>;
+type AddVariableEdit = Parameters<typeof cssVars.addVariable>[1];
+type MoveVariableEdit = Parameters<typeof cssVars.moveVariable>[1];
+type MoveSectionEdit = Parameters<typeof cssVars.moveSection>[1];
+type SectionTitleEdit = Parameters<typeof cssVars.setSectionTitle>[1];
+type RemoveSectionEdit = Parameters<typeof cssVars.removeSection>[1];
+type MoveHeadingEdit = Parameters<typeof cssVars.moveHeading>[1];
+type AddSectionEdit = Parameters<typeof cssVars.addSection>[1];
+type SetVariableEdit = Parameters<typeof cssVars.setVariable>[1];
+type RenameVariablesEdit = Parameters<typeof cssVars.renameVariables>[1];
 
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
-/** @type {() => string | null} */
-let projectRoot = () => null;
+type Send = (channel: string, payload?: unknown) => void;
+type ProjectRoot = () => string | null;
+
+let send: Send = () => {};
+let projectRoot: ProjectRoot = () => null;
 
 // Root the caller can trust — every handle throws rather than fake a
 // welcome-screen empty shape when nothing is open.
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
 }
 
-function toPosix(p) {
+function toPosix(p: string): string {
   return p.split(path.sep).join('/');
 }
 
@@ -36,10 +47,17 @@ function toPosix(p) {
 // config is skipped — those aren't the author's to edit.
 const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
 
-function listCssFiles(root) {
-  const out = [];
-  const walk = (dir, rel) => {
-    let entries;
+interface StyleFile {
+  rel: string;
+  name: string;
+  path: string;
+  size: number;
+}
+
+function listCssFiles(root: string): StyleFile[] {
+  const out: StyleFile[] = [];
+  const walk = (dir: string, rel: string): void => {
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -82,10 +100,10 @@ function listCssFiles(root) {
 const ASTRO_GLOBAL_STYLE = /<style\b[^>]*\bis:global\b[^>]*>/i;
 const ASTRO_SCAN_LIMIT = 512 * 1024; // a .astro file this big isn't a component
 
-function listAstroStyleFiles(root) {
-  const out = [];
-  const walk = (dir, rel) => {
-    let entries;
+function listAstroStyleFiles(root: string): StyleFile[] {
+  const out: StyleFile[] = [];
+  const walk = (dir: string, rel: string): void => {
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -117,33 +135,38 @@ function listAstroStyleFiles(root) {
   return out.sort((a, b) => a.rel.localeCompare(b.rel));
 }
 
+export interface RegisterStylesBag {
+  send: Send;
+  projectRoot: ProjectRoot;
+  getWindow: unknown;
+}
+
 /**
  * Called once at app ready. Binds every css:* / style:* handle. Ignores
  * `getWindow`; uses `send`, `projectRoot()` and Watch's `markSelfWrite`.
- *
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }: RegisterStylesBag): void {
   send = s;
   projectRoot = pr;
 
   // Every CSS custom property in the project, grouped the way the stylesheets
-  // themselves group them — see cssVars.js for what "the way" means.
+  // themselves group them — see cssVars.ts for what "the way" means.
   ipcMain.handle('css:variables', async () => {
     const root = requireRoot();
     try {
       return cssVars.readVariables(root);
-    } catch (err) {
-      return { files: [], error: String(err.message || err) };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { files: [], error: String(message || err) };
     }
   });
 
   // A variable added at the bottom of a group. One call carries several: a row in
   // a table of modes is one name in every mode, and a row in a family is one
   // property of every member.
-  ipcMain.handle('css:addVariables', async (_e, { adds }) => {
+  ipcMain.handle('css:addVariables', async (_e, { adds }: { adds?: AddVariableEdit[] }) => {
     const root = requireRoot();
-    let last = { ok: true };
+    let last: CssWriteResult = { ok: true };
     for (const add of adds || []) {
       markSelfWrite(path.resolve(root, add.file));
       last = cssVars.addVariable(root, add);
@@ -155,22 +178,25 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   // A row dragged to a new place: the declaration moves inside its rule, which is
   // where the order actually lives.
-  ipcMain.handle('css:moveVariables', async (_e, { moves }) => {
-    const root = requireRoot();
-    let last = { ok: true };
-    for (const move of moves || []) {
-      markSelfWrite(path.resolve(root, move.file));
-      // A group carries its heading and every line under it; a row is one line.
-      last = move.names ? cssVars.moveSection(root, move) : cssVars.moveVariable(root, move);
-      if (!last.ok) break;
+  ipcMain.handle(
+    'css:moveVariables',
+    async (_e, { moves }: { moves?: Array<MoveVariableEdit | MoveSectionEdit> }) => {
+      const root = requireRoot();
+      let last: CssWriteResult = { ok: true };
+      for (const move of moves || []) {
+        markSelfWrite(path.resolve(root, move.file));
+        // A group carries its heading and every line under it; a row is one line.
+        last = 'names' in move ? cssVars.moveSection(root, move) : cssVars.moveVariable(root, move);
+        if (!last.ok) break;
+      }
+      if (last.ok) send('css:changed', {});
+      return last;
     }
-    if (last.ok) send('css:changed', {});
-    return last;
-  });
+  );
 
   // A heading that is a comment rather than a shared name: renaming it rewrites
   // the comment, in place, the same way a value is written.
-  ipcMain.handle('css:setSectionTitle', async (_e, edit) => {
+  ipcMain.handle('css:setSectionTitle', async (_e, edit: SectionTitleEdit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.setSectionTitle(root, edit);
@@ -180,7 +206,7 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   // A heading is a line between declarations: removing it joins the runs either
   // side, and adding one splits them.
-  ipcMain.handle('css:removeSection', async (_e, edit) => {
+  ipcMain.handle('css:removeSection', async (_e, edit: RemoveSectionEdit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.removeSection(root, edit);
@@ -188,7 +214,7 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return result;
   });
 
-  ipcMain.handle('css:moveHeading', async (_e, edit) => {
+  ipcMain.handle('css:moveHeading', async (_e, edit: MoveHeadingEdit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.moveHeading(root, edit);
@@ -196,7 +222,7 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return result;
   });
 
-  ipcMain.handle('css:addSection', async (_e, edit) => {
+  ipcMain.handle('css:addSection', async (_e, edit: AddSectionEdit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.addSection(root, edit);
@@ -207,17 +233,22 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // Renaming reaches every file that mentions the name, so it is one call rather
   // than one per file: the panel says which names become which, and either all of
   // them move or none does.
-  ipcMain.handle('css:renameVariables', async (_e, { renames }) => {
-    const root = requireRoot();
-    const result = cssVars.renameVariables(root, { renames, markWrite: markSelfWrite });
-    if (result.ok) send('css:changed', {});
-    return result;
-  });
+  ipcMain.handle(
+    'css:renameVariables',
+    async (_e, { renames }: { renames?: RenameVariablesEdit['renames'] }) => {
+      const root = requireRoot();
+      const edit: RenameVariablesEdit = { markWrite: markSelfWrite };
+      if (renames !== undefined) edit.renames = renames;
+      const result = cssVars.renameVariables(root, edit);
+      if (result.ok) send('css:changed', {});
+      return result;
+    }
+  );
 
   // One value, replaced where it sits. The old value is sent back with the new
   // one: if the file no longer says what the panel was showing, somebody else has
   // edited it and the offsets are meaningless.
-  ipcMain.handle('css:setVariable', async (_e, edit) => {
+  ipcMain.handle('css:setVariable', async (_e, edit: SetVariableEdit) => {
     const root = requireRoot();
     const abs = path.resolve(root, edit.file);
     markSelfWrite(abs);
@@ -234,7 +265,7 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { files: listAstroStyleFiles(requireRoot()) };
   });
 
-  ipcMain.handle('style:readFile', async (_e, filePath) => {
+  ipcMain.handle('style:readFile', async (_e, filePath: string) => {
     const abs = assertInProject(filePath, requireRoot());
     return { css: fs.readFileSync(abs, 'utf8') };
   });
@@ -243,7 +274,7 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // the caller sends the file's full text either way. Custom properties can
   // live in either kind of file, so a write here notifies the Variables
   // panel the same as a css:* write does.
-  ipcMain.handle('style:writeFile', async (_e, { filePath, css }) => {
+  ipcMain.handle('style:writeFile', async (_e, { filePath, css }: { filePath: string; css: string }) => {
     const abs = assertInProject(filePath, requireRoot());
     markSelfWrite(abs); // the watcher must not treat our own write as external
     fs.writeFileSync(abs, css, 'utf8');
@@ -256,6 +287,4 @@ function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }) {
  * Host calls as part of cleanupAll(). Styles owns no watcher or child — a
  * no-op is a valid cleanup here. Does not unbind IPC. Idempotent.
  */
-function cleanupStyles() {}
-
-module.exports = { registerStyles, cleanupStyles };
+export function cleanupStyles(): void {}

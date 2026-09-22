@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/insertTarget.js';
 
 const require = createRequire(import.meta.url);
-const { parseSlots, rootTag } = require('../electron/astroParser.js') as {
+const { parseSlots, rootTag } = require('../electron/astroParser.ts') as {
   parseSlots: (src: string) => string[];
   rootTag: (src: string) => { tag?: string } | null;
 };
