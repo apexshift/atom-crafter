@@ -1,4 +1,4 @@
-const { acceleratorFor } = require('../shared/shortcuts/registry.mjs');
+const { acceleratorFor } = require('../shared/shortcuts/registry.ts');
 
 /**
  * The native menu template as a pure value.

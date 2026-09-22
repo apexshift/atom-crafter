@@ -13,7 +13,7 @@ import { describe, test, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { BY_ID } from '../shared/shortcuts/registry.mjs';
+import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

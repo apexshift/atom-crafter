@@ -17,16 +17,23 @@
 
 /**
  * A single user-facing command that has one or more key bindings.
- *
- * @typedef {object} Shortcut
- * @property {string}   id           camelCase, aligned with `MenuChannel` where they overlap.
- * @property {string}   label        Menu-ready text, verbatim — title case, ellipsis included.
- * @property {string}   description  One sentence, for the shortcuts panel.
- * @property {readonly string[]} keys Electron accelerator strings. `keys[0]` is the primary binding.
- * @property {string}   category     An id from `CATEGORIES`.
- * @property {string[]} [scope]      Polarity-tagged terms from the closed vocabulary. Absent means unscoped.
- * @property {boolean}  [devOnly]    Present only on commands that exist in dev builds.
  */
+export interface Shortcut {
+  /** camelCase, aligned with `MenuChannel` where they overlap. */
+  id: string;
+  /** Menu-ready text, verbatim — title case, ellipsis included. */
+  label: string;
+  /** One sentence, for the shortcuts panel. */
+  description: string;
+  /** Electron accelerator strings. `keys[0]` is the primary binding. */
+  keys: readonly string[];
+  /** An id from `CATEGORIES`. */
+  category: string;
+  /** Polarity-tagged terms from the closed vocabulary. Absent means unscoped. */
+  scope?: string[];
+  /** Present only on commands that exist in dev builds. */
+  devOnly?: boolean;
+}
 
 /**
  * A group of commands, for display. Ordered; the shortcuts panel renders them in
@@ -36,10 +43,8 @@
  * `showShortcuts` (`⌘/`), which opens the shortcuts panel — and the registry and
  * the code implementing it ship as one unit, so the entry lands with the panel
  * (#123) rather than sitting here describing a key that does nothing.
- *
- * @type {{ id: string, label: string }[]}
  */
-export const CATEGORIES = [
+export const CATEGORIES: { id: string; label: string }[] = [
   { id: 'project', label: 'Project' },
   { id: 'editing', label: 'Editing' },
   { id: 'structure', label: 'Structure' },
@@ -64,10 +69,8 @@ export const CATEGORIES = [
  * all (`Shift+CmdOrCtrl+W` beside `CmdOrCtrl+Shift+A`). Electron treats the
  * order as insignificant and so does the check over this data; normalising by
  * hand here would only hide that the comparison has to.
- *
- * @type {Shortcut[]}
  */
-export const SHORTCUTS = [
+export const SHORTCUTS: Shortcut[] = [
   // `project` — the first two are menu-delivered, so unscoped: the native menu
   // consumes the key before the DOM sees it, under every condition.
   // `gitCommit` is renderer-delivered; `!modal` stands it down when a dialog is open.
@@ -452,10 +455,10 @@ export const SHORTCUTS = [
 
 /**
  * Every command by id.
- *
- * @type {Record<string, Shortcut>}
  */
-export const BY_ID = Object.fromEntries(SHORTCUTS.map((command) => [command.id, command]));
+export const BY_ID: Record<string, Shortcut> = Object.fromEntries(
+  SHORTCUTS.map((command) => [command.id, command])
+);
 
 /**
  * A command's primary binding — `keys[0]`, the one the native menu and the
@@ -464,18 +467,19 @@ export const BY_ID = Object.fromEntries(SHORTCUTS.map((command) => [command.id, 
  * Throws on an unknown id rather than returning undefined: every caller is
  * building a menu item or a tooltip out of the answer, so a typo should fail
  * where it is written and not render a menu item with no accelerator on it.
- *
- * @param {string} id
- * @returns {string}
  */
-export function acceleratorFor(id) {
+export function acceleratorFor(id: string): string {
   const command = BY_ID[id];
   if (!command) {
     throw new Error(
       `acceleratorFor("${id}"): no such command in the shortcut registry. ` +
-        `Ids are the registry's own, listed in shared/shortcuts/registry.mjs — ` +
+        `Ids are the registry's own, listed in shared/shortcuts/registry.ts — ` +
         `check the spelling, or add the command before asking for its accelerator.`
     );
   }
-  return command.keys[0];
+  const primary = command.keys[0];
+  if (primary === undefined) {
+    throw new Error(`acceleratorFor("${id}"): registry entry has no bindings in "keys".`);
+  }
+  return primary;
 }

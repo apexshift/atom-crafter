@@ -9,7 +9,7 @@ import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
 import PanelRail from '../src/ui/PanelRail.jsx';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
-import { BY_ID } from '../shared/shortcuts/registry.mjs';
+import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));

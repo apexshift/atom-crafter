@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from 'vitest';
 import { filterShortcuts } from '../src/shortcuts/shortcutRows.ts';
-import { SHORTCUTS, CATEGORIES } from '../shared/shortcuts/registry.mjs';
+import { SHORTCUTS, CATEGORIES } from '../shared/shortcuts/registry.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture registry — a small, stable set designed to exercise every rule.

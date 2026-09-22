@@ -15,7 +15,7 @@ import { describe, test, expect } from 'vitest';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
-import { acceleratorFor, BY_ID } from '../shared/shortcuts/registry.mjs';
+import { acceleratorFor, BY_ID } from '../shared/shortcuts/registry.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
