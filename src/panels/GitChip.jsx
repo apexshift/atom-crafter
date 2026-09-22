@@ -3,12 +3,14 @@ import { cleanError } from '../cleanError.js';
 import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon, MergeIcon, TrashIcon } from '../icons/index.ts';
 import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
 import { mergeBranchAction, deleteBranchAction, tidyUp } from '../git/gitActions.js';
+import { leaveChangesAndSwitch, commitThenSwitch } from '../git/branchSwitch.ts';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
 import { ipc } from '../ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
+import SwitchBranchModal from './SwitchBranchModal.tsx';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
 const repoSlug = (url) => {
@@ -166,13 +168,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     const from = info.branch;
     return act(
       async () => {
-        const checkoutResult = await ipc.git.checkout({
-          projectPath: project.path,
-          branch,
-          parkFirst: true,
-        });
-        if (!checkoutResult.ok) throw new Error(checkoutResult.error.message);
-        const r = checkoutResult.value;
+        const r = await leaveChangesAndSwitch(project.path, branch);
         // The switch worked; anything else to say is about the changes.
         if (r?.error) showToast(r.error, 'error');
         else if (r?.restored) showToast(`Picked your changes back up on ${branch}`, 'success');
@@ -209,14 +205,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
       showToast,
     });
 
-  const commitThenSwitch = (branch, message) => {
+  const commitFirstThenSwitch = (branch, message) => {
     const from = info.branch;
     return act(
       async () => {
-        const commitResult = await ipc.git.commit({ projectPath: project.path, message });
-        if (!commitResult.ok) throw new Error(commitResult.error.message);
-        const checkoutResult = await ipc.git.checkout({ projectPath: project.path, branch });
-        if (!checkoutResult.ok) throw new Error(checkoutResult.error.message);
+        await commitThenSwitch(project.path, branch, message);
       },
       `Committed to ${from}, now on ${branch}`,
       'Committing…'
@@ -588,7 +581,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
             if (await parkThenSwitch(switchTo.branch)) setSwitchTo(null);
           }}
           onCommitFirst={async (message) => {
-            if (await commitThenSwitch(switchTo.branch, message)) setSwitchTo(null);
+            if (await commitFirstThenSwitch(switchTo.branch, message)) setSwitchTo(null);
           }}
         />
       )}
@@ -606,85 +599,6 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
           }}
         />
       )}
-    </div>
-  );
-}
-
-// Shown when a branch switch would drag uncommitted work along. Deliberately
-// has no default action: taking changes with you and leaving them behind are
-// both reasonable, and picking one silently is how the edits ended up on the
-// wrong branch in the first place.
-function SwitchBranchModal({ from, to, files, busy, onCancel, onLeaveHere, onCommitFirst }) {
-  const [message, setMessage] = useState('');
-  const working = !!busy;
-  const shown = files.slice(0, 5);
-  const rest = files.length - shown.length;
-
-  return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(e) => e.target === e.currentTarget && !working && onCancel()}
-    >
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Switch branch">
-        <div className="modal-header">These changes can’t come with you</div>
-        <div className="modal-body">
-          <div className="hint-text">
-            {from} and {to} have different versions of{' '}
-            {files.length === 1 ? 'this file' : 'these files'}, so your unsaved work can’t
-            follow you across. It can wait here until you come back — no commit needed.
-          </div>
-
-          {shown.length > 0 && (
-            <ul className="dirty-files">
-              {shown.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-              {rest > 0 && <li className="more">+{rest} more</li>}
-            </ul>
-          )}
-
-          <div>
-            <label>Or commit them first</label>
-            <input
-              autoFocus
-              placeholder={`Update ${from}`}
-              value={message}
-              disabled={working}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !working) onCommitFirst(message.trim() || `Update ${from}`);
-              }}
-            />
-          </div>
-
-          {working && (
-            <div className="publish-progress">
-              <span className="mini-spinner" />
-              <span>{busy}</span>
-            </div>
-          )}
-        </div>
-        <div className="modal-footer">
-          <button onClick={onCancel} disabled={working}>
-            Cancel
-          </button>
-          <button
-            onClick={() => onCommitFirst(message.trim() || `Update ${from}`)}
-            disabled={working}
-            title={`Commit to ${from}, then switch`}
-          >
-            Commit first
-          </button>
-          <button
-            className="primary"
-            disabled={working}
-            onClick={onLeaveHere}
-            title={`Set them aside on ${from} and pick them up when you return`}
-          >
-            Leave them on {from}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

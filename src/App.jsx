@@ -33,7 +33,9 @@ import GitChip from "./panels/GitChip.jsx";
 import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
 import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
 import { mergeBranchAction, deleteBranchAction, tidyUp } from "./git/gitActions.js";
+import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
+import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
 import PanelRail from "./ui/PanelRail.jsx";
 import CodeWindow from "./ui/CodeWindow.jsx";
 import PageSwitcher from "./ui/PageSwitcher.jsx";
@@ -676,6 +678,10 @@ export default function App() {
   // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
   const [commitRequest, setCommitRequest] = useState(0);
   const [mergeConflict, setMergeConflict] = useState(null);
+  // Branch switch refused because uncommitted work cannot come along —
+  // { from, branch, files }. Same question the chip asks; History opens it too.
+  const [branchSwitch, setBranchSwitch] = useState(null);
+  const [branchSwitchBusy, setBranchSwitchBusy] = useState(null);
 
   // A layout is just a component that lives in src/layouts — it can be
   // placed on a page like any other. Every lookup that answers "what do we
@@ -4253,21 +4259,21 @@ export default function App() {
                       }
                     }}
                     onSwitchBranch={async (b) => {
-                      // Same as the chip: try it, and only say something if git
-                      // could not carry the work across. Parking is what the chip's
-                      // dialog offers after that, not a thing done pre-emptively.
+                      // Same as the chip: try it, and only ask when git cannot
+                      // carry the work across. The modal below owns the choice.
                       try {
+                        await flushSave();
                         const r = await ipc.git.checkout({
                           projectPath: project.path,
                           branch: b,
                         });
                         if (!r.ok) throw new Error(r.error.message);
                         if (r.value?.blocked) {
-                          showToast(
-                            `${gitInfo?.branch} and ${b} have different versions of ` +
-                              `${r.value.files?.[0] || "a file"} you have unsaved work in — switch from the branch button to decide what to do with it.`,
-                            "error",
-                          );
+                          setBranchSwitch({
+                            from: gitInfo?.branch || "this branch",
+                            branch: b,
+                            files: r.value.files || [],
+                          });
                           return;
                         }
                         await refreshGit();
@@ -4813,6 +4819,55 @@ export default function App() {
                 await reloadFromDisk();
               } catch (err) {
                 showToast(cleanError(err), 'error');
+              }
+            }}
+          />
+        )}
+        {branchSwitch && (
+          <SwitchBranchModal
+            from={branchSwitch.from}
+            to={branchSwitch.branch}
+            files={branchSwitch.files}
+            busy={branchSwitchBusy}
+            onCancel={() => {
+              if (!branchSwitchBusy) setBranchSwitch(null);
+            }}
+            onLeaveHere={async () => {
+              // Park on the branch being left so the work comes back when that
+              // branch is opened again — never carried onto the destination.
+              const from = branchSwitch.from;
+              const to = branchSwitch.branch;
+              setBranchSwitchBusy("Switching…");
+              try {
+                await flushSave();
+                const r = await leaveChangesAndSwitch(project.path, to);
+                setBranchSwitch(null);
+                await refreshGit();
+                await reloadFromDisk();
+                if (r?.error) showToast(r.error, "error");
+                else if (r?.restored) showToast(`Picked your changes back up on ${to}`, "success");
+                else showToast(`On ${to} — your changes are waiting on ${from}`, "success");
+              } catch (err) {
+                showToast(cleanError(err), "error");
+              } finally {
+                setBranchSwitchBusy(null);
+              }
+            }}
+            onCommitFirst={async (message) => {
+              const from = branchSwitch.from;
+              const to = branchSwitch.branch;
+              setBranchSwitchBusy("Committing…");
+              try {
+                await flushSave();
+                await commitThenSwitch(project.path, to, message);
+                setBranchSwitch(null);
+                await refreshGit();
+                await reloadFromDisk();
+                showToast(`Committed to ${from}, now on ${to}`, "success");
+              } catch (err) {
+                showToast(cleanError(err), "error");
+              } finally {
+                setBranchSwitchBusy(null);
               }
             }}
           />
