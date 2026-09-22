@@ -70,7 +70,7 @@ export function AttributesSection({
   projectPath?: string;
   bindCtx: BindCtx;
   onSetProp: (name: string, value: AttrValue | undefined, commit?: boolean) => void;
-  onSetProps?: (id: string, patch: Record<string, AttrValue>) => void;
+  onSetProps?: (id: string, patch: Record<string, AttrValue | undefined>) => void;
   onRenameProp: (oldName: string, newName: string) => void;
 }) {
   const [editor, setEditor] = useState<(PopupPos & { attr: string | null }) | null>(null);

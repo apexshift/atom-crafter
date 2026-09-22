@@ -1,6 +1,3 @@
-// @ts-nocheck — migrated from PropsPanel.jsx (untyped legacy JS); real types
-// are a follow-up per wayfinder #260's interleaved migration strategy, not
-// part of this pure decomposition refactor (#275).
 import React, { useEffect, useRef, useState } from 'react';
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon } from '../icons/index.ts';
@@ -11,10 +8,19 @@ import ExprInput from '../ui/ExprInput.jsx';
 import RichContent, { isInlineOnly } from '../ui/RichContent.jsx';
 import { scopeChips, scopeCompletions } from '../dataSuggest.js';
 import { ipc } from '../ipc';
-import { BindField, BindHandle, ConditionField, FieldDataPicker } from './propBindings.tsx';
-import { AttributesSection } from './propAttributes.tsx';
-import { PropField } from './PropField.tsx';
-import { MapEditor, TagField } from './propNodeEditors.tsx';
+import {
+  BindField,
+  BindHandle,
+  ConditionField,
+  FieldDataPicker,
+  type BindCtx,
+  type DataCtx,
+  type PropValue,
+} from './propBindings.tsx';
+import { AttributesSection, type AttrValue } from './propAttributes.tsx';
+import { assetImportOf, PropField, type FieldSpec } from './PropField.tsx';
+import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
+import type { LinkFieldContext } from '../ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
 import {
@@ -55,8 +61,44 @@ import {
 //
 // The Attributes row below solves the same problem by not being a <label onClick={noLabelActivation}> at
 // all; these keep the tag, since the panel's styling hangs off it.
-const noLabelActivation = (event) => event.preventDefault();
+const noLabelActivation = (event: React.MouseEvent) => event.preventDefault();
 
+// The tree node the panel edits. One shape for every `kind` — element,
+// component, map/loop, condition, comment, raw <style>/<script>, text, and
+// so on — with each kind reading and writing its own slice of it.
+export interface PropsNode {
+  id: string;
+  kind: string;
+  name?: string;
+  value?: string;
+  test?: string;
+  head?: string;
+  props?: Record<string, AttrValue | undefined>;
+  children?: PropsNode[] | null;
+  astroAsset?: boolean;
+}
+
+// One branch of a discriminated union among a component's props (`variant`
+// pinning `sizes` to certain values, `href` forbidding `type`, etc.) — as
+// astroParser.js's schema extraction hands it over.
+interface UnionBranch {
+  pins: Record<string, string[]>;
+  forbids: string[];
+  defaults?: Record<string, unknown>;
+  rules?: Record<string, { prop: string; is: string; then: unknown; otherwise: unknown }>;
+}
+interface UnionSpec {
+  names: string[];
+  branches: UnionBranch[];
+}
+interface SchemaField extends FieldSpec {
+  unions?: UnionSpec[];
+}
+
+interface LayoutOption {
+  name: string;
+  [key: string]: unknown;
+}
 
 // Whether the Settings group is open, remembered across selections. See where it
 // is read, below.
@@ -100,6 +142,40 @@ export default function PropsPanel({
   onToggleElse,
   projectPath,
   filePath,
+}: {
+  node: PropsNode | null | undefined;
+  focusClass?: unknown;
+  focusContent?: unknown;
+  isLayout?: boolean;
+  layouts?: LayoutOption[];
+  currentLayoutName?: string;
+  onChangeLayout?: (name: string) => void;
+  schema: SchemaField[];
+  slotOptions?: string[];
+  takesSlotText?: boolean;
+  tagOptions?: TagOption[];
+  projectClasses?: string[];
+  allowAttrs?: boolean;
+  comment?: string;
+  onSetComment?: (text: string) => void;
+  loopContext?: BindCtx;
+  bindContext?: BindCtx;
+  linkContext?: LinkFieldContext;
+  onSetProp: (name: string, value: AttrValue | undefined, commit?: boolean) => void;
+  onSetProps?: (id: string, patch: Record<string, AttrValue | undefined>) => void;
+  onSetAssetProp?: (id: string, name: string, picked: unknown) => void;
+  onRenameProp: (oldName: string, newName: string) => void;
+  onChangeTag?: (name: string) => boolean | undefined | Promise<boolean | undefined>;
+  onSetText: (text: string, renames?: { from: string; to: string }[]) => void;
+  onSetContent: (text: string) => void;
+  onSetInline: (next: PropsNode[]) => void;
+  onOpenCode: () => void;
+  onSetFrontmatter?: (code: string) => void;
+  frontmatterSource?: string;
+  onOpenSymbol?: (name: string) => void;
+  onToggleElse?: (hasElse: boolean) => void;
+  projectPath?: string;
+  filePath?: string;
 }) {
   // What an expression field here can name — this file's props, its frontmatter
   // values, the item of any loop around the selection. Offered as you type, so a
@@ -107,7 +183,7 @@ export default function PropsPanel({
   const scope = scopeCompletions(bindContext || loopContext || {});
   // The same names, as a set: what an expression field draws as purple chips.
   const scopeNames = new Set(scope.map((c) => c.label.split('.')[0]));
-  const chipsInScope = (text) => scopeChips(text, scopeNames);
+  const chipsInScope = (text: string) => scopeChips(text, scopeNames);
 
   // Where the data a field points at can be edited: declarations in this
   // file's frontmatter, imports (which live in another file), and the two ways
@@ -118,6 +194,12 @@ export default function PropsPanel({
     onSetFrontmatter,
     onOpenSymbol,
   });
+
+  // PropField's own control (a dropdown, a toggle, a number field…) only ever
+  // writes 'string' or 'expr' — 'bare' is what a hand-typed attribute with no
+  // value becomes, and no schema-typed control has anything to show for that.
+  const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
+    v && v.type !== 'bare' ? v : undefined;
 
   if (!node) {
     return (
@@ -164,8 +246,8 @@ export default function PropsPanel({
           </label>
           <ExprInput
             key={node.id}
-            value={node.value}
-            syncValue={node.value}
+            value={node.value || ''}
+            syncValue={node.value || ''}
             completions={scope}
             onCommit={(v) => v !== node.value && onSetText(v)}
           />
@@ -194,7 +276,7 @@ export default function PropsPanel({
           <AutoTextarea
             key={node.id}
             minRows={1}
-            value={node.value}
+            value={node.value || ''}
             spellCheck={false}
             style={{ fontFamily: 'var(--font-family-mono)' }}
             onChange={(e) => onSetText(e.target.value)}
@@ -219,7 +301,7 @@ export default function PropsPanel({
         </div>
         <MapEditor
           key={node.id}
-          node={node}
+          node={{ head: node.head || '' }}
           loopContext={loopContext}
           bindCtx={bindContext || loopContext}
           dataCtx={buildDataCtx()}
@@ -246,10 +328,10 @@ export default function PropsPanel({
           </label>
           <ConditionField
             key={node.id}
-            test={node.test}
+            test={node.test || ''}
             scope={scope}
             chipsOf={chipsInScope}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             onSetText={onSetText}
           />
           <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
@@ -310,7 +392,7 @@ export default function PropsPanel({
           </label>
           <AutoTextarea
             minRows={3}
-            value={node.value}
+            value={node.value || ''}
             onChange={(e) => onSetText(e.target.value)}
           />
         </div>
@@ -341,10 +423,10 @@ export default function PropsPanel({
               its styling), and these have no such field — so here it is an
               attribute like any other, and adding one is how you get it. */}
           <AttributesSection
-            node={node}
+            node={{ id: node.id, props: node.props || {} }}
             names={attrs}
             projectPath={projectPath}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             onSetProp={onSetProp}
             onSetProps={onSetProps}
             onRenameProp={onRenameProp}
@@ -381,7 +463,7 @@ export default function PropsPanel({
           </label>
           <AutoTextarea
             minRows={3}
-            value={node.value}
+            value={node.value || ''}
             onChange={(e) => onSetText(e.target.value)}
           />
         </div>
@@ -389,7 +471,7 @@ export default function PropsPanel({
     );
   }
 
-  const schemaNames = new Set(schema.map((s) => s.name));
+  const schemaNames = new Set(schema.map((s: SchemaField) => s.name));
 
   // The slot field renders in one stable spot whether or not the attribute
   // is currently set — hover-previewing a value must not remount the field
@@ -403,7 +485,7 @@ export default function PropsPanel({
   );
   // With a free-form Attributes section, unknown attrs live there instead of
   // as individual fields — except class and style, which keep dedicated ones.
-  let attrNames = [];
+  let attrNames: string[] = [];
   if (allowAttrs) {
     attrNames = extraProps.filter((k) => k !== 'class' && k !== 'style' && k !== 'slot');
     // `slot` is sorted last so a hand-written one lands where the picker's
@@ -449,7 +531,7 @@ export default function PropsPanel({
   // fills those in when the component has them. One edit, one undo.
   // The size of the image currently in `src`. width/height fall back to it
   // when unset, so it is what those fields should show as their placeholder.
-  const [srcDims, setSrcDims] = useState(null);
+  const [srcDims, setSrcDims] = useState<{ w?: number; h?: number } | null>(null);
   useEffect(() => setSrcDims(null), [node?.id]);
 
   // …and read them from the file as well. The card above reports what its
@@ -458,28 +540,31 @@ export default function PropsPanel({
   // left width/height claiming the size was "inferred". Astro infers nothing
   // for a local asset: it reads the real size out of the file, and so do we.
   const srcProp = node?.props?.src;
-  const srcKey = srcProp ? `${srcProp.type}:${srcProp.value}` : '';
+  // A bare `<img src />` has no value to size against — same as no `src` prop.
+  const srcValue = srcProp && srcProp.type !== 'bare' ? srcProp.value : undefined;
+  const srcKey = srcProp ? `${srcProp.type}:${srcValue}` : '';
   useEffect(() => {
     if (!srcProp || !projectPath) return undefined;
     let live = true;
-    const fromRel = (rel) =>
-      rel &&
-      ipc.assets
-        .dimensions({ projectPath, rel })
-        .then((r) => live && r.ok && r.value?.dims && setSrcDims(r.value.dims));
+    const fromRel = (rel: string | null | undefined) => {
+      if (!rel) return;
+      ipc.assets.dimensions({ projectPath, rel }).then((r) => {
+        if (live && r.ok && r.value?.dims) setSrcDims(r.value.dims ?? null);
+      });
+    };
 
     if (srcProp.type === 'string') {
-      const value = String(srcProp.value || '');
+      const value = String(srcValue || '');
       // A remote source is the one case Astro really does infer — leave it.
       if (!value || /^(https?:)?\/\//.test(value) || value.startsWith('data:')) return undefined;
       fromRel(`public/${value.replace(/^\//, '')}`);
       return () => { live = false; };
     }
-    const binding = assetImportOf(srcProp.value, dataCtx?.imports);
+    const binding = assetImportOf(srcValue, dataCtx?.imports);
     if (!binding || !filePath) return undefined;
-    ipc.src
-      .resolvePath({ projectPath, fromFile: filePath, spec: binding.spec })
-      .then((r) => live && r.ok && r.value?.ok && fromRel(r.value.rel));
+    ipc.src.resolvePath({ projectPath, fromFile: filePath, spec: binding.spec }).then((r) => {
+      if (live && r.ok && r.value?.ok) fromRel(r.value.rel);
+    });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcKey, projectPath, filePath]);
@@ -494,14 +579,14 @@ export default function PropsPanel({
   // is the only place it can be said before the fact.
   const srcKind = React.useMemo(() => {
     if (!srcProp) return null;
-    const isSvg = (s) => /\.svg(\?|#|$)/i.test(String(s || ''));
+    const isSvg = (s: string) => /\.svg(\?|#|$)/i.test(String(s || ''));
     if (srcProp.type === 'string') {
-      const v = String(srcProp.value || '');
+      const v = String(srcValue || '');
       if (!v) return null;
       if (isSvg(v)) return 'svg';
       return /^(https?:)?\/\//.test(v) || v.startsWith('data:') ? 'remote' : 'public';
     }
-    const binding = assetImportOf(srcProp.value, dataCtx?.imports);
+    const binding = assetImportOf(srcValue, dataCtx?.imports);
     if (!binding) return null;
     return isSvg(binding.spec) ? 'svg' : 'asset';
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -515,20 +600,21 @@ export default function PropsPanel({
   // Values a discriminant switch took away, per node, kept only while the
   // panel is up: flicking variant → full-width → constrained should hand
   // `sizes` back, but reopening the project shouldn't resurrect it.
-  const stashRef = useRef({});
+  const stashRef = useRef<Record<string, Record<string, AttrValue>>>({});
 
-  const setPropCascading = (fieldName, value, immediate) => {
+  const setPropCascading = (fieldName: string, value: AttrValue | undefined, immediate?: boolean) => {
     // Setting a prop can move which branch applies, and the props the new
     // branch forbids have to go — leaving them means the file carries props
     // the component ignores, and they would reappear on switching back. Same
     // edit, so it is one undo and the values come back together.
-    const next = { ...(node.props || {}), [fieldName]: value };
+    const props = node.props || {};
+    const next: Record<string, AttrValue | undefined> = { ...props, [fieldName]: value };
     if (value === undefined) delete next[fieldName];
     // Which props this branch rules out, and every prop the same union covers
     // — the second set bounds what a switch back is allowed to bring in, so a
     // value held for one union can't be restored by an edit to another.
-    const forbidden = new Set();
-    const involved = new Set();
+    const forbidden = new Set<string>();
+    const involved = new Set<string>();
     for (const union of unions) {
       if (!union.names.includes(fieldName)) continue;
       for (const name of union.names) involved.add(name);
@@ -541,10 +627,11 @@ export default function PropsPanel({
       const pinsField = union.branches.some((b) =>
         Object.prototype.hasOwnProperty.call(b.pins, fieldName)
       );
-      const pinsMatch = (b) => {
+      const pinsMatch = (b: UnionBranch) => {
         for (const [name, want] of Object.entries(b.pins)) {
           const set = next[name];
-          const have = set ? (set.type === 'bare' ? 'true' : String(set.value ?? ''))
+          const have = set
+            ? (set.type === 'bare' ? 'true' : String(set.value ?? ''))
             : (schema.find((x) => x.name === name)?.default ?? undefined);
           // `want` is the set of values this branch allows for that prop —
           // one for `variant: "autofit"`, several for `"autofit" | "autofill"`.
@@ -567,17 +654,18 @@ export default function PropsPanel({
     // Writing a prop by hand supersedes whatever was held for it.
     delete stash[fieldName];
 
-    const patch = { [fieldName]: value };
+    const patch: Record<string, AttrValue | undefined> = { [fieldName]: value };
     for (const name of forbidden) {
-      if (node.props?.[name] === undefined) continue;
-      stash[name] = node.props[name]; // held, so switching back can put it back
+      const held = props[name];
+      if (held === undefined) continue;
+      stash[name] = held; // held, so switching back can put it back
       patch[name] = undefined;
     }
     // Switching back: anything set aside that this branch allows again, and
     // that nothing has written in the meantime, returns exactly as it was.
     for (const [name, held] of Object.entries(stash)) {
       if (!involved.has(name) || forbidden.has(name)) continue;
-      if (node.props?.[name] !== undefined) continue;
+      if (props[name] !== undefined) continue;
       patch[name] = held;
       delete stash[name];
     }
@@ -599,7 +687,7 @@ export default function PropsPanel({
   // still fits — nothing set yet — everything shows, because the type hasn't
   // ruled anything out.
   const unions = schema.find((f) => f.unions)?.unions || [];
-  const effective = (name) => {
+  const effective = (name: string): string | undefined => {
     const set = node.props?.[name];
     if (set) return set.type === 'bare' ? 'true' : String(set.value ?? '');
     const f = schema.find((x) => x.name === name);
@@ -609,7 +697,7 @@ export default function PropsPanel({
   // test: asking what a prop may be set to cannot be answered by the branches
   // its own current value already chose — that reasoning ends with the
   // variant dropdown offering the variant it is on, and no way back.
-  const branchesFitting = (ignore) =>
+  const branchesFitting = (ignore: string | null) =>
     unions.map((union) => {
       const fits = union.branches.filter((b) => {
         // A branch is out if something set on the node is forbidden there…
@@ -636,8 +724,8 @@ export default function PropsPanel({
   // that is. Only claimed when every branch still standing agrees: with the
   // variant unset, several fit, and the field would otherwise show whichever
   // was declared first.
-  const branchDefault = (name) => {
-    let found;
+  const branchDefault = (name: string): unknown => {
+    let found: unknown;
     for (const [i, union] of unions.entries()) {
       if (!union.names.includes(name)) continue;
       for (const b of liveBranches[i]) {
@@ -681,8 +769,8 @@ export default function PropsPanel({
   // each — pick one and the branch is settled. `emphasis` is pinned in every
   // branch too, and its sets overlap (primary is allowed on all four variants),
   // so choosing it settles nothing and it narrows as before.
-  const choosesBranch = (union, name) => {
-    const seen = new Set();
+  const choosesBranch = (union: UnionSpec, name: string): boolean => {
+    const seen = new Set<string>();
     let pinning = 0;
     for (const b of union.branches) {
       const pinned = b.pins?.[name];
@@ -696,9 +784,9 @@ export default function PropsPanel({
     return pinning > 1;
   };
 
-  const narrowOptions = (field) => {
+  const narrowOptions = (field: SchemaField): SchemaField => {
     if (!field.options?.length) return field;
-    let allowed;
+    let allowed: string[] | undefined;
     const fitting = branchesFitting(field.name);
     for (const [i, union] of unions.entries()) {
       if (!union.names.includes(field.name)) continue;
@@ -711,7 +799,7 @@ export default function PropsPanel({
     }
     if (!allowed) return field;
     const set = node.props?.[field.name];
-    const keep = set && set.type !== 'expr' ? String(set.value ?? '') : undefined;
+    const keep = set && set.type === 'string' ? set.value : undefined;
     const options = field.options.filter(
       (o) => allowed.includes(o) || o === keep
     );
@@ -720,7 +808,7 @@ export default function PropsPanel({
       : field;
   };
 
-  const appliesNow = (field) => {
+  const appliesNow = (field: SchemaField): boolean => {
     for (const [i, union] of unions.entries()) {
       if (!union.names.includes(field.name)) continue;
       if (liveBranches[i].every((b) => b.forbids.includes(field.name))) return false;
@@ -735,8 +823,10 @@ export default function PropsPanel({
   // above its declaration is a ReferenceError, not a warning.
   // The data picker over the Content field, and the way into the editor's
   // caret once something is chosen.
-  const [contentPicker, setContentPicker] = useState(null);
-  const contentInsertRef = useRef(null);
+  const [contentPicker, setContentPicker] = useState<{ left: number; top: number; width: number } | null>(
+    null,
+  );
+  const contentInsertRef = useRef<{ insert: (path: string) => void } | null>(null);
 
   // The folded "Settings" group at the foot of the panel. Kept on the panel
   // (not per node) so opening it once keeps it open as you move around — and
@@ -745,7 +835,7 @@ export default function PropsPanel({
   // text node), and a render that calls no hooks throws away the hook state of
   // the ones that did: the group came back closed after every such visit.
   const [settingsOpen, setSettingsOpenState] = useState(settingsGroupOpen);
-  const setSettingsOpen = (next) => {
+  const setSettingsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     settingsGroupOpen = typeof next === 'function' ? next(settingsGroupOpen) : next;
     setSettingsOpenState(settingsGroupOpen);
   };
@@ -754,7 +844,7 @@ export default function PropsPanel({
   // in the class field. Two steps, because the field doesn't exist to focus
   // until the render that opens the group has happened.
   const [wantClassFocus, setWantClassFocus] = useState(false);
-  const rootRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusClass) return;
     setSettingsOpen(true);
@@ -763,7 +853,7 @@ export default function PropsPanel({
   useEffect(() => {
     if (!wantClassFocus || !settingsOpen) return;
     setWantClassFocus(false);
-    const input = rootRef.current?.querySelector('.class-input-field');
+    const input = rootRef.current?.querySelector<HTMLElement>('.class-input-field');
     if (!input) return;
     input.focus();
     input.closest('.props-field')?.scrollIntoView({ block: 'nearest' });
@@ -776,7 +866,7 @@ export default function PropsPanel({
   // that was selected a render ago.
   useEffect(() => {
     if (!focusContent) return;
-    const field = rootRef.current?.querySelector('.rich-content');
+    const field = rootRef.current?.querySelector<HTMLElement>('.rich-content');
     if (!field) return;
     field.focus();
     // Land after the last character rather than at the top: the gesture means
@@ -809,11 +899,11 @@ export default function PropsPanel({
   // — it just answers with a layout rather than a tag, so its list is the
   // project's layouts and the change goes through the import rewrite.
   const layoutTag = isLayout && !!onChangeLayout && Array.isArray(layouts) && layouts.length > 0;
-  const changeToLayout = (name) => {
+  const changeToLayout = (name: string): boolean => {
     // The wrapper is an import, not markup: a name no layout file provides
     // can't be written, so the field puts the old one back.
-    if (!layouts.some((l) => l.name === name)) return false;
-    onChangeLayout(name);
+    if (!layouts?.some((l) => l.name === name)) return false;
+    onChangeLayout?.(name);
     return true;
   };
 
@@ -823,6 +913,7 @@ export default function PropsPanel({
     !isSlot &&
     (layoutTag ||
       (!!onChangeTag && !isLayout && (node.kind === 'element' || node.kind === 'component')));
+  const tagChangeHandler = layoutTag ? changeToLayout : onChangeTag;
 
   const hasSettings =
     showTagField ||
@@ -839,11 +930,11 @@ export default function PropsPanel({
     (comment ? 1 : 0) +
     (node.props?.slot !== undefined ? 1 : 0);
 
-  const onPickDimensions = (fieldName, dims) => {
+  const onPickDimensions = (fieldName: string, dims: { w?: number; h?: number } | undefined) => {
     if (!onSetProps || !node || !dims?.w || !dims?.h) return;
     if (!/^(src|poster)$/i.test(fieldName)) return;
-    const takes = (n) => (schema || []).some((f) => f.name === n);
-    const patch = {};
+    const takes = (n: string) => (schema || []).some((f) => f.name === n);
+    const patch: Record<string, AttrValue> = {};
     if (takes('width')) patch.width = { type: 'expr', value: String(dims.w) };
     if (takes('height')) patch.height = { type: 'expr', value: String(dims.h) };
     if (Object.keys(patch).length) onSetProps(node.id, patch);
@@ -869,10 +960,10 @@ export default function PropsPanel({
     >
       <div className="props-title">
         {node.kind === 'element' ? (
-          elementIcon(node.name, 16, 'props-title-icon')
+          elementIcon(node.name || '', 16, 'props-title-icon')
         ) : (
           node.astroAsset ? (
-            astroAssetIcon(node.name, 16, 'props-title-icon')
+            astroAssetIcon(node.name || '', 16, 'props-title-icon')
           ) : (
             <ElementComponentIcon size={16} className="props-title-icon" />
           )
@@ -950,7 +1041,7 @@ export default function PropsPanel({
             <AutoTextarea
               key={node.id}
               minRows={2}
-              value={looseText ? looseText.value : ''}
+              value={looseText ? looseText.value || '' : ''}
               placeholder="Text alongside the children below"
               onChange={(e) => onSetContent(e.target.value)}
             />
@@ -963,10 +1054,10 @@ export default function PropsPanel({
           <PropField
             key={field.name}
             nodeKey={node.id}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             field={narrowOptions(field)}
             branchDefault={branchDefault(field.name)}
-            value={node.props[field.name]}
+            value={propFieldValue(node.props?.[field.name])}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
@@ -981,9 +1072,9 @@ export default function PropsPanel({
           <PropField
             key={name}
             nodeKey={node.id}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             field={{ name, type: 'other' }}
-            value={node.props[name]}
+            value={propFieldValue(node.props?.[name])}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
@@ -1019,24 +1110,28 @@ export default function PropsPanel({
         {/* First in Settings, and on every node: the tag is what the node IS,
             and it's how a <div> becomes a component (or a component becomes a
             <div>) without going to the code. */}
-        {showTagField && (
+        {showTagField && tagChangeHandler && (
           <TagField
             key="tag"
             // A layout shows (and offers) the layout it resolves to, not the
             // local name the page imported it under — that name is a detail of
             // this page, while the file is what you're choosing between.
-            tag={layoutTag ? currentLayoutName || node.name : node.name}
-            options={layoutTag ? layouts.map((l) => ({ name: l.name, kind: 'layout' })) : tagOptions}
-            onChangeTag={layoutTag ? changeToLayout : onChangeTag}
+            tag={(layoutTag ? currentLayoutName || node.name : node.name) || ''}
+            options={
+              layoutTag && layouts
+                ? layouts.map((l): TagOption => ({ name: l.name, kind: 'layout' }))
+                : tagOptions
+            }
+            onChangeTag={tagChangeHandler}
           />
         )}
         {classField && (
           <PropField
             key="class"
             nodeKey={node.id}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             field={classField}
-            value={node.props?.class}
+            value={propFieldValue(node.props?.class)}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
@@ -1052,9 +1147,9 @@ export default function PropsPanel({
             // would leave the previous element's CSS sitting in the field.
             key={`style:${node.id}`}
             nodeKey={node.id}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             field={styleField}
-            value={node.props?.style}
+            value={propFieldValue(node.props?.style)}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             linkContext={linkContext}
@@ -1065,10 +1160,10 @@ export default function PropsPanel({
         {allowAttrs && (
           <AttributesSection
             key="attrs"
-            node={node}
+            node={{ id: node.id, props: node.props || {} }}
             names={attrNames}
             projectPath={projectPath}
-            bindCtx={bindContext || loopContext}
+            bindCtx={bindContext || loopContext || {}}
             onSetProp={onSetProp}
             onSetProps={onSetProps}
             onRenameProp={onRenameProp}
@@ -1083,8 +1178,10 @@ export default function PropsPanel({
         {showSlotField && (
           <PropField
             key="slot"
+            bindCtx={bindContext || loopContext || {}}
+            dataCtx={dataCtx}
             field={{ name: 'slot', type: 'slot' }}
-            value={node.props?.slot}
+            value={propFieldValue(node.props?.slot)}
             slotOptions={slotOptions}
             onChange={(v, immediate) => onSetProp('slot', v, immediate)}
           />
@@ -1113,7 +1210,13 @@ export default function PropsPanel({
 // the write is coalesced and the save debounced (see setComment), so a burst of
 // typing is still one save and one undo step. Clearing the field removes the
 // comment node.
-function CommentField({ value, onCommit }) {
+function CommentField({
+  value,
+  onCommit,
+}: {
+  value?: string;
+  onCommit: (text: string) => void;
+}) {
   const [draft, setDraft] = useState(value ?? '');
   // Re-sync when the model changes underneath (undo, external edit) — but not
   // while typing, or the caret would jump.
