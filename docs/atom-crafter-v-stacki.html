@@ -664,7 +664,7 @@
 <body>
 
   <div class="header">
-    <div class="header-meta">Evaluation Report · September 2026</div>
+    <div class="header-meta">Evaluation Report · September 2026 · re-checked at a28fbe9</div>
     <h1>AtomCrafter vs Stacki</h1>
     <p class="header-sub">
       A comparative analysis of AtomCrafter (v0.1.23, apexshift/stackiwp) and its upstream source
@@ -697,11 +697,11 @@
           <div class="card-sub">apexshift/stackiwp · private fork</div>
           <div class="stat-row"><span class="stat-label">Version</span><span class="stat-value accent">0.1.23</span></div>
           <div class="stat-row"><span class="stat-label">Primary language</span><span class="stat-value">TypeScript / JSX mix</span></div>
-          <div class="stat-row"><span class="stat-label">Source files (src/)</span><span class="stat-value accent">556</span></div>
-          <div class="stat-row"><span class="stat-label">App shell (App.jsx)</span><span class="stat-value">4,809 lines</span></div>
-          <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value accent">8,810 lines</span></div>
-          <div class="stat-row"><span class="stat-label">Token files</span><span class="stat-value accent">541 lines (3 layers)</span></div>
-          <div class="stat-row"><span class="stat-label">Test files</span><span class="stat-value">211</span></div>
+          <div class="stat-row"><span class="stat-label">Source files (src/, excl. prototypes)</span><span class="stat-value accent">575</span></div>
+          <div class="stat-row"><span class="stat-label">App shell (App.jsx)</span><span class="stat-value">4,919 lines</span></div>
+          <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value accent">8,821 lines</span></div>
+          <div class="stat-row"><span class="stat-label">Token files</span><span class="stat-value accent">797 lines (3 layers)</span></div>
+          <div class="stat-row"><span class="stat-label">Files under test/</span><span class="stat-value">222</span></div>
           <div class="stat-row"><span class="stat-label">Visibility</span><span class="stat-value">Private</span></div>
         </div>
         <div class="overview-card">
@@ -721,7 +721,7 @@
       <figure class="figure">
         <figcaption>
           One product, two directions
-          <span class="cap-note">Both apps are the same visual builder. The fork adds a design system and a cheaper page model. Upstream kept deepening component authoring on the original clone-the-tree editor.</span>
+          <span class="cap-note">Both apps are the same visual builder. The fork adds a design system and a cheaper page model, and it now edits a component’s <code>interface Props</code> from Settings. Upstream still does that job from a rail tab, on the original clone-the-tree editor.</span>
         </figcaption>
         <div class="trunk">
           <div class="trunk-shared">
@@ -735,6 +735,7 @@
               <ul>
                 <li>Three-tier tokens, light and dark</li>
                 <li>Breakpoint manager and framework engine</li>
+                <li>Props | Content in Settings, including project-wide rename</li>
                 <li>Page edits copy only the changed branch</li>
                 <li>React 19 · Electron 44</li>
               </ul>
@@ -742,7 +743,7 @@
             <div class="branch st">
               <h4>Stacki</h4>
               <ul>
-                <li>Visual editing of <code>interface Props</code></li>
+                <li>Properties as its own rail tab</li>
                 <li>Finer panel split, TypeScript throughout</li>
                 <li>Every edit deep-clones the whole page</li>
                 <li>React 18 · Electron 33</li>
@@ -798,7 +799,7 @@
         <div class="split-2">
           <div class="mini ac">
             <h4>AtomCrafter renderer</h4>
-            <p>30 panel files, a 3,822-line props panel, and a token stylesheet the shell parses once. The page tree itself is updated with Mutative.</p>
+            <p>50 panel modules. The instance props panel is split across five files; the largest, <code>PropField.tsx</code>, is 1,013 lines. The page tree itself is updated with Mutative.</p>
           </div>
           <div class="mini st">
             <h4>Stacki renderer</h4>
@@ -825,13 +826,13 @@
           </tr>
           <tr>
             <td>Type safety</td>
-            <td>Mixed: ~103 JSX/JS files remain alongside ~127 TS/TSX files. Incremental migration in progress.</td>
+            <td>Mixed: 96 JS/JSX files remain alongside 153 TS/TSX files under <code>src/</code> (prototypes excluded). The new property editor and the props-panel split are <code>.tsx</code> with <code>@ts-nocheck</code> on the moved panel code. <code>App.jsx</code> is still JavaScript.</td>
             <td>TypeScript-first throughout. All panels are <code>.tsx</code>. Strict interfaces on every prop type.</td>
             <td class="win">Stacki</td>
           </tr>
           <tr>
             <td>Panel decomposition</td>
-            <td>30 panel files; some large composites (PropsPanel.jsx is 3,822 lines). Some files do too much.</td>
+            <td>50 panel modules. Instance editing is <code>PropsPanel.tsx</code> (1,150) plus <code>propBindings</code>, <code>PropField</code>, <code>propNodeEditors</code>, and <code>propAttributes</code>. Definition editing is a separate set (<code>PropertyList</code>, <code>PropertyEditor</code>, <code>PropertyType</code>, and the rest). <code>PropField.tsx</code> is still 1,013 lines.</td>
             <td>71 panel files; PropsPanel is decomposed into PropField, PropertyEditor, PropertyOptions, PropertyReorder, propBindings, propAttributes, propNodeEditors. Single-responsibility modules.</td>
             <td class="win">Stacki</td>
           </tr>
@@ -843,7 +844,7 @@
           </tr>
           <tr>
             <td>Test breadth</td>
-            <td>211 test files covering breakpoints, framework engine, token lint, animations. Strong coverage of fork-specific features.</td>
+            <td>222 files under <code>test/</code>, 189 of them named <code>*.test.*</code>, covering breakpoints, the framework engine, token lint, animations, and the property editor.</td>
             <td>233 test files. Broader coverage of core round-trip, bridge IPC, conflict resolution, and property editing. Historically more systematic.</td>
             <td class="tie">Near-even (Stacki slightly broader)</td>
           </tr>
@@ -881,8 +882,10 @@
       <h2>Feature Matrix</h2>
       <p>
         AtomCrafter has diverged meaningfully from upstream — adding an entire design-token framework,
-        animations, and breakpoint management while upstream has deepened the component authoring
-        and git workflow capabilities.
+        animations, and breakpoint management. The component-authoring and git-workflow gaps called
+        out in the first pass of this report are closed in the fork: prop definitions, project-wide
+        rename, merge conflicts, and the new-project wizards are in both trees. What Stacki still
+        has on its own is a Properties rail tab and a TypeScript shell.
       </p>
 
       <figure class="figure">
@@ -895,10 +898,11 @@
             <h4>Both</h4>
             <ul>
               <li>Pages, layouts, palette, props, bindings</li>
+              <li>Edit <code>interface Props</code>, including project-wide rename and drag reorder</li>
               <li>Style panel, navigator, CMS, variables, assets</li>
               <li>Live Astro preview and code fallback</li>
-              <li>Terminal, shortcuts, auto-update</li>
-              <li>Branch chip, commit, history, commit preview</li>
+              <li>Terminal, shortcuts, auto-update, welcome wizards</li>
+              <li>Branch chip, commit, history, commit preview, merge conflicts</li>
             </ul>
           </div>
           <div class="pile ac">
@@ -913,10 +917,9 @@
           <div class="pile st">
             <h4>Stacki only</h4>
             <ul>
-              <li>Edit <code>interface Props</code> in the panel</li>
-              <li>Project-wide prop rename and reorder</li>
-              <li>Visual merge conflicts</li>
-              <li>Branch-switch worktree preview and welcome wizard</li>
+              <li>Properties as a rail tab while a component is open</li>
+              <li>Drag-to-reorder of literal option lists</li>
+              <li>TypeScript app shell and strict panel interfaces</li>
             </ul>
           </div>
         </div>
@@ -1008,27 +1011,32 @@
           <tr class="group-header"><td colspan="3">Component Authoring</td></tr>
           <tr>
             <td>Edit component <code>interface Props</code> visually</td>
-            <td class="cross">✗</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
           <tr>
             <td>Add / remove / rename props with type &amp; default</td>
-            <td class="cross">✗</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
           <tr>
             <td>Project-wide prop rename (updates all consumers)</td>
-            <td class="cross">✗</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
           <tr>
-            <td>Drag-to-reorder props &amp; literal options</td>
+            <td>Drag-to-reorder props</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Drag-to-reorder literal option lists</td>
             <td class="cross">✗</td>
             <td class="check">✓</td>
           </tr>
           <tr>
             <td>External change detection (live prop refresh)</td>
-            <td class="cross">✗</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
 
@@ -1112,17 +1120,17 @@
           </tr>
           <tr>
             <td>Publish new repo to GitHub (via gh CLI)</td>
-            <td class="partial">~</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
           <tr>
             <td>Visual merge conflict resolution</td>
-            <td class="cross">✗</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
           <tr>
-            <td>Switch-branch modal with worktree preview</td>
-            <td class="cross">✗</td>
+            <td>Dirty-state branch switch (leave changes here, or commit first)</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
 
@@ -1149,8 +1157,8 @@
             <td class="check">✓</td>
           </tr>
           <tr>
-            <td>WelcomeWizards (guided new-project flow)</td>
-            <td class="cross">✗</td>
+            <td>WelcomeWizards (new project and starter)</td>
+            <td class="check">✓</td>
             <td class="check">✓</td>
           </tr>
         </tbody>
@@ -1339,7 +1347,9 @@
         The window is the same product in both apps — icon rail, canvas, Style/Settings inspector,
         welcome screen, git chip, terminal — so the difference is not a new layout. It is whether
         the interface tells you how to work, and whether the hard jobs have a place to happen.
-        Stacki wins the one job AtomCrafter still sends you to source for: designing a component’s props.
+        Designing a component’s props is no longer a trip into the source file. Both apps edit
+        <code>interface Props</code> in the panel. Stacki opens that job as a Properties tab on the
+        rail. AtomCrafter keeps the two inspector tabs and switches Settings between Props and Content.
         This is a reading of the shell source, not a session spent in two running apps.
       </p>
 
@@ -1352,7 +1362,7 @@
           <div class="shell-cell"><strong>Rail</strong><em>Shared.</em> Icon buttons. The active one collapses the panel.</div>
           <div class="shell-cell"><strong>Left panel</strong><em>Shared destinations</em> for pages, navigator, components, assets, CMS, variables, history.</div>
           <div class="shell-cell"><strong>Canvas</strong><em>Shared.</em> Astro preview, outlines, selection. The page is the site, not a React mock.</div>
-          <div class="shell-cell"><strong>Right inspector</strong><em>Shared.</em> Style and Settings. Selection drives both.</div>
+          <div class="shell-cell"><strong>Right inspector</strong><em>Shared.</em> Style and Settings. AtomCrafter’s Settings adds a Props | Content switch when a component file is in play.</div>
           <div class="shell-cell shell-dock"><strong>Bottom dock</strong>Terminal in both. AtomCrafter also puts Frontmatter, HTML, CSS, and JavaScript here, bound to the selection.</div>
         </div>
       </figure>
@@ -1391,9 +1401,9 @@
             <p>The code dock is four live editors for the open page, and it follows the selection. Stacki opens one floating code window. Breakpoints are buttons on AtomCrafter’s canvas, including ones the project added. Stacki’s canvas width is not a project setting.</p>
           </div>
           <div class="lane">
-            <div class="who st">Stacki</div>
+            <div class="who tie">Tie</div>
             <h4>Define a component</h4>
-            <p>Drill in and the rail grows a Properties tab: add, type, default, reorder, and rename a prop, including across the project. AtomCrafter’s Settings panel edits values on an instance. The interface itself stays in the file.</p>
+            <p>Both panels can add, type, default, reorder, and rename a prop, including across the project. Stacki grows a Properties tab on the rail while the component is open. AtomCrafter stays on Settings and toggles Props for the definition and Content for the values on the page. Literal option lists are still a Stacki control. AtomCrafter types those as a string.</p>
           </div>
         </div>
       </figure>
@@ -1432,7 +1442,7 @@
         Webflow site and keep the <code>.astro</code> file as the truth. Both apps still share
         that designer. AtomCrafter is ahead where a Webflow user works across the whole site —
         the responsive scale, and a colour, type, and spacing system that belongs to the project.
-        Stacki is ahead on the component contract. Neither one has replaced Webflow Interactions.
+        The component contract is in both panels now, reached from different places. Neither one has replaced Webflow Interactions.
       </p>
 
       <figure class="figure">
@@ -1506,9 +1516,9 @@
             <p>The framework panel writes the project’s colours, a fluid or manual type scale, and a spacing scale, then pushes that CSS into the preview. The variables panel, which both apps have, only browses custom properties that already exist in a stylesheet.</p>
           </div>
           <div class="lane">
-            <div class="who st">Stacki</div>
+            <div class="who tie">Tie</div>
             <h4>Component props</h4>
-            <p>Webflow’s component properties — name, type, default, options, order, and a rename that finds every use — are a rail tab while a component is open. AtomCrafter can fill those props on an instance. It cannot design them.</p>
+            <p>Name, type, default, order, and a rename that finds every use are in both apps. Stacki puts them on a rail tab and can reorder a literal option list. AtomCrafter puts them behind Props on the Settings tab. Filling in the values on an instance is still the Content side of that same tab.</p>
           </div>
         </div>
       </figure>
@@ -1547,7 +1557,7 @@
             <li>Responsive tooling — the custom breakpoint manager (add, icon, reorder, pause) exists nowhere in Stacki.</li>
             <li>Animation layer — an inspector and timeline Stacki does not have. The UI is a prototype mounted in the shell; it writes GSAP and Lenis source as text and does not run either library.</li>
             <li>Framework engine — project-level design tokens (colors, type scale, spacing scale) with a dedicated editor is a substantial feature Stacki lacks entirely.</li>
-            <li>CSS breadth — styles.css at 8,810 lines reflects much deeper coverage of component styling states.</li>
+            <li>CSS breadth — styles.css at 8,821 lines reflects much deeper coverage of component styling states.</li>
             <li>Token docs — automated token documentation generator produces a browsable theme API.</li>
             <li>Edit performance — a page mutation copies the changed branch, and undo keeps the previous root by reference instead of deep-cloning the tree.</li>
             <li>Daily DX — searchable shortcuts from one registry, a selection-bound code dock, canvas breakpoints, a framework editor, and light mode that follows the system.</li>
@@ -1557,14 +1567,13 @@
         <div class="verdict-card stacki">
           <h3>Stacki leads on…</h3>
           <ul>
-            <li>Component property authoring — editing <code>interface Props</code> visually with project-wide rename, type editing, drag reorder, and default management is a major capability gap for AtomCrafter.</li>
-            <li>TypeScript rigour — full <code>.tsx</code> migration with strict prop interfaces. AtomCrafter still has ~103 JSX/JS files.</li>
-            <li>Panel decomposition — 71 panel files vs 30, with single-responsibility modules (PropsPanel split into 8+ files).</li>
-            <li>Git depth — merge conflict resolution UI and a guided publish + wizard flow are absent in AtomCrafter.</li>
+            <li>TypeScript rigour — full <code>.tsx</code> migration with strict prop interfaces. AtomCrafter still has 96 JS/JSX files under <code>src/</code>, and <code>App.jsx</code> is 4,919 lines. The extracted props modules opt out of checking with <code>@ts-nocheck</code>.</li>
+            <li>Panel decomposition — 71 panel files against AtomCrafter’s 50. The 3,822-line <code>PropsPanel.jsx</code> is gone, but <code>PropField.tsx</code> is still 1,013 lines, and Stacki splits further (<code>PropertyOptions</code>, <code>PropertyReorder</code>).</li>
+            <li>Literal option lists — Stacki can drag-reorder the options of a union prop. AtomCrafter edits that type as text.</li>
             <li>Architecture documentation — living docs with process diagrams, migration tracker, contracts.</li>
-            <li>Version pace — 0.1.32 vs 0.1.23, and 353 stars / 96 forks shows active community validation.</li>
+            <li>Version pace — 0.1.32 vs 0.1.23, and 353 stars / 96 forks shows active community validation. The fork’s version number has not moved since the previous pass of this report.</li>
             <li>Shell weight — 179,121 bytes of <code>styles.css</code>, no token-layer stylesheet, and no animations dock mounted for the life of the window.</li>
-            <li>Component-authoring DX — a Properties tab on the rail while a component is open, which is also the Webflow component-props workflow AtomCrafter does not have on canvas.</li>
+            <li>Where the prop editor sits — a Properties tab on the rail while a component is open. AtomCrafter uses a Props | Content switch inside Settings instead.</li>
           </ul>
         </div>
       </div>
@@ -1582,8 +1591,8 @@
           </div>
           <div class="lane">
             <div class="who st">Stacki</div>
-            <h4>Authoring and structure</h4>
-            <p>Visual prop contracts, TypeScript throughout, and smaller panel modules.</p>
+            <h4>Code structure</h4>
+            <p>TypeScript throughout, and smaller panel modules. The prop-contract capability itself is no longer the gap.</p>
           </div>
           <div class="lane">
             <div class="who ac">AtomCrafter</div>
@@ -1593,12 +1602,12 @@
           <div class="lane">
             <div class="who ac">AtomCrafter</div>
             <h4>Daily DX</h4>
-            <p>The shell teaches its shortcuts and keeps source, breakpoints, and project tokens in the window. Stacki is the better UI for defining a component.</p>
+            <p>The shell teaches its shortcuts and keeps source, breakpoints, and project tokens in the window. Component props are edited in Settings, not on a separate rail tab.</p>
           </div>
           <div class="lane">
             <div class="who ac">AtomCrafter</div>
             <h4>Webflow-class sites</h4>
-            <p>Same Designer-shaped style panel as Stacki. The site’s breakpoints and its colour, type, and spacing scales are project data. Component props and real interactions are still open.</p>
+            <p>Same Designer-shaped style panel as Stacki. The site’s breakpoints and its colour, type, and spacing scales are project data. Component props can be designed in the panel. Real interactions are still open.</p>
           </div>
         </div>
       </figure>
@@ -1612,11 +1621,11 @@
           The framework engine and breakpoint manager are also genuine product differentiators.
         </p>
         <p>
-          <strong>Stacki has the better component authoring story and code organisation.</strong>
-          The ability to visually edit a component's <code>interface Props</code> — with rename
-          propagation across the project — is a high-value feature that AtomCrafter should
-          consider porting. Stacki's full TypeScript migration and finer-grained panel decomposition
-          also make it easier to maintain and extend.
+          <strong>Stacki still has the tighter code organisation. The authoring gap is closed.</strong>
+          AtomCrafter now edits <code>interface Props</code> from Settings — add, type, default,
+          reorder, delete, and a rename that rewrites consumers — and refreshes that list when the
+          file changes on disk. Stacki's remaining lead is the TypeScript migration, the finer panel
+          split, literal-option reordering, and putting the editor on its own rail tab.
         </p>
         <p>
           <strong>AtomCrafter is more performant where the work happens.</strong>
@@ -1630,9 +1639,9 @@
           <strong>AtomCrafter has the better DX for a normal editing session.</strong>
           Shortcuts, tooltips, and the shortcuts panel come from one registry. The code dock follows
           the selection. Breakpoints and the project’s colour, type, and spacing scales have their own
-          screens, and the chrome follows the system theme. Stacki’s UI is the better one when the task
-          is the component contract: Properties shows up on the rail and the prop interface is editable
-          there. AtomCrafter gives away some of its own lead with a Templates button that goes nowhere
+          screens, and the chrome follows the system theme. The component contract is editable in
+          both shells; Stacki reaches it from the rail, AtomCrafter from Props on Settings.
+          AtomCrafter gives away some of its own lead with a Templates button that goes nowhere
           and an animations prototype that covers the inspector.
         </p>
         <p>
@@ -1640,17 +1649,19 @@
           The visual designer — classes, layout, spacing, type, grid, effects, states, the CMS,
           the live Astro canvas — is the shared clone, and it is most of the tool. On top of it,
           AtomCrafter lets the project own its breakpoints and generates the site’s colour, type,
-          and spacing CSS. Stacki still styles against Webflow’s seven device widths, and it is
-          the one that can design a component’s props in the panel. Page-load and scroll
+          and spacing CSS. Stacki still styles against Webflow’s seven device widths. Both can
+          design a component’s props in the panel. Page-load and scroll
           interactions, the other thing people came to Webflow for, are in neither app.
         </p>
         <p>
-          <strong>The strategic gap to close:</strong> AtomCrafter should prioritise (1) completing
-          the TS migration for the remaining JSX files, (2) porting Stacki's
-          <code>ComponentPropertiesPanel</code> + project-wide rename capability, and (3) decomposing
-          <code>PropsPanel.jsx</code> (3,822 lines) along the same lines Stacki has. These are the
-          areas where the fork currently trails the upstream on engineering quality, despite leading
-          on design system and tooling depth.
+          <strong>The strategic gap that remains:</strong> items (2) and (3) from the previous pass
+          are in the tree. <code>ComponentPropertiesPanel</code> is mounted behind the Settings
+          toggle, project-wide rename is wired, and <code>PropsPanel.jsx</code> is now five
+          <code>.tsx</code> modules. What is still open is (1) the TypeScript migration —
+          96 JS/JSX files under <code>src/</code>, with the moved props code carrying
+          <code>@ts-nocheck</code> — plus architecture docs at Stacki’s standard, and the pieces
+          of the prop editor Stacki still splits out (literal option lists, a rail tab).
+          <code>PropField.tsx</code> at 1,013 lines is the largest leftover from the decomposition.
         </p>
       </div>
     </div>
@@ -1661,12 +1672,15 @@
       <div class="section-label">Notes</div>
       <h2>Methodology</h2>
       <p>
-        This report was generated using the GitHub CLI (<code>gh api</code>) to inspect the
+        The first pass used the GitHub CLI (<code>gh api</code>) to inspect the
         flowtricks/stacki repository at commit <code>main</code> (pushed 2026-09-20) and the local
         AtomCrafter codebase at version 0.1.23 (commit <code>6a040c0</code>, 2026-09-22).
+        This pass re-counts AtomCrafter at the same version, commit <code>a28fbe9</code>
+        (2026-09-22). Stacki’s column is the previous pass; it was not re-cloned.
         File counts, line counts, and feature presence were verified by direct inspection of source.
-        Architectural judgements are based on reading the panel source, CSS token files,
-        test suites, and available documentation in both repositories.
+        <code>src/</code> file counts exclude <code>src/prototypes/</code>. Panel modules are the
+        non-CSS files in <code>src/panels/</code>. Token lines are
+        <code>primitive.css</code>, <code>semantic.css</code>, and <code>src/tokens/components/</code>.
       </p>
       <p>
         Performance figures are structural, not timed. Save delays and the 150&nbsp;ms style nudge were
@@ -1699,8 +1713,15 @@
         1280, base, 991, 767, 479). AtomCrafter’s list is <code>shared/breakpoints.mjs</code>,
         seeded with desktop plus 991 / 767 / 479 and rewritten from the project file, with cascade
         direction in <code>mediaForBreakpoint</code>. The framework writer is
-        <code>src/framework-engine.ts</code>. Component props are Stacki’s
-        <code>ComponentPropertiesPanel</code>. Interactions were checked by searching both trees:
+        <code>src/framework-engine.ts</code>. Component props on the fork are
+        <code>src/panels/SettingsPane.tsx</code> switching to
+        <code>src/panels/ComponentPropertiesPanel.tsx</code>; the instance side is
+        <code>PropsPanel.tsx</code> and the four modules extracted from it. Stacki’s column for
+        that job is still its rail-mounted <code>ComponentPropertiesPanel</code> from the first pass.
+        The dirty-state branch switch is <code>SwitchBranchModal.tsx</code> (leave the changes, or
+        commit first). It does not preview the other branch in a worktree; the earlier “worktree
+        preview” row overstated Stacki, whose own survey described the same guard.
+        Interactions were checked by searching both trees:
         pseudo-states exist in the style panel; no timeline is applied to the page.
       </p>
     </div>
