@@ -30,7 +30,7 @@ import {
   type DataCtx,
   type PropValue,
 } from './propBindings.tsx';
-import { ObjectAttrsField, parseObjectLiteral, serializeObjectLiteral } from './propAttributes.tsx';
+import { ObjectAttrsField, parseObjectLiteral, serializeObjectLiteral, type AttrValue } from './propAttributes.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -79,12 +79,12 @@ interface AssetCtx {
   projectPath?: string;
   filePath?: string;
   nodeName?: string;
-  srcKind?: 'svg' | 'public' | string;
-  srcDims?: { w?: number; h?: number };
-  siblingProps?: Record<string, PropValue | undefined>;
+  srcKind?: 'svg' | 'public' | string | null;
+  srcDims?: { w?: number; h?: number } | null;
+  siblingProps?: Record<string, AttrValue | undefined>;
   onPickAsset?: (name: string, picked: unknown) => void;
   onPickDimensions?: (name: string, size: { w: number; h: number }) => void;
-  onSrcDimensions?: (size: { w: number; h: number }) => void;
+  onSrcDimensions?: (size: { w?: number; h?: number } | null) => void;
 }
 
 // Does this prop name end in the word "href"? Splits camelCase, kebab and
@@ -370,7 +370,7 @@ export function PropField({
   // expression we can't evaluate ({heroWidth}).
   const siblingNumber = (propName: string): number | null => {
     const v = assetCtx?.siblingProps?.[propName];
-    if (!v) return null;
+    if (!v || v.type === 'bare') return null;
     const n = parseFloat(v.value);
     return Number.isFinite(n) && n > 0 ? n : null;
   };

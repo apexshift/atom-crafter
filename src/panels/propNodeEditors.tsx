@@ -42,7 +42,7 @@ interface MapNode {
   head: string;
 }
 
-interface TagOption {
+export interface TagOption {
   name: string;
   kind?: 'element' | 'component' | 'layout' | 'astroAsset';
 }
