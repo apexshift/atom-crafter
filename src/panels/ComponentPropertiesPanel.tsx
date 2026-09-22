@@ -1,0 +1,91 @@
+// Entry point for the component-authoring side of Settings (see docs/adr —
+// Variant E, #261): loading / error / ready states around
+// PropertyPanelContent. Wires useComponentProperties to the real IPC bridge;
+// every IO argument can be overridden, which is how the tests drive it
+// without touching window.avb.
+
+import React from 'react';
+import {
+  useComponentProperties,
+  type EditProperties,
+  type ReadProperties,
+  type ReadSource,
+  type SubscribeFilesChanged,
+} from './useComponentProperties.ts';
+import PropertyPanelContent from './PropertyPanelContent.tsx';
+import { readComponentProperties, editComponentProperties } from '../componentPropertiesBridge.ts';
+import { ipc } from '../ipc.ts';
+import './ComponentPropertiesPanel.css';
+
+// `src:readText`'s handler (electron/project.js) always resolves `rel`
+// against the single globally-active project — unlike `component:properties`,
+// it takes no `projectPath` of its own to honor. That's fine for the one
+// case this app has (one project open at a time, `projectPath` here is
+// always that project): if a caller ever passed a `projectPath` other than
+// the active project, this would silently read the wrong project's file
+// while `readProperties` read the right one, and the two would disagree.
+async function defaultReadSource(_projectPath: string, file: string): Promise<string> {
+  const result = await ipc.src.readText({ rel: file });
+  if (!result.ok) throw new Error(result.error.message);
+  return String((result.value as { text?: unknown } | undefined)?.text ?? '');
+}
+
+function defaultOnFilesChanged(cb: (files: string[]) => void): () => void {
+  return ipc.fs.onChanged((data: unknown) => {
+    const files = (data as { files?: unknown } | undefined)?.files;
+    if (Array.isArray(files)) cb(files as string[]);
+  });
+}
+
+export type ComponentPropertiesPanelProps = {
+  projectPath: string | null;
+  file: string | null;
+  flushPendingWrites?: () => Promise<void>;
+  readProperties?: ReadProperties;
+  readSource?: ReadSource;
+  editProperties?: EditProperties;
+  onFilesChanged?: SubscribeFilesChanged;
+};
+
+export default function ComponentPropertiesPanel({
+  projectPath,
+  file,
+  flushPendingWrites,
+  readProperties = readComponentProperties,
+  readSource = defaultReadSource,
+  editProperties = editComponentProperties,
+  onFilesChanged = defaultOnFilesChanged,
+}: ComponentPropertiesPanelProps) {
+  const { status, data, error, busy, save } = useComponentProperties({
+    projectPath,
+    file,
+    readProperties,
+    readSource,
+    editProperties,
+    onFilesChanged,
+    flushPendingWrites,
+  });
+
+  if (status === 'error' || (status === 'ready' && !data)) {
+    return (
+      <div className="cpp_panel cpp_panel--error" role="alert">
+        {error ?? 'Could not read this component’s props.'}
+      </div>
+    );
+  }
+
+  if (status === 'loading' || !data) {
+    return (
+      <div className="cpp_panel cpp_panel--loading">
+        <span className="mini-spinner" />
+        <span>Loading props…</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cpp_panel">
+      <PropertyPanelContent data={data} busy={busy} error={error} save={save} />
+    </div>
+  );
+}

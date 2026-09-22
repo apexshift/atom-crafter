@@ -1,0 +1,227 @@
+.cpp_panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.cpp_panel--loading,
+.cpp_panel--error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+}
+.cpp_panel--error {
+  color: var(--cpp-error-color);
+}
+
+.cpp_content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cpp_head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.cpp_advanced-note {
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 4px;
+  background: var(--cpp-advanced-note-bg);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cpp_error {
+  margin: 0 var(--space-4) var(--space-3);
+  color: var(--cpp-error-color);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.cpp_empty {
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+
+/* ── Prop list ─────────────────────────────────────────────────────────── */
+
+.cpp_list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-2);
+  display: flex;
+  flex-direction: column;
+}
+
+.cpp_row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+  cursor: default;
+  position: relative;
+}
+.cpp_row:hover {
+  background: var(--color-bg-hover);
+}
+.cpp_row.is-selected {
+  background: var(--cpp-row-bg-selected);
+}
+.cpp_row.is-dragging {
+  opacity: 0.5;
+}
+.cpp_row.drop-before::before,
+.cpp_row.drop-after::after {
+  content: '';
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  height: 2px;
+  background: var(--cpp-drop-line-color);
+}
+.cpp_row.drop-before::before { top: -1px; }
+.cpp_row.drop-after::after { bottom: -1px; }
+
+.cpp_grip {
+  display: flex;
+  align-items: center;
+  color: var(--cpp-grip-color);
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.cpp_row-type-icon {
+  color: var(--cpp-type-icon-color);
+  flex-shrink: 0;
+}
+
+.cpp_row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--color-text-primary);
+}
+
+.cpp_row-required {
+  width: 10px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--cpp-required-color);
+  font-size: 12px;
+}
+
+.cpp_row-delete {
+  flex-shrink: 0;
+  opacity: 0;
+}
+.cpp_row:hover .cpp_row-delete,
+.cpp_row.is-selected .cpp_row-delete {
+  opacity: 1;
+}
+
+/* ── Editor ────────────────────────────────────────────────────────────── */
+
+.cpp_editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.cpp_field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.cpp_check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.cpp_editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.cpp_form-none {
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  border-top: 1px solid var(--color-border-default);
+}
+
+/* ── PropertyType autocomplete ────────────────────────────────────────── */
+
+.cpp_type-field {
+  position: relative;
+}
+
+.cpp_type-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--cpp-suggestions-bg);
+  border: 1px solid var(--color-border-default);
+  border-radius: 4px;
+  padding: var(--space-1);
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.cpp_type-suggestion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 3px;
+  font-size: 11px;
+  background: transparent;
+}
+.cpp_type-suggestion:hover {
+  background: var(--color-bg-hover);
+}
+
+/* ── PropertyDefault boolean toggle ───────────────────────────────────── */
+
+.cpp_default-bool {
+  display: flex;
+  gap: var(--space-2);
+}
+.cpp_default-bool button.is-on {
+  color: var(--color-text-primary);
+  background: var(--color-bg-active);
+}
