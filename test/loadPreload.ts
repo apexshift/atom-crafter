@@ -1,4 +1,4 @@
-// Load electron/preload.js against a Window from Vitest's jsdom environment.
+// Load electron/preload.ts against a Window from Vitest's jsdom environment.
 // Used by canvas tests that used to construct a private JSDOM.
 
 import { createRequire } from 'module';
@@ -9,7 +9,11 @@ const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module') & {
   prototype: { require: (...args: any[]) => any };
 };
-export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.js');
+// preload.ts is its own program (tsconfig.preload.json); this loads it as
+// source, the same way test/loadElectronTs.cjs loads the main-process
+// program — `require()` can't parse TypeScript on its own.
+const tsLoader = require('./loadElectronTs.cjs') as { install(): void; restore(): void };
+export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.ts');
 
 const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
 
@@ -83,7 +87,12 @@ export function loadPreload(win: Window = window) {
   (process as any).isMainFrame = false;
 
   delete require.cache[require.resolve(PRELOAD)];
-  require(PRELOAD);
+  tsLoader.install();
+  try {
+    require(PRELOAD);
+  } finally {
+    tsLoader.restore();
+  }
   Module.prototype.require = realRequire;
 
   const post = (data: any) => {

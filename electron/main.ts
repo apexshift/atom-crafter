@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { spawn, execFile } from 'node:child_process';
 import { autoUpdater } from 'electron-updater';
-import { appRoot, electronSourceDir } from './appPaths.ts';
+import { appRoot, preloadPath } from './appPaths.ts';
 import { locateSelection } from './astroParser.ts';
 import * as thumbs from './thumbs.ts';
 import type { CaptureResult } from './thumbs.ts';
@@ -165,7 +165,7 @@ function createWindow(): void {
     // Windows/Linux taskbar + window chrome; macOS uses the Dock icon above.
     icon: resource(process.platform === 'darwin' ? 'icon.icns' : 'icon.png'),
     webPreferences: {
-      preload: path.join(electronSourceDir(), 'preload.js'),
+      preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
       // Run the preload in preview iframes too, so they can report their

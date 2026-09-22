@@ -11,7 +11,7 @@ const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', ...p
 
 describe('undo-reach', () => {
   const app = read('src', 'App.tsx');
-  const preload = read('electron', 'preload.js');
+  const preload = read('electron', 'preload.ts');
   const main = read('electron', 'main.ts');
 
   // The handler, from the line that registers it to the one that registers redo.

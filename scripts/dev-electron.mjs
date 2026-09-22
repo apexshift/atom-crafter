@@ -10,12 +10,14 @@
 // "start me again", and Vite never notices. Any other exit code is a real
 // quit and ends the supervisor too, so Ctrl+C still tears everything down.
 //
-// Electron runs the main process from its tsc emit under dist/, so the
-// supervisor also owns the one `tsc -b --watch` that keeps that emit current.
-// It is incremental and never cleans dist/, and it is passive: a recompile
-// only rewrites files, it never restarts anything — "Reload All Code" and a
-// window reload stay the only ways new code gets loaded. Electron starts once
-// the watcher's first pass has finished, so it never runs a half-written emit.
+// Electron runs the main process and the preload script from their tsc emit
+// under dist/, so the supervisor also owns the one `tsc -b --watch` that keeps
+// both emits current (one process, two root projects — see tsconfig.main.json
+// and tsconfig.preload.json). It is incremental and never cleans dist/, and it
+// is passive: a recompile only rewrites files, it never restarts anything —
+// "Reload All Code" and a window reload stay the only ways new code gets
+// loaded. Electron starts once the watcher's first pass has finished, so it
+// never runs a half-written emit.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import electron from 'electron';
@@ -32,7 +34,7 @@ function startWatcher() {
   return new Promise((resolve) => {
     const w = spawn(
       process.execPath,
-      [tscBin, '-b', 'tsconfig.main.json', '--watch', '--preserveWatchOutput'],
+      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.preload.json', '--watch', '--preserveWatchOutput'],
       { stdio: ['ignore', 'pipe', 'inherit'] }
     );
     watcher = w;

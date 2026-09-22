@@ -1,4 +1,26 @@
-const { contextBridge, ipcRenderer, webUtils } = require("electron");
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
+
+// --- Small shared shapes -----------------------------------------------------
+
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+type Run = Node[];
+
+const isElement = (n: Node): n is Element => n.nodeType === 1;
+const isText = (n: Node): n is Text => n.nodeType === 3;
+const isComment = (n: Node): n is Comment => n.nodeType === 8;
 
 // Preview iframes (nodeIntegrationInSubFrames runs this preload in them too):
 // don't expose the app API to the previewed site — just report the page's
@@ -12,31 +34,30 @@ if (!process.isMainFrame) {
   //
   // The patcher leaves it alone: it applies the classes the SERVER's two
   // renderings disagree about, and neither of them has ever heard of these.
-  const atomcrafterMode = location.hash.includes("avb-design")
-    ? "atomcrafter-designer"
-    : "atomcrafter-preview";
+  const atomcrafterMode = location.hash.includes('avb-design')
+    ? 'atomcrafter-designer'
+    : 'atomcrafter-preview';
   const markMode = () => document.documentElement?.classList.add(atomcrafterMode);
   markMode(); // <html> exists by the time a preload runs, but not always in a
   // frame that is still being created — so try again at the first two moments
   // it certainly does.
-  document.addEventListener("readystatechange", markMode);
-  window.addEventListener("DOMContentLoaded", markMode);
+  document.addEventListener('readystatechange', markMode);
+  window.addEventListener('DOMContentLoaded', markMode);
 
   // Design-mode frames (canvas + editor preview) are marked with #avb-design.
   // They get an editor cursor (no I-beam over text) and links/forms are
   // inert — navigation only happens in the interactive preview mode.
-  if (location.hash.includes("avb-design")) {
+  if (location.hash.includes('avb-design')) {
     // Block navigation and submits at capture so page handlers never fire.
     window.addEventListener(
-      "click",
+      'click',
       (e) => {
-        const a =
-          e.target instanceof Element ? e.target.closest("a[href]") : null;
+        const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
         if (a) e.preventDefault();
       },
       true,
     );
-    window.addEventListener("submit", (e) => e.preventDefault(), true);
+    window.addEventListener('submit', (e) => e.preventDefault(), true);
     // A press on the canvas is a selection, not an interaction — and left to
     // the browser, a press focuses whatever is under the pointer. Focusing
     // something REVEALS it: the page scrolls to bring it into view, sideways
@@ -67,13 +88,12 @@ if (!process.isMainFrame) {
     // spacing box a hover or a drag applies to — and from the app's side,
     // nobody was pressing anything.
     let held = { shiftKey: false, altKey: false };
-    const tellModifiers = (e) => {
+    const tellModifiers = (e: { shiftKey: boolean; altKey: boolean }) => {
       const next = { shiftKey: !!e.shiftKey, altKey: !!e.altKey };
-      if (next.shiftKey === held.shiftKey && next.altKey === held.altKey)
-        return;
+      if (next.shiftKey === held.shiftKey && next.altKey === held.altKey) return;
       held = next;
       try {
-        window.parent.postMessage({ type: 'avb:modifiers', ...held }, "*");
+        window.parent.postMessage({ type: 'avb:modifiers', ...held }, '*');
       } catch {
         /* no parent to tell */
       }
@@ -84,36 +104,29 @@ if (!process.isMainFrame) {
     // key-relay: which modifiers are held, carried out of the frame for the app to
     // read — the keyup below is the other half of the same relay. It declares no
     // binding of its own.
-    window.addEventListener("keydown", tellModifiers, true);
-    window.addEventListener("keyup", tellModifiers, true); // key-relay: as above.
+    window.addEventListener('keydown', tellModifiers, true);
+    window.addEventListener('keyup', tellModifiers, true); // key-relay: as above.
     // Nothing is held once the page stops receiving keys.
-    window.addEventListener("blur", () =>
-      tellModifiers({ shiftKey: false, altKey: false }),
-    );
+    window.addEventListener('blur', () => tellModifiers({ shiftKey: false, altKey: false }));
     // key-relay: every keydown while the canvas holds focus, carried out so the
     // app can replay it through its own listeners. The relay declares no binding.
     window.addEventListener(
-      "keydown",
+      'keydown',
       (e) => {
         // Mirror of isInTextField from src/shortcuts/focus-context.ts — the
         // renderer is sandboxed and its preload cannot require a path outside
         // electron/, so the spelling stays here.
         const t = e.target;
         const typing =
-          t &&
-          t.nodeType === 1 &&
-          (t.tagName === "INPUT" ||
-            t.tagName === "TEXTAREA" ||
-            t.tagName === "SELECT" ||
-            t.isContentEditable);
+          t instanceof HTMLElement &&
+          (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
         if (typing) return;
         // Bare keys scroll the page — suppress that. Modifier combinations do not.
-        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey)
-          e.preventDefault();
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) e.preventDefault();
         try {
           window.parent.postMessage(
             {
-              type: "avb:keydown",
+              type: 'avb:keydown',
               key: e.key,
               code: e.code,
               metaKey: e.metaKey,
@@ -121,7 +134,7 @@ if (!process.isMainFrame) {
               altKey: e.altKey,
               shiftKey: e.shiftKey,
             },
-            "*",
+            '*',
           );
         } catch {
           /* ignore */
@@ -138,20 +151,14 @@ if (!process.isMainFrame) {
   const report = () => {
     try {
       const body = document.body;
-      let height;
+      let height: number;
       if (body) {
         const styles = getComputedStyle(body);
-        height =
-          body.offsetTop +
-          body.scrollHeight +
-          (parseFloat(styles.marginBottom) || 0);
+        height = body.offsetTop + body.scrollHeight + (parseFloat(styles.marginBottom) || 0);
       } else {
         height = document.documentElement.scrollHeight;
       }
-      window.parent.postMessage(
-        { type: "avb:page-height", height: Math.ceil(height) },
-        "*",
-      );
+      window.parent.postMessage({ type: 'avb:page-height', height: Math.ceil(height) }, '*');
     } catch {
       /* ignore */
     }
@@ -165,15 +172,28 @@ if (!process.isMainFrame) {
   // copying every rule that uses vh units into an override stylesheet with
   // `Xvh` → `calc(X * var(--avb-vh))`, where --avb-vh is 1% of that height.
   const VH_RE = /(-?\d*\.?\d+)(vh|svh|lvh|dvh)\b/g;
-  const FIXED_RE = /position:\s*fixed/g;
-  let overrideEl = null;
-  let rewriteTimer = null;
+  let overrideEl: HTMLStyleElement | null = null;
+  let rewriteTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // A CSSRule as any of the kinds this walk cares about: a style rule
+  // (selectorText/style), a keyframe rule (keyText/style), a grouping rule
+  // (cssRules), or an @import (styleSheet). Only some of these fields exist on
+  // any given rule, which is exactly why every read below is optional.
+  type LooseRule = CSSRule & {
+    selectorText?: string;
+    keyText?: string;
+    style?: CSSStyleDeclaration;
+    cssRules?: CSSRuleList;
+    styleSheet?: CSSStyleSheet;
+  };
+
+  let importsPending = false;
 
   // Copies ONLY the declarations that need freezing (vh units, position:
   // fixed) into the override — never whole rule bodies. Re-asserting entire
   // rules at the end of the cascade would let base rules beat utility
   // classes that legitimately override them later in source order.
-  const filterRule = (rule) => {
+  const filterRule = (rule: LooseRule): string => {
     // An @import brings a whole stylesheet in, and its rules hang off
     // `rule.styleSheet`, not `rule.cssRules` — so a sheet reached this way was
     // invisible here. That's where a design system's `body { min-height:
@@ -185,74 +205,71 @@ if (!process.isMainFrame) {
       // announce it later, so ask for another pass.
       if (!rule.styleSheet) {
         importsPending = true;
-        return "";
+        return '';
       }
-      let inner = "";
+      let inner = '';
       try {
-        for (const r of rule.styleSheet.cssRules) inner += filterRule(r);
+        for (const r2 of rule.styleSheet.cssRules) inner += filterRule(r2);
       } catch {
-        return ""; // cross-origin import — can't read it
+        return ''; // cross-origin import — can't read it
       }
-      if (!inner) return "";
+      if (!inner) return '';
       // Keep whatever layer it was imported into, or the copy would outrank
       // (or be outranked by) the original.
-      const layer = /\blayer\(([^)]*)\)/i.exec(rule.cssText || "");
-      return layer ? `@layer ${layer[1].trim()} {\n${inner}}\n` : inner;
+      const layer = /\blayer\(([^)]*)\)/i.exec(rule.cssText || '');
+      return layer ? `@layer ${layer[1]?.trim()} {\n${inner}}\n` : inner;
     }
     const selector = rule.selectorText || rule.keyText;
     const isStyleRule = !!rule.style && !!selector;
     if (rule.cssRules && rule.cssRules.length && !isStyleRule) {
       // Grouping rule (@media, @supports, @layer, @keyframes …) — recurse.
-      let inner = "";
-      for (const r of rule.cssRules) inner += filterRule(r);
-      if (!inner) return "";
-      const head = rule.cssText.slice(0, rule.cssText.indexOf("{"));
-      return head + "{\n" + inner + "}\n";
+      let inner = '';
+      for (const r2 of rule.cssRules) inner += filterRule(r2);
+      if (!inner) return '';
+      const head = rule.cssText.slice(0, rule.cssText.indexOf('{'));
+      return head + '{\n' + inner + '}\n';
     }
-    if (!isStyleRule) return "";
+    if (!isStyleRule || !rule.style || !selector) return '';
     // With CSS nesting a style rule is BOTH: it has its own declarations and
     // it contains rules. Taking the grouping branch above on the strength of
     // `cssRules` alone skipped everything the rule itself declared — which is
     // exactly where `body { min-height: 100svh; > main { … } }` hides, and why
     // a frame with that in its stylesheet grew without end.
-    let nested = "";
+    let nested = '';
     if (rule.cssRules && rule.cssRules.length) {
-      for (const r of rule.cssRules) nested += filterRule(r);
+      for (const r2 of rule.cssRules) nested += filterRule(r2);
     }
-    let decls = "";
+    let decls = '';
     for (const prop of rule.style) {
       const val = rule.style.getPropertyValue(prop);
       const prio = rule.style.getPropertyPriority(prop);
       VH_RE.lastIndex = 0;
       const hasVh = VH_RE.test(val);
-      const isFixed = prop === "position" && /fixed/.test(val);
+      const isFixed = prop === 'position' && /fixed/.test(val);
       if (!hasVh && !isFixed) continue;
       VH_RE.lastIndex = 0;
       // position:fixed anchors to the stretched frame, so it becomes
       // absolute — headers/overlays sit at their page position instead of
       // floating mid-frame.
-      const newVal = isFixed
-        ? "absolute"
-        : val.replace(VH_RE, "calc($1 * var(--avb-vh, 1$2))");
-      decls += `${prop}: ${newVal}${prio ? " !important" : ""}; `;
+      const newVal = isFixed ? 'absolute' : val.replace(VH_RE, 'calc($1 * var(--avb-vh, 1$2))');
+      decls += `${prop}: ${newVal}${prio ? ' !important' : ''}; `;
     }
     // Nested matches are re-emitted inside their parent, keeping the nesting
     // (and so the `&` context) they were written with.
-    if (!decls && !nested) return "";
-    return `${selector} { ${decls}${nested ? "\n" + nested : ""}}\n`;
+    if (!decls && !nested) return '';
+    return `${selector} { ${decls}${nested ? '\n' + nested : ''}}\n`;
   };
 
-  let importsPending = false;
   let importRetries = 0;
   const rewriteSheets = () => {
     if (!document.head) return;
     importsPending = false;
     // Un-stretch html/body so the frame's height comes from content, not
     // from the (stretched) viewport — kills height:100% feedback.
-    let css = "html, body { height: auto !important; }\n";
+    let css = 'html, body { height: auto !important; }\n';
     for (const sheet of document.styleSheets) {
       if (sheet.ownerNode === overrideEl) continue;
-      let rules;
+      let rules: CSSRuleList;
       try {
         rules = sheet.cssRules;
       } catch {
@@ -261,12 +278,11 @@ if (!process.isMainFrame) {
       for (const rule of rules) css += filterRule(rule);
     }
     if (!overrideEl) {
-      overrideEl = document.createElement("style");
-      overrideEl.id = "avb-vh-override";
+      overrideEl = document.createElement('style');
+      overrideEl.id = 'avb-vh-override';
     }
     if (overrideEl.textContent !== css) overrideEl.textContent = css;
-    if (document.head.lastElementChild !== overrideEl)
-      document.head.appendChild(overrideEl);
+    if (document.head.lastElementChild !== overrideEl) document.head.appendChild(overrideEl);
     // An @import that hadn't finished loading has rules we still need, and it
     // won't touch <head> when it arrives — so nothing else would bring us
     // back. Try again shortly, a bounded number of times.
@@ -299,30 +315,29 @@ if (!process.isMainFrame) {
   // read here too. The app tracks paths; their rects are pushed back on
   // scroll/resize/DOM changes, and hovering the page reports the deepest node
   // under the cursor.
-  const regions = new Map(); // path -> [ [node, ...], ... ]
-  let trackedPaths = [];
+  const regions = new Map<string, Run[]>(); // path -> [ [node, ...], ... ]
+  let trackedPaths: string[] = [];
   // The file the app is addressing: empty for the page, or a component's
   // namespace while one is open. Every .astro under src carries markers now,
   // so hover and click must resolve within the file being edited.
-  let activeScope = "";
-  const inScope = (p) =>
-    activeScope ? p.startsWith(activeScope) : !p.includes("|");
+  let activeScope = '';
+  const inScope = (p: string) => (activeScope ? p.startsWith(activeScope) : !p.includes('|'));
 
   // Which rendered copy of the open component is being edited. A component
   // used inside a loop renders once per item, and drilling into one card
   // means THAT card — so everything below (outlines, hit testing, the classes
   // the style panel reads) narrows to the nodes that one instance put on the
   // page. Its siblings stay as dim and as unclickable as the rest of it.
-  let focusPath = "";
+  let focusPath = '';
   let focusOcc = 0;
   // A run whose every node has left the document isn't an instance any more:
   // a patched page collects fresh runs and leaves the old ones in the map.
-  const isLive = (run) => run.some((n) => n.isConnected);
+  const isLive = (run: Run) => run.some((n) => n.isConnected);
   // Undefined until asked, then null (nothing to narrow) or the run of nodes
   // the focused instance rendered. Recomputed whenever the DOM moves — a
   // patched page rebuilds the regions these come from.
-  let focusCache;
-  const focusRoots = () => {
+  let focusCache: Run | null | undefined;
+  const focusRoots = (): Run | null => {
     if (focusCache !== undefined) return focusCache;
     focusCache = null;
     if (focusPath) {
@@ -338,7 +353,7 @@ if (!process.isMainFrame) {
       // Zero runs still doesn't narrow: a layout's marker pair is split across
       // <head> and <body> and never pairs up, and narrowing to nothing would
       // hide the page.
-      if (runs.length) focusCache = runs[focusOcc] || runs[0];
+      if (runs.length) focusCache = runs[focusOcc] || runs[0] || null;
       else {
         // No marker pair at all: the instance is addressed by attribute — a
         // component rendered into another one's slot, or one whose root is a
@@ -363,21 +378,21 @@ if (!process.isMainFrame) {
     }
     return focusCache;
   };
-  const inFocus = (n) => {
+  const inFocus = (n: Node): boolean => {
     const roots = focusRoots();
     if (!roots) return true;
-    return roots.some((f) => f === n || (f.nodeType === 1 && f.contains(n)));
+    return roots.some((f) => f === n || (isElement(f) && f.contains(n)));
   };
   // The occurrences of a path that are on the page, narrowed to the focused
   // instance when there is one. Rects, classes and occurrence numbering all
   // read this, so "the second copy" means the same thing to all of them.
-  const runsOf = (p) => {
+  const runsOf = (p: string): Run[] | undefined => {
     const runs = regions.get(p);
     if (!runs) return runs;
     const live = runs.filter(isLive);
     return focusRoots() ? live.filter((run) => run.some(inFocus)) : live;
   };
-  let lastHoverPath = undefined;
+  let lastHoverPath: string | null = null;
   let lastHoverOcc = 0;
   // Whether the markers have been walked yet. The app can ask about a node
   // before then — a selection made while the page is still parsing, or in the
@@ -388,7 +403,7 @@ if (!process.isMainFrame) {
   const announceMapped = () => {
     mapped = true;
     try {
-      window.parent.postMessage({ type: "avb:canvas-ready" }, "*");
+      window.parent.postMessage({ type: 'avb:canvas-ready' }, '*');
     } catch {
       /* no parent to tell */
     }
@@ -402,28 +417,27 @@ if (!process.isMainFrame) {
   // along on clones, so the path can be re-resolved live. It has to be an
   // attribute rather than leaving the <template> markers in the DOM: marker
   // *nodes* would change what :first-child/:nth-child match.
-  const PATH_ATTR = "data-avb-p";
+  const PATH_ATTR = 'data-avb-p';
 
   // An element can carry more than one path, space separated. The page
   // addresses a slotted element by its page path (written into the markup by
   // the serializer, since a slotted node can't be wrapped in markers); the
   // component that renders the slot addresses that same element by its own
   // path. Whichever file is open picks its namespace out of the list.
-  const pathsOf = (el) =>
-    (el.getAttribute(PATH_ATTR) || "").split(" ").filter(Boolean);
+  const pathsOf = (el: Element): string[] => (el.getAttribute(PATH_ATTR) || '').split(' ').filter(Boolean);
   // Which tags this file put on an element itself, as opposed to the ones the
   // page arrived with. The serializer writes a tag into the markup wherever a
   // marker pair can't go — a slotted node, a word in an inline run, a component
   // whose root is a conditional — and those belong to the file. The ones added
   // here are bookkeeping, and only bookkeeping is ours to withdraw.
-  const ourTags = new WeakMap();
+  const ourTags = new WeakMap<Element, Set<string>>();
   // The shortest path this element carries in each component file — a marker
   // run tags every element it holds, so one element can carry several paths in
   // the same file, and the shortest of them is the highest node it stands for.
-  const nsOf = (el) => {
-    const out = new Map();
+  const nsOf = (el: Element): Map<string, string> => {
+    const out = new Map<string, string>();
     for (const p of pathsOf(el)) {
-      const bar = p.indexOf("|");
+      const bar = p.indexOf('|');
       if (bar === -1) continue;
       const file = p.slice(0, bar + 1);
       const inner = p.slice(bar + 1);
@@ -436,13 +450,11 @@ if (!process.isMainFrame) {
   // The nearest ancestor that stands for a node this one is nested UNDER, in
   // the same file. Null means this element is where that file's rendering
   // begins — the root of a component instance.
-  const nsParent = (el, file, inner) => {
-    let up = el.parentElement
-      ? el.parentElement.closest(`[${PATH_ATTR}]`)
-      : null;
+  const nsParent = (el: Element, file: string, inner: string | undefined): Element | null => {
+    let up = el.parentElement ? el.parentElement.closest(`[${PATH_ATTR}]`) : null;
     while (up) {
       const theirs = nsOf(up).get(file);
-      if (theirs !== undefined && inner.startsWith(`${theirs}.`)) return up;
+      if (theirs !== undefined && inner !== undefined && inner.startsWith(`${theirs}.`)) return up;
       up = up.parentElement ? up.parentElement.closest(`[${PATH_ATTR}]`) : null;
     }
     return null;
@@ -484,20 +496,20 @@ if (!process.isMainFrame) {
   // so the climb ran all the way to <html>. A Webflow export is exactly that
   // shape: nine sections, all nine names ending up on <html>, and selecting
   // any one of them outlined the entire page.
-  const rodeIn = (el, path) => {
+  const rodeIn = (el: Element, path: string): boolean => {
     const mine = ourTags.get(el);
     const written = pathsOf(el).filter((p) => !mine?.has(p));
     const at = written.indexOf(path);
-    return at > 0 && written.slice(0, at).some((p) => p.includes("|"));
+    return at > 0 && written.slice(0, at).some((p) => p.includes('|'));
   };
 
   const promoteInstanceTags = () => {
-    for (const el of [...document.querySelectorAll(`[${PATH_ATTR}]`)]) {
-      const page = pathsOf(el).filter((p) => !p.includes("|") && rodeIn(el, p));
+    for (const el of [...document.querySelectorAll<Element>(`[${PATH_ATTR}]`)]) {
+      const page = pathsOf(el).filter((p) => !p.includes('|') && rodeIn(el, p));
       if (!page.length) continue;
       const ns = nsOf(el);
       if (!ns.size) continue;
-      let file = null;
+      let file: string | null = null;
       for (const [f, inner] of ns) {
         if (!nsParent(el, f, inner)) {
           file = null;
@@ -506,7 +518,7 @@ if (!process.isMainFrame) {
         if (!file) file = f;
       }
       if (!file) continue;
-      let at = el;
+      let at: Element = el;
       for (;;) {
         const up = nsParent(at, file, nsOf(at).get(file));
         if (!up) break;
@@ -517,15 +529,18 @@ if (!process.isMainFrame) {
     }
   };
 
-  const addPath = (el, p) => {
+  function addPath(el: Element, p: string) {
     const list = pathsOf(el);
     if (list.includes(p)) return;
     list.push(p);
-    el.setAttribute(PATH_ATTR, list.join(" "));
+    el.setAttribute(PATH_ATTR, list.join(' '));
     let mine = ourTags.get(el);
-    if (!mine) ourTags.set(el, (mine = new Set()));
+    if (!mine) {
+      mine = new Set<string>();
+      ourTags.set(el, mine);
+    }
     mine.add(p);
-  };
+  }
   // The elements a path is on, one per copy — outermost only. A path can land
   // on an element AND on something inside it: inside slot content the marker
   // is written onto the markup (see serializeNodeMarked), and a component that
@@ -534,24 +549,21 @@ if (!process.isMainFrame) {
   // twice, and counting them as two made a node with a single instance report
   // "copy 2" for a click in the wrong half of itself — and the classes and
   // spacing lists, which are one entry per occurrence, disagree with the boxes.
-  const elementsWithPath = (p) => {
-    const all = [...document.querySelectorAll(`[${PATH_ATTR}]`)].filter(
+  const elementsWithPath = (p: string): Element[] => {
+    const all = [...document.querySelectorAll<Element>(`[${PATH_ATTR}]`)].filter(
       (el) => pathsOf(el).includes(p) && inFocus(el),
     );
-    return all.filter(
-      (el) => !all.some((other) => other !== el && other.contains(el)),
-    );
+    return all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
   };
 
   // The path a node marks, or null when it isn't a marker. `kind` is 's'/'e'.
-  const markerPath = (n, kind) => {
+  const markerPath = (n: Node | null, kind: 's' | 'e'): string | null => {
     if (!n) return null;
-    if (n.nodeType === 8) {
+    if (isComment(n)) {
       const tag = `avb-${kind}:`;
       return n.data.startsWith(tag) ? n.data.slice(tag.length) : null;
     }
-    if (n.nodeType === 1 && n.tagName === "TEMPLATE")
-      return n.getAttribute(`data-avb-${kind}`);
+    if (isElement(n) && n.tagName === 'TEMPLATE') return n.getAttribute(`data-avb-${kind}`);
     return null;
   };
 
@@ -572,22 +584,27 @@ if (!process.isMainFrame) {
     // keeps it working whatever that world does or doesn't expose. It is also
     // the only thing standing between the page and no outlines at all —
     // startOutlines gives up entirely when nothing is recorded.
-    const starts = [];
-    const markers = [];
-    const visit = (parent) => {
+    const starts: (Element | Comment)[] = [];
+    const markers: (Element | Comment)[] = [];
+    const visit = (parent: Node) => {
       for (let n = parent.firstChild; n; n = n.nextSibling) {
-        const isStart = markerPath(n, "s") !== null;
-        if (isStart) starts.push(n);
-        if (isStart || markerPath(n, "e") !== null) markers.push(n);
-        if (n.nodeType === 1) visit(n);
+        // markerPath only ever answers for a Comment or a <template> Element
+        // (see its own body), so both marker lists only ever hold one of those.
+        if (isElement(n) || isComment(n)) {
+          const isStart = markerPath(n, 's') !== null;
+          if (isStart) starts.push(n);
+          if (isStart || markerPath(n, 'e') !== null) markers.push(n);
+        }
+        if (isElement(n)) visit(n);
       }
     };
     visit(document);
     // What each path was found to hold this pass, so a tag left on an element
     // the region no longer contains can be taken off again (below).
-    const collected = new Map();
+    const collected = new Map<string, Set<Node>>();
     for (const s of starts) {
-      const p = markerPath(s, "s");
+      const p = markerPath(s, 's');
+      if (p === null) continue;
       // The run ends at the matching close marker, and a run with no close
       // marker among its siblings is EMPTY — never "everything after it".
       // Both markers are written as siblings around the node, so a start
@@ -595,25 +612,30 @@ if (!process.isMainFrame) {
       // that the region holds nothing. Swallowing instead put the following
       // element inside the region, which then answered for clicks on it: the
       // docs footer reported a comment when its fine print was clicked.
-      let end = null;
+      let end: Node | null = null;
       for (let n = s.nextSibling; n; n = n.nextSibling) {
-        if (markerPath(n, "e") === p) {
+        if (markerPath(n, 'e') === p) {
           end = n;
           break;
         }
       }
-      const run = [];
+      const run: Run = [];
       for (let n = s.nextSibling; n && n !== end; n = n.nextSibling) {
         if (!end) break;
         run.push(n);
         // A chunk group's run contains its members, which are marked too —
         // document order puts the deeper path last, so it wins the tag.
-        if (n.nodeType === 1 && n.tagName !== "TEMPLATE") addPath(n, p);
+        if (isElement(n) && n.tagName !== 'TEMPLATE') addPath(n, p);
       }
-      if (!collected.has(p)) collected.set(p, new Set());
-      for (const n of run) collected.get(p).add(n);
+      let collectedForP = collected.get(p);
+      if (!collectedForP) {
+        collectedForP = new Set<Node>();
+        collected.set(p, collectedForP);
+      }
+      for (const n of run) collectedForP.add(n);
       if (!regions.has(p)) regions.set(p, []);
       const runs = regions.get(p);
+      if (!runs) continue;
       // The same place, collected again: it replaces itself. Appending would
       // make one node look like many — the same box drawn over and over (and
       // the overlays are translucent, so a node hovered after fourteen edits
@@ -636,14 +658,12 @@ if (!process.isMainFrame) {
     // those, and the canvas could not place the click at all: no path in the
     // open file, but something under the pointer, which reads as "looked away"
     // and closed the component you were editing.
-    for (const el of document.querySelectorAll(`[${PATH_ATTR}]`)) {
+    for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
       const mine = ourTags.get(el);
-      const kept = pathsOf(el).filter(
-        (p) => !mine?.has(p) || !collected.has(p) || collected.get(p).has(el),
-      );
+      const kept = pathsOf(el).filter((p) => !mine?.has(p) || !collected.has(p) || collected.get(p)?.has(el));
       if (kept.length === pathsOf(el).length) continue;
       for (const p of pathsOf(el)) if (!kept.includes(p)) mine?.delete(p);
-      if (kept.length) el.setAttribute(PATH_ATTR, kept.join(" "));
+      if (kept.length) el.setAttribute(PATH_ATTR, kept.join(' '));
       else el.removeAttribute(PATH_ATTR);
     }
     for (const n of markers) n.remove();
@@ -652,11 +672,11 @@ if (!process.isMainFrame) {
   };
 
   // Grows `acc` (a left/top/right/bottom box, or null) by one node's box.
-  const addNode = (acc, n) => {
+  const addNode = (acc: Box | null, n: Node): Box | null => {
     if (!n.isConnected) return acc;
-    let b = null;
-    if (n.nodeType === 1) {
-      if (n.tagName === "TEMPLATE") return acc;
+    let b: { width: number; height: number; left: number; top: number; right: number; bottom: number } | null = null;
+    if (isElement(n)) {
+      if (n.tagName === 'TEMPLATE') return acc;
       b = n.getBoundingClientRect();
       // `display: contents` generates no box of its own, so the element
       // measures zero however big its content is. Astro sets it on
@@ -667,16 +687,15 @@ if (!process.isMainFrame) {
         for (const c of n.childNodes) acc = addNode(acc, c);
         return acc;
       }
-    } else if (n.nodeType === 8) {
+    } else if (isComment(n)) {
       return acc; // a marker still sitting in a recorded run — no box to add
-    } else if (n.nodeType === 3 && n.textContent.trim()) {
+    } else if (isText(n) && n.textContent?.trim()) {
       const range = document.createRange();
       range.selectNode(n);
       b = range.getBoundingClientRect();
     }
     if (!b || (b.width === 0 && b.height === 0)) return acc;
-    if (!acc)
-      return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    if (!acc) return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
     return {
       left: Math.min(acc.left, b.left),
       top: Math.min(acc.top, b.top),
@@ -685,7 +704,7 @@ if (!process.isMainFrame) {
     };
   };
 
-  const toRect = (a) => ({
+  const toRect = (a: Box): Rect => ({
     x: a.left,
     y: a.top,
     w: a.right - a.left,
@@ -700,20 +719,20 @@ if (!process.isMainFrame) {
   // <html>, so its start marker is hoisted into <head> and its end into <body>
   // — never siblings, so the pair is never found. Its children are inside the
   // body and marked normally, and their union is exactly the layout's box.
-  const rectsFromDescendants = (p) => {
-    const prefix = p + ".";
+  const rectsFromDescendants = (p: string): Rect[] | null => {
+    const prefix = p + '.';
     let best = Infinity;
-    const paths = [];
+    const paths: string[] = [];
     for (const key of regions.keys()) {
       if (!key.startsWith(prefix)) continue;
-      const depth = key.split(".").length;
+      const depth = key.split('.').length;
       if (depth < best) {
         best = depth;
         paths.length = 0;
       }
       if (depth === best) paths.push(key);
     }
-    let acc = null;
+    let acc: Box | null = null;
     for (const key of paths) {
       for (const run of runsOf(key) || []) {
         for (const n of run) acc = addNode(acc, n);
@@ -733,7 +752,7 @@ if (!process.isMainFrame) {
   //
   // Kept when it is all there is: an element that genuinely renders nothing wide
   // should still show where it sits.
-  const withoutHollow = (list) => {
+  const withoutHollow = (list: Rect[]): Rect[] => {
     const real = list.filter((r) => r.w > 0 && r.h > 0);
     return real.length ? real : list;
   };
@@ -750,8 +769,8 @@ if (!process.isMainFrame) {
   // counted tagged elements and the click counted marker runs, of which a
   // tagged node has none — so clicking the second link in a list reported
   // occurrence 0 and the first one lit up.
-  const taggedPlaces = (p) => {
-    const out = [];
+  const taggedPlaces = (p: string): { el: Element; rect: Rect }[] => {
+    const out: { el: Element; rect: Rect }[] = [];
     for (const el of elementsWithPath(p)) {
       const acc = addNode(null, el);
       if (acc) out.push({ el, rect: toRect(acc) });
@@ -762,17 +781,15 @@ if (!process.isMainFrame) {
     return real.length ? real : out;
   };
 
-  const rectsForPath = (p) => {
+  const rectsForPath = (p: string): Rect[] | null => {
     const runs = runsOf(p);
     if (!runs) {
       const places = taggedPlaces(p);
-      return places.length
-        ? places.map((e) => e.rect)
-        : rectsFromDescendants(p);
+      return places.length ? places.map((e) => e.rect) : rectsFromDescendants(p);
     }
-    const out = [];
+    const out: Rect[] = [];
     for (const run of runs) {
-      let acc = null;
+      let acc: Box | null = null;
       for (const n of run) acc = addNode(acc, n);
       if (acc) out.push(toRect(acc));
     }
@@ -782,7 +799,7 @@ if (!process.isMainFrame) {
     // box. Repeated occurrences (a loop child, once per item) are meant to
     // stay separate boxes, so they keep the per-run rects above.
     if (runs.length === 1) {
-      let acc = (runs[0] || []).reduce(addNode, null);
+      let acc: Box | null = (runs[0] || []).reduce(addNode, null);
       for (const el of elementsWithPath(p)) acc = addNode(acc, el);
       // Nothing measurable: fall through to the children (see below).
       if (acc) return [toRect(acc)];
@@ -819,17 +836,13 @@ if (!process.isMainFrame) {
   // among the element's own: they would show up in the class picker, in the
   // selector well, and in the navigator's labels as if the project had written
   // them.
-  const ATOMCRAFTER_CLASSES = new Set([
-    "atomcrafter-opened",
-    "atomcrafter-designer",
-    "atomcrafter-preview",
-  ]);
-  const ownClasses = (el) => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
+  const ATOMCRAFTER_CLASSES = new Set(['atomcrafter-opened', 'atomcrafter-designer', 'atomcrafter-preview']);
+  const ownClasses = (el: Element): string[] => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 
-  const classesForPath = (p) => {
-    const out = [];
+  const classesForPath = (p: string): string[][] => {
+    const out: string[][] = [];
     for (const run of runsOf(p) || []) {
-      const el = run.find((n) => n.nodeType === 1 && n.tagName !== "TEMPLATE");
+      const el = run.find((n): n is Element => isElement(n) && n.tagName !== 'TEMPLATE');
       if (el) out.push(ownClasses(el));
     }
     if (!out.length) {
@@ -845,7 +858,15 @@ if (!process.isMainFrame) {
   // padding-top actually occupies. Read from the computed style rather than the
   // authored value, because that is the question being asked — where is it on
   // the page, not what was typed.
-  const SIDES = ["top", "right", "bottom", "left"];
+  const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+  interface GapBand {
+    axis: 'column' | 'row';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }
 
   // Where an element's `gap` actually is, as rectangles.
   //
@@ -862,21 +883,21 @@ if (!process.isMainFrame) {
   // bigger than it is. The band is capped at the computed gap and sits against
   // the child before it, which is the part of that space the property is
   // actually responsible for.
-  const gapBandsFor = (el, cs) => {
+  const gapBandsFor = (el: Element, cs: CSSStyleDeclaration): GapBand[] => {
     const display = cs.display;
     if (!/(^|\s)(flex|grid|inline-flex|inline-grid)$/.test(display)) return [];
     const colGap = parseFloat(cs.columnGap) || 0;
     const rowGap = parseFloat(cs.rowGap) || 0;
     if (colGap <= 0 && rowGap <= 0) return [];
 
-    const kids = [];
+    const kids: DOMRect[] = [];
     for (const child of el.children) {
-      if (child.tagName === "TEMPLATE") continue;
+      if (child.tagName === 'TEMPLATE') continue;
       const r = child.getBoundingClientRect();
       // A child with no box is not somewhere a gap can be seen.
       if (r.width <= 0 && r.height <= 0) continue;
       const cd = window.getComputedStyle(child).display;
-      if (cd === "none" || cd === "contents") continue;
+      if (cd === 'none' || cd === 'contents') continue;
       kids.push(r);
     }
     if (kids.length < 2) return [];
@@ -884,11 +905,11 @@ if (!process.isMainFrame) {
     // Children grouped into visual rows: two that overlap vertically are on
     // the same line, whether that line came from flex-wrap or from grid.
     const byTop = [...kids].sort((a, b) => a.top - b.top || a.left - b.left);
-    const rows = [];
+    const rows: { top: number; bottom: number; items: DOMRect[] }[] = [];
     for (const r of byTop) {
       const row = rows[rows.length - 1];
       const overlaps = row && r.top < row.bottom - 1 && r.bottom > row.top + 1;
-      if (overlaps) {
+      if (row && overlaps) {
         row.items.push(r);
         row.top = Math.min(row.top, r.top);
         row.bottom = Math.max(row.bottom, r.bottom);
@@ -897,18 +918,21 @@ if (!process.isMainFrame) {
       }
     }
 
-    const bands = [];
+    const bands: GapBand[] = [];
     // Between columns, within each row.
     if (colGap > 0) {
       for (const row of rows) {
         const across = [...row.items].sort((a, b) => a.left - b.left);
         for (let i = 1; i < across.length; i++) {
-          const space = across[i].left - across[i - 1].right;
+          const prev = across[i - 1];
+          const cur = across[i];
+          if (!prev || !cur) continue;
+          const space = cur.left - prev.right;
           const w = Math.min(space, colGap);
           if (w <= 0.5) continue;
           bands.push({
-            axis: "column",
-            x: across[i - 1].right,
+            axis: 'column',
+            x: prev.right,
             y: row.top,
             w,
             h: row.bottom - row.top,
@@ -919,16 +943,19 @@ if (!process.isMainFrame) {
     // Between rows, across the width the children occupy.
     if (rowGap > 0) {
       for (let i = 1; i < rows.length; i++) {
-        const space = rows[i].top - rows[i - 1].bottom;
+        const prevRow = rows[i - 1];
+        const row = rows[i];
+        if (!prevRow || !row) continue;
+        const space = row.top - prevRow.bottom;
         const h = Math.min(space, rowGap);
         if (h <= 0.5) continue;
-        const span = [...rows[i - 1].items, ...rows[i].items];
+        const span = [...prevRow.items, ...row.items];
         const left = Math.min(...span.map((r) => r.left));
         const right = Math.max(...span.map((r) => r.right));
         bands.push({
-          axis: "row",
+          axis: 'row',
           x: left,
-          y: rows[i - 1].bottom,
+          y: prevRow.bottom,
           w: right - left,
           h,
         });
@@ -937,26 +964,30 @@ if (!process.isMainFrame) {
     return bands;
   };
 
-  const spacingForPath = (p) => {
-    const out = [];
+  interface Spacing {
+    padding: Record<(typeof SIDES)[number], number>;
+    margin: Record<(typeof SIDES)[number], number>;
+    gaps: GapBand[];
+  }
+
+  const spacingForPath = (p: string): (Spacing | null)[] => {
+    const out: Element[] = [];
     for (const run of runsOf(p) || []) {
-      const el = run.find((n) => n.nodeType === 1 && n.tagName !== "TEMPLATE");
+      const el = run.find((n): n is Element => isElement(n) && n.tagName !== 'TEMPLATE');
       if (el) out.push(el);
     }
     if (!out.length) out.push(...elementsWithPath(p));
     return out.map((el) => {
       try {
         const cs = window.getComputedStyle(el);
-        const box = (kind) =>
-          Object.fromEntries(
-            SIDES.map((s) => [
-              s,
-              parseFloat(cs.getPropertyValue(`${kind}-${s}`)) || 0,
-            ]),
-          );
+        const box = (kind: 'padding' | 'margin'): Record<(typeof SIDES)[number], number> => {
+          const result: Record<(typeof SIDES)[number], number> = { top: 0, right: 0, bottom: 0, left: 0 };
+          for (const s of SIDES) result[s] = parseFloat(cs.getPropertyValue(`${kind}-${s}`)) || 0;
+          return result;
+        };
         return {
-          padding: box("padding"),
-          margin: box("margin"),
+          padding: box('padding'),
+          margin: box('margin'),
           gaps: gapBandsFor(el, cs),
         };
       } catch {
@@ -969,23 +1000,20 @@ if (!process.isMainFrame) {
 
   // The boxes as last reported, so the watcher below can tell whether the page
   // has moved since — see `followMotion`.
-  let lastSentRects = {};
+  let lastSentRects: Record<string, Rect[] | null> = {};
 
   const sendRects = () => {
     if (!trackedPaths.length) return;
-    const rects = {};
-    const classes = {};
-    const spacing = {};
+    const rects: Record<string, Rect[] | null> = {};
+    const classes: Record<string, string[][]> = {};
+    const spacing: Record<string, (Spacing | null)[]> = {};
     for (const p of trackedPaths) {
       rects[p] = rectsForPath(p);
       classes[p] = classesForPath(p);
       spacing[p] = spacingForPath(p);
     }
     lastSentRects = rects;
-    window.parent.postMessage(
-      { type: "avb:rects", rects, classes, spacing },
-      "*",
-    );
+    window.parent.postMessage({ type: 'avb:rects', rects, classes, spacing }, '*');
   };
 
   // --- a page that moves by itself ------------------------------------------
@@ -1009,18 +1037,19 @@ if (!process.isMainFrame) {
   const STILL_FRAMES = 20; // …and a third of a second of stillness is a stop
   const LOOK_EVERY = 200; // ms between looks while the page is holding still
 
-  const boxesMoved = (before, now) => {
+  const boxesMoved = (before: Rect[] | null | undefined, now: Rect[] | null | undefined): boolean => {
     if (!before || !now || before.length !== now.length) return true;
     for (let i = 0; i < now.length; i++) {
-      for (const k of ["x", "y", "w", "h"]) {
-        if (Math.abs((before[i]?.[k] ?? 0) - (now[i]?.[k] ?? 0)) > MOVE_SLACK)
-          return true;
+      const b = before[i];
+      const nRect = now[i];
+      for (const k of ['x', 'y', 'w', 'h'] as const) {
+        if (Math.abs((b?.[k] ?? 0) - (nRect?.[k] ?? 0)) > MOVE_SLACK) return true;
       }
     }
     return false;
   };
 
-  const trackedMoved = () => {
+  const trackedMoved = (): boolean => {
     for (const p of trackedPaths) {
       // Never reported yet is not movement: the send that reports it is
       // already on its way.
@@ -1076,18 +1105,18 @@ if (!process.isMainFrame) {
   // Structural only, no measuring, so it can cover every node in the file.
   // The scope and instance the page-wide answers were last worked out for.
   // `undefined` until the first track, so the first one always answers.
-  let lastQuestion;
-  let lastRenderedKey = "";
+  let lastQuestion: string | undefined;
+  let lastRenderedKey = '';
   const sendRendered = () => {
-    const rendered = [];
+    const rendered: string[] = [];
     for (const p of regions.keys()) {
       if (!inScope(p)) continue;
       let live = false;
       for (const run of runsOf(p) || []) {
         for (const n of run) {
           if (!n.isConnected) continue;
-          if (n.nodeType === 1 && n.tagName !== "TEMPLATE") live = true;
-          else if (n.nodeType === 3 && n.textContent.trim()) live = true;
+          if (isElement(n) && n.tagName !== 'TEMPLATE') live = true;
+          else if (isText(n) && n.textContent?.trim()) live = true;
           if (live) break;
         }
         if (live) break;
@@ -1100,19 +1129,15 @@ if (!process.isMainFrame) {
     // A slotted node is never wrapped in markers — it's addressed by the tag
     // alone (see pathsOf) — so it has no region to be found above. Anything
     // carrying a tag is on the page by definition.
-    for (const el of document.querySelectorAll(`[${PATH_ATTR}]`)) {
+    for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
       if (!inFocus(el)) continue;
-      for (const p of pathsOf(el))
-        if (inScope(p) && !rendered.includes(p)) rendered.push(p);
+      for (const p of pathsOf(el)) if (inScope(p) && !rendered.includes(p)) rendered.push(p);
     }
     sendStates(rendered);
-    const key = rendered.join("\n");
+    const key = rendered.join('\n');
     if (key === lastRenderedKey) return;
     lastRenderedKey = key;
-    window.parent.postMessage(
-      { type: "avb:rendered-nodes", paths: rendered },
-      "*",
-    );
+    window.parent.postMessage({ type: 'avb:rendered-nodes', paths: rendered }, '*');
   };
 
   // Nodes that are on the page but not taking part in it: `display: none` (there
@@ -1125,17 +1150,17 @@ if (!process.isMainFrame) {
   // a computed style is cheap to read one at a time and not free by the
   // hundred, so this rides the walk that already happens rather than adding
   // one of its own.
-  let lastStatesKey = "";
-  const firstElementFor = (p) => {
+  let lastStatesKey = '';
+  const firstElementFor = (p: string): Element | null => {
     for (const run of runsOf(p) || []) {
-      const el = run.find((n) => n.nodeType === 1 && n.tagName !== "TEMPLATE");
+      const el = run.find((n): n is Element => isElement(n) && n.tagName !== 'TEMPLATE');
       if (el && el.isConnected) return el;
     }
     return elementsWithPath(p)[0] || null;
   };
-  const sendStates = (rendered) => {
-    const hidden = [];
-    const inert = [];
+  const sendStates = (rendered: string[]) => {
+    const hidden: string[] = [];
+    const inert: string[] = [];
     for (const p of rendered) {
       const el = firstElementFor(p);
       if (!el) continue;
@@ -1147,10 +1172,10 @@ if (!process.isMainFrame) {
         /* an element that cannot be measured says nothing about itself */
       }
     }
-    const key = `${hidden.join(" ")}|${inert.join(" ")}`;
+    const key = `${hidden.join(' ')}|${inert.join(' ')}`;
     if (key === lastStatesKey) return;
     lastStatesKey = key;
-    window.parent.postMessage({ type: "avb:node-states", hidden, inert }, "*");
+    window.parent.postMessage({ type: 'avb:node-states', hidden, inert }, '*');
   };
 
   // The classes each node actually ended up with. `class:list={[...]}` and
@@ -1159,16 +1184,16 @@ if (!process.isMainFrame) {
   // per row. Reported for every node in the open file, first instance only:
   // a label needs one answer, and where instances differ the first is the one
   // the outline and the props panel are already showing.
-  let lastClassKey = "";
+  let lastClassKey = '';
   const sendClasses = () => {
-    const out = {};
+    const out: Record<string, string[]> = {};
     for (const p of regions.keys()) {
       if (!inScope(p)) continue;
       const list = classesForPath(p)[0];
       if (list && list.length) out[p] = list;
     }
     // Slotted nodes have no marker pair, so they never appear above.
-    for (const el of document.querySelectorAll(`[${PATH_ATTR}]`)) {
+    for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
       const own = ownClasses(el);
       if (!own.length || !inFocus(el)) continue;
       for (const p of pathsOf(el)) {
@@ -1178,7 +1203,7 @@ if (!process.isMainFrame) {
     const key = JSON.stringify(out);
     if (key === lastClassKey) return;
     lastClassKey = key;
-    window.parent.postMessage({ type: "avb:node-classes", classes: out }, "*");
+    window.parent.postMessage({ type: 'avb:node-classes', classes: out }, '*');
   };
 
   // Selecting a node in the navigator brings it onto the page. Only scrolls
@@ -1189,22 +1214,19 @@ if (!process.isMainFrame) {
   // scroll position it already has when the box is comfortably inside, and
   // otherwise enough to bring it in. A box longer than the viewport is aligned
   // to its start rather than centred, which would push the beginning of it out.
-  const revealAlong = (start, length, viewport, at) => {
-    if (start >= SCROLL_MARGIN && start + length <= viewport - SCROLL_MARGIN)
-      return at;
-    const offset =
-      length >= viewport - SCROLL_MARGIN * 2
-        ? SCROLL_MARGIN
-        : (viewport - length) / 2;
+  const revealAlong = (start: number, length: number, viewport: number, at: number): number => {
+    if (start >= SCROLL_MARGIN && start + length <= viewport - SCROLL_MARGIN) return at;
+    const offset = length >= viewport - SCROLL_MARGIN * 2 ? SCROLL_MARGIN : (viewport - length) / 2;
     return Math.max(0, at + start - offset);
   };
-  const scrollPathIntoView = (p, occ) => {
+  const scrollPathIntoView = (p: string, occ: number) => {
     const rects = rectsForPath(p);
     if (!rects || !rects.length) return;
     // One path can render many times (a node inside a loop, a component used
     // repeatedly). Scroll to the instance being worked in, not whichever one
     // happens to come first in the document.
     const r = rects[occ] || rects[0]; // viewport-relative
+    if (!r) return;
     const vh = window.innerHeight || document.documentElement.clientHeight;
     const vw = window.innerWidth || document.documentElement.clientWidth;
     const top = revealAlong(r.y, r.h, vh, window.scrollY);
@@ -1215,7 +1237,7 @@ if (!process.isMainFrame) {
     // how you ask to see it, so it is also how you get back.
     const left = revealAlong(r.x, r.w, vw, window.scrollX);
     if (top === window.scrollY && left === window.scrollX) return;
-    window.scrollTo({ top, left, behavior: "smooth" });
+    window.scrollTo({ top, left, behavior: 'smooth' });
   };
 
   // `atomcrafter-opened` on the instance being edited — the one that was actually
@@ -1239,34 +1261,19 @@ if (!process.isMainFrame) {
   // the copy that was opened exactly as the click that opened it did.
   // A component's region holds its <script> and <style> too. They are elements,
   // and they are not what anyone means by the root of the component.
-  const UNRENDERED = new Set([
-    "TEMPLATE",
-    "SCRIPT",
-    "STYLE",
-    "LINK",
-    "META",
-    "TITLE",
-  ]);
-  const openedRoots = () =>
-    (focusRoots() || []).filter(
-      (n) => n.nodeType === 1 && !UNRENDERED.has(n.tagName),
-    );
+  const UNRENDERED = new Set(['TEMPLATE', 'SCRIPT', 'STYLE', 'LINK', 'META', 'TITLE']);
+  const openedRoots = (): Element[] => (focusRoots() || []).filter((n): n is Element => isElement(n) && !UNRENDERED.has(n.tagName));
 
-  let openedEls = [];
+  let openedEls: Element[] = [];
   const paintOpened = () => {
     const next = openedRoots();
     // Only when it actually moved. Writing the class again with the same value
     // is still a write, and the canvas re-measures on any mutation — so a
     // repaint that changed nothing scheduled the next repaint, once a frame,
     // for as long as the component stayed open.
-    if (
-      next.length === openedEls.length &&
-      next.every((el, i) => el === openedEls[i])
-    )
-      return;
-    for (const el of openedEls)
-      if (!next.includes(el)) el.classList.remove("atomcrafter-opened");
-    for (const el of next) el.classList.add("atomcrafter-opened");
+    if (next.length === openedEls.length && next.every((el, i) => el === openedEls[i])) return;
+    for (const el of openedEls) if (!next.includes(el)) el.classList.remove('atomcrafter-opened');
+    for (const el of next) el.classList.add('atomcrafter-opened');
     openedEls = next;
   };
 
@@ -1312,7 +1319,7 @@ if (!process.isMainFrame) {
   // read in between is the box from before. Dragging a padding value writes CSS
   // several times a second, so a measurement one beat behind is an outline that
   // never catches up.
-  let settleTimer = null;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const remeasure = () => {
     // Something changed the document — which nodes rendered, and what their
     // classes resolved to, are both back in question.
@@ -1323,14 +1330,15 @@ if (!process.isMainFrame) {
 
   // Which rendered copy of a node the target sits in. A node inside a loop
   // is recorded once per item, so the runs are the instances in order.
-  const occurrenceOf = (path, target) => {
+  const occurrenceOf = (path: string, target: Node): number => {
     const runs = runsOf(path);
     if (runs && runs.length > 1) {
       for (let i = 0; i < runs.length; i++) {
-        for (const n of runs[i]) {
+        const run = runs[i];
+        if (!run) continue;
+        for (const n of run) {
           if (!n.isConnected) continue;
-          if (n === target || (n.nodeType === 1 && n.contains(target)))
-            return i;
+          if (n === target || (isElement(n) && n.contains(target))) return i;
         }
       }
       return 0;
@@ -1342,8 +1350,8 @@ if (!process.isMainFrame) {
     const places = taggedPlaces(path);
     if (places.length > 1) {
       for (let i = 0; i < places.length; i++) {
-        const el = places[i].el;
-        if (el === target || el.contains(target)) return i;
+        const el = places[i]?.el;
+        if (el && (el === target || el.contains(target))) return i;
       }
     }
     return 0;
@@ -1357,11 +1365,16 @@ if (!process.isMainFrame) {
   // wide the outline looks anyway.
   const THIN = 3; // a box this flat can't be entered
   const THIN_SLACK = 5; // …so accept the cursor this near it
-  let thinCache = null;
-  const thinTargets = () => {
+  interface ThinTarget {
+    path: string;
+    el: Element;
+    box: DOMRect;
+  }
+  let thinCache: ThinTarget[] | null = null;
+  const thinTargets = (): ThinTarget[] => {
     if (thinCache) return thinCache;
     thinCache = [];
-    for (const el of document.querySelectorAll(`[${PATH_ATTR}]`)) {
+    for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
       if (!inFocus(el)) continue;
       const p = pathsOf(el).find(inScope);
       if (!p) continue;
@@ -1378,12 +1391,12 @@ if (!process.isMainFrame) {
   // The deepest line-thin node the cursor is within slack of. Constrained to
   // descendants of what the normal hit test found, so this only ever refines
   // the answer — it can't jump to something else on the page.
-  const thinAt = (x, y, best) => {
-    let hit = null;
-    let hitDepth = best ? best.split(".").length : 0;
+  const thinAt = (x: number, y: number, best: string | null): ThinTarget | null => {
+    let hit: ThinTarget | null = null;
+    let hitDepth = best ? best.split('.').length : 0;
     for (const t of thinTargets()) {
-      if (best && !t.path.startsWith(best + ".")) continue;
-      const depth = t.path.split(".").length;
+      if (best && !t.path.startsWith(best + '.')) continue;
+      const depth = t.path.split('.').length;
       if (depth <= hitDepth) continue;
       const b = t.box;
       if (x < b.left - THIN_SLACK || x > b.right + THIN_SLACK) continue;
@@ -1394,14 +1407,19 @@ if (!process.isMainFrame) {
     return hit;
   };
 
+  interface NodeHit {
+    path: string | null;
+    occurrence: number;
+    outside: boolean;
+  }
+
   // Deepest marked node whose rendered DOM contains the target, plus which
   // instance of it was hit — the app outlines only that one.
-  const nodeAt = (target, x = null, y = null) => {
+  const nodeAt = (target: Node, x: number | null = null, y: number | null = null): NodeHit => {
     // Clones the page's own scripts made aren't in any recorded run, so the
     // tag is the only way to reach them — without this, clicking a split
     // paragraph would select its parent instead.
-    let tagged =
-      target instanceof Element ? target.closest(`[${PATH_ATTR}]`) : null;
+    let tagged: Element | null = target instanceof Element ? target.closest(`[${PATH_ATTR}]`) : null;
     // What lights up has to contain the pointer.
     //
     // A page's own scripts are free to put a child's box outside its parent's,
@@ -1417,53 +1435,40 @@ if (!process.isMainFrame) {
     // doesn't hands the question to the element above it, which is what the
     // person was pointing at.
     const EDGE = 1; // the outline is drawn on the boundary; that pixel counts
-    const holdsPoint = (el) => {
+    const holdsPoint = (el: Element): boolean => {
       const b = el.getBoundingClientRect();
       // No box at all — a <template>, something display:none — cannot answer.
       if (b.width === 0 && b.height === 0) return true;
-      return (
-        x >= b.left - EDGE &&
-        x <= b.right + EDGE &&
-        y >= b.top - EDGE &&
-        y <= b.bottom + EDGE
-      );
+      if (x === null || y === null) return true;
+      return x >= b.left - EDGE && x <= b.right + EDGE && y >= b.top - EDGE && y <= b.bottom + EDGE;
     };
     while (x !== null && tagged && !holdsPoint(tagged)) {
-      tagged = tagged.parentElement
-        ? tagged.parentElement.closest(`[${PATH_ATTR}]`)
-        : null;
+      tagged = tagged.parentElement ? tagged.parentElement.closest(`[${PATH_ATTR}]`) : null;
     }
     // Walk out of any nested namespace until the tag belongs to the open file
     // — and, while an instance is focused, until it belongs to that instance:
     // a click on one of its siblings resolves to nothing, which is how the app
     // hears "done in here".
     while (tagged && !(inFocus(tagged) && pathsOf(tagged).some(inScope))) {
-      tagged = tagged.parentElement
-        ? tagged.parentElement.closest(`[${PATH_ATTR}]`)
-        : null;
+      tagged = tagged.parentElement ? tagged.parentElement.closest(`[${PATH_ATTR}]`) : null;
     }
     // Whether anything at all was under the pointer, focus aside. `null` means
     // the canvas could not place the click; `outside` means it could, somewhere
     // this file/instance doesn't own — and only the second is somebody looking
     // away from what they are editing. The app needs them apart: it backs out
     // of a component on one and must sit still for the other.
-    const anyTag =
-      target instanceof Element ? target.closest(`[${PATH_ATTR}]`) : null;
-    let best = tagged ? (pathsOf(tagged).find(inScope) ?? null) : null;
-    let bestDepth = best ? best.split(".").length : -1;
+    const anyTag = target instanceof Element ? target.closest(`[${PATH_ATTR}]`) : null;
+    let best: string | null = tagged ? (pathsOf(tagged).find(inScope) ?? null) : null;
+    let bestDepth = best ? best.split('.').length : -1;
     for (const p of regions.keys()) {
       if (!inScope(p)) continue;
       const runs = runsOf(p) || [];
-      const depth = p.split(".").length;
+      const depth = p.split('.').length;
       if (depth <= bestDepth) continue;
       for (const run of runs) {
         let hit = false;
         for (const n of run) {
-          if (
-            n.isConnected &&
-            n.nodeType === 1 &&
-            (n === target || n.contains(target))
-          ) {
+          if (n.isConnected && isElement(n) && (n === target || n.contains(target))) {
             hit = true;
             break;
           }
@@ -1471,8 +1476,7 @@ if (!process.isMainFrame) {
         if (hit) {
           // Same rule for a node addressed by markers rather than by a tag:
           // its run has to be where the pointer is.
-          if (x !== null && !run.some((n) => n.nodeType === 1 && holdsPoint(n)))
-            break;
+          if (x !== null && !run.some((n) => isElement(n) && holdsPoint(n))) break;
           best = p;
           bestDepth = depth;
           break;
@@ -1481,14 +1485,15 @@ if (!process.isMainFrame) {
     }
     // Nothing containing the cursor can be flat, so this runs last, over the
     // node that did win: a zero-height child of it takes precedence.
-    if (x !== null) {
+    if (x !== null && y !== null) {
       const thin = thinAt(x, y, best);
-      if (thin)
+      if (thin) {
         return {
           path: thin.path,
           occurrence: occurrenceOf(thin.path, thin.el),
           outside: false,
         };
+      }
     }
     // Resolved separately from the search above: when the winning path came
     // from the tag, its own runs were never scanned.
@@ -1505,17 +1510,16 @@ if (!process.isMainFrame) {
   // the capturing element as its target. Trusting e.target there selects the
   // whole carousel however deep you click. Hit-test the cursor instead; a
   // synthesised event with no coordinates keeps e.target.
-  const targetAt = (e) =>
-    (e.clientX || e.clientY
-      ? document.elementFromPoint(e.clientX, e.clientY)
-      : null) || e.target;
+  const targetAt = (e: MouseEvent): EventTarget | null =>
+    (e.clientX || e.clientY ? document.elementFromPoint(e.clientX, e.clientY) : null) || e.target;
 
   // Same resolution for hover, click and dblclick, so what lights up under the
   // cursor is exactly what a click selects.
-  const nodeAtEvent = (e) =>
-    e.clientX || e.clientY
-      ? nodeAt(targetAt(e), e.clientX, e.clientY)
-      : nodeAt(targetAt(e));
+  const nodeAtEvent = (e: MouseEvent): NodeHit => {
+    const t = targetAt(e);
+    const target: Node = t instanceof Node ? t : document;
+    return e.clientX || e.clientY ? nodeAt(target, e.clientX, e.clientY) : nodeAt(target);
+  };
 
   const startOutlines = () => {
     // A page edit now patches the document instead of reloading it, so the
@@ -1523,7 +1527,7 @@ if (!process.isMainFrame) {
     // Registered before the early return: the first collection can come up
     // empty (a page whose markup arrives with the first patch), and this is
     // what gets it a second chance.
-    document.addEventListener("avb:morphed", () => {
+    document.addEventListener('avb:morphed', () => {
       collectRegions();
       announceMapped();
       queueRects(true);
@@ -1539,8 +1543,8 @@ if (!process.isMainFrame) {
     // An Event is not false, so every scroll asked for the whole-page walk —
     // half a second of it on a page of any size, sixty times a second while
     // the wheel is moving.
-    window.addEventListener("scroll", () => queueRects(), true);
-    window.addEventListener("resize", remeasure);
+    window.addEventListener('scroll', () => queueRects(), true);
+    window.addEventListener('resize', remeasure);
     // The whole document, not just the body: styling something writes CSS, and
     // the dev server delivers CSS by swapping a <style> in <head>. Watching the
     // body alone meant the element moved under an outline that had no idea
@@ -1565,33 +1569,30 @@ if (!process.isMainFrame) {
     // And a page that moves with nothing happening at all — an animation, a
     // transition, anything that only changes where things are. Nothing above
     // fires for that; see followMotion.
-    const look = setInterval(watchMotion, LOOK_EVERY);
+    const look: number | { unref?: () => void } = setInterval(watchMotion, LOOK_EVERY);
     // A repeating timer is the one thing here that would hold a Node process
     // open — the suites run this file in jsdom, and a page's heartbeat is not
     // a reason for `node test/…` never to come back. In the browser the handle
     // is a number and this does nothing.
-    look?.unref?.();
-    document.addEventListener("mousemove", (e) => {
+    if (typeof look === 'object' && look !== null) look.unref?.();
+    document.addEventListener('mousemove', (e) => {
       const { path: p, occurrence } = nodeAtEvent(e);
       if (p !== lastHoverPath || occurrence !== lastHoverOcc) {
         lastHoverPath = p;
         lastHoverOcc = occurrence;
-        window.parent.postMessage(
-          { type: "avb:hover-node", path: p, occurrence },
-          "*",
-        );
+        window.parent.postMessage({ type: 'avb:hover-node', path: p, occurrence }, '*');
       }
     });
-    document.documentElement.addEventListener("mouseleave", () => {
+    document.documentElement.addEventListener('mouseleave', () => {
       if (lastHoverPath !== null) {
         lastHoverPath = null;
-        window.parent.postMessage({ type: "avb:hover-node", path: null }, "*");
+        window.parent.postMessage({ type: 'avb:hover-node', path: null }, '*');
       }
     });
     // Double-clicking a component opens it for editing, the way Webflow
     // drills into one.
     document.addEventListener(
-      "dblclick",
+      'dblclick',
       (e) => {
         if (!designMode) return;
         e.preventDefault();
@@ -1602,10 +1603,7 @@ if (!process.isMainFrame) {
         // With the occurrence: a component inside a loop renders once per
         // item, and opening it means the one under the cursor.
         const { path: p, occurrence } = nodeAtEvent(e);
-        window.parent.postMessage(
-          { type: "avb:open-node", path: p || null, occurrence },
-          "*",
-        );
+        window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
       },
       true,
     );
@@ -1615,7 +1613,7 @@ if (!process.isMainFrame) {
     // Interactive preview frames never receive avb:track, so they keep
     // normal page behavior.
     document.addEventListener(
-      "click",
+      'click',
       (e) => {
         if (!designMode) return;
         e.preventDefault();
@@ -1626,12 +1624,12 @@ if (!process.isMainFrame) {
         const { path: p, occurrence, outside } = nodeAtEvent(e);
         window.parent.postMessage(
           {
-            type: "avb:click-node",
+            type: 'avb:click-node',
             path: p || null,
             occurrence,
             outside: !!outside,
           },
-          "*",
+          '*',
         );
       },
       true,
@@ -1649,18 +1647,18 @@ if (!process.isMainFrame) {
   // no match, and a class added by a script was invisible. The rendered page
   // is right here, so ask it — Chromium's own selector engine, over the real
   // DOM, knows every element and every class however it got there.
-  const elementsForPath = (p) => {
-    const out = [];
+  const elementsForPath = (p: string): Element[] => {
+    const out: Element[] = [];
     for (const run of runsOf(p) || []) {
       for (const n of run) {
-        if (n.nodeType !== 1) continue;
+        if (!isElement(n)) continue;
         // A run holds everything between the marker pair, which includes the
         // markers of anything nested — a component instance starts with its
         // own <template data-avb-s="…">. Those are detached once collected,
         // and they never describe the element: reporting one as the node's
         // identity tells the style panel the tag is `template` and there are
         // no classes. Same rule the rect measuring uses.
-        if (!n.isConnected || n.tagName === "TEMPLATE") continue;
+        if (!n.isConnected || n.tagName === 'TEMPLATE') continue;
         out.push(n);
       }
     }
@@ -1671,31 +1669,50 @@ if (!process.isMainFrame) {
     // `display: contents`) still has descendants that do — the first of those
     // stands in for it, the same fallback the rect measuring uses.
     if (!out.length) {
-      const first = [...document.querySelectorAll(`[${PATH_ATTR}]`)].find(
-        (el) => pathsOf(el).some((x) => x.startsWith(p + ".")),
+      const first = [...document.querySelectorAll<Element>(`[${PATH_ATTR}]`)].find((el) =>
+        pathsOf(el).some((x) => x.startsWith(p + '.')),
       );
       if (first) out.push(first);
     }
     return out;
   };
 
-  const identityOf = (el) => ({
+  const identityOf = (el: Element) => ({
     tag: el.tagName.toLowerCase(),
     id: el.id || null,
     classes: ownClasses(el),
     attributes: Object.fromEntries(
-      [...el.attributes]
-        .filter((a) => a.name !== PATH_ATTR)
-        .map((a) => [a.name, a.value]),
+      [...el.attributes].filter((a) => a.name !== PATH_ATTR).map((a) => [a.name, a.value]),
     ),
   });
 
-  window.addEventListener("message", (e) => {
+  // The shape of a message this frame's parent (the app) sends it. Every field
+  // is optional and re-checked at the point of use — the parent is another
+  // frame in the same process, not a hostile one, but the wire is still just
+  // `postMessage`, so nothing here is trusted further than it's verified.
+  interface AvbInboundMessage {
+    type?: string;
+    id?: number;
+    path?: string;
+    compute?: unknown[];
+    props?: unknown[];
+    selectors?: string[];
+    paths?: string[];
+    scope?: string;
+    focus?: string;
+    focusOcc?: number;
+    occ?: number;
+    px?: number;
+  }
+
+  window.addEventListener('message', (e) => {
     if (e.source !== window.parent) return;
-    const d = e.data;
-    if (d?.type === "avb:query" && typeof d.id === "number") {
-      const els = typeof d.path === "string" ? elementsForPath(d.path) : [];
-      const matched = {};
+    if (typeof e.data !== 'object') return;
+    if (e.data === null) return;
+    const d = e.data as AvbInboundMessage;
+    if (d.type === 'avb:query' && typeof d.id === 'number') {
+      const els = typeof d.path === 'string' ? elementsForPath(d.path) : [];
+      const matched: Record<string, boolean | null> = {};
       // What a value actually resolves to ON THIS ELEMENT. `var(--background)`
       // means nothing in the app's own document — the panel painted it there
       // and got transparent — and it can mean different things on two elements
@@ -1703,8 +1720,8 @@ if (!process.isMainFrame) {
       // Only the page can say, so it is asked: a throwaway span in the element
       // inherits its custom properties, takes the value as a colour, and the
       // engine hands back the computed one.
-      const computed = {};
-      const wanted = Array.isArray(d.compute) ? d.compute : [];
+      const computed: Record<string, string | null> = {};
+      const wanted: unknown[] = Array.isArray(d.compute) ? d.compute : [];
       // No element named, or none found: the question is about the page rather
       // than about a node. That is what the variables panel asks — a value is
       // the same colour wherever it is written, and the custom properties it
@@ -1713,23 +1730,18 @@ if (!process.isMainFrame) {
       // the root would be answering a different question.
       const host = els[0] || document.documentElement;
       if (wanted.length && host) {
-        const probe = document.createElement("span");
-        probe.setAttribute(
-          "style",
-          "position:absolute;width:0;height:0;visibility:hidden",
-        );
+        const probe = document.createElement('span');
+        probe.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden');
         host.appendChild(probe);
         for (const value of wanted) {
+          if (typeof value !== 'string') continue;
           try {
             // A sentinel first: assigning a value the engine rejects leaves the
             // previous one in place, and reading that back would report a
             // colour the value never had.
-            probe.style.color = "rgb(1, 2, 3)";
+            probe.style.color = 'rgb(1, 2, 3)';
             probe.style.color = value;
-            computed[value] =
-              probe.style.color === "rgb(1, 2, 3)"
-                ? null
-                : getComputedStyle(probe).color;
+            computed[value] = probe.style.color === 'rgb(1, 2, 3)' ? null : getComputedStyle(probe).color;
           } catch {
             computed[value] = null;
           }
@@ -1740,26 +1752,27 @@ if (!process.isMainFrame) {
       // sets — inherited from a parent, painted by a `*` rule the panel can't see
       // past a component edge, or a user-agent default. The panel highlights that
       // value in its dropdowns so an unset control still shows what's on the page.
-      const computedProps = {};
-      const props = Array.isArray(d.props) ? d.props : [];
-      if (props.length && els[0]) {
+      const computedProps: Record<string, string | null> = {};
+      const props: unknown[] = Array.isArray(d.props) ? d.props : [];
+      const firstEl = els[0];
+      if (props.length && firstEl) {
         // Design mode paints `cursor: default !important` over everything (see the
         // top of this file), so the page's own cursor is hidden behind it. Lift that
         // sheet for the read and put it straight back — nothing paints in between,
         // and otherwise every element would report `default`.
-        const designStyle = document.getElementById("avb-design-style");
+        const designStyle = document.getElementById('avb-design-style');
         try {
-          if (designStyle) designStyle.disabled = true;
-          const cs = getComputedStyle(els[0]);
+          if (designStyle instanceof HTMLStyleElement) designStyle.disabled = true;
+          const cs = getComputedStyle(firstEl);
           for (const prop of props) {
-            if (typeof prop !== "string") continue;
+            if (typeof prop !== 'string') continue;
             computedProps[prop] = cs.getPropertyValue(prop) || null;
           }
         } catch {
           // A detached or cross-document element answers nothing; the panel
           // falls back to its own defaults.
         } finally {
-          if (designStyle) designStyle.disabled = false;
+          if (designStyle instanceof HTMLStyleElement) designStyle.disabled = false;
         }
       }
       for (const sel of d.selectors || []) {
@@ -1773,25 +1786,25 @@ if (!process.isMainFrame) {
       }
       window.parent.postMessage(
         {
-          type: "avb:query-result",
+          type: 'avb:query-result',
           id: d.id,
           ready: mapped,
           found: els.length > 0,
           computed,
           computedProps,
-          identity: els[0] ? identityOf(els[0]) : null,
+          identity: firstEl ? identityOf(firstEl) : null,
           matched,
         },
-        "*",
+        '*',
       );
       return;
     }
-    if (d?.type === "avb:track" && Array.isArray(d.paths)) {
+    if (d.type === 'avb:track' && Array.isArray(d.paths)) {
       designMode = true;
       trackedPaths = d.paths;
-      activeScope = typeof d.scope === "string" ? d.scope : "";
-      focusPath = typeof d.focus === "string" ? d.focus : "";
-      focusOcc = typeof d.focusOcc === "number" ? d.focusOcc : 0;
+      activeScope = typeof d.scope === 'string' ? d.scope : '';
+      focusPath = typeof d.focus === 'string' ? d.focus : '';
+      focusOcc = typeof d.focusOcc === 'number' ? d.focusOcc : 0;
       focusCache = undefined;
       thinCache = null; // scope decides what's hit-testable
       paintOpened();
@@ -1806,32 +1819,29 @@ if (!process.isMainFrame) {
       const question = `${activeScope}|${focusPath}|${focusOcc}`;
       if (question !== lastQuestion) {
         lastQuestion = question;
-        lastRenderedKey = "";
-        lastClassKey = "";
+        lastRenderedKey = '';
+        lastClassKey = '';
         sendRendered();
         sendClasses();
       }
     }
-    if (d?.type === "avb:scroll-to" && typeof d.path === "string") {
-      scrollPathIntoView(d.path, typeof d.occ === "number" ? d.occ : 0);
+    if (d.type === 'avb:scroll-to' && typeof d.path === 'string') {
+      scrollPathIntoView(d.path, typeof d.occ === 'number' ? d.occ : 0);
     }
-    if (d?.type === "avb:set-vh" && typeof d.px === "number") {
-      document.documentElement.style.setProperty("--avb-vh", d.px / 100 + "px");
+    if (d.type === 'avb:set-vh' && typeof d.px === 'number') {
+      document.documentElement.style.setProperty('--avb-vh', d.px / 100 + 'px');
       if (!frozen) {
         frozen = true;
         rewriteSheets();
         // Subresources — @import among them — are done by `load`, so take one
         // more pass then even if the retries above have run out.
-        window.addEventListener("load", scheduleRewrite);
+        window.addEventListener('load', scheduleRewrite);
         // Vite HMR injects/replaces <style> tags — keep the override current
         // (and last in the cascade).
-        new MutationObserver(scheduleRewrite).observe(
-          document.head || document.documentElement,
-          {
-            childList: true,
-            subtree: true,
-          },
-        );
+        new MutationObserver(scheduleRewrite).observe(document.head || document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
       }
       report();
     }
@@ -1843,10 +1853,7 @@ if (!process.isMainFrame) {
     // Tell the app which route this frame is on (used by interactive
     // preview mode to follow link navigation).
     try {
-      window.parent.postMessage(
-        { type: "avb:navigated", path: location.pathname + location.search },
-        "*",
-      );
+      window.parent.postMessage({ type: 'avb:navigated', path: location.pathname + location.search }, '*');
     } catch {
       /* ignore */
     }
@@ -1857,276 +1864,296 @@ if (!process.isMainFrame) {
     } catch {
       /* old engines: load event still reports */
     }
-    window.addEventListener("load", report);
+    window.addEventListener('load', report);
   };
-  if (document.readyState === "loading") {
-    window.addEventListener("DOMContentLoaded", start);
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', start);
   } else {
     start();
   }
-  return;
 }
 
-const invoke = (channel) => (payload) => ipcRenderer.invoke(channel, payload);
+if (process.isMainFrame) {
+  // OS drag-and-drop file objects and IPC replies alike are shaped by their
+  // channel, not by this file — every payload/result type is described once in
+  // shared/avbBridge.ts (AvbBridge) and shared/ipcContracts.ts. `invoke` is the
+  // dumb relay every simple channel goes through; the few methods with their
+  // own shape (getFilePath, the terminal, the template codec) are written out
+  // below it.
+  const invoke =
+    (channel: string) =>
+    (payload?: unknown): Promise<unknown> =>
+      ipcRenderer.invoke(channel, payload);
 
-contextBridge.exposeInMainWorld("avb", {
-  platform: process.platform,
+  contextBridge.exposeInMainWorld('avb', {
+    platform: process.platform,
 
-  // Project
-  openProjectDialog: invoke("project:openDialog"),
-  newProjectDialog: invoke("project:newDialog"),
-  scaffoldProject: invoke("project:scaffold"),
-  createAstroProject: invoke("project:createAstro"),
-  parentDialog: invoke("project:parentDialog"),
-  createStarter: invoke("project:createStarter"),
-  hasNodeModules: invoke("project:hasNodeModules"),
-  installDeps: invoke("project:install"),
-  scanProject: invoke("project:scan"),
-  listProjectClasses: invoke("project:classes"),
-  watchProject: invoke("watch:start"),
+    // Project
+    openProjectDialog: invoke('project:openDialog'),
+    newProjectDialog: invoke('project:newDialog'),
+    scaffoldProject: invoke('project:scaffold'),
+    createAstroProject: invoke('project:createAstro'),
+    parentDialog: invoke('project:parentDialog'),
+    createStarter: invoke('project:createStarter'),
+    hasNodeModules: invoke('project:hasNodeModules'),
+    installDeps: invoke('project:install'),
+    scanProject: invoke('project:scan'),
+    listProjectClasses: invoke('project:classes'),
+    watchProject: invoke('watch:start'),
 
-  // Assets (public/)
-  listAssets: invoke("assets:list"),
-  pickUploadAssets: invoke("assets:pickUpload"),
-  uploadAssets: invoke("assets:upload"),
-  moveAsset: invoke("assets:move"),
-  renameAsset: invoke("assets:rename"),
-  deleteAsset: invoke("assets:delete"),
-  mkdirAssets: invoke("assets:mkdir"),
-  readAssetText: invoke("assets:readText"),
-  writeAssetText: invoke("assets:writeText"),
-  // The source file an imported symbol is defined in — data files, consts,
-  // anything the page pulls values from.
-  readSymbolSource: invoke("src:readSymbol"),
-  resolveSourcePath: invoke("src:resolvePath"),
-  assetDimensions: invoke("assets:dimensions"),
-  readSourceText: invoke("src:readText"),
-  writeSourceText: invoke("src:writeText"),
-  // OS drag-and-drop: resolve a DOM File to its filesystem path.
-  getFilePath: (file) => {
-    try {
-      return webUtils.getPathForFile(file);
-    } catch {
-      return file?.path || null;
-    }
-  },
-  onAssetsChanged: (cb) => {
-    const listener = () => cb();
-    ipcRenderer.on("assets:changed", listener);
-    return () => ipcRenderer.removeListener("assets:changed", listener);
-  },
+    // Assets (public/)
+    listAssets: invoke('assets:list'),
+    pickUploadAssets: invoke('assets:pickUpload'),
+    uploadAssets: invoke('assets:upload'),
+    moveAsset: invoke('assets:move'),
+    renameAsset: invoke('assets:rename'),
+    deleteAsset: invoke('assets:delete'),
+    mkdirAssets: invoke('assets:mkdir'),
+    readAssetText: invoke('assets:readText'),
+    writeAssetText: invoke('assets:writeText'),
+    // The source file an imported symbol is defined in — data files, consts,
+    // anything the page pulls values from.
+    readSymbolSource: invoke('src:readSymbol'),
+    resolveSourcePath: invoke('src:resolvePath'),
+    assetDimensions: invoke('assets:dimensions'),
+    readSourceText: invoke('src:readText'),
+    writeSourceText: invoke('src:writeText'),
+    // OS drag-and-drop: resolve a DOM File to its filesystem path.
+    getFilePath: (file: unknown): string | null => {
+      // Not narrowed to `instanceof File`: webUtils.getPathForFile exists
+      // precisely to resolve File objects that can fail an instanceof check
+      // across realms, so any object-shaped value gets a real attempt before
+      // falling back to a duck-typed `.path`.
+      if (typeof file === 'object' && file !== null) {
+        try {
+          return webUtils.getPathForFile(file as File);
+        } catch {
+          /* not a File webUtils can resolve — fall through to the raw path below */
+        }
+        if ('path' in file && typeof file.path === 'string') {
+          return file.path;
+        }
+      }
+      return null;
+    },
+    onAssetsChanged: (cb: () => void) => {
+      const listener = () => cb();
+      ipcRenderer.on('assets:changed', listener);
+      return () => ipcRenderer.removeListener('assets:changed', listener);
+    },
 
-  // ⇧⌘C — the canvas selection as file:line pointers, for an AI chat.
-  copySelection: invoke("selection:copy"),
+    // ⇧⌘C — the canvas selection as file:line pointers, for an AI chat.
+    copySelection: invoke('selection:copy'),
 
-  // CMS (JSON data under src/)
-  listCms: invoke("cms:list"),
-  readCms: invoke("cms:read"),
-  writeCms: invoke("cms:write"),
-  createCms: invoke("cms:create"),
-  deleteCms: invoke("cms:delete"),
-  cmsUsage: invoke("cms:usage"),
-  resolveImport: invoke("project:resolveImport"),
-  cmsMeta: invoke("cms:meta"),
-  contentConfig: invoke("content:config"),
-  // Variables (CSS custom properties)
-  cssVariables: invoke("css:variables"),
-  setCssVariable: invoke("css:setVariable"),
-  moveCssVariables: invoke("css:moveVariables"),
-  addCssVariables: invoke("css:addVariables"),
-  renameCssVariables: invoke("css:renameVariables"),
-  setCssSectionTitle: invoke("css:setSectionTitle"),
-  removeCssSection: invoke("css:removeSection"),
-  addCssSection: invoke("css:addSection"),
-  moveCssHeading: invoke("css:moveHeading"),
-  onCssChanged: (cb) => {
-    const listener = () => cb();
-    ipcRenderer.on("css:changed", listener);
-    return () => ipcRenderer.removeListener("css:changed", listener);
-  },
+    // CMS (JSON data under src/)
+    listCms: invoke('cms:list'),
+    readCms: invoke('cms:read'),
+    writeCms: invoke('cms:write'),
+    createCms: invoke('cms:create'),
+    deleteCms: invoke('cms:delete'),
+    cmsUsage: invoke('cms:usage'),
+    resolveImport: invoke('project:resolveImport'),
+    cmsMeta: invoke('cms:meta'),
+    contentConfig: invoke('content:config'),
+    // Variables (CSS custom properties)
+    cssVariables: invoke('css:variables'),
+    setCssVariable: invoke('css:setVariable'),
+    moveCssVariables: invoke('css:moveVariables'),
+    addCssVariables: invoke('css:addVariables'),
+    renameCssVariables: invoke('css:renameVariables'),
+    setCssSectionTitle: invoke('css:setSectionTitle'),
+    removeCssSection: invoke('css:removeSection'),
+    addCssSection: invoke('css:addSection'),
+    moveCssHeading: invoke('css:moveHeading'),
+    onCssChanged: (cb: () => void) => {
+      const listener = () => cb();
+      ipcRenderer.on('css:changed', listener);
+      return () => ipcRenderer.removeListener('css:changed', listener);
+    },
 
-  // Framework (design-token settings)
-  frameworkRead: invoke("framework:read"),
-  frameworkWrite: invoke("framework:write"),
-  frameworkRemove: invoke("framework:remove"),
+    // Framework (design-token settings)
+    frameworkRead: invoke('framework:read'),
+    frameworkWrite: invoke('framework:write'),
+    frameworkRemove: invoke('framework:remove'),
 
-  // Breakpoints (canvas + style panel width bands)
-  breakpointsRead: invoke("breakpoints:read"),
-  breakpointsWrite: invoke("breakpoints:write"),
-  breakpointsRemove: invoke("breakpoints:remove"),
-  breakpointsListModelFiles: invoke("breakpoints:listModelFiles"),
+    // Breakpoints (canvas + style panel width bands)
+    breakpointsRead: invoke('breakpoints:read'),
+    breakpointsWrite: invoke('breakpoints:write'),
+    breakpointsRemove: invoke('breakpoints:remove'),
+    breakpointsListModelFiles: invoke('breakpoints:listModelFiles'),
 
-  contentCollections: invoke("content:collections"),
-  contentEntries: invoke("content:entries"),
-  writeContentEntry: invoke("content:writeEntry"),
-  validateContentEntry: invoke("content:validate"),
-  contentTargets: invoke("content:targets"),
-  contentRenamePlan: invoke("content:renamePlan"),
-  renameContentEntry: invoke("content:rename"),
-  setCmsMeta: invoke("cms:setMeta"),
-  onCmsChanged: (cb) => {
-    const listener = () => cb();
-    ipcRenderer.on("cms:changed", listener);
-    return () => ipcRenderer.removeListener("cms:changed", listener);
-  },
+    contentCollections: invoke('content:collections'),
+    contentEntries: invoke('content:entries'),
+    writeContentEntry: invoke('content:writeEntry'),
+    validateContentEntry: invoke('content:validate'),
+    contentTargets: invoke('content:targets'),
+    contentRenamePlan: invoke('content:renamePlan'),
+    renameContentEntry: invoke('content:rename'),
+    setCmsMeta: invoke('cms:setMeta'),
+    onCmsChanged: (cb: () => void) => {
+      const listener = () => cb();
+      ipcRenderer.on('cms:changed', listener);
+      return () => ipcRenderer.removeListener('cms:changed', listener);
+    },
 
-  // Recent projects
-  listRecents: invoke("recents:list"),
-  addRecent: invoke("recents:add"),
-  removeRecent: invoke("recents:remove"),
-  refreshThumb: invoke("recents:refreshThumb"),
-  onThumbUpdated: (cb) => {
-    const listener = (_e, payload) => cb(payload);
-    ipcRenderer.on("recents:thumb", listener);
-    return () => ipcRenderer.removeListener("recents:thumb", listener);
-  },
+    // Recent projects
+    listRecents: invoke('recents:list'),
+    addRecent: invoke('recents:add'),
+    removeRecent: invoke('recents:remove'),
+    refreshThumb: invoke('recents:refreshThumb'),
+    onThumbUpdated: (cb: (payload: unknown) => void) => {
+      const listener = (_e: unknown, payload: unknown) => cb(payload);
+      ipcRenderer.on('recents:thumb', listener);
+      return () => ipcRenderer.removeListener('recents:thumb', listener);
+    },
 
-  // Template codec — sync for the code dock HTML pane (#103).
-  serializeNodes: (nodes) => {
-    const res = ipcRenderer.sendSync("template:serializeNodes", nodes);
-    if (!res?.ok) throw new Error(res?.error || "serializeNodes failed");
-    return res.value;
-  },
-  parseTemplate: (source) => {
-    const res = ipcRenderer.sendSync("template:parseTemplate", source);
-    if (!res?.ok) throw new Error(res?.error || "parseTemplate failed");
-    return res.value;
-  },
+    // Template codec — sync for the code dock HTML pane (#103).
+    serializeNodes: (nodes: unknown[]): string => {
+      const res = ipcRenderer.sendSync('template:serializeNodes', nodes);
+      if (!res?.ok) throw new Error(res?.error || 'serializeNodes failed');
+      return res.value;
+    },
+    parseTemplate: (source: string): { nodes: unknown[]; clean: boolean; trailingBlank?: number } => {
+      const res = ipcRenderer.sendSync('template:parseTemplate', source);
+      if (!res?.ok) throw new Error(res?.error || 'parseTemplate failed');
+      return res.value;
+    },
 
-  // Pages
-  readPage: invoke("page:read"),
-  writePage: invoke("page:write"),
-  writePageRaw: invoke("page:writeRaw"),
-  createPage: invoke("page:create"),
-  deletePage: invoke("page:delete"),
-  movePage: invoke("page:move"),
-  createPageFolder: invoke("pagefolder:create"),
-  renamePageFolder: invoke("pagefolder:rename"),
-  deletePageFolder: invoke("pagefolder:delete"),
-  importPathFor: invoke("page:importPathFor"),
-  rebaseImport: invoke("page:rebaseImport"),
-  createComponent: invoke("component:create"),
-  componentUsage: invoke("component:usage"),
-  readComponentProperties: invoke("component:properties"),
-  editComponentProperties: invoke("component:editProperties"),
-  renameComponentProperty: invoke("component:renameProperty"),
-  dynamicPaths: invoke("page:dynamicPaths"),
-  injectedRoutes: invoke("project:injectedRoutes"),
-  sampleEntry: invoke("content:sampleEntry"),
+    // Pages
+    readPage: invoke('page:read'),
+    writePage: invoke('page:write'),
+    writePageRaw: invoke('page:writeRaw'),
+    createPage: invoke('page:create'),
+    deletePage: invoke('page:delete'),
+    movePage: invoke('page:move'),
+    createPageFolder: invoke('pagefolder:create'),
+    renamePageFolder: invoke('pagefolder:rename'),
+    deletePageFolder: invoke('pagefolder:delete'),
+    importPathFor: invoke('page:importPathFor'),
+    rebaseImport: invoke('page:rebaseImport'),
+    createComponent: invoke('component:create'),
+    componentUsage: invoke('component:usage'),
+    readComponentProperties: invoke('component:properties'),
+    editComponentProperties: invoke('component:editProperties'),
+    renameComponentProperty: invoke('component:renameProperty'),
+    dynamicPaths: invoke('page:dynamicPaths'),
+    injectedRoutes: invoke('project:injectedRoutes'),
+    sampleEntry: invoke('content:sampleEntry'),
 
-  // Dev server
-  startDevServer: invoke("dev:start"),
-  stopDevServer: invoke("dev:stop"),
-  diagnoseDev: invoke("dev:diagnose"),
-  probeDevPage: invoke("dev:probe"),
+    // Dev server
+    startDevServer: invoke('dev:start'),
+    stopDevServer: invoke('dev:stop'),
+    diagnoseDev: invoke('dev:diagnose'),
+    probeDevPage: invoke('dev:probe'),
 
-  // Style panel targets
-  listStyleFiles: invoke("style:listFiles"),
-  listAstroStyleFiles: invoke("style:listAstroStyles"),
-  readStyleFile: invoke("style:readFile"),
-  writeStyleFile: invoke("style:writeFile"),
+    // Style panel targets
+    listStyleFiles: invoke('style:listFiles'),
+    listAstroStyleFiles: invoke('style:listAstroStyles'),
+    readStyleFile: invoke('style:readFile'),
+    writeStyleFile: invoke('style:writeFile'),
 
-  // Git
-  gitInfo: invoke("git:info"),
-  ghStatus: invoke("git:ghStatus"),
-  gitInit: invoke("git:init"),
-  gitCheckout: invoke("git:checkout"),
-  previewAtCommit: invoke("preview:atCommit"),
-  previewStop: invoke("preview:stop"),
-  gitLog: invoke("git:log"),
-  gitCommitFiles: invoke("git:commitFiles"),
-  gitAllFiles: invoke("git:allFiles"),
-  gitStatus: invoke("git:status"),
-  gitFileAt: invoke("git:fileAt"),
-  gitWorktrees: invoke("git:worktrees"),
-  gitPark: invoke("git:park"),
-  gitUnpark: invoke("git:unpark"),
-  gitMerge: invoke("git:merge"),
-  gitResolveMerge: invoke("git:resolveMerge"),
-  gitDeleteBranch: invoke("git:deleteBranch"),
-  gitCommit: invoke("git:commit"),
-  gitRestoreFile: invoke("git:restoreFile"),
-  gitRestoreProject: invoke("git:restoreProject"),
-  gitPush: invoke("git:push"),
-  gitPublish: invoke("git:publish"),
+    // Git
+    gitInfo: invoke('git:info'),
+    ghStatus: invoke('git:ghStatus'),
+    gitInit: invoke('git:init'),
+    gitCheckout: invoke('git:checkout'),
+    previewAtCommit: invoke('preview:atCommit'),
+    previewStop: invoke('preview:stop'),
+    gitLog: invoke('git:log'),
+    gitCommitFiles: invoke('git:commitFiles'),
+    gitAllFiles: invoke('git:allFiles'),
+    gitStatus: invoke('git:status'),
+    gitFileAt: invoke('git:fileAt'),
+    gitWorktrees: invoke('git:worktrees'),
+    gitPark: invoke('git:park'),
+    gitUnpark: invoke('git:unpark'),
+    gitMerge: invoke('git:merge'),
+    gitResolveMerge: invoke('git:resolveMerge'),
+    gitDeleteBranch: invoke('git:deleteBranch'),
+    gitCommit: invoke('git:commit'),
+    gitRestoreFile: invoke('git:restoreFile'),
+    gitRestoreProject: invoke('git:restoreProject'),
+    gitPush: invoke('git:push'),
+    gitPublish: invoke('git:publish'),
 
-  openExternal: invoke("shell:openExternal"),
+    openExternal: invoke('shell:openExternal'),
 
-  // Dev only: the project to reopen after a "Reload All Code" relaunch.
-  pendingProject: invoke("project:pending"),
-  closeProject: invoke("project:close"),
+    // Dev only: the project to reopen after a "Reload All Code" relaunch.
+    pendingProject: invoke('project:pending'),
+    closeProject: invoke('project:close'),
 
-  // Terminal (node-pty). Keystrokes and render acks are `send`, not `invoke`:
-  // they're high-frequency and one-way, so they shouldn't pay for a round trip.
-  startTerminal: invoke("terminal:start"),
-  resizeTerminal: invoke("terminal:resize"),
-  closeTerminal: invoke("terminal:close"),
-  terminalInput: (id, data) => ipcRenderer.send("terminal:input", { id, data }),
-  terminalAck: (id, count) => ipcRenderer.send("terminal:ack", { id, count }),
-  terminalClipboardImage: (bytes, mime) =>
-    ipcRenderer.invoke("terminal:clipboardImage", { bytes, mime }),
-  onTerminalData: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("terminal:data", listener);
-    return () => ipcRenderer.removeListener("terminal:data", listener);
-  },
-  onTerminalExit: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("terminal:exit", listener);
-    return () => ipcRenderer.removeListener("terminal:exit", listener);
-  },
-  onTerminalProcess: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("terminal:process", listener);
-    return () => ipcRenderer.removeListener("terminal:process", listener);
-  },
+    // Terminal (node-pty). Keystrokes and render acks are `send`, not `invoke`:
+    // they're high-frequency and one-way, so they shouldn't pay for a round trip.
+    startTerminal: invoke('terminal:start'),
+    resizeTerminal: invoke('terminal:resize'),
+    closeTerminal: invoke('terminal:close'),
+    terminalInput: (id: unknown, data: unknown) => ipcRenderer.send('terminal:input', { id, data }),
+    terminalAck: (id: unknown, count: unknown) => ipcRenderer.send('terminal:ack', { id, count }),
+    terminalClipboardImage: (bytes: unknown, mime: string) =>
+      ipcRenderer.invoke('terminal:clipboardImage', { bytes, mime }),
+    onTerminalData: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('terminal:data', listener);
+      return () => ipcRenderer.removeListener('terminal:data', listener);
+    },
+    onTerminalExit: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('terminal:exit', listener);
+      return () => ipcRenderer.removeListener('terminal:exit', listener);
+    },
+    onTerminalProcess: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('terminal:process', listener);
+      return () => ipcRenderer.removeListener('terminal:process', listener);
+    },
 
-  // Events
-  onPageMaybeChanged: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("page:maybe-changed", listener);
-    return () => ipcRenderer.removeListener("page:maybe-changed", listener);
-  },
-  onDevLog: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("dev:log", listener);
-    return () => ipcRenderer.removeListener("dev:log", listener);
-  },
-  onDevExit: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("dev:exit", listener);
-    return () => ipcRenderer.removeListener("dev:exit", listener);
-  },
-  onProgress: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("progress", listener);
-    return () => ipcRenderer.removeListener("progress", listener);
-  },
-  // Live output from `npm create astro@latest`, shown in the new-project wizard.
-  onCreateLog: (cb) => {
-    const listener = (_e, chunk) => cb(chunk);
-    ipcRenderer.on("create:log", listener);
-    return () => ipcRenderer.removeListener("create:log", listener);
-  },
-  onFsChanged: (cb) => {
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on("fs:changed", listener);
-    return () => ipcRenderer.removeListener("fs:changed", listener);
-  },
+    // Events
+    onPageMaybeChanged: (cb: (data?: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('page:maybe-changed', listener);
+      return () => ipcRenderer.removeListener('page:maybe-changed', listener);
+    },
+    onDevLog: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('dev:log', listener);
+      return () => ipcRenderer.removeListener('dev:log', listener);
+    },
+    onDevExit: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('dev:exit', listener);
+      return () => ipcRenderer.removeListener('dev:exit', listener);
+    },
+    onProgress: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('progress', listener);
+      return () => ipcRenderer.removeListener('progress', listener);
+    },
+    // Live output from `npm create astro@latest`, shown in the new-project wizard.
+    onCreateLog: (cb: (chunk: unknown) => void) => {
+      const listener = (_e: unknown, chunk: unknown) => cb(chunk);
+      ipcRenderer.on('create:log', listener);
+      return () => ipcRenderer.removeListener('create:log', listener);
+    },
+    onFsChanged: (cb: (data: unknown) => void) => {
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on('fs:changed', listener);
+      return () => ipcRenderer.removeListener('fs:changed', listener);
+    },
 
-  // App preferences — read once on load; the menu pushes changes as they happen.
-  settings: invoke("settings:get"),
+    // App preferences — read once on load; the menu pushes changes as they happen.
+    settings: invoke('settings:get'),
 
-  // Application menu events (macOS menu accelerators never reach the DOM)
-  onMenu: (channel, cb) => {
-    // The payload is forwarded: a checkbox item sends its new state, and the
-    // items that send nothing simply call back with undefined as before.
-    const listener = (_e, data) => cb(data);
-    ipcRenderer.on(`menu:${channel}`, listener);
-    return () => ipcRenderer.removeListener(`menu:${channel}`, listener);
-  },
-  nativeCopy: invoke("native:copy"),
-  nativePaste: invoke("native:paste"),
-  nativeUndo: invoke('native:undo'),
-  nativeRedo: invoke('native:redo'),
-});
+    // Application menu events (macOS menu accelerators never reach the DOM)
+    onMenu: (channel: string, cb: (data?: unknown) => void) => {
+      // The payload is forwarded: a checkbox item sends its new state, and the
+      // items that send nothing simply call back with undefined as before.
+      const listener = (_e: unknown, data: unknown) => cb(data);
+      ipcRenderer.on(`menu:${channel}`, listener);
+      return () => ipcRenderer.removeListener(`menu:${channel}`, listener);
+    },
+    nativeCopy: invoke('native:copy'),
+    nativePaste: invoke('native:paste'),
+    nativeUndo: invoke('native:undo'),
+    nativeRedo: invoke('native:redo'),
+  });
+}

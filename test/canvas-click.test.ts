@@ -58,7 +58,7 @@ describe('canvas-click — what a click on the canvas means', () => {
     });
 
     test('one run is enough to narrow to the instance', () => {
-      const preload = fs.readFileSync(path.join(ROOT, 'electron', 'preload.js'), 'utf8');
+      const preload = fs.readFileSync(path.join(ROOT, 'electron', 'preload.ts'), 'utf8');
       expect(/if \(runs\.length\) focusCache = runs\[focusOcc\]/.test(preload), ['one run is enough to narrow to the instance', 'focusRoots still requires more than one run'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/if \(focusPath\) \{/.test(preload), 'and none still narrows to nothing').toBe(true);
       expect(/outside: !best && !!anyTag/.test(preload), 'the click carries whether it landed outside').toBe(true);
