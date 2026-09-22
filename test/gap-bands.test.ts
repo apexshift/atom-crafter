@@ -4,17 +4,23 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Lift gapBandsFor out of preload.js without running the full script.
+// Lift gapBandsFor out of preload.ts without running the full script.
 function loadGapBandsFor(window: Window & typeof globalThis) {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.js'), 'utf8');
-  const start = src.indexOf('  const gapBandsFor = (el, cs) => {');
-  if (start === -1) throw new Error('gapBandsFor not found in preload.js — has it been renamed?');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.ts'), 'utf8');
+  const start = src.indexOf('  const gapBandsFor = (el: Element, cs: CSSStyleDeclaration): GapBand[] => {');
+  if (start === -1) throw new Error('gapBandsFor not found in preload.ts — has it been renamed?');
   const end = src.indexOf('\n  };', start);
   const body = src.slice(start, end + '\n  };'.length);
+  // The lifted snippet is real TypeScript (typed params, a GapBand[] return),
+  // so it has to be stripped before `new Function` — that only ever runs JS.
+  const { outputText } = ts.transpileModule(body, {
+    compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
+  });
   // eslint-disable-next-line no-new-func
-  return new Function('window', `${body}\nreturn gapBandsFor;`)(window) as (el: Element, cs: Record<string, string>) => Array<{ axis: string; x: number; y: number; w: number; h: number }>;
+  return new Function('window', `${outputText}\nreturn gapBandsFor;`)(window) as (el: Element, cs: Record<string, string>) => Array<{ axis: string; x: number; y: number; w: number; h: number }>;
 }
 
 describe('gap-bands — where an element\'s gap actually is on the page', () => {

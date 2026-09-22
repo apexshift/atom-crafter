@@ -26,6 +26,7 @@
   "include": ["electron/**/*.ts"],
   "exclude": [
     "electron/content/content-config-stubs/**",
+    "electron/preload.ts",
     "node_modules",
     "dist",
     "release"

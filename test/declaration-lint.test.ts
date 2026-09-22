@@ -40,7 +40,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
       src(`// widget-local: Escape closes the open picker, an ambient convention.\ndocument.addEventListener('keydown', onKey, true);`)
     );
     const relay = scanDeclarations(
-      'electron/preload.js',
+      'electron/preload.ts',
       src(`// key-relay: carries canvas keys out to the app, declaring no binding.\nwindow.addEventListener('keydown', forward, true);`)
     );
     expect([...global, ...widget, ...relay]).toEqual([]);
@@ -93,7 +93,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('key-relay is the electron tree itself, not a nested electron directory', () => {
     const relay = `// key-relay: carries canvas keys out to the app, declaring no binding.\nwindow.addEventListener('keydown', forward, true);`;
-    expect(scanDeclarations('./electron/preload.js', src(relay))).toEqual([]);
+    expect(scanDeclarations('./electron/preload.ts', src(relay))).toEqual([]);
     expect(scanDeclarations('src/ui/electron/Frame.tsx', src(relay)).map((p) => p.kind)).toEqual([
       'relay-outside-electron',
     ]);
@@ -152,7 +152,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a custom event name is read, not mistaken for something unreadable', () => {
     const problems = scanDeclarations(
-      'electron/preload.js',
+      'electron/preload.ts',
       src(`document.addEventListener('avb:morphed', () => collectRegions());`)
     );
     expect(problems).toEqual([]);
@@ -201,20 +201,20 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `window.addEventListener(\n  'keydown',\n  (e) => onKey(e),\n  true\n);`
     );
-    expect(scanDeclarations('electron/preload.js', source).map((p) => p.kind)).toEqual([
+    expect(scanDeclarations('electron/preload.ts', source).map((p) => p.kind)).toEqual([
       'undeclared',
     ]);
     const marked = src(
       `// key-relay: forwards what the canvas swallows, matching nothing itself.\nwindow.addEventListener(\n  'keydown',\n  (e) => onKey(e),\n  true\n);`
     );
-    expect(scanDeclarations('electron/preload.js', marked)).toEqual([]);
+    expect(scanDeclarations('electron/preload.ts', marked)).toEqual([]);
   });
 
   test('a marker inside the block comment above counts', () => {
     const source = src(
       `/*\n * Which modifiers are held, forwarded across the focus boundary.\n * key-relay: modifier state for the canvas, carrying no binding.\n */\nwindow.addEventListener('keydown', tellModifiers, true);`
     );
-    expect(scanDeclarations('electron/preload.js', source)).toEqual([]);
+    expect(scanDeclarations('electron/preload.ts', source)).toEqual([]);
   });
 
   test('a trailing marker on the registration line counts', () => {

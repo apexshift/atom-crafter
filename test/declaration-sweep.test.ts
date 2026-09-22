@@ -49,7 +49,7 @@ describe('declaration lint — the real src/ and electron/ trees', () => {
   // checking nothing, which is the failure mode the lint exists to rule out.
   test('the sweep reaches both trees, and the whole of each', () => {
     const files = sourceFiles();
-    expect(files).toContain('electron/preload.js');
+    expect(files).toContain('electron/preload.ts');
     expect(files).toContain('src/App.tsx');
     // Nested, so a walk that stops at a tree's top level is caught.
     expect(files).toContain('src/style-panel/components/ColorPicker.tsx');

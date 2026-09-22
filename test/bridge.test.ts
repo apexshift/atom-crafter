@@ -32,11 +32,11 @@ for (const file of sources) {
   if (/\bipc\.platform\b/.test(text)) record('platform');
 }
 
-const preload = fs.readFileSync(path.join(root, 'electron', 'preload.js'), 'utf8');
+const preload = fs.readFileSync(path.join(root, 'electron', 'preload.ts'), 'utf8');
 const exposed = new Set<string>();
 const bridgeStart = preload.indexOf('contextBridge.exposeInMainWorld');
 const bridgeText = preload.slice(bridgeStart);
-for (const m of bridgeText.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.add(m[1]);
+for (const m of bridgeText.matchAll(/^\s{4}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.add(m[1]);
 
 const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc.ts'), 'utf8');
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
@@ -153,7 +153,7 @@ describe('bridge — everything the app asks for, against everything that answer
     }
 
     for (const [method, channel] of [...channels].sort()) {
-      expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.js invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.ts invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -161,13 +161,13 @@ describe('bridge — everything the app asks for, against everything that answer
     expect(avbCalls.size > 20, ['ipc.ts wraps something', `${avbCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const method of [...exposed].sort()) {
-      expect(avbCalls.has(method), [`window.avb.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.js exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(avbCalls.has(method), [`window.avb.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('every window.avb call in ipc.ts is exposed on the preload', () => {
     for (const method of [...avbCalls].sort()) {
-      expect(exposed.has(method), [`window.avb.${method} is on the preload`, `src/ipc.ts calls window.avb.${method}, which electron/preload.js never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(exposed.has(method), [`window.avb.${method} is on the preload`, `src/ipc.ts calls window.avb.${method}, which electron/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
