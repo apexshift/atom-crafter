@@ -41,7 +41,7 @@ const {
   cleanupDev,
   injectedRoutes,
   trailingSlash,
-} = require('../electron/dev.js') as {
+} = require('../electron/dev.ts') as {
   registerDev: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -141,7 +141,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
 
   test('the host registers Dev at ready, wires cleanup, and never inspects the canvas slot', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.js'), 'utf8');
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.ts'), 'utf8');
     expect(/registerDev\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Dev at ready with the full bag', 'Dev is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupDev\(\)/.test(main), 'cleanupAll tears Dev down').toBe(true);
     expect(!/\bdevServer\b/.test(main), ['the host never inspects the canvas slot', 'devServer is still referenced on the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -151,10 +151,17 @@ describe('dev server — canvas and history preview, as a capability', () => {
     }
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
     expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .avb is not a watch root').toBe(true);
-    expect(/require\('\.\/nodeBin(?:\.ts)?'\)/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc), 'Dev requires the host PATH surface rather than patching PATH itself').toBe(true);
-    expect(/require\('\.\/git\/git\.ts'\)/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc), 'Dev calls Git worktree siblings').toBe(true);
+    expect(
+      /from '\.\/nodeBin\.ts'/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc),
+      'Dev imports the host PATH surface rather than patching PATH itself'
+    ).toBe(true);
+    expect(
+      /from '\.\/git\/git\.ts'/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc),
+      'Dev calls Git worktree siblings'
+    ).toBe(true);
     expect(!/BrowserWindow/.test(devSrc), 'Dev does not construct a window').toBe(true);
-    const cleanupBody = devSrc.slice(devSrc.indexOf('function cleanupDev'), devSrc.indexOf('module.exports'));
+    const cleanupAt = devSrc.indexOf('function cleanupDev');
+    const cleanupBody = cleanupAt === -1 ? '' : devSrc.slice(cleanupAt);
     expect(!/removePreviewWorktree/.test(cleanupBody), 'cleanupDev does not remove the preview worktree — Git force-removes leftovers').toBe(true);
     expect(/stopDevServer\(\)/.test(cleanupBody) && /stopPreview\(\)/.test(cleanupBody), 'cleanupDev stops the canvas and kills preview').toBe(true);
   });

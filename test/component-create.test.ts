@@ -345,7 +345,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(!byRel['src/pages/decoys.astro'], ['a longer name that starts the same is a different component', JSON.stringify(byRel['src/pages/decoys.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(countIn('</Section>', 'Section') === 0, ['a closing tag is not an instance', String(countIn('</Section>', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section') === 1, ['and neither is a mention up in the frontmatter', String(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(/instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.js'), 'utf8')), ['the palette counts with this same function', 'project:scan counts instances its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8')), ['the palette counts with this same function', 'project:scan counts instances its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(componentUsage({ projectPath: proj, name: 'Hero' }).files.length === 0, ['an unused component says so plainly', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const layout = componentUsage({

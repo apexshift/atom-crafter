@@ -12,17 +12,41 @@
 // (kept — see below) minus the projects-base path model, which AtomCrafter replaces
 // with the open-project check the asset protocol already uses.
 
-const { ipcMain } = require('electron');
-const path = require('node:path');
-const os = require('node:os');
-const fs = require('node:fs');
-const pty = require('node-pty');
-const { fixNodePtyPermissions } = require('../scripts/fix-node-pty-permissions');
+import { ipcMain } from 'electron';
+import path from 'node:path';
+import os from 'node:os';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import * as pty from 'node-pty';
+import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
+import { fixNodePtyPermissions } from '../scripts/fix-node-pty-permissions';
+
+const requireFromHere = createRequire(__filename);
 
 const isWin = process.platform === 'win32';
 
+type TerminalSend = (channel: string, payload?: unknown) => void;
+type ProjectRoot = () => string | null;
+
+export interface RegisterTerminalBag {
+  send: TerminalSend;
+  projectRoot: ProjectRoot;
+  // unused — Terminal owns no window, accepted so callers pass one Host bag
+  getWindow: () => unknown;
+}
+
+interface TerminalEntry {
+  proc: IPty;
+  cwd: string;
+}
+
+interface FlowState {
+  unacked: number;
+  paused: boolean;
+}
+
 // terminalId -> { proc, cwd }
-const terminals = new Map();
+const terminals = new Map<string, TerminalEntry>();
 
 // ---------------------------------------------------------------------------
 // Shell environment
@@ -40,8 +64,8 @@ const terminals = new Map();
 // probes a shell to fix *this process's* PATH before spawning `astro`/`git`
 // directly. Here the shell we spawn does its own sourcing; we only need to
 // hand it a plausible starting point and get Electron's fingerprints off it.
-function buildShellEnv() {
-  const env = { ...process.env };
+function buildShellEnv(): { [key: string]: string | undefined } {
+  const env: { [key: string]: string | undefined } = { ...process.env };
 
   // Strip Electron/npm-leaked vars so the shell looks like a fresh
   // Terminal.app launch rather than an Electron child. Volta/fnm/nvm read
@@ -49,20 +73,20 @@ function buildShellEnv() {
   // default — which masks globally installed CLIs. TERM_PROGRAM gates some
   // user .zshrc/.bashrc branches; set a stable marker so conditional config
   // still runs.
-  delete env.ELECTRON_RUN_AS_NODE;
-  delete env.NODE_OPTIONS;
-  delete env.NODE_PATH;
-  delete env.INIT_CWD;
-  delete env.VITE_DEV_SERVER_URL;
+  delete env['ELECTRON_RUN_AS_NODE'];
+  delete env['NODE_OPTIONS'];
+  delete env['NODE_PATH'];
+  delete env['INIT_CWD'];
+  delete env['VITE_DEV_SERVER_URL'];
   for (const key of Object.keys(env)) {
     if (key.startsWith('npm_')) delete env[key];
   }
-  env.TERM_PROGRAM = 'atomcrafter';
-  env.COLORTERM = 'truecolor';
+  env['TERM_PROGRAM'] = 'atomcrafter';
+  env['COLORTERM'] = 'truecolor';
 
   if (isWin) return env;
 
-  const home = process.env.HOME || '';
+  const home = process.env['HOME'] || '';
   const extraPaths = [
     '/opt/homebrew/bin',
     '/opt/homebrew/sbin',
@@ -79,10 +103,10 @@ function buildShellEnv() {
     home && path.join(home, '.npm-global', 'bin'),
     home && path.join(home, '.local', 'bin'),
     home && path.join(home, 'bin'),
-  ].filter(Boolean);
+  ].filter((p): p is string => Boolean(p));
 
-  const seen = new Set();
-  env.PATH = [...extraPaths, ...(env.PATH || '').split(':')]
+  const seen = new Set<string>();
+  env['PATH'] = [...extraPaths, ...(env['PATH'] || '').split(':')]
     .filter((p) => {
       if (!p || seen.has(p)) return false;
       seen.add(p);
@@ -105,7 +129,7 @@ function buildShellEnv() {
 const CLIPBOARD_DIR = path.join(os.tmpdir(), 'atomcrafter-clipboard');
 const CLIPBOARD_TTL_MS = 60 * 60 * 1000; // prune pasted images older than an hour
 
-const IMAGE_MIME_EXT = {
+const IMAGE_MIME_EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -117,8 +141,8 @@ const IMAGE_MIME_EXT = {
 
 // Keep the temp dir from growing without bound. Best-effort: races and
 // unreadable entries are skipped rather than failing the paste.
-function pruneOldClipboardImages() {
-  let names;
+function pruneOldClipboardImages(): void {
+  let names: string[];
   try {
     names = fs.readdirSync(CLIPBOARD_DIR);
   } catch {
@@ -149,7 +173,7 @@ const RETRIABLE_SPAWN_CODES = new Set(['EBADF', 'EAGAIN', 'EMFILE', 'ENFILE']);
 const FD_LIMIT_CODES = new Set(['EMFILE', 'ENFILE']);
 const SPAWN_RETRIES = 3;
 const SPAWN_RETRY_DELAY_MS = 150;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // node-pty's prebuilt spawn-helper ships without the exec bit (see
 // scripts/fix-node-pty-permissions.js), which throws this exact message with
@@ -159,22 +183,54 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SPAWN_HELPER_ERROR = /posix_spawnp failed/i;
 let permissionsRepairAttempted = false;
 
-function nodePtyDir() {
+function errMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = Reflect.get(err, 'message');
+    if (typeof msg === 'string') return msg;
+  }
+  return String(err);
+}
+
+function errCode(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null) {
+    const code = Reflect.get(err, 'code');
+    if (typeof code === 'string') return code;
+  }
+  return undefined;
+}
+
+function nodePtyDir(): string | null {
   try {
-    return path.dirname(require.resolve('node-pty/package.json'));
+    return path.dirname(requireFromHere.resolve('node-pty/package.json'));
   } catch {
     return null;
   }
 }
 
-async function spawnWithRetry(shell, args, options) {
-  let lastErr;
+type PtyForkOptions = IPtyForkOptions | IWindowsPtyForkOptions;
+
+interface SpawnOk {
+  proc: IPty;
+  error?: undefined;
+}
+
+interface SpawnFail {
+  proc?: undefined;
+  error: unknown;
+}
+
+async function spawnWithRetry(
+  shell: string,
+  args: string[],
+  options: PtyForkOptions
+): Promise<SpawnOk | SpawnFail> {
+  let lastErr: unknown;
   for (let attempt = 0; attempt <= SPAWN_RETRIES; attempt++) {
     try {
       return { proc: pty.spawn(shell, args, options) };
     } catch (err) {
       lastErr = err;
-      if (!permissionsRepairAttempted && SPAWN_HELPER_ERROR.test(err?.message || '')) {
+      if (!permissionsRepairAttempted && SPAWN_HELPER_ERROR.test(errMessage(err))) {
         permissionsRepairAttempted = true;
         const dir = nodePtyDir();
         try {
@@ -184,7 +240,8 @@ async function spawnWithRetry(shell, args, options) {
         }
         continue; // retry immediately regardless of repair outcome
       }
-      if (!RETRIABLE_SPAWN_CODES.has(err?.code) || attempt === SPAWN_RETRIES) break;
+      const code = errCode(err);
+      if (!code || !RETRIABLE_SPAWN_CODES.has(code) || attempt === SPAWN_RETRIES) break;
       await sleep(SPAWN_RETRY_DELAY_MS);
     }
   }
@@ -207,7 +264,7 @@ async function spawnWithRetry(shell, args, options) {
 
 const FLOW_HIGH_WATERMARK = 100_000; // pause above this many unacked chars
 const FLOW_LOW_WATERMARK = 5_000; // resume once drained below this
-const flowState = new Map(); // terminalId -> { unacked, paused }
+const flowState = new Map<string, FlowState>(); // terminalId -> { unacked, paused }
 
 // ---------------------------------------------------------------------------
 // Tab labels
@@ -226,18 +283,18 @@ const flowState = new Map(); // terminalId -> { unacked, paused }
 // ---------------------------------------------------------------------------
 
 const PROCESS_POLL_MS = 2000;
-const lastProcessName = new Map(); // terminalId -> last name sent
-let pollTimer = null;
+const lastProcessName = new Map<string, string>(); // terminalId -> last name sent
+let pollTimer: NodeJS.Timeout | null = null;
 
-function pollProcessNames(send) {
+function pollProcessNames(send: TerminalSend): void {
   if (terminals.size === 0) {
     stopPolling();
     return;
   }
   for (const [id, entry] of terminals) {
-    let name;
+    let name: string | undefined;
     try {
-      name = entry.proc?.process;
+      name = entry.proc.process;
     } catch {
       continue; // exited between the map read and the fd lookup
     }
@@ -247,35 +304,44 @@ function pollProcessNames(send) {
   }
 }
 
-function startPolling(send) {
+function startPolling(send: TerminalSend): void {
   if (pollTimer) return;
   pollTimer = setInterval(() => pollProcessNames(send), PROCESS_POLL_MS);
   // Never hold the event loop open on quit — this poll is decoration.
   pollTimer.unref?.();
 }
 
-function stopPolling() {
+function stopPolling(): void {
   if (!pollTimer) return;
   clearInterval(pollTimer);
   pollTimer = null;
 }
 
-// ---------------------------------------------------------------------------
-// IPC
-// ---------------------------------------------------------------------------
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object';
+}
 
 /**
  * @param send        (channel, payload) => void — posts to the renderer
  * @param projectRoot () => string|null — the open project, for the cwd check
  * @param getWindow   unused — Terminal owns no window, accepted so callers pass one Host bag
  */
-function registerTerminal({ send, projectRoot, getWindow }) {
-  ipcMain.handle('terminal:start', async (_e, { id, cwd, autoLaunch } = {}) => {
+export function registerTerminal({
+  send,
+  projectRoot,
+  getWindow: _getWindow,
+}: RegisterTerminalBag): void {
+  ipcMain.handle('terminal:start', async (_e, payload: unknown) => {
+    const body = isRecord(payload) ? payload : {};
+    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
+    const cwd = typeof body['cwd'] === 'string' ? body['cwd'] : undefined;
+    const autoLaunch = body['autoLaunch'];
+
     // The shell can go anywhere the user takes it, but the app only ever opens
     // one *at* the project it has open — same reach as the asset protocol.
     const root = projectRoot();
     const abs = cwd ? path.resolve(cwd) : null;
-    if (!root || !abs || (abs !== root && !(abs + path.sep).startsWith(root + path.sep))) {
+    if (!id || !root || !abs || (abs !== root && !(abs + path.sep).startsWith(root + path.sep))) {
       return { ok: false, error: 'Terminal can only open inside the current project.' };
     }
 
@@ -291,14 +357,14 @@ function registerTerminal({ send, projectRoot, getWindow }) {
       }
     }
 
-    const shell = isWin ? 'powershell.exe' : process.env.SHELL || '/bin/bash';
+    const shell = isWin ? 'powershell.exe' : process.env['SHELL'] || '/bin/bash';
     // Login shell on macOS/Linux so ~/.zprofile / ~/.bash_profile / ~/.profile
     // run — that's where Homebrew, nvm and CLI installers add to PATH.
     // Without it, half the user's tools are "command not found" on a GUI
     // launch even though they work in Terminal.app.
     const shellArgs = isWin ? [] : ['-l'];
 
-    const { proc, error } = await spawnWithRetry(shell, shellArgs, {
+    const spawned = await spawnWithRetry(shell, shellArgs, {
       name: 'xterm-256color',
       cols: 80,
       rows: 24,
@@ -306,16 +372,19 @@ function registerTerminal({ send, projectRoot, getWindow }) {
       env: buildShellEnv(),
     });
 
-    if (!proc) {
-      const code = error?.code;
+    if (!spawned.proc) {
+      const error = spawned.error;
+      const code = errCode(error);
       return {
         ok: false,
-        error: FD_LIMIT_CODES.has(code)
-          ? `Couldn't open a terminal — too many open files (${code}). Close a few tabs and try again.`
-          : `Couldn't start ${shell}${code ? ` (${code})` : ''}: ${error?.message || 'unknown error'}`,
+        error:
+          code && FD_LIMIT_CODES.has(code)
+            ? `Couldn't open a terminal — too many open files (${code}). Close a few tabs and try again.`
+            : `Couldn't start ${shell}${code ? ` (${code})` : ''}: ${errMessage(error) || 'unknown error'}`,
       };
     }
 
+    const proc = spawned.proc;
     terminals.set(id, { proc, cwd: abs });
     flowState.set(id, { unacked: 0, paused: false });
 
@@ -334,16 +403,16 @@ function registerTerminal({ send, projectRoot, getWindow }) {
     // prompt is up".
     const command = typeof autoLaunch === 'string' ? autoLaunch.trim() : '';
     let launched = !command;
-    let quietTimer = null;
-    let fallbackTimer = null;
+    let quietTimer: NodeJS.Timeout | null = null;
+    let fallbackTimer: NodeJS.Timeout | null = null;
     const QUIET_MS = 400;
     const FALLBACK_MS = 4000;
 
-    const launch = () => {
+    const launch = (): void => {
       if (launched) return;
       launched = true;
-      clearTimeout(quietTimer);
-      clearTimeout(fallbackTimer);
+      if (quietTimer) clearTimeout(quietTimer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       try {
         proc.write(`${command}\r`);
       } catch {
@@ -370,13 +439,13 @@ function registerTerminal({ send, projectRoot, getWindow }) {
       }
 
       if (launched) return;
-      clearTimeout(quietTimer);
+      if (quietTimer) clearTimeout(quietTimer);
       quietTimer = setTimeout(launch, QUIET_MS);
     });
 
     proc.onExit(({ exitCode }) => {
-      clearTimeout(quietTimer);
-      clearTimeout(fallbackTimer);
+      if (quietTimer) clearTimeout(quietTimer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       // Only tear down state this pty still owns. kill() resolves
       // asynchronously, so this can fire *after* a replacement has registered
       // under the same id — clearing unconditionally would orphan the live one
@@ -393,7 +462,11 @@ function registerTerminal({ send, projectRoot, getWindow }) {
 
   // `on`, not `handle`: keystrokes and acks are high-frequency one-way signals
   // that need no reply, so they shouldn't pay for a round trip.
-  ipcMain.on('terminal:input', (_e, { id, data } = {}) => {
+  ipcMain.on('terminal:input', (_e, payload: unknown) => {
+    const body = isRecord(payload) ? payload : {};
+    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
+    const data = body['data'];
+    if (!id || typeof data !== 'string') return;
     const entry = terminals.get(id);
     if (!entry) return;
     try {
@@ -405,7 +478,11 @@ function registerTerminal({ send, projectRoot, getWindow }) {
 
   // The renderer reports chars it has actually rendered. Resume a pty the high
   // watermark paused once it has drained.
-  ipcMain.on('terminal:ack', (_e, { id, count } = {}) => {
+  ipcMain.on('terminal:ack', (_e, payload: unknown) => {
+    const body = isRecord(payload) ? payload : {};
+    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
+    if (!id) return;
+    const count = typeof body['count'] === 'number' ? body['count'] : 0;
     const flow = flowState.get(id);
     if (!flow) return;
     flow.unacked = Math.max(0, flow.unacked - (count || 0));
@@ -420,7 +497,12 @@ function registerTerminal({ send, projectRoot, getWindow }) {
     }
   });
 
-  ipcMain.handle('terminal:resize', (_e, { id, cols, rows } = {}) => {
+  ipcMain.handle('terminal:resize', (_e, payload: unknown) => {
+    const body = isRecord(payload) ? payload : {};
+    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
+    const cols = typeof body['cols'] === 'number' ? body['cols'] : undefined;
+    const rows = typeof body['rows'] === 'number' ? body['rows'] : undefined;
+    if (!id || cols === undefined || rows === undefined) return { ok: false };
     const entry = terminals.get(id);
     if (!entry) return { ok: false };
     try {
@@ -431,7 +513,10 @@ function registerTerminal({ send, projectRoot, getWindow }) {
     return { ok: true };
   });
 
-  ipcMain.handle('terminal:close', (_e, { id } = {}) => {
+  ipcMain.handle('terminal:close', (_e, payload: unknown) => {
+    const body = isRecord(payload) ? payload : {};
+    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
+    if (!id) return { ok: false };
     const entry = terminals.get(id);
     terminals.delete(id);
     flowState.delete(id);
@@ -447,26 +532,40 @@ function registerTerminal({ send, projectRoot, getWindow }) {
 
   // Persist pasted image bytes and hand back the path. Returns ok:false so the
   // renderer can fall back to forwarding the raw Ctrl+V byte.
-  ipcMain.handle('terminal:clipboardImage', (_e, { bytes, mime } = {}) => {
+  ipcMain.handle('terminal:clipboardImage', (_e, payload: unknown) => {
     try {
-      const buf = Buffer.from(bytes || []);
+      const body = isRecord(payload) ? payload : {};
+      const bytes = body['bytes'];
+      const mime = typeof body['mime'] === 'string' ? body['mime'] : undefined;
+      let buf: Buffer;
+      if (Buffer.isBuffer(bytes)) {
+        buf = bytes;
+      } else if (bytes instanceof ArrayBuffer) {
+        buf = Buffer.from(bytes);
+      } else if (ArrayBuffer.isView(bytes)) {
+        buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      } else if (Array.isArray(bytes)) {
+        buf = Buffer.from(bytes.filter((n): n is number => typeof n === 'number'));
+      } else {
+        buf = Buffer.alloc(0);
+      }
       if (buf.length === 0) return { ok: false, error: 'empty image' };
       pruneOldClipboardImages();
       fs.mkdirSync(CLIPBOARD_DIR, { recursive: true });
-      const ext = IMAGE_MIME_EXT[mime] || 'png';
+      const ext = (mime && IMAGE_MIME_EXT[mime]) || 'png';
       const name = `clipboard-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const file = path.join(CLIPBOARD_DIR, name);
       fs.writeFileSync(file, buf);
       return { ok: true, path: file };
     } catch (err) {
-      return { ok: false, error: err?.message || String(err) };
+      return { ok: false, error: errMessage(err) || String(err) };
     }
   });
 }
 
 // Kill every pty. Called on quit — an orphaned shell would otherwise outlive
 // the window that owned it.
-function cleanupTerminal() {
+export function cleanupTerminal(): void {
   for (const [, entry] of terminals) {
     try {
       entry.proc.kill();
@@ -479,5 +578,3 @@ function cleanupTerminal() {
   lastProcessName.clear();
   stopPolling();
 }
-
-module.exports = { registerTerminal, cleanupTerminal };

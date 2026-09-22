@@ -22,7 +22,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 
-// project.js pulls converted `.ts` siblings that `import` from 'electron';
+// project.ts pulls converted `.ts` siblings that `import` from 'electron';
 // strip them to CJS so the stub below can intercept (same hook as main.js).
 installTsLoader();
 
@@ -58,7 +58,10 @@ Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
   // Only the create/install spawn is faked. Stub ensureToolPath too — a real
   // interactive login-shell PATH probe (≤5s) races Vitest's default timeout.
-  if (id === 'child_process') return { ...realChildProcess, spawn: fakeSpawn };
+  // Intercept both `child_process` and `node:child_process`.
+  if (id === 'child_process' || id === 'node:child_process') {
+    return { ...realChildProcess, spawn: fakeSpawn };
+  }
   if (id === './run.ts') {
     const real = realRequire.apply(this, arguments as any);
     return { ...real, ensureToolPath() {} };
@@ -69,7 +72,7 @@ const {
   registerProject,
   cleanupProject,
   install,
-} = require('../electron/project.js') as {
+} = require('../electron/project.ts') as {
   registerProject: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -200,7 +203,7 @@ describe('project on disk — create/install, as a capability', () => {
 
   test('the host registers Project at ready, wires cleanup, and no longer creates/installs itself', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const projectSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.js'), 'utf8');
+    const projectSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');
     expect(
       /registerProject\(\{ send, projectRoot, getWindow \}\)/.test(main),
       'the host registers Project at ready with the full bag'
@@ -215,9 +218,9 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/ipcMain\.handle\('cms:/.test(main), 'cms:* moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('src:/.test(main), 'src:* moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('component:/.test(main), 'component:* moved off the host').toBe(true);
-    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.js'), 'utf8');
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.ts'), 'utf8');
     expect(
-      /require\('\.\/project'\)/.test(devSrc) && /await install\(\)/.test(devSrc),
+      /require\('\.\/project\.ts'\)/.test(devSrc) && /await projectMod\.install\(\)/.test(devSrc),
       'Dev server lazy-requires Project and calls install() when astro is missing'
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(projectSrc), 'Project never writes identity').toBe(true);
@@ -257,7 +260,7 @@ describe('project on disk — create/install, as a capability', () => {
     // available under plain Node — so the fakes are injected straight into
     // the module cache rather than loading the real files.
     const pagesPath = require.resolve(path.join(__dirname, '..', 'electron', 'pages.ts'));
-    const devPath = require.resolve(path.join(__dirname, '..', 'electron', 'dev.js'));
+    const devPath = require.resolve(path.join(__dirname, '..', 'electron', 'dev.ts'));
     const calls: string[] = [];
     require.cache[pagesPath] = {
       id: pagesPath,

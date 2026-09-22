@@ -7,31 +7,71 @@
 // project:injectedRoutes adapter does. Cleanup kills the preview process and
 // the canvas, and leaves leftover worktree checkouts to Git, in any order.
 
-const { ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
-const { spawn, execFile, spawnSync, execFileSync } = require('child_process');
+import { ipcMain } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
+import {
+  spawn,
+  execFile,
+  spawnSync,
+  execFileSync,
+  type ChildProcess,
+  type ChildProcessByStdio,
+} from 'node:child_process';
+import type { Readable } from 'node:stream';
 
-const { resolveNodeBin, nodeCliCommand } = require('./nodeBin.ts');
-const { findFreePort, portAnswers, serverAlive } = require('./netProbe.ts');
-const { probeUrl } = require('./devProbe.ts');
-const { readInjectedRoutes } = require('./injectedRoutes.ts');
-const { ensurePreviewWorktree, removePreviewWorktree } = require('./git/git.ts');
+import { resolveNodeBin, nodeCliCommand } from './nodeBin.ts';
+import { findFreePort, portAnswers, serverAlive } from './netProbe.ts';
+import { probeUrl } from './devProbe.ts';
+import { readInjectedRoutes } from './injectedRoutes.ts';
+import { ensurePreviewWorktree, removePreviewWorktree } from './git/git.ts';
+
+/** Spawned with stdio `['ignore', 'pipe', 'pipe']` — stdin ignored, out/err piped. */
+type PipedProc = ChildProcessByStdio<null, Readable, Readable>;
 
 const isWin = process.platform === 'win32';
 
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
-/** @type {() => string | null} */
-let projectRoot = () => null;
+export interface RegisterDevBag {
+  send: (channel: string, payload?: unknown) => void;
+  projectRoot: () => string | null;
+  getWindow: () => unknown;
+}
 
-function requireRoot() {
+type DevSend = RegisterDevBag['send'];
+type ProjectRoot = RegisterDevBag['projectRoot'];
+
+let send: DevSend = () => {};
+let projectRoot: ProjectRoot = () => null;
+
+function errMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = Reflect.get(err, 'message');
+    if (typeof msg === 'string') return msg;
+  }
+  return String(err);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isProjectInstallModule(
+  value: unknown
+): value is { install: () => Promise<void> } {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof Reflect.get(value, 'install') === 'function'
+  );
+}
+
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
 }
 
-function toPosix(p) {
+function toPosix(p: string): string {
   return p.split(path.sep).join('/');
 }
 
@@ -39,19 +79,45 @@ function toPosix(p) {
 // Canvas
 // ---------------------------------------------------------------------------
 
-// {proc, url, projectPath, bin, daemon, external, bare} | null. At most one.
-let devServer = null;
-let devLogBuffer = [];
-let devStartInFlight = null;
+/** {proc, url, projectPath, bin, daemon, external, bare} | null. At most one. */
+interface DevServerState {
+  proc: ChildProcess | null;
+  url: string;
+  projectPath: string;
+  bin?: string;
+  daemon?: boolean;
+  external?: boolean;
+  bare?: boolean;
+}
 
-function pushDevLog(chunk) {
+type TrailingSlashMode = 'always' | 'never' | 'ignore';
+
+interface DevStartResult {
+  url: string;
+  external?: boolean;
+  bare?: boolean;
+  trailingSlash?: TrailingSlashMode;
+}
+
+interface PreviewProcState {
+  proc: PipedProc;
+  url: string;
+  ref: string;
+  port: number;
+}
+
+let devServer: DevServerState | null = null;
+let devLogBuffer: string[] = [];
+let devStartInFlight: Promise<DevStartResult> | null = null;
+
+function pushDevLog(chunk: string): void {
   devLogBuffer.push(chunk);
   // Keep roughly the last 200 chunks.
   if (devLogBuffer.length > 200) devLogBuffer = devLogBuffer.slice(-200);
   send('dev:log', chunk);
 }
 
-function recentDevLog(maxChars = 1200) {
+function recentDevLog(maxChars = 1200): string {
   const text = devLogBuffer.join('').replace(/\x1b\[[0-9;]*m/g, '');
   return text.slice(-maxChars).trim();
 }
@@ -61,12 +127,13 @@ function recentDevLog(maxChars = 1200) {
 // varies: "already running.\n  URL: http://..." on a TTY, or a JSON log line
 // "Dev server already running at http://localhost:4322 (pid 69052)" otherwise —
 // so grab the first URL that follows "already running".
-function parseExistingServer(log) {
+function parseExistingServer(log: string): string | null {
   const m = log.match(/already running[\s\S]*?(https?:\/\/[^\s"\\)]+)/i);
-  return m ? m[1].replace(/\/+$/, '') : null;
+  const url = m?.[1];
+  return url ? url.replace(/\/+$/, '') : null;
 }
 
-function stopDevServer() {
+function stopDevServer(): void {
   if (!devServer) return;
   const { proc, daemon, bin, projectPath } = devServer;
   devServer = null;
@@ -83,10 +150,13 @@ function stopDevServer() {
   // External servers (started by the user, e.g. in a terminal) are never killed.
   if (!proc) return;
   try {
+    const pid = proc.pid;
     if (isWin) {
-      spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { shell: true });
+      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { shell: true });
+    } else if (pid != null) {
+      process.kill(-pid, 'SIGTERM');
     } else {
-      process.kill(-proc.pid, 'SIGTERM');
+      proc.kill('SIGTERM');
     }
   } catch {
     try {
@@ -101,24 +171,29 @@ function stopDevServer() {
 // slashless URL is answered with a 404 and Astro's own "Do you want to go to
 // /de/hotel/ instead?" page; under 'never' the slash is the 404. The canvas
 // points at real URLs, so it has to know which spelling this project serves.
-const TRAILING_SLASH_MODES = ['always', 'never', 'ignore'];
+const TRAILING_SLASH_MODES: readonly TrailingSlashMode[] = ['always', 'never', 'ignore'];
 const ASTRO_CONFIG_FILES = [
   'astro.config.mjs',
   'astro.config.js',
   'astro.config.mts',
   'astro.config.ts',
   'astro.config.cjs',
-];
+] as const;
+
+function isTrailingSlashMode(value: unknown): value is TrailingSlashMode {
+  return value === 'always' || value === 'never' || value === 'ignore';
+}
 
 // Read from the config's text, not by importing it: the file is ESM, is often
 // TypeScript, and is written to be loaded by Astro rather than by this
 // process. Whole-line comments go first so a commented-out setting doesn't
 // count; a trailing `//` is left alone because it can't be told from the one
 // in a URL without really parsing.
-function trailingSlashFromSource(text) {
+function trailingSlashFromSource(text: string): TrailingSlashMode | null {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
   const m = code.match(/(^|[\s,{])trailingSlash\s*:\s*['"`](always|never|ignore)['"`]/);
-  return m ? m[2] : null;
+  const mode = m?.[2];
+  return isTrailingSlashMode(mode) ? mode : null;
 }
 
 /**
@@ -130,20 +205,22 @@ function trailingSlashFromSource(text) {
  * the marker config, and a file left behind by an earlier run would answer
  * for a config that has since changed. Throws without identity.
  */
-function trailingSlash() {
+export function trailingSlash(): TrailingSlashMode {
   const root = requireRoot();
   const ours = devServer && devServer.projectPath === root && !devServer.external;
   try {
     if (!ours) throw new Error('no server of ours');
-    const resolved = JSON.parse(
+    const resolved: unknown = JSON.parse(
       fs.readFileSync(path.join(root, 'node_modules', '.avb', 'resolved.json'), 'utf8')
     );
-    if (TRAILING_SLASH_MODES.includes(resolved.trailingSlash)) return resolved.trailingSlash;
+    if (isRecord(resolved) && isTrailingSlashMode(resolved['trailingSlash'])) {
+      return resolved['trailingSlash'];
+    }
   } catch {
     /* no server has run yet — read the config instead */
   }
   for (const file of ASTRO_CONFIG_FILES) {
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(path.join(root, file), 'utf8');
     } catch {
@@ -161,7 +238,7 @@ function trailingSlash() {
  * live inside a dependency, so nothing here is editable. Throws without
  * identity. Only this module's project:injectedRoutes adapter calls it.
  */
-function injectedRoutes() {
+export function injectedRoutes() {
   return readInjectedRoutes(requireRoot());
 }
 
@@ -429,7 +506,7 @@ const MORPH_TAG_HTML = MORPH_CLIENT
 // Node's own parser, asked the same question it will be asked at startup.
 // Cheap next to spawning a dev server, and it turns a whole class of mistake
 // in the generated config from "no preview" into "preview without extras".
-function parsesAsModule(file) {
+function parsesAsModule(file: string): boolean {
   try {
     const bin = resolveNodeBin();
     if (!bin) return true; // nothing to check with — let Astro have its say
@@ -441,7 +518,7 @@ function parsesAsModule(file) {
   }
 }
 
-function writeMarkerConfig(projectPath) {
+function writeMarkerConfig(projectPath: string): string | null {
   try {
     const dir = path.join(projectPath, 'node_modules', '.avb');
     fs.mkdirSync(dir, { recursive: true });
@@ -797,7 +874,12 @@ export default {
   }
 }
 
-async function spawnDevServer(projectPath, localBin, force, bare) {
+async function spawnDevServer(
+  projectPath: string,
+  localBin: string,
+  force: boolean,
+  bare?: boolean
+): Promise<string> {
   const port = await findFreePort(4321);
   const args = ['dev', '--port', String(port), '--host', '127.0.0.1'];
   // Astro resolves --config against the project root and rejects absolute
@@ -809,7 +891,7 @@ async function spawnDevServer(projectPath, localBin, force, bare) {
   if (force) args.push('--force');
 
   const [cmd, argv] = nodeCliCommand(localBin, args);
-  const proc = spawn(cmd, argv, {
+  const proc: PipedProc = spawn(cmd, argv, {
     cwd: projectPath,
     // Only the Windows .cmd shim needs a shell to run at all. Going through
     // one when we have a real node.exe path would re-split it on spaces —
@@ -824,9 +906,9 @@ async function spawnDevServer(projectPath, localBin, force, bare) {
   const url = `http://127.0.0.1:${port}`;
   devServer = { proc, url, projectPath, bin: localBin };
 
-  proc.stdout.on('data', (d) => pushDevLog(d.toString()));
-  proc.stderr.on('data', (d) => pushDevLog(d.toString()));
-  proc.on('error', (err) => pushDevLog(`\n[spawn error] ${err.message}\n`));
+  proc.stdout.on('data', (d: Buffer | string) => pushDevLog(d.toString()));
+  proc.stderr.on('data', (d: Buffer | string) => pushDevLog(d.toString()));
+  proc.on('error', (err) => pushDevLog(`\n[spawn error] ${errMessage(err)}\n`));
   proc.on('exit', (code) => {
     if (devServer && devServer.proc === proc) {
       // Astro >= 7 daemonizes: the CLI exits 0 after forking the real server
@@ -844,15 +926,16 @@ async function spawnDevServer(projectPath, localBin, force, bare) {
   });
 
   // The daemon's own failure reasons only land in `astro dev logs`.
-  const failureDetail = async () => {
+  const failureDetail = async (): Promise<string> => {
     let log = recentDevLog();
     try {
       const [logCmd, logArgs] = nodeCliCommand(localBin, ['dev', 'logs']);
-      const { stdout } = await new Promise((resolve, reject) =>
-        execFile(logCmd, logArgs, { cwd: projectPath, timeout: 10000 }, (err, so) =>
-          err ? reject(err) : resolve({ stdout: so.toString() })
-        )
-      );
+      const { stdout } = await new Promise<{ stdout: string }>((resolve, reject) => {
+        execFile(logCmd, logArgs, { cwd: projectPath, timeout: 10000 }, (err, so) => {
+          if (err) reject(err);
+          else resolve({ stdout: so.toString() });
+        });
+      });
       const tail = stdout.trim().split('\n').slice(-12).join('\n');
       if (tail) log += `\n\n— astro dev logs —\n${tail}`;
     } catch {
@@ -868,26 +951,28 @@ async function spawnDevServer(projectPath, localBin, force, bare) {
       throw new Error('Dev server exited before it was ready.\n\n' + (await failureDetail()));
     }
     if (await portAnswers(port)) return url;
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise<void>((r) => setTimeout(r, 300));
   }
   throw new Error('Astro dev server did not start within 60 seconds.\n\n' + (await failureDetail()));
 }
 
 // Astro's daemon lock file (.astro/dev.json) — the source of truth for an
 // already-running background server, regardless of who started it.
-function readAstroLock(projectPath) {
+function readAstroLock(projectPath: string): { url: string } | null {
   try {
-    const data = JSON.parse(
+    const data: unknown = JSON.parse(
       fs.readFileSync(path.join(projectPath, '.astro', 'dev.json'), 'utf8')
     );
-    if (data && data.url) return data;
+    if (isRecord(data) && typeof data['url'] === 'string') {
+      return { url: data['url'] };
+    }
   } catch {
     /* no lock */
   }
   return null;
 }
 
-async function doDevStart(projectPath) {
+async function doDevStart(projectPath: string): Promise<DevStartResult> {
   if (devServer && devServer.projectPath === projectPath) {
     // For adopted external servers, make sure it's still alive.
     if (devServer.external) {
@@ -918,8 +1003,11 @@ async function doDevStart(projectPath) {
     // Dependencies missing or incomplete — install with the right PM first.
     // Lazy-required: Project on disk calls this module's trailingSlash() the
     // same way, and a top-level require on both sides would cycle.
-    const { install } = require('./project');
-    await install();
+    const projectMod: unknown = require('./project.ts');
+    if (!isProjectInstallModule(projectMod)) {
+      throw new Error('project.ts is missing install');
+    }
+    await projectMod.install();
     send('progress', { message: null });
     if (!fs.existsSync(localBin)) {
       throw new Error('astro is not installed in this project (no node_modules/.bin/astro after install). Is astro listed in package.json dependencies?');
@@ -928,7 +1016,7 @@ async function doDevStart(projectPath) {
 
   // A lock file means a daemon exists (possibly stale, possibly started
   // without the app's marker config) — pass --force so ours replaces it.
-  let lastErr = null;
+  let lastErr: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const force = attempt > 0 || !!readAstroLock(projectPath);
     try {
@@ -948,7 +1036,7 @@ async function doDevStart(projectPath) {
         }
       }
       devLogBuffer = [];
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise<void>((r) => setTimeout(r, 800));
     }
   }
   // Everything above ran with this app's generated config. A project whose
@@ -983,15 +1071,18 @@ async function doDevStart(projectPath) {
 // >=22.0.0", ">=22.12.0"). Anything this can't parse counts as satisfied:
 // the point is to explain a failure that already happened, never to block a
 // launch over a range we couldn't read.
-function satisfiesRange(version, range) {
+type SemVer = [number, number, number];
+
+function satisfiesRange(version: string | null, range: string | null): boolean {
   if (!version || !range) return true;
-  const parse = (v) => {
+  const parse = (v: string): SemVer | null => {
     const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v));
-    return m ? [+m[1], +m[2], +m[3]] : null;
+    if (!m?.[1] || !m[2] || !m[3]) return null;
+    return [+m[1], +m[2], +m[3]];
   };
   const cur = parse(version);
   if (!cur) return true;
-  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  const cmp = (a: SemVer, b: SemVer): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
   return range.split('||').some((partRaw) => {
     const part = partRaw.trim();
     const target = parse(part);
@@ -1004,7 +1095,7 @@ function satisfiesRange(version, range) {
   });
 }
 
-function nodeVersionOf(bin) {
+function nodeVersionOf(bin: string): string | null {
   try {
     return execFileSync(bin, ['--version'], {
       encoding: 'utf8',
@@ -1031,14 +1122,14 @@ function nodeVersionOf(bin) {
 // exactly one of those.
 // ---------------------------------------------------------------------------
 
-let previewProc = null; // {proc, url, ref, port} | null
+let previewProc: PreviewProcState | null = null; // {proc, url, ref, port} | null
 
-async function stopPreview() {
+async function stopPreview(): Promise<void> {
   const cur = previewProc;
   if (!cur) return;
   previewProc = null;
   try {
-    cur.proc?.kill();
+    cur.proc.kill();
   } catch {
     /* already gone */
   }
@@ -1048,10 +1139,8 @@ async function stopPreview() {
  * Called once at app ready. Binds every dev:* / preview:* / project:injectedRoutes
  * handle. The bag is always the full three fields; Dev ignores getWindow and
  * never writes identity.
- *
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }: RegisterDevBag): void {
   send = s;
   projectRoot = pr;
 
@@ -1075,21 +1164,26 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { ok: true };
   });
 
-  ipcMain.handle('dev:probe', (_e, url) => probeUrl(url));
+  ipcMain.handle('dev:probe', (_e, url: unknown) => probeUrl(url));
 
   ipcMain.handle('dev:diagnose', async () => {
     const projectPath = requireRoot();
     const nodePath = resolveNodeBin();
     const nodeVersion = nodePath ? nodeVersionOf(nodePath) : null;
 
-    let astroVersion = null;
-    let requires = null;
+    let astroVersion: string | null = null;
+    let requires: string | null = null;
     try {
-      const pkg = JSON.parse(
+      const pkg: unknown = JSON.parse(
         fs.readFileSync(path.join(projectPath, 'node_modules', 'astro', 'package.json'), 'utf8')
       );
-      astroVersion = pkg.version || null;
-      requires = (pkg.engines && pkg.engines.node) || null;
+      if (isRecord(pkg)) {
+        astroVersion = typeof pkg['version'] === 'string' ? pkg['version'] : null;
+        const engines = pkg['engines'];
+        if (isRecord(engines) && typeof engines['node'] === 'string') {
+          requires = engines['node'];
+        }
+      }
     } catch {
       /* astro not installed — reported as its own kind below */
     }
@@ -1102,10 +1196,18 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     else if (!hasDeps || !astroVersion) kind = 'no-deps';
     else if (!nodeOk) kind = 'node-too-old';
 
-    return { kind, nodePath, nodeVersion, astroVersion, requires, launchedFromGui: !process.env.SHELL };
+    return {
+      kind,
+      nodePath,
+      nodeVersion,
+      astroVersion,
+      requires,
+      launchedFromGui: !process.env['SHELL'],
+    };
   });
 
-  ipcMain.handle('preview:atCommit', async (_e, { ref }) => {
+  ipcMain.handle('preview:atCommit', async (_e, payload: unknown) => {
+    const ref = isRecord(payload) ? String(payload['ref'] ?? '') : '';
     const projectPath = requireRoot();
     const dir = await ensurePreviewWorktree(ref);
 
@@ -1132,7 +1234,7 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       '--host',
       '127.0.0.1',
     ]);
-    const proc = spawn(cmd, argv, {
+    const proc: PipedProc = spawn(cmd, argv, {
       cwd: dir,
       shell: isWin && cmd === localBin,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -1140,8 +1242,12 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     });
     const url = `http://127.0.0.1:${port}`;
     let log = '';
-    proc.stdout.on('data', (d) => (log += d.toString()));
-    proc.stderr.on('data', (d) => (log += d.toString()));
+    proc.stdout.on('data', (d: Buffer | string) => {
+      log += d.toString();
+    });
+    proc.stderr.on('data', (d: Buffer | string) => {
+      log += d.toString();
+    });
     previewProc = { proc, url, ref, port };
     proc.on('exit', () => {
       if (previewProc?.proc === proc) previewProc = null;
@@ -1155,7 +1261,7 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     while (Date.now() < deadline) {
       if (proc.exitCode !== null || proc.killed) break;
       if (await serverAlive(url)) return { url, ref, reused: false };
-      await new Promise((r) => setTimeout(r, 400));
+      await new Promise<void>((r) => setTimeout(r, 400));
     }
     await stopPreview();
     try {
@@ -1165,9 +1271,10 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     }
     // The commonest real cause, said in those terms rather than as a stack trace.
     const missing = /Cannot find (?:module|package) ['"]?([^'"\s]+)/i.exec(log);
+    const missingName = missing?.[1];
     throw new Error(
-      missing
-        ? `That version needs ${missing[1]}, which isn’t installed here. It can’t be shown without it.`
+      missingName
+        ? `That version needs ${missingName}, which isn’t installed here. It can’t be shown without it.`
         : 'That version wouldn’t start. It may need packages that aren’t installed any more.'
     );
   });
@@ -1187,10 +1294,8 @@ function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }) {
  * remove the preview worktree — Git's own cleanup force-removes leftover
  * checkouts. Does not unbind IPC. Idempotent.
  */
-function cleanupDev() {
+export function cleanupDev(): void {
   stopDevServer();
-  stopPreview();
+  void stopPreview();
   devStartInFlight = null;
 }
-
-module.exports = { registerDev, cleanupDev, injectedRoutes, trailingSlash };

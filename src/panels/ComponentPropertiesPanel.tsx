@@ -22,7 +22,7 @@ import {
 import { ipc } from '../ipc.ts';
 import './ComponentPropertiesPanel.css';
 
-// `src:readText`'s handler (electron/project.js) always resolves `rel`
+// `src:readText`'s handler (electron/project.ts) always resolves `rel`
 // against the single globally-active project — unlike `component:properties`,
 // it takes no `projectPath` of its own to honor. That's fine for the one
 // case this app has (one project open at a time, `projectPath` here is
