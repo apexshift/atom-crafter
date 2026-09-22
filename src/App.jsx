@@ -32,7 +32,8 @@ import PreviewPane from "./panels/PreviewPane.jsx";
 import GitChip from "./panels/GitChip.jsx";
 import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
 import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
-import { mergeBranchAction, deleteBranchAction } from "./git/gitActions.js";
+import { mergeBranchAction, deleteBranchAction, tidyUp } from "./git/gitActions.js";
+import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import PanelRail from "./ui/PanelRail.jsx";
 import CodeWindow from "./ui/CodeWindow.jsx";
 import PageSwitcher from "./ui/PageSwitcher.jsx";
@@ -674,6 +675,7 @@ export default function App() {
   const [createRequest, setCreateRequest] = useState(0);
   // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
   const [commitRequest, setCommitRequest] = useState(0);
+  const [mergeConflict, setMergeConflict] = useState(null);
 
   // A layout is just a component that lives in src/layouts — it can be
   // placed on a page like any other. Every lookup that answers "what do we
@@ -4296,16 +4298,7 @@ export default function App() {
                               showToast(cleanError(err), "error"),
                             ),
                         showToast,
-                        // Both branches changed the same files. The chooser lives
-                        // on the branch chip, so this points there rather than
-                        // being a second, different answer to the same question.
-                        onConflict: (r) =>
-                          showToast(
-                            `${r.from} and ${r.branch} both changed ` +
-                              `${r.files.length === 1 ? r.files[0].path : `${r.files.length} files`}. ` +
-                              "Open the branch button to choose which versions to keep.",
-                            "info",
-                          ),
+                        onConflict: (r) => setMergeConflict(r),
                       })
                     }
                     onDeleteBranch={(b) =>
@@ -4791,6 +4784,39 @@ export default function App() {
         {busy && <BusyOverlay message={busy} />}
         {toast && <Toast toast={toast} />}
         <ConfirmHost />
+        {mergeConflict && (
+          <MergeConflictModal
+            conflict={mergeConflict}
+            onCancel={() => setMergeConflict(null)}
+            onResolve={async (choices) => {
+              try {
+                const resolveResult = await ipc.git.resolveMerge({
+                  projectPath: project.path,
+                  branch: mergeConflict.branch,
+                  choices,
+                });
+                if (!resolveResult.ok) throw new Error(resolveResult.error.message);
+                const r = resolveResult.value;
+                if (mergeConflict.deleteAfter) {
+                  await tidyUp({
+                    projectPath: project.path,
+                    branch: mergeConflict.branch,
+                    into: r.into,
+                    changed: true,
+                    showToast,
+                  });
+                } else {
+                  showToast(`Merged ${mergeConflict.branch} into ${r.into}`, 'success');
+                }
+                setMergeConflict(null);
+                await refreshGit();
+                await reloadFromDisk();
+              } catch (err) {
+                showToast(cleanError(err), 'error');
+              }
+            }}
+          />
+        )}
       </div>
     </AppModeContext.Provider>
   );
