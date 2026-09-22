@@ -4,7 +4,7 @@
 // don't suit a breakpoint's meaning, so the catalog is scoped to `ui/`.
 //
 // A breakpoint stores the *id* (the kebab-case filename), not the component —
-// see the `icon` field on shared/breakpoints.mjs's Breakpoint typedef. This
+// see the `icon` field on shared/breakpoints.ts's Breakpoint interface. This
 // module is the one place that id resolves to a drawable icon, so an id an
 // older project saved that no longer exists still renders something instead
 // of throwing.
@@ -54,7 +54,7 @@ export function breakpointIconComponent(id: string | undefined | null): IconComp
 }
 
 // The icon each *default* breakpoint id shipped with before this ticket
-// added the `icon` field — see DEFAULT_BREAKPOINTS in shared/breakpoints.mjs.
+// added the `icon` field — see DEFAULT_BREAKPOINTS in shared/breakpoints.ts.
 // A project's atomcrafter.breakpoints.json written before #211 has no `icon` key
 // on its entries at all (electron/breakpoints.js only seeds defaults into a
 // *missing* file, never backfills an existing one), so falling straight

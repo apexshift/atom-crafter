@@ -10,7 +10,7 @@ import postcss from 'postcss'
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { setBreakpoints, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { writeModelValue, readModelFromRoot, getModelValue } from '../src/style-panel/lib/style-model'
 
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })

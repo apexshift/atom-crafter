@@ -14,7 +14,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BY_ID } from '../shared/shortcuts/registry.mjs';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW_PANE = fs.readFileSync(

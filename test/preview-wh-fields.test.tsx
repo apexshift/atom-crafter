@@ -8,7 +8,7 @@ import { act } from 'react'
 import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
 // A typed width applies once the keystrokes pause.
 const WIDTH_WAIT = WIDTH_TYPING_DEBOUNCE_MS + 60

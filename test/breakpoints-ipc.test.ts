@@ -10,7 +10,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);

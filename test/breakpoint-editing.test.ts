@@ -11,7 +11,7 @@ import {
   updateBreakpoint,
   type Breakpoint,
 } from '../src/breakpointEditing.ts';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const list: Breakpoint[] = DEFAULT_BREAKPOINTS as Breakpoint[];
 

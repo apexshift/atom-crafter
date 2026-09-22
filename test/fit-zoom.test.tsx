@@ -5,7 +5,7 @@ import { act } from 'react'
 import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
 describe('computeFitZoom', () => {
   test('width-only fit when height is auto', () => {

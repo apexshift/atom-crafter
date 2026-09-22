@@ -122,7 +122,7 @@ import {
   ensureCollectionQuery as ensureCollectionQueryModel,
 } from "./page/pageModel";
 import { ipc } from "./ipc";
-import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.mjs";
+import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.ts";
 import {
   deleteBreakpoint,
   pauseBreakpoint,
