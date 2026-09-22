@@ -16,6 +16,21 @@
 // it survives untouched. Three trees, and the live one is only ever written
 // where the other two disagree.
 
+// This file is served straight to the browser as its own ES module (see
+// electron/dev.ts's avb-morph virtual module) rather than bundled, so the
+// ambient `ImportMeta.hot` typing from `vite/client` — which also declares a
+// module for every asset extension Vite handles — is not pulled in here.
+// This augmentation adds just the one property this file reads.
+interface ViteHotContext {
+  on(event: string, cb: (payload: unknown) => void): void;
+}
+declare global {
+  interface ImportMeta {
+    readonly hot?: ViteHotContext;
+  }
+}
+export {};
+
 // A <template> marker is an element, and the page removes those from itself on
 // load, so they are taken out of the fetched copies too — otherwise they are
 // nodes on one side with nothing to match on the other.
@@ -25,23 +40,23 @@
 // sit in the live document as well as in both fetched ones. Matching walks
 // from one to the next, so it can never drift onto the wrong element the way
 // guessing from tag names does.
-function stripTemplateMarkers(root) {
+function stripTemplateMarkers(root: ParentNode): void {
   const gone = root.querySelectorAll('template[data-avb-s],template[data-avb-e]');
-  for (let i = 0; i < gone.length; i++) gone[i].remove();
+  for (let i = 0; i < gone.length; i++) gone[i]!.remove();
 }
 
-const isAnchor = (n) => n && n.nodeType === 8 && /^avb-[se]:/.test(n.data);
+const isAnchor = (n: Node | null): n is Comment => n instanceof Comment && /^avb-[se]:/.test(n.data);
 
 // Markers take no part in the comparison. Their path is an index, so removing
 // one node renumbers every marker after it, and a diff that reads them as
 // content sees the whole rest of the page change. They are stripped from both
 // fetched copies, skipped over in the live page, and put back afterwards.
-function stripAnchors(root) {
-  const gone = [];
-  const walk = (p) => {
+function stripAnchors(root: ParentNode): void {
+  const gone: Comment[] = [];
+  const walk = (p: Node): void => {
     for (let n = p.firstChild; n; n = n.nextSibling) {
       if (isAnchor(n)) gone.push(n);
-      else if (n.nodeType === 1) walk(n);
+      else if (n instanceof Element) walk(n);
     }
   };
   walk(root);
@@ -52,12 +67,12 @@ function stripAnchors(root) {
 // they can be taken out and put back without the page noticing. Done in one
 // pass after the content is settled, from a copy of the new rendering that
 // still has them, so the editor's paths point at what is on the page now.
-function syncAnchors(liveRoot, serverRoot) {
-  const gone = [];
-  const collect = (p) => {
+function syncAnchors(liveRoot: Node, serverRoot: Node): void {
+  const gone: Comment[] = [];
+  const collect = (p: Node): void => {
     for (let n = p.firstChild; n; n = n.nextSibling) {
       if (isAnchor(n)) gone.push(n);
-      else if (n.nodeType === 1) collect(n);
+      else if (n instanceof Element) collect(n);
     }
   };
   collect(liveRoot);
@@ -74,22 +89,24 @@ function syncAnchors(liveRoot, serverRoot) {
   // a closing marker after the very element it was supposed to close, and a
   // region that swallowed its next sibling whole. On the docs footer that made
   // a clicked line report the comment above it.
-  const blank = (n) => n.nodeType === 3 && !n.data.trim();
-  const sameKind = (a, b) =>
-    a.nodeType === b.nodeType && (b.nodeType !== 1 || a.tagName === b.tagName);
+  const blank = (n: Node): n is Text => n instanceof Text && !n.data.trim();
+  const sameKind = (a: Node, b: Node): boolean => {
+    if (a.nodeType !== b.nodeType) return false;
+    return b instanceof Element ? a instanceof Element && a.tagName === b.tagName : true;
+  };
 
-  const walk = (live, server) => {
-    let l = live.firstChild;
+  const walk = (live: Node, server: Node): void => {
+    let l: Node | null = live.firstChild;
     for (let sv = server.firstChild; sv; sv = sv.nextSibling) {
       if (isAnchor(sv)) {
         live.insertBefore(document.createComment(sv.data), l);
         continue;
       }
       if (blank(sv)) continue;
-      let t = l;
+      let t: Node | null = l;
       while (t && (blank(t) || !sameKind(t, sv))) t = t.nextSibling;
       if (!t) continue;
-      if (t.nodeType === 1) walk(t, sv);
+      if (t instanceof Element) walk(t, sv);
       l = t.nextSibling;
     }
   };
@@ -111,8 +128,8 @@ function syncAnchors(liveRoot, serverRoot) {
 //
 // <template> is opaque for the same kind of reason: its markup lives in a
 // separate fragment rather than in childNodes.
-const pinned = (n) =>
-  n.nodeType === 1 &&
+const pinned = (n: Node): boolean =>
+  n instanceof Element &&
   (n.tagName === 'NOSCRIPT' ||
     n.tagName === 'TEMPLATE' ||
     (n.tagName === 'SCRIPT' && !!n.getAttribute('src')) ||
@@ -125,7 +142,7 @@ const pinned = (n) =>
 // attribute. Reading it here compared a stamped path against an id, decided
 // every element was a different element, and fell back to reloading the page
 // on every keystroke: the exact thing this was written to stop.
-const keyOf = (n) => (n && n.nodeType === 1 ? n.getAttribute('id') || null : null);
+const keyOf = (n: Node | null): string | null => (n instanceof Element ? n.getAttribute('id') || null : null);
 
 // What makes two nodes the same kind of thing for the purpose of lining up two
 // lists: a tag, and an id if it has one. Every text node is interchangeable
@@ -139,10 +156,13 @@ const keyOf = (n) => (n && n.nodeType === 1 ? n.getAttribute('id') || null : nul
 // its place — and a wrapper takes the whole page down with it, which is why
 // changing a variant threw the canvas back to the top. It is an attribute, and
 // it is patched like one.
-function keyFor(n) {
-  if (n.nodeType === 1) return 'e:' + n.tagName + '#' + (keyOf(n) || '');
-  return n.nodeType === 8 ? 'c' : 't';
+function keyFor(n: Node): string {
+  if (n instanceof Element) return 'e:' + n.tagName + '#' + (keyOf(n) || '');
+  return n instanceof Comment ? 'c' : 't';
 }
+
+/** `[kind, i, j]` — kind 0 keeps `a[i]`/`b[j]`, -1 removes `a[i]`, 1 inserts `b[j]`. */
+type DiffOp = readonly [0 | 1 | -1, number, number];
 
 // Longest common subsequence over the two child lists.
 //
@@ -154,26 +174,26 @@ function keyFor(n) {
 // loses its animation, its scroll position and anything the client hung on it.
 // The subsequence is worked out rather than guessed, so what stayed is known
 // exactly, and lists here are short enough that the cost does not matter.
-function diffChildren(a, b) {
+function diffChildren(a: readonly string[], b: readonly string[]): DiffOp[] {
   const n = a.length;
   const m = b.length;
-  const dp = [];
+  const dp: Int32Array[] = [];
   for (let i = 0; i <= n; i++) dp.push(new Int32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      dp[i]![j] = a[i] === b[j] ? dp[i + 1]![j + 1]! + 1 : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
     }
   }
-  const ops = [];
+  const ops: DiffOp[] = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (a[i] === b[j]) { ops.push([0, i++, j++]); continue; }      // keep
-    if (dp[i + 1][j] >= dp[i][j + 1]) ops.push([-1, i++, -1]);      // removed
-    else ops.push([1, -1, j++]);                                    // inserted
+    if (a[i] === b[j]) { ops.push([0, i, j]); i++; j++; continue; }      // keep
+    if (dp[i + 1]![j]! >= dp[i]![j + 1]!) { ops.push([-1, i, -1]); i++; } // removed
+    else { ops.push([1, -1, j]); j++; }                                  // inserted
   }
-  while (i < n) ops.push([-1, i++, -1]);
-  while (j < m) ops.push([1, -1, j++]);
+  while (i < n) { ops.push([-1, i, -1]); i++; }
+  while (j < m) { ops.push([1, -1, j]); j++; }
   return ops;
 }
 
@@ -181,7 +201,7 @@ function diffChildren(a, b) {
 // happens when client code has rearranged something this cannot reason about.
 // The caller turns it into the reload it replaced: losing the running state is
 // a disappointment, patching the wrong element is a bug.
-function Ambiguous(what) {
+function Ambiguous(what: string): Error {
   return new Error('cannot line up ' + what + ' with the live page');
 }
 
@@ -204,12 +224,12 @@ function Ambiguous(what) {
 // contradicted wins, and scanning past one for a "better" match is exactly the
 // mistake. A same-tag node is still remembered as a last resort, for the case
 // where client code took one of the server's own classes away.
-const classesOf = (n) => (n.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+const classesOf = (n: Element): string[] => (n.getAttribute('class') || '').split(/\s+/).filter(Boolean);
 
 // Every class the server put on the node is still on the live one. A node the
 // server gave no class to has to have none either — otherwise the test is
 // vacuous and would match anything, including a node the client inserted.
-function keepsClassesOf(live, serverNode) {
+function keepsClassesOf(live: Element, serverNode: Element): boolean {
   const want = classesOf(serverNode);
   const have = classesOf(live);
   if (!want.length) return !have.length;
@@ -217,16 +237,16 @@ function keepsClassesOf(live, serverNode) {
   return true;
 }
 
-function findLive(from, serverNode) {
-  let loose = null;
+function findLive(from: ChildNode | null, serverNode: Node): ChildNode | null {
+  let loose: ChildNode | null = null;
   for (let n = from; n; n = n.nextSibling) {
     if (isAnchor(n)) continue;
-    if (serverNode.nodeType !== 1) {
+    if (!(serverNode instanceof Element)) {
       if (n.nodeType === serverNode.nodeType) return n;
-      if (n.nodeType !== 1 && !loose) loose = n;
+      if (!(n instanceof Element) && !loose) loose = n;
       continue;
     }
-    if (n.nodeType !== 1) continue;
+    if (!(n instanceof Element)) continue;
     if (n.tagName !== serverNode.tagName) continue;
     const ks = keyOf(serverNode);
     if (ks !== null && keyOf(n) === ks) return n;
@@ -241,7 +261,7 @@ function findLive(from, serverNode) {
 
 // Class is merged rather than assigned: a class the server added or dropped is
 // applied, and one the client added — `is-open`, `in-view` — is left in place.
-function patchClass(live, prev, next) {
+function patchClass(live: Element, prev: Element, next: Element): void {
   const before = (prev.getAttribute('class') || '').split(/\s+/).filter(Boolean);
   const after = (next.getAttribute('class') || '').split(/\s+/).filter(Boolean);
   for (const c of before) if (after.indexOf(c) === -1) live.classList.remove(c);
@@ -250,43 +270,46 @@ function patchClass(live, prev, next) {
 
 // Only where the two renderings disagree. An attribute the client set that the
 // server never mentions is never seen here, so it stays.
-function patchAttrs(live, prev, next) {
+function patchAttrs(live: Element, prev: Element, next: Element): void {
   const want = next.attributes;
   for (let i = 0; i < want.length; i++) {
-    const a = want[i];
+    const a = want[i]!;
     if (prev.getAttribute(a.name) === a.value) continue;
     if (a.name === 'class') patchClass(live, prev, next);
     else live.setAttribute(a.name, a.value);
   }
   const had = prev.attributes;
   for (let i = had.length - 1; i >= 0; i--) {
-    const a = had[i];
+    const a = had[i]!;
     if (next.hasAttribute(a.name)) continue;
     if (a.name === 'class') patchClass(live, prev, next);
     else live.removeAttribute(a.name);
   }
 }
 
-function patchNode(live, prev, next) {
-  if (live.nodeType === 3 || live.nodeType === 8) {
+function patchNode(live: Node, prev: Node, next: Node): void {
+  if (live instanceof CharacterData) {
     // Only when the server changed it, and only if the live copy still says
     // what the server last said — client code that rewrote this text keeps it.
-    if (prev.data !== next.data && live.data === prev.data) live.data = next.data;
+    if (prev instanceof CharacterData && next instanceof CharacterData && prev.data !== next.data && live.data === prev.data) {
+      live.data = next.data;
+    }
     return;
   }
-  if (live.nodeType !== 1 || pinned(live)) return;
+  if (!(live instanceof Element) || pinned(live)) return;
+  if (!(prev instanceof Element) || !(next instanceof Element)) return;
   patchAttrs(live, prev, next);
   patchChildren(live, prev, next);
 }
 
-function patchChildren(liveParent, prevParent, nextParent) {
-  const before = [];
+function patchChildren(liveParent: Node, prevParent: Node, nextParent: Node): void {
+  const before: Node[] = [];
   for (let n = prevParent.firstChild; n; n = n.nextSibling) before.push(n);
-  const after = [];
+  const after: Node[] = [];
   for (let n = nextParent.firstChild; n; n = n.nextSibling) after.push(n);
 
-  let live = liveParent.firstChild;
-  const locate = (serverNode) => {
+  let live: ChildNode | null = liveParent.firstChild;
+  const locate = (serverNode: Node): ChildNode => {
     const target = findLive(live, serverNode);
     if (!target) throw Ambiguous(describe(serverNode));
     return target;
@@ -294,21 +317,21 @@ function patchChildren(liveParent, prevParent, nextParent) {
 
   for (const [kind, i, j] of diffChildren(before.map(keyFor), after.map(keyFor))) {
     if (kind === 0) {
-      const target = locate(before[i]);
-      patchNode(target, before[i], after[j]);
+      const target = locate(before[i]!);
+      patchNode(target, before[i]!, after[j]!);
       live = target.nextSibling;
     } else if (kind === -1) {
-      const target = locate(before[i]);
+      const target = locate(before[i]!);
       if (live === target) live = target.nextSibling;
       target.remove();
     } else {
-      liveParent.insertBefore(document.importNode(after[j], true), live);
+      liveParent.insertBefore(document.importNode(after[j]!, true), live);
     }
   }
 }
 
-const describe = (n) =>
-  n.nodeType === 1 ? '<' + n.tagName.toLowerCase() + '>' : n.nodeType === 8 ? 'marker ' + n.data : 'text';
+const describe = (n: Node): string =>
+  n instanceof Element ? '<' + n.tagName.toLowerCase() + '>' : n instanceof Comment ? 'marker ' + n.data : 'text';
 
 // A component's <style> is delivered as a MODULE in dev — one
 // `<script type="module" src="…?astro&type=style…">` per styled component that
@@ -321,7 +344,7 @@ const describe = (n) =>
 // file exists to avoid, on the one edit most likely to be made over and over.
 // Style modules are held apart from real scripts and patched like anything
 // else.
-function isStyleModule(src) {
+function isStyleModule(src: string | null | undefined): boolean {
   return /[?&]astro&type=style|\.(css|s[ac]ss|less|pcss|styl)(\?|$)/.test(src || '');
 }
 
@@ -341,11 +364,11 @@ function isStyleModule(src) {
 // So a new module is loaded rather than reloaded around — the same thing
 // loadStyles does for a stylesheet, for the same reason: an element made here
 // runs, a cloned one does not.
-function scriptSignature(doc) {
-  const out = [];
+function scriptSignature(doc: Document): string {
+  const out: string[] = [];
   const list = doc.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
-    const s = list[i];
+    const s = list[i]!;
     const src = s.getAttribute('src') || '';
     if (isStyleModule(src)) continue;
     out.push(src + ' | ' + (s.getAttribute('type') || '') + ' | ' + s.textContent);
@@ -354,9 +377,14 @@ function scriptSignature(doc) {
 }
 
 // One line per script, the same way scriptSignature writes them.
-function scriptLines(doc) {
+function scriptLines(doc: Document): string[] {
   const sig = scriptSignature(doc);
   return sig ? sig.split('\n@@\n') : [];
+}
+
+interface AddedScript {
+  src: string;
+  type: string;
 }
 
 /**
@@ -367,7 +395,7 @@ function scriptLines(doc) {
  * where it sits, and this cannot put it there: the copy the patch inserted is
  * inert and replacing it is a different job. So an inline arrival still reloads.
  */
-function addedScripts(prevDoc, nextDoc) {
+function addedScripts(prevDoc: Document, nextDoc: Document): AddedScript[] | null {
   const before = scriptLines(prevDoc);
   const after = scriptLines(nextDoc);
   const had = new Set(before);
@@ -380,20 +408,20 @@ function addedScripts(prevDoc, nextDoc) {
   if (added.some((line) => !line.split(' | ')[0])) return null; // an inline one
   return added.map((line) => {
     const [src, type] = line.split(' | ');
-    return { src, type };
+    return { src: src ?? '', type: type ?? '' };
   });
 }
 
 // The modules a rendering asks for that this page has never run. Made here, not
 // cloned, so they run.
-const loadedScripts = new Set();
-function noteScripts(doc) {
+const loadedScripts = new Set<string>();
+function noteScripts(doc: Document): void {
   for (const line of scriptLines(doc)) {
     const src = line.split(' | ')[0];
     if (src) loadedScripts.add(src);
   }
 }
-function runScripts(added) {
+function runScripts(added: AddedScript[]): void {
   for (const { src, type } of added) {
     if (!src || loadedScripts.has(src)) continue;
     loadedScripts.add(src);
@@ -414,21 +442,21 @@ function runScripts(added) {
 // A stylesheet whose component is no longer rendered is left loaded. Its rules
 // match nothing now, and it is already in hand for the moment the variant is
 // switched back.
-const loadedStyles = new Set();
-function styleModuleBase(src) {
+const loadedStyles = new Set<string>();
+function styleModuleBase(src: string | null | undefined): string {
   return String(src || '').replace(/([?&])avbReload=\d+/g, '').replace(/[?&]$/, '');
 }
-function noteStyles(doc) {
+function noteStyles(doc: Document): void {
   const list = doc.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
-    const src = list[i].getAttribute('src');
+    const src = list[i]!.getAttribute('src');
     if (isStyleModule(src)) loadedStyles.add(styleModuleBase(src));
   }
 }
-function loadStyles(doc) {
+function loadStyles(doc: Document): void {
   const list = doc.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
-    const src = list[i].getAttribute('src');
+    const src = list[i]!.getAttribute('src');
     const base = styleModuleBase(src);
     if (!isStyleModule(src) || loadedStyles.has(base)) continue;
     loadedStyles.add(base);
@@ -443,12 +471,12 @@ function loadStyles(doc) {
 // `updateStyle(id, css)` into a `style[data-vite-dev-id]` tag. Pull the
 // compiled CSS out so we can patch that tag without re-importing (an extra
 // query param on `?astro&type=style` often 404s or misses the transform).
-function cssFromViteStyleModule(js) {
+function cssFromViteStyleModule(js: string | null | undefined): string | null {
   const src = String(js || '');
   const m = src.match(/\b(?:const|let|var)\s+__vite__css\s*=\s*("(?:\\.|[^"\\])*")/);
   if (m) {
     try {
-      return JSON.parse(m[1]);
+      return JSON.parse(m[1]!);
     } catch {
       /* fall through */
     }
@@ -456,7 +484,7 @@ function cssFromViteStyleModule(js) {
   const u = src.match(/\bupdateStyle\s*\(\s*[^,]+,\s*("(?:\\.|[^"\\])*")/);
   if (u) {
     try {
-      return JSON.parse(u[1]);
+      return JSON.parse(u[1]!);
     } catch {
       return null;
     }
@@ -464,11 +492,11 @@ function cssFromViteStyleModule(js) {
   return null;
 }
 
-function viteStyleId(js, fallback) {
+function viteStyleId(js: string | null | undefined, fallback: string): string {
   const m = String(js || '').match(/\b(?:const|let|var)\s+__vite__id\s*=\s*("(?:\\.|[^"\\])*")/);
   if (m) {
     try {
-      return JSON.parse(m[1]);
+      return JSON.parse(m[1]!);
     } catch {
       /* ignore */
     }
@@ -476,22 +504,24 @@ function viteStyleId(js, fallback) {
   return fallback;
 }
 
-function applyCompiledCss(id, css) {
+function applyCompiledCss(id: string, css: string | null): void {
   if (css == null || css === '') return;
   const styles = document.querySelectorAll('style[data-vite-dev-id]');
-  let tag = null;
+  let tag: Element | null = null;
   for (let i = 0; i < styles.length; i++) {
-    const did = styles[i].getAttribute('data-vite-dev-id') || '';
-    if (did === id || (id && did.indexOf(id.split('?')[0]) !== -1)) {
-      tag = styles[i];
+    const el = styles[i]!;
+    const did = el.getAttribute('data-vite-dev-id') || '';
+    if (did === id || (id && did.indexOf(id.split('?')[0]!) !== -1)) {
+      tag = el;
       break;
     }
   }
   if (!tag) {
-    tag = document.createElement('style');
-    tag.setAttribute('type', 'text/css');
-    if (id) tag.setAttribute('data-vite-dev-id', id);
-    document.head.appendChild(tag);
+    const created = document.createElement('style');
+    created.setAttribute('type', 'text/css');
+    if (id) created.setAttribute('data-vite-dev-id', id);
+    document.head.appendChild(created);
+    tag = created;
   }
   tag.textContent = css;
 }
@@ -500,16 +530,16 @@ function applyCompiledCss(id, css) {
 // patches markup but leaves already-loaded `?astro&type=style` modules in
 // place — so CSS dock / styles-panel edits updated the in-memory model
 // while the canvas kept the previous background until a hard refresh.
-function reloadStyleModules() {
-  const urls = [];
+function reloadStyleModules(): void {
+  const urls: string[] = [];
   const scripts = document.querySelectorAll('script[type="module"]');
   for (let i = 0; i < scripts.length; i++) {
-    const src = scripts[i].getAttribute('src') || '';
+    const src = scripts[i]!.getAttribute('src') || '';
     if (isStyleModule(src)) urls.push(styleModuleBase(src));
   }
-  const seen = {};
+  const seen: Record<string, boolean> = {};
   for (let i = 0; i < urls.length; i++) {
-    const url = urls[i];
+    const url = urls[i]!;
     if (seen[url]) continue;
     seen[url] = true;
     fetch(url, { cache: 'no-store' })
@@ -519,17 +549,23 @@ function reloadStyleModules() {
   }
 }
 
-function applyFrameworkPreview(css) {
+function applyFrameworkPreview(css: string | undefined): void {
   let tag = document.getElementById('atomcrafter-framework-preview');
   if (!tag) {
-    tag = document.createElement('style');
-    tag.id = 'atomcrafter-framework-preview';
-    document.head.appendChild(tag);
+    const created = document.createElement('style');
+    created.id = 'atomcrafter-framework-preview';
+    document.head.appendChild(created);
+    tag = created;
   }
   tag.textContent = css || '';
 }
 
-function fetchDoc() {
+interface FetchedDoc {
+  withAnchors: Document;
+  clean: Document;
+}
+
+function fetchDoc(): Promise<FetchedDoc> {
   return fetch(location.href, { cache: 'no-store' })
     .then((r) => {
       if (!r.ok) throw new Error('dev server answered ' + r.status);
@@ -538,7 +574,9 @@ function fetchDoc() {
     .then((html) => {
       const withAnchors = new DOMParser().parseFromString(html, 'text/html');
       stripTemplateMarkers(withAnchors);
-      const clean = withAnchors.cloneNode(true);
+      const clonedNode = withAnchors.cloneNode(true);
+      if (!(clonedNode instanceof Document)) throw new Error('cloneNode did not return a Document');
+      const clean = clonedNode;
       stripAnchors(clean);
       return { withAnchors, clean };
     });
@@ -548,8 +586,8 @@ function fetchDoc() {
 // alter it. The live DOM is not a substitute: a script that appends during
 // parse has already run by the time this module does, and mistaking its work
 // for server output would delete it on the first patch.
-let prevDoc = null;
-const ready = fetchDoc().then(
+let prevDoc: Document | null = null;
+const ready: Promise<void> = fetchDoc().then(
   (d) => { prevDoc = d.clean; noteStyles(d.clean); noteScripts(d.clean); },
   () => { prevDoc = null; }
 );
@@ -557,7 +595,7 @@ const ready = fetchDoc().then(
 let busy = false;
 let again = false;
 
-async function update() {
+async function update(): Promise<void> {
   if (busy) { again = true; return; }
   busy = true;
   try {
@@ -588,7 +626,12 @@ async function update() {
   } finally {
     busy = false;
   }
-  if (again) { again = false; update(); }
+  if (again) { again = false; void update(); }
+}
+
+interface AvbIncomingMessage {
+  type?: string;
+  css?: string;
 }
 
 // Two ways the news arrives, because one of them is not reliable enough on its
@@ -608,8 +651,11 @@ if (import.meta.hot) {
   import.meta.hot.on('avb:styles-changed', reloadStyleModules);
 }
 window.addEventListener('message', (e) => {
-  if (!e.data) return;
-  if (e.data.type === 'avb:patch-now') update();
-  if (e.data.type === 'avb:reload-styles') reloadStyleModules();
-  if (e.data.type === 'avb:framework-preview') applyFrameworkPreview(e.data.css);
+  const data: unknown = e.data;
+  if (!data) return;
+  if (typeof data !== 'object') return;
+  const msg = data as AvbIncomingMessage;
+  if (msg.type === 'avb:patch-now') void update();
+  if (msg.type === 'avb:reload-styles') reloadStyleModules();
+  if (msg.type === 'avb:framework-preview') applyFrameworkPreview(msg.css);
 });

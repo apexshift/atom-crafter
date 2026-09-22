@@ -5,19 +5,22 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const morphSource = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.js'), 'utf8');
+const morphSource = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
 
 function applyFrameworkPreview(css: string) {
   const start = morphSource.indexOf('function applyFrameworkPreview');
   expect(start).toBeGreaterThan(-1);
   const end = morphSource.indexOf('\nfunction fetchDoc');
-  const fn = new Function(
-    'document',
-    `${morphSource.slice(start, end)}\nreturn applyFrameworkPreview;`
-  )(document) as (css: string) => void;
+  // The lifted snippet is real TypeScript, so it has to be stripped before
+  // `new Function` — that only ever runs JS.
+  const { outputText } = ts.transpileModule(morphSource.slice(start, end), {
+    compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
+  });
+  const fn = new Function('document', `${outputText}\nreturn applyFrameworkPreview;`)(document) as (css: string) => void;
   fn(css);
 }
 
@@ -38,7 +41,7 @@ describe('framework-preview — canvas style tag', () => {
   });
 
   test('the canvas hears avb:framework-preview', () => {
-    expect(morphSource).toContain("e.data.type === 'avb:framework-preview'");
+    expect(morphSource).toContain("msg.type === 'avb:framework-preview'");
   });
 });
 

@@ -5,16 +5,26 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-// Lift the patching functions from morphClient.js without running the full script.
-const morphSource = fs.readFileSync(path.join(ROOT, 'electron', 'morphClient.js'), 'utf8');
+// Lift the patching functions from morphClient.ts without running the full script.
+const morphSource = fs.readFileSync(path.join(ROOT, 'electron', 'morphClient.ts'), 'utf8');
+
+// The lifted snippets are real TypeScript (typed params, a `DiffOp[]`
+// return, an `interface`), so they have to be stripped before `new
+// Function` — that only ever runs JS.
+function transpile(src: string): string {
+  return ts.transpileModule(src, {
+    compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+}
 
 function makePatcher(doc: Document) {
   const start = morphSource.indexOf('const isAnchor =');
   const end = morphSource.indexOf('// A script that CHANGED, or one that is GONE');
-  return new Function('document', `${morphSource.slice(start, end)}\nreturn { patchChildren, findLive };`)(doc) as {
+  return new Function('document', `${transpile(morphSource.slice(start, end))}\nreturn { patchChildren, findLive };`)(doc) as {
     patchChildren: (live: Element, prev: Element, next: Element) => void;
     findLive: (live: Element, server: Element) => Element;
   };
@@ -25,7 +35,7 @@ function makeScriptHelpers(doc: Document) {
   const sigEnd = morphSource.indexOf('function fetchDoc');
   return new Function(
     'document',
-    `${morphSource.slice(sigStart, sigEnd)}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`
+    `${transpile(morphSource.slice(sigStart, sigEnd))}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`
   )(doc) as {
     scriptSignature: (doc: Document) => string;
     isStyleModule: (src: string) => boolean;

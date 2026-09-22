@@ -10,10 +10,11 @@
 // "start me again", and Vite never notices. Any other exit code is a real
 // quit and ends the supervisor too, so Ctrl+C still tears everything down.
 //
-// Electron runs the main process and the preload script from their tsc emit
-// under dist/, so the supervisor also owns the one `tsc -b --watch` that keeps
-// both emits current (one process, two root projects — see tsconfig.main.json
-// and tsconfig.preload.json). It is incremental and never cleans dist/, and it
+// Electron runs the main process, the preload script and the morph client
+// from their tsc emit under dist/, so the supervisor also owns the one
+// `tsc -b --watch` that keeps all three emits current (one process, three
+// root projects — see tsconfig.main.json, tsconfig.preload.json and
+// tsconfig.morphClient.json). It is incremental and never cleans dist/, and it
 // is passive: a recompile only rewrites files, it never restarts anything —
 // "Reload All Code" and a window reload stay the only ways new code gets
 // loaded. Electron starts once the watcher's first pass has finished, so it
@@ -34,7 +35,7 @@ function startWatcher() {
   return new Promise((resolve) => {
     const w = spawn(
       process.execPath,
-      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.preload.json', '--watch', '--preserveWatchOutput'],
+      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.preload.json', 'tsconfig.morphClient.json', '--watch', '--preserveWatchOutput'],
       { stdio: ['ignore', 'pipe', 'inherit'] }
     );
     watcher = w;
