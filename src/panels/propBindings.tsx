@@ -40,7 +40,10 @@ export interface DataCtx {
 
 // What the data picker and its callers need to know about the page's data:
 // the current entry (for a dynamic route), and how to ask for more of it.
-export interface BindCtx {
+// Callers sometimes pass the same context object as both bindCtx and
+// dataCtx (see propAttributes.tsx's AttrEditor uses), so this carries
+// DataCtx's fields too — optional here exactly as they are there.
+export interface BindCtx extends DataCtx {
   entryNav?: DataPickerEntries;
   onNeedSample?: (collection: string) => void;
   ensureQuery?: (collection: string) => string | undefined;
