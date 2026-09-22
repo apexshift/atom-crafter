@@ -10,8 +10,24 @@
 // bar out of reach. Full screen proper is a different thing — a space of its
 // own, which is the user's choice to make, not the app's to make for them.
 
-const MIN_WIDTH = 1024;
-const MIN_HEIGHT = 640;
+export const MIN_WIDTH = 1024;
+export const MIN_HEIGHT = 640;
+
+export interface WorkArea {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface OpeningBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  minWidth: number;
+  minHeight: number;
+}
 
 /**
  * The bounds to open at on a display, given that display's work area — the
@@ -21,18 +37,16 @@ const MIN_HEIGHT = 640;
  * width below which they stop being usable, and a window that starts too small
  * to use is worse than one that hangs over an edge.
  */
-function openingBounds(workArea) {
+export function openingBounds(workArea?: WorkArea | null): OpeningBounds {
   const area = workArea || {};
-  const width = Math.max(MIN_WIDTH, Math.round(area.width) || MIN_WIDTH);
-  const height = Math.max(MIN_HEIGHT, Math.round(area.height) || MIN_HEIGHT);
+  const width = Math.max(MIN_WIDTH, Math.round(Number(area.width)) || MIN_WIDTH);
+  const height = Math.max(MIN_HEIGHT, Math.round(Number(area.height)) || MIN_HEIGHT);
   return {
-    x: Math.round(area.x) || 0,
-    y: Math.round(area.y) || 0,
+    x: Math.round(Number(area.x)) || 0,
+    y: Math.round(Number(area.y)) || 0,
     width,
     height,
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
   };
 }
-
-module.exports = { openingBounds, MIN_WIDTH, MIN_HEIGHT };

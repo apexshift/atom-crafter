@@ -12,7 +12,14 @@ import { fileURLToPath } from 'url';
 import VariablesView from '../src/panels/VariablesView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const cssVars = require('../electron/cssVars.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+installTsLoader();
+const cssVars = require('../electron/cssVars.ts');
+restoreTsLoader();
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const STYLESHEET = `/* ==========================================================================
    Tokens

@@ -19,7 +19,7 @@ const REPO = path.join(__dirname, '..');
 /** The two trees the lint scans, and what counts as source in each — ADR-0005. */
 const TREES: readonly { dir: string; source: RegExp }[] = [
   { dir: 'src', source: /\.(js|jsx|ts|tsx)$/ },
-  { dir: 'electron', source: /\.js$/ },
+  { dir: 'electron', source: /\.(js|ts)$/ },
 ];
 
 function sourceFiles(): string[] {

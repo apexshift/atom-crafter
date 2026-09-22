@@ -182,6 +182,6 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     expect(!/markSelfWrite/.test(gitSrc) && !/send\('.*:changed'/.test(gitSrc), ['Git does not stamp writes or send *:changed', 'a git operation looked like an in-app write'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/BrowserWindow/.test(gitSrc), 'Git does not construct a window').toBe(true);
     expect(/if \(!projectPath\) return \{ isRepo: false/.test(gitSrc), 'git:info has a closed shape when nothing is open').toBe(true);
-    expect(/from '\.\.\/run\.js'/.test(gitSrc) && /run\('gh'/.test(gitSrc) && /run\('git'/.test(gitSrc), ['Git calls host run for git and gh', 'Git spawned git itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/from '\.\.\/run\.ts'/.test(gitSrc) && /run\('gh'/.test(gitSrc) && /run\('git'/.test(gitSrc), ['Git calls host run for git and gh', 'Git spawned git itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

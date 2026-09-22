@@ -3,33 +3,53 @@
 // cannot be rewritten after identity is cleared. Scan-to-be can call
 // routeForPage; Pages itself never asks Dev for injected routes.
 
-const { ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
+import { ipcMain } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
 
-const {
+import {
   parsePage,
   serializePage,
   parseTemplate,
   serializeNodes,
   resolveChunks,
-} = require('./astroParser');
-const { parseMarkdownPage, serializeMarkdownPage } = require('./markdownParser');
-const { markSelfWrite } = require('./watch');
-const { assertInProject } = require('./assertInProject');
+  type PageModel,
+  type AstroNode,
+  type PageImport,
+} from './astroParser.ts';
+import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
+import { markSelfWrite } from './watch.ts';
+import { assertInProject } from './assertInProject.ts';
 
-/** @type {() => string | null} */
-let projectRoot = () => null;
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
+type ProjectRoot = () => string | null;
+type PagesSend = (channel: string, payload?: unknown) => void;
 
-function toPosix(p) {
+export interface RegisterPagesBag {
+  send: PagesSend;
+  projectRoot: ProjectRoot;
+  getWindow: () => unknown;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** IPC receive narrow for template:serializeNodes. */
+function receiveNodes(nodes: unknown): AstroNode[] {
+  return Array.isArray(nodes) ? (nodes as AstroNode[]) : [];
+}
+
+
+let projectRoot: ProjectRoot = () => null;
+let send: PagesSend = () => {};
+
+function toPosix(p: string): string {
   return p.split(path.sep).join('/');
 }
 
 // Root the caller can trust — every handle throws rather than fake a
 // welcome-screen empty shape when nothing is open.
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
@@ -37,7 +57,7 @@ function requireRoot() {
 
 // Same containment the create/move/pagefolder handles need, one level
 // tighter than the open project: a page cannot leave src/pages.
-function resolvePagesDir(root, rel) {
+function resolvePagesDir(root: string, rel: string): string {
   const pagesDir = path.join(root, 'src', 'pages');
   const full = path.resolve(pagesDir, rel);
   if (full !== pagesDir && !full.startsWith(pagesDir + path.sep)) {
@@ -49,13 +69,13 @@ function resolvePagesDir(root, rel) {
 // The page formats Astro routes from a file: .astro, plus markdown when the
 // project has the integration for it (.md always, .mdx via @astrojs/mdx).
 const PAGE_MD_RE = /\.mdx?$/i;
-const isMarkdownPage = (p) => PAGE_MD_RE.test(p);
-const isMdx = (p) => /\.mdx$/i.test(p);
+const isMarkdownPage = (p: string): boolean => PAGE_MD_RE.test(p);
+const isMdx = (p: string): boolean => /\.mdx$/i.test(p);
 
 // The route a file under src/pages serves: index → /, foo/index → /foo.
 // Throws without identity or when the file isn't under src/pages — the
 // caller is expected to have a real page, not a guess.
-function routeForPage(pagePath) {
+export function routeForPage(pagePath: string): string {
   const root = requireRoot();
   const abs = assertInProject(pagePath, root);
   const pagesDir = path.join(root, 'src', 'pages');
@@ -76,8 +96,8 @@ function routeForPage(pagePath) {
 // Writes any edited chunk subtrees back to their .html files. Compares
 // normalized (reparsed) forms so untouched chunks aren't rewritten just for
 // formatting differences.
-function writeChunks(model) {
-  const walk = (list) => {
+function writeChunks(model: PageModel): void {
+  const walk = (list: AstroNode[]): void => {
     for (const node of list) {
       if (node.chunkFile && Array.isArray(node.children)) {
         const next = serializeNodes(node.children);
@@ -114,17 +134,17 @@ function writeChunks(model) {
 // ---------------------------------------------------------------------------
 
 const STYLE_NUDGE_MS = 150;
-const styleNudges = new Map(); // path -> pending timer
+const styleNudges = new Map<string, ReturnType<typeof setTimeout>>(); // path -> pending timer
 
-function styleBlocks(text) {
+export function styleBlocks(text: string): string {
   return (String(text).match(/<style[\s>][\s\S]*?<\/style>/gi) || []).join('\n');
 }
 
-function notifyStylesChanged(pagePath) {
+function notifyStylesChanged(pagePath: string): void {
   send('page:maybe-changed', { styles: true, path: pagePath });
 }
 
-function writePageText(pagePath, text) {
+export function writePageText(pagePath: string, text: string): void {
   let prev = '';
   try {
     prev = fs.readFileSync(pagePath, 'utf8');
@@ -164,8 +184,8 @@ function writePageText(pagePath, text) {
 // Fill a route pattern in with one entry's params: /posts/[slug] + {slug:'a'}
 // → /posts/a. A rest param ([...path]) holds a whole segment run, and an
 // undefined one collapses rather than writing "undefined" into the URL.
-function fillRoute(pattern, params) {
-  const filled = pattern.replace(/\[(\.\.\.)?([^\]]+)\]/g, (_m, rest, name) => {
+function fillRoute(pattern: string, params: Record<string, unknown> | null | undefined): string {
+  const filled = pattern.replace(/\[(\.\.\.)?([^\]]+)\]/g, (_m: string, rest: string | undefined, name: string) => {
     const value = params?.[name];
     if (value == null) return '';
     return String(value)
@@ -184,29 +204,29 @@ function fillRoute(pattern, params) {
  *
  * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }: RegisterPagesBag): void {
   send = typeof s === 'function' ? s : () => {};
   projectRoot = pr;
 
   // Sync template codec for the code dock HTML pane (#103). sendSync so the
   // renderer can keep TemplateCodec synchronous on the typing path.
-  ipcMain.on('template:serializeNodes', (event, nodes) => {
+  ipcMain.on('template:serializeNodes', (event, nodes: unknown) => {
     try {
-      event.returnValue = { ok: true, value: serializeNodes(nodes ?? []) };
+      event.returnValue = { ok: true, value: serializeNodes(receiveNodes(nodes)) };
     } catch (err) {
-      event.returnValue = { ok: false, error: String(err?.message || err) };
+      event.returnValue = { ok: false, error: String(err instanceof Error ? err.message : err) };
     }
   });
-  ipcMain.on('template:parseTemplate', (event, source) => {
+  ipcMain.on('template:parseTemplate', (event, source: unknown) => {
     try {
       event.returnValue = { ok: true, value: parseTemplate(String(source ?? '')) };
     } catch (err) {
-      event.returnValue = { ok: false, error: String(err?.message || err) };
+      event.returnValue = { ok: false, error: String(err instanceof Error ? err.message : err) };
     }
   });
 
-  ipcMain.handle('page:read', async (_e, pagePath) => {
-    const abs = assertInProject(pagePath, requireRoot());
+  ipcMain.handle('page:read', async (_e, pagePath: unknown) => {
+    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     const source = fs.readFileSync(abs, 'utf8');
     // Markdown builds the same tree from a different syntax, so everything
     // downstream — navigator, props, text editing, undo — is unchanged. Only
@@ -219,8 +239,11 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { ...parsed, source };
   });
 
-  ipcMain.handle('page:write', async (_e, { pagePath, model }) => {
-    const abs = assertInProject(pagePath, requireRoot());
+  ipcMain.handle('page:write', async (_e, payload: { pagePath?: unknown; model?: PageModel }) => {
+    const pagePath = payload.pagePath;
+    const model = payload.model;
+    if (!model) throw new Error('Missing model.');
+    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     if (isMarkdownPage(abs)) {
       writePageText(abs, serializeMarkdownPage(model));
       return { ok: true };
@@ -230,23 +253,25 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { ok: true };
   });
 
-  ipcMain.handle('page:writeRaw', async (_e, { pagePath, source }) => {
-    const abs = assertInProject(pagePath, requireRoot());
-    writePageText(abs, source);
+  ipcMain.handle('page:writeRaw', async (_e, payload: { pagePath?: unknown; source?: unknown }) => {
+    const abs = assertInProject(String(payload.pagePath ?? ''), requireRoot());
+    writePageText(abs, String(payload.source ?? ''));
     return { ok: true };
   });
 
-  ipcMain.handle('page:create', async (_e, { name, layout }) => {
+  ipcMain.handle('page:create', async (_e, payload: { name?: unknown; layout?: { name: string; path: string } | null }) => {
+    const name = payload.name;
+    const layout = payload.layout;
     const root = requireRoot();
     const pagesDir = path.join(root, 'src', 'pages');
-    let fileName = name.trim().replace(/\.astro$/i, '');
+    let fileName = String(name ?? '').trim().replace(/\.astro$/i, '');
     fileName = fileName.replace(/[^a-zA-Z0-9/_-]+/g, '-');
     if (!fileName) throw new Error('Invalid page name');
     const pagePath = resolvePagesDir(root, fileName + '.astro');
     if (fs.existsSync(pagePath)) throw new Error('A page with that name already exists.');
     fs.mkdirSync(path.dirname(pagePath), { recursive: true });
 
-    const model = { imports: [], extraFrontmatter: '', nodes: [] };
+    const model: PageModel = { imports: [], extraFrontmatter: '', nodes: [] };
     if (layout) {
       const rel = toPosix(path.relative(path.dirname(pagePath), layout.path));
       model.imports.push({ name: layout.name, path: rel.startsWith('.') ? rel : './' + rel });
@@ -257,8 +282,8 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { pagePath };
   });
 
-  ipcMain.handle('page:delete', async (_e, pagePath) => {
-    const abs = assertInProject(pagePath, requireRoot());
+  ipcMain.handle('page:delete', async (_e, pagePath: unknown) => {
+    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     markSelfWrite(abs);
     fs.rmSync(abs);
     return { ok: true };
@@ -267,11 +292,13 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // Moves/renames a page within src/pages. `to` is the new path relative to
   // the pages dir (with extension). When the folder changes, relative
   // imports in the file's frontmatter are rewritten so they keep resolving.
-  ipcMain.handle('page:move', async (_e, { from, to }) => {
+  ipcMain.handle('page:move', async (_e, payload: { from?: unknown; to?: unknown }) => {
+    const from = payload.from;
+    const to = payload.to;
     const root = requireRoot();
-    const source0 = assertInProject(from, root);
+    const source0 = assertInProject(String(from ?? ''), root);
     const pagesDir = path.join(root, 'src', 'pages');
-    const dest = path.resolve(pagesDir, to);
+    const dest = path.resolve(pagesDir, String(to ?? ''));
     if (!dest.startsWith(pagesDir + path.sep)) throw new Error('Invalid destination.');
     if (source0 === dest) return { newPath: dest };
     if (fs.existsSync(dest)) throw new Error('A page with that name already exists there.');
@@ -283,7 +310,7 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     if (fromDir !== toDir) {
       source = source.replace(
         /(import\s[^'"]*?from\s*['"])(\.\.?\/[^'"]+)(['"])/g,
-        (m, pre, spec, post) => {
+        (m: string, pre: string, spec: string, post: string) => {
           const abs = path.resolve(fromDir, spec);
           let rel = toPosix(path.relative(toDir, abs));
           if (!rel.startsWith('.')) rel = './' + rel;
@@ -298,23 +325,23 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { newPath: dest };
   });
 
-  ipcMain.handle('pagefolder:create', async (_e, { dir }) => {
-    fs.mkdirSync(resolvePagesDir(requireRoot(), dir), { recursive: true });
+  ipcMain.handle('pagefolder:create', async (_e, payload: { dir?: unknown }) => {
+    fs.mkdirSync(resolvePagesDir(requireRoot(), String(payload.dir ?? '')), { recursive: true });
     return { ok: true };
   });
 
-  ipcMain.handle('pagefolder:rename', async (_e, { from, to }) => {
+  ipcMain.handle('pagefolder:rename', async (_e, payload: { from?: unknown; to?: unknown }) => {
     const root = requireRoot();
-    const a = resolvePagesDir(root, from);
-    const b = resolvePagesDir(root, to);
+    const a = resolvePagesDir(root, String(payload.from ?? ''));
+    const b = resolvePagesDir(root, String(payload.to ?? ''));
     if (fs.existsSync(b)) throw new Error('A folder with that name already exists.');
     fs.renameSync(a, b);
     return { ok: true };
   });
 
-  ipcMain.handle('pagefolder:delete', async (_e, { dir }) => {
+  ipcMain.handle('pagefolder:delete', async (_e, payload: { dir?: unknown }) => {
     const root = requireRoot();
-    const full = resolvePagesDir(root, dir);
+    const full = resolvePagesDir(root, String(payload.dir ?? ''));
     const pagesDir = path.join(root, 'src', 'pages');
     if (full === pagesDir) throw new Error('Invalid folder.');
     fs.rmSync(full, { recursive: true, force: true });
@@ -326,39 +353,48 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // failure — a page that can't answer is previewed at its own pattern,
   // exactly as before. The renderer supplies devUrl; Pages does not ask Dev
   // server for it and does not start one.
-  ipcMain.handle('page:dynamicPaths', async (_e, { pagePath, devUrl }) => {
+  ipcMain.handle('page:dynamicPaths', async (_e, payload: { pagePath?: unknown; devUrl?: unknown }) => {
+    const pagePath = payload.pagePath;
+    const devUrl = payload.devUrl;
     const root = requireRoot();
-    const abs = assertInProject(pagePath, root);
+    const abs = assertInProject(String(pagePath ?? ''), root);
     const pattern = routeForPage(abs);
     if (!pattern.includes('[') || !devUrl) return { entries: [] };
     const rel = toPosix(path.relative(root, abs));
     try {
-      const res = await fetch(`${devUrl}/__avb/paths?p=${encodeURIComponent(rel)}`);
+      const res = await fetch(`${String(devUrl)}/__avb/paths?p=${encodeURIComponent(rel)}`);
       if (!res.ok) return { entries: [], error: `Dev server returned ${res.status}` };
-      const data = await res.json();
-      const entries = (data.entries || []).map((e) => {
+      const data: unknown = await res.json();
+      const record = isRecord(data) ? data : {};
+      const rawEntries = Array.isArray(record['entries']) ? record['entries'] : [];
+      const entries = rawEntries.map((e: unknown) => {
         // A dev server started before this app was updated still answers
         // with bare params objects — read both shapes rather than break its
         // preview.
-        const params = e && e.params ? e.params : e;
+        const row = isRecord(e) ? e : null;
+        const paramsRaw = row && 'params' in row ? row['params'] : row;
+        const params = isRecord(paramsRaw) ? paramsRaw : {};
+        const props = row && 'props' in row ? row['props'] : null;
         return {
           params,
-          props: (e && e.props) || null,
+          props: props || null,
           route: fillRoute(pattern, params),
           // The values themselves read better in a picker than "slug=hello-world".
           label: Object.values(params).map(String).join(' / ') || pattern,
         };
       });
-      return { entries, error: data.error || null };
+      const errVal = record['error'];
+      const error = typeof errVal === 'string' ? errVal : errVal == null ? null : String(errVal);
+      return { entries, error };
     } catch (err) {
-      return { entries: [], error: String(err?.message || err) };
+      return { entries: [], error: String(err instanceof Error ? err.message : err) };
     }
   });
 
-  ipcMain.handle('page:importPathFor', async (_e, { pagePath, targetPath }) => {
+  ipcMain.handle('page:importPathFor', async (_e, payload: { pagePath?: unknown; targetPath?: unknown }) => {
     const root = requireRoot();
-    const absPage = assertInProject(pagePath, root);
-    const absTarget = assertInProject(targetPath, root);
+    const absPage = assertInProject(String(payload.pagePath ?? ''), root);
+    const absTarget = assertInProject(String(payload.targetPath ?? ''), root);
     const rel = toPosix(path.relative(path.dirname(absPage), absTarget));
     const relative = rel.startsWith('.') ? rel : './' + rel;
     const srcDir = path.join(root, 'src');
@@ -375,13 +411,15 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // src/pages/blog/post.astro points at nothing. Anything else — an alias, a
   // bare package, `astro:content` — means the same thing wherever it is
   // written, and is handed back untouched.
-  ipcMain.handle('page:rebaseImport', async (_e, { fromPagePath, toPagePath, spec }) => {
+  ipcMain.handle('page:rebaseImport', async (_e, payload: { fromPagePath?: unknown; toPagePath?: unknown; spec?: unknown }) => {
+    const fromPagePath = payload.fromPagePath;
+    const toPagePath = payload.toPagePath;
     const root = requireRoot();
-    const text = String(spec || '');
+    const text = String(payload.spec || '');
     if (!text.startsWith('.')) return { path: text };
     if (!fromPagePath || !toPagePath) return { path: text };
-    const absFrom = assertInProject(fromPagePath, root);
-    const absTo = assertInProject(toPagePath, root);
+    const absFrom = assertInProject(String(fromPagePath), root);
+    const absTo = assertInProject(String(toPagePath), root);
     const abs = path.resolve(path.dirname(absFrom), text);
     const rel = toPosix(path.relative(path.dirname(absTo), abs));
     return { path: rel.startsWith('.') ? rel : './' + rel };
@@ -393,9 +431,8 @@ function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow }) {
  * flushing them — a closed project must not rewrite a file after identity is
  * cleared. Does not unbind IPC. Idempotent.
  */
-function cleanupPages() {
+export function cleanupPages(): void {
   for (const t of styleNudges.values()) clearTimeout(t);
   styleNudges.clear();
 }
 
-module.exports = { registerPages, cleanupPages, routeForPage, writePageText, styleBlocks };

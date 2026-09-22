@@ -5,9 +5,10 @@
 // page nudge and is the only sender of the five external *:changed channels.
 // Recents thumbs stay on the host.
 
-const { ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
+import { ipcMain } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
+import type { FSWatcher } from 'node:fs';
 
 // Media under src/ is listed by the Assets panel, so a change there has to
 // refresh it the same way public/ does. Duplicated from the assets listing
@@ -17,33 +18,40 @@ const MEDIA_EXT =
 
 const SELF_WRITE_MS = 1000;
 
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
-/** @type {() => string | null} */
-let projectRoot = () => null;
+export type WatchSend = (channel: string, payload?: unknown) => void;
+export type ProjectRoot = () => string | null;
 
-let watcher = null;
-let assetsWatcher = null;
-let watchFsTimer = null;
-let watchCmsTimer = null;
-let watchAssetsTimer = null;
-let watchCssTimer = null;
-let watchPending = new Set();
-const selfWrites = new Map(); // absolute path -> timestamp of app-made write
+export interface WatchHost {
+  send: WatchSend;
+  projectRoot: ProjectRoot;
+  getWindow: () => unknown;
+}
 
-function cancelWatchTimers() {
-  clearTimeout(watchFsTimer);
+let send: WatchSend = () => {};
+let projectRoot: ProjectRoot = () => null;
+
+let watcher: FSWatcher | null = null;
+let assetsWatcher: FSWatcher | null = null;
+let watchFsTimer: NodeJS.Timeout | null = null;
+let watchCmsTimer: NodeJS.Timeout | null = null;
+let watchAssetsTimer: NodeJS.Timeout | null = null;
+let watchCssTimer: NodeJS.Timeout | null = null;
+let watchPending: Set<string> = new Set();
+const selfWrites = new Map<string, number>(); // absolute path -> timestamp of app-made write
+
+function cancelWatchTimers(): void {
+  if (watchFsTimer) clearTimeout(watchFsTimer);
   watchFsTimer = null;
-  clearTimeout(watchCmsTimer);
+  if (watchCmsTimer) clearTimeout(watchCmsTimer);
   watchCmsTimer = null;
-  clearTimeout(watchAssetsTimer);
+  if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
   watchAssetsTimer = null;
-  clearTimeout(watchCssTimer);
+  if (watchCssTimer) clearTimeout(watchCssTimer);
   watchCssTimer = null;
   watchPending = new Set();
 }
 
-function closeOne(w) {
+function closeOne(w: FSWatcher | null): null {
   if (!w) return null;
   try {
     w.close();
@@ -53,7 +61,7 @@ function closeOne(w) {
   return null;
 }
 
-function stopWatchers() {
+function stopWatchers(): void {
   watcher = closeOne(watcher);
   assetsWatcher = closeOne(assetsWatcher);
 }
@@ -70,11 +78,11 @@ function stopWatchers() {
 // same way, when that socket is still listening. This flag is what lets the
 // app tell the canvas directly as well, so a socket that has gone quiet is no
 // longer the difference between seeing your edit and pressing refresh.
-let pageChangeTimer = null;
+let pageChangeTimer: NodeJS.Timeout | null = null;
 let pageChangeExternal = false;
-function notePageMayHaveChanged(external = false) {
+function notePageMayHaveChanged(external = false): void {
   pageChangeExternal = pageChangeExternal || external;
-  clearTimeout(pageChangeTimer);
+  if (pageChangeTimer) clearTimeout(pageChangeTimer);
   pageChangeTimer = setTimeout(() => {
     const wasExternal = pageChangeExternal;
     pageChangeExternal = false;
@@ -82,7 +90,7 @@ function notePageMayHaveChanged(external = false) {
   }, 200);
 }
 
-function isSelfWrite(p) {
+function isSelfWrite(p: string): boolean {
   const wrote = selfWrites.get(path.resolve(p));
   return !!(wrote && Date.now() - wrote < SELF_WRITE_MS);
 }
@@ -90,14 +98,12 @@ function isSelfWrite(p) {
 /**
  * Called once at app ready. Binds watch:start itself. The bag is always the
  * full three fields; Watch does not use getWindow and never writes identity.
- *
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }: WatchHost): void {
   send = s;
   projectRoot = pr;
 
-  ipcMain.handle('watch:start', async (_e, _projectPath) => {
+  ipcMain.handle('watch:start', async (_e, _projectPath: unknown) => {
     cancelWatchTimers();
     stopWatchers();
     const root = projectRoot();
@@ -124,7 +130,7 @@ function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       if (/\.json$/i.test(name)) {
         const full = path.join(srcDir, name);
         if (isSelfWrite(full)) return;
-        clearTimeout(watchCmsTimer);
+        if (watchCmsTimer) clearTimeout(watchCmsTimer);
         watchCmsTimer = setTimeout(() => send('cms:changed', {}), 200);
         return;
       }
@@ -133,14 +139,14 @@ function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       if (MEDIA_EXT.test(name)) {
         const full = path.join(srcDir, name);
         if (isSelfWrite(full)) return;
-        clearTimeout(watchAssetsTimer);
+        if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
         watchAssetsTimer = setTimeout(() => send('assets:changed', {}), 200);
         return;
       }
       if (/\.css$/i.test(name)) {
         const full = path.join(srcDir, name);
         if (isSelfWrite(full)) return;
-        clearTimeout(watchCssTimer);
+        if (watchCssTimer) clearTimeout(watchCssTimer);
         watchCssTimer = setTimeout(() => send('css:changed', {}), 200);
         return;
       }
@@ -148,7 +154,7 @@ function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       const full = path.join(srcDir, name);
       if (isSelfWrite(full)) return;
       watchPending.add(full);
-      clearTimeout(watchFsTimer);
+      if (watchFsTimer) clearTimeout(watchFsTimer);
       watchFsTimer = setTimeout(() => {
         const files = [...watchPending];
         watchPending = new Set();
@@ -162,7 +168,7 @@ function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
         if (filename && String(filename).startsWith('.')) return;
         const full = filename ? path.join(publicDir, filename.toString()) : null;
         if (full && isSelfWrite(full)) return;
-        clearTimeout(watchAssetsTimer);
+        if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
         watchAssetsTimer = setTimeout(() => send('assets:changed', {}), 200);
       });
     }
@@ -174,10 +180,10 @@ function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }) {
  * Host calls on project:close, window closed, and before-quit. Watchers die,
  * pending sends are dropped, stamps are forgotten; IPC stays bound.
  */
-function cleanupWatch() {
+export function cleanupWatch(): void {
   stopWatchers();
   cancelWatchTimers();
-  clearTimeout(pageChangeTimer);
+  if (pageChangeTimer) clearTimeout(pageChangeTimer);
   pageChangeTimer = null;
   pageChangeExternal = false;
   selfWrites.clear();
@@ -188,9 +194,7 @@ function cleanupWatch() {
  * live for 1000ms and refreshable. Coalesces page:maybe-changed as an in-app
  * write. Does not require identity and does not throw if the file is missing.
  */
-function markSelfWrite(p) {
+export function markSelfWrite(p: string): void {
   selfWrites.set(path.resolve(p), Date.now());
   notePageMayHaveChanged();
 }
-
-module.exports = { registerWatch, cleanupWatch, markSelfWrite };

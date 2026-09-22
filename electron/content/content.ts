@@ -27,9 +27,9 @@ function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) =>
 }
 
 function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere('../watch.js');
+  const mod = requireFromHere('../watch.ts');
   if (!isWatchModule(mod)) {
-    throw new Error('watch.js is missing markSelfWrite');
+    throw new Error('watch.ts is missing markSelfWrite');
   }
   mod.markSelfWrite(filePath);
 }

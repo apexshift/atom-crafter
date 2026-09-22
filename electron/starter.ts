@@ -1,6 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const { spawn } = require('child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
 // Starting a site from a starter.
 //
@@ -16,11 +16,16 @@ const { spawn } = require('child_process');
 
 const isWin = process.platform === 'win32';
 
-const STARTERS = {
+export interface StarterTemplate {
+  label: string;
+  // Pinned to `@latest` rather than a version: the scaffolder is downloaded
+  // per run, and a site started today should be started from today's.
+  create: string;
+}
+
+export const STARTERS: Record<string, StarterTemplate> = {
   lumos: {
     label: 'Lumos',
-    // Pinned to `@latest` rather than a version: the scaffolder is downloaded
-    // per run, and a site started today should be started from today's.
     create: 'lumos@latest',
   },
 };
@@ -29,9 +34,32 @@ const STARTERS = {
 // out of a directory that already exists.
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
 
-const run = (cmd, args, cwd, onLog) =>
+type OnLog = (text: string) => void;
+
+function errMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = Reflect.get(err, 'message');
+    if (typeof msg === 'string') return msg;
+  }
+  return String(err);
+}
+
+function errCode(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null) {
+    const code = Reflect.get(err, 'code');
+    if (typeof code === 'string') return code;
+  }
+  return undefined;
+}
+
+const run = (
+  cmd: string,
+  args: string[],
+  cwd: string,
+  onLog?: OnLog
+): Promise<string> =>
   new Promise((resolve, reject) => {
-    let proc;
+    let proc: ChildProcessWithoutNullStreams;
     try {
       proc = spawn(cmd, args, {
         cwd,
@@ -46,11 +74,11 @@ const run = (cmd, args, cwd, onLog) =>
         },
       });
     } catch (err) {
-      reject(new Error(`Could not run ${cmd}: ${err.message}`));
+      reject(new Error(`Could not run ${cmd}: ${errMessage(err)}`));
       return;
     }
     let tail = '';
-    const onOut = (d) => {
+    const onOut = (d: Buffer | string): void => {
       // Progress spinners are drawn with cursor moves and line clears; strip
       // them so the log pane reads as the plain text it renders.
       const text = d
@@ -65,18 +93,29 @@ const run = (cmd, args, cwd, onLog) =>
     proc.on('error', (err) =>
       reject(
         new Error(
-          err.code === 'ENOENT'
+          errCode(err) === 'ENOENT'
             ? path.basename(cmd).startsWith('npm')
               ? 'npm could not be found. Install Node.js (which includes npm) and try again.'
               : `${cmd} could not be found. Install it and try again.`
-            : `Could not run ${cmd}: ${err.message}`
+            : `Could not run ${cmd}: ${errMessage(err)}`
         )
       )
     );
     proc.on('exit', (code) =>
-      code === 0 ? resolve(tail) : reject(new Error(`${cmd} ${args[0]} exited with code ${code}.\n\n${tail}`))
+      code === 0
+        ? resolve(tail)
+        : reject(new Error(`${cmd} ${args[0]} exited with code ${code}.\n\n${tail}`))
     );
   });
+
+export interface CreateStarterOptions {
+  starter?: string;
+  parentPath?: string;
+  name?: string;
+  npm?: string;
+  gitCmd?: string;
+  onLog?: OnLog;
+}
 
 /**
  * Runs a starter's scaffolder in `parentPath` to make `parentPath/name`, then
@@ -87,7 +126,14 @@ const run = (cmd, args, cwd, onLog) =>
  * `npm` is the command to run, so a test can hand it one that does not need the
  * network.
  */
-async function createStarter({ starter = 'lumos', parentPath, name, npm, gitCmd, onLog } = {}) {
+export async function createStarter({
+  starter = 'lumos',
+  parentPath,
+  name,
+  npm,
+  gitCmd,
+  onLog,
+}: CreateStarterOptions = {}): Promise<{ ok: true; projectPath: string }> {
   const template = STARTERS[starter];
   if (!template) throw new Error(`${starter} is not a starter this app knows.`);
   if (!parentPath || !fs.existsSync(parentPath)) {
@@ -117,9 +163,12 @@ async function createStarter({ starter = 'lumos', parentPath, name, npm, gitCmd,
   // than one it hopes for.
   try {
     const file = path.join(dir, 'package.json');
-    const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-    pkg.name = folder.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
-    fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+    const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+      const pkg: Record<string, unknown> = { ...raw };
+      pkg['name'] = folder.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+      fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+    }
   } catch {
     /* an unusual package.json is not worth failing the site over */
   }
@@ -134,17 +183,31 @@ async function createStarter({ starter = 'lumos', parentPath, name, npm, gitCmd,
       await run(git, ['add', '-A'], dir);
       // Pass a fallback identity so the commit lands on machines with no
       // global git config (the normal state for a designer's fresh Mac).
-      await run(git, ['-c', 'user.name=AtomCrafter', '-c', 'user.email=noreply@stackiwp.com', 'commit', '-m', `Start ${folder} from ${template.label}`], dir);
+      await run(
+        git,
+        [
+          '-c',
+          'user.name=AtomCrafter',
+          '-c',
+          'user.email=noreply@stackiwp.com',
+          'commit',
+          '-m',
+          `Start ${folder} from ${template.label}`,
+        ],
+        dir
+      );
     } catch (err) {
       // Remove the partial .git so there is no half-state: a repo with no HEAD
       // is worse than no repo, because every git surface in the app breaks on it.
-      try { fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true }); } catch {}
+      try {
+        fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
       // A site with no git still runs; say so rather than throwing it away.
-      onLog?.(`\n(could not start a git history: ${err.message})\n`);
+      onLog?.(`\n(could not start a git history: ${errMessage(err)})\n`);
     }
   }
 
   return { ok: true, projectPath: dir };
 }
-
-module.exports = { createStarter, STARTERS };

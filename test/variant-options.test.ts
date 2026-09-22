@@ -12,7 +12,7 @@ import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.js') as {
+const { parsePropSchema } = require('../electron/astroParser.ts') as {
   parsePropSchema: (src: string) => any;
 };
 const BUTTON = [

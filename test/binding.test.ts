@@ -31,7 +31,7 @@ import ExprInput from '../src/ui/ExprInput.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const astro = require('../electron/astroParser.js') as {
+const astro = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { model: any };
   serializePage: (model: any) => string;
 };

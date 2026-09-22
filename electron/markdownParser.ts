@@ -25,7 +25,15 @@
 // byte for byte. There are round-trip tests over a realistic post; anything
 // this file cannot reproduce exactly belongs in a raw-line instead.
 
-const { parseTemplate, serializeNodes, parseAttrs } = require('./astroParser');
+import { parseTemplate, serializeNodes, parseAttrs, type AstroNode, type PageModel, type PageImport, type PropValue } from './astroParser.ts';
+
+type MdNodeList = AstroNode[] & { mdTrailingBlanks?: number };
+type ParseBlocksOpts = { mdx?: boolean; imports?: PageImport[]; esm?: string[] };
+type AstroNodeInit = Omit<AstroNode, 'id'> & { id?: string };
+
+function lineAt(lines: string[], i: number): string {
+  return lineAt(lines, i) ?? '';
+}
 
 let nextId = 1;
 const makeId = () => `m${nextId++}`;
@@ -49,19 +57,19 @@ const ESM_RE = /^(import|export)\s/;
 // Markdown frontmatter is YAML, not JS, so it is kept as text and handed to the
 // same frontmatter editor .astro pages use. `layout:` is read back out by name
 // because the layout picker needs it — see layoutFromFrontmatter.
-function splitFrontmatter(source) {
+export function splitFrontmatter(source: string): { frontmatter: string | null; body: string; offset: number } {
   const m = source.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/);
   if (!m) return { frontmatter: null, body: source, offset: 0 };
-  return { frontmatter: m[1], body: source.slice(m[0].length), offset: m[0].length };
+  return { frontmatter: m[1] ?? '', body: source.slice(m[0].length), offset: m[0].length };
 }
 
 // The `layout:` value from YAML frontmatter, unquoted. Markdown pages pick
 // their layout here rather than by importing it, so the app's layout picker
 // reads and writes this field.
-function layoutFromFrontmatter(frontmatter) {
+export function layoutFromFrontmatter(frontmatter: string): string | null {
   if (!frontmatter) return null;
   const m = frontmatter.match(/^[ \t]*layout[ \t]*:[ \t]*(.+?)[ \t]*$/m);
-  if (!m) return null;
+  if (!m || m[1] === undefined) return null;
   return m[1].replace(/^['"]|['"]$/g, '') || null;
 }
 
@@ -71,13 +79,13 @@ function layoutFromFrontmatter(frontmatter) {
 
 // Splits `lines` (already dedented to its own container) into block nodes.
 // `mdx` enables ESM imports and JSX blocks; `imports` collects the former.
-function parseBlocks(lines, { mdx, imports, esm }) {
-  const nodes = [];
+function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: ParseBlocksOpts): MdNodeList {
+  const nodes: MdNodeList = [];
   let i = 0;
 
-  const blankRun = () => {
+  const blankRun = (): number => {
     let n = 0;
-    while (i < lines.length && !lines[i].trim()) {
+    while (i < lines.length && !lineAt(lines, i).trim()) {
       n++;
       i++;
     }
@@ -87,29 +95,29 @@ function parseBlocks(lines, { mdx, imports, esm }) {
   // Blank lines are carried on the node that follows them, so the exact
   // spacing of the source comes back on serialize.
   let pendingBlanks = 0;
-  const push = (node) => {
-    node.id = makeId();
-    if (pendingBlanks) node.mdBlanksBefore = pendingBlanks;
+  const push = (node: AstroNodeInit): void => {
+    const full: AstroNode = { ...node, id: makeId() };
+    if (pendingBlanks) full.mdBlanksBefore = pendingBlanks;
     pendingBlanks = 0;
-    nodes.push(node);
+    nodes.push(full);
   };
 
   while (i < lines.length) {
-    if (!lines[i].trim()) {
+    const line = lineAt(lines, i);
+    if (!line.trim()) {
       pendingBlanks += blankRun();
       continue;
     }
-    const line = lines[i];
 
     // ── MDX: ESM imports and exports ──────────────────────────────────────
     // Hoisted out of the body into the same `imports` list an .astro page
     // has, so the palette can tell which components this page can use.
     if (mdx && ESM_RE.test(line)) {
       const start = i;
-      while (i < lines.length && lines[i].trim()) i++;
+      while (i < lines.length && lineAt(lines, i).trim()) i++;
       const text = lines.slice(start, i).join('\n');
       const im = text.match(/^import\s+(\w+)\s+from\s+['"]([^'"]+)['"]/);
-      if (im) imports.push({ name: im[1], path: im[2] });
+      if (im && im[1] !== undefined && im[2] !== undefined) imports.push({ name: im[1], path: im[2] });
       else esm.push(text);
       // Recorded so the block order survives even though the text lives
       // outside the tree.
@@ -125,7 +133,7 @@ function parseBlocks(lines, { mdx, imports, esm }) {
       const start = i;
       // JSX/HTML runs to the first blank line at depth zero, which is how
       // both markdown and MDX delimit an embedded block.
-      while (i < lines.length && lines[i].trim()) i++;
+      while (i < lines.length && lineAt(lines, i).trim()) i++;
       const text = lines.slice(start, i).join('\n');
       const parsed = parseTemplate(text);
       // One node per block, not per element. The canvas numbers markdown
@@ -145,7 +153,8 @@ function parseBlocks(lines, { mdx, imports, esm }) {
         // it would reformat a post the moment anything else on the page is
         // edited. Keeping the source lets serializeBlock emit it verbatim for
         // as long as the node still means the same thing.
-        if (parsed.nodes.length === 1) parsed.nodes[0].mdSource = text;
+        const only = parsed.nodes[0];
+        if (parsed.nodes.length === 1 && only) only.mdSource = text;
         for (const n of parsed.nodes) push(n);
       } else {
         push({ kind: 'raw-line', value: text });
@@ -156,19 +165,22 @@ function parseBlocks(lines, { mdx, imports, esm }) {
     // ── Fenced code ───────────────────────────────────────────────────────
     const fence = line.match(FENCE_RE);
     if (fence) {
-      const [, indent, marker, info] = fence;
-      const char = marker[0];
-      const body = [];
+      const indent = fence[1] ?? '';
+      const marker = fence[2] ?? '';
+      const info = fence[3] ?? '';
+      const char = marker.charAt(0);
+      const body: string[] = [];
       i++;
       let closed = false;
       while (i < lines.length) {
-        const close = lines[i].match(/^(\s{0,3})(`{3,}|~{3,})\s*$/);
-        if (close && close[2][0] === char && close[2].length >= marker.length) {
+        const close = lineAt(lines, i).match(/^(\s{0,3})(`{3,}|~{3,})\s*$/);
+        const closeFence = close?.[2];
+        if (close && closeFence && closeFence.charAt(0) === char && closeFence.length >= marker.length) {
           i++;
           closed = true;
           break;
         }
-        body.push(lines[i]);
+        body.push(lineAt(lines, i));
         i++;
       }
       push({
@@ -196,7 +208,11 @@ function parseBlocks(lines, { mdx, imports, esm }) {
     // ── ATX heading ───────────────────────────────────────────────────────
     const atx = line.match(ATX_RE);
     if (atx) {
-      const [, indent, hashes, gap, text, trail] = atx;
+      const indent = atx[1] ?? '';
+      const hashes = atx[2] ?? '';
+      const gap = atx[3] ?? '';
+      const text = atx[4] ?? '';
+      const trail = atx[5] ?? '';
       push({
         kind: 'element',
         name: `h${hashes.length}`,
@@ -212,19 +228,19 @@ function parseBlocks(lines, { mdx, imports, esm }) {
 
     // ── Blockquote ────────────────────────────────────────────────────────
     if (QUOTE_RE.test(line)) {
-      const inner = [];
+      const inner: string[] = [];
       let gap = ' ';
       while (i < lines.length) {
-        const q = lines[i].match(QUOTE_RE);
+        const q = lineAt(lines, i).match(QUOTE_RE);
         if (!q) {
           // A lazy continuation line belongs to the quote's last paragraph.
-          if (!lines[i].trim() || /^\s{0,3}(#|>|```|~~~|[-*+]\s|\d+[.)]\s)/.test(lines[i])) break;
-          inner.push(lines[i]);
+          if (!lineAt(lines, i).trim() || /^\s{0,3}(#|>|```|~~~|[-*+]\s|\d+[.)]\s)/.test(lineAt(lines, i))) break;
+          inner.push(lineAt(lines, i));
           i++;
           continue;
         }
         if (q[2]) gap = q[2];
-        inner.push(q[3]);
+        inner.push(q[3] ?? '');
         i++;
       }
       push({
@@ -241,34 +257,37 @@ function parseBlocks(lines, { mdx, imports, esm }) {
     const bullet = line.match(BULLET_RE);
     const ordered = line.match(ORDERED_RE);
     if (bullet || ordered) {
-      const listIndent = (bullet || ordered)[1];
+      const listMatch = bullet || ordered;
+      if (!listMatch) continue;
+      const listIndent = listMatch[1] ?? '';
       const ol = !!ordered;
-      const items = [];
+      const items: AstroNode[] = [];
       let looseSeen = false;
-      let marker = ol ? ordered[3] : bullet[2];
-      const start = ol ? Number(ordered[2]) : null;
-      let numbers = [];
+      let marker = (ol ? ordered?.[3] : bullet?.[2]) ?? '';
+      const start = ol ? Number(ordered?.[2]) : null;
+      let numbers: number[] = [];
 
       while (i < lines.length) {
-        const b = lines[i].match(BULLET_RE);
-        const o = lines[i].match(ORDERED_RE);
+        const b = lineAt(lines, i).match(BULLET_RE);
+        const o = lineAt(lines, i).match(ORDERED_RE);
         const m = ol ? o : b;
         // A different marker or indent starts a different list.
         if (!m || m[1] !== listIndent) break;
         if (ol ? m[3] !== marker : m[2] !== marker) break;
         if (ol) numbers.push(Number(m[2]));
-        const gap = ol ? m[4] : m[3];
-        const first = ol ? m[5] : m[4];
-        const contentIndent = listIndent.length + (ol ? m[2].length + 1 : 1) + gap.length;
-        const inner = [first];
+        const gap = (ol ? m[4] : m[3]) ?? '';
+        const first = (ol ? m[5] : m[4]) ?? '';
+        const numLen = (m[2] ?? '').length;
+        const contentIndent = listIndent.length + (ol ? numLen + 1 : 1) + gap.length;
+        const inner: string[] = [first];
         i++;
         // Continuation lines: anything indented under the item, plus blank
         // lines that are followed by more of the item.
         while (i < lines.length) {
-          if (!lines[i].trim()) {
+          if (!lineAt(lines, i).trim()) {
             let j = i;
-            while (j < lines.length && !lines[j].trim()) j++;
-            if (j < lines.length && lines[j].startsWith(' '.repeat(contentIndent))) {
+            while (j < lines.length && !lineAt(lines, j).trim()) j++;
+            if (j < lines.length && lineAt(lines, j).startsWith(' '.repeat(contentIndent))) {
               looseSeen = true;
               for (let k = i; k < j; k++) inner.push('');
               i = j;
@@ -276,8 +295,8 @@ function parseBlocks(lines, { mdx, imports, esm }) {
             }
             break;
           }
-          if (!lines[i].startsWith(' '.repeat(contentIndent))) break;
-          inner.push(lines[i].slice(contentIndent));
+          if (!lineAt(lines, i).startsWith(' '.repeat(contentIndent))) break;
+          inner.push(lineAt(lines, i).slice(contentIndent));
           i++;
         }
         items.push({
@@ -306,25 +325,25 @@ function parseBlocks(lines, { mdx, imports, esm }) {
 
     // A table's shape lives in its alignment row; nothing in the tree models
     // that, so it stays source.
-    if (line.includes('|') && i + 1 < lines.length && /^[\s|:-]+$/.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+    if (line.includes('|') && i + 1 < lines.length && /^[\s|:-]+$/.test(lineAt(lines, i + 1)) && lineAt(lines, i + 1).includes('-')) {
       const start = i;
-      while (i < lines.length && lines[i].trim()) i++;
+      while (i < lines.length && lineAt(lines, i).trim()) i++;
       push({ kind: 'raw-line', value: lines.slice(start, i).join('\n') });
       continue;
     }
 
     // ── Paragraph (and the setext heading it can turn out to be) ──────────
     const start = i;
-    while (i < lines.length && lines[i].trim()) {
+    while (i < lines.length && lineAt(lines, i).trim()) {
       // A paragraph ends where another block begins.
       if (
         i > start &&
-        (ATX_RE.test(lines[i]) ||
-          FENCE_RE.test(lines[i]) ||
-          RULE_RE.test(lines[i]) ||
-          QUOTE_RE.test(lines[i]) ||
-          /^\s{0,3}</.test(lines[i]) ||
-          SETEXT_RE.test(lines[i]))
+        (ATX_RE.test(lineAt(lines, i)) ||
+          FENCE_RE.test(lineAt(lines, i)) ||
+          RULE_RE.test(lineAt(lines, i)) ||
+          QUOTE_RE.test(lineAt(lines, i)) ||
+          /^\s{0,3}</.test(lineAt(lines, i)) ||
+          SETEXT_RE.test(lineAt(lines, i)))
       ) {
         break;
       }
@@ -336,10 +355,10 @@ function parseBlocks(lines, { mdx, imports, esm }) {
     // decided here rather than by looking ahead, because `---` is both a
     // setext underline and a thematic break and only the paragraph above it
     // tells them apart: touching the text it's a heading, separated by a
-    // blank line it's a rule (the blank ends the paragraph first, so `lines[i]`
+    // blank line it's a rule (the blank ends the paragraph first, so `lineAt(lines, i)`
     // is the blank, not the dashes).
-    if (i < lines.length && SETEXT_RE.test(lines[i])) {
-      const underline = lines[i];
+    if (i < lines.length && SETEXT_RE.test(lineAt(lines, i))) {
+      const underline = lineAt(lines, i);
       i++;
       push({
         kind: 'element',
@@ -352,9 +371,9 @@ function parseBlocks(lines, { mdx, imports, esm }) {
     }
     const img = text.match(IMAGE_ONLY_RE);
     if (img) {
-      const props = { src: { type: 'string', value: img[2] } };
-      if (img[1]) props.alt = { type: 'string', value: img[1] };
-      if (img[3]) props.title = { type: 'string', value: img[3] };
+      const props: Record<string, PropValue> = { src: { type: 'string', value: img[2] ?? '' } };
+      if (img[1]) props['alt'] = { type: 'string', value: img[1] };
+      if (img[3]) props['title'] = { type: 'string', value: img[3] };
       push({ kind: 'element', name: 'img', props, children: null, mdImage: true });
       continue;
     }
@@ -376,21 +395,22 @@ function parseBlocks(lines, { mdx, imports, esm }) {
 // Serialization
 // ---------------------------------------------------------------------------
 
-function serializeBlocks(nodes, out) {
+function serializeBlocks(nodes: MdNodeList | AstroNode[], out: string[]): void {
   for (const node of nodes || []) {
     for (let b = 0; b < (node.mdBlanksBefore || 0); b++) out.push('');
     serializeBlock(node, out);
   }
-  for (let b = 0; b < (nodes?.mdTrailingBlanks || 0); b++) out.push('');
+  const trailing = Array.isArray(nodes) && 'mdTrailingBlanks' in nodes ? nodes.mdTrailingBlanks || 0 : 0;
+  for (let b = 0; b < trailing; b++) out.push('');
 }
 
 // A node the app created (from the insert palette, or by pasting) has none of
 // the md* source details, so these defaults are also the "new block" format.
-function serializeBlock(node, out) {
-  const textOf = (n) =>
+function serializeBlock(node: AstroNode, out: string[]): void {
+  const textOf = (n: AstroNode): string =>
     (n.children || [])
-      .filter((c) => c.kind === 'text')
-      .map((c) => c.value)
+      .filter((c: AstroNode) => c.kind === 'text')
+      .map((c: AstroNode) => c.value ?? '')
       .join('');
 
   switch (node.kind) {
@@ -433,7 +453,10 @@ function serializeBlock(node, out) {
   }
 
   if (name === 'img') {
-    const val = (p) => (node.props?.[p]?.value ?? '');
+    const val = (p: string): string => {
+      const prop = node.props?.[p];
+      return prop && 'value' in prop ? String(prop.value ?? '') : '';
+    };
     const title = val('title') ? ` "${val('title')}"` : '';
     out.push(`![${val('alt')}](${val('src')}${title})`);
     return;
@@ -441,15 +464,16 @@ function serializeBlock(node, out) {
 
   if (name === 'pre') {
     const fence = node.mdFence ?? '```';
-    const info = node.mdInfo ?? node.props?.lang?.value ?? '';
+    const langProp = node.props?.['lang'];
+    const info = node.mdInfo ?? (langProp && 'value' in langProp ? String(langProp.value ?? '') : '');
     out.push(`${indent}${fence}${info}`);
-    out.push(...textOf(node).split('\n').filter((l, idx, arr) => !(arr.length === 1 && l === '')));
+    out.push(...textOf(node).split('\n').filter((l: string, idx: number, arr: string[]) => !(arr.length === 1 && l === '')));
     if (!node.mdUnclosed) out.push(`${indent}${fence}`);
     return;
   }
 
   if (name === 'blockquote') {
-    const inner = [];
+    const inner: string[] = [];
     serializeBlocks(node.children || [], inner);
     const gap = node.mdGap ?? ' ';
     for (const l of inner) out.push(l ? `>${gap}${l}` : '>');
@@ -459,16 +483,17 @@ function serializeBlock(node, out) {
   if (name === 'ul' || name === 'ol') {
     const ol = name === 'ol';
     const marker = node.mdMarker ?? (ol ? '.' : '-');
-    const start = Number(node.props?.start?.value ?? 1) || 1;
-    (node.children || []).forEach((item, idx) => {
+    const startProp = node.props?.['start'];
+    const start = Number(startProp && 'value' in startProp ? startProp.value ?? 1 : 1) || 1;
+    (node.children || []).forEach((item: AstroNode, idx: number) => {
       for (let b = 0; b < (item.mdBlanksBefore || 0); b++) out.push('');
       const num = ol ? String(node.mdNumbers?.[idx] ?? start + idx) : '';
       const bullet = ol ? `${num}${marker}` : marker;
       const gap = item.mdGap ?? ' ';
-      const inner = [];
+      const inner: string[] = [];
       serializeBlocks(item.children || [], inner);
       const pad = ' '.repeat(indent.length + bullet.length + gap.length);
-      inner.forEach((l, k) => {
+      inner.forEach((l: string, k: number) => {
         if (k === 0) out.push(`${indent}${bullet}${gap}${l}`);
         else out.push(l ? pad + l : '');
       });
@@ -499,10 +524,10 @@ function serializeBlock(node, out) {
 // Page API — mirrors parsePage / serializePage in astroParser.js
 // ---------------------------------------------------------------------------
 
-function parseMarkdownPage(source, { mdx = false } = {}) {
+export function parseMarkdownPage(source: string, { mdx = false }: { mdx?: boolean } = {}): { editable: true; model: PageModel } {
   const { frontmatter, body } = splitFrontmatter(source);
-  const imports = [];
-  const esm = [];
+  const imports: PageImport[] = [];
+  const esm: string[] = [];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const lines = body.split(/\r?\n/);
   // A trailing newline shows up as one empty final element; it is the file's
@@ -522,7 +547,7 @@ function parseMarkdownPage(source, { mdx = false } = {}) {
       // surfaced separately so the layout picker can drive it.
       extraFrontmatter: frontmatter ?? '',
       frontmatterLang: 'yaml',
-      layoutPath: layoutFromFrontmatter(frontmatter),
+      layoutPath: layoutFromFrontmatter(frontmatter ?? ''),
       nodes,
       mdEol: eol,
       mdEndsWithNewline: endsWithNewline,
@@ -531,8 +556,8 @@ function parseMarkdownPage(source, { mdx = false } = {}) {
   };
 }
 
-function serializeMarkdownPage(model) {
-  const out = [];
+export function serializeMarkdownPage(model: PageModel): string {
+  const out: string[] = [];
   const fm = model.extraFrontmatter ?? '';
   if (model.mdHasFrontmatter || fm.trim()) {
     out.push('---');
@@ -544,9 +569,3 @@ function serializeMarkdownPage(model) {
   return out.join(eol) + (model.mdEndsWithNewline === false ? '' : eol);
 }
 
-module.exports = {
-  parseMarkdownPage,
-  serializeMarkdownPage,
-  layoutFromFrontmatter,
-  splitFrontmatter,
-};

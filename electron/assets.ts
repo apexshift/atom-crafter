@@ -3,22 +3,22 @@
 // mkdir and text IO stamp then notify assets:changed on success; reads send
 // nothing. The asset protocol, recents thumbs, and watchers stay on the host.
 
-const { ipcMain, dialog, shell } = require('electron');
-const path = require('path');
-const fs = require('fs');
+import fs from 'node:fs';
+import path from 'node:path';
+import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
+import { markSelfWrite } from './watch.ts';
 
-const { markSelfWrite } = require('./watch');
+type Send = (channel: string, payload?: unknown) => void;
+type ProjectRoot = () => string | null;
+type GetWindow = () => BrowserWindow | null;
 
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
-/** @type {() => string | null} */
-let projectRoot = () => null;
-/** @type {() => import('electron').BrowserWindow | null} */
-let getWindow = () => null;
+let send: Send = () => {};
+let projectRoot: ProjectRoot = () => null;
+let getWindow: GetWindow = () => null;
 
 // Root the caller can trust — every handle throws rather than fake a
 // welcome-screen empty shape when nothing is open.
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
@@ -35,21 +35,29 @@ function requireRoot() {
 // the first segment, which keeps one string identifying a file across
 // listing, moving, renaming and picking, and makes a cross-root move just a
 // move.
-const ASSET_ROOTS = ['public', 'src'];
+const ASSET_ROOTS = ['public', 'src'] as const;
+type AssetRoot = (typeof ASSET_ROOTS)[number];
 
-// Media only under src/: everything else there is code. public/ lists
-// whatever is in it — that folder exists to be served.
+function isAssetRoot(value: string): value is AssetRoot {
+  for (const root of ASSET_ROOTS) {
+    if (root === value) return true;
+  }
+  return false;
+}
+
 const MEDIA_EXT =
   /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|woff2?|ttf|otf|eot)$/i;
 
-const rootOfRel = (rel) => String(rel || '').split('/')[0];
+function rootOfRel(rel: string): string {
+  return String(rel || '').split('/')[0] ?? '';
+}
 
 // Refuses anything that escapes the two roots. Not host assertInProject —
 // Assets scopes to public/ and src/, not the whole open project.
-function assetAbs(root, rel) {
+function assetAbs(root: string, rel: string): string {
   const clean = String(rel || '').replace(/^\/+/, '');
   const r = rootOfRel(clean);
-  if (!ASSET_ROOTS.includes(r)) throw new Error('Invalid asset path');
+  if (!isAssetRoot(r)) throw new Error('Invalid asset path');
   const rootAbs = path.resolve(root, r);
   const abs = path.resolve(root, clean);
   if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) {
@@ -59,7 +67,7 @@ function assetAbs(root, rel) {
 }
 
 // A destination name that doesn't collide: name.ext, name-1.ext, name-2.ext …
-function uniqueDest(dir, name) {
+function uniqueDest(dir: string, name: string): string {
   const ext = path.extname(name);
   const base = path.basename(name, ext);
   let candidate = name;
@@ -70,7 +78,7 @@ function uniqueDest(dir, name) {
   return path.join(dir, candidate);
 }
 
-function copyAssetsIn(root, destRel, filePaths) {
+function copyAssetsIn(root: string, destRel: string, filePaths: string[]): { added: number } {
   const destDir = assetAbs(root, destRel);
   fs.mkdirSync(destDir, { recursive: true });
   let added = 0;
@@ -91,14 +99,18 @@ function copyAssetsIn(root, destRel, filePaths) {
 // Text assets (css/js/json/svg/…) are editable in the floating code window.
 const MAX_EDITABLE_BYTES = 5 * 1024 * 1024;
 
+function byteAt(buf: Buffer, i: number): number {
+  return buf[i] ?? 0;
+}
+
 // An image's pixel size, read from the file's own header.
 //
 // Astro takes the intrinsic size straight from a local asset — only a remote
 // source gets `inferSize`. So a width/height field over a project file should
 // say what that size IS, and to do that the app has to know it without
 // waiting for a thumbnail somewhere to finish decoding.
-function imageSizeOf(abs) {
-  let fd;
+function imageSizeOf(abs: string): { w: number; h: number } | null {
+  let fd: number | undefined;
   try {
     fd = fs.openSync(abs, 'r');
     const head = Buffer.alloc(32768);
@@ -122,17 +134,20 @@ function imageSizeOf(abs) {
         return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
       }
       if (kind === 'VP8X') {
-        const w = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
-        const h = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+        const w = 1 + (byteAt(buf, 24) | (byteAt(buf, 25) << 8) | (byteAt(buf, 26) << 16));
+        const h = 1 + (byteAt(buf, 27) | (byteAt(buf, 28) << 8) | (byteAt(buf, 29) << 16));
         return { w, h };
       }
     }
     // JPEG: walk the segments to the start-of-frame, which carries the size.
-    if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    if (buf.length > 4 && byteAt(buf, 0) === 0xff && byteAt(buf, 1) === 0xd8) {
       let at = 2;
       while (at + 9 < buf.length) {
-        if (buf[at] !== 0xff) { at += 1; continue; }
-        const marker = buf[at + 1];
+        if (byteAt(buf, at) !== 0xff) {
+          at += 1;
+          continue;
+        }
+        const marker = byteAt(buf, at + 1);
         const len = buf.readUInt16BE(at + 2);
         // SOF0…SOF15, minus the four that aren't frame headers.
         if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc, 0xd8].includes(marker)) {
@@ -145,7 +160,7 @@ function imageSizeOf(abs) {
     if (/\.svg$/i.test(abs)) {
       const text = buf.toString('utf8');
       const tag = text.match(/<svg\b[^>]*>/i)?.[0] || '';
-      const num = (name) => {
+      const num = (name: string): number | null => {
         const raw = tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i'))?.[1];
         return raw && /^[\d.]+(px)?$/i.test(raw.trim()) ? Math.round(parseFloat(raw)) : null;
       };
@@ -153,37 +168,62 @@ function imageSizeOf(abs) {
       const h = num('height');
       if (w && h) return { w, h };
       const box = tag.match(/\bviewBox\s*=\s*["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)/i);
-      if (box) return { w: Math.round(parseFloat(box[1])), h: Math.round(parseFloat(box[2])) };
+      const boxW = box?.[1];
+      const boxH = box?.[2];
+      if (boxW !== undefined && boxH !== undefined) {
+        return { w: Math.round(parseFloat(boxW)), h: Math.round(parseFloat(boxH)) };
+      }
     }
   } catch {
     /* unreadable or a format we don't decode — the caller falls back */
   } finally {
-    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* already gone */ }
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* already gone */
+      }
+    }
   }
   return null;
+}
+
+interface AssetEntry {
+  rel: string;
+  name: string;
+  parent: string;
+  isDir: boolean;
+  root: string;
+  isRoot?: boolean;
+  size?: number;
+  abs?: string;
+}
+
+export interface RegisterAssetsBag {
+  send: Send;
+  projectRoot: ProjectRoot;
+  getWindow: GetWindow;
 }
 
 /**
  * Called once at app ready. Binds every assets:* handle. Ignores the
  * renderer's projectPath on every handle; uses projectRoot() instead.
  * getWindow only parents the upload picker.
- *
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
+export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: RegisterAssetsBag): void {
   send = s;
   projectRoot = pr;
   getWindow = gw;
 
-  ipcMain.handle('assets:list', async (_e, _projectPath) => {
+  ipcMain.handle('assets:list', async (_e, _projectPath: unknown) => {
     const root = requireRoot();
-    const entries = [];
+    const entries: AssetEntry[] = [];
     // Folders are only worth showing when something is in them, which for
     // src/ means "holds media somewhere below" — otherwise every component
     // folder in the project would show up as an empty asset folder.
-    const walk = (dir, rel, mediaOnly) => {
+    const walk = (dir: string, rel: string, mediaOnly: boolean): boolean => {
       let held = false;
-      let names = [];
+      let names: fs.Dirent[] = [];
       try {
         names = fs.readdirSync(dir, { withFileTypes: true });
       } catch {
@@ -195,10 +235,16 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
         const entryRel = `${rel}/${entry.name}`;
         if (entry.isDirectory()) {
           const at = entries.length;
-          const placeholder = { rel: entryRel, name: entry.name, parent: rel, isDir: true, root: rootOfRel(rel) };
+          const placeholder: AssetEntry = {
+            rel: entryRel,
+            name: entry.name,
+            parent: rel,
+            isDir: true,
+            root: rootOfRel(rel),
+          };
           entries.push(placeholder);
-          const any = walk(full, entryRel, mediaOnly);
-          if (any) held = true;
+          const foundBelow = walk(full, entryRel, mediaOnly);
+          if (foundBelow) held = true;
           else if (mediaOnly) entries.splice(at, 1); // nothing below it — not an asset folder
         } else {
           if (mediaOnly && !MEDIA_EXT.test(entry.name)) continue;
@@ -240,22 +286,27 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
   });
 
   // Opens a picker and copies the chosen files into <root>/<destRel>.
-  ipcMain.handle('assets:pickUpload', async (_e, { destRel }) => {
+  ipcMain.handle('assets:pickUpload', async (_e, { destRel }: { destRel: string }) => {
     const root = requireRoot();
     const win = getWindow();
-    const result = win
-      ? await dialog.showOpenDialog(win, { title: 'Upload assets', properties: ['openFile', 'multiSelections'] })
-      : await dialog.showOpenDialog({ title: 'Upload assets', properties: ['openFile', 'multiSelections'] });
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Upload assets',
+      properties: ['openFile', 'multiSelections'],
+    };
+    const result = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
     if (result.canceled || !result.filePaths.length) return { added: 0 };
     return copyAssetsIn(root, destRel, result.filePaths);
   });
 
   // Copies OS-dragged files into <root>/<destRel>.
-  ipcMain.handle('assets:upload', async (_e, { destRel, filePaths }) => {
-    return copyAssetsIn(requireRoot(), destRel, filePaths || []);
-  });
+  ipcMain.handle(
+    'assets:upload',
+    async (_e, { destRel, filePaths }: { destRel: string; filePaths?: string[] }) => {
+      return copyAssetsIn(requireRoot(), destRel, filePaths || []);
+    }
+  );
 
-  ipcMain.handle('assets:move', async (_e, { fromRel, toDirRel }) => {
+  ipcMain.handle('assets:move', async (_e, { fromRel, toDirRel }: { fromRel: string; toDirRel: string }) => {
     const root = requireRoot();
     const from = assetAbs(root, fromRel);
     const toDir = assetAbs(root, toDirRel);
@@ -285,7 +336,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
     return { ok: true };
   });
 
-  ipcMain.handle('assets:rename', async (_e, { rel, newName }) => {
+  ipcMain.handle('assets:rename', async (_e, { rel, newName }: { rel: string; newName: string }) => {
     const root = requireRoot();
     const clean = String(newName).trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid name');
@@ -304,7 +355,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
   // as often as it is a placeholder, references to it live in files this
   // does not read, and the app has no copy of it — so "gone" has to mean
   // somewhere they can get it back from without us.
-  ipcMain.handle('assets:delete', async (_e, { rel }) => {
+  ipcMain.handle('assets:delete', async (_e, { rel }: { rel: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     if (!fs.existsSync(abs)) return { ok: false };
@@ -314,7 +365,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
     return { ok: true };
   });
 
-  ipcMain.handle('assets:readText', async (_e, { rel }) => {
+  ipcMain.handle('assets:readText', async (_e, { rel }: { rel: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     const stat = fs.statSync(abs);
@@ -324,7 +375,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
     return { text: fs.readFileSync(abs, 'utf8') };
   });
 
-  ipcMain.handle('assets:writeText', async (_e, { rel, text }) => {
+  ipcMain.handle('assets:writeText', async (_e, { rel, text }: { rel: string; text: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     markSelfWrite(abs);
@@ -333,7 +384,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
     return { ok: true };
   });
 
-  ipcMain.handle('assets:mkdir', async (_e, { parentRel, name }) => {
+  ipcMain.handle('assets:mkdir', async (_e, { parentRel, name }: { parentRel: string; name: string }) => {
     const root = requireRoot();
     const clean = String(name).trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid folder name');
@@ -344,7 +395,7 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
     return { ok: true };
   });
 
-  ipcMain.handle('assets:dimensions', async (_e, { rel }) => {
+  ipcMain.handle('assets:dimensions', async (_e, { rel }: { rel: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     return { dims: imageSizeOf(abs) };
@@ -355,6 +406,4 @@ function registerAssets({ send: s, projectRoot: pr, getWindow: gw }) {
  * Host calls as part of cleanupAll(). Assets owns no watcher or child — a
  * no-op is a valid cleanup here. Does not unbind IPC. Idempotent.
  */
-function cleanupAssets() {}
-
-module.exports = { registerAssets, cleanupAssets };
+export function cleanupAssets(): void {}

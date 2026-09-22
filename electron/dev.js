@@ -12,10 +12,10 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile, spawnSync, execFileSync } = require('child_process');
 
-const { resolveNodeBin, nodeCliCommand } = require('./nodeBin');
-const { findFreePort, portAnswers, serverAlive } = require('./netProbe');
-const { probeUrl } = require('./devProbe');
-const { readInjectedRoutes } = require('./injectedRoutes.js');
+const { resolveNodeBin, nodeCliCommand } = require('./nodeBin.ts');
+const { findFreePort, portAnswers, serverAlive } = require('./netProbe.ts');
+const { probeUrl } = require('./devProbe.ts');
+const { readInjectedRoutes } = require('./injectedRoutes.ts');
 const { ensurePreviewWorktree, removePreviewWorktree } = require('./git/git.ts');
 
 const isWin = process.platform === 'win32';
@@ -458,7 +458,7 @@ function writeMarkerConfig(projectPath) {
     // archive; this points at that copy. Unpacked in dev too (no asar in the
     // path), so the replace is a no-op there.
     const parserPath = path
-      .join(__dirname, 'astroParser.js')
+      .join(__dirname, 'astroParser.ts')
       .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
     const pagesDir = toPosix(path.join(projectPath, 'src', 'pages'));
     const srcDir = toPosix(path.join(projectPath, 'src'));

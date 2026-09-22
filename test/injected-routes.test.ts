@@ -8,7 +8,7 @@ import path from 'path';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { readInjectedRoutes, packageOf } = require('../electron/injectedRoutes.js') as {
+const { readInjectedRoutes, packageOf } = require('../electron/injectedRoutes.ts') as {
   readInjectedRoutes: (dir: string) => any[];
   packageOf: (entrypoint: string) => string | null;
 };

@@ -35,14 +35,21 @@
 // and process handling. Everything here is the filesystem and git side, so it
 // can be tested (test/preview-worktree.js) without booting Astro.
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** Injected git runner — main repairs PATH; tests call execFile plainly. */
+export type GitRunner = (
+  projectPath: string,
+  args: string[],
+  opts?: { timeout?: number }
+) => Promise<{ stdout: string; stderr: string }>;
 
 /** Where the preview checkout lives, and the directory git must not see. */
-const PREVIEW_DIR = path.join('.atomcrafter', 'preview');
+export const PREVIEW_DIR = path.join('.atomcrafter', 'preview');
 const EXCLUDE_LINE = '.atomcrafter/';
 
-const previewPath = (projectPath) => path.join(projectPath, PREVIEW_DIR);
+export const previewPath = (projectPath: string): string => path.join(projectPath, PREVIEW_DIR);
 
 /**
  * Make git ignore `.atomcrafter/` locally.
@@ -51,11 +58,11 @@ const previewPath = (projectPath) => path.join(projectPath, PREVIEW_DIR);
  * user's own project — in the file picker, in the commit box, in every status
  * the app reads — and the first thing they would do is commit it.
  */
-function ensureExcluded(projectPath) {
+export function ensureExcluded(projectPath: string): boolean {
   // In a worktree, `.git` is a file pointing elsewhere; the exclude file we
   // want is always the main repository's.
   const gitDir = path.join(projectPath, '.git');
-  let infoDir;
+  let infoDir: string;
   try {
     const stat = fs.statSync(gitDir);
     infoDir = stat.isDirectory()
@@ -89,13 +96,21 @@ function ensureExcluded(projectPath) {
   }
 }
 
+export interface EnsureWorktreeOptions {
+  projectPath: string;
+  ref: string;
+}
+
 /**
  * A checkout of `ref`, ready to run a dev server against.
  *
  * Created on first use and moved on every use after, so browsing history costs
  * one checkout rather than one per commit. Returns the path.
  */
-async function ensureWorktree(git, { projectPath, ref }) {
+export async function ensureWorktree(
+  git: GitRunner,
+  { projectPath, ref }: EnsureWorktreeOptions
+): Promise<string> {
   ensureExcluded(projectPath);
   const dir = previewPath(projectPath);
 
@@ -128,7 +143,7 @@ async function ensureWorktree(git, { projectPath, ref }) {
   return dir;
 }
 
-async function isRegistered(git, projectPath, dir) {
+async function isRegistered(git: GitRunner, projectPath: string, dir: string): Promise<boolean> {
   try {
     const { stdout } = await git(projectPath, ['worktree', 'list', '--porcelain']);
     const target = fs.existsSync(dir) ? fs.realpathSync(dir) : path.resolve(dir);
@@ -148,6 +163,10 @@ async function isRegistered(git, projectPath, dir) {
   }
 }
 
+export interface RemoveWorktreeOptions {
+  projectPath: string;
+}
+
 /**
  * Take the preview checkout away.
  *
@@ -155,7 +174,10 @@ async function isRegistered(git, projectPath, dir) {
  * by definition — nothing in it was ever the user's work, so there is nothing
  * in it to protect.
  */
-async function removeWorktree(git, { projectPath }) {
+export async function removeWorktree(
+  git: GitRunner,
+  { projectPath }: RemoveWorktreeOptions
+): Promise<{ ok: true }> {
   const dir = previewPath(projectPath);
   try {
     await git(projectPath, ['worktree', 'remove', '--force', dir]);
@@ -178,5 +200,3 @@ async function removeWorktree(git, { projectPath }) {
   }
   return { ok: true };
 }
-
-module.exports = { ensureWorktree, removeWorktree, ensureExcluded, previewPath, PREVIEW_DIR };

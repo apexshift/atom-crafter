@@ -13,7 +13,7 @@ import {
   type ComponentProperties,
 } from '../shared/componentProperties.ts';
 import { err, ok, type Result } from '../shared/result.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.js';
+import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
 import { readPropertyConsumers } from './propertyConsumers.ts';
@@ -25,11 +25,19 @@ import {
 } from './propertyRename.ts';
 
 const requireFromHere = createRequire(__filename);
+function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) => void } {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof Reflect.get(value, 'markSelfWrite') === 'function'
+  );
+}
 function stampSelfWrite(filePath: string): void {
-  const { markSelfWrite } = requireFromHere('./watch.js') as {
-    markSelfWrite: (p: string) => void;
-  };
-  markSelfWrite(filePath);
+  const mod = requireFromHere('./watch.ts');
+  if (!isWatchModule(mod)) {
+    throw new Error('watch.ts is missing markSelfWrite');
+  }
+  mod.markSelfWrite(filePath);
 }
 type ProjectRoot = () => string | null;
 

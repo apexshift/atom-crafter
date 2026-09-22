@@ -6,11 +6,11 @@ import fs from 'fs';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { decodeEntities, encodeText } = require('../electron/htmlText.js') as {
+const { decodeEntities, encodeText } = require('../electron/htmlText.ts') as {
   decodeEntities: (raw: string) => string;
   encodeText: (chars: string) => string;
 };
-const { parsePage, serializePage } = require('../electron/astroParser.js') as {
+const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { model: any };
   serializePage: (model: any) => string;
 };

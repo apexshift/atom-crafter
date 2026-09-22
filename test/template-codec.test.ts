@@ -6,7 +6,7 @@ import { getTemplateCodec, resetTemplateCodecCache } from '../src/templateCodec'
 import type { Node } from '../src/page/pageModel';
 
 const require = createRequire(import.meta.url);
-const { serializeNodes, parseTemplate } = require('../electron/astroParser.js') as {
+const { serializeNodes, parseTemplate } = require('../electron/astroParser.ts') as {
   serializeNodes: (nodes: Node[]) => string;
   parseTemplate: (source: string) => { nodes: Node[]; clean: boolean };
 };

@@ -16,12 +16,12 @@ import PalettePanel from '../src/panels/PalettePanel.jsx';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
 const require = createRequire(import.meta.url);
-const { componentFile } = require('../electron/componentFile.js') as { componentFile: (opts: any) => any };
-const { parsePage, parsePropSchema } = require('../electron/astroParser.js') as {
+const { componentFile } = require('../electron/componentFile.ts') as { componentFile: (opts: any) => any };
+const { parsePage, parsePropSchema } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { model: any };
   parsePropSchema: (src: string) => { name: string }[];
 };
-const { componentUsage, countIn } = require('../electron/componentUsage.js') as {
+const { componentUsage, countIn } = require('../electron/componentUsage.ts') as {
   componentUsage: (opts: any) => { files: any[]; total: number };
   countIn: (text: string, name: string) => number;
 };

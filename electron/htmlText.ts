@@ -13,7 +13,7 @@
 // The named entities that turn up in hand-written markup. Not the full HTML
 // table — that is 2231 names, nearly all of them for characters nobody types —
 // but everything an author reaches for, plus the five that are structural.
-const NAMED = {
+const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
   nbsp: ' ', copy: '©', reg: '®', trade: '™', deg: '°',
   hellip: '…', mdash: '—', ndash: '–', minus: '−', shy: '­',
@@ -36,8 +36,8 @@ const ENTITY = /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi;
 /** The characters an entity stands for. Anything unrecognised is left alone —
  *  a name this doesn't know is still valid HTML, and rewriting it as itself is
  *  better than mangling it. */
-function decodeEntities(text) {
-  return String(text ?? '').replace(ENTITY, (whole, body) => {
+export function decodeEntities(text: unknown): string {
+  return String(text ?? '').replace(ENTITY, (whole, body: string) => {
     if (body[0] === '#') {
       const code =
         body[1] === 'x' || body[1] === 'X'
@@ -62,13 +62,14 @@ function decodeEntities(text) {
  * `&copy;` in a file that says `©` everywhere else would be the editor imposing
  * its own habits.
  */
-function encodeText(text) {
+export function encodeText(text: unknown): string {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/ /g, '&#160;')
-    .replace(/[   ‌‍­]/g, (c) => `&#${c.codePointAt(0)};`);
+    .replace(/[   ‌‍­]/g, (c) => {
+      const cp = c.codePointAt(0);
+      return cp === undefined ? c : `&#${cp};`;
+    });
 }
-
-module.exports = { decodeEntities, encodeText };

@@ -1,6 +1,219 @@
-const fs = require('fs');
-const path = require('path');
-const postcss = require('postcss');
+import fs from 'node:fs';
+import path from 'node:path';
+import postcss from 'postcss';
+import type { ChildNode, Declaration, Root, Rule } from 'postcss';
+
+type VarKind = 'color' | 'number' | 'size' | 'font';
+
+interface CommentEntry {
+  kind: 'comment';
+  text: string;
+  textStart: number;
+  textEnd: number;
+}
+
+interface VarEntry {
+  kind: 'var';
+  name: string;
+  value: string;
+  important: boolean;
+  valueStart: number;
+  valueEnd: number;
+  line: number;
+  selector?: string;
+}
+
+type RuleEntry = CommentEntry | VarEntry;
+
+interface RuleModel {
+  selector: string;
+  selectors: string[];
+  context: string[];
+  line: number;
+  entries: RuleEntry[];
+}
+
+interface NameSplit {
+  prefix: string;
+  suffix: string;
+}
+
+interface Family {
+  prefixes: string[];
+  rows: string[];
+  self: boolean;
+}
+
+interface Column {
+  id: string;
+  label: string;
+  selector?: string;
+  context?: string[];
+  line?: number;
+}
+
+interface Cell {
+  name: string;
+  value: string;
+  file: string;
+  selector: string;
+  valueStart: number;
+  valueEnd: number;
+  line: number;
+  column: string;
+  ref?: string | null | undefined;
+  resolved?: string | null | undefined;
+  color?: string | null | undefined;
+  unknownColor?: boolean | undefined;
+  kind?: VarKind | undefined;
+}
+
+interface Row {
+  label: string;
+  name?: string;
+  cells: Array<Cell | null>;
+}
+
+interface Block {
+  kind: 'rows' | 'matrix';
+  title: string | null;
+  titleStart?: number | undefined;
+  titleEnd?: number | undefined;
+  columns?: Column[] | undefined;
+  rows: Row[];
+}
+
+interface Group {
+  kind: 'modes' | 'single';
+  label: string;
+  columns: Column[];
+  blocks: Block[];
+}
+
+interface FileModel {
+  rel: string;
+  name: string;
+  error?: string;
+  groups: Group[];
+  declarations?: RuleModel[];
+  count?: number;
+}
+
+interface MutationOk {
+  ok: true;
+  stale?: boolean;
+  changed?: boolean;
+  name?: string;
+  title?: string;
+  files?: number;
+  occurrences?: number;
+  error?: undefined;
+}
+
+interface MutationFail {
+  ok: false;
+  stale?: boolean;
+  error: string;
+  changed?: undefined;
+  name?: undefined;
+  title?: undefined;
+  files?: undefined;
+  occurrences?: undefined;
+}
+
+type MutationResult = MutationOk | MutationFail;
+
+interface SetVariableEdit {
+  file: string;
+  valueStart: number;
+  valueEnd: number;
+  expect?: string;
+  value: string;
+}
+
+interface SectionTitleEdit {
+  file: string;
+  start: number;
+  end: number;
+  expect?: string;
+  title?: string;
+}
+
+interface RemoveSectionEdit {
+  file: string;
+  start: number;
+  end: number;
+  expect?: string;
+}
+
+interface MoveHeadingEdit {
+  file: string;
+  selector: string;
+  start: number;
+  end: number;
+  expect?: string;
+  before?: string | null;
+}
+
+interface AddSectionEdit {
+  file: string;
+  selector: string;
+  title?: string;
+  before?: string;
+  at?: number;
+}
+
+interface MoveVariableEdit {
+  file: string;
+  selector: string;
+  name: string;
+  target?: string | null;
+  at?: number;
+}
+
+interface MoveSectionEdit {
+  file: string;
+  selector: string;
+  names: string[];
+  target?: string | null;
+}
+
+interface AddVariableEdit {
+  file: string;
+  selector: string;
+  name: string;
+  value?: string;
+  after?: string;
+}
+
+interface RenamePair {
+  from: string;
+  to: string;
+}
+
+interface RenameVariablesEdit {
+  renames?: RenamePair[] | null;
+  markWrite?: (abs: string) => void;
+}
+
+interface SectionRun {
+  title: string | null;
+  titleStart?: number | undefined;
+  titleEnd?: number | undefined;
+  names: string[];
+}
+
+function leadingWs(text: string): string {
+  return text.match(/^\s*/)?.[0] ?? '';
+}
+
+function findRuleBySelector(root: Root, selector: string): Rule | null {
+  let found: Rule | null = null;
+  root.walkRules((candidate: Rule) => {
+    if (!found && candidate.selector === selector) found = candidate;
+  });
+  return found;
+}
 
 // Reading a project's CSS custom properties as something an editor can show.
 //
@@ -29,14 +242,14 @@ const postcss = require('postcss');
 const MAX_BYTES = 1024 * 1024;
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', '.atomcrafter']);
 
-const toPosix = (p) => p.split(path.sep).join('/');
+const toPosix = (p: string): string => p.split(path.sep).join('/');
 
 // --- reading ---------------------------------------------------------------
 
-function findStylesheets(projectPath) {
+function findStylesheets(projectPath: string): string[] {
   const roots = ['src', 'public', 'styles'].map((d) => path.join(projectPath, d));
-  const found = [];
-  const walk = (dir, depth) => {
+  const found: string[] = [];
+  const walk = (dir: string, depth: number): void => {
     if (depth > 8) return;
     let entries;
     try {
@@ -57,30 +270,39 @@ function findStylesheets(projectPath) {
 
 // Every custom property declared in one file, with where its value sits in the
 // text so it can be written back without reformatting anything around it.
-function readDeclarations(text) {
+function readDeclarations(text: string): RuleModel[] {
   const root = postcss.parse(text);
-  const rules = [];
+  const rules: RuleModel[] = [];
 
-  const contextOf = (node) => {
-    const parts = [];
-    let parent = node.parent;
-    while (parent && parent.type !== 'root') {
-      if (parent.type === 'atrule') parts.unshift(`@${parent.name} ${parent.params}`.trim());
-      else if (parent.type === 'rule') parts.unshift(parent.selector);
-      parent = parent.parent;
+  const contextOf = (node: ChildNode | Rule): string[] => {
+    const parts: string[] = [];
+    let parent: unknown = node.parent;
+    while (parent && typeof parent === 'object') {
+      const type = Reflect.get(parent, 'type');
+      if (type === 'root' || type === 'document') break;
+      if (type === 'atrule') {
+        const name = Reflect.get(parent, 'name');
+        const params = Reflect.get(parent, 'params');
+        parts.unshift(`@${String(name ?? '')} ${String(params ?? '')}`.trim());
+      } else if (type === 'rule') {
+        const selector = Reflect.get(parent, 'selector');
+        parts.unshift(String(selector ?? ''));
+      }
+      parent = Reflect.get(parent, 'parent');
     }
     return parts;
   };
 
-  root.walkRules((rule) => {
-    const entries = [];
+  root.walkRules((rule: Rule) => {
+    const entries: RuleEntry[] = [];
     for (const node of rule.nodes || []) {
       if (node.type === 'comment') {
         // Where the words are, inside the `/*` and the spacing postcss keeps in
         // raws: a heading in a single-rule file IS this comment, so renaming it
         // means writing here.
         const open = node.source?.start?.offset ?? 0;
-        const textStart = open + 2 + (node.raws?.left?.length ?? 0);
+        const leftRaw = node.raws.left;
+        const textStart = open + 2 + (typeof leftRaw === 'string' ? leftRaw.length : 0);
         entries.push({
           kind: 'comment',
           text: node.text.trim(),
@@ -96,7 +318,7 @@ function readDeclarations(text) {
       const end = node.source?.end?.offset ?? start;
       const declText = text.slice(start, end + 1);
       const colon = declText.indexOf(':', node.prop.length);
-      const leading = declText.slice(colon + 1).match(/^\s*/)[0].length;
+      const leading = leadingWs(declText.slice(colon + 1)).length;
       const valueStart = start + colon + 1 + leading;
       // Trailing `;` and whitespace are not part of the value.
       let valueEnd = start + declText.replace(/[\s;]+$/, '').length;
@@ -126,7 +348,7 @@ function readDeclarations(text) {
 
 // --- naming ----------------------------------------------------------------
 
-const titleize = (text) =>
+const titleize = (text: string): string =>
   String(text)
     .replace(/[-_]+/g, ' ')
     .trim()
@@ -135,7 +357,7 @@ const titleize = (text) =>
 // What to call a rule. A selector list usually leads with the generic one
 // (`:root, .theme-light, …`) and the name people use for it is the specific
 // one, so the first plain class wins over `:root`, `*` and anything nested.
-function labelForRule(rule) {
+function labelForRule(rule: RuleModel): string {
   const candidates = rule.selectors || [rule.selector];
   const simpleClass = candidates.find((s) => /^\.[a-z0-9_-]+$/i.test(s.trim()));
   const chosen = simpleClass || candidates[0] || rule.selector;
@@ -147,12 +369,14 @@ function labelForRule(rule) {
 
 // The stem shared by a set of labels, for naming a group of modes: "Theme
 // light" + "Theme dark" + "Theme brand" → "Theme".
-function commonStem(labels) {
+function commonStem(labels: string[]): string {
   if (!labels.length) return '';
   const words = labels.map((l) => l.split(/\s+/));
-  const stem = [];
-  for (let i = 0; i < words[0].length; i++) {
-    const word = words[0][i];
+  const stem: string[] = [];
+  const firstWords = words[0] ?? [];
+  for (let i = 0; i < firstWords.length; i++) {
+    const word = firstWords[i];
+    if (word === undefined) break;
     if (!words.every((w) => w[i] === word)) break;
     stem.push(word);
   }
@@ -161,9 +385,9 @@ function commonStem(labels) {
 
 // --- grouping --------------------------------------------------------------
 
-const namesOf = (rule) => rule.entries.filter((e) => e.kind === 'var').map((e) => e.name);
+const namesOf = (rule: RuleModel): string[] => rule.entries.filter((e) => e.kind === 'var').map((e) => e.name);
 
-const overlap = (a, b) => {
+const overlap = (a: string[], b: string[]): number => {
   const setB = new Set(b);
   const shared = a.filter((name) => setB.has(name)).length;
   return shared / Math.max(a.length, b.length);
@@ -174,9 +398,9 @@ const overlap = (a, b) => {
 // columns of a single table rather than as three tables nobody can compare.
 const MERGE_THRESHOLD = 0.6;
 
-function groupRules(rules) {
-  const groups = [];
-  const taken = new Set();
+function groupRules(rules: RuleModel[]): RuleModel[][] {
+  const groups: RuleModel[][] = [];
+  const taken = new Set<number>();
 
   rules.forEach((rule, index) => {
     if (taken.has(index)) return;
@@ -187,6 +411,7 @@ function groupRules(rules) {
     for (let other = index + 1; other < rules.length; other++) {
       if (taken.has(other)) continue;
       const candidate = rules[other];
+      if (!candidate) continue;
       if (candidate.context.join('|') !== rule.context.join('|')) continue;
       const otherNames = namesOf(candidate);
       const same = overlap(names, otherNames);
@@ -209,10 +434,10 @@ function groupRules(rules) {
 // --- families (the columns inside one rule) --------------------------------
 
 // Every way a name can be cut into a prefix and a suffix at a dash.
-function splits(name) {
+function splits(name: string): NameSplit[] {
   const body = name.replace(/^--/, '');
   const parts = body.split('-');
-  const out = [];
+  const out: NameSplit[] = [];
   for (let at = 1; at < parts.length; at++) {
     out.push({ prefix: parts.slice(0, at).join('-'), suffix: parts.slice(at).join('-') });
   }
@@ -231,8 +456,8 @@ function splits(name) {
 // The suffixes most of these prefixes declare. "Most" rather than "all",
 // because one variant carrying an extra property is normal and should not cost
 // everyone else the table.
-function rowsFor(prefixes, bySuffix, used) {
-  const rows = [];
+function rowsFor(prefixes: string[], bySuffix: Map<string, Set<string>>, used: Set<string>): string[] {
+  const rows: string[] = [];
   for (const [suffix, owners] of bySuffix) {
     const shared = prefixes.filter((p) => owners.has(p) && !used.has(`--${p}-${suffix}`));
     if (shared.length >= Math.max(2, Math.ceil(prefixes.length * 0.5))) rows.push(suffix);
@@ -240,18 +465,22 @@ function rowsFor(prefixes, bySuffix, used) {
   return rows;
 }
 
-function findFamilies(names) {
-  const bySuffix = new Map(); // suffix -> Set(prefix)
+function findFamilies(names: string[]): { families: Family[]; used: Set<string> } {
+  const bySuffix = new Map<string, Set<string>>(); // suffix -> Set(prefix)
   for (const name of names) {
     for (const { prefix, suffix } of splits(name)) {
-      if (!bySuffix.has(suffix)) bySuffix.set(suffix, new Set());
-      bySuffix.get(suffix).add(prefix);
+      let owners = bySuffix.get(suffix);
+      if (!owners) {
+        owners = new Set<string>();
+        bySuffix.set(suffix, owners);
+      }
+      owners.add(prefix);
     }
   }
 
   const nameSet = new Set(names);
-  const families = [];
-  const used = new Set();
+  const families: Family[] = [];
+  const used = new Set<string>();
 
 
   for (;;) {
@@ -261,7 +490,7 @@ function findFamilies(names) {
     // of fourteen `*-margin`/`*-trim` prefixes that would eat two rows out of
     // the real one. The family that accounts for the most declarations wins,
     // which is the deep one: seven headings by thirteen properties.
-    let best = null;
+    let best: { score: number; prefixes: string[]; rows: string[] } | null = null;
     for (const [suffix, prefixes] of bySuffix) {
       const seed = [...prefixes].filter((p) => !used.has(`--${p}-${suffix}`));
       if (seed.length < 2) continue;
@@ -302,7 +531,7 @@ function findFamilies(names) {
     });
     const columns = [...prefixes].sort((a, b) => (columnOrder.get(a) ?? 0) - (columnOrder.get(b) ?? 0));
 
-    const family = { prefixes: columns, rows: [], self: false };
+    const family: Family = { prefixes: columns, rows: [], self: false };
     // `--h1` itself, if it exists: the value the family is named for.
     if (columns.some((p) => nameSet.has(`--${p}`))) {
       family.self = true;
@@ -328,9 +557,9 @@ function findFamilies(names) {
 //
 // The longest shared start wins, so `--button-2-*` is its own thing rather than
 // six more rows of `--button-*`.
-function prefixSections(names) {
+function prefixSections(names: string[]): { loose: string[]; sections: Map<string, string[]> } {
   const nameSet = new Set(names);
-  const counts = new Map();
+  const counts = new Map<string, number>();
   for (const name of names) {
     const body = name.replace(/^--/, '');
     const parts = body.split('-');
@@ -341,13 +570,13 @@ function prefixSections(names) {
     }
   }
 
-  const qualifies = (prefix) => (counts.get(prefix) || 0) >= 2;
-  const assigned = new Map(); // prefix -> [names]
-  const loose = [];
+  const qualifies = (prefix: string): boolean => (counts.get(prefix) || 0) >= 2;
+  const assigned = new Map<string, string[]>(); // prefix -> [names]
+  const loose: string[] = [];
   for (const name of names) {
     const body = name.replace(/^--/, '');
     const parts = body.split('-');
-    let chosen = null;
+    let chosen: string | null = null;
     for (let at = 1; at < parts.length; at++) {
       const prefix = parts.slice(0, at).join('-');
       if (qualifies(prefix)) chosen = prefix;
@@ -356,14 +585,18 @@ function prefixSections(names) {
       loose.push(name);
       continue;
     }
-    if (!assigned.has(chosen)) assigned.set(chosen, []);
-    assigned.get(chosen).push(name);
+    let group = assigned.get(chosen);
+    if (!group) {
+      group = [];
+      assigned.set(chosen, group);
+    }
+    group.push(name);
   }
 
   // A section of one is not a section — those names go back in the main list,
   // in the place they were declared.
-  const sections = new Map();
-  const orphans = new Set();
+  const sections = new Map<string, string[]>();
+  const orphans = new Set<string>();
   for (const [prefix, group] of assigned) {
     if (group.length >= 2) sections.set(prefix, group);
     else group.forEach((n) => orphans.add(n));
@@ -388,10 +621,10 @@ const NAMED_COLORS = new Set([
 
 const COLOR_FN = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 
-function resolveValue(value, map, depth = 0) {
+function resolveValue(value: string, map: Map<string, string>, depth = 0): string {
   if (depth > 8) return value;
   const next = String(value).replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\)[^()]*)*))?\)/g,
-    (whole, name, fallback) => {
+    (whole: string, name: string, fallback: string | undefined) => {
       const found = map.get(name);
       if (found !== undefined) return found;
       return fallback !== undefined ? fallback.trim() : whole;
@@ -399,7 +632,7 @@ function resolveValue(value, map, depth = 0) {
   return next === String(value) ? next : resolveValue(next, map, depth + 1);
 }
 
-function colorOf(resolved) {
+function colorOf(resolved: string): string | null {
   const value = String(resolved).trim();
   if (!value) return null;
   if (/^#[0-9a-f]{3,8}$/i.test(value)) return value;
@@ -410,14 +643,14 @@ function colorOf(resolved) {
 
 // True for values that name a colour but cannot be drawn as one — the swatch
 // shows a checkerboard rather than pretending.
-const isUncomputableColor = (resolved) => /(^|\s|\()color-mix\(/i.test(String(resolved));
+const isUncomputableColor = (resolved: string): boolean => /(^|\s|\()color-mix\(/i.test(String(resolved));
 
 // What kind of thing a variable holds, which is what picks its glyph — the same
 // four the style panel's variable picker uses, so a colour is a droplet in both
 // places and a bare number is a number in both.
 const FONT_WORDS = /(serif|sans-serif|monospace|cursive|system-ui|uppercase|lowercase|capitalize|balance|pretty|italic|normal|inherit)/i;
 
-function kindOf(value, resolved) {
+function kindOf(value: string, resolved: string | null | undefined): VarKind {
   const text = String(resolved ?? value).trim();
   if (!text) return 'size';
   if (colorOf(text) || isUncomputableColor(text)) return 'color';
@@ -432,8 +665,8 @@ function kindOf(value, resolved) {
 
 // --- the model -------------------------------------------------------------
 
-function buildGroup(members, file) {
-  const columns = members.map((rule, index) => ({
+function buildGroup(members: RuleModel[], file: string): Group {
+  const columns: Column[] = members.map((rule, index) => ({
     id: `${index}`,
     label: labelForRule(rule),
     selector: rule.selector,
@@ -441,15 +674,17 @@ function buildGroup(members, file) {
     line: rule.line,
   }));
   const byName = members.map((rule) => {
-    const map = new Map();
+    const map = new Map<string, VarEntry & { selector: string }>();
     for (const entry of rule.entries) if (entry.kind === 'var') map.set(entry.name, { ...entry, selector: rule.selector });
     return map;
   });
 
-  const cellsFor = (name) =>
+  const cellsFor = (name: string): Array<Cell | null> =>
     byName.map((map, index) => {
       const entry = map.get(name);
       if (!entry) return null;
+      const col = columns[index];
+      if (!col) return null;
       return {
         name,
         value: entry.value,
@@ -459,17 +694,17 @@ function buildGroup(members, file) {
         valueStart: entry.valueStart,
         valueEnd: entry.valueEnd,
         line: entry.line,
-        column: columns[index].id,
+        column: col.id,
       };
     });
 
-  const blocks = [];
+  const blocks: Block[] = [];
   const multi = members.length > 1;
 
   if (multi) {
     // The columns are the modes, so the names are the rows. Sub-sections come
     // from shared prefixes.
-    const names = [];
+    const names: string[] = [];
     for (const map of byName) for (const name of map.keys()) if (!names.includes(name)) names.push(name);
     const { loose, sections } = prefixSections(names);
     if (loose.length) {
@@ -482,14 +717,16 @@ function buildGroup(members, file) {
         rows: group.map((n) => ({ label: shortLabel(n, prefix), name: n, cells: cellsFor(n) })),
       });
     }
-    return { kind: 'modes', label: commonStem(columns.map((c) => c.label)) || columns[0].label, columns, blocks };
+    const modesLabel = commonStem(columns.map((c) => c.label)) || columns[0]?.label || '';
+    return { kind: 'modes', label: modesLabel, columns, blocks };
   }
 
   // One rule: comments are headings, and the names inside each heading may form
   // tables of their own.
   const rule = members[0];
-  const sections = [];
-  let current = { title: null, names: [] };
+  if (!rule) return { kind: 'single', label: '', columns, blocks };
+  const sections: SectionRun[] = [];
+  let current: SectionRun = { title: null, names: [] };
   for (const entry of rule.entries) {
     if (entry.kind === 'comment') {
       // A heading with nothing under it is kept. It used to be dropped, which
@@ -504,21 +741,22 @@ function buildGroup(members, file) {
   }
   if (current.names.length || current.title != null) sections.push(current);
 
+  const primaryMap = byName[0] ?? new Map<string, VarEntry & { selector: string }>();
   for (const section of sections) {
     const { families, used } = findFamilies(section.names);
-    const claimed = new Set();
+    const claimed = new Set<string>();
     for (const family of families) {
-      const rows = [];
+      const rows: Row[] = [];
       if (family.self) {
         rows.push({
           label: 'value',
-          cells: family.prefixes.map((p) => cellFor(byName[0], `--${p}`, file, '0')),
+          cells: family.prefixes.map((p) => cellFor(primaryMap, `--${p}`, file, '0')),
         });
       }
       for (const suffix of family.rows) {
         rows.push({
           label: suffix,
-          cells: family.prefixes.map((p) => cellFor(byName[0], `--${p}-${suffix}`, file, '0')),
+          cells: family.prefixes.map((p) => cellFor(primaryMap, `--${p}-${suffix}`, file, '0')),
         });
       }
       if (family.self) for (const p of family.prefixes) claimed.add(`--${p}`);
@@ -534,19 +772,27 @@ function buildGroup(members, file) {
     }
     const leftovers = section.names.filter((n) => !claimed.has(n) && !used.has(n));
     if (leftovers.length || (!families.length && section.title != null)) {
-      blocks.push({
+      const rowsBlock: Block = {
         kind: 'rows',
         title: families.length ? null : section.title,
-        ...(families.length ? {} : { titleStart: section.titleStart, titleEnd: section.titleEnd }),
-        rows: leftovers.map((n) => ({ label: shortLabel(n), name: n, cells: [cellFor(byName[0], n, file, '0')] })),
-      });
+        rows: leftovers.map((n) => ({
+          label: shortLabel(n),
+          name: n,
+          cells: [cellFor(primaryMap, n, file, '0')],
+        })),
+      };
+      if (!families.length) {
+        rowsBlock.titleStart = section.titleStart;
+        rowsBlock.titleEnd = section.titleEnd;
+      }
+      blocks.push(rowsBlock);
     }
   }
 
   return { kind: 'single', label: labelForRule(rule), columns, blocks };
 }
 
-function cellFor(map, name, file, column) {
+function cellFor(map: Map<string, VarEntry & { selector: string }>, name: string, file: string, column: string): Cell | null {
   const entry = map.get(name);
   if (!entry) return null;
   return {
@@ -563,7 +809,7 @@ function cellFor(map, name, file, column) {
 
 // A cell's value said three ways: what the file holds, what it comes out as,
 // and what colour to draw beside it (if any).
-function describeCell(cell, map) {
+function describeCell(cell: Cell | null, map: Map<string, string>): Cell | null {
   if (!cell) return null;
   const single = String(cell.value).trim().match(/^var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)$/);
   const resolved = resolveValue(cell.value, map);
@@ -571,7 +817,7 @@ function describeCell(cell, map) {
     ...cell,
     // A value that is nothing but another variable is shown as that variable's
     // name — which is what the author wrote, and what they would search for.
-    ref: single ? single[1] : null,
+    ref: single?.[1] ?? null,
     resolved: resolved === cell.value ? null : resolved,
     color: colorOf(resolved),
     unknownColor: isUncomputableColor(resolved),
@@ -579,7 +825,7 @@ function describeCell(cell, map) {
   };
 }
 
-const shortLabel = (name, prefix) => {
+const shortLabel = (name: string, prefix?: string): string => {
   const body = name.replace(/^--/, '');
   return prefix && body.startsWith(`${prefix}-`) ? body.slice(prefix.length + 1) : body;
 };
@@ -589,8 +835,8 @@ const shortLabel = (name, prefix) => {
  * tables. Files with none are left out — a variables panel is a place to find
  * variables, not a file browser.
  */
-function readVariables(projectPath) {
-  const files = [];
+function readVariables(projectPath: string): { files: FileModel[]; values: { [name: string]: string } } {
+  const files: FileModel[] = [];
   for (const abs of findStylesheets(projectPath)) {
     let text;
     try {
@@ -604,7 +850,8 @@ function readVariables(projectPath) {
     try {
       rules = readDeclarations(text);
     } catch (err) {
-      files.push({ rel, name: path.basename(abs), error: `Could not parse — ${err.message}`, groups: [] });
+      const message = err instanceof Error ? err.message : String(err);
+      files.push({ rel, name: path.basename(abs), error: `Could not parse — ${message}`, groups: [] });
       continue;
     }
     if (!rules.length) continue;
@@ -619,7 +866,7 @@ function readVariables(projectPath) {
   }
   // Values reference each other across files as freely as within one, so the
   // map every value is resolved against is the project's, not the file's.
-  const map = new Map();
+  const map = new Map<string, string>();
   for (const file of files) {
     for (const rule of file.declarations || []) {
       for (const entry of rule.entries) if (entry.kind === 'var') map.set(entry.name, entry.value);
@@ -642,7 +889,7 @@ function readVariables(projectPath) {
  * the value that was read, or the file has changed underneath the panel and the
  * offsets no longer mean anything.
  */
-function setVariable(projectPath, { file, valueStart, valueEnd, expect, value }) {
+function setVariable(projectPath: string, { file, valueStart, valueEnd, expect, value }: SetVariableEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   const current = text.slice(valueStart, valueEnd);
@@ -662,7 +909,7 @@ function setVariable(projectPath, { file, valueStart, valueEnd, expect, value })
  * writing them. Like a value, it is written back only if the file still says
  * what the panel read.
  */
-function setSectionTitle(projectPath, { file, start, end, expect, title }) {
+function setSectionTitle(projectPath: string, { file, start, end, expect, title }: SectionTitleEdit): MutationResult {
   const next = String(title ?? '').trim();
   if (!next) return { ok: false, error: 'A heading needs a name.' };
   // The words live inside a comment, and `*/` would end it early — the rest of
@@ -692,7 +939,7 @@ function setSectionTitle(projectPath, { file, start, end, expect, title }) {
  * one to itself — a heading removed by cutting the words alone would leave an
  * empty comment behind.
  */
-function removeSection(projectPath, { file, start, end, expect }) {
+function removeSection(projectPath: string, { file, start, end, expect }: RemoveSectionEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   if (expect !== undefined && text.slice(start, end) !== expect) {
@@ -729,7 +976,7 @@ function removeSection(projectPath, { file, start, end, expect }) {
  * `before` is the declaration it should sit above; null puts it after the last
  * one, where it heads whatever is added next.
  */
-function moveHeading(projectPath, { file, selector, start, end, expect, before }) {
+function moveHeading(projectPath: string, { file, selector, start, end, expect, before }: MoveHeadingEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   if (expect !== undefined && text.slice(start, end) !== expect) {
@@ -751,29 +998,29 @@ function moveHeading(projectPath, { file, selector, start, end, expect, before }
   const cut = text.slice(0, from) + text.slice(to);
 
   const root = postcss.parse(cut);
-  let rule = null;
-  root.walkRules((candidate) => {
-    if (!rule && candidate.selector === selector) rule = candidate;
-  });
+  const rule = findRuleBySelector(root, selector);
   if (!rule) return { ok: false, error: `${selector} is no longer in ${file}.` };
 
-  const decls = (rule.nodes || []).filter((n) => n.type === 'decl');
+  const decls = (rule.nodes || []).filter((n): n is Declaration => n.type === 'decl');
   const anchorDecl = before ? decls.find((d) => d.prop === before) : null;
-  let at;
+  let at: number;
   if (anchorDecl) {
-    at = cut.lastIndexOf('\n', anchorDecl.source.start.offset - 1) + 1;
+    const startOff = anchorDecl.source?.start?.offset ?? 0;
+    at = cut.lastIndexOf('\n', startOff - 1) + 1;
   } else {
     // After everything: the line following the last declaration, or just inside
     // the brace when the rule has none left.
     const last = decls[decls.length - 1];
     if (last) {
-      const nl = cut.indexOf('\n', last.source.end.offset);
+      const endOff = last.source?.end?.offset ?? 0;
+      const nl = cut.indexOf('\n', endOff);
       at = nl === -1 ? cut.length : nl + 1;
     } else {
-      at = cut.indexOf('{', rule.source.start.offset) + 2;
+      const ruleStart = rule.source?.start?.offset ?? 0;
+      at = cut.indexOf('{', ruleStart) + 2;
     }
   }
-  const indent = cut.slice(cut.lastIndexOf('\n', at - 1) + 1, at).match(/^\s*/)[0] || '  ';
+  const indent = leadingWs(cut.slice(cut.lastIndexOf('\n', at - 1) + 1, at)) || '  ';
   fs.writeFileSync(abs, `${cut.slice(0, at)}${indent}${comment}\n${cut.slice(at)}`, 'utf8');
   return { ok: true };
 }
@@ -789,7 +1036,7 @@ function moveHeading(projectPath, { file, selector, start, end, expect, before }
  * `before` puts it above a named declaration. Either way it takes the
  * indentation of the line it lands on.
  */
-function addSection(projectPath, { file, selector, title, before, at }) {
+function addSection(projectPath: string, { file, selector, title, before, at }: AddSectionEdit): MutationResult {
   const next = String(title ?? '').trim();
   if (!next) return { ok: false, error: 'A heading needs a name.' };
   if (next.includes('*/')) return { ok: false, error: 'A heading cannot contain "*/".' };
@@ -797,23 +1044,20 @@ function addSection(projectPath, { file, selector, title, before, at }) {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
 
-  let offset = at;
-  if (typeof offset !== 'number') {
+  let offset: number | undefined = typeof at === 'number' ? at : undefined;
+  if (offset === undefined) {
     const root = postcss.parse(text);
-    let rule = null;
-    root.walkRules((candidate) => {
-      if (!rule && candidate.selector === selector) rule = candidate;
-    });
+    const rule = findRuleBySelector(root, selector);
     if (!rule) return { ok: false, error: `${selector} is no longer in ${file}.` };
-    const decls = (rule.nodes || []).filter((n) => n.type === 'decl');
+    const decls = (rule.nodes || []).filter((n): n is Declaration => n.type === 'decl');
     const anchorDecl = (before && decls.find((d) => d.prop === before)) || decls[decls.length - 1];
     if (!anchorDecl) return { ok: false, error: `${selector} has nothing to head.` };
-    offset = anchorDecl.source.start.offset;
+    offset = anchorDecl.source?.start?.offset ?? 0;
   }
   if (offset < 0 || offset > text.length) return { ok: false, error: 'That place is no longer in the file.' };
 
   const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
-  const indent = text.slice(lineStart, offset).match(/^\s*/)[0];
+  const indent = leadingWs(text.slice(lineStart, offset));
   fs.writeFileSync(abs, `${text.slice(0, lineStart)}${indent}/* ${next} */\n${text.slice(lineStart)}`, 'utf8');
   return { ok: true, title: next };
 }
@@ -826,18 +1070,16 @@ function addSection(projectPath, { file, selector, title, before, at }) {
  *
  * `target` is the name to land in front of; null means the end of the rule.
  */
-function moveVariable(projectPath, { file, selector, name, target, at: landAt }) {
+function moveVariable(projectPath: string, { file, selector, name, target, at: landAt }: MoveVariableEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   const root = postcss.parse(text);
 
-  let rule = null;
-  root.walkRules((candidate) => {
-    if (!rule && candidate.selector === selector) rule = candidate;
-  });
+  const rule = findRuleBySelector(root, selector);
   if (!rule) return { ok: false, error: `${selector} is no longer in ${file}.` };
 
-  const declOf = (prop) => (rule.nodes || []).find((n) => n.type === 'decl' && n.prop === prop);
+  const declOf = (prop: string): Declaration | undefined =>
+    (rule.nodes || []).find((n): n is Declaration => n.type === 'decl' && n.prop === prop);
   const moved = declOf(name);
   if (!moved) return { ok: false, error: `${name} is no longer declared there.` };
   const before = target ? declOf(target) : null;
@@ -846,12 +1088,12 @@ function moveVariable(projectPath, { file, selector, name, target, at: landAt })
   // A declaration owns its whole line: the indentation in front of it and the
   // newline after it. Taking less leaves a blank line behind and lands the
   // moved line inside another one.
-  const lineSpan = (node) => {
-    const start = node.source.start.offset;
+  const lineSpan = (node: ChildNode): { from: number; to: number } => {
+    const start = node.source?.start?.offset ?? 0;
     // postcss ends a declaration on its last character, which for a line that
     // ends in a newline IS that newline — so the search for the end of the line
     // starts there, not after it, or the span swallows the line below.
-    const end = node.source.end.offset;
+    const end = node.source?.end?.offset ?? start;
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     const nextLine = text.indexOf('\n', end);
     return { from: lineStart, to: nextLine === -1 ? text.length : nextLine + 1 };
@@ -864,11 +1106,15 @@ function moveVariable(projectPath, { file, selector, name, target, at: landAt })
   // and into the next group. So a drop at the end of a group says where it
   // means, as an offset — the start of the line the variable should land above,
   // comment or not.
+  const declsForEnd = (rule.nodes || []).filter((n): n is Declaration => n.type === 'decl');
+  const lastDecl = declsForEnd[declsForEnd.length - 1];
   const at = typeof landAt === 'number'
     ? text.lastIndexOf('\n', Math.max(0, Math.min(landAt, text.length)) - 1) + 1
     : before
       ? lineSpan(before).from
-      : lineSpan((rule.nodes || []).filter((n) => n.type === 'decl').pop()).to;
+      : lastDecl
+        ? lineSpan(lastDecl).to
+        : text.length;
 
   // Cut first, then insert at a position corrected for the cut.
   const withoutLine = text.slice(0, span.from) + text.slice(span.to);
@@ -886,53 +1132,59 @@ function moveVariable(projectPath, { file, selector, name, target, at: landAt })
  * that are not always next to each other (a family's names interleave), so they
  * are cut out and re-inserted together, in the order they were in.
  */
-function moveSection(projectPath, { file, selector, names, target }) {
+function moveSection(projectPath: string, { file, selector, names, target }: MoveSectionEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   const root = postcss.parse(text);
 
-  let rule = null;
-  root.walkRules((candidate) => {
-    if (!rule && candidate.selector === selector) rule = candidate;
-  });
+  const rule = findRuleBySelector(root, selector);
   if (!rule) return { ok: false, error: `${selector} is no longer in ${file}.` };
 
   const nodes = rule.nodes || [];
-  const declOf = (prop) => nodes.find((n) => n.type === 'decl' && n.prop === prop);
-  const lineSpan = (node) => {
-    const start = node.source.start.offset;
-    const end = node.source.end.offset;
+  const declOf = (prop: string): Declaration | undefined =>
+    nodes.find((n): n is Declaration => n.type === 'decl' && n.prop === prop);
+  const lineSpan = (node: ChildNode): { from: number; to: number } => {
+    const start = node.source?.start?.offset ?? 0;
+    const end = node.source?.end?.offset ?? start;
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     const nextLine = text.indexOf('\n', end);
     return { from: lineStart, to: nextLine === -1 ? text.length : nextLine + 1 };
   };
 
-  const decls = names.map(declOf).filter(Boolean);
+  const decls = names.map(declOf).filter((d): d is Declaration => !!d);
   if (!decls.length) return { ok: false, error: 'Those variables are no longer declared there.' };
 
   const spans = decls.map(lineSpan);
   // The comment above the first one is the group's name — it goes too.
-  const firstAt = nodes.indexOf(decls[0]);
-  const heading = firstAt > 0 && nodes[firstAt - 1].type === 'comment' ? nodes[firstAt - 1] : null;
+  const firstDecl = decls[0];
+  const firstAt = firstDecl ? nodes.indexOf(firstDecl) : -1;
+  const prevNode = firstAt > 0 ? nodes[firstAt - 1] : undefined;
+  const heading = prevNode && prevNode.type === 'comment' ? prevNode : null;
   if (heading) spans.unshift(lineSpan(heading));
 
   spans.sort((a, b) => a.from - b.from);
   // The blank line under a group belongs to it — leaving it behind closes the
   // gap where the group was and glues the group to whatever it lands on.
   const last = spans[spans.length - 1];
+  if (!last) return { ok: false, error: 'Those variables are no longer declared there.' };
   const blank = text.slice(last.to).match(/^[ \t]*\r?\n/);
-  if (blank) last.to += blank[0].length;
+  if (blank?.[0]) last.to += blank[0].length;
   let block = spans.map((s) => text.slice(s.from, s.to)).join('');
 
   const landing = target ? declOf(target) : null;
   if (target && !landing) return { ok: false, error: `${target} is no longer declared there.` };
   // In front of the target group's own heading, if it has one.
   const landingAt = landing ? nodes.indexOf(landing) : -1;
+  const landingPrev = landingAt > 0 ? nodes[landingAt - 1] : undefined;
   const landingHeading =
-    landingAt > 0 && nodes[landingAt - 1].type === 'comment' ? nodes[landingAt - 1] : null;
+    landingPrev && landingPrev.type === 'comment' ? landingPrev : null;
+  const endDecls = nodes.filter((n): n is Declaration => n.type === 'decl');
+  const endDecl = endDecls[endDecls.length - 1];
   const at = landing
     ? lineSpan(landingHeading || landing).from
-    : lineSpan(nodes.filter((n) => n.type === 'decl').pop()).to;
+    : endDecl
+      ? lineSpan(endDecl).to
+      : text.length;
   // At the end of the rule there is nothing to separate from below, so the
   // group keeps its gap above instead of leaving one before the closing brace.
   if (!landing) block = block.replace(/(?:[ \t]*\r?\n)+$/, '\n').replace(/^/, '\n');
@@ -958,37 +1210,35 @@ function moveSection(projectPath, { file, selector, names, target }) {
  * at the bottom of its own group rather than at the bottom of the rule, which
  * for a file like this would be two hundred lines away from what it belongs to.
  */
-function addVariable(projectPath, { file, selector, name, value = '', after }) {
+function addVariable(projectPath: string, { file, selector, name, value = '', after }: AddVariableEdit): MutationResult {
   const abs = path.resolve(projectPath, file);
   const text = fs.readFileSync(abs, 'utf8');
   const root = postcss.parse(text);
 
-  let rule = null;
-  root.walkRules((candidate) => {
-    if (!rule && candidate.selector === selector) rule = candidate;
-  });
+  const rule = findRuleBySelector(root, selector);
   if (!rule) return { ok: false, error: `${selector} is no longer in ${file}.` };
 
-  const decls = (rule.nodes || []).filter((n) => n.type === 'decl');
+  const decls = (rule.nodes || []).filter((n): n is Declaration => n.type === 'decl');
   if (decls.some((d) => d.prop === name)) {
     return { ok: false, error: `${name} is already declared in ${selector}.` };
   }
 
   const previous = (after && decls.find((d) => d.prop === after)) || decls[decls.length - 1] || null;
-  const indentOf = (node) => {
-    const start = node.source.start.offset;
+  const indentOf = (node: Declaration): string => {
+    const start = node.source?.start?.offset ?? 0;
     return text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
   };
   const line = `${previous ? indentOf(previous) : '  '}${name}: ${value};\n`;
 
-  let at;
+  let at: number;
   if (previous) {
-    const end = previous.source.end.offset;
+    const end = previous.source?.end?.offset ?? 0;
     const nextLine = text.indexOf('\n', end);
     at = nextLine === -1 ? text.length : nextLine + 1;
   } else {
     // An empty rule: just inside the brace.
-    at = text.indexOf('{', rule.source.start.offset) + 2;
+    const ruleStart = rule.source?.start?.offset ?? 0;
+    at = text.indexOf('{', ruleStart) + 2;
   }
 
   fs.writeFileSync(abs, text.slice(0, at) + line + text.slice(at), 'utf8');
@@ -1029,9 +1279,9 @@ const RENAME_EXTS = /\.(css|s[ac]ss|less|pcss|postcss|astro|html|htm|md|mdx|mdoc
  * resolving somewhere the panel cannot see, which is the failure that has no
  * symptom until someone looks at the page.
  */
-function findRenameTargets(projectPath) {
-  const found = [];
-  const walk = (dir, depth) => {
+function findRenameTargets(projectPath: string): string[] {
+  const found: string[] = [];
+  const walk = (dir: string, depth: number): void => {
     if (depth > 10) return;
     let entries;
     try {
@@ -1071,12 +1321,12 @@ const EDGE = '[-\\w\\u00a0-\\uffff]';
  * a rename that would land on a name already in use, or that is not a name at
  * all, takes the whole batch down rather than leaving a group half renamed.
  */
-function renameVariables(projectPath, { renames, markWrite }) {
-  const list = (renames || []).filter((r) => r && r.from !== r.to);
+function renameVariables(projectPath: string, { renames, markWrite }: RenameVariablesEdit): MutationResult {
+  const list = (renames || []).filter((r): r is RenamePair => !!r && r.from !== r.to);
   if (!list.length) return { ok: true, files: 0, occurrences: 0 };
 
-  const froms = new Set();
-  const tos = new Set();
+  const froms = new Set<string>();
+  const tos = new Set<string>();
   for (const { from, to } of list) {
     if (!NAME_RE.test(String(from || ''))) return { ok: false, error: `${from} is not a variable name.` };
     if (!NAME_RE.test(String(to || ''))) {
@@ -1090,7 +1340,7 @@ function renameVariables(projectPath, { renames, markWrite }) {
 
   // Taken names, minus the ones this batch is freeing up: renaming a group means
   // every member moves at once, and a swap within it is legitimate.
-  const declared = new Set();
+  const declared = new Set<string>();
   for (const abs of findStylesheets(projectPath)) {
     let text;
     try {
@@ -1098,7 +1348,10 @@ function renameVariables(projectPath, { renames, markWrite }) {
     } catch {
       continue;
     }
-    for (const m of text.matchAll(/(^|[;{}\s])(--[^\s:;{}()'"\\,]+)\s*:/g)) declared.add(m[2]);
+    for (const m of text.matchAll(/(^|[;{}\s])(--[^\s:;{}()'"\\,]+)\s*:/g)) {
+      const declaredName = m[2];
+      if (declaredName) declared.add(declaredName);
+    }
   }
   for (const to of tos) {
     if (declared.has(to) && !froms.has(to)) {
@@ -1106,7 +1359,7 @@ function renameVariables(projectPath, { renames, markWrite }) {
     }
   }
 
-  const by = new Map(list.map(({ from, to }) => [from, to]));
+  const by = new Map<string, string>(list.map(({ from, to }) => [from, to]));
   // One alternation over every name being renamed, longest first — so that with
   // both `--a` and `--a-b` in the batch, `--a-b` is the one that matches.
   const alternation = [...by.keys()]
@@ -1115,7 +1368,7 @@ function renameVariables(projectPath, { renames, markWrite }) {
     .join('|');
   const re = new RegExp(`(?<!${EDGE})(${alternation})(?!${EDGE})`, 'g');
 
-  const writes = [];
+  const writes: Array<[string, string]> = [];
   let occurrences = 0;
   for (const abs of findRenameTargets(projectPath)) {
     let text;
@@ -1126,7 +1379,7 @@ function renameVariables(projectPath, { renames, markWrite }) {
       continue;
     }
     let hits = 0;
-    const next = text.replace(re, (match) => {
+    const next = text.replace(re, (match: string) => {
       hits += 1;
       return by.get(match) ?? match;
     });
@@ -1146,7 +1399,8 @@ function renameVariables(projectPath, { renames, markWrite }) {
   return { ok: true, files: writes.length, occurrences };
 }
 
-module.exports = {
+
+export {
   readVariables,
   renameVariables,
   setSectionTitle,

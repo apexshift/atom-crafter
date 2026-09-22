@@ -5,7 +5,7 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.js') as {
+const { parsePropSchema } = require('../electron/astroParser.ts') as {
   parsePropSchema: (src: string) => Map<string, any> | any[];
 };
 const schemaFor = (doc: string) =>

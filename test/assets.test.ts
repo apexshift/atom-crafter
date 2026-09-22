@@ -13,7 +13,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
 
+// Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
+// the stub below can intercept (same hook shape as electron/main.js).
+installTsLoader();
 const electronStub = {
   ipcMain: {
     handle() {},
@@ -29,7 +36,7 @@ Module.prototype.require = function (id: string) {
 const {
   registerAssets,
   cleanupAssets,
-} = require('../electron/assets.js') as {
+} = require('../electron/assets.ts') as {
   registerAssets: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -38,6 +45,7 @@ const {
   cleanupAssets: () => void;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -68,7 +76,7 @@ describe('assets — public/ and src/ media, as a capability', () => {
 
   test('the host registers it, cleanup is a no-op, and containment is assetAbs not host assertInProject', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.js'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
     expect(
       /registerAssets\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Assets at ready with the full bag', 'Assets is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -78,24 +86,27 @@ describe('assets — public/ and src/ media, as a capability', () => {
       ['and includes cleanupAssets in cleanupAll', 'the host never tears Assets down'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
     expect(
-      /function cleanupAssets\(\) \{\}/.test(assetsSrc),
+      /function cleanupAssets\(\)(?::\s*void)? \{\}/.test(assetsSrc),
       ['cleanupAssets is a no-op — Assets owns no watcher or child', 'cleanup grew a body'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
-    expect(!/require\('\.\/assertInProject'\)/.test(assetsSrc), ['Assets does not require host assertInProject', 'host containment leaked into Assets'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/function assetAbs\(root, rel\)/.test(assetsSrc), 'Assets scopes to public/ and src/ via its own assetAbs').toBe(true);
+    expect(
+      !/from ['"]\.\/assertInProject/.test(assetsSrc) && !/require\(['"]\.\/assertInProject/.test(assetsSrc),
+      ['Assets does not require host assertInProject', 'host containment leaked into Assets'].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
+    expect(/function assetAbs\(root(?::\s*string)?, rel(?::\s*string)?\)/.test(assetsSrc), 'Assets scopes to public/ and src/ via its own assetAbs').toBe(true);
     expect(!/openProjectRoot\s*=/.test(assetsSrc), 'Assets never writes identity').toBe(true);
     expect(!/new BrowserWindow/.test(assetsSrc), 'Assets does not construct a window').toBe(true);
     expect(!/fs\.watch/.test(assetsSrc), 'watchers stay off Assets').toBe(true);
   });
 
   test('every handle ignores renderer projectPath', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.js'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
     expect(!/\{\s*projectPath/.test(assetsSrc), ['no handle destructures renderer projectPath', 'a handle still trusts the renderer path'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/requireRoot\(\)/.test(assetsSrc), 'handles read identity through requireRoot() instead').toBe(true);
   });
 
   test('upload picker is parented on getWindow, not a bare mainWindow reference', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.js'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
     expect(!/\bmainWindow\b/.test(assetsSrc), 'Assets does not reach for the host window global').toBe(true);
     expect(/getWindow\(\)/.test(assetsSrc), 'the picker asks the bag for the window').toBe(true);
   });

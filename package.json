@@ -93,8 +93,8 @@
       "node_modules/node-pty/**/*"
     ],
     "asarUnpack": [
-      "electron/astroParser.js",
-      "electron/htmlText.js",
+      "electron/astroParser.ts",
+      "electron/htmlText.ts",
       "**/node_modules/node-pty/**"
     ],
     "npmRebuild": false,

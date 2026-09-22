@@ -17,6 +17,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
+
+// project.js pulls converted `.ts` siblings that `import` from 'electron';
+// strip them to CJS so the stub below can intercept (same hook as main.js).
+installTsLoader();
 
 class FakeChild extends EventEmitter {
   stdout = new EventEmitter();
@@ -51,7 +59,7 @@ Module.prototype.require = function (id: string) {
   // Only the create/install spawn is faked. Stub ensureToolPath too — a real
   // interactive login-shell PATH probe (≤5s) races Vitest's default timeout.
   if (id === 'child_process') return { ...realChildProcess, spawn: fakeSpawn };
-  if (id === './run') {
+  if (id === './run.ts') {
     const real = realRequire.apply(this, arguments as any);
     return { ...real, ensureToolPath() {} };
   }
@@ -71,6 +79,7 @@ const {
   install: () => Promise<{ ok: true }>;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -247,7 +256,7 @@ describe('project on disk — create/install, as a capability', () => {
     // Pages and Dev both require('electron') at module scope, which isn't
     // available under plain Node — so the fakes are injected straight into
     // the module cache rather than loading the real files.
-    const pagesPath = require.resolve(path.join(__dirname, '..', 'electron', 'pages.js'));
+    const pagesPath = require.resolve(path.join(__dirname, '..', 'electron', 'pages.ts'));
     const devPath = require.resolve(path.join(__dirname, '..', 'electron', 'dev.js'));
     const calls: string[] = [];
     require.cache[pagesPath] = {

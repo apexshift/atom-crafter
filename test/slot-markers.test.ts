@@ -6,7 +6,7 @@ import { createRequire } from 'module';
 import { designHash, loadPreload } from './loadPreload.ts';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePageMarked } = require('../electron/astroParser.js') as {
+const { parsePage, serializePageMarked } = require('../electron/astroParser.ts') as {
   parsePage: (src: string) => { editable: boolean; reason?: string; model: any };
   serializePageMarked: (model: any, prefix?: string) => string;
 };const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));

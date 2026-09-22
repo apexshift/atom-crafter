@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
-const { BrowserWindow } = require('electron');
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { BrowserWindow } from 'electron';
 
 // The picture of a project on the start screen.
 //
@@ -17,7 +17,7 @@ const { BrowserWindow } = require('electron');
 // matches what the site is designed for, with no editor chrome in the frame
 // because there is no editor in the window.
 
-const VIEWPORT = { width: 1440, height: 900 };
+export const VIEWPORT = { width: 1440, height: 900 } as const;
 const THUMB_WIDTH = 720;
 // Long enough for fonts, hero video posters and entrance animations to land —
 // a hero whose headline animates in letter by letter is halfway through it at a
@@ -26,26 +26,41 @@ const THUMB_WIDTH = 720;
 const SETTLE_MS = 1800;
 const LOAD_TIMEOUT = 15000;
 
-const thumbsDir = (userDataPath) => path.join(userDataPath, 'thumbs');
-const keyFor = (projectPath) => crypto.createHash('sha1').update(projectPath).digest('hex').slice(0, 16);
-const thumbPathFor = (userDataPath, projectPath) =>
+export interface ThumbMeta {
+  fingerprint: string;
+  capturedAt: number;
+  url: string;
+}
+
+const thumbsDir = (userDataPath: string): string => path.join(userDataPath, 'thumbs');
+const keyFor = (projectPath: string): string =>
+  crypto.createHash('sha1').update(projectPath).digest('hex').slice(0, 16);
+export const thumbPathFor = (userDataPath: string, projectPath: string): string =>
   path.join(thumbsDir(userDataPath), `${keyFor(projectPath)}.png`);
-const metaPathFor = (userDataPath, projectPath) =>
+const metaPathFor = (userDataPath: string, projectPath: string): string =>
   path.join(thumbsDir(userDataPath), `${keyFor(projectPath)}.json`);
 
 // What the site is made of, as one number that changes when any of it does.
 // Only the directories a page can be built from — a thumbnail does not go stale
 // because node_modules changed, and walking it would cost more than the
 // screenshot.
-const SOURCE_DIRS = ['src', 'public'];
-const SKIP = new Set(['node_modules', 'dist', '.git', '.astro', '.atomcrafter', '.vercel', '.netlify']);
+const SOURCE_DIRS = ['src', 'public'] as const;
+const SKIP = new Set([
+  'node_modules',
+  'dist',
+  '.git',
+  '.astro',
+  '.atomcrafter',
+  '.vercel',
+  '.netlify',
+]);
 
-function fingerprint(projectPath) {
+export function fingerprint(projectPath: string): string {
   let newest = 0;
   let count = 0;
-  const walk = (dir, depth) => {
+  const walk = (dir: string, depth: number): void => {
     if (depth > 8) return;
-    let entries;
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -81,9 +96,16 @@ function fingerprint(projectPath) {
   return `${count}:${Math.round(newest)}`;
 }
 
-function readMeta(userDataPath, projectPath) {
+function isThumbMeta(value: unknown): value is ThumbMeta {
+  if (typeof value !== 'object' || value === null) return false;
+  const fp = Reflect.get(value, 'fingerprint');
+  return typeof fp === 'string';
+}
+
+export function readMeta(userDataPath: string, projectPath: string): ThumbMeta | null {
   try {
-    return JSON.parse(fs.readFileSync(metaPathFor(userDataPath, projectPath), 'utf8'));
+    const raw: unknown = JSON.parse(fs.readFileSync(metaPathFor(userDataPath, projectPath), 'utf8'));
+    return isThumbMeta(raw) ? raw : null;
   } catch {
     return null;
   }
@@ -93,13 +115,13 @@ function readMeta(userDataPath, projectPath) {
  * True when the site has changed since its picture was taken — including
  * changes made with the app closed, which is most of them.
  */
-function isStale(userDataPath, projectPath) {
+export function isStale(userDataPath: string, projectPath: string): boolean {
   const meta = readMeta(userDataPath, projectPath);
   if (!meta) return true;
   return meta.fingerprint !== fingerprint(projectPath);
 }
 
-function readThumb(userDataPath, projectPath) {
+export function readThumb(userDataPath: string, projectPath: string): string | null {
   try {
     const data = fs.readFileSync(thumbPathFor(userDataPath, projectPath));
     return 'data:image/png;base64,' + data.toString('base64');
@@ -108,7 +130,7 @@ function readThumb(userDataPath, projectPath) {
   }
 }
 
-function forget(userDataPath, projectPath) {
+export function forget(userDataPath: string, projectPath: string): void {
   try {
     fs.rmSync(thumbPathFor(userDataPath, projectPath), { force: true });
     fs.rmSync(metaPathFor(userDataPath, projectPath), { force: true });
@@ -120,16 +142,16 @@ function forget(userDataPath, projectPath) {
 // The window the page is rendered in. No preload, no node, nothing of the app:
 // this is a browser showing a website, and it should behave like one — the page
 // is the real page, not the marked-up one the canvas edits.
-function makeWindow() {
+function makeWindow(): BrowserWindow {
   return new BrowserWindow({
     show: false,
     width: VIEWPORT.width,
     height: VIEWPORT.height,
     useContentSize: true,
     backgroundColor: '#ffffff',
+    // Hidden windows still paint with this, which is what capturePage needs.
+    paintWhenInitiallyHidden: true,
     webPreferences: {
-      // Hidden windows still paint with this, which is what capturePage needs.
-      paintWhenInitiallyHidden: true,
       offscreen: false,
       sandbox: true,
       contextIsolation: true,
@@ -141,21 +163,39 @@ function makeWindow() {
   });
 }
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+function errMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = Reflect.get(err, 'message');
+    if (typeof msg === 'string') return msg;
+  }
+  return String(err);
+}
+
+export type CaptureResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Renders `url` and stores the top of the page as this project's thumbnail.
  * Returns { ok } or { ok: false, error } — a thumbnail is never worth throwing
  * over, so every failure comes back as a value and the old picture stays.
  */
-async function capture(userDataPath, projectPath, url) {
-  let win = null;
+export async function capture(
+  userDataPath: string,
+  projectPath: string,
+  url: string
+): Promise<CaptureResult> {
+  let win: BrowserWindow | null = null;
   try {
-    win = makeWindow();
-    const loaded = new Promise((resolve, reject) => {
-      const done = () => resolve();
-      win.webContents.once('did-finish-load', done);
-      win.webContents.once('did-fail-load', (_e, code, description) =>
+    const captureWin = makeWindow();
+    win = captureWin;
+    const loaded = new Promise<void>((resolve, reject) => {
+      const done = (): void => resolve();
+      captureWin.webContents.once('did-finish-load', done);
+      captureWin.webContents.once('did-fail-load', (_e, code, description) =>
         reject(new Error(`${description || 'load failed'} (${code})`))
       );
       setTimeout(() => reject(new Error('the page did not finish loading')), LOAD_TIMEOUT);
@@ -164,7 +204,7 @@ async function capture(userDataPath, projectPath, url) {
     // this — which node reports as an unhandled rejection even though the
     // await two lines down handles it. Claim it now; the await still sees it.
     loaded.catch(() => {});
-    await win.loadURL(url).catch(() => {});
+    await captureWin.loadURL(url).catch(() => {});
     await loaded;
 
     // Wait for the things that arrive after the load event and change what the
@@ -172,7 +212,7 @@ async function capture(userDataPath, projectPath, url) {
     // URL, a restored scroll position or a script's own scrollTo would
     // otherwise photograph the middle of the page — which is the bug this
     // replaces.
-    await win.webContents
+    await captureWin.webContents
       .executeJavaScript(
         `(async () => {
            try { await document.fonts.ready; } catch {}
@@ -190,7 +230,7 @@ async function capture(userDataPath, projectPath, url) {
     // scroll that has been applied has not necessarily been drawn — the
     // compositor paints on the next frame, and capturePage photographs
     // whatever is on screen now.
-    await win.webContents
+    await captureWin.webContents
       .executeJavaScript(
         `new Promise((done) => {
            document.documentElement.style.scrollBehavior = 'auto';
@@ -202,7 +242,7 @@ async function capture(userDataPath, projectPath, url) {
       .catch(() => {});
     await wait(150);
 
-    const image = await win.webContents.capturePage({
+    const image = await captureWin.webContents.capturePage({
       x: 0,
       y: 0,
       width: VIEWPORT.width,
@@ -211,14 +251,17 @@ async function capture(userDataPath, projectPath, url) {
     if (image.isEmpty()) return { ok: false, error: 'the capture came back empty' };
 
     fs.mkdirSync(thumbsDir(userDataPath), { recursive: true });
-    fs.writeFileSync(thumbPathFor(userDataPath, projectPath), image.resize({ width: THUMB_WIDTH }).toPNG());
+    fs.writeFileSync(
+      thumbPathFor(userDataPath, projectPath),
+      image.resize({ width: THUMB_WIDTH }).toPNG()
+    );
     fs.writeFileSync(
       metaPathFor(userDataPath, projectPath),
       JSON.stringify({ fingerprint: fingerprint(projectPath), capturedAt: Date.now(), url }, null, 2)
     );
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: String(err?.message || err) };
+    return { ok: false, error: String(errMessage(err) || err) };
   } finally {
     try {
       if (win && !win.isDestroyed()) win.destroy();
@@ -227,14 +270,3 @@ async function capture(userDataPath, projectPath, url) {
     }
   }
 }
-
-module.exports = {
-  capture,
-  fingerprint,
-  isStale,
-  readMeta,
-  readThumb,
-  forget,
-  thumbPathFor,
-  VIEWPORT,
-};

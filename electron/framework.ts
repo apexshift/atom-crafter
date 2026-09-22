@@ -2,16 +2,17 @@
 // On the first write the renderer passes the already-generated CSS string;
 // this module handles only file-system concerns.
 
-const { ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
+import fs from 'node:fs';
+import path from 'node:path';
+import { ipcMain } from 'electron';
+import type { FrameworkWriteRequest, FrameworkWriteResult } from '../shared/ipcContracts.ts';
+import { markSelfWrite } from './watch.ts';
 
-const { markSelfWrite } = require('./watch');
+type ProjectRoot = () => string | null;
 
-/** @type {() => string | null} */
-let projectRoot = () => null;
+let projectRoot: ProjectRoot = () => null;
 
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
@@ -25,69 +26,84 @@ const LEGACY_IMPORT = "@import '../framework.css';";
 // Find the base Astro layout for import injection. Prefers
 // src/layouts/Layout.astro; falls back to whichever layout file is imported
 // by the most pages (measured by file-content grep).
-function findBaseLayout(root) {
+function findBaseLayout(root: string): string | null {
   const preferred = path.join(root, 'src', 'layouts', 'Layout.astro');
   if (fs.existsSync(preferred)) return preferred;
 
   const layoutDir = path.join(root, 'src', 'layouts');
-  let layouts;
+  let layouts: string[];
   try {
     layouts = fs.readdirSync(layoutDir).filter((f) => /\.astro$/i.test(f));
   } catch {
     return null;
   }
   if (layouts.length === 0) return null;
-  if (layouts.length === 1) return path.join(layoutDir, layouts[0]);
+  const only = layouts[0];
+  if (layouts.length === 1 && only !== undefined) return path.join(layoutDir, only);
 
   // Count how many page files import each layout by scanning src/pages/.
   const pagesDir = path.join(root, 'src', 'pages');
-  let pageFiles = [];
+  let pageFiles: string[] = [];
   try {
     pageFiles = walkAstro(pagesDir);
   } catch {
     /* no pages dir */
   }
   const pageContents = pageFiles.map((f) => {
-    try { return fs.readFileSync(f, 'utf8'); } catch { return ''; }
+    try {
+      return fs.readFileSync(f, 'utf8');
+    } catch {
+      return '';
+    }
   });
 
-  let best = null;
+  let best: string | null = null;
   let bestCount = -1;
   for (const name of layouts) {
     const stem = name.replace(/\.astro$/i, '');
     const count = pageContents.filter((c) => c.includes(stem)).length;
-    if (count > bestCount) { bestCount = count; best = name; }
+    if (count > bestCount) {
+      bestCount = count;
+      best = name;
+    }
   }
   return best ? path.join(layoutDir, best) : null;
 }
 
-function walkAstro(dir) {
-  const out = [];
-  let entries;
-  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+function walkAstro(dir: string): string[] {
+  const out: string[] = [];
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
   for (const e of entries) {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) { out.push(...walkAstro(full)); }
-    else if (/\.astro$/i.test(e.name)) out.push(full);
+    if (e.isDirectory()) {
+      out.push(...walkAstro(full));
+    } else if (/\.astro$/i.test(e.name)) {
+      out.push(full);
+    }
   }
   return out;
 }
 
 const GLOBAL_STYLE_OPEN = /<style\b[^>]*\bis:global\b[^>]*>/i;
 
-function posixRel(fromDir, toFile) {
+function posixRel(fromDir: string, toFile: string): string {
   let rel = path.relative(fromDir, toFile).split(path.sep).join('/');
   if (!rel.startsWith('.')) rel = './' + rel;
   return rel;
 }
 
-function importLineFor(layoutPath, cssPath) {
+function importLineFor(layoutPath: string, cssPath: string): string {
   return `@import '${posixRel(path.dirname(layoutPath), cssPath)}';`;
 }
 
 // Inject @import into the first <style is:global> block in the file.
 // If no such block exists, prepend one. Returns the modified source.
-function injectImport(source, importLine) {
+function injectImport(source: string, importLine: string): string {
   const openMatch = GLOBAL_STYLE_OPEN.exec(source);
   if (openMatch) {
     const insertAt = openMatch.index + openMatch[0].length;
@@ -96,24 +112,44 @@ function injectImport(source, importLine) {
   return `<style is:global>\n  ${importLine}\n</style>\n` + source;
 }
 
+function isFrameworkWriteRequest(value: unknown): value is FrameworkWriteRequest {
+  if (!value || typeof value !== 'object') return false;
+  const css = Reflect.get(value, 'css');
+  const settings = Reflect.get(value, 'settings');
+  return typeof css === 'string' && !!settings && typeof settings === 'object';
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+interface RegisterDeps {
+  projectRoot: ProjectRoot;
+}
+
 /**
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
+ * @param bag Host bag — only `projectRoot` is used.
  */
-function registerFramework({ projectRoot: pr }) {
+export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
 
-  ipcMain.handle('framework:read', async () => {
+  ipcMain.handle('framework:read', async (): Promise<unknown> => {
     const root = requireRoot();
     const jsonPath = path.join(root, FRAMEWORK_JSON);
     if (!fs.existsSync(jsonPath)) return null;
     try {
-      return JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      const parsed: unknown = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      return parsed;
     } catch (err) {
-      return { error: String(err.message || err) };
+      return { error: String(errorMessage(err) || err) };
     }
   });
 
-  ipcMain.handle('framework:write', async (_e, { settings, css }) => {
+  ipcMain.handle('framework:write', async (_e, payload: unknown): Promise<FrameworkWriteResult> => {
+    if (!isFrameworkWriteRequest(payload)) {
+      throw new Error('framework:write expects { settings, css }');
+    }
+    const { settings, css } = payload;
     const root = requireRoot();
     const jsonPath = path.join(root, FRAMEWORK_JSON);
     const cssPath = path.join(root, FRAMEWORK_CSS_REL);
@@ -131,13 +167,19 @@ function registerFramework({ projectRoot: pr }) {
 
     if (legacyCssPath !== cssPath && fs.existsSync(legacyCssPath)) {
       markSelfWrite(legacyCssPath);
-      try { fs.unlinkSync(legacyCssPath); } catch { /* leftover from the root-path write */ }
+      try {
+        fs.unlinkSync(legacyCssPath);
+      } catch {
+        /* leftover from the root-path write */
+      }
     }
 
     const layoutPath = findBaseLayout(root);
-    if (!layoutPath) return isFirstWrite ? { ok: true, needsManualImport: true } : { ok: true };
+    if (!layoutPath) {
+      return isFirstWrite ? { ok: true, needsManualImport: true } : { ok: true };
+    }
 
-    let source;
+    let source: string;
     try {
       source = fs.readFileSync(layoutPath, 'utf8');
     } catch {
@@ -159,7 +201,7 @@ function registerFramework({ projectRoot: pr }) {
     return { ok: true };
   });
 
-  ipcMain.handle('framework:remove', async () => {
+  ipcMain.handle('framework:remove', async (): Promise<{ ok: true }> => {
     const root = requireRoot();
     const jsonPath = path.join(root, FRAMEWORK_JSON);
     const cssPath = path.join(root, FRAMEWORK_CSS_REL);
@@ -168,13 +210,17 @@ function registerFramework({ projectRoot: pr }) {
     for (const file of [jsonPath, cssPath, legacyCssPath]) {
       if (!fs.existsSync(file)) continue;
       markSelfWrite(file);
-      try { fs.unlinkSync(file); } catch { /* already gone */ }
+      try {
+        fs.unlinkSync(file);
+      } catch {
+        /* already gone */
+      }
     }
 
     const layoutPath = findBaseLayout(root);
     if (!layoutPath) return { ok: true };
 
-    let source;
+    let source: string;
     try {
       source = fs.readFileSync(layoutPath, 'utf8');
     } catch {
@@ -192,6 +238,4 @@ function registerFramework({ projectRoot: pr }) {
   });
 }
 
-function cleanupFramework() {}
-
-module.exports = { registerFramework, cleanupFramework };
+export function cleanupFramework(): void {}
