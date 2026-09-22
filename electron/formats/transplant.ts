@@ -12,9 +12,20 @@
 // edit. That is then placed back into the original text, which is otherwise
 // untouched, byte for byte.
 
+interface OpenHunk {
+  start: number;
+  from: number;
+}
+
+interface Hunk {
+  start: number;
+  end: number;
+  lines: string[];
+}
+
 // Longest common subsequence over lines, as a map from index in `a` to index in
 // `b` for the lines they share.
-function align(a, b) {
+function align(a: string[], b: string[]): Map<number, number> {
   const n = a.length;
   const m = b.length;
   // Small files; the quadratic table is a few hundred kilobytes at worst.
@@ -23,11 +34,11 @@ function align(a, b) {
     for (let j = m - 1; j >= 0; j--) {
       table[i * (m + 1) + j] =
         a[i] === b[j]
-          ? table[(i + 1) * (m + 1) + j + 1] + 1
-          : Math.max(table[(i + 1) * (m + 1) + j], table[i * (m + 1) + j + 1]);
+          ? (table[(i + 1) * (m + 1) + j + 1] ?? 0) + 1
+          : Math.max(table[(i + 1) * (m + 1) + j] ?? 0, table[i * (m + 1) + j + 1] ?? 0);
     }
   }
-  const map = new Map();
+  const map = new Map<number, number>();
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
@@ -35,17 +46,17 @@ function align(a, b) {
       map.set(i, j);
       i++;
       j++;
-    } else if (table[(i + 1) * (m + 1) + j] >= table[i * (m + 1) + j + 1]) i++;
+    } else if ((table[(i + 1) * (m + 1) + j] ?? 0) >= (table[i * (m + 1) + j + 1] ?? 0)) i++;
     else j++;
   }
   return map;
 }
 
 // The runs of lines that differ, as { start, end, lines } against `a`.
-function hunks(a, b) {
+function hunks(a: string[], b: string[]): Hunk[] {
   const map = align(a, b);
-  const out = [];
-  let open = null;
+  const out: Hunk[] = [];
+  let open: OpenHunk | null = null;
   let prevB = -1;
   for (let i = 0; i <= a.length; i++) {
     const j = i < a.length ? map.get(i) : b.length;
@@ -71,7 +82,7 @@ function hunks(a, b) {
  * edit cannot be placed, which is the same file the serializer would have
  * written anyway.
  */
-function transplant(original, before, after) {
+export function transplant(original: string, before: string, after: string): string {
   if (before === after) return original;
   const O = original.split('\n');
   const A = before.split('\n');
@@ -85,10 +96,14 @@ function transplant(original, before, after) {
     // The usual case: the lines being replaced are lines the serializer wrote
     // the same way the original has them, so they can be found in the original
     // and swapped on their own.
-    const mapped = [];
+    const mapped: (number | undefined)[] = [];
     for (let i = hunk.start; i < hunk.end; i++) mapped.push(toOriginal.get(i));
-    if (mapped.length && mapped.every((at) => at !== undefined)) {
-      out.splice(mapped[0], mapped[mapped.length - 1] - mapped[0] + 1, ...hunk.lines);
+    if (mapped.length && mapped.every((at): at is number => at !== undefined)) {
+      const first = mapped[0];
+      const last = mapped[mapped.length - 1];
+      if (first !== undefined && last !== undefined) {
+        out.splice(first, last - first + 1, ...hunk.lines);
+      }
       continue;
     }
 
@@ -101,14 +116,12 @@ function transplant(original, before, after) {
     let end = hunk.end;
     while (end < A.length && !toOriginal.has(end)) end++;
 
-    const from = start === 0 ? 0 : toOriginal.get(start - 1) + 1;
+    const from = start === 0 ? 0 : (toOriginal.get(start - 1) ?? -1) + 1;
     const to = end === A.length ? O.length : toOriginal.get(end);
-    if (to < from) return after;
+    if (to === undefined || to < from) return after;
 
     const lines = [...A.slice(start, hunk.start), ...hunk.lines, ...A.slice(hunk.end, end)];
     out.splice(from, to - from, ...lines);
   }
   return out.join('\n');
 }
-
-module.exports = { transplant };

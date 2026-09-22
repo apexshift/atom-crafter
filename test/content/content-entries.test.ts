@@ -8,21 +8,21 @@ import os from 'os';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.js') as {
+const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.ts') as {
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
 };
-const { listEntries, writeEntry } = require('../../electron/content/contentEntries.js') as {
+const { listEntries, writeEntry } = require('../../electron/content/contentEntries.ts') as {
   listEntries: (root: string, collection: any) => any;
   writeEntry: (root: string, entry: any, edits: any[], options?: any) => void;
 };
 const formats = {
-  json: require('../../electron/formats/json.js') as any,
-  yaml: require('../../electron/formats/yaml.js') as any,
-  toml: require('../../electron/formats/toml.js') as any,
-  csv: require('../../electron/formats/csv.js') as any,
-  ndjson: require('../../electron/formats/ndjson.js') as any,
-  frontmatter: require('../../electron/formats/frontmatter.js') as any,
+  json: require('../../electron/formats/json.ts') as any,
+  yaml: require('../../electron/formats/yaml.ts') as any,
+  toml: require('../../electron/formats/toml.ts') as any,
+  csv: require('../../electron/formats/csv.ts') as any,
+  ndjson: require('../../electron/formats/ndjson.ts') as any,
+  frontmatter: require('../../electron/formats/frontmatter.ts') as any,
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);

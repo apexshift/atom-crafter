@@ -1,6 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const { parseConflict, renderResolved } = require('../conflicts');
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseConflict, renderResolved } from '../conflicts.js';
 
 // Merging a branch and deleting one.
 //
@@ -18,13 +18,23 @@ const { parseConflict, renderResolved } = require('../conflicts');
 // `git` is passed in rather than imported: main.js runs git through a PATH it
 // has had to repair for the packaged app, and the tests run it plainly.
 
-/** Whether the working tree has anything uncommitted in it. */
-async function isDirty(git, projectPath) {
-  const { stdout } = await git(projectPath, ['status', '--porcelain']);
-  return stdout.trim().length > 0;
+/** Injected git runner — main repairs PATH; tests call execFile plainly. */
+export type GitRunner = (
+  projectPath: string,
+  args: string[],
+  opts?: { timeout?: number }
+) => Promise<{ stdout: string; stderr: string }>;
+
+/** Per-file merge answer: whole-file side, or one pick per clash. */
+export type MergeChoice = 'ours' | 'theirs' | string[];
+
+function errField(err: unknown, key: string): string {
+  if (typeof err !== 'object' || err === null) return '';
+  const v = Reflect.get(err, key);
+  return v != null ? String(v) : '';
 }
 
-async function currentBranch(git, projectPath) {
+async function currentBranch(git: GitRunner, projectPath: string): Promise<string | null> {
   try {
     return (await git(projectPath, ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
   } catch {
@@ -32,24 +42,24 @@ async function currentBranch(git, projectPath) {
   }
 }
 
-/**
- * Fold `branch` into the branch currently checked out.
- *
- * Named for the argument git takes, so "merge home-test" means what
- * `git merge home-test` means — the direction is never something to work out
- * from where a button sits.
- *
- * Returns `{ ok, into, changed }`. `changed` is false for a merge that moved
- * nothing: reporting "merged" there would suggest work arrived that was
- * already present.
- */
 /** One side of a conflicted file, or null when that side deleted it. */
-async function stage(git, projectPath, n, file) {
+async function stage(
+  git: GitRunner,
+  projectPath: string,
+  n: number,
+  file: string
+): Promise<string | null> {
   try {
     return (await git(projectPath, ['show', `:${n}:${file}`])).stdout;
   } catch {
     return null;
   }
+}
+
+export interface ResolveMergeOptions {
+  projectPath: string;
+  branch: string;
+  choices: Record<string, MergeChoice>;
 }
 
 /**
@@ -63,7 +73,10 @@ async function stage(git, projectPath, n, file) {
  * What comes out is an ordinary merge commit with two parents — nothing about
  * it is special afterwards, and nothing about it needs undoing differently.
  */
-async function resolveMerge(git, { projectPath, branch, choices }) {
+export async function resolveMerge(
+  git: GitRunner,
+  { projectPath, branch, choices }: ResolveMergeOptions
+): Promise<{ ok: true; into: string | null; changed: true; resolved: number }> {
   const into = await currentBranch(git, projectPath);
   try {
     // Same style as the trial merge above, or the markers this re-parses would
@@ -81,7 +94,7 @@ async function resolveMerge(git, { projectPath, branch, choices }) {
     .filter(Boolean);
   try {
     for (const file of left) {
-      const choice = choices?.[file];
+      const choice = choices[file];
       // An answer per disagreement — the file is rebuilt from git's own
       // markers with the chosen side of each. This is what makes it possible
       // to take part of a file from each branch.
@@ -109,13 +122,45 @@ async function resolveMerge(git, { projectPath, branch, choices }) {
       /* already unwound */
     }
     throw new Error(
-      String(err.stderr || err.message || '').trim() || `Could not finish merging "${branch}".`
+      (errField(err, 'stderr') || errField(err, 'message')).trim() ||
+        `Could not finish merging "${branch}".`
     );
   }
   return { ok: true, into, changed: true, resolved: left.length };
 }
 
-async function mergeBranch(git, { projectPath, branch }) {
+export interface MergeBranchOptions {
+  projectPath: string;
+  branch: string;
+}
+
+export interface MergeClash {
+  path: string;
+  ours: string | null;
+  theirs: string | null;
+  parts: unknown;
+}
+
+export type MergeBranchResult =
+  | { ok: true; into: string | null; changed: boolean }
+  | { ok: false; conflicted: true; from: string | null; branch: string; files: MergeClash[] }
+  | { ok: false; dirty: true; from: string | null; branch: string; files: string[] };
+
+/**
+ * Fold `branch` into the branch currently checked out.
+ *
+ * Named for the argument git takes, so "merge home-test" means what
+ * `git merge home-test` means — the direction is never something to work out
+ * from where a button sits.
+ *
+ * Returns `{ ok, into, changed }`. `changed` is false for a merge that moved
+ * nothing: reporting "merged" there would suggest work arrived that was
+ * already present.
+ */
+export async function mergeBranch(
+  git: GitRunner,
+  { projectPath, branch }: MergeBranchOptions
+): Promise<MergeBranchResult> {
   const into = await currentBranch(git, projectPath);
   if (branch === into) {
     throw new Error(`"${branch}" is the branch you are on — there is nothing to merge into.`);
@@ -145,7 +190,7 @@ async function mergeBranch(git, { projectPath, branch }) {
     // out of its prose, which comes in several shapes (content, modify/delete,
     // add/add) and on STDOUT, not stderr. Read before the abort, which is what
     // clears it.
-    let files = [];
+    let files: string[] = [];
     try {
       files = (await git(projectPath, ['diff', '--name-only', '--diff-filter=U'])).stdout
         .split('\n')
@@ -160,7 +205,7 @@ async function mergeBranch(git, { projectPath, branch }) {
       // one. This is what lets the app ask "which of these two?" instead of
       // sending someone to a terminal, which for most of the people this
       // editor is for is the same as refusing.
-      const clashes = [];
+      const clashes: MergeClash[] = [];
       for (const file of files) {
         // The file as git left it, both versions in it and marked. Parsing
         // that rather than diffing the two sides here means the three-way
@@ -168,7 +213,7 @@ async function mergeBranch(git, { projectPath, branch }) {
         // and each disagreement comes back separately, so a page whose heading
         // should come from one branch and whose footer should come from the
         // other can say so.
-        let parts = null;
+        let parts: unknown = null;
         try {
           parts = parseConflict(fs.readFileSync(path.join(projectPath, file), 'utf8'));
         } catch {
@@ -205,22 +250,38 @@ async function mergeBranch(git, { projectPath, branch }) {
     // moving anything, so this is a question — park it, or commit it — rather
     // than an error, and it comes back shaped like the same question from a
     // branch switch so the UI can ask it the same way.
-    const detail = `${err.stdout || ''}\n${err.stderr || err.message || ''}`;
+    const detail = `${errField(err, 'stdout')}\n${errField(err, 'stderr') || errField(err, 'message')}`;
     if (/would be overwritten|Please commit your changes|Your local changes/i.test(detail)) {
       const inTheWay = detail
         .split('\n')
         .map((l) => l.trim())
-        .filter((l) => l && !/^(error|Please|Aborting|warning|hint|Updating|Merge with)/i.test(l) && !l.endsWith(':'));
+        .filter(
+          (l) =>
+            l &&
+            !/^(error|Please|Aborting|warning|hint|Updating|Merge with)/i.test(l) &&
+            !l.endsWith(':')
+        );
       return { ok: false, dirty: true, from: into, branch, files: inTheWay };
     }
     throw new Error(
-      String(err.stderr || err.message || '').trim() ||
+      (errField(err, 'stderr') || errField(err, 'message')).trim() ||
         `Could not merge "${branch}" into "${into}".`
     );
   }
   const after = (await git(projectPath, ['rev-parse', 'HEAD'])).stdout.trim();
   return { ok: true, into, changed: after !== before };
 }
+
+export interface DeleteBranchOptions {
+  projectPath: string;
+  branch: string;
+  force?: boolean;
+  allowTrunk?: boolean;
+}
+
+export type DeleteBranchResult =
+  | { ok: true }
+  | { ok: false; unmerged: true; message: string };
 
 /**
  * Delete `branch`.
@@ -232,7 +293,10 @@ async function mergeBranch(git, { projectPath, branch }) {
  * crossing IPC arrives as a bare string with nothing to branch on. Forcing past
  * it is a second, separately asked-for call with `force`.
  */
-async function deleteBranch(git, { projectPath, branch, force, allowTrunk }) {
+export async function deleteBranch(
+  git: GitRunner,
+  { projectPath, branch, force, allowTrunk }: DeleteBranchOptions
+): Promise<DeleteBranchResult> {
   const here = await currentBranch(git, projectPath);
   if (branch === here) {
     throw new Error(`"${branch}" is the branch you are on — switch to another one first.`);
@@ -252,7 +316,7 @@ async function deleteBranch(git, { projectPath, branch, force, allowTrunk }) {
   try {
     await git(projectPath, ['branch', force ? '-D' : '-d', branch]);
   } catch (err) {
-    const detail = String(err.stderr || err.message || '');
+    const detail = errField(err, 'stderr') || errField(err, 'message');
     if (/not fully merged/i.test(detail)) {
       return {
         ok: false,
@@ -264,15 +328,29 @@ async function deleteBranch(git, { projectPath, branch, force, allowTrunk }) {
     // Not the branch you are on, so the check above let it through, and git's
     // own wording leads with a path nobody asked about.
     const worktree = detail.match(/used by worktree at '([^']+)'/);
-    if (worktree) {
+    const worktreePath = worktree?.[1];
+    if (worktreePath !== undefined) {
       throw new Error(
-        `"${branch}" is checked out in another worktree (${worktree[1]}). Close or switch that one first.`
+        `"${branch}" is checked out in another worktree (${worktreePath}). Close or switch that one first.`
       );
     }
     throw new Error(detail.trim() || `Could not delete "${branch}".`);
   }
   return { ok: true };
 }
+
+export interface SwitchBranchOptions {
+  projectPath: string;
+  branch: string;
+  create?: boolean;
+  parkFirst?: boolean;
+  park?: () => Promise<boolean>;
+  unpark?: (from: string) => Promise<unknown>;
+}
+
+export type SwitchBranchResult =
+  | { ok: true; from: string; parked: boolean }
+  | { ok: false; blocked: true; from: string; branch: string; files: string[] };
 
 /**
  * Move to another branch.
@@ -291,7 +369,10 @@ async function deleteBranch(git, { projectPath, branch, force, allowTrunk }) {
  *
  * `park` and `unpark` are passed in: they live in main.js, over the stash.
  */
-async function switchBranch(git, { projectPath, branch, create, parkFirst, park, unpark }) {
+export async function switchBranch(
+  git: GitRunner,
+  { projectPath, branch, create, parkFirst, park, unpark }: SwitchBranchOptions
+): Promise<SwitchBranchResult> {
   const from = (await git(projectPath, ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
   let parked = false;
   // Only when asked. Creating a branch carries the work onto it, which is what
@@ -305,7 +386,7 @@ async function switchBranch(git, { projectPath, branch, create, parkFirst, park,
     // Put the work straight back rather than leaving it stashed behind a
     // branch change that never happened.
     if (parked && unpark) await unpark(from);
-    const detail = String(err.stderr || err.message || '');
+    const detail = errField(err, 'stderr') || errField(err, 'message');
     if (/would be overwritten|Please commit your changes|overwritten by/i.test(detail)) {
       const files = detail
         .split('\n')
@@ -317,5 +398,3 @@ async function switchBranch(git, { projectPath, branch, create, parkFirst, park,
   }
   return { ok: true, from, parked };
 }
-
-module.exports = { mergeBranch, deleteBranch, switchBranch, resolveMerge };

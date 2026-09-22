@@ -13,6 +13,19 @@
 // the work is recoverable even though the tree no longer shows it. Neither
 // rewrites history — going back is itself something you can come back from.
 
+/** Injected git runner — main repairs PATH; tests call execFile plainly. */
+export type GitRunner = (
+  projectPath: string,
+  args: string[],
+  opts?: { timeout?: number }
+) => Promise<{ stdout: string; stderr: string }>;
+
+export interface CommitOptions {
+  projectPath: string;
+  message?: string;
+  paths?: string[] | null;
+}
+
 /**
  * Save a version.
  *
@@ -20,7 +33,10 @@
  * and still does by default — picking is the opt-in. Given a list, only those
  * files are saved and everything else stays changed on disk exactly as it was.
  */
-async function commit(git, { projectPath, message, paths }) {
+export async function commit(
+  git: GitRunner,
+  { projectPath, message, paths }: CommitOptions
+): Promise<{ ok: true; files: number | null }> {
   const subject = message || 'Update from AtomCrafter';
   const chosen = Array.isArray(paths) ? paths.filter(Boolean) : null;
   if (chosen && !chosen.length) {
@@ -47,6 +63,12 @@ async function commit(git, { projectPath, message, paths }) {
   return { ok: true, files: chosen.length };
 }
 
+export interface RestoreFileOptions {
+  projectPath: string;
+  ref: string;
+  path: string;
+}
+
 /**
  * Put one file back to how it was at `ref`.
  *
@@ -56,7 +78,10 @@ async function commit(git, { projectPath, message, paths }) {
  * at that commit is a question this cannot answer by writing something, so it
  * says so instead.
  */
-async function restoreFile(git, { projectPath, ref, path: filePath }) {
+export async function restoreFile(
+  git: GitRunner,
+  { projectPath, ref, path: filePath }: RestoreFileOptions
+): Promise<{ ok: true } | { ok: false; missing: true; message: string }> {
   try {
     await git(projectPath, ['cat-file', '-e', `${ref}:${filePath}`]);
   } catch {
@@ -68,6 +93,12 @@ async function restoreFile(git, { projectPath, ref, path: filePath }) {
   }
   await git(projectPath, ['checkout', ref, '--', filePath]);
   return { ok: true };
+}
+
+export interface RestoreProjectOptions {
+  projectPath: string;
+  ref: string;
+  park?: () => Promise<boolean>;
 }
 
 /**
@@ -83,7 +114,10 @@ async function restoreFile(git, { projectPath, ref, path: filePath }) {
  * first whenever there is anything to lose. Without that, restoring over
  * uncommitted work would destroy it with no way back.
  */
-async function restoreProject(git, { projectPath, ref, park }) {
+export async function restoreProject(
+  git: GitRunner,
+  { projectPath, ref, park }: RestoreProjectOptions
+): Promise<{ ok: true; parked: boolean }> {
   const dirty = (await git(projectPath, ['status', '--porcelain'])).stdout.trim().length > 0;
   let parked = false;
   if (dirty) {
@@ -110,5 +144,3 @@ async function restoreProject(git, { projectPath, ref, park }) {
   await git(projectPath, ['read-tree', '-u', '--reset', ref]);
   return { ok: true, parked };
 }
-
-module.exports = { commit, restoreFile, restoreProject };

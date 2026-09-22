@@ -9,12 +9,12 @@ import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices, validateEntry } = require('../../electron/content/contentConfig.js') as {
+const { readContentConfig, stopAllServices, validateEntry } = require('../../electron/content/contentConfig.ts') as {
   readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
   stopAllServices: () => void;
   validateEntry: (projectPath: string, spec: any) => Promise<any>;
 };
-const { listEntries } = require('../../electron/content/contentEntries.js') as {
+const { listEntries } = require('../../electron/content/contentEntries.ts') as {
   listEntries: (root: string, collection: any) => any;
 };
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');

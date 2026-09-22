@@ -27,7 +27,7 @@ import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const history = require('../../electron/git/gitHistory.js') as any;
+const history = require('../../electron/git/gitHistory.ts') as any;
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd, maxBuffer: 1 << 24 }, (err, stdout, stderr) => {

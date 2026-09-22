@@ -27,6 +27,62 @@
 // "Home" needs the project's routing, which lives in main.js — so that
 // translation happens at the IPC edge, and this module stays about git.
 
+/** Injected git runner — main repairs PATH; tests call execFile plainly. */
+export type GitRunner = (
+  projectPath: string,
+  args: string[],
+  opts?: { timeout?: number }
+) => Promise<{ stdout: string; stderr: string }>;
+
+export interface NameStatusFile {
+  status: string;
+  path: string;
+  from?: string;
+}
+
+export interface StatusFile {
+  path: string;
+  from?: string;
+  status: string;
+  staged: boolean;
+  untracked: boolean;
+}
+
+export interface GitCommit {
+  files?: NameStatusFile[];
+  hash: string;
+  shortHash: string;
+  author: string;
+  email: string;
+  when: string;
+  subject: string;
+  parents: string[];
+  refs: string[];
+  isMerge: boolean;
+}
+
+export interface FileDescription {
+  path: string;
+  kind: string;
+  label: string;
+}
+
+export type DescribedFile = NameStatusFile & FileDescription;
+
+export interface WorktreeInfo {
+  path: string;
+  head: string | null;
+  branch: string | null;
+  detached: boolean;
+  bare: boolean;
+}
+
+function errField(err: unknown, key: string): string {
+  if (typeof err !== 'object' || err === null) return '';
+  const v = Reflect.get(err, key);
+  return v != null ? String(v) : '';
+}
+
 // Field and record separators: git will happily put anything in a subject
 // line, including newlines and tabs, so the format is delimited by bytes a
 // commit message cannot contain.
@@ -55,10 +111,18 @@ const LOG_FORMAT = RS + ['%H', '%h', '%an', '%ae', '%aI', '%s', '%P', '%D'].join
 const DIFF_FLAGS = ['--diff-merges=first-parent', '-M'];
 
 /** True when the failure is "this repository has no commits yet". */
-const isEmptyRepo = (err) =>
+const isEmptyRepo = (err: unknown): boolean =>
   /does not have any commits yet|bad default revision|unknown revision/i.test(
-    String(err.stderr || err.message || '')
+    errField(err, 'stderr') || errField(err, 'message')
   );
+
+export interface LogOptions {
+  projectPath: string;
+  ref?: string;
+  limit?: number;
+  skip?: number;
+  withFiles?: boolean;
+}
 
 /**
  * Commits, newest first.
@@ -66,7 +130,10 @@ const isEmptyRepo = (err) =>
  * `limit`/`skip` page it — the panel scrolls rather than loading a history
  * that can be tens of thousands of commits long.
  */
-async function log(git, { projectPath, ref, limit = 50, skip = 0, withFiles = false }) {
+export async function log(
+  git: GitRunner,
+  { projectPath, ref, limit = 50, skip = 0, withFiles = false }: LogOptions
+): Promise<{ commits: GitCommit[]; atEnd: boolean }> {
   const args = ['log', `--format=${LOG_FORMAT}`, `-n${limit}`, `--skip=${skip}`];
   // One call for the whole page, files included. The alternative — a `git
   // show` per commit to find out what it touched — is fifty processes to draw
@@ -74,7 +141,7 @@ async function log(git, { projectPath, ref, limit = 50, skip = 0, withFiles = fa
   // rather than just the subject line.
   if (withFiles) args.push('--name-status', ...DIFF_FLAGS);
   if (ref) args.push(ref);
-  let stdout;
+  let stdout: string;
   try {
     ({ stdout } = await git(projectPath, args));
   } catch (err) {
@@ -86,26 +153,36 @@ async function log(git, { projectPath, ref, limit = 50, skip = 0, withFiles = fa
   const commits = stdout
     .split(RS)
     .filter((rec) => rec.trim())
-    .map((rec) => {
+    .map((rec): GitCommit => {
       // The first line is the format; anything after it is the file list this
       // commit touched, when one was asked for.
       const nl = rec.indexOf('\n');
       const head = nl === -1 ? rec : rec.slice(0, nl);
       const rest = nl === -1 ? '' : rec.slice(nl + 1);
-      const [hash, shortHash, author, email, when, subject, parents, refs] = head.split(US);
-      return {
-        files: withFiles ? parseNameStatus(rest) : undefined,
+      const fields = head.split(US);
+      const hash = fields[0] ?? '';
+      const shortHash = fields[1] ?? '';
+      const author = fields[2] ?? '';
+      const email = fields[3] ?? '';
+      const when = fields[4] ?? '';
+      const subject = fields[5] ?? '';
+      const parentsRaw = fields[6] ?? '';
+      const refsRaw = fields[7] ?? '';
+      const parents = parentsRaw ? parentsRaw.split(' ').filter(Boolean) : [];
+      const commit: GitCommit = {
         hash,
         shortHash,
         author,
         email,
         when, // ISO 8601 with offset; the panel decides how to say it
         subject,
-        parents: parents ? parents.split(' ').filter(Boolean) : [],
+        parents,
         // "HEAD -> main, origin/main, tag: v1" — what to badge the row with.
-        refs: refs ? refs.split(', ').filter(Boolean) : [],
-        isMerge: (parents ? parents.split(' ').filter(Boolean) : []).length > 1,
+        refs: refsRaw ? refsRaw.split(', ').filter(Boolean) : [],
+        isMerge: parents.length > 1,
       };
+      if (withFiles) commit.files = parseNameStatus(rest);
+      return commit;
     });
   // Asked for one more than we need? No — `atEnd` is inferred from a short
   // page, which costs nothing and is right except when the history length is
@@ -113,8 +190,16 @@ async function log(git, { projectPath, ref, limit = 50, skip = 0, withFiles = fa
   return { commits, atEnd: commits.length < limit };
 }
 
+export interface CommitFilesOptions {
+  projectPath: string;
+  ref: string;
+}
+
 /** What one commit changed: `{status, path, from}` per file. */
-async function commitFiles(git, { projectPath, ref }) {
+export async function commitFiles(
+  git: GitRunner,
+  { projectPath, ref }: CommitFilesOptions
+): Promise<NameStatusFile[]> {
   const { stdout } = await git(projectPath, [
     'show',
     '--name-status',
@@ -125,21 +210,30 @@ async function commitFiles(git, { projectPath, ref }) {
   return parseNameStatus(stdout);
 }
 
-function parseNameStatus(stdout) {
-  const files = [];
+export function parseNameStatus(stdout: string): NameStatusFile[] {
+  const files: NameStatusFile[] = [];
   for (const line of stdout.split('\n')) {
     if (!line.trim()) continue;
     const parts = line.split('\t');
     const code = parts[0];
+    if (code === undefined) continue;
+    const statusChar = code[0];
+    if (statusChar === undefined) continue;
     // A rename or copy is "R100\told\tnew" — a similarity score on the code
     // and two paths. Everything else is one code and one path.
-    if (/^[RC]/.test(code) && parts.length >= 3) {
-      files.push({ status: code[0], path: parts[2], from: parts[1] });
-    } else if (parts.length >= 2) {
-      files.push({ status: code[0], path: parts[1] });
+    const fromPath = parts[1];
+    const toPath = parts[2];
+    if (/^[RC]/.test(code) && fromPath !== undefined && toPath !== undefined) {
+      files.push({ status: statusChar, path: toPath, from: fromPath });
+    } else if (fromPath !== undefined) {
+      files.push({ status: statusChar, path: fromPath });
     }
   }
   return files;
+}
+
+export interface ProjectPathOptions {
+  projectPath: string;
 }
 
 /**
@@ -148,9 +242,12 @@ function parseNameStatus(stdout) {
  * chip; this is the one that has to be complete, because a file missing from
  * it is a file that silently cannot be committed.
  */
-async function status(git, { projectPath }) {
+export async function status(
+  git: GitRunner,
+  { projectPath }: ProjectPathOptions
+): Promise<StatusFile[]> {
   const { stdout } = await git(projectPath, ['status', '--porcelain']);
-  const files = [];
+  const files: StatusFile[] = [];
   for (const line of stdout.split('\n')) {
     if (!line.trim()) continue;
     // Porcelain v1 is "XY path": two status columns, a space, then the path.
@@ -158,22 +255,24 @@ async function status(git, { projectPath }) {
     // that are only in the working tree, and trimming loses that distinction.
     const code = line.slice(0, 2);
     let p = line.slice(3);
-    let from;
+    let from: string | undefined;
     // "R  old -> new" — staged renames carry both names.
     const arrow = p.lastIndexOf(' -> ');
     if (arrow !== -1) {
       from = unquote(p.slice(0, arrow));
       p = p.slice(arrow + 4);
     }
-    files.push({
+    const statusChar = code === '??' ? 'A' : code.trim()[0] || 'M';
+    const file: StatusFile = {
       path: unquote(p),
-      from,
       // The letter to show. `??` is git's "untracked", which to anyone who did
       // not choose that spelling is simply a new file.
-      status: code === '??' ? 'A' : code.trim()[0] || 'M',
+      status: statusChar,
       staged: code[0] !== ' ' && code !== '??',
       untracked: code === '??',
-    });
+    };
+    if (from !== undefined) file.from = from;
+    files.push(file);
   }
   return files;
 }
@@ -182,7 +281,8 @@ async function status(git, { projectPath }) {
 // quotes are undone here — a path that needed the full C-style unescaping is
 // rare enough that showing it slightly wrong beats getting the common case
 // wrong by hand-rolling an unescaper.
-const unquote = (s) => (s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : s);
+const unquote = (s: string): string =>
+  s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : s;
 
 /**
  * Every file in the project, with what has happened to each.
@@ -197,7 +297,10 @@ const unquote = (s) => (s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : 
  * Status comes from the same porcelain the file picker reads, so a file cannot
  * appear as changed in one place and clean in another.
  */
-async function allFiles(git, { projectPath }) {
+export async function allFiles(
+  git: GitRunner,
+  { projectPath }: ProjectPathOptions
+): Promise<{ path: string; status: string | null; staged: boolean }[]> {
   const { stdout } = await git(projectPath, [
     'ls-files',
     '--cached',
@@ -216,15 +319,24 @@ async function allFiles(git, { projectPath }) {
   // A deleted file is gone from the working tree, so ls-files still lists it
   // from the index — but a file deleted and staged is not listed at all, and
   // it is exactly the one somebody may want to find and put back.
-  for (const [p, f] of changed) if (!paths.includes(p)) paths.push(p);
+  for (const [p] of changed) if (!paths.includes(p)) paths.push(p);
   return paths.sort().map((p) => {
     const c = changed.get(p);
     return { path: p, status: c ? c.status : null, staged: c ? c.staged : false };
   });
 }
 
+export interface FileAtOptions {
+  projectPath: string;
+  ref: string;
+  path: string;
+}
+
 /** A file's contents as they were at `ref`, or null when it wasn't there. */
-async function fileAt(git, { projectPath, ref, path: filePath }) {
+export async function fileAt(
+  git: GitRunner,
+  { projectPath, ref, path: filePath }: FileAtOptions
+): Promise<string | null> {
   try {
     const { stdout } = await git(projectPath, ['show', `${ref}:${filePath}`]);
     return stdout;
@@ -232,13 +344,16 @@ async function fileAt(git, { projectPath, ref, path: filePath }) {
     // Not an error worth raising: a file that did not exist yet is a normal
     // answer to "what did this look like then", and the caller wants to say
     // "this page didn't exist yet" rather than show a failure.
-    if (/does not exist|exists on disk, but not in/i.test(String(err.stderr || ''))) return null;
+    if (/does not exist|exists on disk, but not in/i.test(errField(err, 'stderr'))) return null;
     throw err;
   }
 }
 
 /** Every worktree of this repository, the main one first. */
-async function worktrees(git, { projectPath }) {
+export async function worktrees(
+  git: GitRunner,
+  { projectPath }: ProjectPathOptions
+): Promise<WorktreeInfo[]> {
   const { stdout } = await git(projectPath, ['worktree', 'list', '--porcelain']);
   // Blank-line-separated records of "key value" lines. `detached` and `bare`
   // are bare keys with no value.
@@ -247,7 +362,13 @@ async function worktrees(git, { projectPath }) {
     .map((rec) => rec.trim())
     .filter(Boolean)
     .map((rec) => {
-      const out = { path: null, head: null, branch: null, detached: false, bare: false };
+      const out: {
+        path: string | null;
+        head: string | null;
+        branch: string | null;
+        detached: boolean;
+        bare: boolean;
+      } = { path: null, head: null, branch: null, detached: false, bare: false };
       for (const line of rec.split('\n')) {
         const sp = line.indexOf(' ');
         const key = sp === -1 ? line : line.slice(0, sp);
@@ -260,7 +381,14 @@ async function worktrees(git, { projectPath }) {
       }
       return out;
     })
-    .filter((w) => w.path);
+    .filter((w): w is WorktreeInfo => w.path != null)
+    .map((w) => ({
+      path: w.path,
+      head: w.head,
+      branch: w.branch,
+      detached: w.detached,
+      bare: w.bare,
+    }));
 }
 
 // --- Saying what a file is -------------------------------------------------
@@ -273,7 +401,7 @@ async function worktrees(git, { projectPath }) {
 // convention (src/pages, src/components, src/layouts) rather than something
 // this has to go to disk to learn, which is what keeps it testable.
 
-const TITLE = (seg) =>
+const TITLE = (seg: string): string =>
   seg
     .replace(/-/g, ' ')
     .replace(/^./, (c) => c.toUpperCase());
@@ -285,23 +413,30 @@ const TITLE = (seg) =>
  * nothing about keeps its own name rather than being forced into a category —
  * a wrong label is worse than a plain one.
  */
-function describeFile(relPath) {
+export function describeFile(relPath: string): FileDescription {
   const p = String(relPath || '').replace(/\\/g, '/');
   const base = p.split('/').pop() || p;
 
   const page = p.match(/^src\/pages\/(.+)\.(astro|mdx?)$/i);
-  if (page) {
-    let route = page[1];
+  const pageRoute = page?.[1];
+  if (page && pageRoute !== undefined) {
+    let route = pageRoute;
     if (route === 'index') return { path: p, kind: 'page', label: 'Home' };
     // "about/index" is the same page as "about" — the folder is the route.
     if (route.endsWith('/index')) route = route.slice(0, -'/index'.length);
     return { path: p, kind: 'page', label: route.split('/').map(TITLE).join(' / ') };
   }
   const comp = p.match(/^src\/components\/(.+)\.(astro|jsx?|tsx?|vue|svelte)$/i);
-  if (comp) return { path: p, kind: 'component', label: comp[1].split('/').pop() };
+  const compPath = comp?.[1];
+  if (comp && compPath !== undefined) {
+    return { path: p, kind: 'component', label: compPath.split('/').pop() ?? compPath };
+  }
 
   const layout = p.match(/^src\/layouts\/(.+)\.(astro|jsx?|tsx?)$/i);
-  if (layout) return { path: p, kind: 'layout', label: layout[1].split('/').pop() };
+  const layoutPath = layout?.[1];
+  if (layout && layoutPath !== undefined) {
+    return { path: p, kind: 'layout', label: layoutPath.split('/').pop() ?? layoutPath };
+  }
 
   if (/^src\/content\//i.test(p)) return { path: p, kind: 'content', label: base };
   if (/^public\//i.test(p)) return { path: p, kind: 'asset', label: base };
@@ -323,18 +458,22 @@ function describeFile(relPath) {
   return { path: p, kind: 'file', label: p };
 }
 
-/** Every file in a list, described. Renames keep where they came from. */
-const describeFiles = (files) =>
-  (files || []).map((f) => ({ ...f, ...describeFile(f.path), from: f.from }));
+interface DescribableFile {
+  path: string;
+  from?: string;
+  status?: string | null;
+  staged?: boolean;
+  untracked?: boolean;
+}
 
-module.exports = {
-  allFiles,
-  log,
-  commitFiles,
-  status,
-  fileAt,
-  worktrees,
-  parseNameStatus,
-  describeFile,
-  describeFiles,
-};
+/** Every file in a list, described. Renames keep where they came from. */
+export function describeFiles(
+  files: DescribableFile[] | null | undefined
+): Array<DescribableFile & FileDescription> {
+  return (files || []).map((f) => {
+    const { from, ...rest } = f;
+    const described = describeFile(f.path);
+    if (from !== undefined) return { ...rest, ...described, from };
+    return { ...rest, ...described };
+  });
+}
