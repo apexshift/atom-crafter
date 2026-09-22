@@ -27,6 +27,7 @@ import { setSoundEnabled } from "./ui/sound.js";
 import { createPreviewWatch } from "./previewRecovery.js";
 import { tellCanvas } from "./canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
+import SettingsPane from "./panels/SettingsPane.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
 import GitChip from "./panels/GitChip.jsx";
@@ -3812,6 +3813,25 @@ export default function App() {
   const oldVersionUrl =
     previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
 
+  // Props | Content (#261). Drilling into a component authors that file.
+  // On a page, the selected component instance (or the page's layout) is
+  // the file. Anything else has no interface to define, so the bar stays off.
+  const authoringComponent = currentPage?.kind === "component" && !!currentPage.path;
+  const selectedDefinition = authoringComponent
+    ? null
+    : selectedId === "layout"
+      ? scan.layouts.find((l) => l.name === currentLayoutName) || null
+      : selectedNode?.kind === "component" && model
+        ? definitionOf(model, selectedNode, insertables)
+        : null;
+  const propsFile = authoringComponent ? currentPage.path : selectedDefinition?.path || null;
+  const propsFileLabel = propsFile ? String(propsFile).split("/").pop() : "";
+  const contentSubject = !selectedNode
+    ? ""
+    : selectedId === "layout"
+      ? `<${currentLayoutName || selectedNode.name}>`
+      : `<${selectedNode.name}>`;
+
   return (
     <AppModeContext.Provider value={appMode}>
       <div
@@ -4592,6 +4612,13 @@ export default function App() {
                     display: rightTab === "settings" ? "contents" : "none",
                   }}
                 >
+                  <SettingsPane
+                    propsFile={propsFile}
+                    projectPath={project.path}
+                    authoring={authoringComponent}
+                    fileLabel={propsFileLabel}
+                    contentLabel={contentSubject}
+                  >
                   <PropsPanel
                     node={selectedNode}
                     focusClass={classFocus}
@@ -4664,6 +4691,7 @@ export default function App() {
                       null
                     }
                   />
+                  </SettingsPane>
                 </div>
               </div>
               </>
