@@ -1,7 +1,10 @@
-// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
-// .tsx per wayfinder #260's interleaved migration strategy); real types are
-// a follow-up, not part of this pure decomposition refactor (#275).
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import Dropdown from '../ui/Dropdown.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';
 import PropTip from '../ui/PropTip.jsx';
@@ -13,10 +16,20 @@ import ExprInput from '../ui/ExprInput.jsx';
 import AssetField from '../ui/AssetField.jsx';
 import { looksLikeAssetPath, mediaKindFor } from '../ui/AssetThumb.jsx';
 import { findImportOf } from '../dataSuggest.js';
-import LinkField from '../ui/LinkField.jsx';
+import LinkField, { type LinkFieldContext } from '../ui/LinkField.jsx';
 import { partsFromValue, valueFromParts } from '../bindings.js';
 import { ipc } from '../ipc';
-import { BindField, BindHandle, FieldDataPicker, SourceEditButton, referencedName } from './propBindings.tsx';
+import {
+  BindField,
+  BindHandle,
+  FieldDataPicker,
+  SourceEditButton,
+  referencedName,
+  isPropValue,
+  type BindCtx,
+  type DataCtx,
+  type PropValue,
+} from './propBindings.tsx';
 import { ObjectAttrsField, parseObjectLiteral, serializeObjectLiteral } from './propAttributes.tsx';
 import {
   ResetIcon,
@@ -31,12 +44,53 @@ import {
   CornerIcon,
 } from '../icons/index.ts';
 
-const noLabelActivation = (event) => event.preventDefault();
+const noLabelActivation = (event: ReactMouseEvent) => event.preventDefault();
+
+// A field's schema, as much of it as this panel reads. Every prop kind adds
+// its own optional slice — `options`/`numeric` for enums, `min`/`max`/`step`
+// for numbers — so one field can be any of them depending on `type`.
+export interface FieldSpec {
+  name: string;
+  type?: 'number' | 'boolean' | 'enum' | 'code' | 'style' | 'attrs' | 'string' | 'other' | 'slot' | string;
+  doc?: string;
+  hint?: string;
+  default?: unknown;
+  numeric?: boolean;
+  options?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  minExclusive?: boolean;
+  maxExclusive?: boolean;
+}
+
+// The reset/unbind menu opens flush against the label, with no width to
+// compute; the data picker (FieldDataPicker, from propBindings.tsx) opens
+// against the field itself and always sizes to it.
+interface LabelMenuPos {
+  left: number;
+  top: number;
+}
+interface PopupPos extends LabelMenuPos {
+  width: number;
+}
+
+interface AssetCtx {
+  projectPath?: string;
+  filePath?: string;
+  nodeName?: string;
+  srcKind?: 'svg' | 'public' | string;
+  srcDims?: { w?: number; h?: number };
+  siblingProps?: Record<string, PropValue | undefined>;
+  onPickAsset?: (name: string, picked: unknown) => void;
+  onPickDimensions?: (name: string, size: { w: number; h: number }) => void;
+  onSrcDimensions?: (size: { w: number; h: number }) => void;
+}
 
 // Does this prop name end in the word "href"? Splits camelCase, kebab and
 // snake alike, so `buttonHref`, `cta-href` and plain `href` all say yes while
 // `hrefLabel` says no.
-function isHrefName(name) {
+function isHrefName(name: string): boolean {
   const words = String(name)
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .toLowerCase()
@@ -52,7 +106,10 @@ const MEDIA_IMPORT_RE =
 // The image an expression is bound to, if it is one: `hero` and `hero.src`
 // both point at whatever `hero` was imported from. Returns null for any other
 // expression, which then edits as code.
-export function assetImportOf(expr, frontmatter) {
+export function assetImportOf(
+  expr: string | undefined,
+  frontmatter: string | undefined,
+): { ident: string; spec: string } | null {
   const m = String(expr ?? '')
     .trim()
     .match(/^([A-Za-z_$][\w$]*)(?:\.src)?$/);
@@ -65,19 +122,29 @@ export function assetImportOf(expr, frontmatter) {
 // The asset card for an imported image. The import specifier is resolved to a
 // real file so the card can show it; picking a new one goes through the host,
 // which rewrites the import rather than the value.
-function AssetImportField({ binding, name, assetCtx, onChange }) {
-  const [rel, setRel] = useState(null);
+function AssetImportField({
+  binding,
+  name,
+  assetCtx,
+  onChange,
+}: {
+  binding: { ident: string; spec: string };
+  name: string;
+  assetCtx: AssetCtx;
+  onChange: (value: PropValue | undefined, immediate?: boolean) => void;
+}) {
+  const [rel, setRel] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     setRel(null);
     ipc.src
       .resolvePath({
-        projectPath: assetCtx.projectPath,
-        fromFile: assetCtx.filePath,
+        projectPath: assetCtx.projectPath || '',
+        fromFile: assetCtx.filePath || '',
         spec: binding.spec,
       })
-      .then((r) => live && setRel(r.ok && r.value?.ok ? r.value.rel : null));
+      .then((r) => live && setRel(r.ok && r.value?.ok ? r.value.rel ?? null : null));
     return () => {
       live = false;
     };
@@ -86,7 +153,7 @@ function AssetImportField({ binding, name, assetCtx, onChange }) {
   return (
     <AssetField
       value=""
-      srcRel={rel}
+      srcRel={rel ?? undefined}
       mediaKind={/\.(mp4|webm|mov|m4v)$/i.test(binding.spec) ? 'video' : 'image'}
       initialMode="asset"
       plainLabel="URL"
@@ -94,7 +161,7 @@ function AssetImportField({ binding, name, assetCtx, onChange }) {
       onChange={(v, immediate) =>
         v === '' ? onChange(undefined, immediate) : onChange({ type: 'string', value: v }, immediate)
       }
-      onPickEntry={assetCtx.onPickAsset && ((picked) => assetCtx.onPickAsset(name, picked))}
+      onPickEntry={assetCtx.onPickAsset ? (picked) => assetCtx.onPickAsset?.(name, picked) : undefined}
       onDimensions={(d) => assetCtx.onPickDimensions?.(name, d)}
       onCurrentDimensions={(d) => /^src$/i.test(name) && assetCtx.onSrcDimensions?.(d)}
     />
@@ -106,8 +173,18 @@ function AssetImportField({ binding, name, assetCtx, onChange }) {
 // pencil goes straight to it. Changing the three words in `const
 // rotatingWords = […]` is part of the same thought as pointing the prop at
 // it, and shouldn't mean hunting for the file.
-function ExprValueField({ value, placeholder, dataCtx, onChange }) {
-  const wrapRef = useRef(null);
+function ExprValueField({
+  value,
+  placeholder,
+  dataCtx,
+  onChange,
+}: {
+  value: string;
+  placeholder?: string;
+  dataCtx: DataCtx;
+  onChange: (value: PropValue, immediate?: boolean) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const name = referencedName(value);
 
   return (
@@ -135,7 +212,7 @@ const MEDIA_WORDS = new Set([
   'src', 'image', 'poster', 'icon', 'logo', 'avatar', 'thumb', 'thumbnail',
   'photo', 'banner', 'cover', 'video', 'audio',
 ]);
-function mediaWord(name) {
+function mediaWord(name: string | undefined): string {
   const words = String(name || '')
     .replace(/[-_]+/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -144,15 +221,15 @@ function mediaWord(name) {
     .split(/\s+/);
   return words[words.length - 1] || '';
 }
-function isMediaName(name) {
+function isMediaName(name: string | undefined): boolean {
   return MEDIA_WORDS.has(mediaWord(name));
 }
 
 // "1–12, whole numbers" — what a bounded number field will take, on hover.
 // The doc comment says it too, but that's behind the ? and reads as prose.
-function boundsHint(field) {
+function boundsHint(field: FieldSpec): string | undefined {
   const { min, max, step, minExclusive, maxExclusive } = field;
-  const parts = [];
+  const parts: string[] = [];
   if (min !== undefined && max !== undefined) {
     parts.push(`${minExclusive ? '>' : ''}${min}–${maxExclusive ? '<' : ''}${max}`);
   } else if (min !== undefined) {
@@ -176,7 +253,7 @@ function boundsHint(field) {
 // "Is it an expression" is the wrong question: booleans, numbers and numeric
 // unions are ALL written as expressions (`cols={3}`), and each of those is
 // exactly what its own control puts there.
-function isBoundValue(field, value) {
+function isBoundValue(field: FieldSpec, value: PropValue | undefined): boolean {
   if (!value || value.type !== 'expr') return false;
   const src = String(value.value).trim();
   if (field.type === 'boolean') return !/^(true|false)$/.test(src);
@@ -193,7 +270,7 @@ function isBoundValue(field, value) {
 // as a value; anything else WAS the binding, so dropping it drops the prop and
 // the component's default applies again — better than leaving markup the field
 // on screen no longer shows.
-function valueFromExpr(field, raw) {
+function valueFromExpr(field: FieldSpec, raw: string | undefined): PropValue | undefined {
   const src = String(raw ?? '').trim();
   const quoted = src.match(/^(['"])((?:[^\\]|\\.)*)\1$/);
   if (quoted) {
@@ -218,7 +295,7 @@ function valueFromExpr(field, raw) {
 
 // What the toggle offers to go back to, named as what's on screen rather than
 // as a type — "Use the toggle" beats "switch to boolean".
-function controlWord(field) {
+function controlWord(field: FieldSpec): string {
   if (field.type === 'boolean') return 'toggle';
   if (field.type === 'code') return 'list';
   if (field.type === 'enum' && field.options?.length) return 'options list';
@@ -232,7 +309,15 @@ function controlWord(field) {
 // booleans and for any two-option enum: a dropdown to pick between exactly two
 // things costs a click to see what the other one even is, and this shows both
 // at once.
-function SegSwitch({ options, current, onPick }) {
+function SegSwitch<T>({
+  options,
+  current,
+  onPick,
+}: {
+  options: { value: T; label: string }[];
+  current: T;
+  onPick: (value: T) => void;
+}) {
   const at = options.findIndex((o) => o.value === current);
   return (
     <div className={`bool-seg ${at === 1 ? 'is-second' : 'is-first'}`} role="group">
@@ -268,13 +353,25 @@ export function PropField({
   linkContext,
   dataCtx,
   onChange,
+}: {
+  field: FieldSpec;
+  branchDefault?: unknown;
+  value?: PropValue;
+  nodeKey?: unknown;
+  bindCtx: BindCtx;
+  slotOptions?: string[];
+  projectClasses?: string[];
+  assetCtx?: AssetCtx;
+  linkContext?: LinkFieldContext;
+  dataCtx: DataCtx;
+  onChange: (value: PropValue | undefined, commit?: boolean) => void;
 }) {
   // A sibling prop as a plain number, or null when it's unset or an
   // expression we can't evaluate ({heroWidth}).
-  const siblingNumber = (propName) => {
+  const siblingNumber = (propName: string): number | null => {
     const v = assetCtx?.siblingProps?.[propName];
     if (!v) return null;
-    const n = parseFloat(v.type === 'expr' ? v.value : v.value);
+    const n = parseFloat(v.value);
     return Number.isFinite(n) && n > 0 ? n : null;
   };
 
@@ -284,7 +381,7 @@ export function PropField({
   //   the behaviour its docs describe             ("inferred")
   // Blank when the component says nothing — better than implying a value that
   // isn't there.
-  const placeholderFor = (field) => {
+  const placeholderFor = (field: FieldSpec): string => {
     if (field.default !== undefined) return String(field.default);
     if (branchDefault !== undefined) return String(branchDefault);
     const dims = assetCtx?.srcDims;
@@ -309,7 +406,7 @@ export function PropField({
 
   const { name, type } = field;
   const isSet = value !== undefined;
-  const [menuPos, setMenuPos] = useState(null);
+  const [menuPos, setMenuPos] = useState<LabelMenuPos | null>(null);
   // The last value a bounded number field accepted, so a rejected one has
   // somewhere to go back to.
   const lastGoodRef = useRef('');
@@ -321,8 +418,8 @@ export function PropField({
   const [custom, setCustom] = useState(false);
   // The data picker this field's handle opens, and the way into the value
   // field's caret once something is chosen.
-  const [insertAt, setInsertAt] = useState(null);
-  const bindApiRef = useRef(null);
+  const [insertAt, setInsertAt] = useState<PopupPos | null>(null);
+  const bindApiRef = useRef<{ insert: (path: string) => void } | null>(null);
   // The same field component edits the next node's prop of this name, so the
   // switch has to go back to what THAT value is.
   useEffect(() => setCustom(false), [nodeKey, name]);
@@ -376,7 +473,7 @@ export function PropField({
     if (value?.type === 'expr') onChange(valueFromExpr(field, value.value), true);
   };
 
-  const onLabelClick = (e) => {
+  const onLabelClick = (e: ReactMouseEvent<HTMLSpanElement>) => {
     // A field switched to a value has something to offer even before anything
     // is set: the way back to its control.
     if (!isSet && !showExpr) return;
@@ -492,7 +589,8 @@ export function PropField({
           type === 'number' || type === 'boolean' || (type === 'enum' && field.numeric);
         const keep = numeric || type === 'enum' ? null : partsFromValue(value);
         const next = keep?.length ? [...keep, { expr: path }] : [{ expr: path }];
-        onChange(valueFromParts(next, { numeric }), true);
+        const result = valueFromParts(next, { numeric });
+        onChange(isPropValue(result) ? result : undefined, true);
       }}
       onClose={() => setInsertAt(null)}
     />
@@ -706,7 +804,7 @@ export function PropField({
     // its absence already said.
     const fallback = field.default === undefined ? false : !!field.default;
     const current = value ? value.type !== 'expr' || value.value === 'true' : fallback;
-    const choose = (next) =>
+    const choose = (next: boolean) =>
       next === fallback
         ? onChange(undefined, true)
         : onChange({ type: 'expr', value: next ? 'true' : 'false' }, true);
@@ -734,7 +832,7 @@ export function PropField({
     // leaving the field.
     const { min, max, step: grain, minExclusive, maxExclusive } = field;
     const bounded = min !== undefined || max !== undefined || grain !== undefined;
-    const allows = (n) => {
+    const allows = (n: number) => {
       if (!Number.isFinite(n)) return false;
       if (min !== undefined && (minExclusive ? n <= min : n < min)) return false;
       if (max !== undefined && (maxExclusive ? n >= max : n > max)) return false;
@@ -742,7 +840,7 @@ export function PropField({
       if (grain !== undefined && Math.abs(Math.round(n / grain) * grain - n) > 1e-9) return false;
       return true;
     };
-    const clamp = (n) => {
+    const clamp = (n: number) => {
       let v = n;
       if (grain !== undefined) v = Math.round(v / grain) * grain;
       if (min !== undefined) v = Math.max(v, minExclusive ? min + (grain ?? 1e-6) : min);
@@ -760,7 +858,7 @@ export function PropField({
     // One place decides what a step does, so the arrow keys and the buttons
     // can't drift apart. Shift ×10, Option ÷10 — the modifiers the style
     // panel's number fields already use.
-    const step = (dir, mods, from) => {
+    const step = (dir: number, mods: { shiftKey: boolean; altKey: boolean }, from: string) => {
       const size = mods.shiftKey ? 10 : mods.altKey ? 0.1 : 1;
       const cur = parseFloat(from);
       // An empty field steps from the value it is SHOWING — the placeholder is
@@ -771,21 +869,21 @@ export function PropField({
         ? cur
         : Number.isFinite(shown)
           ? shown
-          : parseFloat(field.default) || 0;
+          : parseFloat(String(field.default ?? '')) || 0;
       // Round away float noise (e.g. 38.1 + 0.1 = 38.199999…), then keep the
       // result inside what the component accepts — a step is an applied value,
       // so it should never land somewhere the field would reject.
       const next = Math.round((base + dir * size) * 1e6) / 1e6;
       onChange({ type: 'expr', value: String(bounded ? clamp(next) : next) });
     };
-    const onStepKey = (e) => {
+    const onStepKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') {
         revertIfRejected();
         return;
       }
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
       e.preventDefault();
-      step(e.key === 'ArrowUp' ? 1 : -1, e, e.target.value);
+      step(e.key === 'ArrowUp' ? 1 : -1, e, e.currentTarget.value);
     };
     return (
       <div className="props-field">
@@ -885,7 +983,7 @@ export function PropField({
           onChange={(v, immediate) =>
             v === '' ? onChange(undefined, immediate) : onChange({ type: 'string', value: v }, immediate)
           }
-          onPickEntry={assetCtx.onPickAsset && ((picked) => assetCtx.onPickAsset(name, picked))}
+          onPickEntry={assetCtx.onPickAsset ? (picked) => assetCtx.onPickAsset?.(name, picked) : undefined}
           onDimensions={(d) => assetCtx.onPickDimensions?.(name, d)}
           onCurrentDimensions={(d) => /^src$/i.test(name) && assetCtx.onSrcDimensions?.(d)}
         />
@@ -970,18 +1068,30 @@ export function PropField({
 }
 
 // Small fixed-position menu opened by clicking a set prop's label.
-function ResetMenu({ pos, onReset, onUnbind, unbindLabel, onClose }) {
-  const ref = useRef(null);
+function ResetMenu({
+  pos,
+  onReset,
+  onUnbind,
+  unbindLabel,
+  onClose,
+}: {
+  pos: LabelMenuPos;
+  onReset: () => void;
+  onUnbind?: (() => void) | null;
+  unbindLabel: string;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    const onScroll = (e) => {
-      if (ref.current && ref.current.contains(e.target)) return;
+    const onScroll = (e: Event) => {
+      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
       onClose();
     };
     document.addEventListener('mousedown', onDown);

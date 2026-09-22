@@ -1,6 +1,6 @@
 export interface AssetFieldProps {
   value: string;
-  onChange?: (value: string) => void;
+  onChange?: (value: string, immediate?: boolean) => void;
   mediaKind?: string;
   projectPath?: string;
   showModeToggle?: boolean;
