@@ -18,6 +18,27 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
+const Module = require('module');
+const ts = require('typescript');
+
+// Load `.ts` modules from the main process by stripping types to CommonJS.
+// Feature modules under electron/ are authored as TypeScript; this hook is the
+// bootstrap that lets `require('./foo.ts')` work without a separate build step.
+Module._extensions['.ts'] = function loadTypeScript(module, filename) {
+  const source = fs.readFileSync(filename, 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+      jsx: ts.JsxEmit.ReactJSX,
+      strict: true,
+      skipLibCheck: true,
+    },
+    fileName: filename,
+  });
+  module._compile(outputText, filename);
+};
 
 const { locateSelection } = require('./astroParser');
 const thumbs = require('./thumbs');
@@ -34,6 +55,7 @@ const { registerProject, cleanupProject } = require('./project');
 const { registerDev, cleanupDev } = require('./dev');
 const { registerFramework, cleanupFramework } = require('./framework');
 const { registerBreakpoints, cleanupBreakpoints } = require('./breakpoints');
+const { registerComponentProperties } = require('./componentPropertiesIpc.ts');
 const { nodeCliCommand } = require('./nodeBin');
 const { findFreePort, serverAlive } = require('./netProbe');
 const { autoUpdater } = require('electron-updater');
@@ -312,6 +334,7 @@ app.whenReady().then(() => {
   registerDev({ send, projectRoot, getWindow });
   registerFramework({ send, projectRoot, getWindow });
   registerBreakpoints({ send, projectRoot, getWindow });
+  registerComponentProperties({ projectRoot });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
