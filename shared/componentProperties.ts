@@ -76,38 +76,38 @@ function requireStringArray(v: unknown, field: string): string[] {
 }
 
 function parseSaveChange(raw: Record<string, unknown>): Extract<PropertyChange, { kind: 'save' }> {
-  const name = requireString(raw.name, 'name');
-  const type = requireString(raw.type, 'type');
-  const optional = requireBoolean(raw.optional, 'optional');
+  const name = requireString(raw['name'], 'name');
+  const type = requireString(raw['type'], 'type');
+  const optional = requireBoolean(raw['optional'], 'optional');
   const result: Extract<PropertyChange, { kind: 'save' }> = { kind: 'save', name, type, optional };
-  if (raw.defaultValue !== undefined) result.defaultValue = requireString(raw.defaultValue, 'defaultValue');
-  if (raw.description !== undefined) result.description = requireString(raw.description, 'description');
+  if (raw['defaultValue'] !== undefined) result.defaultValue = requireString(raw['defaultValue'], 'defaultValue');
+  if (raw['description'] !== undefined) result.description = requireString(raw['description'], 'description');
   return result;
 }
 
 function parseRemoveChange(raw: Record<string, unknown>): Extract<PropertyChange, { kind: 'remove' }> {
-  return { kind: 'remove', name: requireString(raw.name, 'name') };
+  return { kind: 'remove', name: requireString(raw['name'], 'name') };
 }
 
 function parseOrderChange(raw: Record<string, unknown>): Extract<PropertyChange, { kind: 'order' }> {
-  return { kind: 'order', names: requireStringArray(raw.names, 'names') };
+  return { kind: 'order', names: requireStringArray(raw['names'], 'names') };
 }
 
 function parseOptionsChange(raw: Record<string, unknown>): Extract<PropertyChange, { kind: 'options' }> {
   return {
     kind: 'options',
-    name: requireString(raw.name, 'name'),
-    options: requireStringArray(raw.options, 'options'),
+    name: requireString(raw['name'], 'name'),
+    options: requireStringArray(raw['options'], 'options'),
   };
 }
 
 function parseSourceChange(raw: Record<string, unknown>): Extract<PropertyChange, { kind: 'source' }> {
-  return { kind: 'source', source: requireString(raw.source, 'source') };
+  return { kind: 'source', source: requireString(raw['source'], 'source') };
 }
 
 export function parsePropertyChange(raw: unknown): PropertyChange {
   if (!isObject(raw)) throw new PropertyParseError('PropertyChange must be an object');
-  const kind = raw.kind;
+  const kind = raw['kind'];
   if (typeof kind !== 'string') throw new PropertyParseError('PropertyChange.kind must be a string');
   switch (kind) {
     case 'save':    return parseSaveChange(raw);
