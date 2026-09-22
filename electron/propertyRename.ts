@@ -328,6 +328,8 @@ export function diffOptionRenames(oldType: string, newOptions: readonly string[]
   for (let i = 0; i < oldValues.length; i++) {
     const from = oldValues[i];
     const to = newOptions[i];
+    // Lengths match; skip a hole rather than emit an undefined side.
+    if (from === undefined || to === undefined) continue;
     if (from !== to) renames.push({ from, to });
   }
   return renames;

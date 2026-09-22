@@ -20,8 +20,9 @@ export interface FrontmatterSpan {
 export function extractFrontmatter(source: string): FrontmatterSpan | null {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
   if (!match || match.index !== 0) return null;
-  const start = match[0].indexOf(match[1]);
-  return { text: match[1], start, end: start + match[1].length };
+  const text = match[1] ?? '';
+  const start = match[0].indexOf(text);
+  return { text, start, end: start + text.length };
 }
 
 /** Substitutes new frontmatter text into the full Astro source. */

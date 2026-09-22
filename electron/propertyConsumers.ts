@@ -71,7 +71,10 @@ function matchingImports(
   IMPORT_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = IMPORT_RE.exec(source)) !== null) {
-    const [, clause, spec] = m;
+    const clause = m[1];
+    const spec = m[2];
+    // Skip a match whose capture is missing rather than storing undefined.
+    if (clause === undefined || spec === undefined) continue;
     const candidates = new Set<string>();
     for (const base of resolveSpec(spec, file, aliases)) {
       candidates.add(path.resolve(base));
@@ -93,6 +96,7 @@ function specsResolveToTarget(
   let m: RegExpExecArray | null;
   while ((m = regex.exec(source)) !== null) {
     const spec = m[1];
+    if (spec === undefined) continue;
     for (const base of resolveSpec(spec, file, aliases)) {
       const abs = path.resolve(base);
       if (abs === target || `${abs}.astro` === target) return true;
@@ -110,7 +114,7 @@ function templateBody(source: string): string {
 
 function frontmatterOf(source: string): string {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
-  return match ? match[1] : '';
+  return match?.[1] ?? '';
 }
 
 /** True when a bound name is referenced in the frontmatter script outside of
