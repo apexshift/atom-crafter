@@ -48,7 +48,7 @@ ever forwarded.
 
 **Have the preload import the registry and the matcher seam.** The obvious fix, and the
 one [#142](https://github.com/apexshift/stackiwp/issues/142) expected: if the preload can
-reach `shared/shortcuts/registry.mjs` the literals go away. Rejected because it cannot,
+reach `shared/shortcuts/registry.ts` the literals go away. Rejected because it cannot,
 for two independent reasons. `main.js` leaves `sandbox` unset with `nodeIntegration:
 false`, so the renderer is **sandboxed** — a sandboxed preload's `require` is a polyfill
 over `electron` and a handful of built-ins and cannot resolve a relative path at all,

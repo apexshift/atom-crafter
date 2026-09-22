@@ -16,7 +16,7 @@ import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
-import { BY_ID } from '../../shared/shortcuts/registry.mjs';
+import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
 import {

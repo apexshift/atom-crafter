@@ -3,7 +3,7 @@
 // unknown id is an error at the component, not a blank tooltip.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.mjs';
+import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
 import { ipc } from '../ipc.ts';
 import KeycapChip from './KeycapChip.tsx';

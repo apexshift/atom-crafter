@@ -1,7 +1,7 @@
 // Pure filter + group logic for the shortcuts panel. Extracted so tests can
 // run against fixture registries without mounting a component.
 
-import type { Shortcut } from '../../shared/shortcuts/registry.mjs';
+import type { Shortcut } from '../../shared/shortcuts/registry.ts';
 
 export type { Shortcut };
 
