@@ -40,6 +40,7 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
   const source = [
     'panels/PropsPanel.jsx',
     'panels/propBindings.tsx',
+    'panels/propNodeEditors.tsx',
   ]
     .map((rel) => fs.readFileSync(path.join(__dirname, '..', 'src', rel), 'utf8'))
     .join('\n');
