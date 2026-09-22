@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
-import type { FrameworkSettings } from '../src/framework-engine.ts';
+import type { FrameworkSettings } from '../shared/frameworkSettings.ts';
 
 describe('framework-engine', () => {
   test('colour token with all variants emits base, shades, tints, and transparent steps', () => {

@@ -1,31 +1,11 @@
 // Pure CSS framework engine — no DOM, no IPC.
 
-export interface FrameworkColorToken {
-  slug: string;
-  value: string;
-  category?: string;         // grouping label (Brand, Background, …) — not emitted
-  shadeCount?: number;       // 1–12 shades toward black
-  tintCount?: number;        // 1–12 tints toward white
-  generateTransparent?: boolean; // 9 alpha steps at 10–90%
-}
-
-export type FrameworkColorSettings = FrameworkColorToken[];
-
-export interface FrameworkScaleGroup {
-  namingConvention: string;   // e.g. "text" → --text-xs
-  steps: string;               // comma-separated labels, e.g. "xs,s,m,l,xl"
-  baseScaleIndex: number;      // 0-based index of the base step
-  mode: 'fluid' | 'manual';
-  ratio?: number;              // modular scale ratio (fluid mode; fallback for min and max)
-  minRatio?: number;           // ratio at minScreenWidth; falls back to ratio
-  maxRatio?: number;           // ratio at maxScreenWidth; falls back to ratio
-  minSize?: number;            // base size px at minScreenWidth
-  maxSize?: number;            // base size px at maxScreenWidth
-  manualSizes?: Array<{ min: number; max: number }>; // per-step for manual mode
-}
-
-export type FrameworkTypographySettings = FrameworkScaleGroup[];
-export type FrameworkSpacingSettings = FrameworkScaleGroup[];
+import type {
+  FrameworkColorToken,
+  FrameworkScaleGroup,
+  FrameworkPreferencesSettings,
+  FrameworkSettings,
+} from '../shared/frameworkSettings';
 
 // Canonical t-shirt-size ring: 25xs … 2xs, xs, s, m, l, xl, 2xl … 25xl.
 export const TSHIRT_RING: string[] = (() => {
@@ -102,20 +82,6 @@ export const SCALE_RATIOS = [
 
 export function namedScaleRatio(value: number): (typeof SCALE_RATIOS)[number] | undefined {
   return SCALE_RATIOS.find((r) => Math.abs(r.value - value) < 0.002);
-}
-
-export interface FrameworkPreferencesSettings {
-  rootFontSize?: number;    // default 10
-  minScreenWidth?: number;  // default 320
-  maxScreenWidth?: number;  // default 1400
-  isRem?: boolean;          // default true
-}
-
-export interface FrameworkSettings {
-  colors: FrameworkColorSettings;
-  typography?: FrameworkTypographySettings;
-  spacing?: FrameworkSpacingSettings;
-  preferences?: FrameworkPreferencesSettings;
 }
 
 // ─── Color helpers ────────────────────────────────────────────────────────────
