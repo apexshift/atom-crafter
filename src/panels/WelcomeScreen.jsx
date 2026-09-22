@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { cleanError } from '../cleanError.js';
+import React, { useEffect, useState } from 'react';
 import { LayersIcon, CloseIcon, AppLogoIcon } from '../icons/index.ts';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
 import { ipc } from '../ipc';
+import NewProjectWizard from './NewProjectWizard.tsx';
+import StarterWizard from './StarterWizard.tsx';
 
 export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
   const [error, setError] = useState(null);
@@ -203,7 +204,7 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
 
       {newProjectDir && (
         <NewProjectWizard
-          dir={newProjectDir}
+          directory={newProjectDir}
           onClose={() => setNewProjectDir(null)}
           onDone={(dir) => {
             setNewProjectDir(null);
@@ -212,208 +213,6 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
           }}
         />
       )}
-    </div>
-  );
-}
-
-// The choices `npm create astro@latest` asks for interactively.
-const TEMPLATES = [
-  { value: 'basics', label: 'Basics', hint: 'A basic, helpful starter project' },
-  { value: 'blog', label: 'Blog', hint: 'Content collections and post routing' },
-  { value: 'starlight', label: 'Docs (Starlight)', hint: "Astro's documentation theme" },
-  { value: 'minimal', label: 'Empty', hint: 'Nothing but the essentials' },
-];
-
-// Runs the real create-astro CLI with the answers collected here, streaming
-// its output so it reads like the terminal session it replaces.
-// Starting from the Lumos starter: a name for the site, the folder it lands in,
-// and the scaffolder itself with its output where it can be read. The name is
-// the folder's name, so it is checked the way a folder name has to be — the app
-// can rename a site later, but it cannot rename it out of a folder that already
-// exists.
-function StarterWizard({ parentPath, onClose, onDone }) {
-  const [name, setName] = useState('my-site');
-  const [running, setRunning] = useState(false);
-  const [failed, setFailed] = useState(null);
-  const [log, setLog] = useState('');
-  const logRef = useRef(null);
-
-  useEffect(() => ipc.dev.onCreateLog((chunk) => setLog((l) => l + chunk)), []);
-  useEffect(() => {
-    const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [log]);
-
-  const invalid = !name.trim() || !/^[A-Za-z0-9._-]+$/.test(name.trim());
-
-  const run = async () => {
-    setRunning(true);
-    setFailed(null);
-    setLog('');
-    try {
-      const starterResult = await ipc.project.createStarter({
-        starter: 'lumos',
-        parentPath,
-        name: name.trim(),
-      });
-      if (!starterResult.ok) throw new Error(starterResult.error.message);
-      const { projectPath } = starterResult.value;
-      onDone(projectPath);
-    } catch (err) {
-      setRunning(false);
-      setFailed(cleanError(err));
-    }
-  };
-
-  return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(e) => e.target === e.currentTarget && !running && onClose()}
-    >
-      <div className="modal new-project-modal" role="dialog" aria-modal="true" aria-label="Start from Lumos">
-        <div className="modal-header">Start from Lumos</div>
-        <div className="modal-body">
-          <label className="starter-field">
-            <span>Site name</span>
-            <input
-              autoFocus
-              value={name}
-              spellCheck={false}
-              disabled={running}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !invalid && !running) run();
-              }}
-            />
-          </label>
-          <div className="new-project-dir" title={`${parentPath}/${name.trim() || 'my-site'}`}>
-            {`${parentPath}/${name.trim() || 'my-site'}`}
-          </div>
-          <div className="starter-note">
-            Runs <code>npm create lumos@latest</code>, then starts a git history of its
-            own — so publishing it later publishes your site, not a fork of the starter.
-          </div>
-
-          {(running || log) && (
-            <pre className="create-log" ref={logRef}>
-              {log}
-            </pre>
-          )}
-          {failed && <div className="error-text">{failed}</div>}
-        </div>
-        <div className="modal-footer">
-          <button className="ghost" onClick={onClose} disabled={running}>
-            Cancel
-          </button>
-          <button className="primary" onClick={run} disabled={running || invalid}>
-            {running ? 'Creating…' : 'Create site'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function NewProjectWizard({ dir, onClose, onDone }) {
-  const [template, setTemplate] = useState('basics');
-  const [install, setInstall] = useState(true);
-  const [git, setGit] = useState(true);
-  const [ai, setAi] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [log, setLog] = useState('');
-  const [failed, setFailed] = useState(null);
-  const logRef = React.useRef(null);
-
-  useEffect(() => {
-    const off = ipc.dev.onCreateLog((chunk) => setLog((prev) => (prev + chunk).slice(-20000)));
-    return off;
-  }, []);
-
-  useEffect(() => {
-    const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [log]);
-
-  const run = async () => {
-    setRunning(true);
-    setFailed(null);
-    setLog('');
-    try {
-      {
-        const createResult = await ipc.project.createAstro({ dir, template, install, git, ai });
-        if (!createResult.ok) throw new Error(createResult.error.message);
-      }
-      onDone(dir);
-    } catch (err) {
-      setRunning(false);
-      setFailed(cleanError(err));
-    }
-  };
-
-  return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(e) => e.target === e.currentTarget && !running && onClose()}
-    >
-      <div className="modal new-project-modal" role="dialog" aria-modal="true" aria-label="New Astro Project">
-        <div className="modal-header">New Astro Project</div>
-        <div className="modal-body">
-          <div className="new-project-dir" title={dir}>
-            {dir}
-          </div>
-
-          {!running && !failed && (
-            <>
-              <div>
-                <label>How would you like to start your new project?</label>
-                <div className="template-list">
-                  {TEMPLATES.map((t) => (
-                    <div
-                      key={t.value}
-                      className={`template-option ${template === t.value ? 'on' : ''}`}
-                      onClick={() => setTemplate(t.value)}
-                    >
-                      <div className="template-name">{t.label}</div>
-                      <div className="template-hint">{t.hint}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={install}
-                  onChange={(e) => setInstall(e.target.checked)}
-                />
-                Install dependencies
-              </label>
-              <label className="check-row">
-                <input type="checkbox" checked={git} onChange={(e) => setGit(e.target.checked)} />
-                Initialize a new git repository
-              </label>
-              <label className="check-row">
-                <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-                Add AI agent files
-              </label>
-            </>
-          )}
-
-          {(running || failed) && (
-            <pre className="create-log" ref={logRef}>
-              {log || 'Starting…'}
-            </pre>
-          )}
-          {failed && <div className="error-text">{failed}</div>}
-        </div>
-        <div className="modal-footer">
-          <button onClick={onClose} disabled={running}>
-            {failed ? 'Close' : 'Cancel'}
-          </button>
-          <button className="primary" onClick={run} disabled={running}>
-            {running ? 'Creating…' : failed ? 'Try again' : 'Create Project'}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
