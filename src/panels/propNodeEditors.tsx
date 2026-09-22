@@ -1,17 +1,51 @@
-// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
-// .tsx per wayfinder #260's interleaved migration strategy); real types are
-// a follow-up, not part of this pure decomposition refactor (#275).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+} from 'react';
 import { HTML_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../icons/index.ts';
-import ExprInput from '../ui/ExprInput.jsx';
+import ExprInput, { type ExprInputApi } from '../ui/ExprInput.jsx';
 import { dataTree, listsOnly } from '../dataSuggest.js';
-import { BindHandle, FieldDataPicker, SourceEditButton, referencedName } from './propBindings.tsx';
+import {
+  BindHandle,
+  FieldDataPicker,
+  SourceEditButton,
+  referencedName,
+  type BindCtx,
+  type DataCtx,
+} from './propBindings.tsx';
+import type { DataTreeNode } from '../ui/DataPicker.jsx';
 
 // Node-type-specific editors: the loop head (MapEditor) and the tag switcher
 // (TagField), each reached from PropsPanel's per-node-kind dispatch.
 
-const noLabelActivation = (event) => event.preventDefault();
+const noLabelActivation = (event: ReactMouseEvent) => event.preventDefault();
+
+interface PopupPos {
+  top: number;
+  left: number;
+  width: number;
+}
+
+interface MapHead {
+  data: string;
+  item: string;
+  index: string;
+}
+
+interface MapNode {
+  head: string;
+}
+
+interface TagOption {
+  name: string;
+  kind?: 'element' | 'component' | 'layout' | 'astroAsset';
+}
 
 // Parses a loop head like `service.tags.map((tag) => (` or
 // `items.filter(i => i.on).map((item, index) => (` into friendly fields.
@@ -19,7 +53,7 @@ const noLabelActivation = (event) => event.preventDefault();
 // the single parameter may be bare — `items.map(item => (` — the way a
 // one-argument arrow is often written. Only destructured params or non-arrow
 // callbacks fall back to code.
-function parseMapHead(head) {
+function parseMapHead(head: string): MapHead | null {
   const m = String(head)
     .trim()
     .match(
@@ -33,7 +67,7 @@ function parseMapHead(head) {
 // `Astro.props.items` is all of it.
 const SOURCE_RE = /^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)/;
 
-function sourceChip(value) {
+function sourceChip(value: string): string {
   const text = String(value || '').trim();
   if (!text || text === NO_SOURCE) return '';
   const match = SOURCE_RE.exec(text);
@@ -52,7 +86,7 @@ function sourceChip(value) {
 
 // The same expression with a different source: what follows the old one is
 // kept, so choosing another list does not throw away the code around it.
-function withSource(value, path) {
+function withSource(value: string, path: string): string {
   const current = sourceChip(value);
   if (!current) return path;
   const text = String(value);
@@ -69,19 +103,31 @@ const IDENT_RE = /^[A-Za-z_$][\w$]*$/;
 const NO_SOURCE = '[]';
 const DEFAULT_ITEM = 'item'; // a value no expression can collide with
 
-export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
+export function MapEditor({
+  node,
+  loopContext,
+  bindCtx,
+  dataCtx,
+  onSetText,
+}: {
+  node: MapNode;
+  loopContext?: BindCtx;
+  bindCtx?: BindCtx;
+  dataCtx: DataCtx;
+  onSetText: (head: string, renames?: { from: string; to: string }[]) => void;
+}) {
   const parsed = parseMapHead(node.head);
-  const [fields, setFields] = useState(parsed || { data: '', item: '', index: '' });
+  const [fields, setFields] = useState<MapHead>(parsed || { data: '', item: '', index: '' });
   const lastBuiltRef = useRef(node.head);
 
   // Whether the source is something the picker offers, or an expression
   // someone wrote themselves — which is what decides between showing the
   // picker's name and showing the code field.
-  const isCustomData = (data) => {
+  const isCustomData = (data: string) => {
     const d = (data || '').trim();
     if (!d || d === NO_SOURCE) return false;
-    const known = new Set();
-    const walk = (nodes) => {
+    const known = new Set<string>();
+    const walk = (nodes: DataTreeNode[] | null | undefined) => {
       for (const n of nodes || []) {
         if (n.pickable !== false) known.add(n.path);
         walk(n.children);
@@ -110,8 +156,8 @@ export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
 
   // Typing only updates local state; the head is written on blur/Enter/pick
   // so half-typed values never run in the preview.
-  const update = (patch) => setFields((f) => ({ ...f, ...patch }));
-  const commit = (next) => {
+  const update = (patch: Partial<MapHead>) => setFields((f) => ({ ...f, ...patch }));
+  const commit = (next: MapHead) => {
     setFields(next);
     const itemOk = IDENT_RE.test(next.item);
     const indexOk = !next.index || IDENT_RE.test(next.index);
@@ -122,7 +168,7 @@ export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
     // reference it. Only a rename counts — adding or removing an index
     // leaves nothing to point the old name at.
     const prev = parseMapHead(node.head);
-    const renames = [];
+    const renames: { from: string; to: string }[] = [];
     if (prev) {
       if (prev.item && next.item && prev.item !== next.item) {
         renames.push({ from: prev.item, to: next.item });
@@ -134,14 +180,14 @@ export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
     lastBuiltRef.current = head;
     onSetText(head, renames);
   };
-  const commitOnEnter = (e) => {
+  const commitOnEnter = (e: ReactKeyboardEvent) => {
     if (e.key === 'Enter') commit(fields);
   };
 
   // Changing the source changes what the item *is*, so a name describing the
   // old data ("service" for a list of projects) is worse than none. Back to
   // the default; the rename above carries the children with it.
-  const commitSource = (data) => {
+  const commitSource = (data: string) => {
     // The source, not the whole expression: `.slice(0, 3)` typed after a list
     // — or a value dropped into it — leaves the item exactly what it was, and
     // only picking a different list makes the old name wrong.
@@ -150,17 +196,17 @@ export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
   };
 
   // Anchors the source popup under the Data row.
-  const dataRef = useRef(null);
-  const codeRef = useRef(null);
-  const [sourceMenu, setSourceMenu] = useState(null);
+  const dataRef = useRef<HTMLDivElement>(null);
+  const codeRef = useRef<HTMLDivElement>(null);
+  const [sourceMenu, setSourceMenu] = useState<PopupPos | null>(null);
   // The bind handle's picker, and the way into whichever field it belongs to.
   // The source picker chooses what is being looped over; this drops a value
   // into the expression around it — `posts.slice(0, count)` needs `count` from
   // somewhere, and there was no way to reach it from here.
-  const [insertAt, setInsertAt] = useState(null); // {pos, field}
-  const dataApiRef = useRef(null);
-  const codeApiRef = useRef(null);
-  const openInsert = (field, ref) => {
+  const [insertAt, setInsertAt] = useState<{ field: 'data' | 'code'; pos: PopupPos } | null>(null);
+  const dataApiRef = useRef<ExprInputApi | null>(null);
+  const codeApiRef = useRef<ExprInputApi | null>(null);
+  const openInsert = (field: 'data' | 'code', ref: RefObject<HTMLElement | null>) => {
     if (insertAt) {
       setInsertAt(null);
       return;
@@ -333,7 +379,7 @@ export function MapEditor({ node, loopContext, bindCtx, dataCtx, onSetText }) {
 // follows the tag, and attributes invalid for the new tag are dropped.
 // The glyph an option wears in the tag list — the same ones the insert
 // palette uses, so a component reads as a component in both places.
-function tagOptionIcon(opt) {
+function tagOptionIcon(opt: TagOption) {
   if (opt.kind === 'astroAsset') return astroAssetIcon(opt.name, 13);
   if (opt.kind === 'layout') return <LayoutIcon size={13} style={{ color: '#79e09c' }} />;
   if (opt.kind === 'component')
@@ -341,13 +387,21 @@ function tagOptionIcon(opt) {
   return elementIcon(opt.name, 13);
 }
 
-export function TagField({ tag, options, onChangeTag }) {
+export function TagField({
+  tag,
+  options,
+  onChangeTag,
+}: {
+  tag: string;
+  options?: TagOption[];
+  onChangeTag: (name: string) => boolean | undefined | Promise<boolean | undefined>;
+}) {
   const [draft, setDraft] = useState(tag);
   const [focused, setFocused] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const [popupPos, setPopupPos] = useState(null);
-  const wrapRef = useRef(null);
-  const inputRef = useRef(null);
+  const [popupPos, setPopupPos] = useState<PopupPos | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   // Two refs, because picking from the list commits and then blurs in the same
   // tick — before React has re-rendered with either new value:
   //   committedRef — what the field has already asked for. `tag` doesn't catch
@@ -358,7 +412,7 @@ export function TagField({ tag, options, onChangeTag }) {
   //     the picked name sitting in the box.
   const committedRef = useRef(tag);
   const draftRef = useRef(tag);
-  const updateDraft = (v) => {
+  const updateDraft = (v: string) => {
     draftRef.current = v;
     setDraft(v);
   };
@@ -372,8 +426,10 @@ export function TagField({ tag, options, onChangeTag }) {
   // this list — typing a capital narrows to what the page can actually
   // provide (a project component, an astro:assets one, or something the
   // frontmatter already imports).
-  const pool =
-    options && options.length ? options : HTML_TAGS.map((name) => ({ name, kind: 'element' }));
+  const pool: TagOption[] =
+    options && options.length
+      ? options
+      : HTML_TAGS.map((name): TagOption => ({ name, kind: 'element' }));
   const q = draft.trim();
   const ql = q.toLowerCase();
   const matches =
@@ -400,7 +456,7 @@ export function TagField({ tag, options, onChangeTag }) {
   // Ask for a name, and put the old one back if the caller says nothing
   // provides it — a component that isn't imported anywhere, a layout name
   // that isn't a layout file.
-  const apply = (name) => {
+  const apply = (name: string) => {
     committedRef.current = name;
     updateDraft(name);
     Promise.resolve(onChangeTag(name)).then((ok) => {
@@ -411,7 +467,7 @@ export function TagField({ tag, options, onChangeTag }) {
     });
   };
 
-  const commit = (t) => {
+  const commit = (t: string) => {
     const raw = String(t).trim();
     if (raw === committedRef.current) return updateDraft(committedRef.current);
     // A capital means a component — passed through with its case intact, and
@@ -425,7 +481,7 @@ export function TagField({ tag, options, onChangeTag }) {
     } else updateDraft(committedRef.current);
   };
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown' && matches.length) {
       e.preventDefault();
       setHighlight((h) => Math.min(h + 1, matches.length - 1));
