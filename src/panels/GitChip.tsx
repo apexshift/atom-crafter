@@ -1,54 +1,121 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cleanError } from '../cleanError.js';
-import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon, MergeIcon, TrashIcon } from '../icons/index.ts';
+import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../icons/index.ts';
 import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
-import { mergeBranchAction, deleteBranchAction, tidyUp } from '../git/gitActions.js';
+import { mergeBranchAction, deleteBranchAction, tidyUp, type MergeConflictPayload } from '../git/gitActions.js';
 import { leaveChangesAndSwitch, commitThenSwitch } from '../git/branchSwitch.ts';
 import { runGitPublishWorkflow } from '../git/gitPublishWorkflow.ts';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
-import { ipc } from '../ipc';
+import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
-import PublishModal from './PublishModal.tsx';
+import PublishModal, { type PublishRequest } from './PublishModal.tsx';
 import SwitchBranchModal from './SwitchBranchModal.tsx';
+import { type ConflictChoices, type WireConflictResult, type WireMergeClash } from './gitConflictModel';
+import type { Toast } from '../page/pageModel.js';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
-const repoSlug = (url) => {
+const repoSlug = (url: unknown) => {
   const m = String(url || '').match(/github\.com[:/]+([^/]+\/[^/]+?)(?:\.git)?$/i);
   return m ? m[1] : url;
 };
-const webUrl = (url) => {
+const webUrl = (url: unknown) => {
   const slug = repoSlug(url);
-  return slug && slug !== url ? `https://github.com/${slug}` : url;
+  return slug && slug !== url ? `https://github.com/${slug}` : String(url || '');
 };
+
+export interface GitChipProject {
+  path: string;
+  name?: string;
+}
+
+export type ShowToast = (msg: string, kind?: Toast['kind']) => void;
+
+export interface GitChipProps {
+  project: GitChipProject;
+  showToast: ShowToast;
+  flushSave: () => void | Promise<void>;
+  onWorktreeChanged?: () => void | Promise<void>;
+  commitRequest?: number;
+}
+
+interface SwitchPending {
+  branch: string;
+  files: string[];
+}
+
+function isWireMergeClash(value: unknown): value is WireMergeClash {
+  if (!value || typeof value !== 'object') return false;
+  return typeof Reflect.get(value, 'path') === 'string';
+}
+
+/** Narrow a merge-conflict IPC payload to the shape MergeConflictModal expects. */
+function asWireConflict(value: MergeConflictPayload): WireConflictResult | null {
+  if (value.conflicted !== true) return null;
+  if (typeof value.branch !== 'string' || typeof value.from !== 'string') return null;
+  // Runtime conflict payloads carry clash objects in `files`, not path strings.
+  const filesUnknown: unknown = Reflect.get(value, 'files');
+  if (!Array.isArray(filesUnknown)) return null;
+  const files: WireMergeClash[] = [];
+  for (const item of filesUnknown) {
+    if (!isWireMergeClash(item)) return null;
+    files.push(item);
+  }
+  const result: WireConflictResult = {
+    ok: false,
+    conflicted: true,
+    branch: value.branch,
+    from: value.from,
+    files,
+  };
+  if (value.deleteAfter === true) result.deleteAfter = true;
+  return result;
+}
+
+/**
+ * The resolve-merge IPC contract types choices as ours/theirs only, but the
+ * host also accepts a per-hunk ConflictPick[] (see electron/git/gitBranches.js).
+ * After checking each value is one of those shapes, pass it through.
+ */
+function asResolveMergeChoices(choices: ConflictChoices): GitResolveMergeRequest['choices'] {
+  if (choices == null) throw new Error('Invalid merge choice');
+  if (typeof choices !== 'object') throw new Error('Invalid merge choice');
+  if (Array.isArray(choices)) throw new Error('Invalid merge choice');
+  for (const value of Object.values(choices)) {
+    if (value === 'ours' || value === 'theirs') continue;
+    if (Array.isArray(value)) continue;
+    throw new Error('Invalid merge choice');
+  }
+  return choices as GitResolveMergeRequest['choices'];
+}
 
 // Branch/status chip in the title bar. Opens a dropdown with branch
 // switching, branch creation, commit + push, and GitHub publishing.
-export default function GitChip({ project, showToast, flushSave, onWorktreeChanged, commitRequest }) {
-  const [info, setInfo] = useState(null);
+export default function GitChip({ project, showToast, flushSave, onWorktreeChanged, commitRequest }: GitChipProps) {
+  const [info, setInfo] = useState<GitInfo | null>(null);
   const [open, setOpen] = useState(false);
   const [commitMsg, setCommitMsg] = useState('');
   const [newBranch, setNewBranch] = useState('');
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   // Label of the action in flight, or null. Doubles as the busy flag so the
   // chip itself can say what it's doing while the dropdown is closed.
-  const [busy, setBusy] = useState(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const working = busy !== null;
   const [showPublish, setShowPublish] = useState(false);
-  const [switchTo, setSwitchTo] = useState(null); // branch awaiting a dirty-tree decision
-  const [conflict, setConflict] = useState(null); // {branch, from, files:[{path,ours,theirs}]}
+  const [switchTo, setSwitchTo] = useState<SwitchPending | null>(null); // branch awaiting a dirty-tree decision
+  const [conflict, setConflict] = useState<WireConflictResult | null>(null); // {branch, from, files:[{path,ours,theirs}]}
   // Which files this commit will include. `null` means "all of them", which is
   // what the button has always done — the list only appears once someone opens
   // it, so the common case is unchanged and picking is a thing you go and do.
-  const [picked, setPicked] = useState(null);
-  const [changed, setChanged] = useState([]);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [changed, setChanged] = useState<GitDescribedFile[]>([]);
   const [picking, setPicking] = useState(false);
-  const wrapRef = useRef(null);
-  const commitRef = useRef(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const commitRef = useRef<(() => void) | null>(null);
 
-  const refresh = async () => {
+  const refresh = async (): Promise<GitInfo | null> => {
     const result = await ipc.git.info(project.path);
     if (!result.ok) return null;
     setInfo(result.value);
@@ -59,7 +126,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     refresh();
     const t = setInterval(refresh, 15000);
     return () => clearInterval(t);
-  }, [project.path]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project.path]);
 
   // Closes on a click anywhere else — including into the canvas, which is an
   // iframe and so raises its clicks in a document this one never hears. See
@@ -87,7 +154,11 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     });
   }, [picking, open, project.path, info?.dirty, info?.head]);
 
-  const act = async (fn, successMsg, label = 'Working…') => {
+  const act = async (
+    fn: () => Promise<unknown>,
+    successMsg: string | null,
+    label = 'Working…',
+  ): Promise<boolean> => {
     setBusy(label);
     setError(null);
     try {
@@ -98,7 +169,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
       // editor and preview show the branch that's actually checked out.
       if (onWorktreeChanged) await onWorktreeChanged();
       if (successMsg) showToast(successMsg, 'success');
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = cleanError(err);
       // A failed branch switch leaves you on the branch you were already on,
       // so this has to stay on screen — a toast that fades is how edits end
@@ -127,8 +198,8 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   //
   // The question only gets put when git refuses, which it does cleanly and
   // without moving HEAD, and only for the files it names.
-  const requestSwitch = (branch) => {
-    if (branch === info.branch) return;
+  const requestSwitch = (branch: string) => {
+    if (!info || branch === info.branch) return;
     const wasDirty = info.dirty;
     setOpen(false);
     act(
@@ -153,21 +224,10 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     );
   };
 
-  const switchNow = (branch) =>
-    act(
-      async () => {
-        const r = await ipc.git.checkout({ projectPath: project.path, branch });
-        if (!r.ok) throw new Error(r.error.message);
-        return r.value;
-      },
-      `Switched to ${branch}`,
-      'Switching…'
-    );
-
   // Leave the work where it was written and pick it up again on the way back.
   // No commit, nothing carried onto a branch it does not belong to.
-  const parkThenSwitch = (branch) => {
-    const from = info.branch;
+  const parkThenSwitch = (branch: string) => {
+    const from = info?.branch ?? '';
     return act(
       async () => {
         const r = await leaveChangesAndSwitch(project.path, branch);
@@ -184,31 +244,38 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   // Both live in gitActions.js — the History panel offers the same two, and
   // they should ask the same questions in the same words wherever they are.
   // `act` is what differs: it is this component's busy state and error box.
-  const mergeBranch = (branch) =>
+  const mergeBranch = (branch: string) => {
+    if (!info) return;
     mergeBranchAction({
       projectPath: project.path,
       branch,
-      into: info.branch,
+      into: info.branch ?? '',
       trunk: info.trunk,
-      run: (fn, label) => act(fn, null, label),
+      run: (fn, label) => { void act(fn, null, label); },
       showToast,
       onConflict: (r) => {
-        setConflict(r);
-        setOpen(false);
+        const wire = asWireConflict(r);
+        if (wire) {
+          setConflict(wire);
+          setOpen(false);
+        }
       },
     });
+  };
 
-  const deleteBranch = (branch) =>
+  const deleteBranch = (branch: string) => {
+    if (!info) return;
     deleteBranchAction({
       projectPath: project.path,
       branch,
       parked: (info.parked || []).includes(branch),
-      run: (fn, label) => act(fn, null, label),
+      run: (fn, label) => { void act(fn, null, label); },
       showToast,
     });
+  };
 
-  const commitFirstThenSwitch = (branch, message) => {
-    const from = info.branch;
+  const commitFirstThenSwitch = (branch: string, message: string) => {
+    const from = info?.branch ?? '';
     return act(
       async () => {
         await commitThenSwitch(project.path, branch, message);
@@ -220,7 +287,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
   // Publishing is driven from the modal so it can show each step and keep the
   // form (and any error) in place instead of closing on a fire-and-forget.
-  const publish = async ({ repoName, isPrivate, onStep }) => {
+  const publish = async ({ repoName, isPrivate, onStep }: PublishRequest): Promise<string | null> => {
     setBusy('Publishing…');
     try {
       await flushSave();
@@ -248,7 +315,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   const allPicked = !picking || picked === null || picked.length === changed.length;
   const commit = () => {
     const message = commitMsg.trim() || 'Update from AtomCrafter';
-    const paths = allPicked ? undefined : picked;
+    const paths = allPicked ? undefined : picked ?? undefined;
     setCommitMsg('');
     act(
       async () => {
@@ -273,7 +340,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   // on every render (Rules of Hooks).
   useEffect(() => {
     if (!commitRequest || !info?.dirty || working) return;
-    commitRef.current();
+    commitRef.current?.();
   }, [commitRequest, info?.dirty, working]);
 
   if (!info) return null;
@@ -301,17 +368,22 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     );
   }
 
+  const branch = info.branch ?? '';
+  const branches = info.branches ?? [];
+  const remote = info.remote ?? null;
+
   // Three distinct states, because "0 commits ahead" and "never pushed" mean
   // very different things — see hasUpstream in git:info.
+  const ahead = info.ahead ?? 0;
   const pushLabel = !info.hasUpstream
-    ? `Push ${info.branch} to origin`
-    : info.ahead > 0
-      ? `Push ${info.ahead} commit${info.ahead === 1 ? '' : 's'}`
+    ? `Push ${branch} to origin`
+    : ahead > 0
+      ? `Push ${ahead} commit${ahead === 1 ? '' : 's'}`
       : 'Everything pushed';
-  const canPush = info.hasUpstream ? info.ahead > 0 : true;
+  const canPush = info.hasUpstream ? ahead > 0 : true;
   // Why this name can't be created, or null. Checked against the branches that
   // exist, so "already taken" is caught here rather than by git.
-  const branchError = branchNameError(newBranch, info.branches || []);
+  const branchError = branchNameError(newBranch, branches);
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>
@@ -319,7 +391,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
         className={`git-chip ${working ? 'busy' : ''}`}
         onClick={() => {
           setOpen((o) => !o);
-          refresh();
+          void refresh();
         }}
       >
         {working ? (
@@ -331,8 +403,8 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
           <>
             <BranchIcon size={12} />
             <span className={`dot ${info.dirty ? 'dirty' : ''}`} />
-            {info.branch}
-            {info.ahead > 0 && <span style={{ color: 'var(--color-text-tertiary)' }}>↑{info.ahead}</span>}
+            {branch}
+            {ahead > 0 && <span style={{ color: 'var(--color-text-tertiary)' }}>↑{ahead}</span>}
           </>
         )}
       </button>
@@ -348,24 +420,24 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
             </div>
           )}
           <h3>Branches</h3>
-          {info.branches.map((b) => (
+          {branches.map((b) => (
             <div
               key={b}
-              className={`list-item ${b === info.branch ? 'active' : ''}`}
+              className={`list-item ${b === branch ? 'active' : ''}`}
               onClick={() => requestSwitch(b)}
             >
               <span className="icon" style={{ width: 14 }}>
-                {b === info.branch ? <CheckIcon size={12} /> : null}
+                {b === branch ? <CheckIcon size={12} /> : null}
               </span>
               <span className="label">{b}</span>
-              {(info.parked || []).includes(b) && b !== info.branch && (
+              {(info.parked || []).includes(b) && b !== branch && (
                 <span className="branch-parked" title="Changes waiting on this branch">
                   changes waiting
                 </span>
               )}
               <BranchActions
                 branch={b}
-                current={info.branch}
+                current={branch}
                 trunk={info.trunk}
                 disabled={working}
                 onMerge={mergeBranch}
@@ -389,7 +461,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                 if (e.key === 'Enter' && newBranch.trim() && !branchError) {
                   const name = newBranch.trim();
                   setNewBranch('');
-                  act(
+                  void act(
                     () =>
                       (async () => {
                         const r = await ipc.git.checkout({
@@ -471,32 +543,32 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
           <div className="divider" />
           <h3>GitHub</h3>
           <div className="dropdown-row" style={{ flexDirection: 'column', gap: 6 }}>
-            {info.remote ? (
+            {remote ? (
               <>
                 <button
                   className="repo-link"
-                  title={`Open ${repoSlug(info.remote)} on GitHub`}
+                  title={`Open ${repoSlug(remote)} on GitHub`}
                   onClick={() => {
-                    void ipc.shell.openExternal(webUrl(info.remote)).then((r) => {
+                    void ipc.shell.openExternal(webUrl(remote)).then((r) => {
                       if (!r.ok) showToast(r.error.message, 'error');
                     });
                   }}
                 >
-                  <span className="repo-slug">{repoSlug(info.remote)}</span>
+                  <span className="repo-slug">{String(repoSlug(remote))}</span>
                   <ExternalIcon size={11} />
                 </button>
                 <button
                   className="primary"
                   disabled={working || !canPush}
                   onClick={() =>
-                    act(
+                    void act(
                       () =>
                         (async () => {
-                          const r = await ipc.git.push({ projectPath: project.path, branch: info.branch });
+                          const r = await ipc.git.push({ projectPath: project.path, branch });
                           if (!r.ok) throw new Error(r.error.message);
                           return r.value;
                         })(),
-                      `Pushed ${info.branch} to origin`,
+                      `Pushed ${branch} to origin`,
                       'Pushing…'
                     )
                   }
@@ -541,7 +613,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                 const resolveResult = await ipc.git.resolveMerge({
                   projectPath: project.path,
                   branch: conflict.branch,
-                  choices,
+                  choices: asResolveMergeChoices(choices),
                 });
                 if (!resolveResult.ok) throw new Error(resolveResult.error.message);
                 const r = resolveResult.value;
@@ -551,7 +623,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
                   await tidyUp({
                     projectPath: project.path,
                     branch: conflict.branch,
-                    into: r.into,
+                    into: r.into ?? conflict.from,
                     changed: true,
                     showToast,
                   });
@@ -569,7 +641,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
       {switchTo && (
         <SwitchBranchModal
-          from={info.branch}
+          from={branch}
           to={switchTo.branch}
           files={switchTo.files}
           busy={busy}
@@ -585,8 +657,8 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
       {showPublish && (
         <PublishModal
-          defaultName={project.name}
-          branch={info.branch}
+          defaultName={project.name ?? ''}
+          branch={branch}
           onClose={() => setShowPublish(false)}
           onPublish={publish}
           openExternal={(u) => {
@@ -599,5 +671,3 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     </div>
   );
 }
-
-

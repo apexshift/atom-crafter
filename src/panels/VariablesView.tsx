@@ -6,7 +6,7 @@ import useListReorder from '../ui/useListReorder.js';
 import useDismiss from '../ui/useDismiss.js';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import FluidBadge from '../ui/FluidBadge.jsx';
-import { fluidCheck, resolveValue } from '../fluid.js';
+import { fluidCheck, resolveValue, type FluidCheck } from '../fluid.js';
 import ColorSwatch from '../style-panel/components/ColorSwatch';
 import VariableConnect from '../style-panel/VariableConnect';
 import EasingEditor, { MiniCurve } from '../style-panel/EasingEditor';
@@ -15,6 +15,87 @@ import { setHost } from '../style-panel/lib/host';
 import { popupBox, POPUP_GAP } from '../ui/Dropdown.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../ui/CustomValueEditor.jsx';
 import '../style-panel/utilities.css';
+
+function asFluidBadge(value: unknown): Pick<FluidCheck, 'status' | 'link'> | null {
+  if (value == null) return null;
+  if (typeof value !== 'object') return null;
+  if (!('status' in value) || !('link' in value)) return null;
+  const status = value.status;
+  if (status !== 'error' && status !== 'warning' && status !== 'ok') return null;
+  return { status, link: String(value.link) };
+}
+
+/** One CSS custom-property declaration cell in a modes/matrix/list table. */
+export type VarCell = {
+  name: string;
+  file: string;
+  selector: string;
+  value?: string;
+  valueStart?: number;
+  column?: string | number;
+  [key: string]: unknown;
+};
+
+export type VarRow = {
+  name: string;
+  label: string;
+  cells: Array<VarCell | null | undefined>;
+  [key: string]: unknown;
+};
+
+export type VarBlock = {
+  title?: string | null;
+  titleStart?: number;
+  rows: VarRow[];
+  columns?: unknown[];
+  kind?: string;
+  [key: string]: unknown;
+};
+
+export type DropSlot =
+  | { kind: 'heading'; block: VarBlock; bi?: number; row?: undefined }
+  | { kind: 'row'; block: VarBlock; row: VarRow; bi?: number }
+  | { kind: 'end'; block: VarBlock; bi?: number; row?: undefined };
+
+export type VarMove = {
+  file: string;
+  selector: string;
+  name?: string;
+  names?: string[];
+  target?: string | null;
+  at?: number;
+  [key: string]: unknown;
+};
+
+export type DropPlan =
+  | { kind: 'heading'; block: VarBlock; before: string | null }
+  | { kind: 'rows'; moves: VarMove[] };
+
+type UndoCommand = {
+  label?: string;
+  coalesceKey?: string | null;
+  undo: () => void | Promise<void>;
+  redo: () => void | Promise<void>;
+};
+
+type StyleFile = {
+  rel: string;
+  groups?: Array<{
+    columns?: Array<{ selector?: string; [key: string]: unknown }>;
+    blocks?: VarBlock[];
+    [key: string]: unknown;
+  }>;
+  [key: string]: unknown;
+};
+
+interface VariablesViewProps {
+  project: { path: string; [key: string]: unknown };
+  selected: { file?: string; group?: string; index?: number; [key: string]: unknown };
+  hidden?: boolean;
+  onClose?: () => void;
+  showToast?: (msg: string, kind?: string) => void;
+  onRecordUndo?: (cmd: UndoCommand) => void;
+}
 
 // The variables sheet: one group of a stylesheet, as tables.
 //
@@ -53,32 +134,101 @@ const RESTART = 'AtomCrafter needs to be restarted before this can be used.';
  * 'css:moveHeading'" — which reads like a bug in the feature rather than an app
  * that is half a version behind itself. Same cause, same remedy.
  */
-export function friendlyError(err) {
-  const text = String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
+export function friendlyError(err: unknown): string {
+  let text: string;
+  if (err instanceof Error) text = err.message;
+  else if (err && typeof err === 'object' && 'message' in err) text = String(err.message);
+  else text = String(err);
+  text = text.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
   return /No handler registered/i.test(text) ? RESTART : text;
 }
 
-async function bridge(name, payload) {
-  const invoke = {
-    readStyleFile: () => ipc.style.readFile(payload),
-    writeStyleFile: () => ipc.style.writeFile(payload),
-    setCssVariable: () => ipc.css.setVariable(payload),
-    moveCssVariables: () => ipc.css.moveVariables(payload),
-    moveCssHeading: () => ipc.css.moveHeading(payload),
-    addCssVariables: () => ipc.css.addVariables(payload),
-    renameCssVariables: () => ipc.css.renameVariables(payload),
-    setCssSectionTitle: () => ipc.css.setSectionTitle(payload),
-    addCssSection: () => ipc.css.addSection(payload),
-    removeCssSection: () => ipc.css.removeSection(payload),
-  }[name];
-  if (!invoke) {
+type BridgeName =
+  | 'readStyleFile'
+  | 'writeStyleFile'
+  | 'setCssVariable'
+  | 'moveCssVariables'
+  | 'moveCssHeading'
+  | 'addCssVariables'
+  | 'renameCssVariables'
+  | 'setCssSectionTitle'
+  | 'addCssSection'
+  | 'removeCssSection';
+
+type BridgeResult = { ok: true; css?: string; [key: string]: unknown } | { ok: false; error: string };
+
+function asProjectMoves(payload: unknown): {
+  projectPath: string;
+  moves?: unknown[];
+  adds?: unknown[];
+  renames?: unknown[];
+} | null {
+  if (payload == null) return null;
+  if (typeof payload !== 'object') return null;
+  if (!('projectPath' in payload) || typeof payload.projectPath !== 'string') return null;
+  const out: { projectPath: string; moves?: unknown[]; adds?: unknown[]; renames?: unknown[] } = {
+    projectPath: payload.projectPath,
+  };
+  if ('moves' in payload && Array.isArray(payload.moves)) out.moves = payload.moves;
+  if ('adds' in payload && Array.isArray(payload.adds)) out.adds = payload.adds;
+  if ('renames' in payload && Array.isArray(payload.renames)) out.renames = payload.renames;
+  return out;
+}
+
+async function bridge(name: BridgeName, payload: unknown): Promise<BridgeResult> {
+  let result: { ok: boolean; value?: unknown; error?: { message: string } };
+  if (name === 'readStyleFile') {
+    if (typeof payload !== 'string') return { ok: false, error: RESTART };
+    result = await ipc.style.readFile(payload);
+  } else if (name === 'writeStyleFile') {
+    if (!payload || typeof payload !== 'object' || !('filePath' in payload) || !('css' in payload)) {
+      return { ok: false, error: RESTART };
+    }
+    if (typeof payload.filePath !== 'string' || typeof payload.css !== 'string') {
+      return { ok: false, error: RESTART };
+    }
+    result = await ipc.style.writeFile({ filePath: payload.filePath, css: payload.css });
+  } else if (name === 'setCssVariable') {
+    if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
+    {
+      const record: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(payload)) record[k] = v;
+      result = await ipc.css.setVariable(record);
+    }
+  } else if (name === 'moveCssVariables') {
+    const body = asProjectMoves(payload);
+    if (!body || !('moves' in body) || !Array.isArray(body.moves)) return { ok: false, error: RESTART };
+    result = await ipc.css.moveVariables({ projectPath: body.projectPath, moves: body.moves });
+  } else if (name === 'addCssVariables') {
+    const body = asProjectMoves(payload);
+    if (!body || !('adds' in body) || !Array.isArray(body.adds)) return { ok: false, error: RESTART };
+    result = await ipc.css.addVariables({ projectPath: body.projectPath, adds: body.adds });
+  } else if (name === 'renameCssVariables') {
+    const body = asProjectMoves(payload);
+    if (!body || !('renames' in body) || !Array.isArray(body.renames)) return { ok: false, error: RESTART };
+    result = await ipc.css.renameVariables({ projectPath: body.projectPath, renames: body.renames });
+  } else if (name === 'moveCssHeading' || name === 'setCssSectionTitle' || name === 'addCssSection' || name === 'removeCssSection') {
+    if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
+    const call =
+      name === 'moveCssHeading'
+        ? ipc.css.moveHeading
+        : name === 'setCssSectionTitle'
+          ? ipc.css.setSectionTitle
+          : name === 'addCssSection'
+            ? ipc.css.addSection
+            : ipc.css.removeSection;
+    const record: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(payload)) record[k] = v;
+    result = await call(record);
+  } else {
     return { ok: false, error: RESTART };
   }
-  const result = await invoke();
   if (!result.ok) {
-    return { ok: false, error: friendlyError(new Error(result.error.message)) };
+    return { ok: false, error: friendlyError(new Error(result.error?.message || 'unknown')) };
   }
-  return result.value || { ok: true };
+  const value = result.value;
+  if (value && typeof value === 'object') return { ok: true, ...value };
+  return { ok: true };
 }
 
 
@@ -86,7 +236,7 @@ async function bridge(name, payload) {
 // And one curve editor, for the same reason: each cell owns its own, so the
 // sheet holds the pointer and opening another closes the one before it —
 // keeping whatever that one had been dragged to.
-let closeOpenCurve = null;
+let closeOpenCurve: (() => void) | null = null;
 
 
 
@@ -100,10 +250,20 @@ let closeOpenCurve = null;
 // The colour box is beside the field rather than in it, because it is not part
 // of the text: clicking it opens the picker, and what the picker returns is
 // written as the value.
-function Cell({ cell, onSave, fluidOf, onDraft }) {
-  const [draft, setDraft] = useState(null);
-  const [custom, setCustom] = useState(null); // the anchor rect while open
-  const [curve, setCurve] = useState(null); // {left,width} of the sheet, while the editor is open
+function Cell({
+  cell,
+  onSave,
+  fluidOf,
+  onDraft,
+}: {
+  cell: VarCell | null | undefined;
+  onSave: (cell: VarCell, next: string) => void | Promise<void>;
+  fluidOf?: (cell: VarCell) => unknown;
+  onDraft?: (name: string, draft: string | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [custom, setCustom] = useState<DOMRect | null>(null); // the anchor rect while open
+  const [curve, setCurve] = useState<{ left: number; width: number } | null>(null); // {left,width} of the sheet, while the editor is open
   const value = draft ?? cell?.value ?? '';
 
   useEffect(() => setDraft(null), [cell?.value, cell?.valueStart]);
@@ -118,7 +278,7 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
 
   if (!cell) return <div className="var-cell empty">—</div>;
 
-  const commit = async (next = value) => {
+  const commit = async (next: string = value) => {
     setDraft(null);
     if (next === cell.value) return;
     await onSave(cell, next);
@@ -141,7 +301,7 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
     };
   }, [curve]);
 
-  const isColor = !!cell.color || cell.unknownColor;
+  const isColor = Boolean(cell.color || cell.unknownColor);
 
   // Where a press lands decides what it does. The field is not always the
   // <input>: as soon as a value carries a variable, the token editor takes its
@@ -155,10 +315,10 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
   // most of what there is to click, and swapping a variable you cannot see the
   // rest of is not what that press means. It opens the value instead, where the
   // chip is there to click at full size.
-  const alwaysOwn = (target) =>
+  const alwaysOwn = (target: EventTarget | null) =>
     target instanceof Element && !!target.closest('.embed-editor_varconnect-dot, .u-color-swatch');
 
-  const openCustom = (node) => setCustom(node.getBoundingClientRect());
+  const openCustom = (node: Element) => setCustom(node.getBoundingClientRect());
 
   return (
     <div
@@ -227,7 +387,7 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
           onChange={(timing) => setDraft(timing)}
           onClose={() => {
             setCurve(null);
-            commit();
+            void commit();
           }}
         />
       )}
@@ -245,13 +405,13 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
           // other swatch in the app does (see computed-color): substituted text
           // paints anywhere, and a reference that leads outside this file is
           // answered by the page.
-          value={cell.color || cell.resolved || value}
+          value={String(cell.color || cell.resolved || value)}
           ariaLabel={`Choose the colour for ${cell.name}`}
           // Dragging in the picker fires live updates; only the settled value
           // is written, or a drag would be a hundred edits to the file.
           onChange={(color, live) => {
             if (live) setDraft(color);
-            else commit(color);
+            else void commit(color);
           }}
         />
       )}
@@ -321,7 +481,7 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
       </VariableConnect>
       {/* Only drawn when the value is a fluid clamp with something wrong with
           it — see fluidCheck in electron/cssVars.js. */}
-      <FluidBadge fluid={fluidOf ? fluidOf(cell) : cell.fluid} />
+      <FluidBadge fluid={asFluidBadge(fluidOf ? fluidOf(cell) : cell.fluid)} />
       {custom && (
         <CustomValue
           value={value}
@@ -341,19 +501,26 @@ function Cell({ cell, onSave, fluidOf, onDraft }) {
   );
 }
 
-export default function VariablesView({ project, selected, hidden, onClose, showToast, onRecordUndo }) {
-  const [files, setFiles] = useState([]);
-  const [values, setValues] = useState({});
+export default function VariablesView({
+  project,
+  selected,
+  hidden,
+  onClose,
+  showToast,
+  onRecordUndo,
+}: VariablesViewProps) {
+  const [files, setFiles] = useState<StyleFile[]>([]);
+  const [values, setValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [query, setQuery] = useState('');
   // What is being typed, by variable name, before it has been saved. A clamp()
   // is only as accessible as the numbers it references, and those are usually
   // three rows further down the same table — so the badge has to be recomputed
   // from the draft, not from the file.
-  const [drafts, setDrafts] = useState({});
+  const [drafts, setDrafts] = useState<Record<string, string | null>>({});
   // `move` is defined above the point where the selected file is worked out, and
   // a drop needs to know which file it is writing to — so it reads it from here.
-  const fileRef = useRef(null);
+  const fileRef = useRef<StyleFile | null>(null);
   const firstSelectorRef = useRef(':root');
 
 
@@ -366,8 +533,28 @@ export default function VariablesView({ project, selected, hidden, onClose, show
       showToast?.(result.error.message, 'error');
       return;
     }
-    setFiles(result.value?.files || []);
-    setValues(result.value?.values || {});
+    {
+      const raw = result.value?.files;
+      const next: StyleFile[] = [];
+      if (Array.isArray(raw)) {
+        for (const f of raw) {
+          if (!f || typeof f !== 'object') continue;
+          if (!('rel' in f) || typeof f.rel !== 'string') continue;
+          next.push({ ...f, rel: f.rel });
+        }
+      }
+      setFiles(next);
+    }
+    {
+      const raw = result.value?.values;
+      const next: Record<string, string> = {};
+      if (raw && typeof raw === 'object') {
+        for (const [k, v] of Object.entries(raw)) {
+          if (typeof v === 'string') next[k] = v;
+        }
+      }
+      setValues(next);
+    }
     setDrafts({});
   }, [project.path, showToast]);
 
@@ -385,7 +572,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   }, [project.path]);
 
   const file = files.find((f) => f.rel === selected?.file);
-  const group = file?.groups?.[selected?.index];
+  const group = file?.groups?.[selected?.index ?? -1];
   fileRef.current = file || null;
   firstSelectorRef.current = group?.columns?.[0]?.selector || ':root';
 
@@ -400,14 +587,14 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // either one back IS the undo (and the redo), which is exact and needs no
   // second implementation of the edit to run backwards.
   const fileText = useCallback(
-    async (rel) => {
+    async (rel: string) => {
       const result = await bridge('readStyleFile', `${project.path}/${rel}`);
-      return typeof result?.css === 'string' ? result.css : null;
+      return result.ok && typeof result.css === 'string' ? result.css : null;
     },
     [project.path]
   );
   const putFiles = useCallback(
-    async (texts) => {
+    async (texts: Record<string, string | null | undefined>) => {
       for (const [rel, css] of Object.entries(texts)) {
         if (css == null) continue;
         await bridge('writeStyleFile', { filePath: `${project.path}/${rel}`, css });
@@ -427,8 +614,13 @@ export default function VariablesView({ project, selected, hidden, onClose, show
    * typing a value is one edit however many keystrokes it took.
    */
   const writeWithUndo = useCallback(
-    async (rels, label, run, coalesceKey = null) => {
-      const list = [...new Set((Array.isArray(rels) ? rels : [rels]).filter(Boolean))];
+    async (
+      rels: string | string[] | null | undefined,
+      label: string,
+      run: () => boolean | void | Promise<boolean | void>,
+      coalesceKey: string | null = null
+    ) => {
+      const list = [...new Set((Array.isArray(rels) ? rels : [rels]).filter((r): r is string => !!r))];
       const read = async () =>
         Object.fromEntries(await Promise.all(list.map(async (rel) => [rel, await fileText(rel)])));
       const before = list.length ? await read() : {};
@@ -439,7 +631,8 @@ export default function VariablesView({ project, selected, hidden, onClose, show
         (rel) => before[rel] != null && after[rel] != null && before[rel] !== after[rel]
       );
       if (!changed.length) return;
-      const only = (texts) => Object.fromEntries(changed.map((rel) => [rel, texts[rel]]));
+      const only = (texts: Record<string, string | null | undefined>) =>
+        Object.fromEntries(changed.map((rel) => [rel, texts[rel]]));
       onRecordUndo?.({
         label,
         coalesceKey,
@@ -451,7 +644,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   );
 
   const save = useCallback(
-    async (cell, value) => {
+    async (cell: VarCell, value: string) => {
       // One step per value, not per keystroke: the field writes as it is typed
       // and the burst collapses on the key.
       await writeWithUndo(
@@ -487,7 +680,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // A drop is either variables moving between groups, or a heading moving
   // between variables — which is the same file in both cases, so the same undo.
   const move = useCallback(
-    async (slots, from, to) => {
+    async (slots: DropSlot[], from: number, to: number) => {
       const plan = dropPlan(slots, from, to);
       if (!plan) return;
       if (plan.kind === 'rows') {
@@ -525,18 +718,27 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // Dragging a group moves everything under its heading — the comment included
   // — in each rule the group appears in.
   const moveGroup = useCallback(
-    async (list, from, to) => {
+    async (list: VarBlock[], from: number, to: number) => {
       const source = list[from];
       const target = to > from ? list[to] : list[to] ?? null;
       if (!source || source === target) return;
       const columns = source.rows[0]?.cells?.length || 1;
-      const moves = [];
+      const moves: VarMove[] = [];
       for (let column = 0; column < columns; column++) {
-        const names = source.rows.map((row) => row.cells[column]).filter(Boolean).map((c) => c.name);
+        const names = source.rows
+          .map((row) => row.cells[column])
+          .filter((c): c is VarCell => !!c)
+          .map((c) => c.name);
         if (!names.length) continue;
-        const anchor = source.rows.find((row) => row.cells[column])?.cells[column];
-        const landing = target?.rows.map((row) => row.cells[column]).find(Boolean);
-        moves.push({ file: anchor.file, selector: anchor.selector, names, target: landing ? landing.name : null });
+        const anchor = source.rows.map((row) => row.cells[column]).find((c): c is VarCell => !!c);
+        if (!anchor) continue;
+        const landing = target?.rows.map((row) => row.cells[column]).find((c): c is VarCell => !!c);
+        moves.push({
+          file: anchor.file,
+          selector: anchor.selector,
+          names,
+          target: landing ? landing.name : null,
+        });
       }
       if (!moves.length) return;
       // A group can be declared in more than one stylesheet, so the edit is
@@ -557,13 +759,15 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // and in a plain list it is the whole name. In every case it lands under the
   // group's last variable rather than at the end of the rule.
   const add = useCallback(
-    async (block, columns, word) => {
+    async (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => {
       const typed = word.trim().replace(/^--/, '');
       if (!typed) return;
       const last = block.rows[block.rows.length - 1];
-      const adds = [];
+      const adds: Array<Record<string, unknown>> = [];
       columns.forEach((column, index) => {
-        const anchor = last?.cells[index] || block.rows.map((r) => r.cells[index]).filter(Boolean).pop();
+        const anchor =
+          last?.cells[index] ||
+          block.rows.map((r) => r.cells[index]).filter((c): c is VarCell => !!c).pop();
         if (!anchor) return;
         const name =
           block.kind === 'matrix'
@@ -572,7 +776,10 @@ export default function VariablesView({ project, selected, hidden, onClose, show
         adds.push({ file: anchor.file, selector: anchor.selector, name, value: '', after: anchor.name });
       });
       if (!adds.length) return;
-      await writeWithUndo(adds.map((a) => a.file), 'the variable', async () => {
+      await writeWithUndo(
+        adds.map((a) => String(a.file ?? '')).filter(Boolean),
+        'the variable',
+        async () => {
         const result = await bridge('addCssVariables', { projectPath: project.path, adds });
         if (!result.ok) showToast?.(result.error || 'Could not add that.', 'error');
         await refresh();
@@ -587,7 +794,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // declares and reads it, so this is one call that rewrites all of it; the
   // panel reloads from the files afterwards either way.
   const rename = useCallback(
-    async (renames) => {
+    async (renames: unknown[]) => {
       if (!renames?.length) return true;
       const result = await bridge('renameCssVariables', { projectPath: project.path, renames });
       if (!result.ok) {
@@ -597,8 +804,12 @@ export default function VariablesView({ project, selected, hidden, onClose, show
       }
       // A rename reaches as many files as mention the name, so its inverse is
       // not a file to put back — it is the same rename read backwards.
-      const back = renames.map(({ from, to }) => ({ from: to, to: from }));
-      const apply = async (list) => {
+      const back = renames.map((row) => {
+        const from = row && typeof row === 'object' && 'from' in row ? row.from : undefined;
+        const to = row && typeof row === 'object' && 'to' in row ? row.to : undefined;
+        return { from: to, to: from };
+      });
+      const apply = async (list: unknown[]) => {
         await bridge('renameCssVariables', { projectPath: project.path, renames: list });
         await refresh();
       };
@@ -617,7 +828,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // Renaming it writes those words; nothing else in the project refers to them,
   // so unlike a variable's name this reaches exactly one place.
   const retitleOnce = useCallback(
-    async (block, title) => {
+    async (block: VarBlock, title: string) => {
       const result = await bridge('setCssSectionTitle', {
         projectPath: project.path,
         file: file?.rel,
@@ -638,7 +849,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   );
 
   const retitle = useCallback(
-    async (block, title) => {
+    async (block: VarBlock, title: string) => {
       let ok = true;
       await writeWithUndo(file?.rel, 'the heading', async () => {
         ok = await retitleOnce(block, title);
@@ -653,7 +864,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // empty, with nothing of this one's in it. Its variables are the ones you put
   // there afterwards, which is what an empty group is for.
   const duplicateSection = useCallback(
-    async (block) => {
+    async (block: VarBlock) => {
       const anchor = block.rows.map((row) => row.cells.find(Boolean)).find(Boolean);
       await writeWithUndo(file?.rel, 'the group', async () => {
         const result = await bridge('addCssSection', {
@@ -674,7 +885,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // Deleting a heading deletes the comment and nothing else: its variables join
   // the group above, which is what removing a line between two runs does.
   const deleteSection = useCallback(
-    async (block) => {
+    async (block: VarBlock) => {
       await writeWithUndo(file?.rel, 'deleting the group', async () => {
         const result = await bridge('removeCssSection', {
           projectPath: project.path,
@@ -694,16 +905,20 @@ export default function VariablesView({ project, selected, hidden, onClose, show
   // What the accessibility check makes of a value right now — the file's values
   // with whatever is in the fields on top.
   const fluidOf = useCallback(
-    (cell) => {
+    (cell: VarCell | null | undefined) => {
       if (!cell) return null;
       const own = drafts[cell.name];
-      const check = fluidCheck(resolveValue(own ?? cell.value, values, drafts));
+      const draftOverrides: Record<string, string> = {};
+      for (const [k, v] of Object.entries(drafts)) {
+        if (v != null) draftOverrides[k] = v;
+      }
+      const check = fluidCheck(resolveValue(own ?? cell.value, values, draftOverrides));
       return check && check.status !== 'ok' ? check : null;
     },
     [values, drafts]
   );
 
-  const noteDraft = useCallback((name, value) => {
+  const noteDraft = useCallback((name: string, value: string | null) => {
     setDrafts((current) => {
       if (value === null) {
         if (!(name in current)) return current;
@@ -715,17 +930,18 @@ export default function VariablesView({ project, selected, hidden, onClose, show
     });
   }, []);
 
-  const blocks = useMemo(() => {
+  const blocks = useMemo((): VarBlock[] => {
     if (!group) return [];
+    const source = group.blocks || [];
     const q = query.trim().toLowerCase();
-    if (!q) return group.blocks;
-    return group.blocks
+    if (!q) return source;
+    return source
       .map((block) => ({
         ...block,
         rows: block.rows.filter(
           (row) =>
             `${block.title || ''} ${row.label} ${row.name || ''}`.toLowerCase().includes(q) ||
-            row.cells.some((c) => c && `${c.name} ${c.value}`.toLowerCase().includes(q))
+            row.cells.some((c) => c && `${c.name} ${c.value ?? ''}`.toLowerCase().includes(q))
         ),
       }))
       .filter((block) => block.rows.length);
@@ -741,7 +957,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
           <button className="ghost cms-back" title="Close" onClick={onClose}>
             <CloseIcon size={13} />
           </button>
-          <span className="cms-detail-title">{group.label}</span>
+          <span className="cms-detail-title">{String(group.label ?? '')}</span>
           <span className={`cms-saved ${saved ? 'on' : ''}`}>
             <CheckIcon size={11} /> Saved
           </span>
@@ -783,7 +999,7 @@ export default function VariablesView({ project, selected, hidden, onClose, show
 // of columns is a different width, has nothing to line up with, and is left
 // where it is.
 export function createScrollSync() {
-  const byColumns = new Map();
+  const byColumns = new Map<number, Set<HTMLElement>>();
   // Assigning scrollLeft fires a scroll event of its own, which arrives back
   // here looking exactly like someone scrolling. Unguarded, that is answered
   // with another round of assignments.
@@ -793,9 +1009,9 @@ export function createScrollSync() {
   };
 
   return {
-    register(count, el) {
+    register(count: number, el: HTMLElement | null | undefined) {
       if (!el) return undefined;
-      const peers = byColumns.get(count) || new Set();
+      const peers = byColumns.get(count) || new Set<HTMLElement>();
       peers.add(el);
       byColumns.set(count, peers);
       return () => {
@@ -803,7 +1019,7 @@ export function createScrollSync() {
         if (!peers.size) byColumns.delete(count);
       };
     },
-    broadcast(count, from, left) {
+    broadcast(count: number, from: HTMLElement, left: number) {
       if (echoing) return;
       echoing = true;
       for (const el of byColumns.get(count) || []) {
@@ -824,7 +1040,7 @@ const useScrollSync = () => useMemo(createScrollSync, []);
 // columns at the same x however many it has — and so the sheet's headings sit
 // over the columns they name. See the note in Table.
 const LABEL_TRACKS = 'calc(var(--vars-inset) + 18px) var(--vars-name-col)';
-const valueTracks = (count) => `repeat(${count}, var(--vars-col))`;
+const valueTracks = (count: number) => `repeat(${count}, var(--vars-col))`;
 
 // The tables of one group, and the drag that reorders them. The headings sit in
 // different tables but are one list as far as dragging goes, so the gesture is
@@ -832,7 +1048,7 @@ const valueTracks = (count) => `repeat(${count}, var(--vars-col))`;
 // What a new name in this group starts with: everything its rows' names have in
 // front of the label they show. `--selection-background` shown as `background`
 // leaves `--selection-`; a plain list leaves `--`.
-function stemOf(block) {
+function stemOf(block: VarBlock): string {
   const row = block.rows.find((r) => r.name);
   if (!row) return '--';
   return row.name.slice(0, row.name.length - row.label.length) || '--';
@@ -850,7 +1066,15 @@ function stemOf(block) {
 // The group's own `⋯`, from the app's one menu (src/ui/MoreMenu.jsx). This
 // panel had the first one; the assets panel wanted the same thing, and two of
 // them is one too many.
-function SectionMenu({ onRename, onDuplicate, onDelete }) {
+function SectionMenu({
+  onRename,
+  onDuplicate,
+  onDelete,
+}: {
+  onRename: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
   return (
     <MoreMenu
       className="vars-section-menu"
@@ -876,41 +1100,47 @@ function SectionMenu({ onRename, onDuplicate, onDelete }) {
 // One move per column: a row in a table of modes is one name declared in
 // several rules, and it has to move in each of them or the modes fall out of
 // step with each other.
-export function dropPlan(slots, from, to) {
+export function dropPlan(slots: DropSlot[] | null | undefined, from: number, to: number): DropPlan | null {
   const source = slots?.[from];
-  if (!source) return null;
+  if (!source || !slots) return null;
   // Where it lands: in front of the next real row at or after the drop point.
-  let landing = null;
+  let landing: DropSlot | null = null;
   for (let at = to; at < slots.length; at++) {
-    if (slots[at].kind === 'row') { landing = slots[at]; break; }
+    const slot = slots[at];
+    if (slot && slot.kind === 'row') { landing = slot; break; }
   }
   if (source.kind === 'heading') {
     // A heading that has not actually moved: it is already the thing directly
     // above `landing`.
     const here = slots.indexOf(source);
     if (to === here || to === here + 1) return null;
-    return { kind: 'heading', block: source.block, before: landing ? landing.row.name : null };
+    return {
+      kind: 'heading',
+      block: source.block,
+      before: landing && landing.kind === 'row' ? landing.row.name : null,
+    };
   }
   if (source.kind !== 'row') return null;
   return { kind: 'rows', moves: movesForDrop(slots, from, to) };
 }
 
-export function movesForDrop(slots, from, to) {
+export function movesForDrop(slots: DropSlot[] | null | undefined, from: number, to: number): VarMove[] {
   const source = slots?.[from];
-  if (!source || source.kind !== 'row') return [];
+  if (!source || !slots || source.kind !== 'row') return [];
   // The next thing in the sheet that is a line in the file: a variable, or a
   // HEADING. Headings count, and this is the whole of the bug they fix — a group
   // ends at its next comment, so a drop at the end of a group that lands "in
   // front of the next variable" steps over that comment and into the group
   // after it. Dropped into an empty group, the variable went somewhere else
   // entirely.
-  let landing = null;
+  let landing: DropSlot | null = null;
   for (let at = to; at < slots.length; at++) {
-    if (slots[at].kind === 'row' || slots[at].kind === 'heading') { landing = slots[at]; break; }
+    const slot = slots[at];
+    if (slot && (slot.kind === 'row' || slot.kind === 'heading')) { landing = slot; break; }
   }
   if (landing?.kind === 'row' && landing.row === source.row) return [];
   return source.row.cells
-    .map((cell, index) => {
+    .map((cell, index): VarMove | null => {
       if (!cell) return null;
       // A heading is a place in the text rather than a name to land in front of.
       // Only a heading the panel read out of a comment HAS such a place; the
@@ -921,13 +1151,19 @@ export function movesForDrop(slots, from, to) {
           return { file: cell.file, selector: cell.selector, name: cell.name, at: landing.block.titleStart };
         }
         const firstRow = landing.block.rows.find((row) => row.cells[index]);
-        return { file: cell.file, selector: cell.selector, name: cell.name, target: firstRow ? firstRow.cells[index].name : null };
+        const targetCell = firstRow?.cells[index];
+        return {
+          file: cell.file,
+          selector: cell.selector,
+          name: cell.name,
+          target: targetCell ? targetCell.name : null,
+        };
       }
-      const target = landing ? landing.row.cells[index] : null;
+      const target = landing && landing.kind === 'row' ? landing.row.cells[index] : null;
       // Landing in front of nothing is the end of the rule.
       return { file: cell.file, selector: cell.selector, name: cell.name, target: target ? target.name : null };
     })
-    .filter(Boolean);
+    .filter((m): m is VarMove => m != null);
 }
 
 // A name you can rename by clicking it.
@@ -937,7 +1173,8 @@ export function movesForDrop(slots, from, to) {
 // opens it, and once open the drag handlers are out of the way. It selects what
 // is there because a rename usually replaces the name rather than tweaking it,
 // and Escape puts back what it started with.
-function EditableName({ value, onRename, className, title, openSignal, children }) {
+function EditableName({ value, onRename, className, title, openSignal, children }: { value: string; onRename: (next: string) => unknown; className?: string; title?: string; openSignal?: number; children?: React.ReactNode }) {
+  // refs typed below
   const [editing, setEditing] = useState(false);
   // The menu's Rename opens the same field the label does: it bumps a counter,
   // and the field takes that as "open now" rather than owning a second way in.
@@ -949,7 +1186,7 @@ function EditableName({ value, onRename, className, title, openSignal, children 
     setEditing(true);
   }, [openSignal, value]);
   const [text, setText] = useState(value);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const done = useRef(false);
 
   useEffect(() => {
@@ -1007,7 +1244,28 @@ function EditableName({ value, onRename, className, title, openSignal, children 
   );
 }
 
-function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft }) {
+type StyleGroup = {
+  columns?: Array<{ id?: string | number; selector?: string; label?: string; [key: string]: unknown }>;
+  blocks?: VarBlock[];
+  label?: string;
+  kind?: string;
+  [key: string]: unknown;
+};
+
+function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft }: {
+  blocks: VarBlock[];
+  group: StyleGroup;
+  onSave: (cell: VarCell, next: string) => void | Promise<void>;
+  onMove: (slots: DropSlot[], from: number, to: number) => void | Promise<void>;
+  onMoveGroup: (list: VarBlock[], from: number, to: number) => void | Promise<void>;
+  onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>;
+  onRename: (renames: unknown[]) => void | Promise<void | boolean>;
+  onRetitle: (block: VarBlock, title: string) => void | Promise<void | boolean>;
+  onDuplicateSection: (block: VarBlock) => void | Promise<void>;
+  onDeleteSection: (block: VarBlock) => void | Promise<void>;
+  fluidOf?: (cell: VarCell) => unknown;
+  onDraft?: (name: string, draft: string | null) => void;
+}) {
   // Dragging a variable is one gesture across the whole sheet rather than one
   // per group. A group is a run of lines between two comments in the same rule,
   // so moving a variable INTO a group is the same file edit as moving it within
@@ -1020,7 +1278,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   // past three variables is how those three come to be under it. So the slots
   // are, per group: its heading, its rows, and one at its end.
   const slots = useMemo(() => {
-    const list = [];
+    const list: DropSlot[] = [];
     blocks.forEach((block, bi) => {
       if (block.title != null) list.push({ kind: 'heading', block, bi });
       block.rows.forEach((row) => list.push({ kind: 'row', block, row, bi }));
@@ -1030,7 +1288,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   }, [blocks]);
   // Where each group's slots begin, and where its rows begin inside that.
   const slotOffsets = useMemo(() => {
-    const out = [];
+    const out: Array<{ head: number; rows: number }> = [];
     let at = 0;
     blocks.forEach((block) => {
       const head = block.title != null ? 1 : 0;
@@ -1046,16 +1304,17 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   // Owned here rather than by any one table, for the same reason the section
   // drag is: what it coordinates is the tables against each other.
   const scrollSync = useScrollSync();
+  const columns = group.columns || [];
 
   // The column headings name the selector's modes, not any one group's rows, so
   // they are the sheet's rather than the first table's. Written here, they stay
   // in view over every group under them instead of leaving with the group that
   // happened to be carrying them.
-  const headRef = useRef(null);
-  const headStripRef = useRef(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const headStripRef = useRef<HTMLDivElement>(null);
   useEffect(
-    () => scrollSync?.register(group.columns.length, headStripRef.current),
-    [scrollSync, group.columns.length]
+    () => scrollSync?.register(columns.length, headStripRef.current),
+    [scrollSync, columns.length]
   );
   // The group titles come to rest under this, so its height has to be known
   // rather than guessed — a row's height is set in CSS and read here.
@@ -1073,7 +1332,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
     return () => ro.disconnect();
   }, []);
 
-  const single = group.columns.length === 1;
+  const single = columns.length === 1;
 
   return (
     <>
@@ -1088,10 +1347,10 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
           <div className="vars-scroll-head" ref={headStripRef}>
             <div
               className="vars-row is-head"
-              style={{ gridTemplateColumns: valueTracks(group.columns.length) }}
+              style={{ gridTemplateColumns: valueTracks(columns.length) }}
             >
-              {group.columns.map((column) => (
-                <div key={column.id} className="vars-head" title={column.selector || column.label}>
+              {columns.map((column) => (
+                <div key={String(column.id ?? column.label ?? column.selector)} className="vars-head" title={column.selector || column.label}>
                   {single && group.kind === 'single' ? 'Value' : column.label}
                 </div>
               ))}
@@ -1105,7 +1364,6 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
           block={block}
           group={group}
           onSave={onSave}
-          onMove={onMove}
           sectionDrag={{
             props: block.title != null ? rowsDrag.rowProps(slotOffsets[index].head) : {},
             className: block.title != null ? rowsDrag.rowClass(slotOffsets[index].head) : '',
@@ -1134,10 +1392,10 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
 // it is in — a new row under `line-height` is `--line-height-<what you type>`,
 // under `h1…h6` it is that property on every one of them — so what gets typed
 // here is the part that is not already decided.
-function NewVariable({ block, columns, onAdd, template, slotProps, dropping }) {
+function NewVariable({ block, columns, onAdd, template, slotProps, dropping }: { block: VarBlock; columns: Array<{ label?: string; [key: string]: unknown }>; onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>; template?: string; slotProps?: Record<string, unknown>; dropping?: boolean }) {
   const [typing, setTyping] = useState(false);
   const [word, setWord] = useState('');
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typing) inputRef.current?.focus();
@@ -1196,7 +1454,7 @@ function NewVariable({ block, columns, onAdd, template, slotProps, dropping }) {
 // renaming that is editing a comment, which is a different thing from renaming
 // a variable. Only a heading every row is actually named after can be renamed
 // here.
-function sectionPrefix(block) {
+function sectionPrefix(block: VarBlock): string | null {
   const title = block.title;
   if (!title || block.kind === 'matrix') return null;
   const rows = block.rows.filter((r) => r.name);
@@ -1207,13 +1465,16 @@ function sectionPrefix(block) {
 // Renaming one row: in a table of modes the row is one name declared in several
 // rules, so it is a single rename; in a matrix the row is one property of every
 // column (`--h1-size`, `--h2-size`), so it is one rename per column.
-function rowRenames(block, row, typed) {
+function rowRenames(block: VarBlock, row: VarRow, typed: string): unknown[] {
   const next = typed.trim().replace(/^--/, '');
   if (!next) return [];
   if (block.kind === 'matrix') {
     return row.cells
-      .filter(Boolean)
-      .map((cell) => ({ from: cell.name, to: `--${cell.name.slice(2, cell.name.length - row.label.length - 1)}-${next}` }))
+      .filter((cell): cell is VarCell => !!cell)
+      .map((cell) => ({
+        from: cell.name,
+        to: `--${cell.name.slice(2, cell.name.length - row.label.length - 1)}-${next}`,
+      }))
       .filter((r) => r.from !== r.to);
   }
   if (!row.name) return [];
@@ -1221,10 +1482,37 @@ function rowRenames(block, row, typed) {
   return to === row.name ? [] : [{ from: row.name, to }];
 }
 
-function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft, sectionDrag, scrollSync, rowsDrag, slotOffset = 0, showHead = true }) {
+function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft, sectionDrag, scrollSync, rowsDrag, slotOffset = 0, showHead = true }: {
+  block: VarBlock;
+  group: StyleGroup;
+  onSave: (cell: VarCell, next: string) => void | Promise<void>;
+  onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>;
+  onRename: (renames: unknown[]) => void | Promise<void | boolean>;
+  onRetitle: (block: VarBlock, title: string) => void | Promise<void | boolean>;
+  onDuplicateSection: (block: VarBlock) => void | Promise<void>;
+  onDeleteSection: (block: VarBlock) => void | Promise<void>;
+  fluidOf?: (cell: VarCell) => unknown;
+  onDraft?: (name: string, draft: string | null) => void;
+  sectionDrag?: {
+    className?: string;
+    props?: Record<string, unknown>;
+    rowProps?: (index: number) => Record<string, unknown>;
+    rowClass?: (index: number) => string;
+    slotProps?: (index: number) => Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  scrollSync?: ReturnType<typeof createScrollSync>;
+  rowsDrag: ReturnType<typeof useListReorder>;
+  slotOffset?: number;
+  showHead?: boolean;
+}) {
   // A matrix carries its own columns (the family's prefixes); everything else
   // uses the group's (one per rule).
-  const columns = block.kind === 'matrix' ? block.columns : group.columns;
+  type Col = { id?: string | number; selector?: string; label?: string; [key: string]: unknown };
+  const rawColumns = block.kind === 'matrix' ? block.columns : group.columns;
+  const columns: Col[] = Array.isArray(rawColumns)
+    ? rawColumns.map((c) => (c && typeof c === 'object' ? { ...c } : {}))
+    : [];
   const single = columns.length === 1;
   // Two stacks side by side: the labels, which never move, and a scroller
   // holding every value. One grid per row with the label cells stuck to the
@@ -1245,16 +1533,16 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
   const valueTemplate = valueTracks(columns.length);
   // This table's slice of the sheet-wide drag (see Sheet).
   const reorder = {
-    rowProps: (index) => rowsDrag.rowProps(slotOffset + index),
-    rowClass: (index) => rowsDrag.rowClass(slotOffset + index),
+    rowProps: (index: number) => rowsDrag.rowProps(slotOffset + index),
+    rowClass: (index: number) => rowsDrag.rowClass(slotOffset + index),
   };
   // A row is two elements now, so hovering one has to light the other: :hover
   // can't reach across, and the highlight is what ties a name to its values.
-  const [hovered, setHovered] = useState(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   // The heading strip and the rows scroll together; see the note where they
   // are rendered for why they are two boxes rather than one.
-  const headRef = useRef(null);
-  const rowsRef = useRef(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
   // Keyed by how many columns this table has: only tables of the same width
   // have a scroll position worth sharing.
   useEffect(
@@ -1266,7 +1554,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
   const prefix = sectionPrefix(block);
   // Bumped by the menu's Rename, which opens the field the heading already has.
   const [renameSignal, setRenameSignal] = useState(0);
-  const rowProps = (index) => ({
+  const rowProps = (index: number) => ({
     className: `vars-row ${reorder.rowClass(index)} ${hovered === index ? 'is-hover' : ''}`,
     onMouseEnter: () => setHovered(index),
     onMouseLeave: () => setHovered((at) => (at === index ? null : at)),
@@ -1344,7 +1632,10 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
               <DragIcon size={11} />
             </span>
             <div className="vars-name" title={row.name || row.label}>
-              {variableTypeIcon((row.cells.find(Boolean) || {}).kind, 14)}
+              {variableTypeIcon(
+                String((row.cells.find((c): c is VarCell => !!c)?.kind) ?? ''),
+                14
+              )}
               <EditableName
                 className="vars-name-text"
                 value={row.label}
@@ -1392,7 +1683,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
         {showHead && (
           <div className="vars-row is-head" style={{ gridTemplateColumns: valueTemplate }}>
             {columns.map((column) => (
-              <div key={column.id} className="vars-head" title={column.selector || column.label}>
+              <div key={String(column.id ?? column.label ?? column.selector)} className="vars-head" title={column.selector || column.label}>
                 {single && group.kind === 'single' ? 'Value' : column.label}
               </div>
             ))}
@@ -1416,7 +1707,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
           >
             {columns.map((column, at) => (
               <Cell
-                key={column.id}
+                key={String(column.id ?? column.label ?? at)}
                 cell={row.cells[at]}
                 onSave={onSave}
                 fluidOf={fluidOf}

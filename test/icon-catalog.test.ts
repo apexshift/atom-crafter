@@ -107,7 +107,7 @@ describe('catalog completeness', () => {
 describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
-    expect(files).toContain('src/panels/WelcomeScreen.jsx');
+    expect(files).toContain('src/panels/WelcomeScreen.tsx');
     expect(files).toContain('src/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });

@@ -29,7 +29,81 @@ import {
   CustomIcon,
   UnlinkIcon,
 } from '../icons/index.ts';
+import type { EditorPageState } from '../page/usePageModel.js';
+import type { MoveTarget, Node } from '../page/pageModel.js';
 
+/** Gap highlight vs drop-into-row highlight while dragging. */
+type DropTarget =
+  | { parentId: string | null; index: number; intoId?: undefined }
+  | { intoId: string; parentId?: undefined; index?: undefined };
+
+type HeaderTip = { left: number; top: number };
+type CtxMenuPos = { x: number; y: number; nodeId: string };
+
+/** Minimal page identity the navigator reads for injected routes. */
+type CurrentPageInfo = {
+  kind?: string;
+  route?: string;
+  from?: string;
+  path?: string;
+};
+
+type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'delete';
+
+interface StructurePanelProps {
+  pageState: EditorPageState;
+  currentPage?: CurrentPageInfo | null;
+  /** Passed by App; unused in this panel (layouts live in LayoutsPanel). */
+  layouts?: unknown;
+  currentLayoutName?: string | null;
+  selectedId?: string | null;
+  emptyNodeIds?: ReadonlySet<string> | null;
+  hiddenNodeIds?: ReadonlySet<string> | null;
+  inertNodeIds?: ReadonlySet<string> | null;
+  liveClassesById?: ReadonlyMap<string, string[]> | null;
+  revealTick?: number;
+  onSelect: (id: string) => void;
+  onHoverNode?: (id: string | null) => void;
+  onOpenComponent?: (name: string, id: string) => void;
+  onChangeLayout?: (layout: unknown) => void;
+  onDropComponent: (compName: string, target: MoveTarget) => void;
+  onMoveNode: (nodeId: string, target: MoveTarget) => void;
+  onRemoveNode: (nodeId: string) => void;
+  onCopyNode: (nodeId: string) => void;
+  onDuplicateNode: (nodeId: string) => void;
+  onConvertNode: (nodeId: string) => void;
+  canConvertNode?: (nodeId: string) => boolean;
+  onUnlinkNode: (nodeId: string) => void;
+  canUnlinkNode?: (nodeId: string) => boolean;
+  onPasteNode: () => void;
+  hasClipboard?: () => boolean;
+  onRawChange: (source: string) => void;
+}
+
+/** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
+interface TreeCtx {
+  selectedId?: string | null;
+  emptyNodeIds?: ReadonlySet<string> | null;
+  hiddenNodeIds?: ReadonlySet<string> | null;
+  inertNodeIds?: ReadonlySet<string> | null;
+  liveClassesById?: ReadonlyMap<string, string[]> | null;
+  currentLayoutName?: string | null;
+  onChangeLayout?: (layout: unknown) => void;
+  onHoverNode?: (id: string | null) => void;
+  onOpenComponent?: (name: string, id: string) => void;
+  onUnlinkNode?: (nodeId: string) => void;
+  canUnlinkNode?: (nodeId: string) => boolean;
+  isCollapsed: (node: Node) => boolean;
+  dropTarget: DropTarget | null;
+  setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
+  isDndPayload: (e: React.DragEvent) => boolean;
+  performDrop: (e: React.DragEvent, target: MoveTarget) => void;
+  nodeById: (id: string) => Node | null;
+  onSelect: (id: string) => void;
+  onRemoveNode?: (nodeId: string) => void;
+  toggleCollapse: (node: Node) => void;
+  openContextMenu: (x: number, y: number, nodeId: string) => void;
+}
 
 // The page structure tree: layout wrapper + nested nodes (components,
 // elements, text, comments). Supports:
@@ -40,7 +114,7 @@ import {
 export default function StructurePanel({
   pageState,
   currentPage,
-  layouts,
+  layouts: _layouts,
   currentLayoutName,
   selectedId,
   emptyNodeIds,
@@ -64,29 +138,29 @@ export default function StructurePanel({
   onPasteNode,
   hasClipboard,
   onRawChange,
-}) {
+}: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
-  const [dropTarget, setDropTarget] = useState(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   // Manual expand/collapse overrides by node id; nodes not in the map use
   // their default (text-only children start collapsed).
-  const [toggled, setToggled] = useState(() => new Map());
-  const [ctxMenu, setCtxMenu] = useState(null); // {x, y, nodeId}
+  const [toggled, setToggled] = useState(() => new Map<string, boolean>());
+  const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null); // {x, y, nodeId}
   // Expand-all / collapse-all toggle in the header, with a delayed tooltip.
   const [allExpanded, setAllExpanded] = useState(false);
-  const [headerTip, setHeaderTip] = useState(null); // {left, top}
-  const tipTimer = useRef(null);
-  useEffect(() => () => clearTimeout(tipTimer.current), []);
+  const [headerTip, setHeaderTip] = useState<HeaderTip | null>(null); // {left, top}
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (tipTimer.current != null) clearTimeout(tipTimer.current); }, []);
 
-  const showTipSoon = (e) => {
+  const showTipSoon = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    clearTimeout(tipTimer.current);
+    if (tipTimer.current != null) clearTimeout(tipTimer.current);
     tipTimer.current = setTimeout(
       () => setHeaderTip({ left: rect.left + rect.width / 2, top: rect.bottom + 8 }),
       500
     );
   };
   const hideTip = () => {
-    clearTimeout(tipTimer.current);
+    if (tipTimer.current != null) clearTimeout(tipTimer.current);
     setHeaderTip(null);
   };
 
@@ -94,18 +168,19 @@ export default function StructurePanel({
   // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
   // the child is visible).
   useEffect(() => {
-    if (!pageState?.editable || !selectedId) return;
-    const onKey = (e) => {
+    if (!pageState?.editable || !pageState.model || !selectedId) return;
+    const nodes = pageState.model.nodes;
+    const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
       if (isInTextField(e.target)) return;
-      const found = findWithParent(pageState.model.nodes, selectedId, null);
+      const found = findWithParent(nodes, selectedId, null);
       if (!found) return;
       e.preventDefault(); // keep arrows from scrolling the panel
       const { node, parent, siblings, index } = found;
-      let next = null;
-      if (e.key === 'ArrowLeft') next = siblings[index - 1];
-      else if (e.key === 'ArrowRight') next = siblings[index + 1];
+      let next: Node | null = null;
+      if (e.key === 'ArrowLeft') next = siblings[index - 1] ?? null;
+      else if (e.key === 'ArrowRight') next = siblings[index + 1] ?? null;
       else if (e.key === 'ArrowUp') next = parent;
       else if (
         e.key === 'ArrowDown' &&
@@ -113,9 +188,9 @@ export default function StructurePanel({
         // Children left to the Content field have no rows to descend into.
         !hidesChildRows(node, rowChildren(node))
       ) {
-        const collapsed = toggled.has(node.id) ? toggled.get(node.id) : defaultCollapsed(node);
+        const collapsed = toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
         if (collapsed) setToggled((prev) => new Map(prev).set(node.id, false));
-        next = rowChildren(node)[0];
+        next = rowChildren(node)[0] ?? null;
       }
       if (next) onSelect(next.id);
     };
@@ -128,9 +203,9 @@ export default function StructurePanel({
   // Reveal the selection: with everything collapsed by default, selecting a
   // node from the canvas or breadcrumbs must expand its ancestors.
   useEffect(() => {
-    if (!pageState?.editable || !selectedId || selectedId === 'frontmatter') return;
-    const chain = [];
-    const walk = (list, trail) => {
+    if (!pageState?.editable || !pageState.model || !selectedId || selectedId === 'frontmatter') return;
+    const chain: Node[] = [];
+    const walk = (list: Node[], trail: Node[]): boolean => {
       for (const n of list) {
         if (n.id === selectedId) {
           chain.push(...trail);
@@ -146,7 +221,7 @@ export default function StructurePanel({
       let changed = false;
       const next = new Map(prev);
       for (const a of chain) {
-        const collapsed = next.has(a.id) ? next.get(a.id) : defaultCollapsed(a);
+        const collapsed = next.has(a.id) ? next.get(a.id) === true : defaultCollapsed(a);
         if (collapsed) {
           next.set(a.id, false);
           changed = true;
@@ -160,7 +235,7 @@ export default function StructurePanel({
   // animation, and only when the row is off screen, so selecting something
   // already visible leaves the list where it is. Waits a frame: the effect
   // above may still need to expand the ancestors that mount the row.
-  const bodyRef = useRef(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const lastReveal = useRef(revealTick);
   useEffect(() => {
     if (revealTick === lastReveal.current) return; // a plain selection change
@@ -168,7 +243,8 @@ export default function StructurePanel({
     if (!selectedId) return;
     const frame = requestAnimationFrame(() => {
       const body = bodyRef.current;
-      const row = body?.querySelector(`[data-node-id="${CSS.escape(selectedId)}"]`);
+      if (!body) return;
+      const row = body.querySelector(`[data-node-id="${CSS.escape(selectedId)}"]`);
       if (!row) return;
       const b = body.getBoundingClientRect();
       const r = row.getBoundingClientRect();
@@ -217,7 +293,7 @@ export default function StructurePanel({
           </div>
           <textarea
             spellCheck={false}
-            value={pageState.source}
+            value={pageState.source ?? ''}
             onChange={(e) => onRawChange(e.target.value)}
           />
         </div>
@@ -225,14 +301,24 @@ export default function StructurePanel({
     );
   }
 
-  const { model } = pageState;
+  const model = pageState.model;
+  if (!model) {
+    return (
+      <div className="panel-section grow">
+        <div className="panel-header">
+          <h2>Navigator</h2>
+        </div>
+        <div className="props-empty">Select a page to edit.</div>
+      </div>
+    );
+  }
 
   const clearDrop = () => setDropTarget(null);
 
-  const isDndPayload = (e) =>
+  const isDndPayload = (e: React.DragEvent) =>
     e.dataTransfer.types.includes('avb/component') || e.dataTransfer.types.includes('avb/node');
 
-  const performDrop = (e, target) => {
+  const performDrop = (e: React.DragEvent, target: MoveTarget) => {
     e.preventDefault();
     e.stopPropagation();
     clearDrop();
@@ -242,17 +328,17 @@ export default function StructurePanel({
     else if (nodeId) onMoveNode(nodeId, target);
   };
 
-  const isCollapsed = (node) =>
-    toggled.has(node.id) ? toggled.get(node.id) : defaultCollapsed(node);
+  const isCollapsed = (node: Node) =>
+    toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
 
-  const toggleCollapse = (node) =>
+  const toggleCollapse = (node: Node) =>
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
 
   // Alternates between expanding and collapsing every node with children.
   const toggleAll = () => {
     const collapsed = allExpanded;
-    const map = new Map();
-    const walk = (list) =>
+    const map = new Map<string, boolean>();
+    const walk = (list: Node[]) =>
       list.forEach((n) => {
         if (rowChildren(n).length > 0) {
           map.set(n.id, collapsed);
@@ -328,7 +414,7 @@ export default function StructurePanel({
           onSelect={onSelect}
           onRemoveNode={onRemoveNode}
           toggleCollapse={toggleCollapse}
-          openContextMenu={(x, y, nodeId) => {
+          openContextMenu={(x: number, y: number, nodeId: string) => {
             onSelect(nodeId);
             setCtxMenu({ x, y, nodeId });
           }}
@@ -372,19 +458,28 @@ export default function StructurePanel({
   );
 }
 
+interface ContextMenuProps {
+  pos: CtxMenuPos;
+  canPaste: boolean;
+  canConvert: boolean;
+  canUnlink: boolean;
+  onClose: () => void;
+  onAction: (action: CtxAction) => void;
+}
+
 // Right-click menu for navigator nodes.
-function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }) {
-  const ref = useRef(null);
+function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }: ContextMenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    const onScroll = (e) => {
-      if (ref.current && ref.current.contains(e.target)) return;
+    const onScroll = (e: Event) => {
+      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
       onClose();
     };
     document.addEventListener('mousedown', onDown);
@@ -409,7 +504,17 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }
     el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
   }, [pos.x, pos.y, canPaste, canConvert, canUnlink]);
 
-  const Item = ({ action, label, shortcut, disabled }) => (
+  const Item = ({
+    action,
+    label,
+    shortcut,
+    disabled,
+  }: {
+    action: CtxAction;
+    label: string;
+    shortcut?: string;
+    disabled?: boolean;
+  }) => (
     <div
       className={`ctx-menu-item ${disabled ? 'disabled' : ''}`}
       onClick={() => !disabled && onAction(action)}
@@ -437,13 +542,19 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }
 // page. A comment above another comment (or above text) keeps its own row.
 const ANNOTATABLE = new Set(['element', 'component']);
 
-function NodeList({ nodes, parentId, depth, ...ctx }) {
+interface NodeListProps extends TreeCtx {
+  nodes: Node[];
+  parentId: string | null;
+  depth: number;
+}
+
+function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
   // A comment directly above an element belongs to it: the element's row reads
   // "name / comment" and the comment gets no row of its own. Ten identical
   // <Section> rows are otherwise indistinguishable, and the note above each is
   // the only thing telling them apart.
-  const noteFor = new Map(); // index of the annotated node -> comment node
-  const folded = new Set(); // indices that render as part of the row below
+  const noteFor = new Map<number, Node>(); // index of the annotated node -> comment node
+  const folded = new Set<number>(); // indices that render as part of the row below
   nodes.forEach((n, i) => {
     if (n.kind !== 'comment') return;
     const next = nodes[i + 1];
@@ -482,7 +593,7 @@ function NodeList({ nodes, parentId, depth, ...ctx }) {
   );
 }
 
-function findNodeIn(nodes, id) {
+function findNodeIn(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
     if (n.id === id) return n;
     if (Array.isArray(n.children)) {
@@ -496,14 +607,25 @@ function findNodeIn(nodes, id) {
 // Whether the node currently being dragged may legally live inside `parent`
 // (null = page root). Components are opaque — their rendered markup is
 // unknown, so they're never blocked.
-function acceptsDrag(parent) {
+function acceptsDrag(parent: Node | null | undefined): boolean {
   const d = getDrag();
   if (!d || !d.tag || d.nodeKind !== 'element') return true;
   if (!parent || parent.kind !== 'element') return true;
   return canContainTag(parent.name, d.tag);
 }
 
-function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, performDrop, nodeById }) {
+interface GapProps {
+  parentId: string | null;
+  index: number;
+  depth: number;
+  dropTarget: DropTarget | null;
+  setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
+  isDndPayload: (e: React.DragEvent) => boolean;
+  performDrop: (e: React.DragEvent, target: MoveTarget) => void;
+  nodeById: (id: string) => Node | null;
+}
+
+function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, performDrop, nodeById }: GapProps) {
   const active =
     dropTarget && dropTarget.parentId === parentId && dropTarget.index === index && !dropTarget.intoId;
   const ok = acceptsDrag(parentId ? nodeById(parentId) : null);
@@ -525,7 +647,15 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
   );
 }
 
-function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
+interface TreeNodeProps extends TreeCtx {
+  node: Node;
+  note: Node | null;
+  parentId: string | null;
+  index: number;
+  depth: number;
+}
+
+function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ctx }: TreeNodeProps) {
   const {
     selectedId,
     currentLayoutName,
@@ -547,7 +677,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
   const isSelected = selectedId === node.id;
 
   // Keep the selected row visible while navigating with the arrow keys.
-  const rowRef = useRef(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isSelected) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [isSelected]);
@@ -563,7 +693,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
   // An `if` shows what is inside its then directly — see branches.js. `host` is
   // the node those children really belong to, which is what a drop has to name.
   const kids = rowChildren(node);
-  const host = rowHost(node);
+  const host = rowHost(node) ?? node;
   const hasChildren = kids.length > 0;
   // Pure text (plus simple {expr} interpolations) is edited via the Content
   // field — showing those as rows is noise until real tags are involved. Only
@@ -587,10 +717,10 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
   // `<Layout>`, and showing "BaseLayout" made the tree disagree with the file.
   // The name it was imported under leads, like every other row; the layout it
   // resolves to rides along on the right, since that's the part worth knowing.
-  let hint = null;
+  let hint: string | null = null;
   if (isLayoutNode) {
     icon = <LayoutIcon size={13} />;
-    label = node.name || currentLayoutName;
+    label = node.name || currentLayoutName || '';
     if (currentLayoutName && currentLayoutName !== label) hint = currentLayoutName;
   }
 
@@ -636,7 +766,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
           // no file to open, so a double-click does nothing rather than
           // hunting for one that can't be found.
           if (node.kind !== 'component' || node.dynamicTag || node.astroAsset) return;
-          if (!onOpenComponent) return;
+          if (!onOpenComponent || !node.name) return;
           e.stopPropagation();
           onOpenComponent(node.name, node.id);
         }}
@@ -668,7 +798,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
         <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
           {label}
           {note && (
-            <span className="node-note" title={note.value.trim()}>
+            <span className="node-note" title={(note.value ?? '').trim()}>
               {' / '}
               {truncate(noteText(note.value).replace(/\s+/g, ' '), 44)}
             </span>
@@ -726,9 +856,17 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }) {
 // arrow-key navigation needs. Walked the way the tree is drawn, so ↑ from
 // inside a lone then reaches the `if` the reader can see rather than the
 // branch row standing behind it.
-function findWithParent(nodes, id, parent) {
+interface FoundWithParent {
+  node: Node;
+  parent: Node | null;
+  siblings: Node[];
+  index: number;
+}
+
+function findWithParent(nodes: Node[], id: string, parent: Node | null): FoundWithParent | null {
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
+    if (!n) continue;
     if (n.id === id) return { node: n, parent, siblings: nodes, index: i };
     const found = findWithParent(rowChildren(n), id, n);
     if (found) return found;
@@ -740,20 +878,22 @@ function findWithParent(nodes, id, parent) {
 // collapsed — their text is editable via the Content field in the props panel.
 // Everything starts collapsed; expanding is always an explicit action
 // (chevron, expand-all, arrow-down navigation, or selection reveal).
-function defaultCollapsed(node) {
+function defaultCollapsed(node: Node): boolean {
   return rowChildren(node).length > 0;
 }
 
+type NodeDescription = { icon: React.ReactNode; label: string };
+
 // The row's icon already says what kind a node is, so no trailing kind badge
 // ("comment", "loop", …) — it only repeated the icon in words.
-function describeNode(node, live) {
+function describeNode(node: Node, live: string[] | undefined): NodeDescription {
   switch (node.kind) {
     case 'text':
       return { icon: <TextIcon size={12} />, label: truncate(node.value, 34) };
     case 'comment':
-      return { icon: <CommentIcon size={12} />, label: truncate(node.value.trim(), 30) };
+      return { icon: <CommentIcon size={12} />, label: truncate((node.value ?? '').trim(), 30) };
     case 'raw':
-      return { icon: <CodeIcon size={12} />, label: node.name };
+      return { icon: <CodeIcon size={12} />, label: node.name ?? '' };
     case 'raw-line':
       return { icon: <CodeIcon size={12} />, label: truncate(node.value, 30) };
     case 'element': {
@@ -767,25 +907,26 @@ function describeNode(node, live) {
       // tag. The page knows what it rendered as, so use that instead.
       const label =
         fromSource === node.name && live?.length ? live[0] : fromSource;
-      return { icon: elementIcon(node.name), label: truncate(label, 40) };
+      return { icon: elementIcon(node.name ?? ''), label: truncate(label, 40) };
     }
     case 'chunk-group':
-      return { icon: <FileIcon size={12} />, label: node.name };
+      return { icon: <FileIcon size={12} />, label: node.name ?? '' };
     case 'expr':
       return {
         icon: <CodeIcon size={12} />,
-        label: truncate(node.value.replace(/\s+/g, ' '), 34),
+        label: truncate((node.value ?? '').replace(/\s+/g, ' '), 34),
       };
     case 'map': {
-      const at = node.head.indexOf('.map');
+      const head = node.head ?? '';
+      const at = head.indexOf('.map');
       return {
         icon: <RepeatIcon size={12} />,
-        label: at > 0 ? node.head.slice(0, at + 4) : truncate(node.head, 24),
+        label: at > 0 ? head.slice(0, at + 4) : truncate(head, 24),
       };
     }
     case 'cond':
       // The test is what tells one condition from another, so it's the label.
-      return { icon: <BranchIcon size={12} />, label: truncate(`if ${node.test}`, 40) };
+      return { icon: <BranchIcon size={12} />, label: truncate(`if ${node.test ?? ''}`, 40) };
     case 'branch':
       return {
         icon: <CornerIcon size={12} />,
@@ -806,13 +947,13 @@ function describeNode(node, live) {
       // astro:assets' <Image>/<Picture> aren't the project's components —
       // there's no file to open — so they get Astro's mark, not the green cube.
       if (node.astroAsset) {
-        return { icon: astroAssetIcon(node.name, 14), label: node.name };
+        return { icon: astroAssetIcon(node.name ?? '', 14), label: node.name ?? '' };
       }
-      return { icon: <ElementComponentIcon size={14} />, label: node.name };
+      return { icon: <ElementComponentIcon size={14} />, label: node.name ?? '' };
   }
 }
 
-function truncate(s, n) {
-  s = String(s);
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+function truncate(s: unknown, n: number): string {
+  const str = String(s ?? '');
+  return str.length > n ? str.slice(0, n - 1) + '…' : str;
 }

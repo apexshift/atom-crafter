@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
 import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
 import Dropdown from '../ui/Dropdown.jsx';
 import {
@@ -13,36 +13,123 @@ import {
   FolderPlusIcon,
 } from '../icons/index.ts';
 
+/** One page from `project:scan`. */
+export interface ScanPage {
+  path: string;
+  name: string;
+  route: string;
+}
+
+/** Layout entry from `project:scan` (name used by the new-page picker). */
+export interface ScanLayout {
+  path: string;
+  name: string;
+  folder?: string;
+}
+
+/** Subset of the project scan the Pages panel reads. */
+export interface PagesScan {
+  pages: ScanPage[];
+  layouts: ScanLayout[];
+  pageFolders?: string[];
+}
+
+/** Route the dev server serves that is not a file in this project. */
+export interface InjectedRoute {
+  route: string;
+  entrypoint?: string | null;
+  from?: string | null;
+  params?: string[];
+}
+
+export interface PagesPanelProps {
+  scan: PagesScan;
+  currentPage?: ScanPage | null;
+  injectedRoutes?: InjectedRoute[];
+  onSelectRoute?: (route: InjectedRoute) => void;
+  onSelect: (page: ScanPage) => void;
+  onCreate: (name: string, layout: string | null) => void;
+  onDelete: (page: ScanPage) => void;
+  onRescan: () => void;
+  onMovePage: (page: { path: string; name: string }, to: string) => void;
+  onCreateFolder: () => Promise<string | null | undefined> | string | null | undefined;
+  onRenameFolder: (from: string, to: string) => void;
+  onDeleteFolder: (rel: string, count: number) => void;
+}
+
+interface PageTreeEntry extends ScanPage {
+  base: string;
+}
+
+interface TreeNode {
+  dirs: Map<string, TreeNode>;
+  pages: PageTreeEntry[];
+}
+
+type Editing =
+  | { type: 'page'; key: string }
+  | { type: 'folder'; key: string };
+
+interface PageDragPayload {
+  path: string;
+  name: string;
+}
+
+function isPageDragPayload(value: unknown): value is PageDragPayload {
+  if (!value || typeof value !== 'object') return false;
+  const name = Reflect.get(value, 'name');
+  const path = Reflect.get(value, 'path');
+  return typeof name === 'string' && !!name && (path === undefined || typeof path === 'string');
+}
+
+function parsePageDragPayload(raw: string): PageDragPayload | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isPageDragPayload(parsed)) return null;
+  return {
+    name: parsed.name,
+    path: typeof parsed.path === 'string' ? parsed.path : '',
+  };
+}
+
 // Builds a nested tree from the flat page list + folder list.
 // node = { dirs: Map<name, node>, pages: [{...page, base}] }
-function buildTree(pages, folders) {
-  const root = { dirs: new Map(), pages: [] };
-  const dirNode = (rel) => {
+function buildTree(pages: ScanPage[], folders: string[]): TreeNode {
+  const root: TreeNode = { dirs: new Map(), pages: [] };
+  const dirNode = (rel: string): TreeNode => {
     if (!rel) return root;
     let node = root;
     for (const part of rel.split('/')) {
-      if (!node.dirs.has(part)) node.dirs.set(part, { dirs: new Map(), pages: [] });
-      node = node.dirs.get(part);
+      let child = node.dirs.get(part);
+      if (!child) {
+        child = { dirs: new Map(), pages: [] };
+        node.dirs.set(part, child);
+      }
+      node = child;
     }
     return node;
   };
   for (const f of folders) dirNode(f);
   for (const p of pages) {
     const parts = p.name.split('/');
-    dirNode(parts.slice(0, -1).join('/')).pages.push({ ...p, base: parts[parts.length - 1] });
+    dirNode(parts.slice(0, -1).join('/')).pages.push({ ...p, base: parts[parts.length - 1] ?? '' });
   }
   return root;
 }
 
-function countPages(node) {
+function countPages(node: TreeNode): number {
   let n = node.pages.length;
   for (const child of node.dirs.values()) n += countPages(child);
   return n;
 }
 
-const stripExt = (base) => base.replace(/\.(astro|mdx?)$/i, '');
-const extOf = (base) => (base.match(/\.(astro|mdx?)$/i) || ['.astro'])[0];
-const dirOf = (rel) => rel.split('/').slice(0, -1).join('/');
+const stripExt = (base: string) => base.replace(/\.(astro|mdx?)$/i, '');
+const extOf = (base: string) => (base.match(/\.(astro|mdx?)$/i) || ['.astro'])[0];
+const dirOf = (rel: string) => rel.split('/').slice(0, -1).join('/');
 
 // Webflow-style pages tree: folders (create, rename, delete, collapse with
 // page counts), pages (select, rename, delete), drag pages between folders,
@@ -60,46 +147,41 @@ export default function PagesPanel({
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
-}) {
+}: PagesPanelProps) {
   const [showNew, setShowNew] = useState(false);
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState(() => new Set());
-  const [editing, setEditing] = useState(null); // {type:'page'|'folder', key}
-  const [dropDir, setDropDir] = useState(null); // folder rel path or '' (root)
+  const [collapsed, setCollapsed] = useState(() => new Set<string>());
+  const [editing, setEditing] = useState<Editing | null>(null); // {type:'page'|'folder', key}
+  const [dropDir, setDropDir] = useState<string | null>(null); // folder rel path or '' (root)
 
   const tree = buildTree(scan.pages, scan.pageFolders || []);
   const q = query.trim().toLowerCase();
 
-  const isPagePayload = (e) => e.dataTransfer.types.includes('avb/page');
+  const isPagePayload = (e: DragEvent) => e.dataTransfer.types.includes('avb/page');
 
-  const dropInto = (e, dirRel) => {
+  const dropInto = (e: DragEvent, dirRel: string) => {
     e.preventDefault();
     e.stopPropagation();
     setDropDir(null);
-    let payload;
-    try {
-      payload = JSON.parse(e.dataTransfer.getData('avb/page'));
-    } catch {
-      return;
-    }
+    const payload = parsePageDragPayload(e.dataTransfer.getData('avb/page'));
     if (!payload?.name) return;
     if (dirOf(payload.name) === dirRel) return; // already there
-    const base = payload.name.split('/').pop();
+    const base = payload.name.split('/').pop() ?? '';
     onMovePage(payload, dirRel ? `${dirRel}/${base}` : base);
   };
 
-  const dragProps = (dirRel) => ({
-    onDragOver: (e) => {
+  const dragProps = (dirRel: string) => ({
+    onDragOver: (e: DragEvent) => {
       if (isPagePayload(e)) {
         e.preventDefault();
         e.stopPropagation();
         setDropDir(dirRel);
       }
     },
-    onDrop: (e) => dropInto(e, dirRel),
+    onDrop: (e: DragEvent) => dropInto(e, dirRel),
   });
 
-  const commitPageRename = (page, text) => {
+  const commitPageRename = (page: PageTreeEntry, text: string) => {
     setEditing(null);
     const base = text.trim().replace(/\.(astro|md)$/i, '').replace(/[^\w-]+/g, '-');
     if (!base || base === stripExt(page.base)) return;
@@ -107,7 +189,7 @@ export default function PagesPanel({
     onMovePage(page, `${dir ? dir + '/' : ''}${base}${extOf(page.base)}`);
   };
 
-  const commitFolderRename = (rel, text) => {
+  const commitFolderRename = (rel: string, text: string) => {
     setEditing(null);
     const name = text.trim().replace(/[^\w-]+/g, '-');
     const parts = rel.split('/');
@@ -115,7 +197,7 @@ export default function PagesPanel({
     onRenameFolder(rel, [...parts.slice(0, -1), name].join('/'));
   };
 
-  const renderPage = (page, depth) => {
+  const renderPage = (page: PageTreeEntry, depth: number) => {
     const isEditing = editing?.type === 'page' && editing.key === page.path;
     // A bracketed route is one Astro renders per collection entry, so it gets
     // the collection glyph rather than the page one.
@@ -164,7 +246,7 @@ export default function PagesPanel({
     );
   };
 
-  const renderFolder = (name, node, rel, depth) => {
+  const renderFolder = (name: string, node: TreeNode, rel: string, depth: number) => {
     const isCollapsed = collapsed.has(rel);
     const isEditing = editing?.type === 'folder' && editing.key === rel;
     const count = countPages(node);
@@ -220,7 +302,7 @@ export default function PagesPanel({
     );
   };
 
-  const renderChildren = (node, rel, depth) => {
+  const renderChildren = (node: TreeNode, rel: string, depth: number) => {
     const pages = node.pages.slice().sort((a, b) => comparePageNames(a.base, b.base));
     // The folder's own page goes above the folders — see leadsFolders. The
     // rest sit below them, which is where a page under a folder belongs.
@@ -303,7 +385,7 @@ export default function PagesPanel({
                   )}
                 </span>
                 <span className="label">
-                  {stripExt(p.name.split('/').pop())}
+                  {stripExt(p.name.split('/').pop() ?? '')}
                   <div className="sub">{p.route}</div>
                 </span>
               </div>
@@ -368,10 +450,15 @@ export default function PagesPanel({
   );
 }
 
+interface RenameInputProps {
+  initial: string;
+  onCommit: (text: string) => void;
+}
+
 // Inline rename input: commits on Enter/blur, cancels on Escape.
-function RenameInput({ initial, onCommit }) {
+function RenameInput({ initial, onCommit }: RenameInputProps) {
   const [text, setText] = useState(initial);
-  const ref = useRef(null);
+  const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     ref.current?.focus();
     ref.current?.select();
@@ -386,7 +473,7 @@ function RenameInput({ initial, onCommit }) {
       onDoubleClick={(e) => e.stopPropagation()}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => onCommit(text)}
-      onKeyDown={(e) => {
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') onCommit(text);
         else if (e.key === 'Escape') onCommit(initial);
       }}
@@ -394,7 +481,13 @@ function RenameInput({ initial, onCommit }) {
   );
 }
 
-function NewPageModal({ layouts, onClose, onCreate }) {
+interface NewPageModalProps {
+  layouts: ScanLayout[];
+  onClose: () => void;
+  onCreate: (name: string, layout: string | null) => void;
+}
+
+function NewPageModal({ layouts, onClose, onCreate }: NewPageModalProps) {
   const [name, setName] = useState('');
   const [layout, setLayout] = useState(layouts[0]?.name || '');
 
@@ -404,7 +497,10 @@ function NewPageModal({ layouts, onClose, onCreate }) {
   };
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-overlay"
+      onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal" role="dialog" aria-modal="true" aria-label="New Page">
         <div className="modal-header">New Page</div>
         <div className="modal-body">

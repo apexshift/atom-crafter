@@ -23,7 +23,10 @@ import {
   hintFor,
   labelize,
   memberFor,
+  type ContentField,
+  type JsonSchemaNode,
 } from '../schema/contentSchema.js';
+import type { ContentRenamePlanResult } from '../../shared/ipcContracts.js';
 
 // The editor for an Astro content collection.
 //
@@ -43,14 +46,157 @@ import {
 const SAVE_DELAY = 400;
 const CHECK_DELAY = 250;
 
-const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const cleanMessage = (err) =>
-  String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
-const dirOf = (file) => file.split('/').slice(0, -1).join('/');
+type JsonObject = Record<string, unknown>;
+type FieldPath = Array<string | number>;
+type ContentTarget = { id: string; title: string };
+
+type FieldCtx = {
+  projectPath: string;
+  baseDir: string;
+  parsed: boolean;
+  parserNote?: string;
+  expanded: Set<string>;
+  expand: (key: string) => void;
+  inFile: (path: FieldPath) => boolean;
+  issueAt: (path: FieldPath) => string | null;
+};
+
+type ContentEntry = {
+  id: string;
+  title?: string;
+  file: string;
+  rel?: string;
+  locator?: unknown;
+  data: unknown;
+  body?: unknown;
+  hasBody?: boolean;
+  [key: string]: unknown;
+};
+
+type ContentCollectionInfo = {
+  schema?: unknown;
+  editable?: boolean;
+  error?: string | null;
+  loader?: { file?: string; [key: string]: unknown };
+  [key: string]: unknown;
+};
+
+type ContentViewState = {
+  collection?: ContentCollectionInfo;
+  entries?: ContentEntry[];
+  parsed?: boolean;
+  parserNote?: string;
+  idNote?: string;
+  readOnly?: boolean;
+  reason?: string;
+  [key: string]: unknown;
+};
+
+type DraftState = { data: unknown; body?: unknown };
+
+type ValidateIssue = { path: FieldPath; message: string };
+
+/** Rename-plan shape the UI reads; wire result is narrowed at the boundary. */
+type RenamePlanView = {
+  move: { kind?: string; to?: string; note?: string; [key: string]: unknown };
+  pointers: Array<{
+    collection?: string;
+    entryTitle?: string;
+    path: Array<string | number>;
+    [key: string]: unknown;
+  }>;
+  imageEdits?: unknown[];
+  [key: string]: unknown;
+};
+
+type RenameState = {
+  to: string;
+  plan: RenamePlanView | null;
+  error: string | null;
+};
+
+function asRenamePlan(value: ContentRenamePlanResult | null | undefined): RenamePlanView | null {
+  if (!value || typeof value !== 'object') return null;
+  const move = value.move && typeof value.move === 'object' ? value.move : {};
+  const pointers: RenamePlanView['pointers'] = [];
+  if (Array.isArray(value.pointers)) {
+    for (const p of value.pointers) {
+      if (!p || typeof p !== 'object') {
+        pointers.push({ path: [] });
+        continue;
+      }
+      const pathRaw = 'path' in p && Array.isArray(p.path) ? p.path : [];
+      const path: Array<string | number> = [];
+      for (const part of pathRaw) {
+        if (typeof part === 'string' || typeof part === 'number') path.push(part);
+        else path.push(String(part));
+      }
+      pointers.push({
+        collection: 'collection' in p && p.collection != null ? String(p.collection) : undefined,
+        entryTitle: 'entryTitle' in p && p.entryTitle != null ? String(p.entryTitle) : undefined,
+        path,
+      });
+    }
+  }
+  return {
+    ...value,
+    move,
+    pointers,
+    imageEdits: Array.isArray(value.imageEdits) ? value.imageEdits : [],
+  };
+}
+
+interface ContentViewProps {
+  project: { path: string; [key: string]: unknown };
+  name: string;
+  hidden?: boolean;
+  showToast?: (msg: string, kind?: string) => void;
+  onClose: () => void;
+  onSaved?: () => void;
+}
+
+type OnFieldChange = (value: unknown) => void;
+
+function fieldKey(field: ContentField): string {
+  return field.key ?? '';
+}
+
+function isPlainObject(v: unknown): v is JsonObject {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function cleanMessage(err: unknown): string {
+  let message: string;
+  if (err instanceof Error) message = err.message;
+  else if (err && typeof err === 'object' && 'message' in err) message = String(err.message);
+  else message = String(err);
+  return message.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
+}
+
+function dirOf(file: string): string {
+  return file.split('/').slice(0, -1).join('/');
+}
+
+function asDisplayString(value: unknown): string {
+  return value == null ? '' : String(value);
+}
+
+function asInputValue(value: unknown): string | number {
+  if (value == null) return '';
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  return String(value);
+}
+
+function asJsonSchema(value: unknown): JsonSchemaNode | null {
+  if (value == null) return null;
+  if (typeof value !== 'object') return null;
+  if (Array.isArray(value)) return null;
+  return value as JsonSchemaNode;
+}
 
 // The value a new field starts at, taken from the schema so a required field
 // starts valid where it can.
-function blankFor(field) {
+function blankFor(field: ContentField | null | undefined): unknown {
   if (!field) return '';
   if ('default' in field) return field.default;
   switch (field.control) {
@@ -68,14 +214,14 @@ function blankFor(field) {
       return {};
     case 'object':
       return Object.fromEntries(
-        (field.fields || []).filter((f) => f.required).map((f) => [f.key, blankFor(f)])
+        (field.fields || []).filter((f) => f.required).map((f) => [fieldKey(f), blankFor(f)])
       );
     case 'union': {
       const member = field.members?.[0];
       if (!member) return {};
       return {
         ...(field.discriminator ? { [field.discriminator]: member.value } : {}),
-        ...Object.fromEntries(member.fields.filter((f) => f.required).map((f) => [f.key, blankFor(f)])),
+        ...Object.fromEntries(member.fields.filter((f) => f.required).map((f) => [fieldKey(f), blankFor(f)])),
       };
     }
     default:
@@ -85,14 +231,16 @@ function blankFor(field) {
 
 // Entries of another collection, for a reference field. Fetched once per
 // collection and shared by every picker pointing at it.
-const targetCache = new Map();
-function useTargets(projectPath, name) {
-  const [targets, setTargets] = useState(() => targetCache.get(`${projectPath}:${name}`) || null);
+const targetCache = new Map<string, ContentTarget[]>();
+function useTargets(projectPath: string, name: string | undefined): ContentTarget[] | null {
+  const [targets, setTargets] = useState<ContentTarget[] | null>(
+    () => (name ? targetCache.get(`${projectPath}:${name}`) || null : null)
+  );
   useEffect(() => {
     if (!name) return undefined;
     const key = `${projectPath}:${name}`;
     if (targetCache.has(key)) {
-      setTargets(targetCache.get(key));
+      setTargets(targetCache.get(key) ?? null);
       return undefined;
     }
     let alive = true;
@@ -103,7 +251,10 @@ function useTargets(projectPath, name) {
           if (alive) setTargets([]);
           return;
         }
-        const list = r.value.targets || [];
+        const list: ContentTarget[] = (r.value.targets || []).map((t) => ({
+          id: t.id,
+          title: t.title ?? t.id,
+        }));
         targetCache.set(key, list);
         if (alive) setTargets(list);
       });
@@ -118,13 +269,23 @@ function useTargets(projectPath, name) {
 // Controls
 // ---------------------------------------------------------------------------
 
-function ReferenceField({ value, field, projectPath, onChange }) {
+function ReferenceField({
+  value,
+  field,
+  projectPath,
+  onChange,
+}: {
+  value: unknown;
+  field: ContentField;
+  projectPath: string;
+  onChange: OnFieldChange;
+}) {
   const targets = useTargets(projectPath, field.target);
   const known = targets?.some((t) => t.id === value);
   return (
     <div className="content-ref">
       <select
-        value={value ?? ''}
+        value={value == null ? '' : String(value)}
         onChange={(e) => onChange(e.target.value === '' ? (field.nullable ? null : undefined) : e.target.value)}
       >
         <option value="">{field.nullable ? 'None' : 'Choose an entry…'}</option>
@@ -135,18 +296,32 @@ function ReferenceField({ value, field, projectPath, onChange }) {
         ))}
         {/* An entry that has been deleted or renamed is still what the file
             says, and hiding it would quietly rewrite the value on next save. */}
-        {value && targets && !known && <option value={value}>{value} (missing)</option>}
+        {value != null && value !== '' && targets && !known ? (
+          <option value={asDisplayString(value)}>{asDisplayString(value)} (missing)</option>
+        ) : null}
       </select>
-      {value && targets && !known && (
-        <div className="content-warn">Nothing in {field.target} has the id “{value}”.</div>
-      )}
+      {value != null && value !== '' && targets && !known ? (
+        <div className="content-warn">
+          Nothing in {field.target} has the id “{asDisplayString(value)}”.
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function ReferenceList({ value, field, projectPath, onChange }) {
+function ReferenceList({
+  value,
+  field,
+  projectPath,
+  onChange,
+}: {
+  value: unknown;
+  field: ContentField;
+  projectPath: string;
+  onChange: OnFieldChange;
+}) {
   const targets = useTargets(projectPath, field.target);
-  const list = Array.isArray(value) ? value : [];
+  const list: string[] = Array.isArray(value) ? value.map(String) : [];
   const remaining = (targets || []).filter((t) => !list.includes(t.id));
   return (
     <div className="content-reflist">
@@ -177,8 +352,8 @@ function ReferenceList({ value, field, projectPath, onChange }) {
   );
 }
 
-function TagsField({ value, onChange }) {
-  const list = Array.isArray(value) ? value : [];
+function TagsField({ value, onChange }: { value: unknown; onChange: OnFieldChange }) {
+  const list: string[] = Array.isArray(value) ? value.map(String) : [];
   const [draft, setDraft] = useState('');
   const add = () => {
     const next = draft.trim();
@@ -213,10 +388,19 @@ function TagsField({ value, onChange }) {
   );
 }
 
+type FieldWidgetProps = {
+  field: ContentField;
+  value: unknown;
+  ctx: FieldCtx;
+  path: FieldPath;
+  onChange: OnFieldChange;
+};
+
 // An object whose keys the user names: feature flags, add-ons.
-function RecordField({ value, field, ctx, path, onChange }) {
+function RecordField({ value, field, ctx, path, onChange }: FieldWidgetProps) {
   const record = isPlainObject(value) ? value : {};
   const [adding, setAdding] = useState('');
+  const valueField = field.value;
   return (
     <div className="cms-group-box">
       {Object.entries(record).map(([key, entry]) => (
@@ -226,7 +410,7 @@ function RecordField({ value, field, ctx, path, onChange }) {
               className="content-key"
               value={key}
               onChange={(e) => {
-                const next = {};
+                const next: JsonObject = {};
                 for (const [k, v] of Object.entries(record)) next[k === key ? e.target.value : k] = v;
                 onChange(next);
               }}
@@ -239,13 +423,15 @@ function RecordField({ value, field, ctx, path, onChange }) {
               <TrashIcon size={11} />
             </button>
           </div>
-          <FieldControl
-            field={{ ...field.value, key }}
-            value={entry}
-            ctx={ctx}
-            path={[...path, key]}
-            onChange={(v) => onChange({ ...record, [key]: v })}
-          />
+          {valueField && (
+            <FieldControl
+              field={{ ...valueField, key }}
+              value={entry}
+              ctx={ctx}
+              path={[...path, key]}
+              onChange={(v) => onChange({ ...record, [key]: v })}
+            />
+          )}
         </div>
       ))}
       <div className="content-record-add">
@@ -255,7 +441,7 @@ function RecordField({ value, field, ctx, path, onChange }) {
           onChange={(e) => setAdding(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || !adding.trim()) return;
-            onChange({ ...record, [adding.trim()]: blankFor(field.value) });
+            onChange({ ...record, [adding.trim()]: blankFor(valueField) });
             setAdding('');
           }}
         />
@@ -263,7 +449,7 @@ function RecordField({ value, field, ctx, path, onChange }) {
           className="cms-add"
           disabled={!adding.trim()}
           onClick={() => {
-            onChange({ ...record, [adding.trim()]: blankFor(field.value) });
+            onChange({ ...record, [adding.trim()]: blankFor(valueField) });
             setAdding('');
           }}
         >
@@ -277,22 +463,24 @@ function RecordField({ value, field, ctx, path, onChange }) {
 // A value that can be one of several shapes. Switching kind keeps whatever the
 // new shape also has, and remembers the rest: picking the wrong kind by
 // accident should not be how an entry loses its content.
-function UnionField({ field, value, ctx, path, onChange }) {
+function UnionField({ field, value, ctx, path, onChange }: FieldWidgetProps) {
   const member = memberFor(field, value);
-  const stash = useRef(new Map());
+  const stash = useRef(new Map<string, JsonObject>());
   const key = field.discriminator;
   const current = isPlainObject(value) ? value : {};
 
-  const switchTo = (next) => {
-    const target = field.members.find((m) => String(m.value) === String(next));
+  const switchTo = (next: string) => {
+    const target = (field.members || []).find((m) => String(m.value) === String(next));
     if (!target) return;
-    stash.current.set(String(current[key]), current);
-    const remembered = stash.current.get(String(target.value)) || {};
-    const keep = {};
+    stash.current.set(String(key ? current[key] : ''), current);
+    const rememberedRaw = stash.current.get(String(target.value)) || {};
+    const keep: JsonObject = {};
     for (const f of target.fields) {
-      if (f.key in remembered) keep[f.key] = remembered[f.key];
-      else if (f.key in current) keep[f.key] = current[f.key];
-      else if (f.required) keep[f.key] = blankFor(f);
+      const fk = fieldKey(f);
+      if (!fk) continue;
+      if (fk in rememberedRaw) keep[fk] = rememberedRaw[fk];
+      else if (fk in current) keep[fk] = current[fk];
+      else if (f.required) keep[fk] = blankFor(f);
     }
     onChange({ ...(key ? { [key]: target.value } : {}), ...keep });
   };
@@ -303,7 +491,7 @@ function UnionField({ field, value, ctx, path, onChange }) {
         <div className="content-union-head">
           <label>{labelize(key)}</label>
           <select value={String(current[key] ?? '')} onChange={(e) => switchTo(e.target.value)}>
-            {field.members.map((m) => (
+            {(field.members || []).map((m) => (
               <option key={String(m.value)} value={String(m.value)}>
                 {m.label}
               </option>
@@ -312,24 +500,27 @@ function UnionField({ field, value, ctx, path, onChange }) {
         </div>
       )}
       <div className="cms-group-box">
-        {(member?.fields || []).map((f) => (
-          <FieldRow
-            key={f.key}
-            field={f}
-            value={current[f.key]}
-            ctx={ctx}
-            path={[...path, f.key]}
-            onChange={(v) =>
-              onChange(v === undefined ? omit(current, f.key) : { ...current, [f.key]: v })
-            }
-          />
-        ))}
+        {(member?.fields || []).map((f) => {
+          const fk = fieldKey(f);
+          return (
+            <FieldRow
+              key={fk}
+              field={f}
+              value={current[fk]}
+              ctx={ctx}
+              path={[...path, fk]}
+              onChange={(v) =>
+                onChange(v === undefined ? omit(current, fk) : { ...current, [fk]: v })
+              }
+            />
+          );
+        })}
       </div>
     </div>
   );
 }
 
-const omit = (object, key) => {
+const omit = (object: JsonObject, key: string): JsonObject => {
   const next = { ...object };
   delete next[key];
   return next;
@@ -338,15 +529,25 @@ const omit = (object, key) => {
 // A repeatable list: blocks on a landing page, steps in a recipe, responses on
 // an endpoint. Item bounds come from the schema, so "add" stops at the maximum
 // and the last item cannot be removed below the minimum.
-function ListField({ field, value, ctx, path, onChange }) {
-  const list = Array.isArray(value) ? value : [];
-  const [openIndex, setOpenIndex] = useState(null);
-  const item = field.item || {};
+function ListField({ field, value, ctx, path, onChange }: FieldWidgetProps) {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const item: ContentField = field.item || {
+    key: null,
+    label: null,
+    control: 'text',
+    required: false,
+    nullable: false,
+    description: null,
+    constraints: {},
+    transform: false,
+    coerced: false,
+  };
   const min = field.constraints?.minItems ?? 0;
   const max = field.constraints?.maxItems ?? Infinity;
   const complex = ['object', 'union'].includes(item.control);
 
-  const move = (from, to) => {
+  const move = (from: number, to: number) => {
     if (from == null || to == null || from === to) return;
     const next = [...list];
     const [moved] = next.splice(from, 1);
@@ -355,13 +556,14 @@ function ListField({ field, value, ctx, path, onChange }) {
   };
   const reorder = useListReorder({ count: list.length, onMove: move });
 
-  const titleOf = (entry, index) => {
+  const titleOf = (entry: unknown, index: number): string => {
     if (!isPlainObject(entry)) return String(entry ?? `Item ${index + 1}`);
     if (item.control === 'union' && item.discriminator) {
-      const member = item.members.find((m) => m.value === entry[item.discriminator]);
-      const label = member?.label || entry[item.discriminator];
+      const disc = item.discriminator;
+      const member = (item.members || []).find((m) => m.value === entry[disc]);
+      const label = member?.label || entry[disc];
       const name = entry.heading || entry.title || entry.label || entry.id;
-      return name ? `${label} — ${name}` : label;
+      return name ? `${label} — ${name}` : String(label ?? '');
     }
     for (const key of ['title', 'name', 'label', 'heading', 'question', 'status']) {
       if (entry[key]) return String(entry[key]);
@@ -451,8 +653,8 @@ function ListField({ field, value, ctx, path, onChange }) {
   );
 }
 
-function FieldControl({ field, value, ctx, path, onChange }) {
-  const set = (v) => onChange(v);
+function FieldControl({ field, value, ctx, path, onChange }: FieldWidgetProps) {
+  const set: OnFieldChange = (v) => onChange(v);
 
   switch (field.control) {
     case 'boolean':
@@ -469,14 +671,14 @@ function FieldControl({ field, value, ctx, path, onChange }) {
           step={field.constraints?.integer ? 1 : 'any'}
           min={field.constraints?.min}
           max={field.constraints?.max}
-          value={value ?? ''}
+          value={asInputValue(value)}
           placeholder={'default' in field ? String(field.default) : ''}
           onChange={(e) => set(e.target.value === '' ? undefined : Number(e.target.value))}
         />
       );
     case 'enum':
       return (
-        <select value={value ?? ''} onChange={(e) => set(e.target.value || undefined)}>
+        <select value={asDisplayString(value)} onChange={(e) => set(e.target.value || undefined)}>
           {!field.required && <option value="">Not set</option>}
           {(field.options || []).map((option) => (
             <option key={String(option)} value={String(option)}>
@@ -489,21 +691,21 @@ function FieldControl({ field, value, ctx, path, onChange }) {
       return (
         <input
           type={String(value || '').includes('T') ? 'text' : 'date'}
-          value={value == null ? '' : String(value)}
+          value={asDisplayString(value)}
           onChange={(e) => set(e.target.value || undefined)}
         />
       );
     case 'image':
       return (
         <AssetField
-          value={value ?? ''}
+          value={asDisplayString(value)}
           mediaKind="image"
           projectPath={ctx.projectPath}
           // The path is written relative to the entry's own file, which is how
           // Astro follows it back into src/ — and why the same image is spelled
           // differently in two entries at different depths.
           baseDir={ctx.baseDir}
-          onChange={(v) => set(v || undefined)}
+          onChange={(v: string) => set(v || undefined)}
         />
       );
     case 'reference':
@@ -513,34 +715,49 @@ function FieldControl({ field, value, ctx, path, onChange }) {
     case 'tags':
       return <TagsField value={value} onChange={set} />;
     case 'markdown':
-      return <AutoTextarea value={value ?? ''} minRows={3} onChange={(e) => set(e.target.value)} />;
+      return (
+        <AutoTextarea
+          value={asDisplayString(value)}
+          minRows={3}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set(e.target.value)}
+        />
+      );
     case 'longtext':
-      return <AutoTextarea value={value ?? ''} minRows={2} onChange={(e) => set(e.target.value)} />;
+      return (
+        <AutoTextarea
+          value={asDisplayString(value)}
+          minRows={2}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set(e.target.value)}
+        />
+      );
     case 'code':
       return (
         <ExprInput
-          value={value ?? ''}
-          syncValue={value ?? ''}
+          value={asDisplayString(value)}
+          syncValue={asDisplayString(value)}
           onChange={set}
-          onCommit={(v) => v !== value && set(v)}
+          onCommit={(v: string) => v !== value && set(v)}
         />
       );
     case 'object':
       return (
         <div className="cms-group-box">
-          {(field.fields || []).map((f) => (
-            <FieldRow
-              key={f.key}
-              field={f}
-              value={isPlainObject(value) ? value[f.key] : undefined}
-              ctx={ctx}
-              path={[...path, f.key]}
-              onChange={(v) => {
-                const base = isPlainObject(value) ? value : {};
-                set(v === undefined ? omit(base, f.key) : { ...base, [f.key]: v });
-              }}
-            />
-          ))}
+          {(field.fields || []).map((f) => {
+            const fk = fieldKey(f);
+            return (
+              <FieldRow
+                key={fk}
+                field={f}
+                value={isPlainObject(value) ? value[fk] : undefined}
+                ctx={ctx}
+                path={[...path, fk]}
+                onChange={(v) => {
+                  const base = isPlainObject(value) ? value : {};
+                  set(v === undefined ? omit(base, fk) : { ...base, [fk]: v });
+                }}
+              />
+            );
+          })}
         </div>
       );
     case 'record':
@@ -557,7 +774,7 @@ function FieldControl({ field, value, ctx, path, onChange }) {
     default:
       return (
         <input
-          value={value == null ? '' : String(value)}
+          value={asDisplayString(value)}
           placeholder={'default' in field ? String(field.default) : ''}
           spellCheck={field.control !== 'text'}
           onChange={(e) => set(e.target.value === '' ? undefined : e.target.value)}
@@ -566,7 +783,7 @@ function FieldControl({ field, value, ctx, path, onChange }) {
   }
 }
 
-function FieldRow({ field, value, ctx, path, onChange }) {
+function FieldRow({ field, value, ctx, path, onChange }: FieldWidgetProps) {
   const present = value !== undefined;
   const issue = ctx.issueAt(path) || (present ? fieldIssue(field, value) : field.required ? 'Required' : null);
   const hint = hintFor(field);
@@ -629,19 +846,59 @@ function FieldRow({ field, value, ctx, path, onChange }) {
 // The view
 // ---------------------------------------------------------------------------
 
-export default function ContentView({ project, name, hidden, showToast, onClose, onSaved }) {
-  const [state, setState] = useState(null); // { collection, entries, ... }
+function asContentEntries(value: unknown): ContentEntry[] {
+  if (!Array.isArray(value)) return [];
+  const out: ContentEntry[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    if (!('id' in row) || !('file' in row)) continue;
+    const id = String(row.id);
+    const file = String(row.file);
+    const entry: ContentEntry = {
+      id,
+      file,
+      data: 'data' in row ? row.data : {},
+    };
+    if ('title' in row && row.title != null) entry.title = String(row.title);
+    if ('rel' in row && row.rel != null) entry.rel = String(row.rel);
+    if ('locator' in row) entry.locator = row.locator;
+    if ('body' in row) entry.body = row.body;
+    if ('hasBody' in row) entry.hasBody = Boolean(row.hasBody);
+    out.push(entry);
+  }
+  return out;
+}
+
+function asValidateIssues(value: unknown): ValidateIssue[] {
+  if (!Array.isArray(value)) return [];
+  const out: ValidateIssue[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const pathRaw = 'path' in row && Array.isArray(row.path) ? row.path : [];
+    const path: FieldPath = [];
+    for (const part of pathRaw) {
+      if (typeof part === 'string' || typeof part === 'number') path.push(part);
+      else path.push(String(part));
+    }
+    const message = 'message' in row ? String(row.message ?? '') : '';
+    out.push({ path, message });
+  }
+  return out;
+}
+
+export default function ContentView({ project, name, hidden, showToast, onClose, onSaved }: ContentViewProps) {
+  const [state, setState] = useState<ContentViewState | null>(null); // { collection, entries, ... }
   const [sel, setSel] = useState(0);
   const [query, setQuery] = useState('');
-  const [draft, setDraft] = useState(null); // { data, body } being edited
-  const [issues, setIssues] = useState([]);
+  const [draft, setDraft] = useState<DraftState | null>(null); // { data, body } being edited
+  const [issues, setIssues] = useState<ValidateIssue[]>([]);
   const [saved, setSaved] = useState(false);
-  const [expanded, setExpanded] = useState(new Set());
-  const saveTimer = useRef(null);
-  const checkTimer = useRef(null);
+  const [expanded, setExpanded] = useState(() => new Set<string>());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A rename is shown before it is done: the id is what other entries point at,
   // so the plan says how many of them this touches (see electron/content/contentRefs.js).
-  const [rename, setRename] = useState(null); // { to } while typing, then { plan }
+  const [rename, setRename] = useState<RenameState | null>(null); // { to } while typing, then { plan }
 
   const load = useCallback(async () => {
     const result = await ipc.content.entries({ projectPath: project.path, name });
@@ -650,8 +907,16 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
       showToast?.(result.error.message, 'error');
       return;
     }
-    setState(result.value);
-    setSel((s) => Math.min(s, Math.max(0, (result.value.entries?.length || 1) - 1)));
+    const next: ContentViewState = {
+      ...result.value,
+      entries: asContentEntries(result.value.entries),
+      collection:
+        result.value.collection && typeof result.value.collection === 'object'
+          ? result.value.collection
+          : undefined,
+    };
+    setState(next);
+    setSel((s) => Math.min(s, Math.max(0, (next.entries?.length || 1) - 1)));
   }, [project.path, name, showToast]);
 
   useEffect(() => {
@@ -671,7 +936,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     if (!q) return entries.map((entry, index) => ({ entry, index }));
     return entries
       .map((entry, index) => ({ entry, index }))
-      .filter(({ entry }) => `${entry.title} ${entry.id}`.toLowerCase().includes(q));
+      .filter(({ entry }) => `${entry.title ?? ''} ${entry.id}`.toLowerCase().includes(q));
   }, [entries, query]);
 
   const entry = entries[sel];
@@ -679,7 +944,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   const body = draft && draft.body !== undefined ? draft.body : entry?.body;
 
   const schema = state?.collection?.schema || null;
-  const shape = useMemo(() => collectionFields(schema), [schema]);
+  const shape = useMemo(() => collectionFields(asJsonSchema(schema)), [schema]);
 
   // Fields for an entry that has no schema at all: whatever the file holds.
   const freeformFields = useMemo(() => {
@@ -690,7 +955,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   }, [shape.freeform, data]);
 
   const save = useCallback(
-    async (next) => {
+    async (next: DraftState) => {
       if (!entry) return;
       const edits = editsBetween(entry.data, next.data);
       const bodyChanged = next.body !== undefined && next.body !== entry.body;
@@ -711,60 +976,74 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
         // What is on disk is now what is on screen, so the next save compares
         // against it rather than against the file as it was opened.
         setState((s) =>
-          s && {
-            ...s,
-            entries: s.entries.map((e, i) =>
-              i === sel ? { ...e, data: next.data, body: next.body ?? e.body } : e
-            ),
-          }
+          s
+            ? {
+                ...s,
+                entries: (s.entries || []).map((e, i) =>
+                  i === sel ? { ...e, data: next.data, body: next.body ?? e.body } : e
+                ),
+              }
+            : s
         );
       } catch (err) {
-        showToast?.(String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*/, ''), 'error');
+        showToast?.(cleanMessage(err), 'error');
       }
     },
     [entry, project.path, sel, onSaved, showToast]
   );
 
   const change = useCallback(
-    (next) => {
+    (next: DraftState) => {
       setDraft(next);
-      clearTimeout(saveTimer.current);
+      if (saveTimer.current != null) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => save(next), SAVE_DELAY);
-      clearTimeout(checkTimer.current);
+      if (checkTimer.current != null) clearTimeout(checkTimer.current);
       checkTimer.current = setTimeout(async () => {
         const result = await ipc.content.validateEntry({
           projectPath: project.path,
           collection: name,
           data: next.data,
         });
-        setIssues(result.ok ? result.value?.issues || [] : []);
+        setIssues(result.ok ? asValidateIssues(result.value?.issues) : []);
       }, CHECK_DELAY);
     },
     [save, project.path, name]
   );
 
-  useEffect(() => () => clearTimeout(saveTimer.current), []);
+  useEffect(
+    () => () => {
+      if (saveTimer.current != null) clearTimeout(saveTimer.current);
+    },
+    []
+  );
 
-  const ctx = useMemo(
+  const ctx = useMemo<FieldCtx>(
     () => ({
       projectPath: project.path,
       baseDir: entry ? dirOf(entry.file) : '',
       parsed: !!state?.parsed,
       parserNote: state?.parserNote,
       expanded,
-      expand: (key) => setExpanded((s) => new Set(s).add(key)),
+      expand: (key: string) => setExpanded((s) => new Set(s).add(key)),
       // Whether a path exists in the record the file holds, which is how a
       // field invented by a parser is told apart from one that is simply empty.
-      inFile: (path) => {
-        let node = entry?.data;
+      inFile: (path: FieldPath) => {
+        let node: unknown = entry?.data;
         for (const key of path) {
-          if (!node || typeof node !== 'object' || !(key in node)) return false;
+          if (typeof key === 'number') {
+            if (!Array.isArray(node) || key < 0 || key >= node.length) return false;
+            node = node[key];
+            continue;
+          }
+          if (!isPlainObject(node) || !(key in node)) return false;
           node = node[key];
         }
         return true;
       },
-      issueAt: (path) => {
-        const found = issues.find((i) => i.path.length === path.length && i.path.every((p, x) => String(p) === String(path[x])));
+      issueAt: (path: FieldPath) => {
+        const found = issues.find(
+          (i) => i.path.length === path.length && i.path.every((p, x) => String(p) === String(path[x]))
+        );
         return found ? found.message : null;
       },
     }),
@@ -874,7 +1153,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                         to: rename.to.trim(),
                       });
                       if (!planResult.ok) throw new Error(planResult.error.message);
-                      setRename({ ...rename, plan: planResult.value, error: null });
+                      setRename({ ...rename, plan: asRenamePlan(planResult.value), error: null });
                     } catch (err) {
                       setRename({ ...rename, plan: null, error: cleanMessage(err) });
                     }
@@ -967,21 +1246,27 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                   onChange={(v) => change({ data: v, body })}
                 />
               ) : (
-                (shape.freeform ? freeformFields : shape.fields).map((field) => (
-                  <FieldRow
-                    key={field.key}
-                    field={field}
-                    value={isPlainObject(data) ? data[field.key] : undefined}
-                    ctx={ctx}
-                    path={[field.key]}
-                    onChange={(v) =>
-                      change({
-                        data: v === undefined ? omit(data || {}, field.key) : { ...(data || {}), [field.key]: v },
-                        body,
-                      })
-                    }
-                  />
-                ))
+                (shape.freeform ? freeformFields : shape.fields).map((field) => {
+                  const fk = fieldKey(field);
+                  return (
+                    <FieldRow
+                      key={fk}
+                      field={field}
+                      value={isPlainObject(data) ? data[fk] : undefined}
+                      ctx={ctx}
+                      path={[fk]}
+                      onChange={(v) =>
+                        change({
+                          data:
+                            v === undefined
+                              ? omit(isPlainObject(data) ? data : {}, fk)
+                              : { ...(isPlainObject(data) ? data : {}), [fk]: v },
+                          body,
+                        })
+                      }
+                    />
+                  );
+                })
               )}
               {!shape.union && !shape.fields.length && !freeformFields.length && (
                 <div className="props-empty">This collection has no fields.</div>
@@ -1003,8 +1288,8 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                 <CodeEditor
                   key={entry.rel || entry.id}
                   language="markdown"
-                  value={body ?? ''}
-                  onChange={(text) => change({ data, body: text })}
+                  value={asDisplayString(body)}
+                  onChange={(text: string) => change({ data, body: text })}
                 />
               </div>
             </div>

@@ -1,30 +1,46 @@
 import React from 'react';
 import { LayoutIcon } from '../icons/index.ts';
 import SectionBlock from '../ui/SectionBlock.tsx';
-import { rankInsertItems } from '../insertRank.js';
-import { setDrag, clearDrag } from '../dragState.js';
+import { rankInsertItems, type RankableItem } from '../insertRank.js';
+import { setDrag, clearDrag, type DragInfo } from '../dragState.js';
 
-const prettyName = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+export interface LayoutItem extends RankableItem {
+  path: string;
+  name: string;
+  folder?: string;
+}
+
+export interface LayoutsPanelProps {
+  layouts: LayoutItem[];
+  onInsert: (name: string) => void;
+  onDragBegin?: () => void;
+}
+
+const prettyName = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 
 // Strip the leading 'layouts/' or 'layouts' prefix to get just the subfolder.
-const subfolderOf = (folder) => {
+const subfolderOf = (folder: string | undefined) => {
   if (!folder) return '';
   if (folder === 'layouts') return '';
   if (folder.startsWith('layouts/')) return folder.slice('layouts/'.length);
   return folder;
 };
 
-export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
+export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: LayoutsPanelProps) {
   const [query, setQuery] = React.useState('');
 
   const filteredLayouts = rankInsertItems(layouts, query);
 
   const groups = React.useMemo(() => {
-    const byFolder = new Map();
+    const byFolder = new Map<string, LayoutItem[]>();
     for (const l of filteredLayouts) {
       const key = subfolderOf(l.folder);
-      if (!byFolder.has(key)) byFolder.set(key, []);
-      byFolder.get(key).push(l);
+      let bucket = byFolder.get(key);
+      if (!bucket) {
+        bucket = [];
+        byFolder.set(key, bucket);
+      }
+      bucket.push(l);
     }
     return [...byFolder.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
   }, [filteredLayouts]);
@@ -40,7 +56,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
           value={query}
           placeholder="Search layouts"
           spellCheck={false}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
         />
       </div>
 
@@ -53,10 +69,14 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }) {
                 className="palette-item"
                 draggable
                 title="Drag into the Navigator, or double-click to add to the page"
-                onDragStart={(e) => {
+                onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
                   e.dataTransfer.setData('avb/component', layout.name);
                   e.dataTransfer.effectAllowed = 'copy';
-                  setDrag({ kind: 'component', name: layout.name });
+                  // DragInfo's public fields omit `name`; keep the runtime payload
+                  // PalettePanel writes so consumers that still read it stay fed.
+                  const info: DragInfo = { kind: 'component' };
+                  Object.assign(info, { name: layout.name });
+                  setDrag(info);
                   if (onDragBegin) setTimeout(onDragBegin, 0);
                 }}
                 onDragEnd={clearDrag}

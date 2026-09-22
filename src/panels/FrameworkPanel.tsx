@@ -1,15 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import { ipc } from '../ipc';
+import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
+import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
+import type {
+  FrameworkColorSettings,
+  FrameworkPreferencesSettings,
+  FrameworkSettings,
+  FrameworkSpacingSettings,
+  FrameworkTypographySettings,
+} from '../../shared/frameworkSettings';
 import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../icons/index.ts';
+import type { ShowToast } from '../page/usePageModel.ts';
+import type { IconProps } from '../icons/wrapIcon.tsx';
 
-function IconTip({ label, children }) {
+interface IconTipProps {
+  label: string;
+  children: ReactElement;
+}
+
+function IconTip({ label, children }: IconTipProps) {
   return (
     <Tooltip
       placement="bottom"
@@ -29,14 +43,16 @@ function IconTip({ label, children }) {
 // The left-rail Framework panel: design-token settings for the open project.
 // Owns load/save, the first-use chooser, and the four-tab shell.
 
-const TABS = [
+type FrameworkTabId = 'preferences' | 'colors' | 'typography' | 'spacing';
+
+const TABS: ReadonlyArray<{ id: FrameworkTabId; label: string; Icon: ComponentType<IconProps> }> = [
   { id: 'preferences', label: 'Preferences', Icon: GearIcon },
   { id: 'colors', label: 'Colors', Icon: DropletIcon },
   { id: 'typography', label: 'Typography', Icon: TextIcon },
   { id: 'spacing', label: 'Spacing', Icon: SpaceIcon },
 ];
 
-const EMPTY_FRAMEWORK_SETTINGS = {
+const EMPTY_FRAMEWORK_SETTINGS: FrameworkSettings = {
   colors: [],
   typography: [],
   spacing: [],
@@ -48,12 +64,34 @@ const EMPTY_FRAMEWORK_SETTINGS = {
   },
 };
 
-export default function FrameworkPanel({ project, showToast }) {
-  const [settings, setSettings] = useState(null);
+interface FrameworkPanelProps {
+  project: { path: string };
+  showToast?: ShowToast;
+}
+
+/** Parse error object returned by framework:read when JSON is corrupt. */
+function frameworkReadError(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null;
+  if (!('error' in value) || 'colors' in value) return null;
+  const err = Reflect.get(value, 'error');
+  return typeof err === 'string' ? err : null;
+}
+
+function asFrameworkSettings(value: unknown): FrameworkSettings | null {
+  if (value == null) return null;
+  if (typeof value !== 'object') return null;
+  if (Array.isArray(value)) return null;
+  if (!('colors' in value)) return null;
+  if (!Array.isArray(Reflect.get(value, 'colors'))) return null;
+  return value as FrameworkSettings;
+}
+
+export default function FrameworkPanel({ project, showToast }: FrameworkPanelProps) {
+  const [settings, setSettings] = useState<FrameworkSettings | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [tab, setTab] = useState('preferences');
+  const [tab, setTab] = useState<FrameworkTabId>('preferences');
   const [manualImport, setManualImport] = useState(false);
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -69,13 +107,16 @@ export default function FrameworkPanel({ project, showToast }) {
         setLoaded(true);
         return;
       }
-      const value = result.value;
+      const value: unknown = result.value;
       if (value == null) {
         setSettings(null);
-      } else if (value.error) {
-        setLoadError(value.error);
       } else {
-        setSettings(value);
+        const err = frameworkReadError(value);
+        if (err != null) {
+          setLoadError(err);
+        } else {
+          setSettings(asFrameworkSettings(value));
+        }
       }
       setLoaded(true);
     })();
@@ -89,7 +130,10 @@ export default function FrameworkPanel({ project, showToast }) {
     tellFrameworkPreview(generateFrameworkCss(settings));
   }, [settings]);
 
-  const persist = async (next, success) => {
+  const persist = async (
+    next: FrameworkSettings,
+    success?: string
+  ): Promise<Result<FrameworkWriteResult, IpcError>> => {
     const css = generateFrameworkCss(next);
     const result = await ipc.framework.write({ settings: next, css });
     if (!result.ok) {
@@ -206,25 +250,31 @@ export default function FrameworkPanel({ project, showToast }) {
               {tab === 'colors' && (
                 <FrameworkColorsTab
                   colors={settings.colors ?? []}
-                  onChange={(colors) => setSettings({ ...settings, colors })}
+                  onChange={(colors: FrameworkColorSettings) => setSettings({ ...settings, colors })}
                 />
               )}
               {tab === 'typography' && (
                 <FrameworkTypographyTab
                   typography={settings.typography ?? []}
-                  onChange={(typography) => setSettings({ ...settings, typography })}
+                  onChange={(typography: FrameworkTypographySettings) =>
+                    setSettings({ ...settings, typography })
+                  }
                 />
               )}
               {tab === 'spacing' && (
                 <FrameworkSpacingTab
                   spacing={settings.spacing ?? []}
-                  onChange={(spacing) => setSettings({ ...settings, spacing })}
+                  onChange={(spacing: FrameworkSpacingSettings) =>
+                    setSettings({ ...settings, spacing })
+                  }
                 />
               )}
               {tab === 'preferences' && (
                 <FrameworkPreferencesTab
                   preferences={settings.preferences}
-                  onChange={(preferences) => setSettings({ ...settings, preferences })}
+                  onChange={(preferences: FrameworkPreferencesSettings) =>
+                    setSettings({ ...settings, preferences })
+                  }
                 />
               )}
             </div>

@@ -1,20 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
   FolderIcon,
   FolderPlusIcon,
   UploadCloudIcon,
   ChevronRightIcon,
-  FileIcon,
-  CodeIcon,
   TrashIcon,
 } from '../icons/index.ts';
 
 import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import { ipc } from '../ipc';
+import { ipc, type AssetEntry } from '../ipc';
+import type { AssetMediaKind, AssetPickRequest } from '../asset/assetPick.js';
+import type { UndoCommand } from '../page/usePageModel.js';
+import type { Toast } from '../page/pageModel.js';
 
-const parentOf = (rel) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+const parentOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 
 // Where a pick with no current value starts: Astro's home for images that go
 // through the build (public/ is for files served untouched).
@@ -23,18 +24,45 @@ const PICK_HOME = 'src/assets';
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|ogg)$/i;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|flac|oga)$/i;
-const kindMatches = (kind, name) => {
+const kindMatches = (kind: AssetMediaKind, name: string) => {
   if (kind === 'image') return IMAGE_EXT.test(name);
   if (kind === 'video') return VIDEO_EXT.test(name);
   if (kind === 'audio') return AUDIO_EXT.test(name);
   return true;
 };
-const pickPrompt = {
+const pickPrompt: Record<AssetMediaKind, string> = {
   image: 'Choose an image',
   video: 'Choose a video',
   audio: 'Choose an audio file',
   asset: 'Choose a file',
 };
+
+export interface AssetsProject {
+  path: string;
+}
+
+export type ShowToast = (msg: string, kind?: Toast['kind']) => void;
+
+export interface AssetsPanelProps {
+  project: AssetsProject;
+  showToast: ShowToast;
+  onOpenFile?: (file: { rel: string; name: string }) => void;
+  pick?: AssetPickRequest | null;
+  onPickCancel?: () => void;
+  onRecordUndo?: (cmd: UndoCommand) => void;
+}
+
+type DropPayload =
+  | { kind: 'asset'; rel: string }
+  | { kind: 'os'; paths: string[] };
+
+function errorMessage(err: unknown): string {
+  if (err && typeof err === 'object' && 'message' in err) {
+    const message = Reflect.get(err, 'message');
+    if (typeof message === 'string') return message;
+  }
+  return String(err);
+}
 
 // Assets panel: browses the project's two asset roots — public/ (served as-is,
 // referenced by URL) and src/ (imported and optimised by the build, which is
@@ -44,13 +72,13 @@ const pickPrompt = {
 // `pick` is set while a field is waiting for an asset (see assetPick.js):
 // the panel filters to the kind that was asked for, starts in the folder the
 // current value lives in, and a click assigns instead of opening the file.
-export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPickCancel, onRecordUndo }) {
-  const [entries, setEntries] = useState([]);
+export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPickCancel, onRecordUndo }: AssetsPanelProps) {
+  const [entries, setEntries] = useState<AssetEntry[]>([]);
   const [missing, setMissing] = useState(false);
   const [cwd, setCwd] = useState('');
-  const [renaming, setRenaming] = useState(null); // rel of entry being renamed
+  const [renaming, setRenaming] = useState<string | null>(null); // rel of entry being renamed
   const [newFolder, setNewFolder] = useState(false);
-  const [dragTarget, setDragTarget] = useState(null); // folder rel or '' (cwd)
+  const [dragTarget, setDragTarget] = useState<string | null>(null); // folder rel or '' (cwd)
   const cwdRef = useRef('');
   cwdRef.current = cwd;
 
@@ -84,7 +112,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   // so a pick opened before it lands has to wait for it — and once placed, the
   // refreshes that follow must not yank the user back out of wherever they
   // browsed to.
-  const placedRef = useRef(null);
+  const placedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!pick) {
       placedRef.current = null;
@@ -100,13 +128,12 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     // optimises. Only when something of the kind being asked for is actually
     // in there — otherwise an empty folder is a worse start than the roots.
     if (!entries.length) return; // listing hasn't landed; this runs again when it does
-    const inHome = (e) => e.rel === PICK_HOME || e.rel.startsWith(`${PICK_HOME}/`);
+    const inHome = (e: AssetEntry) => e.rel === PICK_HOME || e.rel.startsWith(`${PICK_HOME}/`);
     const hasMatch = entries.some(
       (e) => !e.isDir && inHome(e) && kindMatches(pick.mediaKind, e.name)
     );
     setCwd(hasMatch ? PICK_HOME : '');
     placedRef.current = pickKey;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickKey, entries]);
 
   const folders = entries.filter((e) => e.isDir && e.parent === cwd);
@@ -114,32 +141,32 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     .filter((e) => !e.isDir && e.parent === cwd)
     .filter((e) => !pick || kindMatches(pick.mediaKind, e.name));
 
-  const act = async (fn) => {
+  const act = async (fn: () => Promise<void>) => {
     try {
       await fn();
-    } catch (err) {
-      showToast(String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''), 'error');
+    } catch (err: unknown) {
+      showToast(errorMessage(err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''), 'error');
     }
   };
 
   // --- Drag handling ---------------------------------------------------
 
-  const dropPayload = (e) => {
+  const dropPayload = (e: DragEvent): DropPayload | null => {
     const rel = e.dataTransfer.getData('avb/asset');
     if (rel) return { kind: 'asset', rel };
     if (e.dataTransfer.files?.length) {
       const paths = [...e.dataTransfer.files]
         .map((f) => ipc.assets.getFilePath(f))
-        .filter(Boolean);
+        .filter((p): p is string => !!p);
       if (paths.length) return { kind: 'os', paths };
     }
     return null;
   };
 
-  const acceptsDrop = (e) =>
+  const acceptsDrop = (e: DragEvent) =>
     e.dataTransfer.types.includes('avb/asset') || e.dataTransfer.types.includes('Files');
 
-  const dropInto = (destRel) => (e) => {
+  const dropInto = (destRel: string) => (e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDragTarget(null);
@@ -150,7 +177,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       const fromDir = parentOf(payload.rel);
       const name = payload.rel.slice(payload.rel.lastIndexOf('/') + 1);
       const landedRel = destRel ? `${destRel}/${name}` : name;
-      const move = async (fromRel, toDirRel) => {
+      const move = async (fromRel: string, toDirRel: string) => {
         const r = await ipc.assets.move({ projectPath: project.path, fromRel, toDirRel });
         if (!r.ok) throw new Error(r.error.message);
         return r.value;
@@ -159,8 +186,8 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
         await move(payload.rel, destRel);
         onRecordUndo?.({
           label: `move ${name}`,
-          undo: () => move(landedRel, fromDir),
-          redo: () => move(payload.rel, destRel),
+          undo: async () => { await move(landedRel, fromDir); },
+          redo: async () => { await move(payload.rel, destRel); },
         });
       });
     } else {
@@ -171,7 +198,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     }
   };
 
-  const dragOverInto = (destRel) => (e) => {
+  const dragOverInto = (destRel: string) => (e: DragEvent) => {
     if (acceptsDrop(e)) {
       e.preventDefault();
       e.stopPropagation();
@@ -181,13 +208,13 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
 
   // --- Rename ----------------------------------------------------------
 
-  const commitRename = (entry, value) => {
+  const commitRename = (entry: AssetEntry, value: string) => {
     setRenaming(null);
     const clean = value.trim();
     if (!clean || clean === entry.name) return;
     const dir = parentOf(entry.rel);
     const toRel = dir ? `${dir}/${clean}` : clean;
-    const rename = async (rel, newName) => {
+    const rename = async (rel: string, newName: string) => {
       const r = await ipc.assets.rename({ projectPath: project.path, rel, newName });
       if (!r.ok) throw new Error(r.error.message);
       return r.value;
@@ -196,8 +223,8 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       await rename(entry.rel, clean);
       onRecordUndo?.({
         label: `rename to ${clean}`,
-        undo: () => rename(toRel, entry.name),
-        redo: () => rename(entry.rel, clean),
+        undo: async () => { await rename(toRel, entry.name); },
+        redo: async () => { await rename(entry.rel, clean); },
       });
     });
   };
@@ -209,7 +236,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   // placeholder; the app holds no copy of it and cannot put it back itself,
   // and the pages that point at it are files this panel never reads. So it
   // asks first, and says where the file went.
-  const remove = (file) => {
+  const remove = (file: AssetEntry) => {
     act(async () => {
       const yes = await confirmDialog({
         title: `Delete ${file.name}?`,
@@ -229,7 +256,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   // --- Breadcrumb ------------------------------------------------------
 
   // '' is above both roots now, so it can't be called "public".
-  const crumbs = [{ rel: '', label: 'Assets' }];
+  const crumbs: { rel: string; label: string }[] = [{ rel: '', label: 'Assets' }];
   if (cwd) {
     const parts = cwd.split('/');
     parts.forEach((part, i) => {
@@ -355,7 +382,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
                   });
                 }
               }}
-              onKeyDown={(e) => {
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
                 if (e.key === 'Escape') {
                   e.currentTarget.value = '';
@@ -422,7 +449,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
               onClick={pick ? () => pick.onPick(file.rel, file) : undefined}
             >
               <AssetThumb
-                file={file}
+                file={{ abs: file.abs ?? '', name: file.name }}
                 className={editable && !pick ? 'editable' : ''}
                 onClick={() =>
                   !pick && editable && onOpenFile?.({ rel: file.rel, name: file.name })
@@ -468,7 +495,12 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   );
 }
 
-function RenameInput({ entry, onCommit }) {
+interface RenameInputProps {
+  entry: AssetEntry;
+  onCommit: (entry: AssetEntry, value: string) => void;
+}
+
+function RenameInput({ entry, onCommit }: RenameInputProps) {
   const [value, setValue] = useState(entry.name);
   return (
     <input
@@ -482,7 +514,7 @@ function RenameInput({ entry, onCommit }) {
       }}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => onCommit(entry, value)}
-      onKeyDown={(e) => {
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') e.currentTarget.blur();
         if (e.key === 'Escape') {
           setValue(entry.name);

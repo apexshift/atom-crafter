@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
@@ -21,7 +21,85 @@ const PREVIEW_VIEWPORT = { width: 1440, height: 810 };
 const PREVIEW_GAP = 10;
 
 // PascalCase → spaced display name (ButtonArrow → Button Arrow).
-const prettyName = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+const prettyName = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+
+/** Component (or layout-as-insertable) from `project:scan`. */
+export interface PaletteComponent {
+  path: string;
+  name: string;
+  folder?: string;
+  instances?: number;
+  // RankableItem's index signature — scan entries carry schema fields too.
+  [key: string]: unknown;
+}
+
+/** Where a component is used outside the open file. */
+export interface ComponentUsageFile {
+  rel: string;
+  path: string;
+  kind: string;
+  count: number;
+}
+
+export interface ComponentUsageResult {
+  files?: ComponentUsageFile[];
+  total?: number;
+  error?: string | null;
+}
+
+/** An instance of a component in the currently open file. */
+export interface PageInstance {
+  id: string;
+}
+
+/** Selection the convert button would act on, or why it cannot. */
+export interface CreateFromSelection {
+  name?: string;
+  label?: string;
+  props?: string[];
+  reason?: string;
+}
+
+export interface CreateComponentOptions {
+  withProps: boolean;
+}
+
+export interface PalettePanelProps {
+  components: PaletteComponent[];
+  devUrl?: string | null;
+  onInsert: (name: string) => void;
+  onDragBegin?: () => void;
+  onCreateComponent: (name: string, options: CreateComponentOptions) => void;
+  // A new component from nothing, opened for editing once it exists.
+  onCreateBlankComponent: (name: string) => void;
+  // Removes a component's file, after asking.
+  onDeleteComponent?: (comp: PaletteComponent) => void;
+  // Where a component is used: `onUsage(comp)` answers with the files holding
+  // instances, `onOpenUsage` opens one, and `pageInstances` lists the ones in
+  // the file that's already open.
+  onUsage?: (comp: PaletteComponent) => Promise<ComponentUsageResult | null | undefined> | ComponentUsageResult | null | undefined;
+  onOpenUsage?: (entry: ComponentUsageFile) => void;
+  pageInstances?: (name: string) => PageInstance[];
+  onSelectInstance?: (id: string) => void;
+  // What making a component would take: the selected element's suggested name,
+  // or why there's nothing to make one from.
+  createFrom?: CreateFromSelection | null;
+  // Bumped by ⌘⇧A — the same press that brings this panel up asks for the name.
+  createRequest?: number;
+}
+
+interface UsagePopupState {
+  name: string;
+  anchor: { left: number; top: number; bottom: number };
+  files: ComponentUsageFile[] | null;
+  error?: string | null;
+}
+
+interface PreviewState {
+  name: string;
+  left: number;
+  top: number;
+}
 
 export default function PalettePanel({
   components,
@@ -45,17 +123,17 @@ export default function PalettePanel({
   createFrom,
   // Bumped by ⌘⇧A — the same press that brings this panel up asks for the name.
   createRequest = 0,
-}) {
+}: PalettePanelProps) {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [creatingBlank, setCreatingBlank] = useState(false);
 
   // The open instances popup: which component, where to draw it, and what the
   // scan came back with (null while it is still running).
-  const [usage, setUsage] = useState(null); // {name, left, top, files|null}
-  const usageRef = useRef(null);
+  const [usage, setUsage] = useState<UsagePopupState | null>(null); // {name, left, top, files|null}
+  const usageRef = useRef<HTMLDivElement>(null);
   useDismiss(usageRef, !!usage, () => setUsage(null));
-  const openUsage = async (comp, anchor) => {
+  const openUsage = async (comp: PaletteComponent, anchor: Element) => {
     cancelPreview();
     const rect = anchor.getBoundingClientRect();
     // The row it belongs to, not a position — where the popup goes depends on
@@ -72,7 +150,7 @@ export default function PalettePanel({
   };
 
   const canCreate = !!createFrom?.name;
-  const tipBody = (text) => (
+  const tipBody = (text: string) => (
     <div className="s-tooltip-body">
       <div className="s-tooltip-row">
         <span className="s-tooltip-label">{text}</span>
@@ -96,11 +174,12 @@ export default function PalettePanel({
     if (createRequest === firstRequest.current) return;
     firstRequest.current = createRequest;
     if (canCreate) setCreating(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createRequest]);
-  const [preview, setPreview] = useState(null); // {name, left, top}
-  const hoverTimer = useRef(null);
-  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const [preview, setPreview] = useState<PreviewState | null>(null); // {name, left, top}
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
 
   // The same rule the insert palette searches by (src/insertRank.js): words,
   // each landing on a name or on a folder, so `form input` is the Input in the
@@ -114,18 +193,18 @@ export default function PalettePanel({
   // and component subfolders group under their own name. Anything at the
   // root of src/components has no folder and stays at the top, ungrouped.
   const groups = React.useMemo(() => {
-    const byFolder = new Map();
+    const byFolder = new Map<string, PaletteComponent[]>();
     for (const c of list) {
       const key = c.folder || '';
-      if (!byFolder.has(key)) byFolder.set(key, []);
-      byFolder.get(key).push(c);
+      const group = byFolder.get(key);
+      if (group) group.push(c);
+      else byFolder.set(key, [c]);
     }
     return [...byFolder.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [components, query]);
 
-  const schedulePreview = (comp) => (e) => {
-    clearTimeout(hoverTimer.current);
+  const schedulePreview = (comp: PaletteComponent) => (e: MouseEvent<HTMLDivElement>) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
     const rect = e.currentTarget.getBoundingClientRect();
     // Beside the row, on whichever side has room: the panel can sit on either
     // edge of the window, and a preview that opens off-screen shows nothing.
@@ -138,7 +217,7 @@ export default function PalettePanel({
   };
 
   const cancelPreview = () => {
-    clearTimeout(hoverTimer.current);
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
     setPreview(null);
   };
 
@@ -207,7 +286,8 @@ export default function PalettePanel({
                   e.dataTransfer.effectAllowed = 'copy';
                   // Components render unknown markup, so nothing blocks them —
                   // recorded anyway so stale state can't linger between drags.
-                  setDrag({ kind: 'component', name: comp.name });
+                  // DragInfo has no name field; the payload rides on dataTransfer.
+                  setDrag({ kind: 'component' });
                   // Switch the left panel to the Navigator so the component can
                   // be dropped into the tree. Deferred so the browser captures
                   // the drag before this row unmounts.
@@ -227,7 +307,7 @@ export default function PalettePanel({
                         type="button"
                         className="palette-instances"
                         disabled={!comp.instances}
-                        onClick={(e) => { e.stopPropagation(); openUsage(comp, e.currentTarget) }}
+                        onClick={(e) => { e.stopPropagation(); openUsage(comp, e.currentTarget); }}
                         onMouseDown={(e) => e.stopPropagation()}
                         onDoubleClick={(e) => e.stopPropagation()}
                         onDragStart={(e) => e.preventDefault()}
@@ -243,7 +323,7 @@ export default function PalettePanel({
                     className="ghost palette-delete"
                     aria-label={`Delete ${comp.name}`}
                     title={`Delete ${comp.name}`}
-                    onClick={(e) => { e.stopPropagation(); onDeleteComponent(comp) }}
+                    onClick={(e) => { e.stopPropagation(); onDeleteComponent(comp); }}
                     onMouseDown={(e) => e.stopPropagation()}
                     onDoubleClick={(e) => e.stopPropagation()}
                     onDragStart={(e) => e.preventDefault()}
@@ -304,8 +384,8 @@ export default function PalettePanel({
           error={usage.error}
           here={pageInstances ? pageInstances(usage.name) : []}
           onClose={() => setUsage(null)}
-          onOpen={(entry) => { setUsage(null); onOpenUsage?.(entry) }}
-          onSelect={(id) => { setUsage(null); onSelectInstance?.(id) }}
+          onOpen={(entry) => { setUsage(null); onOpenUsage?.(entry); }}
+          onSelect={(id) => { setUsage(null); onSelectInstance?.(id); }}
         />
       )}
 
@@ -329,14 +409,24 @@ export default function PalettePanel({
   );
 }
 
+interface CreateComponentModalProps {
+  suggested: string;
+  taken: string[];
+  from?: string;
+  props?: string[];
+  blank?: boolean;
+  onClose: () => void;
+  onCreate: (name: string, options: CreateComponentOptions) => void;
+}
+
 // Naming the component being made. What's typed is not what's saved — a name
 // is a filename, an import and a tag all at once — so the field shows the name
 // it will actually be given as you type, and won't create one that collides
 // with a component already in the project.
-function CreateComponentModal({ suggested, taken, from, props = [], blank = false, onClose, onCreate }) {
+function CreateComponentModal({ suggested, taken, from, props = [], blank = false, onClose, onCreate }: CreateComponentModalProps) {
   const [text, setText] = useState(suggested);
   const [withProps, setWithProps] = useState(true);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
@@ -350,7 +440,10 @@ function CreateComponentModal({ suggested, taken, from, props = [], blank = fals
   const submit = () => { if (!error) onCreate(name, { withProps }); };
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-overlay"
+      onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal" role="dialog" aria-modal="true" aria-label={blank ? "New component" : "Convert to component"}>
         <div className="modal-header">{blank ? "New component" : "Convert to component"}</div>
         <div className="modal-body">
@@ -393,7 +486,7 @@ function CreateComponentModal({ suggested, taken, from, props = [], blank = fals
               />
               <span>
                 Take {props.length === 1 ? 'this page value' : `these ${props.length} page values`} as
-                props: {props.map((p) => <code key={p}>{p}</code>).reduce((all, one, i) => (i ? [...all, ', ', one] : [one]), [])}
+                props: {props.map((p) => <code key={p}>{p}</code>).reduce<ReactNode[]>((all, one, i) => (i ? [...all, ', ', one] : [one]), [])}
               </span>
             </label>
           )}
@@ -409,11 +502,22 @@ function CreateComponentModal({ suggested, taken, from, props = [], blank = fals
   );
 }
 
+interface InstancesPopupProps {
+  name: string;
+  anchor: { left: number; top: number; bottom: number };
+  files: ComponentUsageFile[] | null;
+  error?: string | null;
+  here: PageInstance[];
+  onClose: () => void;
+  onOpen: (entry: ComponentUsageFile) => void;
+  onSelect: (id: string) => void;
+}
+
 // Which pages and components hold instances of one component, and a way into
 // each of them. The instances on the file already open come first and are
 // individually selectable — those are the ones a click can actually take you
 // to. Everything else is a file to open, with how many it holds.
-const InstancesPopup = React.forwardRef(function InstancesPopup(
+const InstancesPopup = React.forwardRef<HTMLDivElement, InstancesPopupProps>(function InstancesPopup(
   { name, anchor, files, error, here, onClose, onOpen, onSelect },
   ref
 ) {
@@ -423,8 +527,8 @@ const InstancesPopup = React.forwardRef(function InstancesPopup(
   // used to be pushed up the screen by a fixed amount until it had nothing to
   // do with the thing that was clicked. Below the row when it fits, above it
   // when it doesn't, and only then clamped to the window.
-  const boxRef = useRef(null);
-  const [place, setPlace] = useState(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el || !anchor) return;
@@ -517,8 +621,8 @@ const InstancesPopup = React.forwardRef(function InstancesPopup(
 
 // `src/pages/blog/post.astro` reads as "blog/post"; a component or layout is
 // known by its name, spaced the way the list above spells it.
-function fileLabel(f) {
+function fileLabel(f: ComponentUsageFile): string {
   const base = f.rel.replace(/^src\//, '').replace(/\.astro$/, '');
   if (f.kind === 'page') return base.replace(/^pages\//, '');
-  return prettyName(base.split('/').pop());
+  return prettyName(base.split('/').pop() ?? '');
 }

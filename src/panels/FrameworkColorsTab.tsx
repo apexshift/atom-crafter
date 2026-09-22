@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
+import type { FrameworkColorToken } from '../../shared/frameworkSettings';
 import Tooltip from '../shortcuts/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
@@ -12,17 +13,25 @@ import '../style-panel/utilities.css';
 
 const UNGROUPED = 'Ungrouped';
 
-function patchToken(colors, index, patch) {
+function patchToken(
+  colors: FrameworkColorToken[],
+  index: number,
+  patch: Partial<FrameworkColorToken>
+): FrameworkColorToken[] {
   return colors.map((t, at) => (at === index ? { ...t, ...patch } : t));
 }
 
-function clampCount(raw) {
+function clampCount(raw: string): number | null {
   const n = parseInt(raw, 10);
   if (!Number.isFinite(n)) return null;
   return Math.max(1, Math.min(12, n));
 }
 
-function reorder(list, from, to) {
+function reorder(
+  list: FrameworkColorToken[],
+  from: number | null | undefined,
+  to: number | null | undefined
+): FrameworkColorToken[] {
   if (from === to || from == null || to == null) return list;
   const next = [...list];
   const [moved] = next.splice(from, 1);
@@ -30,14 +39,17 @@ function reorder(list, from, to) {
   return next;
 }
 
-function groupName(token) {
+function groupName(token: FrameworkColorToken): string {
   return (token.category || '').trim() || UNGROUPED;
 }
 
-function grouped(list, extraGroups) {
-  const order = [];
-  const buckets = new Map();
-  const add = (name) => {
+type GroupedItem = { token: FrameworkColorToken; index: number };
+type ColorGroup = { name: string; items: GroupedItem[] };
+
+function grouped(list: FrameworkColorToken[], extraGroups: string[]): ColorGroup[] {
+  const order: string[] = [];
+  const buckets = new Map<string, GroupedItem[]>();
+  const add = (name: string) => {
     if (!buckets.has(name)) {
       buckets.set(name, []);
       order.push(name);
@@ -46,13 +58,21 @@ function grouped(list, extraGroups) {
   list.forEach((token, index) => {
     const name = groupName(token);
     add(name);
-    buckets.get(name).push({ token, index });
+    const bucket = buckets.get(name);
+    if (bucket) bucket.push({ token, index });
   });
   for (const extra of extraGroups) add(extra);
   return order.map((name) => ({ name, items: buckets.get(name) || [] }));
 }
 
-function Check({ label, caption, on, onToggle }) {
+interface CheckProps {
+  label: string;
+  caption: string;
+  on: boolean;
+  onToggle: () => void;
+}
+
+function Check({ label, caption, on, onToggle }: CheckProps) {
   return (
     <label className="framework-color-check">
       <input type="checkbox" aria-label={label} checked={on} onChange={onToggle} />
@@ -61,7 +81,12 @@ function Check({ label, caption, on, onToggle }) {
   );
 }
 
-function IconTip({ label, children }) {
+interface IconTipProps {
+  label: string;
+  children: ReactElement;
+}
+
+function IconTip({ label, children }: IconTipProps) {
   return (
     <Tooltip
       placement="top"
@@ -78,7 +103,12 @@ function IconTip({ label, children }) {
   );
 }
 
-function Ramp({ colors, names }) {
+interface RampProps {
+  colors: string[];
+  names: string[];
+}
+
+function Ramp({ colors, names }: RampProps) {
   if (!colors.length) return null;
   return (
     <div className="framework-color-ramp">
@@ -94,7 +124,29 @@ function Ramp({ colors, names }) {
   );
 }
 
-function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragFrom, setDragOver, dragOver }) {
+interface ColorRowProps {
+  token: FrameworkColorToken;
+  index: number;
+  list: FrameworkColorToken[];
+  onChange: (next: FrameworkColorToken[]) => void;
+  slugCounts: Map<string, number>;
+  dragFrom: number | null;
+  setDragFrom: (index: number | null) => void;
+  setDragOver: (updater: number | null | ((at: number | null) => number | null)) => void;
+  dragOver: number | null;
+}
+
+function ColorRow({
+  token,
+  index,
+  list,
+  onChange,
+  slugCounts,
+  dragFrom,
+  setDragFrom,
+  setDragOver,
+  dragOver,
+}: ColorRowProps) {
   const hasExtras = !!(token.shadeCount || token.tintCount || token.generateTransparent);
   const [open, setOpen] = useState(hasExtras);
   const ramp = colorRamp(token);
@@ -103,12 +155,12 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
   return (
     <div
       className={`framework-color-row ${dragFrom === index ? 'is-dragging' : ''} ${dragOver === index ? 'is-drop-target' : ''} ${open ? 'is-open' : ''}`}
-      onDragOver={(e) => {
+      onDragOver={(e: DragEvent) => {
         e.preventDefault();
         setDragOver(index);
       }}
       onDragLeave={() => setDragOver((at) => (at === index ? null : at))}
-      onDrop={(e) => {
+      onDrop={(e: DragEvent) => {
         e.preventDefault();
         if (dragFrom != null) {
           let next = reorder(list, dragFrom, index);
@@ -128,7 +180,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
           className="framework-color-grip"
           draggable
           aria-label="Drag to reorder"
-          onDragStart={(e) => {
+          onDragStart={(e: DragEvent) => {
             setDragFrom(index);
             e.dataTransfer.effectAllowed = 'move';
             try { e.dataTransfer.setData('text/plain', String(index)); } catch { /* Firefox needs a payload */ }
@@ -153,7 +205,9 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
               value={token.slug ?? ''}
               placeholder="primary"
               spellCheck={false}
-              onChange={(e) => onChange(patchToken(list, index, { slug: e.target.value }))}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                onChange(patchToken(list, index, { slug: e.target.value }))
+              }
             />
             <button
               type="button"
@@ -172,7 +226,9 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
             aria-label={`Value for ${slug}`}
             value={token.value ?? ''}
             spellCheck={false}
-            onChange={(e) => onChange(patchToken(list, index, { value: e.target.value }))}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              onChange(patchToken(list, index, { value: e.target.value }))
+            }
           />
         </div>
         <button
@@ -220,7 +276,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
                 min={1}
                 max={12}
                 value={token.shadeCount}
-                onChange={(e) => {
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   const next = clampCount(e.target.value);
                   if (next != null) onChange(patchToken(list, index, { shadeCount: next }));
                 }}
@@ -250,7 +306,7 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
                 min={1}
                 max={12}
                 value={token.tintCount}
-                onChange={(e) => {
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   const next = clampCount(e.target.value);
                   if (next != null) onChange(patchToken(list, index, { tintCount: next }));
                 }}
@@ -325,14 +381,19 @@ function ColorRow({ token, index, list, onChange, slugCounts, dragFrom, setDragF
   );
 }
 
-export default function FrameworkColorsTab({ colors, onChange }) {
+export interface FrameworkColorsTabProps {
+  colors: FrameworkColorToken[] | null | undefined;
+  onChange: (next: FrameworkColorToken[]) => void;
+}
+
+export default function FrameworkColorsTab({ colors, onChange }: FrameworkColorsTabProps) {
   const list = colors || [];
-  const [dragFrom, setDragFrom] = useState(null);
-  const [dragOver, setDragOver] = useState(null);
-  const [extraGroups, setExtraGroups] = useState([]);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const [extraGroups, setExtraGroups] = useState<string[]>([]);
   const [newGroup, setNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
-  const slugCounts = new Map();
+  const slugCounts = new Map<string, number>();
   for (const token of list) {
     const slug = token.slug ?? '';
     if (!slug) continue;
@@ -343,18 +404,18 @@ export default function FrameworkColorsTab({ colors, onChange }) {
     list.length === 0 && extraGroups.length === 0 ? [UNGROUPED] : extraGroups
   );
 
-  const renameGroup = (from, to) => {
+  const renameGroup = (from: string, to: string) => {
     if (to === from) return;
     onChange(list.map((t) => (groupName(t) === from ? { ...t, category: to === UNGROUPED ? '' : to } : t)));
     setExtraGroups((gs) => gs.map((g) => (g === from ? to : g)));
   };
 
-  const deleteGroup = (name) => {
+  const deleteGroup = (name: string) => {
     onChange(list.filter((t) => groupName(t) !== name));
     setExtraGroups((gs) => gs.filter((g) => g !== name));
   };
 
-  const addToGroup = (name) => {
+  const addToGroup = (name: string) => {
     onChange([...list, { slug: 'color', value: '#000000', category: name === UNGROUPED ? '' : name }]);
   };
 
@@ -422,7 +483,7 @@ export default function FrameworkColorsTab({ colors, onChange }) {
             placeholder="Group name"
             autoFocus
             spellCheck={false}
-            onChange={(e) => setNewGroupName(e.target.value)}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setNewGroupName(e.target.value)}
           />
         </form>
       ) : (

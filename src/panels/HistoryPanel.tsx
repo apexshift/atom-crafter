@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ipc } from '../ipc';
+import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ipc, type GitDescribedFile, type GitInfo } from '../ipc';
 import FileBrowser from '../ui/FileBrowser.jsx';
+import type { FileBrowserFile } from '../ui/FileBrowser.jsx';
 import FileStatus from '../ui/FileStatus.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import {
@@ -8,10 +9,9 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  MergeIcon,
   PreviewIcon,
-  TrashIcon,
 } from '../icons/index.ts';
+import type { ShowToast } from '../page/usePageModel.ts';
 
 // The project's history: what happened, on which branch, and in which
 // checkout.
@@ -31,10 +31,98 @@ import {
 
 const PAGE = 30;
 
+export interface HistoryCommitFile {
+  path: string;
+  label: string;
+  kind?: string;
+  status?: string | null;
+  from?: string;
+}
+
+export interface HistoryCommit {
+  hash: string;
+  shortHash: string;
+  author: string;
+  email: string;
+  when: string;
+  subject: string;
+  files?: HistoryCommitFile[];
+  isMerge?: boolean;
+}
+
+export interface HistoryWorktree {
+  path: string;
+  branch?: string | null;
+}
+
+type SectionId = 'timeline' | 'files' | 'branches' | 'worktrees';
+
+function asHistoryCommitFile(value: unknown): HistoryCommitFile | null {
+  if (!value || typeof value !== 'object') return null;
+  const path = Reflect.get(value, 'path');
+  const label = Reflect.get(value, 'label');
+  if (typeof path !== 'string') return null;
+  const kind = Reflect.get(value, 'kind');
+  const status = Reflect.get(value, 'status');
+  const from = Reflect.get(value, 'from');
+  return {
+    path,
+    label: typeof label === 'string' ? label : path,
+    kind: typeof kind === 'string' ? kind : undefined,
+    status: typeof status === 'string' || status == null ? status : null,
+    from: typeof from === 'string' ? from : undefined,
+  };
+}
+
+function asHistoryCommit(value: unknown): HistoryCommit | null {
+  if (!value || typeof value !== 'object') return null;
+  const hash = Reflect.get(value, 'hash');
+  const shortHash = Reflect.get(value, 'shortHash');
+  const author = Reflect.get(value, 'author');
+  const email = Reflect.get(value, 'email');
+  const when = Reflect.get(value, 'when');
+  const subject = Reflect.get(value, 'subject');
+  if (
+    typeof hash !== 'string' ||
+    typeof shortHash !== 'string' ||
+    typeof author !== 'string' ||
+    typeof email !== 'string' ||
+    typeof when !== 'string' ||
+    typeof subject !== 'string'
+  ) {
+    return null;
+  }
+  const filesRaw = Reflect.get(value, 'files');
+  const isMerge = Reflect.get(value, 'isMerge');
+  return {
+    hash,
+    shortHash,
+    author,
+    email,
+    when,
+    subject,
+    files: Array.isArray(filesRaw)
+      ? filesRaw.map(asHistoryCommitFile).filter((f): f is HistoryCommitFile => f != null)
+      : undefined,
+    isMerge: typeof isMerge === 'boolean' ? isMerge : undefined,
+  };
+}
+
+function asHistoryWorktree(value: unknown): HistoryWorktree | null {
+  if (!value || typeof value !== 'object') return null;
+  const path = Reflect.get(value, 'path');
+  if (typeof path !== 'string') return null;
+  const branch = Reflect.get(value, 'branch');
+  return {
+    path,
+    branch: typeof branch === 'string' || branch == null ? branch : null,
+  };
+}
+
 // --- Saying when ------------------------------------------------------------
 // Times are relative near the present and absolute past it, because "3 weeks
 // ago" stops being something you can place and a date starts being one.
-export function relativeTime(iso, now = Date.now()) {
+export function relativeTime(iso: string, now: number = Date.now()): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return '';
   const secs = Math.round((now - t) / 1000);
@@ -57,10 +145,10 @@ export function relativeTime(iso, now = Date.now()) {
 
 // The heading a commit sits under. Days near the present are named rather than
 // dated for the same reason.
-export function dayGroup(iso, now = Date.now()) {
+export function dayGroup(iso: string, now: number = Date.now()): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return '';
-  const startOf = (ms) => {
+  const startOf = (ms: number) => {
     const d = new Date(ms);
     d.setHours(0, 0, 0, 0);
     return d.getTime();
@@ -83,7 +171,13 @@ export function dayGroup(iso, now = Date.now()) {
 // and the rest are counted, because the point of the line is to be recognised
 // at a glance — "that's the one where I did the hero" — not to be complete.
 // The full list is one click away.
-export function summarize(files) {
+/** Summarize only needs label/kind — callers (and tests) may omit path. */
+export type HistorySummaryFile = {
+  label: string;
+  kind?: string;
+};
+
+export function summarize(files: HistorySummaryFile[] | null | undefined): string {
   if (!files || !files.length) return 'No files changed';
   const labels = [...new Set(files.map((f) => f.label))];
   const pages = files.filter((f) => f.kind === 'page').length;
@@ -98,9 +192,18 @@ export function summarize(files) {
 
 // Git records an author on every commit; on your own machine that is almost
 // always you, and "Timothy Ricks changed the hero" reads oddly about yourself.
-const who = (commit, me) => (me && commit.email === me ? 'You' : commit.author);
+const who = (commit: HistoryCommit, me: string | null | undefined): string =>
+  me && commit.email === me ? 'You' : commit.author;
 
-function Section({ title, count, open, onToggle, children }) {
+interface SectionProps {
+  title: string;
+  count?: number | null;
+  open: boolean;
+  onToggle: () => void;
+  children?: ReactNode;
+}
+
+function Section({ title, count, open, onToggle, children }: SectionProps) {
   return (
     <div className={`history-section ${open ? 'open' : ''}`}>
       <button className="history-section-head" onClick={onToggle}>
@@ -111,6 +214,22 @@ function Section({ title, count, open, onToggle, children }) {
       {open && children}
     </div>
   );
+}
+
+export interface HistoryPanelProps {
+  project: { path: string } | null | undefined;
+  gitInfo: GitInfo | null | undefined;
+  onRefreshGit?: () => void;
+  previewRef: string | null | undefined;
+  onPreviewCommit?: (commit: HistoryCommit) => void;
+  onExitPreview?: () => void;
+  onRestoreFile?: (commit: HistoryCommit, file: HistoryCommitFile) => void;
+  onRestoreProject?: (commit: HistoryCommit) => void;
+  onOpenFile?: (file: FileBrowserFile) => void;
+  onSwitchBranch?: (branch: string) => void;
+  onMergeBranch?: (branch: string) => void;
+  onDeleteBranch?: (branch: string) => void;
+  showToast?: ShowToast;
 }
 
 export default function HistoryPanel({
@@ -127,15 +246,20 @@ export default function HistoryPanel({
   onMergeBranch,
   onDeleteBranch,
   showToast,
-}) {
-  const [commits, setCommits] = useState([]);
+}: HistoryPanelProps) {
+  const [commits, setCommits] = useState<HistoryCommit[]>([]);
   const [atEnd, setAtEnd] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [expanded, setExpanded] = useState(null); // hash of the open commit
-  const [worktrees, setWorktrees] = useState([]);
-  const [allFiles, setAllFiles] = useState([]);
-  const [open, setOpen] = useState({ timeline: true, files: false, branches: false, worktrees: false });
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null); // hash of the open commit
+  const [worktrees, setWorktrees] = useState<HistoryWorktree[]>([]);
+  const [allFiles, setAllFiles] = useState<GitDescribedFile[]>([]);
+  const [open, setOpen] = useState<Record<SectionId, boolean>>({
+    timeline: true,
+    files: false,
+    branches: false,
+    worktrees: false,
+  });
 
   const branch = gitInfo?.branch;
 
@@ -156,10 +280,13 @@ export default function HistoryPanel({
           return;
         }
         const r = result.value;
-        setCommits((prev) => (append ? [...prev, ...(r?.commits || [])] : r?.commits || []));
+        const next = (r?.commits || [])
+          .map(asHistoryCommit)
+          .filter((c): c is HistoryCommit => c != null);
+        setCommits((prev) => (append ? [...prev, ...next] : next));
         setAtEnd(!!r?.atEnd);
-      } catch (err) {
-        setError(String(err?.message || err));
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }
@@ -174,7 +301,6 @@ export default function HistoryPanel({
     setLoading(true);
     setCommits([]);
     load(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.path, branch, gitInfo?.head]);
 
   // The whole project, with what has happened to each file. Read when the
@@ -198,11 +324,13 @@ export default function HistoryPanel({
         setWorktrees([]);
         return;
       }
-      setWorktrees(r.value || []);
+      setWorktrees(
+        (r.value || []).map(asHistoryWorktree).filter((w): w is HistoryWorktree => w != null)
+      );
     });
   }, [project, open.worktrees, branch]);
 
-  const toggle = (id) => setOpen((o) => ({ ...o, [id]: !o[id] }));
+  const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
   if (!project) return null;
   if (gitInfo && !gitInfo.isRepo) {
@@ -222,7 +350,7 @@ export default function HistoryPanel({
   }
 
   const me = gitInfo?.userEmail;
-  let lastDay = null;
+  let lastDay: string | null = null;
 
   return (
     <div className="panel-section grow">
@@ -335,7 +463,7 @@ export default function HistoryPanel({
         >
           <FileBrowser
             files={allFiles}
-            onOpen={(f) => onOpenFile?.(f)}
+            onOpen={(f: FileBrowserFile) => onOpenFile?.(f)}
             emptyMessage="Nothing here yet."
           />
         </Section>
@@ -363,7 +491,7 @@ export default function HistoryPanel({
               )}
               <BranchActions
                 branch={b}
-                current={branch}
+                current={branch ?? ''}
                 trunk={gitInfo?.trunk}
                 onMerge={onMergeBranch}
                 onDelete={onDeleteBranch}

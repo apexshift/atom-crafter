@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, type ChangeEvent, type ReactNode } from 'react';
 import { MinusIcon, PencilIcon, PlusIcon } from '../icons/index.ts';
 import Dropdown from '../ui/Dropdown.jsx';
+import type { FrameworkScaleGroup } from '../../shared/frameworkSettings';
 import {
   appendRingStep,
   computeScaleStepBounds,
@@ -14,7 +15,9 @@ import {
 // Scale editor laid out after Core Framework's Automatic Fluid Typography:
 // a Base Settings card, then a visual scale whose base step is highlighted.
 
-function withSteps(group, nextLabels) {
+type ManualSize = { min: number; max: number };
+
+function withSteps(group: FrameworkScaleGroup, nextLabels: string[]): FrameworkScaleGroup {
   const prev = parseScaleSteps(group.steps);
   const next = sortStepsByRing(nextLabels);
   const baseLabel = prev[group.baseScaleIndex];
@@ -24,29 +27,24 @@ function withSteps(group, nextLabels) {
   }
   let manualSizes = group.manualSizes;
   if (Array.isArray(manualSizes)) {
-    const byLabel = new Map(prev.map((s, i) => [s, manualSizes[i]]));
+    const sizes = manualSizes;
+    const byLabel = new Map(prev.map((s, i) => [s, sizes[i]]));
     manualSizes = next.map((s) => byLabel.get(s) ?? { min: group.minSize ?? 16, max: group.maxSize ?? 20 });
   }
   return { ...group, steps: next.join(','), baseScaleIndex, manualSizes };
 }
 
-function parsePx(raw, fallback) {
+function parsePx(raw: string, fallback: number): number {
   const n = parseFloat(raw);
   return Number.isFinite(n) ? n : fallback;
 }
 
-function fmtPx(n) {
+function fmtPx(n: number): string {
   const r = Math.round(n * 100) / 100;
   return Number.isInteger(r) ? `${r}px` : `${r}px`;
 }
 
-function ratioLabel(n) {
-  const named = namedScaleRatio(n);
-  if (named) return `${named.name} (${named.value})`;
-  return String(n);
-}
-
-function ratioOptions(current) {
+function ratioOptions(current: number): Array<{ value: string; label: string }> {
   const named = namedScaleRatio(current);
   const options = SCALE_RATIOS.map((r) => ({
     value: String(r.value),
@@ -58,7 +56,12 @@ function ratioOptions(current) {
   return options;
 }
 
-function Field({ label, children }) {
+interface FieldProps {
+  label: string;
+  children: ReactNode;
+}
+
+function Field({ label, children }: FieldProps) {
   return (
     <div className="framework-scale-field">
       <span>{label}</span>
@@ -67,7 +70,13 @@ function Field({ label, children }) {
   );
 }
 
-function SizeInput({ label, value, onChange }) {
+interface SizeInputProps {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+}
+
+function SizeInput({ label, value, onChange }: SizeInputProps) {
   return (
     <div className="framework-scale-size">
       <input
@@ -75,14 +84,20 @@ function SizeInput({ label, value, onChange }) {
         className="framework-scale-px"
         aria-label={label}
         value={value}
-        onChange={(e) => onChange(parsePx(e.target.value, value))}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(parsePx(e.target.value, value))}
       />
       <span className="framework-scale-unit">px</span>
     </div>
   );
 }
 
-function RatioField({ label, value, onChange }) {
+interface RatioFieldProps {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+}
+
+function RatioField({ label, value, onChange }: RatioFieldProps) {
   const [custom, setCustom] = useState(() => !namedScaleRatio(value));
   return (
     <div className="framework-scale-ratio-row" aria-label={label}>
@@ -93,14 +108,14 @@ function RatioField({ label, value, onChange }) {
           className="framework-scale-px"
           aria-label={label}
           value={value}
-          onChange={(e) => onChange(parsePx(e.target.value, value))}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(parsePx(e.target.value, value))}
         />
       ) : (
         <Dropdown
           value={String(namedScaleRatio(value)?.value ?? value)}
           options={ratioOptions(value)}
           livePreview={false}
-          onChange={(next) => onChange(parseFloat(next))}
+          onChange={(next: string) => onChange(parseFloat(next))}
         />
       )}
       <button
@@ -116,8 +131,31 @@ function RatioField({ label, value, onChange }) {
   );
 }
 
-export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
-  const g = group || { namingConvention: '', steps: '', mode: 'fluid', baseScaleIndex: 0 };
+export interface FrameworkScaleEditorLabels {
+  sizeMin?: string;
+  sizeMax?: string;
+  prefix?: string;
+  preview?: 'bars' | string;
+  naming?: string;
+}
+
+export interface FrameworkScaleEditorProps {
+  group: FrameworkScaleGroup | null | undefined;
+  onChange: (next: FrameworkScaleGroup) => void;
+  labels?: FrameworkScaleEditorLabels;
+}
+
+export default function FrameworkScaleEditor({
+  group,
+  onChange,
+  labels = {},
+}: FrameworkScaleEditorProps) {
+  const g: FrameworkScaleGroup = group || {
+    namingConvention: '',
+    steps: '',
+    mode: 'fluid',
+    baseScaleIndex: 0,
+  };
   const steps = parseScaleSteps(g.steps);
   const minRatio = g.minRatio ?? g.ratio ?? 1.333;
   const maxRatio = g.maxRatio ?? g.ratio ?? 1.333;
@@ -150,7 +188,7 @@ export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
           aria-label="Manual"
           aria-pressed={!fluid}
           onClick={() => {
-            const sizes =
+            const sizes: ManualSize[] =
               Array.isArray(g.manualSizes) && g.manualSizes.length === steps.length
                 ? g.manualSizes
                 : bounds.map((row) => ({
@@ -201,7 +239,7 @@ export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
                 value={steps[g.baseScaleIndex] ?? steps[0] ?? ''}
                 options={steps.map((step) => ({ value: step, label: step }))}
                 livePreview={false}
-                onChange={(step) => {
+                onChange={(step: string) => {
                   const at = steps.indexOf(step);
                   onChange({ ...g, baseScaleIndex: at < 0 ? 0 : at });
                 }}
@@ -214,7 +252,9 @@ export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
               aria-label="Naming convention"
               value={g.namingConvention ?? ''}
               spellCheck={false}
-              onChange={(e) => onChange({ ...g, namingConvention: e.target.value })}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                onChange({ ...g, namingConvention: e.target.value })
+              }
             />
           </Field>
         </div>
@@ -321,8 +361,8 @@ export default function FrameworkScaleEditor({ group, onChange, labels = {} }) {
           {steps.map((step, i) => {
             const size = g.manualSizes?.[i] ?? { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
             const varName = `--${prefix}-${step}`;
-            const patch = (part, raw) => {
-              const fallback = { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
+            const patch = (part: 'min' | 'max', raw: string) => {
+              const fallback: ManualSize = { min: g.minSize ?? 16, max: g.maxSize ?? 20 };
               const next = (g.manualSizes ?? steps.map(() => fallback)).map((row, at) =>
                 at === i ? { ...row, [part]: parsePx(raw, row[part]) } : row
               );

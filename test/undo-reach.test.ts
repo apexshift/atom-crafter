@@ -42,7 +42,7 @@ describe('undo-reach', () => {
   });
 
   test('the variables panel records its edits', () => {
-    const vars = read('src', 'panels', 'VariablesView.jsx');
+    const vars = read('src', 'panels', 'VariablesView.tsx');
     for (const [what, near] of [
       ['a value', 'const save = useCallback'],
       ['a new variable', 'const add = useCallback'],
@@ -61,9 +61,9 @@ describe('undo-reach', () => {
   });
 
   test('other panels record their edits', () => {
-    const assets = read('src', 'panels', 'AssetsPanel.jsx');
+    const assets = read('src', 'panels', 'AssetsPanel.tsx');
     expect(/onRecordUndo\?\.\(\{/.test(assets), 'the assets panel records a move').toBe(true);
-    const cms = read('src', 'panels', 'CmsView.jsx');
+    const cms = read('src', 'panels', 'CmsView.tsx');
     expect(/onRecordUndo\(\{/.test(cms), 'and the CMS records a save').toBe(true);
   });
 });

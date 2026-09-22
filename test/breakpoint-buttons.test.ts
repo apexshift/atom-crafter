@@ -18,7 +18,7 @@ import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW_PANE = fs.readFileSync(
-  path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.jsx'),
+  path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.tsx'),
   'utf8'
 );
 
@@ -35,7 +35,7 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
     // The old format: a literal array of { key, commandId, Icon, width, from }
     // entries. Buttons now come from mapping over the `breakpoints` prop.
     expect(PREVIEW_PANE).not.toMatch(/const DEVICES = \[/);
-    expect(PREVIEW_PANE).toContain('function devicesFor(breakpoints)');
+    expect(PREVIEW_PANE).toMatch(/function devicesFor\(breakpoints(?::\s*Breakpoint\[\])?\)/);
     expect(PREVIEW_PANE).toContain('const DEVICES = React.useMemo(() => devicesFor(breakpoints)');
   });
 
@@ -105,8 +105,9 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
     // shortcut. Without an explicit early return, `DEVICES.find(d =>
     // d.commandId === cmd)` matches null against null and silently
     // switches the canvas to that breakpoint on almost every keypress.
+    const onKeyStart = PREVIEW_PANE.search(/const onKey = \(e(?::\s*KeyboardEvent)?\)\s*=>\s*\{/);
     const onKeyBlock = PREVIEW_PANE.slice(
-      PREVIEW_PANE.indexOf('const onKey = (e) => {'),
+      onKeyStart,
       PREVIEW_PANE.indexOf('window.addEventListener(\'keydown\', onKey)'),
     );
     expect(onKeyBlock).toMatch(/if\s*\(\s*!cmd\s*\)\s*return/);

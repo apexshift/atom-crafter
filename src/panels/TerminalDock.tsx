@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import TerminalPane from './TerminalPane.jsx';
+import type { TerminalPaneHandle } from './TerminalPane.jsx';
 import Dropdown from '../ui/Dropdown.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../icons/index.ts';
 import { ipc } from '../ipc.ts';
@@ -21,21 +22,27 @@ import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 const MODE_KEY = 'atomcrafter.terminal.autoLaunch';
 const CUSTOM_KEY = 'atomcrafter.terminal.autoLaunchCustom';
 
-const AUTO_LAUNCH_OPTIONS = [
+type AutoLaunchMode = 'none' | 'claude' | 'codex' | 'custom';
+
+const AUTO_LAUNCH_OPTIONS: Array<{ value: AutoLaunchMode; label: string }> = [
   { value: 'none', label: 'Shell only' },
   { value: 'claude', label: 'Claude Code' },
   { value: 'codex', label: 'Codex' },
   { value: 'custom', label: 'Custom…' },
 ];
 
-const readStored = (key, fallback) => {
+function isAutoLaunchMode(value: string): value is AutoLaunchMode {
+  return value === 'none' || value === 'claude' || value === 'codex' || value === 'custom';
+}
+
+const readStored = (key: string, fallback: string): string => {
   try {
     return localStorage.getItem(key) ?? fallback;
   } catch {
     return fallback;
   }
 };
-const store = (key, value) => {
+const store = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value);
   } catch {
@@ -48,20 +55,26 @@ const store = (key, value) => {
 const MAX_LABEL = 22;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 
+export interface TerminalTab {
+  id: string;
+  oscTitle: string;
+  processName: string;
+}
+
 // Login shells are invoked as `-zsh`; the dash isn't part of the name.
-const stripLoginDash = (name) => (name.startsWith('-') ? name.slice(1) : name);
+const stripLoginDash = (name: string): string => (name.startsWith('-') ? name.slice(1) : name);
 
 // A label that is only a path (no spaces) is almost always the cwd —
 // oh-my-zsh's default title is the truncated cwd. Its tail is the useful part
 // but truncation keeps the head, so collapse it to the basename first. Titles
 // with spaces ("feat: split a/b") are left alone.
-const shortenPathLike = (label) => {
+const shortenPathLike = (label: string): string => {
   if (/\s/.test(label) || !label.includes('/')) return label;
   const parts = label.split('/').filter(Boolean);
   return parts[parts.length - 1] || label;
 };
 
-function cleanLabel(raw) {
+function cleanLabel(raw: string): string {
   // Flatten the whitespace a multi-line or padded title would otherwise carry
   // into the tab bar. Control chars become spaces rather than being dropped —
   // deleting the newline in 'build\nfinished' would read as 'buildfinished'.
@@ -77,25 +90,47 @@ function cleanLabel(raw) {
 // OSC title at all (macOS's /etc/zshrc gates its title hook on
 // TERM_PROGRAM=Apple_Terminal, and main reports 'atomcrafter'), and the process name
 // only arrives once main has polled the pty.
-export function tabLabel(tab, index) {
+export function tabLabel(tab: TerminalTab, index: number): string {
   return cleanLabel(tab.oscTitle || stripLoginDash(tab.processName)) || `${index + 1}`;
 }
 
 // Four shells all report "zsh", which makes the tab bar useless for telling
 // them apart — so a label that isn't unique gets its position appended. Tabs
 // whose foreground program named itself keep the name alone.
-export function tabLabels(tabs) {
+export function tabLabels(tabs: TerminalTab[]): string[] {
   const raw = tabs.map(tabLabel);
-  const counts = new Map();
+  const counts = new Map<string, number>();
   for (const label of raw) counts.set(label, (counts.get(label) || 0) + 1);
-  return raw.map((label, i) => (counts.get(label) > 1 ? `${label} ${i + 1}` : label));
+  return raw.map((label, i) => ((counts.get(label) || 0) > 1 ? `${label} ${i + 1}` : label));
+}
+
+function asTerminalProcessEvent(data: unknown): { id: string; name: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const id = Reflect.get(data, 'id');
+  const name = Reflect.get(data, 'name');
+  if (typeof id !== 'string' || typeof name !== 'string') return null;
+  return { id, name };
+}
+
+export interface TerminalDockProps {
+  projectPath: string;
+  open: boolean;
+  onClose: () => void;
+  height: number;
+  onHeightChange: (height: number) => void;
 }
 
 // ---------------------------------------------------------------------------
 
-export default function TerminalDock({ projectPath, open, onClose, height, onHeightChange }) {
-  const [tabs, setTabs] = useState([]);
-  const [activeId, setActiveId] = useState(null);
+export default function TerminalDock({
+  projectPath,
+  open,
+  onClose,
+  height,
+  onHeightChange,
+}: TerminalDockProps) {
+  const [tabs, setTabs] = useState<TerminalTab[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const nextNumber = useRef(1);
   // The project-switch cleanup below has to see the tabs as they are when it
   // runs, not as they were on the render that registered it.
@@ -104,10 +139,13 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
 
   const [dragging, setDragging] = useState(false);
 
-  const [mode, setMode] = useState(() => readStored(MODE_KEY, 'none'));
+  const [mode, setMode] = useState<AutoLaunchMode>(() => {
+    const stored = readStored(MODE_KEY, 'none');
+    return isAutoLaunchMode(stored) ? stored : 'none';
+  });
   const [custom, setCustom] = useState(() => readStored(CUSTOM_KEY, ''));
 
-  const paneRefs = useRef(new Map());
+  const paneRefs = useRef(new Map<string, TerminalPaneHandle>());
 
   // What a new tab runs once its shell settles. Read when the pty starts, so
   // changing it affects the next terminal rather than the ones already open.
@@ -121,7 +159,7 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
   }, [projectPath]);
 
   const closeTab = useCallback(
-    (id) => {
+    (id: string) => {
       ipc.terminal.close({ id });
       paneRefs.current.delete(id);
       const index = tabs.findIndex((t) => t.id === id);
@@ -159,7 +197,10 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
   // Foreground process name for every pty, pushed by main only when it changes
   // — one listener for the whole dock rather than one per pane.
   useEffect(() => {
-    return ipc.terminal.onProcess(({ id, name }) => {
+    return ipc.terminal.onProcess((raw) => {
+      const event = asTerminalProcessEvent(raw);
+      if (!event) return;
+      const { id, name } = event;
       setTabs((prev) =>
         prev.some((t) => t.id === id && t.processName !== name)
           ? prev.map((t) => (t.id === id ? { ...t, processName: name } : t))
@@ -168,7 +209,7 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
     });
   }, []);
 
-  const setTabTitle = useCallback((id, oscTitle) => {
+  const setTabTitle = useCallback((id: string, oscTitle: string) => {
     // A shell re-emits its OSC title on every prompt; bail on repeats rather
     // than re-rendering the whole tab bar for nothing.
     setTabs((prev) =>
@@ -180,16 +221,16 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
 
   // --- Resize ------------------------------------------------------------
 
-  const onHandleDown = (e) => {
+  const onHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const startY = e.clientY;
     const startHeight = height;
     setDragging(true);
 
     // Dragging up (a smaller clientY) makes the dock taller.
-    const onMove = (ev) =>
+    const onMove = (ev: PointerEvent) =>
       onHeightChange(clampDockHeight(startHeight + (startY - ev.clientY), window.innerHeight));
-    const onUp = (ev) => {
+    const onUp = (ev: PointerEvent) => {
       onMove(ev);
       setDragging(false);
       window.removeEventListener('pointermove', onMove);
@@ -213,7 +254,7 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
     return () => cancelAnimationFrame(raf);
   }, [open, activeId, height]);
 
-  const setPaneRef = useCallback((id, ref) => {
+  const setPaneRef = useCallback((id: string, ref: TerminalPaneHandle | null) => {
     if (ref) paneRefs.current.set(id, ref);
     else paneRefs.current.delete(id);
   }, []);
@@ -277,7 +318,8 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
             value={mode}
             options={AUTO_LAUNCH_OPTIONS}
             livePreview={false}
-            onChange={(v) => {
+            onChange={(v: string) => {
+              if (!isAutoLaunchMode(v)) return;
               setMode(v);
               store(MODE_KEY, v);
             }}
@@ -298,11 +340,11 @@ export default function TerminalDock({ projectPath, open, onClose, height, onHei
             style={{ display: tab.id === activeId ? 'block' : 'none' }}
           >
             <TerminalPane
-              ref={(ref) => setPaneRef(tab.id, ref)}
+              ref={(ref: TerminalPaneHandle | null) => setPaneRef(tab.id, ref)}
               terminalId={tab.id}
               projectPath={projectPath}
               autoLaunch={autoLaunch}
-              onTitleChange={(title) => setTabTitle(tab.id, title)}
+              onTitleChange={(title: string) => setTabTitle(tab.id, title)}
             />
           </div>
         ))}

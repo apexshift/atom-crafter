@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import {
   ChevronDownIcon,
@@ -11,6 +11,11 @@ import { clampDockHeight } from '../bottomDockHeight.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
 import {
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_WARMUP_MS,
+} from '../shortcuts/tooltipTimings.ts';
+import {
   ALL_PANES,
   collapsePane,
   expandPane,
@@ -21,20 +26,32 @@ import {
   readAccordion,
   toggleMaximize,
   writeAccordion,
+  type AccordionState,
+  type DockPaneId,
 } from '../code-dock/codeDockAccordion.ts';
-import { paneViews, resolveRawTarget, routeSelectionToPane } from '../code-dock/codeDockBinding.ts';
+import {
+  paneViews,
+  resolveRawTarget,
+  routeSelectionToPane,
+  type ApplyResult,
+  type DockSelection,
+  type PaneView,
+  type TemplateCodec,
+} from '../code-dock/codeDockBinding.ts';
+import type { PageModel } from '../page/pageModel';
+import type { EditTargetChrome } from '../code-dock/codeDockEditTarget.ts';
 
 // Bottom code dock: Frontmatter / HTML / CSS / JavaScript accordion sharing
 // the terminal's slot. All four panes are live CodeMirror via the binding.
 
-const PANE_LABELS = {
+const PANE_LABELS: Record<DockPaneId, string> = {
   frontmatter: 'Frontmatter',
   html: 'HTML',
   css: 'CSS',
   js: 'JavaScript',
 };
 
-const PANE_LANG = {
+const PANE_LANG: Record<DockPaneId, string> = {
   frontmatter: 'javascript',
   html: 'html',
   css: 'css',
@@ -42,6 +59,28 @@ const PANE_LANG = {
 };
 
 const accordionStore = localAccordionStore();
+
+export interface CodeDockNudge {
+  pane: DockPaneId;
+  seq: number;
+}
+
+export interface CodeDockProps {
+  open: boolean;
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  onClose: () => void;
+  height: number;
+  onHeightChange: (height: number) => void;
+  model: PageModel | null | undefined;
+  selection: DockSelection | null | undefined;
+  /** Selection-driven focus from Enter / Edit code: `{ pane, seq }`. */
+  nudge?: CodeDockNudge | null;
+  /** Drill-in / layout chrome: `{ name, path }` or null for pages. */
+  editTarget?: EditTargetChrome | null;
+  codec?: TemplateCodec | null;
+  onApplyPane?: (pane: DockPaneId, next: string) => ApplyResult | void;
+}
 
 export default function CodeDock({
   open,
@@ -58,13 +97,13 @@ export default function CodeDock({
   editTarget = null,
   codec = null,
   onApplyPane,
-}) {
-  const [accordion, setAccordion] = useState(() => readAccordion(accordionStore));
+}: CodeDockProps) {
+  const [accordion, setAccordion] = useState<AccordionState>(() => readAccordion(accordionStore));
   const [dragging, setDragging] = useState(false);
   // HTML mid-edit can refuse (bail / multi-root / empty). Keep the draft in
   // the editor and show the reason inline instead of resetting to last-good.
-  const [htmlDraft, setHtmlDraft] = useState(null);
-  const [htmlError, setHtmlError] = useState(null);
+  const [htmlDraft, setHtmlDraft] = useState<string | null>(null);
+  const [htmlError, setHtmlError] = useState<string | null>(null);
   const wasOpenRef = useRef(open);
 
   const views = useMemo(
@@ -107,14 +146,14 @@ export default function CodeDock({
     setHtmlError(null);
   }, [htmlEditorKey]);
 
-  const onHandleDown = (e) => {
+  const onHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const startY = e.clientY;
     const startHeight = height;
     setDragging(true);
-    const onMove = (ev) =>
+    const onMove = (ev: PointerEvent) =>
       onHeightChange(clampDockHeight(startHeight + (startY - ev.clientY), window.innerHeight));
-    const onUp = (ev) => {
+    const onUp = (ev: PointerEvent) => {
       onMove(ev);
       setDragging(false);
       window.removeEventListener('pointermove', onMove);
@@ -124,7 +163,7 @@ export default function CodeDock({
     window.addEventListener('pointerup', onUp);
   };
 
-  const renderPaneBody = (pane, view) => {
+  const renderPaneBody = (pane: DockPaneId, view: PaneView | undefined) => {
     if (!view) {
       return <div className="code-dock-empty">Open a page to edit code.</div>;
     }
@@ -150,7 +189,7 @@ export default function CodeDock({
           key={editorKey}
           language={PANE_LANG[pane]}
           value={value}
-          onChange={(next) => {
+          onChange={(next: string) => {
             if (isHtml) setHtmlDraft(next);
             const result = onApplyPane?.(pane, next);
             if (isHtml) {
@@ -191,7 +230,10 @@ export default function CodeDock({
       <div className="code-dock-bar">
         <span className="code-dock-title">Code</span>
         <span className="spacer" />
-        <FloatingDelayGroup>
+        <FloatingDelayGroup
+          delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+          timeoutMs={TOOLTIP_WARMUP_MS}
+        >
           <ShortcutTooltip commandId="toggleCodeFullscreen" label={fullscreen ? 'Restore Dock' : 'Full Screen'} placement="bottom">
             <button
               type="button"

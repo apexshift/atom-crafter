@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
-import { setHost } from '../style-panel/lib/host.ts';
+import { setHost, type HostNode, type HostState, type SpacingHover, type UndoCommand } from '../style-panel/lib/host.ts';
 import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
+import type { Breakpoint } from '../breakpointEditing.ts';
 import '../style-panel/utilities.css';
 import '../style-panel/embed-editor.css';
 import { clickNote } from '../ui/sound.js';
@@ -19,6 +20,36 @@ import { ipc } from '../ipc';
 // Choosing which of those to author into is the panel's own "Add custom styles
 // in:" control — the same one it has always had, now listing project sources.
 
+type StyleHostFile = HostState['files'][number];
+
+function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; size?: number }> | undefined): StyleHostFile[] {
+  if (!files) return [];
+  return files.map((f) => ({
+    rel: f.rel ?? '',
+    name: f.name ?? '',
+    path: f.path,
+    size: f.size ?? 0,
+  }));
+}
+
+export interface StylePanelProps {
+  project: { path: string } | null;
+  model?: { nodes?: HostNode[] } | null;
+  node?: { id: string } | null;
+  device?: string;
+  breakpoints?: Breakpoint[] | null;
+  pathOf?: ((nodeId: string) => string | null) | null;
+  onWriteStyleNode?: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null;
+  onSelectNode?: ((nodeId: string) => void) | null;
+  onRecordUndo?: ((cmd: UndoCommand) => void) | null;
+  onAddClass?: ((className: string) => void) | null;
+  onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
+  renderedClasses?: string[];
+  projectClasses?: string[];
+  historyTick?: number;
+  openFilePath?: string | null;
+}
+
 export default function StylePanel({
   project,
   model,
@@ -35,16 +66,16 @@ export default function StylePanel({
   projectClasses,
   historyTick,
   openFilePath,
-}) {
-  const [files, setFiles] = useState([]);
-  const [astroFiles, setAstroFiles] = useState([]);
+}: StylePanelProps) {
+  const [files, setFiles] = useState<StyleHostFile[]>([]);
+  const [astroFiles, setAstroFiles] = useState<StyleHostFile[]>([]);
 
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
     ipc.style.listFiles(project.path).then((r) => {
       if (!live) return;
-      setFiles(r.ok ? r.value?.files || [] : []);
+      setFiles(r.ok ? toHostFiles(r.value?.files) : []);
     });
     return () => {
       live = false;
@@ -59,7 +90,7 @@ export default function StylePanel({
     if (!project?.path) return undefined;
     ipc.style.listAstroFiles(project.path).then((r) => {
       if (!live) return;
-      setAstroFiles(r.ok ? r.value?.files || [] : []);
+      setAstroFiles(r.ok ? toHostFiles(r.value?.files) : []);
     });
     return () => {
       live = false;
@@ -70,7 +101,7 @@ export default function StylePanel({
   // its parent's, so EmbedEditor would read an empty bridge on mount and
   // settle on "No element selected". setHost only notifies on real changes,
   // so calling it every render is cheap.
-  const hostPatch = {
+  const hostPatch: Partial<HostState> = {
     projectPath: project?.path || null,
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
@@ -95,14 +126,13 @@ export default function StylePanel({
 
   useEffect(() => {
     setHost(hostPatch);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.path, model, node?.id, device, files, astroFiles, openFilePath, onWriteStyleNode, onSelectNode, onRecordUndo, onAddClass, onSpacingHover, renderedClasses, projectClasses, historyTick]);
 
   // The panel's popups (clip path, transitions, background, grid) are portaled
   // to <body> and were written for moden, where the panel filled the window —
   // so their backdrop spans the viewport and the sheets size to it. Publish
   // this panel's box so they can be bound to it instead; see styles.css.
-  const hostRef = useRef(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return undefined;
@@ -143,7 +173,7 @@ export default function StylePanel({
     <div
       className={`style-panel-host ${popupOpen ? 'is-locked' : ''}`}
       ref={hostRef}
-      onClick={(event) => {
+      onClick={(event: React.MouseEvent<HTMLDivElement>) => {
         const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (button && !button.disabled) clickNote();
       }}

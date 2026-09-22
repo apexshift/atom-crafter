@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Breakpoint } from '../breakpointEditing.ts';
 
 // Freeform canvas: the page rendered at every breakpoint side by side on a
 // pannable, zoomable surface. Drag anywhere to pan; pinch (or ⌘/Ctrl+wheel)
@@ -19,7 +20,7 @@ import React from 'react';
 // equivalent (it's this view's own approximation of a real device), so it's
 // a lookup over the fixed default ids, same as PreviewPane's icons.
 const DESKTOP_FRAME_WIDTH = 1440;
-const VIEWPORT_HEIGHT = {
+const VIEWPORT_HEIGHT: Record<string, number> = {
   desktop: 900,
   tablet: 1024,
   'mobile-landscape': 400,
@@ -30,15 +31,27 @@ const MAX_PAGE_HEIGHT = 30000; // sanity cap for runaway pages
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
-const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
-export default function CanvasView({ url, refreshKey, breakpoints }) {
-  const wrapRef = React.useRef(null);
-  const iframeRefs = React.useRef({}); // key -> iframe element
-  const [view, setView] = React.useState(null); // {x, y, s}
+interface CanvasViewState {
+  x: number;
+  y: number;
+  s: number;
+}
+
+export interface CanvasViewProps {
+  url: string;
+  refreshKey: number | string;
+  breakpoints: Breakpoint[];
+}
+
+export default function CanvasView({ url, refreshKey, breakpoints }: CanvasViewProps) {
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const iframeRefs = React.useRef<Record<string, HTMLIFrameElement | null>>({}); // key -> iframe element
+  const [view, setView] = React.useState<CanvasViewState | null>(null);
   const [panning, setPanning] = React.useState(false);
-  const [heights, setHeights] = React.useState({}); // key -> page height
-  const viewRef = React.useRef(null);
+  const [heights, setHeights] = React.useState<Record<string, number>>({}); // key -> page height
+  const viewRef = React.useRef<CanvasViewState | null>(null);
   viewRef.current = view;
 
   // Frame layout in world coordinates, using live page heights.
@@ -60,14 +73,16 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
 
   // Page heights reported by the preload inside each preview iframe.
   React.useEffect(() => {
-    const onMessage = (e) => {
-      if (e.data?.type !== 'avb:page-height' || typeof e.data.height !== 'number') return;
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data;
+      if (!data || typeof data !== 'object' || !('type' in data) || !('height' in data)) return;
+      if (data.type !== 'avb:page-height' || typeof data.height !== 'number') return;
       const entry = Object.entries(iframeRefs.current).find(
         ([, el]) => el && el.contentWindow === e.source
       );
       if (!entry) return;
       const [key] = entry;
-      const height = Math.round(e.data.height);
+      const height = Math.round(data.height);
       setHeights((h) => (h[key] === height ? h : { ...h, [key]: height }));
     };
     window.addEventListener('message', onMessage);
@@ -107,7 +122,7 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
   React.useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const onWheel = (e) => {
+    const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       userMovedRef.current = true;
       const rect = el.getBoundingClientRect();
@@ -128,7 +143,7 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const onPointerDown = (e) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 1) return;
     const v0 = viewRef.current;
     if (!v0) return;
@@ -137,7 +152,7 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
     setPanning(true);
     const sx = e.clientX;
     const sy = e.clientY;
-    const onMove = (ev) =>
+    const onMove = (ev: PointerEvent) =>
       setView({ ...v0, x: v0.x + ev.clientX - sx, y: v0.y + ev.clientY - sy });
     const onUp = () => {
       setPanning(false);
@@ -149,7 +164,7 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
   };
 
   // Zoom buttons zoom around the viewport center.
-  const zoomTo = (nextS) => {
+  const zoomTo = (nextS: number) => {
     const el = wrapRef.current;
     const v = viewRef.current;
     if (!el || !v) return;
@@ -187,10 +202,10 @@ export default function CanvasView({ url, refreshKey, breakpoints }) {
               </div>
               <iframe
                 key={`${url}-${refreshKey}`}
-                ref={(el) => (iframeRefs.current[f.key] = el)}
+                ref={(el) => { iframeRefs.current[f.key] = el; }}
                 src={`${url}#avb-design`}
                 title={`${f.label} preview`}
-                onLoad={(e) =>
+                onLoad={(e: React.SyntheticEvent<HTMLIFrameElement>) =>
                   e.currentTarget.contentWindow?.postMessage(
                     { type: 'avb:set-vh', px: f.viewportHeight },
                     '*'

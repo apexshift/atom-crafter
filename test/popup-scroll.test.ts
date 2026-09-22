@@ -128,7 +128,7 @@ describe('popup-scroll — panel locked while a popup is open', () => {
     });
 
     test('the panel asks and wears the answer', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.jsx'), 'utf8');
+      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.tsx'), 'utf8');
       expect(/usePopupOpen\(hostRef\)/.test(panel), 'the panel asks').toBe(true);
       expect(/popupOpen \? 'is-locked' : ''/.test(panel), 'and wears the answer').toBe(true);
     });
