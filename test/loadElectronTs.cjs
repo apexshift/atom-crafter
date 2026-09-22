@@ -1,7 +1,8 @@
-// Registers the same Module._extensions['.ts'] transpile hook electron/main.js
-// uses, so Vitest capability tests can `require()` converted electron modules
-// that use ESM `import` (including `import { ipcMain } from 'electron'`) and
-// still intercept that load via Module.prototype.require.
+// Registers a Module._extensions['.ts'] transpile hook (the one electron/main
+// used before it ran from the dist emit), so Vitest capability tests can
+// `require()` electron modules from source that use ESM `import` (including
+// `import { ipcMain } from 'electron'`) and still intercept that load via
+// Module.prototype.require.
 'use strict';
 
 const fs = require('fs');

@@ -20,6 +20,7 @@ import {
 } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
+import { electronSourceDir, MODULE_EXT } from './appPaths.ts';
 import { resolveNodeBin, nodeCliCommand } from './nodeBin.ts';
 import { findFreePort, portAnswers, serverAlive } from './netProbe.ts';
 import { probeUrl } from './devProbe.ts';
@@ -491,7 +492,7 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
 // the way they always did.
 let MORPH_CLIENT = '';
 try {
-  MORPH_CLIENT = fs.readFileSync(path.join(__dirname, 'morphClient.js'), 'utf8');
+  MORPH_CLIENT = fs.readFileSync(path.join(electronSourceDir(), 'morphClient.js'), 'utf8');
 } catch {
   MORPH_CLIENT = '';
 }
@@ -533,9 +534,10 @@ function writeMarkerConfig(projectPath: string): string | null {
     // inside app.asar — it would fail the config import and take the whole
     // preview down. build.asarUnpack keeps a real copy on disk beside the
     // archive; this points at that copy. Unpacked in dev too (no asar in the
-    // path), so the replace is a no-op there.
+    // path), so the replace is a no-op there. The compiled parser under dist/
+    // when the app runs, its source when a test does.
     const parserPath = path
-      .join(__dirname, 'astroParser.ts')
+      .join(__dirname, `astroParser${MODULE_EXT}`)
       .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
     const pagesDir = toPosix(path.join(projectPath, 'src', 'pages'));
     const srcDir = toPosix(path.join(projectPath, 'src'));
@@ -1003,7 +1005,7 @@ async function doDevStart(projectPath: string): Promise<DevStartResult> {
     // Dependencies missing or incomplete — install with the right PM first.
     // Lazy-required: Project on disk calls this module's trailingSlash() the
     // same way, and a top-level require on both sides would cycle.
-    const projectMod: unknown = require('./project.ts');
+    const projectMod: unknown = require(`./project${MODULE_EXT}`);
     if (!isProjectInstallModule(projectMod)) {
       throw new Error('project.ts is missing install');
     }

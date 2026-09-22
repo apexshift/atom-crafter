@@ -64,13 +64,12 @@ for (const line of ipcObj.split('\n')) {
   if (method && domain) seamKeys.add(`${domain}.${method[1]}`);
 }
 
-const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8');
+const main = fs.readFileSync(path.join(root, 'electron', 'main.ts'), 'utf8');
 const handled = new Set<string>();
 const mainSide = [main];
-// Main requires a mix of still-JS siblings and converted `.ts` modules
-// (`./styles.ts`, `./git/git.ts`, extensionless `./project`). Try the
-// captured id as written, then with each runtime extension.
-for (const m of main.matchAll(/require\(\s*'\.\/([\w./-]+)'\s*\)/g)) {
+// Main imports its capability modules (`./styles.ts`, `./git/git.ts`). Try
+// the captured id as written, then with each extension.
+for (const m of main.matchAll(/\bfrom\s+'\.\/([\w./-]+)'/g)) {
   const id = m[1];
   const stem = id.replace(/\.(?:js|ts)$/, '');
   let loaded = false;

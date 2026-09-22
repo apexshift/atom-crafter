@@ -7,9 +7,14 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
 import { covers } from './buildPatterns';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = path.join('electron', 'astroParser.ts');
+
+// Where tsc emits a main-process source file: tsconfig.main.json compiles
+// electron/**/*.ts into dist/ with rootDir `.`, so electron/x.ts → dist/electron/x.js.
+const emitted = (rel: string) => path.join('dist', rel.replace(/\.ts$/, '.js'));
 
 function resolveLocal(fromRel: string, spec: string): string | null {
   let next = path.join(path.dirname(fromRel), spec);
@@ -48,9 +53,9 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
   const files = [...closureOf(ENTRY)];
 
   test('the parser and everything it pulls in is unpacked', () => {
-    expect(/astroParser\.ts/.test(fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
+    expect(/astroParser\$\{MODULE_EXT\}/.test(fs.readFileSync(path.join(ROOT, 'electron', 'dev.ts'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
     expect(files.length > 1, ['and it pulls in more than itself', files.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    for (const rel of files) {
+    for (const rel of files.map(emitted)) {
       expect(patterns.some((p) => covers(p, rel)), [`${rel} is unpacked, so plain Node can read it`, `no asarUnpack pattern covers it — ${patterns.join(' , ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
@@ -58,15 +63,26 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
   test('the unpacked copy loads on its own', { timeout: 15000 }, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-unpacked-'));
     try {
-      const unpacked = files.filter((rel) => patterns.some((p) => covers(p, rel)));
+      // Compiled the way tsc emits them (CommonJS, `.ts` specifiers rewritten
+      // to `.js`), without waiting on a real dist/ build.
+      const unpacked = files.filter((rel) => patterns.some((p) => covers(p, emitted(rel))));
       for (const rel of unpacked) {
-        const to = path.join(dir, rel);
+        const to = path.join(dir, emitted(rel));
         fs.mkdirSync(path.dirname(to), { recursive: true });
-        fs.copyFileSync(path.join(ROOT, rel), to);
+        const { outputText } = ts.transpileModule(fs.readFileSync(path.join(ROOT, rel), 'utf8'), {
+          compilerOptions: {
+            module: ts.ModuleKind.CommonJS,
+            target: ts.ScriptTarget.ES2022,
+            esModuleInterop: true,
+            rewriteRelativeImportExtensions: true,
+          },
+          fileName: rel,
+        });
+        fs.writeFileSync(to, outputText);
       }
       let error = '';
       try {
-        execFileSync(process.execPath, ['-e', `require(${JSON.stringify(path.join(dir, ENTRY))})`], {
+        execFileSync(process.execPath, ['-e', `require(${JSON.stringify(path.join(dir, emitted(ENTRY)))})`], {
           stdio: ['ignore', 'ignore', 'pipe'],
           encoding: 'utf8',
         });

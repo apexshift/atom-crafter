@@ -19,9 +19,32 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
-import { fixNodePtyPermissions } from '../scripts/fix-node-pty-permissions';
+import { appRoot } from './appPaths.ts';
 
 const requireFromHere = createRequire(__filename);
+
+interface NodePtyPermissionsModule {
+  fixNodePtyPermissions: (nodePtyDir: string) => string[];
+}
+
+function isNodePtyPermissionsModule(value: unknown): value is NodePtyPermissionsModule {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof Reflect.get(value, 'fixNodePtyPermissions') === 'function'
+  );
+}
+
+// scripts/ sits outside the tsc program and the dist emit, so the repair is
+// loaded from the app root — a relative import would point into dist/ at
+// runtime. Loaded only when a spawn actually needs repairing.
+function fixNodePtyPermissions(nodePtyDir: string): void {
+  const mod: unknown = requireFromHere(path.join(appRoot(), 'scripts', 'fix-node-pty-permissions.js'));
+  if (!isNodePtyPermissionsModule(mod)) {
+    throw new Error('fix-node-pty-permissions.js is missing fixNodePtyPermissions');
+  }
+  mod.fixNodePtyPermissions(nodePtyDir);
+}
 
 const isWin = process.platform === 'win32';
 

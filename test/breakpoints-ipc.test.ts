@@ -233,11 +233,11 @@ describe('breakpoints:listModelFiles', () => {
   });
 });
 
-// --- registration in main.js -------------------------------------------------
+// --- registration in main.ts -------------------------------------------------
 
 describe('module registration', () => {
-  test('main.js registers and cleans up the breakpoints module', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+  test('main.ts registers and cleans up the breakpoints module', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     expect(/registerBreakpoints\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupBreakpoints\(\)/.test(main)).toBe(true);
   });

@@ -48,8 +48,8 @@ describe('window-bounds', () => {
     expect(Number.isInteger(frac.width) && Number.isInteger(frac.height) && Number.isInteger(frac.y), ['fractional work areas are rounded to whole pixels', JSON.stringify(frac)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
-  test('main.js uses these bounds', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+  test('main.ts uses these bounds', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     expect(/\.\.\.bounds,/.test(main), ['the window is opened with these bounds', 'the window still opens at its own size'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/screen\.getDisplayNearestPoint\(screen\.getCursorScreenPoint\(\)\)\.workArea/.test(main), ['measured from the display the pointer is on', 'a second display would open the window on the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/catch \{[\s\S]{0,200}openingBounds\(\{ width: 1480, height: 940 \}\)/.test(main), ['and a display it cannot ask about still opens one', 'no screen means no window'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

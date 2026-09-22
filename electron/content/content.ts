@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { ipcMain } from 'electron';
+import { MODULE_EXT } from '../appPaths.ts';
 import {
   readContentConfig,
   validateEntry,
@@ -27,7 +28,7 @@ function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) =>
 }
 
 function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere('../watch.ts');
+  const mod = requireFromHere(`../watch${MODULE_EXT}`);
   if (!isWatchModule(mod)) {
     throw new Error('watch.ts is missing markSelfWrite');
   }

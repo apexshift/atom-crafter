@@ -20,7 +20,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require('./loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
-// the stub below can intercept (same hook shape as electron/main.js).
+// the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
 
 const templateHandlers: Record<string, (event: { returnValue?: unknown }, ...args: unknown[]) => void> = {};
@@ -202,7 +202,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
   });
 
   test('the host registers it, and Pages stays off Dev, selection and injected routes', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     const pagesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'pages.ts'), 'utf8');
     expect(
       /registerPages\(\{ send, projectRoot, getWindow \}\)/.test(main),

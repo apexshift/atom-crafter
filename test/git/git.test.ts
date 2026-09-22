@@ -21,7 +21,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require('../loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
-// the stub below can intercept (same hook shape as electron/main.js).
+// the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
 const electronStub = {
   ipcMain: {
@@ -169,7 +169,7 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
   });
 
   test('the host registers it, and Git stays off preview servers and identity', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     const gitSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'git', 'git.ts'), 'utf8');
     expect(/registerGit\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Git at ready with the full bag', 'Git is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupGit\(\)/.test(main), ['and tears leftover checkouts down through cleanupAll', 'the host still removes worktrees itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

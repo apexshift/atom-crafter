@@ -114,12 +114,12 @@ describe('watch — the project’s files, as a capability', () => {
   });
 
   test('the host registers it, and Watch does not photograph', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
     const watch = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.ts'), 'utf8');
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Every writer has since moved off the host into its own capability —
-    // main.js no longer writes files directly, so the sibling is called from
+    // main.ts no longer writes files directly, so the sibling is called from
     // Project on disk (the last one folded in) rather than from here.
     const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');
     expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);
