@@ -1,4 +1,4 @@
-import type { AvbBridge } from './ipc';
+import type { AvbBridge } from '../shared/avbBridge';
 
 const noop = () => {};
 /** Default stub: resolves undefined for any AvbBridge return type. */

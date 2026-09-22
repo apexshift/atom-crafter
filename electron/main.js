@@ -1,4 +1,5 @@
-/** @import { AvbBridge, Result, IpcError, IpcErrorCode } from '../src/ipc.ts' */
+/** @import { Result, IpcError, IpcErrorCode } from '../src/ipc.ts' */
+/** @import { AvbBridge } from '../shared/avbBridge.ts' */
 
 const {
   app,
