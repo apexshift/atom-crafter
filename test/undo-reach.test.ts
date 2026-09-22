@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 
 describe('undo-reach', () => {
-  const app = read('src', 'App.jsx');
+  const app = read('src', 'App.tsx');
   const preload = read('electron', 'preload.js');
   const main = read('electron', 'main.js');
 

@@ -8,7 +8,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import App from '../src/App.jsx';
+import App from '../src/App.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));

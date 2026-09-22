@@ -121,7 +121,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('the app’s own document reached through window is app-wide', () => {
     const problems = scanDeclarations(
-      'src/App.jsx',
+      'src/App.tsx',
       src(`window.document.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
@@ -129,7 +129,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an optional-chained registration is still a registration', () => {
     const problems = scanDeclarations(
-      'src/App.jsx',
+      'src/App.tsx',
       src(`window?.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
@@ -137,7 +137,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a URL earlier on the line does not read as a comment', () => {
     const problems = scanDeclarations(
-      'src/App.jsx',
+      'src/App.tsx',
       src(`if (url.startsWith('https://')) window.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
@@ -147,7 +147,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `window.addEventListener(\n  // capture, so page handlers never fire first\n  'keydown',\n  onKey,\n  true\n);`
     );
-    expect(scanDeclarations('src/App.jsx', source).map((p) => p.kind)).toEqual(['undeclared']);
+    expect(scanDeclarations('src/App.tsx', source).map((p) => p.kind)).toEqual(['undeclared']);
   });
 
   test('a custom event name is read, not mistaken for something unreadable', () => {
@@ -159,13 +159,13 @@ describe('declaration lint — app-wide listeners must declare their binding', (
   });
 
   test('an interpolated event name is reported', () => {
-    const problems = scanDeclarations('src/App.jsx', src('window.addEventListener(`key${up}`, onKey);'));
+    const problems = scanDeclarations('src/App.tsx', src('window.addEventListener(`key${up}`, onKey);'));
     expect(problems.map((p) => p.kind)).toEqual(['event-unreadable']);
   });
 
   test('an event name the census cannot read is reported, not skipped', () => {
     const problems = scanDeclarations(
-      'src/App.jsx',
+      'src/App.tsx',
       src(`window.addEventListener(EVENT, onKey);`)
     );
     expect(problems).toHaveLength(1);
@@ -254,7 +254,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `window.addEventListener('keydown', first);\n\n// key-relay: nothing of its own.\ndocument.addEventListener('keydown', second);`
     );
-    const problems = scanDeclarations('src/App.jsx', source);
+    const problems = scanDeclarations('src/App.tsx', source);
     expect(problems.map((p) => [p.line, p.kind])).toEqual([
       [3, 'undeclared'],
       [6, 'relay-outside-electron'],

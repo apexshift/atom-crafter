@@ -28,7 +28,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import App from '../src/App.jsx';
+import App from '../src/App.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.join(__dirname, '..', 'src');
@@ -121,7 +121,7 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
   });
 
   test('App.jsx wires usePageModel and no longer owns the mutation stack', () => {
-    const source = fs.readFileSync(path.join(SRC_DIR, 'App.jsx'), 'utf8');
+    const source = fs.readFileSync(path.join(SRC_DIR, 'App.tsx'), 'utf8');
     expect(source).toMatch(/usePageModel\(/);
     const leftover = [
       ['mutateModel', /\bmutateModel\b/],
