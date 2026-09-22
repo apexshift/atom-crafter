@@ -1,0 +1,239 @@
+// @vitest-environment node
+// Pure-function tests for readComponentProperties — no IPC, no filesystem.
+
+import { readComponentProperties } from '../electron/readComponentProperties.ts';
+import { parsePropertyChange, PropertyParseError } from '../shared/componentProperties.ts';
+
+const astro = (frontmatter: string, body = '') =>
+  `---\n${frontmatter}\n---\n${body}`;
+
+describe('readComponentProperties — interface Props', () => {
+  test('reads a simple interface', () => {
+    const src = astro(`interface Props {
+  title: string;
+  count?: number;
+}`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(false);
+    expect(result.props).toHaveLength(2);
+    const title = result.props.find((p) => p.name === 'title')!;
+    expect(title.type).toBe('string');
+    expect(title.optional).toBe(false);
+    expect(title.readonly).toBe(false);
+    expect(title.editing).toBe('editable');
+    const count = result.props.find((p) => p.name === 'count')!;
+    expect(count.optional).toBe(true);
+  });
+
+  test('reads readonly modifier', () => {
+    const src = astro(`interface Props {
+  readonly id: string;
+  label: string;
+}`);
+    const result = readComponentProperties(src);
+    expect(result.props.find((p) => p.name === 'id')!.readonly).toBe(true);
+    expect(result.props.find((p) => p.name === 'label')!.readonly).toBe(false);
+  });
+
+  test('reads default values from Astro.props destructure', () => {
+    const src = astro(`interface Props {
+  title: string;
+  count: number;
+}
+const { title = 'Hello world', count = 42 } = Astro.props;`);
+    const result = readComponentProperties(src);
+    expect(result.props.find((p) => p.name === 'title')!.defaultValue).toBe("'Hello world'");
+    expect(result.props.find((p) => p.name === 'count')!.defaultValue).toBe('42');
+  });
+
+  test('reads JSDoc descriptions', () => {
+    const src = astro(`interface Props {
+  /** The page title */
+  title: string;
+  /** Number of items to display */
+  count?: number;
+}`);
+    const result = readComponentProperties(src);
+    expect(result.props.find((p) => p.name === 'title')!.description).toBe('The page title');
+    expect(result.props.find((p) => p.name === 'count')!.description).toBe('Number of items to display');
+  });
+
+  test('includes frontmatter text', () => {
+    const fm = `interface Props { title: string; }`;
+    const src = astro(fm);
+    expect(readComponentProperties(src).frontmatter).toBe(fm);
+  });
+});
+
+describe('readComponentProperties — type Props', () => {
+  test('reads a type alias with object literal', () => {
+    const src = astro(`type Props = {
+  label: string;
+  active?: boolean;
+};`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(false);
+    expect(result.props).toHaveLength(2);
+    expect(result.props.find((p) => p.name === 'label')!.type).toBe('string');
+    expect(result.props.find((p) => p.name === 'active')!.optional).toBe(true);
+  });
+});
+
+describe('readComponentProperties — advanced detection', () => {
+  test('generic Props interface is advanced but props are still surfaced', () => {
+    const src = astro(`interface Props<T> {
+  value: T;
+}`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+    expect(result.props).toHaveLength(1);
+    expect(result.props[0].name).toBe('value');
+    expect(result.props[0].editing).toBe('restricted');
+  });
+
+  test('multiple Props declarations is advanced and props are merged', () => {
+    const src = astro(`interface Props {
+  title: string;
+}
+interface Props {
+  extra: boolean;
+}`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+    expect(result.props).toHaveLength(2);
+    expect(result.props.every((p) => p.editing === 'restricted')).toBe(true);
+  });
+
+  test('type alias referencing another type is advanced', () => {
+    const src = astro(`type SeoProps = { title: string };
+type Props = SeoProps;`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+  });
+
+  test('Astro.props used but no Props declaration is advanced (imported type)', () => {
+    const src = astro(`const { title } = Astro.props;`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+    expect(result.props).toHaveLength(0);
+  });
+
+  test('rest element in destructure is advanced but props are still surfaced', () => {
+    const src = astro(`interface Props {
+  title: string;
+}
+const { title, ...rest } = Astro.props;`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+    expect(result.props).toHaveLength(1);
+    expect(result.props[0].editing).toBe('restricted');
+  });
+
+  test('advanced props have restricted editing', () => {
+    const src = astro(`interface Props<T> { value: T; }`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(true);
+    expect(result.props[0].editing).toBe('restricted');
+  });
+
+  test('non-advanced props have editable editing', () => {
+    const src = astro(`interface Props { title: string; }`);
+    const result = readComponentProperties(src);
+    expect(result.props[0].editing).toBe('editable');
+  });
+});
+
+describe('readComponentProperties — no props', () => {
+  test('component with no frontmatter returns empty non-advanced', () => {
+    const result = readComponentProperties('<div>Hello</div>');
+    expect(result.advanced).toBe(false);
+    expect(result.props).toHaveLength(0);
+  });
+
+  test('frontmatter with no Props type returns empty non-advanced', () => {
+    const src = astro(`const greeting = 'Hello';`);
+    const result = readComponentProperties(src);
+    expect(result.advanced).toBe(false);
+    expect(result.props).toHaveLength(0);
+  });
+});
+
+describe('parsePropertyChange — valid payloads', () => {
+  test('save change', () => {
+    const change = parsePropertyChange({
+      kind: 'save',
+      name: 'title',
+      type: 'string',
+      optional: false,
+    });
+    expect(change.kind).toBe('save');
+    if (change.kind === 'save') {
+      expect(change.name).toBe('title');
+      expect(change.type).toBe('string');
+      expect(change.optional).toBe(false);
+    }
+  });
+
+  test('save change with optional fields', () => {
+    const change = parsePropertyChange({
+      kind: 'save',
+      name: 'title',
+      type: 'string',
+      optional: true,
+      defaultValue: "'Hello'",
+      description: 'The title',
+    });
+    if (change.kind === 'save') {
+      expect(change.defaultValue).toBe("'Hello'");
+      expect(change.description).toBe('The title');
+    }
+  });
+
+  test('remove change', () => {
+    const change = parsePropertyChange({ kind: 'remove', name: 'title' });
+    expect(change).toEqual({ kind: 'remove', name: 'title' });
+  });
+
+  test('order change', () => {
+    const change = parsePropertyChange({ kind: 'order', names: ['b', 'a'] });
+    expect(change).toEqual({ kind: 'order', names: ['b', 'a'] });
+  });
+
+  test('options change', () => {
+    const change = parsePropertyChange({ kind: 'options', name: 'variant', options: ['primary', 'ghost'] });
+    expect(change).toEqual({ kind: 'options', name: 'variant', options: ['primary', 'ghost'] });
+  });
+
+  test('source change', () => {
+    const change = parsePropertyChange({ kind: 'source', source: 'const x = 1;' });
+    expect(change).toEqual({ kind: 'source', source: 'const x = 1;' });
+  });
+});
+
+describe('parsePropertyChange — invalid payloads', () => {
+  test('rejects non-object', () => {
+    expect(() => parsePropertyChange('not an object')).toThrow(PropertyParseError);
+  });
+
+  test('rejects missing kind', () => {
+    expect(() => parsePropertyChange({ name: 'title' })).toThrow(PropertyParseError);
+  });
+
+  test('rejects unknown kind', () => {
+    expect(() => parsePropertyChange({ kind: 'unknown', name: 'x' })).toThrow(PropertyParseError);
+  });
+
+  test('rejects save with wrong type for optional', () => {
+    expect(() =>
+      parsePropertyChange({ kind: 'save', name: 'x', type: 'string', optional: 'yes' })
+    ).toThrow(PropertyParseError);
+  });
+
+  test('rejects remove without name', () => {
+    expect(() => parsePropertyChange({ kind: 'remove', name: 42 })).toThrow(PropertyParseError);
+  });
+
+  test('rejects order with non-string-array names', () => {
+    expect(() => parsePropertyChange({ kind: 'order', names: [1, 2] })).toThrow(PropertyParseError);
+  });
+});
