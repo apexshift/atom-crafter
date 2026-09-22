@@ -4,9 +4,8 @@
 // `Window` augmentation that declares `avb` stay in src/ipc.ts, since those
 // belong to the consumption point, not the contract itself.
 //
-// The request/result payload types below still live in src/ipc.ts pending
-// their own extraction (tracked separately from this ticket); imported back
-// here by type only, so nothing at runtime depends on src/.
+// Every channel's payload/result type lives in shared/ipcContracts.ts, so
+// nothing at runtime — or in the type graph — depends on src/.
 
 import type {
   ProjectDialogResult,
@@ -78,7 +77,7 @@ import type {
   BreakpointsWriteRequest,
   BreakpointModelFile,
   MenuChannel,
-} from '../src/ipc';
+} from './ipcContracts';
 import type { FrameworkSettings } from './frameworkSettings';
 
 export interface AvbBridge {
