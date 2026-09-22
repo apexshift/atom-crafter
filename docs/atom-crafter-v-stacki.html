@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AtomCrafter vs Stacki — Evaluation Report</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0f0f0f;
+      --bg-panel:     #151515;
+      --bg-card:      #1a1a1a;
+      --bg-card-2:    #1f1f1f;
+      --border:       rgba(255,255,255,0.08);
+      --border-strong:rgba(255,255,255,0.14);
+      --text:         #f0f0f0;
+      --text-dim:     #888;
+      --text-faint:   #555;
+      --accent:       #0099ff;
+      --accent-soft:  rgba(0,153,255,0.12);
+      --green:        #30c158;
+      --green-soft:   rgba(48,193,88,0.12);
+      --amber:        #f59e0b;
+      --amber-soft:   rgba(245,158,11,0.12);
+      --red:          #f87171;
+      --red-soft:     rgba(248,113,113,0.12);
+      --purple:       #a78bfa;
+      --purple-soft:  rgba(167,139,250,0.12);
+      --radius:       8px;
+      --font:         -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+      --mono:         'SF Mono', 'Cascadia Code', Consolas, monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 0 0 80px;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 48px 36px;
+    }
+    .header-meta {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .header-sub {
+      color: var(--text-dim);
+      font-size: 15px;
+      max-width: 640px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge.blue  { background: var(--accent-soft);  color: var(--accent);  border-color: rgba(0,153,255,0.2); }
+    .badge.green { background: var(--green-soft);   color: var(--green);   border-color: rgba(48,193,88,0.2); }
+    .badge.amber { background: var(--amber-soft);   color: var(--amber);   border-color: rgba(245,158,11,0.2); }
+    .badge.purple{ background: var(--purple-soft);  color: var(--purple);  border-color: rgba(167,139,250,0.2); }
+
+    /* ── Layout ── */
+    .content {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 48px;
+    }
+
+    /* ── Section headings ── */
+    .section {
+      margin-top: 56px;
+    }
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 10px;
+    }
+    .section h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .section p {
+      color: var(--text-dim);
+      max-width: 720px;
+      margin-bottom: 24px;
+    }
+
+    /* ── Overview cards ── */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .overview-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .overview-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .overview-card .card-sub {
+      font-size: 12px;
+      color: var(--text-faint);
+      margin-bottom: 20px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--text-dim); }
+    .stat-value { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.green  { color: var(--green); }
+    .stat-value.amber  { color: var(--amber); }
+    .stat-value.purple { color: var(--purple); }
+
+    /* ── Comparison table ── */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .compare-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      background: var(--bg-card-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .compare-table th:first-child { width: 28%; }
+    .compare-table td {
+      padding: 11px 16px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .compare-table td:first-child {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .win  { color: var(--green); font-weight: 600; }
+    .lose { color: var(--text-faint); }
+    .tie  { color: var(--amber); }
+
+    /* ── Feature matrix ── */
+    .feature-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .feature-matrix th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      background: var(--bg-card-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .feature-matrix th:not(:first-child) { text-align: center; width: 130px; }
+    .feature-matrix td {
+      padding: 10px 16px;
+      vertical-align: middle;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .feature-matrix tr:last-child td { border-bottom: none; }
+    .feature-matrix tr:hover td { background: rgba(255,255,255,0.02); }
+    .feature-matrix td:not(:first-child) { text-align: center; font-size: 16px; }
+    .feature-matrix .group-header td {
+      background: var(--bg-card-2);
+      color: var(--text-faint);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .check  { color: var(--green); }
+    .cross  { color: #333; }
+    .partial { color: var(--amber); font-size: 14px; }
+
+    /* ── Verdict card ── */
+    .verdict {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .verdict-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .verdict-card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .verdict-card.atomcrafter h3 { color: var(--accent); }
+    .verdict-card.stacki h3      { color: var(--purple); }
+    .verdict-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .verdict-card ul li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+    .verdict-card ul li::before {
+      content: '→';
+      flex-shrink: 0;
+      color: var(--text-faint);
+      margin-top: 1px;
+    }
+
+    /* ── Summary box ── */
+    .summary-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-top: 24px;
+    }
+    .summary-box h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .summary-box p {
+      color: var(--text-dim);
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 12px;
+      max-width: 100%;
+    }
+    .summary-box p:last-child { margin-bottom: 0; }
+    .summary-box strong { color: var(--text); }
+
+    /* ── Code ── */
+    code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: rgba(255,255,255,0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--purple);
+    }
+
+    /* ── Diagrams ── */
+    .figure {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px 18px;
+      margin: 0 0 28px;
+    }
+    .figure figcaption {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text);
+      margin-bottom: 16px;
+      letter-spacing: -0.01em;
+    }
+    .figure .cap-note {
+      display: block;
+      font-weight: 400;
+      color: var(--text-faint);
+      font-size: 12px;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .legend i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .swatch-ac { background: var(--accent); }
+    .swatch-st { background: var(--purple); }
+    .swatch-sh { background: var(--green); }
+    .swatch-dim { background: #3a3a3a; }
+
+    .trunk {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .trunk-shared {
+      width: min(420px, 100%);
+      text-align: center;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(48,193,88,0.25);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .trunk-shared span {
+      display: block;
+      font-weight: 400;
+      color: var(--text-dim);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .trunk-stem {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+    }
+    .trunk-fork {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      position: relative;
+    }
+    .trunk-fork::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 25%;
+      right: 25%;
+      height: 1px;
+      background: var(--border-strong);
+    }
+    .branch {
+      border-radius: var(--radius);
+      padding: 14px 16px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      margin-top: 12px;
+    }
+    .branch h4 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .branch.ac h4 { color: var(--accent); }
+    .branch.st h4 { color: var(--purple); }
+    .branch ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .branch li {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .flow-step {
+      flex: 1 1 120px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      min-width: 108px;
+    }
+    .flow-step strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 650;
+      margin-bottom: 3px;
+    }
+    .flow-step span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+    .flow-step.shared { border-color: rgba(48,193,88,0.28); }
+    .flow-step.diverge { border-color: rgba(245,158,11,0.4); background: var(--amber-soft); }
+    .flow-step em {
+      font-style: normal;
+      color: var(--amber);
+      font-weight: 650;
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .mini {
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+    }
+    .mini h4 {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini.ac { border-color: rgba(0,153,255,0.28); }
+    .mini.st { border-color: rgba(167,139,250,0.28); }
+    .mini.ac h4 { color: var(--accent); }
+    .mini.st h4 { color: var(--purple); }
+    .mini p {
+      color: var(--text-dim);
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin: 0;
+      max-width: none;
+    }
+
+    .piles {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr;
+      gap: 12px;
+    }
+    .pile {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 14px 10px;
+    }
+    .pile h4 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .pile.shared { border-color: rgba(48,193,88,0.28); }
+    .pile.shared h4 { color: var(--green); }
+    .pile.ac h4 { color: var(--accent); }
+    .pile.st h4 { color: var(--purple); }
+    .pile ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .pile li { font-size: 12.5px; color: var(--text-dim); line-height: 1.35; }
+
+    .bars { display: flex; flex-direction: column; gap: 12px; }
+    .bar-row { display: grid; grid-template-columns: 168px 1fr auto; gap: 10px; align-items: center; }
+    .bar-name { font-size: 12px; color: var(--text-dim); }
+    .bar-track {
+      height: 10px;
+      background: #2a2a2a;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 99px; }
+    .bar-fill.ac { background: var(--accent); }
+    .bar-fill.st { background: var(--purple); }
+    .bar-fill.token { background: rgba(0,153,255,0.45); }
+    .bar-num {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+      min-width: 72px;
+      text-align: right;
+    }
+
+    .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .lanes.quad { grid-template-columns: 1fr 1fr; }
+
+    .shell-mock {
+      display: grid;
+      grid-template-columns: 52px minmax(120px, 0.7fr) minmax(180px, 1.6fr) minmax(140px, 0.9fr);
+      grid-template-rows: 118px 40px;
+      gap: 6px;
+    }
+    .shell-cell {
+      background: var(--bg-card-2);
+      border: 1px solid rgba(48,193,88,0.28);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+    .shell-cell strong {
+      display: block;
+      color: var(--text);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .shell-dock { grid-column: 1 / -1; }
+    .shell-cell em { font-style: normal; color: var(--green); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 12px;
+      color: var(--text-dim);
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 10px;
+    }
+    .lane {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 14px 12px;
+    }
+    .lane .who {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .lane h4 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .lane p { font-size: 12.5px; color: var(--text-dim); margin: 0; max-width: none; line-height: 1.45; }
+    .who.ac { color: var(--accent); }
+    .who.st { color: var(--purple); }
+    .who.tie { color: var(--amber); }
+
+    .tree-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .tree-card {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .tree-card h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
+    .tree-card.ac { border-color: rgba(0,153,255,0.28); }
+    .tree-card.st { border-color: rgba(167,139,250,0.28); }
+    .tree-card.ac h4 { color: var(--accent); }
+    .tree-card.st h4 { color: var(--purple); }
+    .nodes { display: flex; flex-direction: column; gap: 6px; }
+    .node-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .node {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      background: #141414;
+    }
+    .node.copied { color: var(--accent); border-color: rgba(0,153,255,0.45); background: var(--accent-soft); }
+    .node.shared { color: var(--green); border-color: rgba(48,193,88,0.35); background: var(--green-soft); }
+    .node.full { color: var(--purple); border-color: rgba(167,139,250,0.4); background: var(--purple-soft); }
+    .node-label {
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* ── Divider ── */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 48px 0 0;
+    }
+
+    @media (max-width: 700px) {
+      .overview-grid, .verdict, .trunk-fork, .split-2, .piles, .lanes, .lanes.quad, .tree-grid { grid-template-columns: 1fr; }
+      .shell-mock { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .shell-dock { grid-column: 1 / -1; }
+      .bar-row { grid-template-columns: 1fr auto; }
+      .bar-name { grid-column: 1 / -1; }
+      .content { padding: 0 20px; }
+      .header  { padding: 32px 20px 24px; }
+      .trunk-fork::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-meta">Evaluation Report · September 2026</div>
+    <h1>AtomCrafter vs Stacki</h1>
+    <p class="header-sub">
+      A comparative analysis of AtomCrafter (v0.1.23, apexshift/stackiwp) and its upstream source
+      Stacki (v0.1.32, flowtricks/stacki) across architecture, features, performance, interface,
+      the Webflow-shaped site tools, and trajectory.
+    </p>
+    <div class="header-badges">
+      <span class="badge blue">Electron · Astro · React 19</span>
+      <span class="badge green">MIT Licensed</span>
+      <span class="badge amber">Visual Builder</span>
+      <span class="badge purple">macOS + Windows</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── 1. Project Overview ── -->
+    <div class="section">
+      <div class="section-label">Section 1</div>
+      <h2>Project Overview</h2>
+      <p>
+        Both projects are Electron-based visual builders for Astro. Stacki is the public upstream
+        maintained by Timothy Ricks; AtomCrafter is a fork developed in a different direction with a
+        distinct product identity, a richer design system, and additional tooling.
+      </p>
+
+      <div class="overview-grid">
+        <div class="overview-card">
+          <h3>AtomCrafter</h3>
+          <div class="card-sub">apexshift/stackiwp · private fork</div>
+          <div class="stat-row"><span class="stat-label">Version</span><span class="stat-value accent">0.1.23</span></div>
+          <div class="stat-row"><span class="stat-label">Primary language</span><span class="stat-value">TypeScript / JSX mix</span></div>
+          <div class="stat-row"><span class="stat-label">Source files (src/)</span><span class="stat-value accent">556</span></div>
+          <div class="stat-row"><span class="stat-label">App shell (App.jsx)</span><span class="stat-value">4,809 lines</span></div>
+          <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value accent">8,810 lines</span></div>
+          <div class="stat-row"><span class="stat-label">Token files</span><span class="stat-value accent">541 lines (3 layers)</span></div>
+          <div class="stat-row"><span class="stat-label">Test files</span><span class="stat-value">211</span></div>
+          <div class="stat-row"><span class="stat-label">Visibility</span><span class="stat-value">Private</span></div>
+        </div>
+        <div class="overview-card">
+          <h3>Stacki</h3>
+          <div class="card-sub">flowtricks/stacki · public upstream</div>
+          <div class="stat-row"><span class="stat-label">Version</span><span class="stat-value purple">0.1.32</span></div>
+          <div class="stat-row"><span class="stat-label">Primary language</span><span class="stat-value">TypeScript-first</span></div>
+          <div class="stat-row"><span class="stat-label">Source files (src/)</span><span class="stat-value purple">286</span></div>
+          <div class="stat-row"><span class="stat-label">App shell (App.tsx)</span><span class="stat-value">4,982 lines</span></div>
+          <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value">5,733 lines</span></div>
+          <div class="stat-row"><span class="stat-label">Token system</span><span class="stat-value">Flat :root block</span></div>
+          <div class="stat-row"><span class="stat-label">Test files</span><span class="stat-value purple">233</span></div>
+          <div class="stat-row"><span class="stat-label">Stars / Forks</span><span class="stat-value purple">353 ★ · 96 forks</span></div>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <figcaption>
+          One product, two directions
+          <span class="cap-note">Both apps are the same visual builder. The fork adds a design system and a cheaper page model. Upstream kept deepening component authoring on the original clone-the-tree editor.</span>
+        </figcaption>
+        <div class="trunk">
+          <div class="trunk-shared">
+            Shared editor
+            <span>Electron shell · Astro dev server · iframe preview · source files stay the truth</span>
+          </div>
+          <div class="trunk-stem"></div>
+          <div class="trunk-fork">
+            <div class="branch ac">
+              <h4>AtomCrafter</h4>
+              <ul>
+                <li>Three-tier tokens, light and dark</li>
+                <li>Breakpoint manager and framework engine</li>
+                <li>Page edits copy only the changed branch</li>
+                <li>React 19 · Electron 44</li>
+              </ul>
+            </div>
+            <div class="branch st">
+              <h4>Stacki</h4>
+              <ul>
+                <li>Visual editing of <code>interface Props</code></li>
+                <li>Finer panel split, TypeScript throughout</li>
+                <li>Every edit deep-clones the whole page</li>
+                <li>React 18 · Electron 33</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-sh"></i>Shared</span>
+          <span><i class="swatch-ac"></i>AtomCrafter</span>
+          <span><i class="swatch-st"></i>Stacki</span>
+        </div>
+      </figure>
+    </div>
+
+    <!-- ── 2. Architecture ── -->
+    <div class="section">
+      <div class="section-label">Section 2</div>
+      <h2>Architecture Comparison</h2>
+      <p>
+        Both projects share the same four-process Electron architecture (main, preload, renderer, Astro dev server)
+        and the same round-trip editing philosophy — source files are always the truth. The differences
+        are in how the renderer is structured and how the design system is implemented.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          The four processes, and the one step that is not shared
+          <span class="cap-note">A keystroke becomes pixels only after it has crossed the main process and Astro. That crossing is the same in both apps. The model update inside the renderer is not.</span>
+        </figcaption>
+        <div class="flow">
+          <div class="flow-step shared">
+            <strong>Renderer</strong>
+            <span>React shell, panels, page model</span>
+          </div>
+          <div class="flow-step diverge">
+            <strong>Model update <em>differs</em></strong>
+            <span>Mutative partial copy, or a full structured clone</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>Main process</strong>
+            <span>Write the <code>.astro</code> file. Style files get a second write 150&nbsp;ms later.</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>Astro dev server</strong>
+            <span>Vite HMR rebuilds the route</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>Preview iframe</strong>
+            <span>Morph client patches the live page. The iframe <code>src</code> stays put.</span>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="mini ac">
+            <h4>AtomCrafter renderer</h4>
+            <p>30 panel files, a 3,822-line props panel, and a token stylesheet the shell parses once. The page tree itself is updated with Mutative.</p>
+          </div>
+          <div class="mini st">
+            <h4>Stacki renderer</h4>
+            <p>71 panel files and a decomposed props panel. The page tree is a mutable clone: <code>cloneEditorModel</code> is <code>structuredClone</code> of the whole model.</p>
+          </div>
+        </div>
+      </figure>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>AtomCrafter</th>
+            <th>Stacki</th>
+            <th>Edge</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CSS token system</td>
+            <td>Three-tier: <code>primitive → semantic → component</code> tokens, lint-enforced, WCAG AA/AAA light + dark mode coverage</td>
+            <td>Flat <code>:root</code> block with 30 shorthand vars (<code>--bg</code>, <code>--text</code>, <code>--accent</code>). Dark-only, no light mode.</td>
+            <td class="win">AtomCrafter</td>
+          </tr>
+          <tr>
+            <td>Type safety</td>
+            <td>Mixed: ~103 JSX/JS files remain alongside ~127 TS/TSX files. Incremental migration in progress.</td>
+            <td>TypeScript-first throughout. All panels are <code>.tsx</code>. Strict interfaces on every prop type.</td>
+            <td class="win">Stacki</td>
+          </tr>
+          <tr>
+            <td>Panel decomposition</td>
+            <td>30 panel files; some large composites (PropsPanel.jsx is 3,822 lines). Some files do too much.</td>
+            <td>71 panel files; PropsPanel is decomposed into PropField, PropertyEditor, PropertyOptions, PropertyReorder, propBindings, propAttributes, propNodeEditors. Single-responsibility modules.</td>
+            <td class="win">Stacki</td>
+          </tr>
+          <tr>
+            <td>Architecture documentation</td>
+            <td>One <code>CONTEXT.md</code> + ADR directory. High-level but thin on internals.</td>
+            <td>Detailed <code>docs/codebase.md</code> (process diagram, round-trip explanation, migration tracker, contracts doc, component-properties spec). Living documentation culture.</td>
+            <td class="win">Stacki</td>
+          </tr>
+          <tr>
+            <td>Test breadth</td>
+            <td>211 test files covering breakpoints, framework engine, token lint, animations. Strong coverage of fork-specific features.</td>
+            <td>233 test files. Broader coverage of core round-trip, bridge IPC, conflict resolution, and property editing. Historically more systematic.</td>
+            <td class="tie">Near-even (Stacki slightly broader)</td>
+          </tr>
+          <tr>
+            <td>Token lint enforcement</td>
+            <td><code>tokenLint.ts</code> + Vitest suite enforces no raw primitives in component CSS, full light-mode coverage for every <code>--color-*</code> token. Automated, blocks CI.</td>
+            <td>No token lint system. Raw hex values scattered through styles. No enforcement mechanism.</td>
+            <td class="win">AtomCrafter</td>
+          </tr>
+          <tr>
+            <td>Light / dark mode</td>
+            <td>Full dual-mode support. Every semantic token has a <code>@media (prefers-color-scheme: light)</code> override. WCAG AA contrast verified for both modes.</td>
+            <td>Dark mode only. No light theme. <code>:root</code> token block has no media query overrides.</td>
+            <td class="win">AtomCrafter</td>
+          </tr>
+          <tr>
+            <td>Dependency footprint</td>
+            <td>Additional runtime deps: <code>gsap</code>, <code>lenis</code>, <code>mutative</code>. Heavier bundle.</td>
+            <td>Leaner: only core CodeMirror, xterm, postcss, react, yaml, smol-toml. TypeScript moved to a dep (not devDep).</td>
+            <td class="win">Stacki</td>
+          </tr>
+          <tr>
+            <td>Breakpoint system</td>
+            <td>Full custom breakpoint manager: add/remove/rename/reorder breakpoints with icon picker, drag-to-reorder, pause/delete. Saved per-project.</td>
+            <td>Single responsive breakpoint (desktop only in UI, not user-configurable). No breakpoint management panel.</td>
+            <td class="win">AtomCrafter</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── 3. Feature Matrix ── -->
+    <div class="section">
+      <div class="section-label">Section 3</div>
+      <h2>Feature Matrix</h2>
+      <p>
+        AtomCrafter has diverged meaningfully from upstream — adding an entire design-token framework,
+        animations, and breakpoint management while upstream has deepened the component authoring
+        and git workflow capabilities.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          Where the feature lists actually diverge
+          <span class="cap-note">The long matrix below is mostly a shared core. The product difference is two short lists, not forty separate checkmarks.</span>
+        </figcaption>
+        <div class="piles">
+          <div class="pile shared">
+            <h4>Both</h4>
+            <ul>
+              <li>Pages, layouts, palette, props, bindings</li>
+              <li>Style panel, navigator, CMS, variables, assets</li>
+              <li>Live Astro preview and code fallback</li>
+              <li>Terminal, shortcuts, auto-update</li>
+              <li>Branch chip, commit, history, commit preview</li>
+            </ul>
+          </div>
+          <div class="pile ac">
+            <h4>AtomCrafter only</h4>
+            <ul>
+              <li>Token tiers, lint, light and dark mode</li>
+              <li>Framework engine (color, type, spacing)</li>
+              <li>Breakpoint manager</li>
+              <li>Animations inspector (prototype, mounted in the shell)</li>
+            </ul>
+          </div>
+          <div class="pile st">
+            <h4>Stacki only</h4>
+            <ul>
+              <li>Edit <code>interface Props</code> in the panel</li>
+              <li>Project-wide prop rename and reorder</li>
+              <li>Visual merge conflicts</li>
+              <li>Branch-switch worktree preview and welcome wizard</li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+
+      <table class="feature-matrix">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>AtomCrafter</th>
+            <th>Stacki</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Core editing -->
+          <tr class="group-header"><td colspan="3">Core Visual Editing</td></tr>
+          <tr>
+            <td>Page browse / create / delete</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Layout selection &amp; layout props</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Component palette (drag to insert)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Props panel (typed fields from interface)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Data binding / expressions</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>CSS style panel (layout, spacing, typography…)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Live Astro dev preview (iframe)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Code editor fallback for complex pages</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Navigator (structure tree)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>CMS / content-collection management</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Variables panel</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Assets panel (drag images into props)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Terminal dock</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>⇧⌘C → AI context copy</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+
+          <!-- Component authoring -->
+          <tr class="group-header"><td colspan="3">Component Authoring</td></tr>
+          <tr>
+            <td>Edit component <code>interface Props</code> visually</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Add / remove / rename props with type &amp; default</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Project-wide prop rename (updates all consumers)</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Drag-to-reorder props &amp; literal options</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>External change detection (live prop refresh)</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+
+          <!-- Design system -->
+          <tr class="group-header"><td colspan="3">Design Token System</td></tr>
+          <tr>
+            <td>Three-tier token architecture (primitive → semantic → component)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>Token lint CI enforcement</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>WCAG AA contrast verification</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>Light + dark mode (system preference adaptive)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>Framework engine (project design tokens: colors, type, spacing)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>Token docs generator (<code>tokens:docs</code> script)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+
+          <!-- Responsive -->
+          <tr class="group-header"><td colspan="3">Responsive &amp; Animation</td></tr>
+          <tr>
+            <td>Custom breakpoint manager (add / rename / reorder / icon)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td>Responsive breakpoint indicator (canvas width buttons)</td>
+            <td class="check">✓</td>
+            <td class="partial">~</td>
+          </tr>
+          <tr>
+            <td>Fluid typography / spacing (clamped CSS)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Animations inspector (GSAP + Lenis)</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+          </tr>
+
+          <!-- Git / publishing -->
+          <tr class="group-header"><td colspan="3">Git &amp; Publishing</td></tr>
+          <tr>
+            <td>Branch chip (current branch + dirty state)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Branch switch / create / commit / push</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>History panel (visual git log)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Commit preview (restore to any snapshot)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Publish new repo to GitHub (via gh CLI)</td>
+            <td class="partial">~</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Visual merge conflict resolution</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Switch-branch modal with worktree preview</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+
+          <!-- DX -->
+          <tr class="group-header"><td colspan="3">Developer Experience</td></tr>
+          <tr>
+            <td>New project scaffold</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Keyboard shortcuts panel</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Auto-update (electron-updater)</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Detailed architecture docs</td>
+            <td class="partial">~</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>WelcomeWizards (guided new-project flow)</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── 4. Performance ── -->
+    <div class="section">
+      <div class="section-label">Section 4</div>
+      <h2>Which App Is More Performant</h2>
+      <p>
+        <strong style="color: var(--text);">AtomCrafter is the more performant editor. Stacki is the lighter shell.</strong>
+        The wait until the canvas shows an edit is a tie: both apps use the same save schedule and the same Astro
+        pipeline. What grows with the page is the model update, and that is where AtomCrafter pulls ahead.
+        These are structural costs read from the source, not a stopwatch run on identical pages.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          Time-to-pixel on the canvas
+          <span class="cap-note">Green steps are the same code path in both apps. The amber step is the only one whose cost depends on which app you are in, and it finishes before the debounce even starts.</span>
+        </figcaption>
+        <div class="flow">
+          <div class="flow-step diverge">
+            <strong>1 · Model <em>differs</em></strong>
+            <span>AtomCrafter copies the edited branch. Stacki deep-clones the page, twice when the edit starts a new undo step.</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>2 · Debounce</strong>
+            <span>Immediate 0&nbsp;ms · live scrub 120&nbsp;ms · typing 300&nbsp;ms. Same three numbers in both schedulers.</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>3 · Disk + nudge</strong>
+            <span>One write, then a second identical write 150&nbsp;ms later when the file contains a style block. Both main processes do this.</span>
+          </div>
+          <div class="flow-step shared">
+            <strong>4 · HMR + morph</strong>
+            <span>Astro rebuilds the route. The preview patches in place. This wait dwarfs the model update on small pages.</span>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          What one new undo step does to the page tree
+          <span class="cap-note">History holds 100 steps in both apps, and keystrokes inside 800&nbsp;ms collapse into one step. The difference is what a step stores.</span>
+        </figcaption>
+        <div class="tree-grid">
+          <div class="tree-card ac">
+            <h4>AtomCrafter — copy the path that changed</h4>
+            <div class="nodes">
+              <div class="node-label">Previous root stays in the undo stack by reference</div>
+              <div class="node-row">
+                <span class="node shared">root</span>
+                <span class="node shared">section</span>
+                <span class="node shared">hero</span>
+                <span class="node shared">footer</span>
+              </div>
+              <div class="node-label">Next root shares every untouched node</div>
+              <div class="node-row">
+                <span class="node copied">root′</span>
+                <span class="node copied">section′</span>
+                <span class="node shared">hero</span>
+                <span class="node shared">footer</span>
+              </div>
+            </div>
+            <p style="margin: 12px 0 0; font-size: 12.5px;">
+              <code>producePageModel</code> (Mutative) copies only the draft path. Undo stores that root pointer.
+              Production turns freezing off so a large tree does not pay for a Proxy. A duplicate that needs a real
+              detach still uses <code>structuredClone</code> on that one node.
+            </p>
+          </div>
+          <div class="tree-card st">
+            <h4>Stacki — clone the whole model, then clone it again</h4>
+            <div class="nodes">
+              <div class="node-label">snapshotOf, stored in history</div>
+              <div class="node-row">
+                <span class="node full">full clone</span>
+                <span class="node full">every node</span>
+                <span class="node full">every prop</span>
+              </div>
+              <div class="node-label">mutateModel, the tree you then edit</div>
+              <div class="node-row">
+                <span class="node full">full clone</span>
+                <span class="node full">every node</span>
+                <span class="node full">every prop</span>
+              </div>
+            </div>
+            <p style="margin: 12px 0 0; font-size: 12.5px;">
+              <code>cloneEditorModel</code> is <code>structuredClone(model)</code>. A new undo step clones once to
+              remember the past and once to edit the future. One hundred steps means one hundred complete copies
+              of the page kept alive in the renderer.
+            </p>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          Chrome weight, paid once at load
+          <span class="cap-note">Stylesheet bytes the renderer parses up front. Stacki’s figure is <code>src/styles.css</code> on main. AtomCrafter adds the three token layers on top of its own stylesheet. Not a frame-time measurement.</span>
+        </figcaption>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-name">Stacki styles.css</div>
+            <div class="bar-track"><div class="bar-fill st" style="width: 72.4%"></div></div>
+            <div class="bar-num">179,121</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-name">AtomCrafter styles.css</div>
+            <div class="bar-track"><div class="bar-fill ac" style="width: 85.2%"></div></div>
+            <div class="bar-num">210,815</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-name">AtomCrafter token CSS</div>
+            <div class="bar-track"><div class="bar-fill token" style="width: 14.8%"></div></div>
+            <div class="bar-num">36,535</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-name">AtomCrafter chrome, combined</div>
+            <div class="bar-track"><div class="bar-fill ac" style="width: 100%"></div></div>
+            <div class="bar-num">247,350</div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-ac"></i>AtomCrafter</span>
+          <span><i class="swatch-st"></i>Stacki</span>
+          <span><i class="swatch-dim"></i>Scale is the combined AtomCrafter chrome (247,350 bytes)</span>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          Three questions, three answers
+          <span class="cap-note">“More performant” depends on which moment you mean. Editing a large page and sitting in an idle window are different costs.</span>
+        </figcaption>
+        <div class="lanes">
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Editing and undo</h4>
+            <p>Partial copies stay cheap as the tree grows. Undo memory tracks changed branches, not a stack of whole pages. This is the cost that shows up while you work.</p>
+          </div>
+          <div class="lane">
+            <div class="who tie">Tie</div>
+            <h4>Canvas latency</h4>
+            <p>0 / 120 / 300&nbsp;ms, then disk, the 150&nbsp;ms style nudge, and Astro HMR. On a small page this wait is almost the entire delay the user feels.</p>
+          </div>
+          <div class="lane">
+            <div class="who st">Stacki</div>
+            <h4>Shell at rest</h4>
+            <p>Less CSS, no token layers, and no animations dock. AtomCrafter mounts that throwaway timeline for the life of the window, so it re-renders with the shell even while closed.</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="summary-box">
+        <h3>What the dependency list does not tell you</h3>
+        <p>
+          The architecture table calls AtomCrafter’s extra packages a heavier bundle.
+          <code>gsap</code>, <code>lenis</code>, and <code>@floating-ui/react</code> are declared, and none of them
+          is imported by the editor. The animations prototype generates GSAP source as text; it does not run GSAP
+          or Lenis. The package that does ship in the renderer is <code>mutative</code>, and it exists to avoid
+          the clone Stacki still pays.
+        </p>
+        <p>
+          AtomCrafter’s production renderer build in <code>dist/</code> is a 2,402,799-byte script and a
+          250,598-byte stylesheet, with the clip-path editor split into its own 126,470-byte chunk. Stacki was
+          not rebuilt for this report, so there is no paired bundle number. The runtime under those bytes is
+          also a generation ahead — React 19.3 and Electron 44 against React 18.3 and Electron 33 — which is
+          a plausible advantage and not a measurement.
+        </p>
+        <p>
+          Developer start-up is separate from in-app speed. AtomCrafter launches Vite and Electron directly.
+          Stacki’s <code>dev</code> script typechecks the runtime before the window opens. The thing both apps
+          wait on after that, the Astro dev server, is the same kind of process.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 5. DX ── -->
+    <div class="section">
+      <div class="section-label">Section 5</div>
+      <h2>Which UI Has the Better DX</h2>
+      <p>
+        <strong style="color: var(--text);">AtomCrafter has the better day-to-day DX.</strong>
+        The window is the same product in both apps — icon rail, canvas, Style/Settings inspector,
+        welcome screen, git chip, terminal — so the difference is not a new layout. It is whether
+        the interface tells you how to work, and whether the hard jobs have a place to happen.
+        Stacki wins the one job AtomCrafter still sends you to source for: designing a component’s props.
+        This is a reading of the shell source, not a session spent in two running apps.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          The window both apps already share
+          <span class="cap-note">Welcome, recents, Lumos versus empty Astro, the dev-server offline diagnosis, and the git dropdown (commit, push, publish, dirty branch switch, hunk-by-hunk conflicts) are the same conversation. They do not decide this.</span>
+        </figcaption>
+        <div class="shell-mock">
+          <div class="shell-cell"><strong>Rail</strong><em>Shared.</em> Icon buttons. The active one collapses the panel.</div>
+          <div class="shell-cell"><strong>Left panel</strong><em>Shared destinations</em> for pages, navigator, components, assets, CMS, variables, history.</div>
+          <div class="shell-cell"><strong>Canvas</strong><em>Shared.</em> Astro preview, outlines, selection. The page is the site, not a React mock.</div>
+          <div class="shell-cell"><strong>Right inspector</strong><em>Shared.</em> Style and Settings. Selection drives both.</div>
+          <div class="shell-cell shell-dock"><strong>Bottom dock</strong>Terminal in both. AtomCrafter also puts Frontmatter, HTML, CSS, and JavaScript here, bound to the selection.</div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          What the left rail offers before you click
+          <span class="cap-note">AtomCrafter groups buttons by job and resolves every shortcut from one registry. Stacki is a shorter flat list. One of its tooltips names a shortcut the rail does not handle.</span>
+        </figcaption>
+        <div class="split-2">
+          <div class="mini ac">
+            <h4>AtomCrafter · grouped, registry-backed</h4>
+            <p>Pages and navigator. Layouts, components, and templates. Framework and variables. Assets and CMS. History. A keyboard button opens a searchable shortcuts panel. Hover shows the real key, then a one-line description. Templates is a finished-looking button that opens “coming soon.”</p>
+          </div>
+          <div class="mini st">
+            <h4>Stacki · shorter, and one shortcut is a label only</h4>
+            <p>Pages, navigator, components, assets, CMS, variables, history. Each button has an accessible name and a tooltip such as “Variables (⌥V)”. The key handler never listens for ⌥V, so that hint does not work. Layouts live in the component list instead of their own icon. A Properties button appears only while a component is open.</p>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          Three jobs, and who the UI helps
+          <span class="cap-note">The daily loop is select, adjust, see the canvas. The DX gap shows up when that loop is not enough.</span>
+        </figcaption>
+        <div class="lanes">
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Learn the tool</h4>
+            <p>One shortcut registry feeds the menu, the tooltips, and a filterable panel. Light and dark follow the system, so the chrome matches the rest of the desktop. Stacki’s hints are strings written next to the buttons.</p>
+          </div>
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Drop into source</h4>
+            <p>The code dock is four live editors for the open page, and it follows the selection. Stacki opens one floating code window. Breakpoints are buttons on AtomCrafter’s canvas, including ones the project added. Stacki’s canvas width is not a project setting.</p>
+          </div>
+          <div class="lane">
+            <div class="who st">Stacki</div>
+            <h4>Define a component</h4>
+            <p>Drill in and the rail grows a Properties tab: add, type, default, reorder, and rename a prop, including across the project. AtomCrafter’s Settings panel edits values on an instance. The interface itself stays in the file.</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="summary-box">
+        <h3>Where AtomCrafter’s own UI works against that lead</h3>
+        <p>
+          The framework panel is the clearest new surface: a first-run choice between a preset and an
+          empty token set, then colours, type, and spacing, written through to the preview. That is
+          DX for designing the site, and Stacki has no equivalent screen.
+        </p>
+        <p>
+          Two controls spend that advantage. Templates occupies a rail slot and then has nothing to do.
+          Animations is a title-bar button, marked prototype, that hides Style and Settings and shows
+          an inspector which only prints GSAP text. A person looking for the tools that work has to
+          learn which icons are real.
+        </p>
+        <p>
+          Stacki’s rail is quieter because it does not contain those two, and its Style tab is the
+          first tab, which matches the tab the inspector opens on. AtomCrafter draws Settings to the
+          left of Style and still opens on Style. Small, but it is the same kind of mismatch as a
+          shortcut painted on a button the code does not hear.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 6. Webflow-class site building ── -->
+    <div class="section">
+      <div class="section-label">Section 6</div>
+      <h2>Building the Site Webflow Used to Own</h2>
+      <p>
+        <strong style="color: var(--text);">AtomCrafter is the better tool for that job.</strong>
+        Stacki started as a Webflow Designer pointed at Astro: the style panel still names Webflow
+        in its own source, copies Webflow’s spacing frame and grid controls, and styles a class at
+        a breakpoint and a pseudo-state. The product decision after that was to stop emitting a
+        Webflow site and keep the <code>.astro</code> file as the truth. Both apps still share
+        that designer. AtomCrafter is ahead where a Webflow user works across the whole site —
+        the responsive scale, and a colour, type, and spacing system that belongs to the project.
+        Stacki is ahead on the component contract. Neither one has replaced Webflow Interactions.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          From a Webflow clone to an Astro designer
+          <span class="cap-note">The clone is the style panel (<code>src/style-panel/lib/webflow.ts</code>). The Astro move is what both apps ship. The fork is where the site’s own breakpoints and token scales start being project data.</span>
+        </figcaption>
+        <div class="trunk">
+          <div class="trunk-shared">
+            Webflow Designer
+            <span>Visual classes, breakpoints, pseudo-states, CMS, components. The site lived in Webflow.</span>
+          </div>
+          <div class="trunk-stem"></div>
+          <div class="trunk-shared">
+            Stacki
+            <span>Same designer controls. Output is Astro source and <code>astro dev</code>, not a Webflow project. Breakpoints are still Webflow’s seven widths.</span>
+          </div>
+          <div class="trunk-stem"></div>
+          <div class="branch ac" style="width: min(520px, 100%); margin-top: 0;">
+            <h4>AtomCrafter</h4>
+            <ul>
+              <li>The designer stays. Breakpoints become the project’s list.</li>
+              <li>A framework panel writes the site’s colour, type, and spacing CSS.</li>
+              <li>The app’s own light/dark tokens are a different system. They do not style the site.</li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          The designer both apps already give you
+          <span class="cap-note">These are the Webflow jobs that moved over intact. A class is styled in the panel and written into the project’s CSS. The canvas is the real Astro page.</span>
+        </figcaption>
+        <div class="chip-row">
+          <span class="chip">Layout, flex, grid</span>
+          <span class="chip">Spacing box</span>
+          <span class="chip">Size and position</span>
+          <span class="chip">Typography</span>
+          <span class="chip">Backgrounds and gradients</span>
+          <span class="chip">Borders</span>
+          <span class="chip">Shadows, filters, effects</span>
+          <span class="chip">Transforms</span>
+          <span class="chip">Clip path</span>
+          <span class="chip">:hover, :focus, :active</span>
+          <span class="chip">Classes and selectors</span>
+          <span class="chip">Navigator and palette</span>
+          <span class="chip">CMS collections</span>
+          <span class="chip">CSS variables already in the project</span>
+          <span class="chip">Instance props from <code>interface Props</code></span>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-sh"></i>Shared. This is the clone.</span>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          Where a Webflow site was more than one styled element
+          <span class="cap-note">Webflow’s fixed devices are 1920, 1440, 1280, base, 991, 767, and 479. AtomCrafter seeds desktop plus those same 991 / 767 / 479 bands, then stores the list in the project.</span>
+        </figcaption>
+        <div class="lanes">
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Responsive system</h4>
+            <p>Canvas buttons and the style panel read one project list (<code>atomcrafter.breakpoints.json</code>). You add, rename, reorder, and pause a tier. Cascade is measured from whichever entry is base: wider tiers are <code>min-width</code>, narrower ones <code>max-width</code>. Stacki still uses the Webflow id set inside <code>native-styles.ts</code>, and only shows a device once it has rules.</p>
+          </div>
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Site design system</h4>
+            <p>The framework panel writes the project’s colours, a fluid or manual type scale, and a spacing scale, then pushes that CSS into the preview. The variables panel, which both apps have, only browses custom properties that already exist in a stylesheet.</p>
+          </div>
+          <div class="lane">
+            <div class="who st">Stacki</div>
+            <h4>Component props</h4>
+            <p>Webflow’s component properties — name, type, default, options, order, and a rename that finds every use — are a rail tab while a component is open. AtomCrafter can fill those props on an instance. It cannot design them.</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="summary-box">
+        <h3>What neither app took from Webflow</h3>
+        <p>
+          Interactions. Webflow’s timelines (page load, scroll, hover, click) run on the published
+          site without a code file. AtomCrafter’s animations surface is a prototype: it shows a
+          timeline and prints GSAP and Lenis source. It does not attach that timeline to the page.
+          Stacki does not have the surface at all. Pseudo-class styles (<code>:hover</code>,
+          <code>:focus</code>, <code>:active</code>) are in both designers, and they are not that system.
+        </p>
+        <p>
+          Hosting, commerce, memberships, and localization were Webflow the platform. Both apps
+          stop at the repository: commit, push, and publish a GitHub repo. The site that leaves
+          the tool is Astro source, which is the point of leaving Webflow.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 7. Verdict ── -->
+    <div class="section">
+      <div class="section-label">Section 7</div>
+      <h2>Where Each Project Leads</h2>
+      <p>
+        Neither project is strictly "better" — they have diverged into genuinely different products
+        with different strengths.
+      </p>
+
+      <div class="verdict">
+        <div class="verdict-card atomcrafter">
+          <h3>AtomCrafter leads on…</h3>
+          <ul>
+            <li>Design system maturity — the three-tier token architecture with lint enforcement and WCAG-verified light/dark mode is significantly more sophisticated than upstream's flat token block.</li>
+            <li>Responsive tooling — the custom breakpoint manager (add, icon, reorder, pause) exists nowhere in Stacki.</li>
+            <li>Animation layer — an inspector and timeline Stacki does not have. The UI is a prototype mounted in the shell; it writes GSAP and Lenis source as text and does not run either library.</li>
+            <li>Framework engine — project-level design tokens (colors, type scale, spacing scale) with a dedicated editor is a substantial feature Stacki lacks entirely.</li>
+            <li>CSS breadth — styles.css at 8,810 lines reflects much deeper coverage of component styling states.</li>
+            <li>Token docs — automated token documentation generator produces a browsable theme API.</li>
+            <li>Edit performance — a page mutation copies the changed branch, and undo keeps the previous root by reference instead of deep-cloning the tree.</li>
+            <li>Daily DX — searchable shortcuts from one registry, a selection-bound code dock, canvas breakpoints, a framework editor, and light mode that follows the system.</li>
+            <li>Webflow-shaped site building — the shared designer, plus project-owned breakpoints and a colour, type, and spacing system written into the site.</li>
+          </ul>
+        </div>
+        <div class="verdict-card stacki">
+          <h3>Stacki leads on…</h3>
+          <ul>
+            <li>Component property authoring — editing <code>interface Props</code> visually with project-wide rename, type editing, drag reorder, and default management is a major capability gap for AtomCrafter.</li>
+            <li>TypeScript rigour — full <code>.tsx</code> migration with strict prop interfaces. AtomCrafter still has ~103 JSX/JS files.</li>
+            <li>Panel decomposition — 71 panel files vs 30, with single-responsibility modules (PropsPanel split into 8+ files).</li>
+            <li>Git depth — merge conflict resolution UI and a guided publish + wizard flow are absent in AtomCrafter.</li>
+            <li>Architecture documentation — living docs with process diagrams, migration tracker, contracts.</li>
+            <li>Version pace — 0.1.32 vs 0.1.23, and 353 stars / 96 forks shows active community validation.</li>
+            <li>Shell weight — 179,121 bytes of <code>styles.css</code>, no token-layer stylesheet, and no animations dock mounted for the life of the window.</li>
+            <li>Component-authoring DX — a Properties tab on the rail while a component is open, which is also the Webflow component-props workflow AtomCrafter does not have on canvas.</li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <figcaption>
+          Lead by concern
+          <span class="cap-note">Read across. A win in one column does not move the others.</span>
+        </figcaption>
+        <div class="lanes quad">
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Design system</h4>
+            <p>Token tiers, lint, verified light and dark, framework engine, breakpoints.</p>
+          </div>
+          <div class="lane">
+            <div class="who st">Stacki</div>
+            <h4>Authoring and structure</h4>
+            <p>Visual prop contracts, TypeScript throughout, and smaller panel modules.</p>
+          </div>
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Editing performance</h4>
+            <p>Cheaper model updates and undo. Canvas latency matches Stacki. The idle shell is heavier.</p>
+          </div>
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Daily DX</h4>
+            <p>The shell teaches its shortcuts and keeps source, breakpoints, and project tokens in the window. Stacki is the better UI for defining a component.</p>
+          </div>
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Webflow-class sites</h4>
+            <p>Same Designer-shaped style panel as Stacki. The site’s breakpoints and its colour, type, and spacing scales are project data. Component props and real interactions are still open.</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="summary-box">
+        <h3>Overall assessment</h3>
+        <p>
+          <strong>AtomCrafter has the better design system and theming architecture.</strong>
+          The three-tier token model with automated lint enforcement, dual-mode coverage, and WCAG
+          verification represents production-grade CSS engineering that Stacki simply doesn't attempt.
+          The framework engine and breakpoint manager are also genuine product differentiators.
+        </p>
+        <p>
+          <strong>Stacki has the better component authoring story and code organisation.</strong>
+          The ability to visually edit a component's <code>interface Props</code> — with rename
+          propagation across the project — is a high-value feature that AtomCrafter should
+          consider porting. Stacki's full TypeScript migration and finer-grained panel decomposition
+          also make it easier to maintain and extend.
+        </p>
+        <p>
+          <strong>AtomCrafter is more performant where the work happens.</strong>
+          On a large page, Stacki deep-clones the model twice per new undo step and can retain 100 of those
+          copies. AtomCrafter copies the edited path and stacks roots by reference. The canvas does not
+          benefit: both sides debounce at 0 / 120 / 300&nbsp;ms, nudge styled files at 150&nbsp;ms, and wait
+          on Astro. Stacki spends less CSS and does not mount the animations prototype, so an idle window
+          is the case where it is the lighter app.
+        </p>
+        <p>
+          <strong>AtomCrafter has the better DX for a normal editing session.</strong>
+          Shortcuts, tooltips, and the shortcuts panel come from one registry. The code dock follows
+          the selection. Breakpoints and the project’s colour, type, and spacing scales have their own
+          screens, and the chrome follows the system theme. Stacki’s UI is the better one when the task
+          is the component contract: Properties shows up on the rail and the prop interface is editable
+          there. AtomCrafter gives away some of its own lead with a Templates button that goes nowhere
+          and an animations prototype that covers the inspector.
+        </p>
+        <p>
+          <strong>AtomCrafter is further along at the work Webflow had to itself.</strong>
+          The visual designer — classes, layout, spacing, type, grid, effects, states, the CMS,
+          the live Astro canvas — is the shared clone, and it is most of the tool. On top of it,
+          AtomCrafter lets the project own its breakpoints and generates the site’s colour, type,
+          and spacing CSS. Stacki still styles against Webflow’s seven device widths, and it is
+          the one that can design a component’s props in the panel. Page-load and scroll
+          interactions, the other thing people came to Webflow for, are in neither app.
+        </p>
+        <p>
+          <strong>The strategic gap to close:</strong> AtomCrafter should prioritise (1) completing
+          the TS migration for the remaining JSX files, (2) porting Stacki's
+          <code>ComponentPropertiesPanel</code> + project-wide rename capability, and (3) decomposing
+          <code>PropsPanel.jsx</code> (3,822 lines) along the same lines Stacki has. These are the
+          areas where the fork currently trails the upstream on engineering quality, despite leading
+          on design system and tooling depth.
+        </p>
+      </div>
+    </div>
+
+    <hr />
+
+    <div class="section">
+      <div class="section-label">Notes</div>
+      <h2>Methodology</h2>
+      <p>
+        This report was generated using the GitHub CLI (<code>gh api</code>) to inspect the
+        flowtricks/stacki repository at commit <code>main</code> (pushed 2026-09-20) and the local
+        AtomCrafter codebase at version 0.1.23 (commit <code>6a040c0</code>, 2026-09-22).
+        File counts, line counts, and feature presence were verified by direct inspection of source.
+        Architectural judgements are based on reading the panel source, CSS token files,
+        test suites, and available documentation in both repositories.
+      </p>
+      <p>
+        Performance figures are structural, not timed. Save delays and the 150&nbsp;ms style nudge were
+        read from AtomCrafter <code>src/page/usePageModel.ts</code> and <code>electron/pages.js</code>, and
+        from Stacki <code>saveDelay</code> / <code>mutateModel</code> in <code>src/App.tsx</code> and
+        <code>STYLE_NUDGE_MS</code> in <code>electron/main.ts</code>. The clone comparison is
+        <code>producePageModel</code> against <code>cloneEditorModel</code> in
+        <code>shared/editor-model.ts</code>. Stylesheet bytes are
+        <code>wc -c</code> on the local token and style files, and the GitHub blob size of Stacki
+        <code>src/styles.css</code> (179,121). The renderer sizes are the existing AtomCrafter
+        <code>dist/assets</code> build. Stacki was not rebuilt, and no paired page was benchmarked.
+        Import graph for <code>gsap</code>, <code>lenis</code>, and <code>@floating-ui/react</code> was
+        checked under <code>src/</code>: only <code>mutative</code> is imported.
+      </p>
+      <p>
+        The interface comparison reads the shells rather than running them side by side. AtomCrafter:
+        <code>src/ui/PanelRail.jsx</code>, <code>src/panels/WelcomeScreen.jsx</code>,
+        <code>src/panels/CodeDock.jsx</code>, <code>src/panels/FrameworkPanel.jsx</code>,
+        <code>src/panels/GitChip.jsx</code>, <code>src/panels/ShortcutsPanel.tsx</code>,
+        <code>shared/shortcuts/registry.mjs</code>, and the right-hand tabs in <code>src/App.jsx</code>.
+        Stacki, on <code>main</code>: <code>src/ui/LeftRail.tsx</code> (including the ⌥V tooltip and the
+        key handler that does not match it), <code>src/panels/WelcomeScreen.tsx</code>,
+        <code>src/panels/ComponentPropertiesPanel.tsx</code>, <code>src/ui/CodeWindow.tsx</code>,
+        and the Style/Settings tabs in <code>src/App.tsx</code>. Git conflict and branch-switch
+        dialogs exist in both <code>GitChip</code> implementations; they are treated as shared.
+      </p>
+      <p>
+        The Webflow comparison treats the style panel as the clone. Stacki’s fixed device list is
+        <code>BREAKPOINTS</code> in <code>src/style-panel/lib/native-styles.ts</code> (1920, 1440,
+        1280, base, 991, 767, 479). AtomCrafter’s list is <code>shared/breakpoints.mjs</code>,
+        seeded with desktop plus 991 / 767 / 479 and rewritten from the project file, with cascade
+        direction in <code>mediaForBreakpoint</code>. The framework writer is
+        <code>src/framework-engine.ts</code>. Component props are Stacki’s
+        <code>ComponentPropertiesPanel</code>. Interactions were checked by searching both trees:
+        pseudo-states exist in the style panel; no timeline is applied to the page.
+      </p>
+    </div>
+
+  </div>
+
+</body>
+</html>
