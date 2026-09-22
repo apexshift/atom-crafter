@@ -152,6 +152,25 @@ function bindingName(binding: ts.BindingElement): string | undefined {
   return ts.isIdentifier(name) ? name.text : undefined;
 }
 
+/** Build a `kind: 'save'` change, omitting optional keys when absent. */
+function toSaveChange(p: {
+  name: string;
+  type: string;
+  optional: boolean;
+  defaultValue?: string;
+  description?: string;
+}): Extract<PropertyChange, { kind: 'save' }> {
+  const change: Extract<PropertyChange, { kind: 'save' }> = {
+    kind: 'save',
+    name: p.name,
+    type: p.type,
+    optional: p.optional,
+  };
+  if (p.defaultValue !== undefined) change.defaultValue = p.defaultValue;
+  if (p.description !== undefined) change.description = p.description;
+  return change;
+}
+
 function renderDefinition(change: Extract<PropertyChange, { kind: 'save' }>, typeText: string): string {
   const doc = change.description?.trim() ?? '';
   const description = doc
@@ -197,14 +216,7 @@ function saveDefinition(
     });
   } else {
     const fields = snapshot.props;
-    const rendered = [...fields.map((p) => ({
-      kind: 'save' as const,
-      name: p.name,
-      type: p.type,
-      optional: p.optional,
-      defaultValue: p.defaultValue,
-      description: p.description,
-    })), change]
+    const rendered = [...fields.map((p) => toSaveChange(p)), change]
       .map((p) => renderDefinition(p, p.type))
       .join('');
     edits.push({
@@ -235,14 +247,7 @@ function saveDefinitionOptions(
   if (!property) {
     return err({ code: 'missing', message: 'This property no longer exists. Reload the panel.' });
   }
-  return saveDefinition(definitions, {
-    kind: 'save',
-    name,
-    type,
-    optional: property.optional,
-    defaultValue: property.defaultValue,
-    description: property.description,
-  });
+  return saveDefinition(definitions, toSaveChange({ ...property, type }));
 }
 
 function saveDefinitionBinding(
@@ -303,16 +308,7 @@ function reorderDefinitions(definitions: Definitions, names: readonly string[]):
 
   const chunks = new Map(fields.map((field) => [
     field.name,
-    renderDefinition(
-      {
-        kind: 'save',
-        name: field.name,
-        type: field.type,
-        optional: field.optional,
-        description: field.description,
-      },
-      field.type
-    ),
+    renderDefinition(toSaveChange(field), field.type),
   ]));
   for (const member of definitions.members) {
     const name = memberName(member);
