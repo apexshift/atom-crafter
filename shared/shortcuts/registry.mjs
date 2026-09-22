@@ -22,7 +22,7 @@
  * @property {string}   id           camelCase, aligned with `MenuChannel` where they overlap.
  * @property {string}   label        Menu-ready text, verbatim — title case, ellipsis included.
  * @property {string}   description  One sentence, for the shortcuts panel.
- * @property {string[]} keys         Electron accelerator strings. `keys[0]` is the primary binding.
+ * @property {readonly string[]} keys Electron accelerator strings. `keys[0]` is the primary binding.
  * @property {string}   category     An id from `CATEGORIES`.
  * @property {string[]} [scope]      Polarity-tagged terms from the closed vocabulary. Absent means unscoped.
  * @property {boolean}  [devOnly]    Present only on commands that exist in dev builds.

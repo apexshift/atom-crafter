@@ -978,6 +978,8 @@ describe('framework-panel — left rail command', () => {
           React.createElement(PanelRail, {
             active: 'navigator',
             onSelect: (id: string) => selected.push(id),
+            shortcutsOpen: false,
+            onToggleShortcuts: () => {},
           })
         )
       );

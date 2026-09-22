@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import TransformSettings from './TransformSettings'
 import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settings'

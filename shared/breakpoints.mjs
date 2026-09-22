@@ -25,7 +25,8 @@
  *   `@media` is skipped on regenerate; its values stay in the model.
  */
 
-/** Bricks-matched defaults, widest → narrowest, seeded into every project. */
+/** Bricks-matched defaults, widest → narrowest, seeded into every project.
+ *  @type {Breakpoint[]} */
 export const DEFAULT_BREAKPOINTS = [
   { id: 'desktop', label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
   { id: 'tablet', label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },

@@ -54,7 +54,8 @@ describe('preview frame auto-fit', () => {
             selPath={null} navHoverPath={null} overlayInfo={null} onSelectPath={() => {}} onOpenPath={() => {}}
             onSelectedClasses={() => {}} onRenderedPaths={() => {}} onNodeStates={() => {}} onNodeClasses={() => {}}
             focusPath={null} focusOcc={null} focusWhole={false} device="desktop" onDevice={() => {}}
-            breakpoints={DEFAULT_BREAKPOINTS} onBreakpointsChange={() => {}} />
+            breakpoints={DEFAULT_BREAKPOINTS} onBreakpointsChange={() => {}}
+            onBreakpointSetBase={() => {}} onBreakpointPause={() => {}} onBreakpointDelete={() => {}} />
         </AppModeContext.Provider>,
       )
       await settle()
