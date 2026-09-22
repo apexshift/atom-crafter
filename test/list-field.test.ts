@@ -223,7 +223,9 @@ describe('list-field — a list of things, as a list of rows', () => {
 
   describe('PropsPanel source checks', () => {
     test('array prop shows the list', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
+      // PropsPanel.jsx was decomposed into single-responsibility modules (see
+      // wayfinder #260 / #275); this rule now lives in PropField.tsx.
+      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropField.tsx'), 'utf8');
       expect(/if \(type === 'code' && !showExpr && \(value === undefined \|\| arrayItems\(str\)\)\)/.test(panel), ['an array prop shows the list rather than a code field', 'the list is not reached'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/if \(field\.type === 'code'\) return arrayItems\(src\) === null;/.test(panel), ['a list is something the control can write, so `{}` is a toggle', 'an array would always open as an expression'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/if \(field\.type === 'code' && arrayItems\(src\)\) return \{ type: 'expr', value: src \};/.test(panel), ['and the way back keeps the value', 'coming back from the code editor would drop the prop'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
