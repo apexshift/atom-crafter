@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { markSelfWrite } = require('./watch');
-const { DEFAULT_BREAKPOINTS, isValidBreakpointList } = require('../shared/breakpoints.mjs');
+const { DEFAULT_BREAKPOINTS, isValidBreakpointList } = require('../shared/breakpoints.ts');
 
 /** @type {() => string | null} */
 let projectRoot = () => null;

@@ -16,7 +16,7 @@ import {
   mediaParamsForBreakpoint,
   setBreakpoints,
 } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../shared/breakpoints.ts'
 
 afterEach(() => {
   // Every test starts from the Bricks-matched defaults, whatever the

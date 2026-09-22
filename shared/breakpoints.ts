@@ -8,26 +8,29 @@
 // See `electron/breakpoints.js` for the on-disk file (`atomcrafter.breakpoints.json`)
 // this seeds and CONTEXT.md's **Breakpoint** entry for the vocabulary.
 
-/**
- * @typedef {object} Breakpoint
- * @property {string} id        Stable identity, independent of label or position.
- * @property {string} label     Display name (canvas button tooltip, panel list).
- * @property {number|null} maxWidth  `(max-width: <n>px)` the breakpoint's media
- *   query resolves to, and the width clicking its canvas button pins the
- *   preview to. `null` means the breakpoint fills the canvas (desktop).
- * @property {boolean} [base]   The one entry cascade tiers are measured from.
- *   Desktop by default, but any entry can carry it.
- * @property {string} [icon]    Id into the icon catalog (#186) the canvas
- *   button and breakpoint manager row draw — see
- *   `src/icons/breakpointIconCatalog.ts`. Missing/unknown falls back to a
- *   default glyph rather than failing to render.
- * @property {boolean} [paused] Compile-time toggle (#214): the paused tier's
- *   `@media` is skipped on regenerate; its values stay in the model.
- */
+export interface Breakpoint {
+  /** Stable identity, independent of label or position. */
+  id: string;
+  /** Display name (canvas button tooltip, panel list). */
+  label: string;
+  /** `(max-width: <n>px)` the breakpoint's media query resolves to, and the
+   *  width clicking its canvas button pins the preview to. `null` means the
+   *  breakpoint fills the canvas (desktop). */
+  maxWidth: number | null;
+  /** The one entry cascade tiers are measured from. Desktop by default, but
+   *  any entry can carry it. */
+  base?: boolean;
+  /** Id into the icon catalog (#186) the canvas button and breakpoint
+   *  manager row draw — see `src/icons/breakpointIconCatalog.ts`. Missing/
+   *  unknown falls back to a default glyph rather than failing to render. */
+  icon?: string;
+  /** Compile-time toggle (#214): the paused tier's `@media` is skipped on
+   *  regenerate; its values stay in the model. */
+  paused?: boolean;
+}
 
-/** Bricks-matched defaults, widest → narrowest, seeded into every project.
- *  @type {Breakpoint[]} */
-export const DEFAULT_BREAKPOINTS = [
+/** Bricks-matched defaults, widest → narrowest, seeded into every project. */
+export const DEFAULT_BREAKPOINTS: Breakpoint[] = [
   { id: 'desktop', label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
   { id: 'tablet', label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },
   { id: 'mobile-landscape', label: 'Mobile landscape', maxWidth: 767, icon: 'mobile-landscape' },
@@ -36,7 +39,7 @@ export const DEFAULT_BREAKPOINTS = [
 
 /** The entry flagged `base` — the cascade's root tier. Any list shape works
  *  as long as exactly one entry carries it. */
-export function baseBreakpoint(list = DEFAULT_BREAKPOINTS) {
+export function baseBreakpoint(list: Breakpoint[] = DEFAULT_BREAKPOINTS): Breakpoint {
   const found = list.find((bp) => bp.base);
   if (!found) throw new Error('breakpoint list has no entry flagged base');
   return found;
@@ -50,15 +53,18 @@ export function baseBreakpoint(list = DEFAULT_BREAKPOINTS) {
  * drops `base` from every entry, an empty array, …) before it reaches
  * baseBreakpoint(), which throws on anything else.
  */
-export function isValidBreakpointList(value) {
+export function isValidBreakpointList(value: unknown): value is Breakpoint[] {
   if (!Array.isArray(value) || value.length === 0) return false;
   let baseCount = 0;
-  for (const bp of value) {
-    if (!bp || typeof bp.id !== 'string' || typeof bp.label !== 'string') return false;
-    if (bp.maxWidth !== null && typeof bp.maxWidth !== 'number') return false;
-    if (bp.icon !== undefined && typeof bp.icon !== 'string') return false;
-    if (bp.paused !== undefined && typeof bp.paused !== 'boolean') return false;
-    if (bp.base) baseCount += 1;
+  for (const entry of value) {
+    if (typeof entry !== 'object') return false;
+    if (entry === null) return false;
+    const bp = entry as Record<string, unknown>;
+    if (typeof bp['id'] !== 'string' || typeof bp['label'] !== 'string') return false;
+    if (bp['maxWidth'] !== null && typeof bp['maxWidth'] !== 'number') return false;
+    if (bp['icon'] !== undefined && typeof bp['icon'] !== 'string') return false;
+    if (bp['paused'] !== undefined && typeof bp['paused'] !== 'boolean') return false;
+    if (bp['base']) baseCount += 1;
   }
   return baseCount === 1;
 }

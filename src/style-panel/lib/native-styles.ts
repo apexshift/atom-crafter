@@ -6,7 +6,7 @@
 
 import { STATES, type NativeContribution, type StateKey, type StyleContext } from './resolved'
 import type { BreakpointId, NativeModel } from './types'
-import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.ts'
 
 // ─────────────────────────── Breakpoints + states ───────────────────────────
 

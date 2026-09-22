@@ -20,7 +20,7 @@ import {
   setModelValue,
 } from '../src/style-panel/lib/style-model';
 import { setBreakpoints } from '../src/style-panel/lib/native-styles';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const BASE = 'desktop';
 const TABLET = 'tablet';

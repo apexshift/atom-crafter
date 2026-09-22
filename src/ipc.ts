@@ -372,7 +372,7 @@ export type FrameworkWriteResult = {
 
 export type BreakpointsErrorCode = 'breakpoints/unknown';
 
-/** Mirrors the `Breakpoint` JSDoc typedef in shared/breakpoints.mjs. */
+/** Mirrors the `Breakpoint` interface in shared/breakpoints.ts. */
 export type Breakpoint = {
   id: string;
   label: string;

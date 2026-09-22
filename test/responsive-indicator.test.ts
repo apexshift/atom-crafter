@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, test } from 'vitest'
 import { setBreakpoints } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { differingBreakpointIds, displayedOf } from '../src/style-panel/lib/responsive-indicator'
 import type { Contributor, ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'

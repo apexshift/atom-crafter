@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from 'vitest';
 import { deviceForWidth } from '../src/panels/PreviewPane.jsx';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 describe('deviceForWidth — Bricks-matched defaults', () => {
   test('a width above every pinned breakpoint is desktop (fills)', () => {

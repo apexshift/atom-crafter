@@ -7,7 +7,7 @@ import { act } from 'react'
 import PreviewPane from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.mjs'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 
