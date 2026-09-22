@@ -18,10 +18,7 @@ export const EMPTY_PROPERTY: ComponentProperty = {
 
 export type PropertyEditorProps = {
   prop: ComponentProperty;
-  /** True for "Add property" — false for an existing row. `save` has no
-   *  rename kind (that's project-wide rename, #274), so an existing prop's
-   *  name is fixed here: editing it would add a new member under the new
-   *  name and leave the old one behind rather than renaming it in place. */
+  /** True for "Add property" — false for an existing row. */
   isNew?: boolean;
   /** The prop's own `readonly` TypeScript modifier — distinct from `advanced`
    *  (the whole file being too complex). `saveDefinition`'s rewrite has no
@@ -31,33 +28,93 @@ export type PropertyEditorProps = {
   readOnly?: boolean;
   busy?: boolean;
   onSave: (change: Extract<PropertyChange, { kind: 'save' }>) => void;
+  /** Renames an existing prop everywhere in the project (#274) — the
+   *  definition file and every consumer's call site. Omit to leave an
+   *  existing prop's name fixed, e.g. when the host hasn't wired the
+   *  project-wide rename IPC. Carries the rest of the draft too: the rename
+   *  IPC itself only takes a from/to pair, but the user may have edited
+   *  type/required/default/description in the same sitting, and the host is
+   *  the one that can sequence "save those, then rename" without losing them. */
+  onRename?: (rename: PropertyRename) => void;
   onCancel: () => void;
 };
 
-export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, onCancel }: PropertyEditorProps) {
+export type PropertyRename = {
+  from: string;
+  to: string;
+  type: string;
+  optional: boolean;
+  defaultValue?: string;
+  description?: string;
+};
+
+export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, onRename, onCancel }: PropertyEditorProps) {
   const [name, setName] = useState(prop.name);
   const [type, setType] = useState(prop.type);
   const [required, setRequired] = useState(!prop.optional);
   const [defaultValue, setDefaultValue] = useState(prop.defaultValue ?? '');
   const [description, setDescription] = useState(prop.description ?? '');
+  const [confirmingRename, setConfirmingRename] = useState<string | null>(null);
 
-  const fieldsDisabled = !!busy || !!readOnly;
-  const nameDisabled = fieldsDisabled || !isNew;
-  const canSave = !readOnly && name.trim().length > 0 && type.trim().length > 0 && !busy;
+  const canRename = !isNew && !!onRename;
+  const fieldsDisabled = !!busy || !!readOnly || confirmingRename !== null;
+  const nameDisabled = fieldsDisabled || (!isNew && !canRename);
+  const trimmedName = name.trim();
+  const renaming = !isNew && trimmedName !== prop.name;
+  const canSave = !readOnly && trimmedName.length > 0 && type.trim().length > 0 && !busy && !(renaming && !canRename);
+  const otherFieldsChanged =
+    type.trim() !== prop.type ||
+    required === prop.optional ||
+    defaultValue.trim() !== (prop.defaultValue ?? '') ||
+    description.trim() !== (prop.description ?? '');
 
   const save = () => {
     if (!canSave) return;
+    if (renaming) {
+      setConfirmingRename(trimmedName);
+      return;
+    }
     onSave({
-      // An existing prop's name is fixed (see isNew above) — send the
-      // original, not whatever the disabled field happens to hold.
       kind: 'save',
-      name: isNew ? name.trim() : prop.name,
+      name: isNew ? trimmedName : prop.name,
       type: type.trim(),
       optional: !required,
       defaultValue: defaultValue.trim() || undefined,
       description: description.trim() || undefined,
     });
   };
+
+  const confirmRename = () => {
+    if (confirmingRename == null) return;
+    onRename?.({
+      from: prop.name,
+      to: confirmingRename,
+      type: type.trim(),
+      optional: !required,
+      defaultValue: defaultValue.trim() || undefined,
+      description: description.trim() || undefined,
+    });
+  };
+
+  if (confirmingRename != null) {
+    return (
+      <div className="cpp_editor">
+        <div className="cpp_advanced-note" role="alert">
+          Rename <code>{prop.name}</code> to <code>{confirmingRename}</code> everywhere it’s used? This
+          updates the component and every file that references it.
+          {otherFieldsChanged && ' Your other changes to this prop are saved along with the rename.'}
+        </div>
+        <div className="cpp_editor-actions">
+          <button type="button" className="ghost" disabled={busy} onClick={() => setConfirmingRename(null)}>
+            Cancel
+          </button>
+          <button type="button" className="primary" disabled={busy} onClick={confirmRename}>
+            Rename
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cpp_editor">
@@ -72,7 +129,7 @@ export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, on
         <input
           value={name}
           disabled={nameDisabled}
-          title={!isNew ? 'Renaming a prop everywhere it’s used is a separate action, not available yet.' : undefined}
+          title={!isNew && !canRename ? 'Renaming a prop everywhere it’s used isn’t available for this component.' : undefined}
           autoFocus={isNew}
           onChange={(e) => setName(e.target.value)}
         />
@@ -114,7 +171,7 @@ export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, on
         </button>
         {!readOnly && (
           <button type="button" className="primary" disabled={!canSave} onClick={save}>
-            Save
+            {renaming ? 'Rename…' : 'Save'}
           </button>
         )}
       </div>

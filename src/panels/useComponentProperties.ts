@@ -23,6 +23,12 @@ export type EditProperties = (
   source: string,
   change: PropertyChange
 ) => Promise<Result<ComponentProperties, AppError>>;
+export type RenameProperty = (
+  projectPath: string,
+  file: string,
+  source: string,
+  rename: { from: string; to: string }
+) => Promise<Result<ComponentProperties, AppError>>;
 export type SubscribeFilesChanged = (cb: (files: string[]) => void) => () => void;
 
 export type UseComponentPropertiesArgs = {
@@ -31,6 +37,9 @@ export type UseComponentPropertiesArgs = {
   readProperties: ReadProperties;
   readSource: ReadSource;
   editProperties: EditProperties;
+  /** Project-wide rename (#274) — omit to leave renaming unavailable (the
+   *  panel falls back to disabling the name field, same as before this). */
+  renameProperty?: RenameProperty;
   onFilesChanged: SubscribeFilesChanged;
   /** Flushes any pending style-panel writes to this file before `save` reads
    *  the disk lock — a debounced style edit landing between our read and our
@@ -48,6 +57,7 @@ export type UseComponentPropertiesResult = {
   busy: boolean;
   reload: () => Promise<void>;
   save: (change: PropertyChange) => Promise<boolean>;
+  rename: (rename: { from: string; to: string }) => Promise<boolean>;
 };
 
 export function useComponentProperties({
@@ -56,6 +66,7 @@ export function useComponentProperties({
   readProperties,
   readSource,
   editProperties,
+  renameProperty,
   onFilesChanged,
   flushPendingWrites,
 }: UseComponentPropertiesArgs): UseComponentPropertiesResult {
@@ -127,15 +138,18 @@ export function useComponentProperties({
     });
   }, [file, onFilesChanged, load]);
 
-  const save = useCallback(
-    async (change: PropertyChange): Promise<boolean> => {
+  // Shared by `save` and `rename` — both are "send this write, refresh the
+  // optimistic lock, surface conflicts" with the same concurrency guards;
+  // only the IPC call underneath differs.
+  const mutate = useCallback(
+    async (apply: (source: string) => Promise<Result<ComponentProperties, AppError>>): Promise<boolean> => {
       if (!projectPath || !file || sourceRef.current == null) return false;
-      // If `file` (or the project) changes before this save's promises
+      // If `file` (or the project) changes before this write's promises
       // settle — a different component gets selected mid-write — the result
       // belongs to a file this hook is no longer showing. `load` bumps
       // seqRef on every such change; a mismatch here means this call is
       // stale and must not touch state a newer load already moved past.
-      // `load` also bumps seqRef on the reloads *this* save itself triggers
+      // `load` also bumps seqRef on the reloads *this* write itself triggers
       // below (conflict / stale-lock recovery) — `seq` is resynced right
       // after those so they don't self-invalidate `current()`.
       let seq = seqRef.current;
@@ -144,7 +158,7 @@ export function useComponentProperties({
       setBusy(true);
       try {
         if (flushPendingWrites) await flushPendingWrites();
-        const result = await editProperties(projectPath, file, sourceRef.current, change);
+        const result = await apply(sourceRef.current);
         if (result.ok) {
           if (current()) {
             setData(result.value);
@@ -156,7 +170,7 @@ export function useComponentProperties({
           } catch {
             // The write itself succeeded, but the lock is now stale with no
             // way to re-derive it from here — fall back to a full reload
-            // rather than leave the next save comparing against pre-edit
+            // rather than leave the next write comparing against pre-edit
             // text (which would read back as a spurious conflict).
             if (current()) {
               await load();
@@ -179,9 +193,9 @@ export function useComponentProperties({
         if (current()) setError(e instanceof Error ? e.message : String(e));
         return false;
       } finally {
-        // Only this save's own generation gets to clear the in-flight flags —
-        // a stale call's finally must not stomp on a newer save that started
-        // after `file` moved on (see `current` above).
+        // Only this write's own generation gets to clear the in-flight
+        // flags — a stale call's finally must not stomp on a newer write
+        // that started after `file` moved on (see `current` above).
         if (current()) {
           savingRef.current = false;
           setBusy(false);
@@ -192,8 +206,22 @@ export function useComponentProperties({
         }
       }
     },
-    [projectPath, file, editProperties, readSource, flushPendingWrites, load]
+    [projectPath, file, readSource, flushPendingWrites, load]
   );
 
-  return { status, data, error, busy, reload: load, save };
+  const save = useCallback(
+    (change: PropertyChange): Promise<boolean> =>
+      mutate((source) => editProperties(projectPath!, file!, source, change)),
+    [mutate, editProperties, projectPath, file]
+  );
+
+  const rename = useCallback(
+    (change: { from: string; to: string }): Promise<boolean> => {
+      if (!renameProperty) return Promise.resolve(false);
+      return mutate((source) => renameProperty(projectPath!, file!, source, change));
+    },
+    [mutate, renameProperty, projectPath, file]
+  );
+
+  return { status, data, error, busy, reload: load, save, rename };
 }

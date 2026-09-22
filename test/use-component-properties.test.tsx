@@ -11,6 +11,7 @@ import {
   type EditProperties,
   type ReadProperties,
   type ReadSource,
+  type RenameProperty,
 } from '../src/panels/useComponentProperties.ts';
 import type { ComponentProperties, PropertyChange } from '../shared/componentProperties.ts';
 import type { AppError, Result } from '../shared/result.ts';
@@ -55,6 +56,7 @@ type MountOpts = {
   readProperties?: Mock<ReadProperties>;
   readSource?: Mock<ReadSource>;
   editProperties?: Mock<EditProperties>;
+  renameProperty?: Mock<RenameProperty>;
   flushPendingWrites?: () => Promise<void>;
 };
 
@@ -63,6 +65,7 @@ async function mount(opts: MountOpts = {}) {
   const readSource = opts.readSource ?? vi.fn<ReadSource>(async () => SOURCE);
   const editProperties =
     opts.editProperties ?? vi.fn<EditProperties>(async () => ({ ok: true, value: props() }));
+  const renameProperty = opts.renameProperty;
   const listeners: Array<(files: string[]) => void> = [];
   const onFilesChanged = (cb: (files: string[]) => void) => {
     listeners.push(cb);
@@ -79,12 +82,13 @@ async function mount(opts: MountOpts = {}) {
       readProperties,
       readSource,
       editProperties,
+      renameProperty,
       onFilesChanged,
       flushPendingWrites: opts.flushPendingWrites,
     })
   );
   await act(async () => {});
-  return { ...view, readProperties, readSource, editProperties, listeners };
+  return { ...view, readProperties, readSource, editProperties, renameProperty, listeners };
 }
 
 describe('useComponentProperties — load', () => {
@@ -229,6 +233,78 @@ describe('useComponentProperties — save', () => {
     });
 
     expect(order).toEqual(['flush', 'edit']);
+  });
+});
+
+describe('useComponentProperties — rename (#274)', () => {
+  test('sends the current source as the optimistic lock and updates data on success', async () => {
+    const renameProperty = vi.fn<RenameProperty>(
+      async () => ({
+        ok: true,
+        value: props({ props: [{ name: 'heading', type: 'string', optional: false, readonly: false, editing: 'editable' }] }),
+      })
+    );
+    const { result } = await mount({ renameProperty });
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.rename({ from: 'title', to: 'heading' });
+    });
+
+    expect(ok).toBe(true);
+    expect(renameProperty).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, { from: 'title', to: 'heading' });
+    expect(result.current.data?.props[0].name).toBe('heading');
+  });
+
+  test('a conflict error surfaces the message and triggers a fresh read, same as save', async () => {
+    const renameProperty = vi.fn<RenameProperty>(
+      async () => ({
+        ok: false,
+        error: { code: 'conflict', message: 'This component changed on disk. Reload before saving.' },
+      })
+    );
+    const { result, readProperties } = await mount({ renameProperty });
+    readProperties.mockClear();
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.rename({ from: 'title', to: 'heading' });
+    });
+
+    expect(ok).toBe(false);
+    expect(result.current.error).toMatch(/changed on disk/);
+    expect(readProperties).toHaveBeenCalledTimes(1);
+  });
+
+  test('a collision error surfaces inline without reloading', async () => {
+    const renameProperty = vi.fn<RenameProperty>(
+      async () => ({
+        ok: false,
+        error: { code: 'collision', message: '"heading" is already used on a call site of this component.' },
+      })
+    );
+    const { result, readProperties } = await mount({ renameProperty });
+    readProperties.mockClear();
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.rename({ from: 'title', to: 'heading' });
+    });
+
+    expect(ok).toBe(false);
+    expect(result.current.error).toMatch(/already used/);
+    expect(readProperties).not.toHaveBeenCalled();
+  });
+
+  test('resolves false without calling anything when no renameProperty was wired', async () => {
+    const { result } = await mount();
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.rename({ from: 'title', to: 'heading' });
+    });
+
+    expect(ok).toBe(false);
   });
 });
 
