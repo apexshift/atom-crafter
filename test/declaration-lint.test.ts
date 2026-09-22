@@ -11,12 +11,12 @@ const src = (body: string) => `import { useEffect } from 'react';\n\n${body}\n`;
 describe('declaration lint — app-wide listeners must declare their binding', () => {
   test('an unmarked keydown registration on window is reported', () => {
     const problems = scanDeclarations(
-      'src/ui/PanelRail.jsx',
+      'src/ui/PanelRail.tsx',
       src(`window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
     expect(problems[0].kind).toBe('undeclared');
-    expect(problems[0].path).toBe('src/ui/PanelRail.jsx');
+    expect(problems[0].path).toBe('src/ui/PanelRail.tsx');
     expect(problems[0].line).toBe(3);
     expect(problems[0].message).toContain('global-shortcut');
     expect(problems[0].message).toContain('widget-local');
@@ -32,7 +32,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('each of the three markers, correctly used, is accepted', () => {
     const global = scanDeclarations(
-      'src/ui/PanelRail.jsx',
+      'src/ui/PanelRail.tsx',
       src(`// global-shortcut: the rail's seven panel toggles are commands.\nwindow.addEventListener('keydown', onKey);`)
     );
     const widget = scanDeclarations(
@@ -48,7 +48,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a marker with an empty reason is reported', () => {
     const problems = scanDeclarations(
-      'src/ui/PageSwitcher.jsx',
+      'src/ui/PageSwitcher.tsx',
       src(`// widget-local:\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
@@ -58,7 +58,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a marker with a reason of only whitespace is reported', () => {
     const problems = scanDeclarations(
-      'src/ui/PageSwitcher.jsx',
+      'src/ui/PageSwitcher.tsx',
       src(`// global-shortcut:   \nwindow.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
@@ -66,7 +66,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('the marker word without a colon is a marker missing its reason', () => {
     const problems = scanDeclarations(
-      'src/ui/PageSwitcher.jsx',
+      'src/ui/PageSwitcher.tsx',
       src(`// widget-local Escape closes the switcher.\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
@@ -75,7 +75,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a hyphenated word ending in a marker is not a marker', () => {
     const problems = scanDeclarations(
-      'src/ui/PageSwitcher.jsx',
+      'src/ui/PageSwitcher.tsx',
       src(`// not-widget-local: something else entirely.\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
@@ -175,7 +175,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an onKeyDown prop is ignored', () => {
     const problems = scanDeclarations(
-      'src/ui/RichContent.jsx',
+      'src/ui/RichContent.tsx',
       src(`return <input onKeyDown={(e) => onKey(e)} />;`)
     );
     expect(problems).toEqual([]);
@@ -191,7 +191,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('removing a listener is not a registration', () => {
     const problems = scanDeclarations(
-      'src/ui/PanelRail.jsx',
+      'src/ui/PanelRail.tsx',
       src(`return () => window.removeEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);
@@ -228,7 +228,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `// widget-local: Escape closes the popover.\nconst onKey = (e) => close(e);\nwindow.addEventListener('keydown', onKey);`
     );
-    expect(scanDeclarations('src/ui/ConfirmDialog.jsx', source).map((p) => p.kind)).toEqual([
+    expect(scanDeclarations('src/ui/ConfirmDialog.tsx', source).map((p) => p.kind)).toEqual([
       'undeclared',
     ]);
   });
@@ -237,14 +237,14 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `// widget-local: Escape closes the popover.\nwindow.addEventListener('keydown', onKey);\ndocument.addEventListener('keydown', onOther);`
     );
-    const problems = scanDeclarations('src/ui/ConfirmDialog.jsx', source);
+    const problems = scanDeclarations('src/ui/ConfirmDialog.tsx', source);
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
     expect(problems[0].line).toBe(5);
   });
 
   test('a commented-out registration is not a registration', () => {
     const problems = scanDeclarations(
-      'src/ui/PanelRail.jsx',
+      'src/ui/PanelRail.tsx',
       src(`// window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);

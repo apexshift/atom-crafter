@@ -113,13 +113,18 @@ const propsPassed = (text: string, from: number) => {
 };
 
 const propsDeclared = (base: string) => {
-  for (const ext of ['.jsx', '.tsx', '.js', '.ts', '']) {
-    const file = base + ext;
+  // Import specifiers often keep a .js/.jsx extension after a .ts/.tsx rename
+  // (bundler resolution). Strip that before trying real on-disk extensions.
+  const stem = base.replace(/\.(jsx|tsx|js|ts)$/, '');
+  for (const ext of ['.tsx', '.jsx', '.ts', '.js', '']) {
+    const file = stem + ext;
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) continue;
     const text = stripComments(fs.readFileSync(file, 'utf8'));
+    // Optional `: Props` after the destructuring — TypeScript parameter types.
+    const typedClose = String.raw`\}\s*(?::\s*[\w$.<>,\s|&[\]]+)?\s*\)`;
     const m =
-      text.match(/export default function\s+[\w$]*\s*\(\s*\{([\s\S]*?)\}\s*\)/) ||
-      text.match(/function\s+[\w$]+\(\s*\{([\s\S]*?)\}\s*\)\s*\{/);
+      text.match(new RegExp(String.raw`export default function\s+[\w$]*\s*\(\s*\{([\s\S]*?)${typedClose}`)) ||
+      text.match(new RegExp(String.raw`function\s+[\w$]+\(\s*\{([\s\S]*?)${typedClose}\s*\{`));
     if (!m || m[1].includes('...')) return null;
     return new Set([...m[1].matchAll(/(?:^|,|\s)([a-zA-Z_$][\w$]*)\s*(?=[,:=}]|$)/g)].map((x) => x[1]));
   }
