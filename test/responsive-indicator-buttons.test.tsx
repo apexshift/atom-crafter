@@ -72,6 +72,9 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
             onDevice={() => {}}
             breakpoints={DEFAULT_BREAKPOINTS}
             onBreakpointsChange={() => {}}
+            onBreakpointSetBase={() => {}}
+            onBreakpointPause={() => {}}
+            onBreakpointDelete={() => {}}
           />
         </AppModeContext.Provider>,
       )

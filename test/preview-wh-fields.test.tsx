@@ -47,6 +47,9 @@ function mount(host: HTMLDivElement, root: Root, props: Partial<React.ComponentP
           onDevice={props.onDevice ?? (() => {})}
           breakpoints={DEFAULT_BREAKPOINTS}
           onBreakpointsChange={() => {}}
+          onBreakpointSetBase={() => {}}
+          onBreakpointPause={() => {}}
+          onBreakpointDelete={() => {}}
           {...props}
         />
       </AppModeContext.Provider>,

@@ -119,11 +119,17 @@ describe('menu template', () => {
         // are verified separately in the "devOnly items" test.
         if (capturedChannel === null || capturedChannel === 'menu:sound') continue;
 
-        const id = capturedChannel.replace(/^menu:/, '');
-        expect(normalizeAccelerator(item.accelerator)).toBe(
-          normalizeAccelerator(acceleratorFor(id)),
+        // TS's control-flow narrowing doesn't see past the `item.click(...)`
+        // call above (it can't know the closure reassigns capturedChannel),
+        // so it still treats this branch as the `null` case above. The
+        // explicit annotation re-widens it back to `string` — `never` is
+        // assignable to anything, so this is a no-op at runtime.
+        const channel: string = capturedChannel;
+        const id = channel.replace(/^menu:/, '');
+        expect(
+          normalizeAccelerator(item.accelerator) === normalizeAccelerator(acceleratorFor(id)),
           `isMac=${isMac} isDev=${isDev}: "${item.label}" accelerator should equal acceleratorFor('${id}')`
-        );
+        ).toBe(true);
       }
     }
   });

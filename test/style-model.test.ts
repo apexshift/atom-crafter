@@ -66,7 +66,7 @@ describe('style-model — compiler', () => {
     const css = compileStyleModel(model)
     const root = postcss.parse(css)
     const top: string[] = []
-    root.each((n) => top.push(n.type))
+    root.each((n) => { top.push(n.type) })
     expect(top).toEqual(['rule', 'atrule'])
     let mediaParams = ''
     root.walkAtRules('media', (at) => { mediaParams = at.params })
@@ -295,7 +295,7 @@ describe('style-model — value safety', () => {
       important: false,
     })
     const selectors: string[] = []
-    root.walkRules((r) => selectors.push(r.selector))
+    root.walkRules((r) => { selectors.push(r.selector) })
     expect(selectors).toEqual(['.hero'])
   })
 })
@@ -337,7 +337,7 @@ describe('style-model — base flip recompile (#214)', () => {
     applyModelToRoot(root, preserved)
 
     const media: string[] = []
-    root.walkAtRules('media', (at) => media.push(at.params))
+    root.walkAtRules('media', (at) => { media.push(at.params) })
     expect(media).toContain('(min-width: 768px)')
     expect(media).toContain('(min-width: 992px)')
     // Values stay keyed by breakpoint id — no data loss, no merge into the new base.
@@ -391,7 +391,7 @@ describe('style-model — pause (#214)', () => {
     ])
     recompileModelInRoot(root)
     const media: string[] = []
-    root.walkAtRules('media', (at) => media.push(at.params))
+    root.walkAtRules('media', (at) => { media.push(at.params) })
     expect(media).toEqual(['(max-width: 991px)'])
     expect(getModelValue(readModelFromRoot(root), '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',
