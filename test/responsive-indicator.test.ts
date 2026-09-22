@@ -133,7 +133,7 @@ describe('displayedOf', () => {
 
 describe('the magenta overlay lives on the canvas breakpoint buttons', () => {
   test('PreviewPane paints the reused section-block-dot over a device button', () => {
-    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/panels/PreviewPane.jsx'), 'utf8')
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/panels/PreviewPane.tsx'), 'utf8')
     expect(src).toContain('section-block-dot')
     expect(src).toContain('is-responsive')
     expect(src).toContain('differingBreakpoints')

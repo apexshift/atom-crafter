@@ -399,7 +399,7 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('style panel taps on button press', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.jsx'), 'utf8');
+      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.tsx'), 'utf8');
       expect(/closest\('button'\)/.test(panel) && /clickNote\(\)/.test(panel), 'the style panel taps on a button press').toBe(true);
       expect(/!button\.disabled/.test(panel), 'but not on a disabled one').toBe(true);
     });

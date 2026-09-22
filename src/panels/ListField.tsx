@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DragIcon, PlusIcon, TrashIcon, CloseIcon } from '../icons/index.ts';
 import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../arrayValue.js';
+import type { ArrayItem } from '../arrayValue.js';
 
 // A prop that takes a list, edited as a list.
 //
@@ -19,10 +20,23 @@ import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../arrayV
 // `{}` away, and it is the only field that can hold an array this cannot show —
 // a spread, a call, a name standing for a list elsewhere (see arrayValue.js).
 
+interface EditorPos {
+  top: number;
+  left: number;
+  width: number;
+}
+
+interface ItemEditorProps {
+  item: ArrayItem;
+  pos: EditorPos;
+  onChange: (item: ArrayItem) => void;
+  onClose: () => void;
+}
+
 // The fields of one item, in a box anchored to its row.
-function ItemEditor({ item, pos, onChange, onClose }) {
-  const ref = useRef(null);
-  const firstRef = useRef(null);
+function ItemEditor({ item, pos, onChange, onClose }: ItemEditorProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const firstRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     firstRef.current?.focus();
@@ -30,10 +44,10 @@ function ItemEditor({ item, pos, onChange, onClose }) {
   }, []);
 
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); onClose() }
     };
     document.addEventListener('pointerdown', onDown, true);
@@ -48,7 +62,7 @@ function ItemEditor({ item, pos, onChange, onClose }) {
   // file names them. Either way the popup is a list of labelled boxes, so there
   // is one thing to learn rather than two.
   const fields = item.fields || [{ key: 'value', text: item.text, quote: item.quote }];
-  const set = (i, text) => {
+  const set = (i: number, text: string) => {
     if (item.fields) {
       onChange({ ...item, fields: item.fields.map((f, at) => (at === i ? { ...f, text } : f)) });
       return;
@@ -76,8 +90,8 @@ function ItemEditor({ item, pos, onChange, onClose }) {
             ref={i === 0 ? firstRef : null}
             value={field.text}
             spellCheck={false}
-            onChange={(e) => set(i, e.target.value)}
-            onKeyDown={(e) => {
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(i, e.target.value)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
               if (e.key === 'Enter') { e.preventDefault(); onClose() }
             }}
           />
@@ -87,23 +101,29 @@ function ItemEditor({ item, pos, onChange, onClose }) {
   );
 }
 
-export default function ListField({ value, placeholder, onChange }) {
+export interface ListFieldProps {
+  value?: string;
+  placeholder?: string;
+  onChange: (text: string, immediate: boolean) => void;
+}
+
+export default function ListField({ value, placeholder, onChange }: ListFieldProps) {
   const items = arrayItems(value) || [];
-  const [open, setOpen] = useState(null); // {index, pos}
-  const [dragging, setDragging] = useState(null); // the row being dragged
-  const [gap, setGap] = useState(null); // where a drop would land
+  const [open, setOpen] = useState<{ index: number; pos: EditorPos } | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null); // the row being dragged
+  const [gap, setGap] = useState<number | null>(null); // where a drop would land
   // An item added is not written until it says something: an empty one is not a
   // value, and `[""]` in the file is an empty option on the page. It lives here
   // until the popup on it is closed.
-  const [pending, setPending] = useState(null); // {item, pos}
+  const [pending, setPending] = useState<{ item: ArrayItem; pos: EditorPos } | null>(null);
 
   // `immediate` is the app's own word for "this is the edit, save it" — the
   // typing in a popup is live so the canvas keeps up, and the edit lands as one
   // when the popup closes. Without that, an item renamed letter by letter would
   // be a dozen edits to undo.
-  const write = (next, immediate = true) => onChange(arrayText(next), immediate);
+  const write = (next: ArrayItem[], immediate = true) => onChange(arrayText(next), immediate);
 
-  const openAt = (event, index, item) => {
+  const openAt = (event: React.MouseEvent<HTMLElement>, index: number | null, item: ArrayItem) => {
     const row = event.currentTarget.closest('.list-field-row') || event.currentTarget;
     const r = row.getBoundingClientRect();
     const width = Math.max(r.width, 220);
@@ -126,7 +146,7 @@ export default function ListField({ value, placeholder, onChange }) {
     if (said) write([...items, held.item]);
   };
 
-  const remove = (at) => {
+  const remove = (at: number) => {
     setOpen(null);
     write(items.filter((_, i) => i !== at));
   };
@@ -145,7 +165,7 @@ export default function ListField({ value, placeholder, onChange }) {
 
   // The gap a pointer is over: the top half of a row means before it, the
   // bottom half means after.
-  const gapFor = (event, index) => {
+  const gapFor = (event: React.DragEvent<HTMLElement>, index: number) => {
     const box = event.currentTarget.getBoundingClientRect();
     return event.clientY - box.top < box.height / 2 ? index : index + 1;
   };
@@ -162,7 +182,7 @@ export default function ListField({ value, placeholder, onChange }) {
             gap === i ? 'is-before' : ''
           } ${gap === i + 1 ? 'is-after' : ''} ${open?.index === i ? 'is-open' : ''}`}
           draggable
-          onDragStart={(e) => {
+          onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
             setDragging(i);
             setOpen(null);
             e.dataTransfer.effectAllowed = 'move';
@@ -170,12 +190,12 @@ export default function ListField({ value, placeholder, onChange }) {
             try { e.dataTransfer.setData('text/plain', String(i)) } catch { /* not needed */ }
           }}
           onDragEnd={() => { setDragging(null); setGap(null) }}
-          onDragOver={(e) => {
+          onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
             if (dragging == null) return;
             e.preventDefault();
             setGap(gapFor(e, i));
           }}
-          onDrop={(e) => { e.preventDefault(); e.stopPropagation(); drop() }}
+          onDrop={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); drop() }}
         >
           <span className="list-field-grip" aria-hidden="true">
             <DragIcon size={12} />
@@ -218,7 +238,7 @@ export default function ListField({ value, placeholder, onChange }) {
         <ItemEditor
           item={pending.item}
           pos={pending.pos}
-          onChange={(item) => setPending((p) => ({ ...p, item }))}
+          onChange={(item) => setPending((p) => (p ? { ...p, item } : p))}
           onClose={closePending}
         />
       ) : null}

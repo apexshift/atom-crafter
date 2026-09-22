@@ -83,7 +83,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a key-relay marker on a src/ path is reported', () => {
     const problems = scanDeclarations(
-      'src/panels/PreviewPane.jsx',
+      'src/panels/PreviewPane.tsx',
       src(`// key-relay: replays the canvas keys on our own document.\nwindow.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an element-bound registration is ignored', () => {
     const problems = scanDeclarations(
-      'src/panels/TerminalPane.jsx',
+      'src/panels/TerminalPane.tsx',
       src(`host.addEventListener('keydown', onKeyDown, true);`)
     );
     expect(problems).toEqual([]);
@@ -109,7 +109,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a registration on another frame’s window or document is ignored', () => {
     const problems = scanDeclarations(
-      'src/panels/PreviewPane.jsx',
+      'src/panels/PreviewPane.tsx',
       src(
         `frame.contentWindow.addEventListener('keydown', onKey);\n` +
           `frame.contentDocument.addEventListener('keydown', onKey);\n` +
@@ -221,7 +221,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `window.addEventListener('keydown', onKey); // widget-local: arrow keys inside the tree.`
     );
-    expect(scanDeclarations('src/panels/StructurePanel.jsx', source)).toEqual([]);
+    expect(scanDeclarations('src/panels/StructurePanel.tsx', source)).toEqual([]);
   });
 
   test('a marker separated from the registration by code does not carry', () => {

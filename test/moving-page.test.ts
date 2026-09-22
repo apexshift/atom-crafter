@@ -111,8 +111,8 @@ describe('moving-page — an outline on a page that moves', () => {
   });
 
   test('what "the node" means in the navigator', () => {
-    const pane = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.jsx'), 'utf8');
-    expect(/setSelOcc\(null\)/.test(pane) && /React\.useState\(null\)/.test(pane.slice(pane.indexOf('const [selOcc'), pane.indexOf('const [selOcc') + 80)), ['a selection from anywhere but the canvas means the node', 'a navigator selection still means the first copy'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const pane = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.tsx'), 'utf8');
+    expect(/setSelOcc\(null\)/.test(pane) && /React\.useState(?:<[^>]+>)?\(null\)/.test(pane.slice(pane.indexOf('const [selOcc'), pane.indexOf('const [selOcc') + 120)), ['a selection from anywhere but the canvas means the node', 'a navigator selection still means the first copy'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/setSelOcc\(d\.occurrence \|\| 0\)/.test(pane), ['and a click still means the copy that was clicked', 'a canvas click no longer picks an instance'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/o\.occ == null \? onePerPlace\(all\)/.test(pane), ['which the outline draws as every place', 'a selection with no occurrence draws one box'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/selOcc \?\? 0/.test(pane), ['the panels read the first copy when the selection means all of them', 'the spacing box and the class list have no instance to read'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

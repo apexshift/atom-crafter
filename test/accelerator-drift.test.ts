@@ -19,10 +19,10 @@ const SRC = (...parts: string[]) => path.join(__dirname, '..', 'src', ...parts);
 
 const MIGRATED_FILES = [
   SRC('ui', 'PanelRail.tsx'),
-  SRC('panels', 'PreviewPane.jsx'),
+  SRC('panels', 'PreviewPane.tsx'),
   SRC('App.jsx'),
-  SRC('panels', 'CodeDock.jsx'),
-  SRC('panels', 'TerminalDock.jsx'),
+  SRC('panels', 'CodeDock.tsx'),
+  SRC('panels', 'TerminalDock.tsx'),
 ];
 
 // Accelerator text patterns that must not appear in migrated markup:

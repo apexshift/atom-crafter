@@ -9,10 +9,11 @@ import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import VariablesPanel from '../src/panels/VariablesPanel.jsx';
+import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const cssVars = require('../electron/cssVars.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const cssVars = require('../electron/cssVars.js');
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('vars-panel — stylesheets, and what is in them', () => {
   test('opening a stylesheet opens its first group', async () => {
@@ -38,7 +39,7 @@ describe('vars-panel — stylesheets, and what is in them', () => {
 
     let selected: any = null;
     function Host() {
-      const [value, setValue] = React.useState(null);
+      const [value, setValue] = React.useState<VarsGroupSelection | null>(null);
       selected = value;
       return React.createElement(VariablesPanel, {
         project: { path: dir },

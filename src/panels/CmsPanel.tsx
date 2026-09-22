@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ipc } from '../ipc';
+import React, { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult } from '../ipc';
 import {
   CmsIcon,
   PlusIcon,
@@ -10,15 +10,42 @@ import {
   CollectionIcon,
   HideIcon,
 } from '../icons/index.ts';
-import { collectionOf, labelize } from '../schema/cmsSchema.js';
+import { collectionOf, labelize, type CmsCollection, type CmsFileInput } from '../schema/cmsSchema.js';
+import type { ShowToast } from '../page/usePageModel.ts';
 
 // The one group that is not a folder of files.
 const CONTENT_KEY = '\u0000content';
 
+type CmsGroupKind = 'file' | 'folder';
+
+interface CmsGroupBase {
+  key: string;
+  kind: CmsGroupKind;
+  label: string;
+  path: string;
+}
+
+interface CmsGroup extends CmsGroupBase {
+  items: CmsCollection[];
+  current?: boolean;
+  badge?: string | null;
+}
+
+interface CoveredPaths {
+  files: string[];
+  dirs: string[];
+}
+
+interface ContentLoaderInfo {
+  kind?: string;
+  file?: string;
+  base?: string;
+}
+
 // Where a collection comes from, as one row in the top level of the panel: a
 // source file when the data is an exported const (one file usually holds
 // several), the folder otherwise.
-function groupOf(collection) {
+function groupOf(collection: Pick<CmsCollection, 'dir' | 'rel'>): CmsGroupBase {
   const dir = collection.dir || '';
   const fromFile = collection.rel.includes('#');
   if (fromFile) {
@@ -33,9 +60,53 @@ function groupOf(collection) {
   return {
     key: dir,
     kind: 'folder',
-    label: dir ? dir.split('/').pop() : 'src',
+    label: dir ? dir.split('/').pop() || 'src' : 'src',
     path: dir ? `src/${dir}` : 'src',
   };
+}
+
+function asCmsFileInput(file: CmsFile): CmsFileInput {
+  return {
+    rel: file.rel,
+    name: typeof file.name === 'string' ? file.name : file.rel,
+    dir: typeof file.dir === 'string' ? file.dir : undefined,
+    error: typeof file.error === 'string' ? file.error : null,
+    data: file.data,
+  };
+}
+
+function asCoveredPaths(value: unknown): CoveredPaths {
+  if (!value || typeof value !== 'object') return { files: [], dirs: [] };
+  const files = Reflect.get(value, 'files');
+  const dirs = Reflect.get(value, 'dirs');
+  return {
+    files: Array.isArray(files) ? files.filter((f): f is string => typeof f === 'string') : [],
+    dirs: Array.isArray(dirs) ? dirs.filter((d): d is string => typeof d === 'string') : [],
+  };
+}
+
+function contentLoader(loader: unknown): ContentLoaderInfo | null {
+  if (!loader || typeof loader !== 'object') return null;
+  const kind = Reflect.get(loader, 'kind');
+  const file = Reflect.get(loader, 'file');
+  const base = Reflect.get(loader, 'base');
+  return {
+    kind: typeof kind === 'string' ? kind : undefined,
+    file: typeof file === 'string' ? file : undefined,
+    base: typeof base === 'string' ? base : undefined,
+  };
+}
+
+export interface CmsPanelProps {
+  project: { path: string };
+  selectedRel: string | null | undefined;
+  selectedContent: string | null | undefined;
+  currentFile: string | null | undefined;
+  refreshKey?: number | string | null;
+  onSelect: (rel: string | null) => void;
+  onSelectContent: (name: string | null) => void;
+  onOpenSettings: (rel: string) => void;
+  showToast: ShowToast;
 }
 
 // Left-rail panel: the files and folders under src/ that hold content, each
@@ -51,16 +122,16 @@ export default function CmsPanel({
   onSelectContent,
   onOpenSettings,
   showToast,
-}) {
-  const [files, setFiles] = useState([]);
+}: CmsPanelProps) {
+  const [files, setFiles] = useState<CmsFile[]>([]);
   // The collections the project's content config declares. They are a different
   // kind of thing from the JSON files below them — schema-checked, sometimes
   // read-only, spread over folders — so they get their own group rather than
   // being mixed in.
-  const [content, setContent] = useState({ collections: [], covered: null });
+  const [content, setContent] = useState<ContentCollectionsResult>({ collections: [], covered: null });
   const [creating, setCreating] = useState(false);
   // Which group is open; null is the list of groups.
-  const [openKey, setOpenKey] = useState(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     // Two independent questions, asked independently. A project with no content
@@ -85,12 +156,13 @@ export default function CmsPanel({
     return ipc.cms.onChanged(refresh);
   }, [refresh, refreshKey]);
 
-  const act = async (fn) => {
+  const act = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     try {
       return await fn();
-    } catch (err) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
       showToast(
-        String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''),
+        message.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''),
         'error'
       );
     }
@@ -99,14 +171,16 @@ export default function CmsPanel({
   // A file a content collection owns is edited through its schema, in the
   // other editor. Listing it here as well would offer a second way in, with
   // different rules and no validation.
-  const covered = content.covered || { files: [], dirs: [] };
-  const ownedByContent = (rel) =>
+  const covered = asCoveredPaths(content.covered);
+  const ownedByContent = (rel: string) =>
     covered.files.includes(`src/${rel}`) ||
     covered.dirs.some((dir) => `src/${rel}`.startsWith(`${dir}/`));
-  const collections = files.filter((f) => !ownedByContent(f.rel.split('#')[0])).map(collectionOf);
-  const contentCollections = content.collections || [];
+  const collections = files
+    .filter((f) => !ownedByContent(f.rel.split('#')[0]))
+    .map((f) => collectionOf(asCmsFileInput(f)));
+  const contentCollections: ContentCollectionSummary[] = content.collections || [];
 
-  const groups = [];
+  const groups: CmsGroup[] = [];
   for (const c of collections) {
     const g = groupOf(c);
     // Every .astro file has some data in its frontmatter, and listing all of
@@ -131,12 +205,11 @@ export default function CmsPanel({
     if (!selectedRel || openKey !== null) return;
     const c = collections.find((x) => x.rel === selectedRel);
     if (c) setOpenKey(groupOf(c).key);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRel, files]);
 
   const open = openKey === null ? null : groups.find((g) => g.key === openKey);
 
-  const create = async (name) => {
+  const create = async (name: string) => {
     setCreating(false);
     if (!name.trim()) return;
     const res = await act(async () => {
@@ -189,7 +262,7 @@ export default function CmsPanel({
               autoFocus
               placeholder="Collection name"
               onBlur={(e) => create(e.target.value)}
-              onKeyDown={(e) => {
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
                 if (e.key === 'Escape') {
                   e.currentTarget.value = '';
@@ -218,27 +291,30 @@ export default function CmsPanel({
         )}
 
         {openKey === CONTENT_KEY &&
-          contentCollections.map((c) => (
-            <div
-              key={c.name}
-              className={`cms-collection ${selectedContent === c.name ? 'on' : ''} ${c.error ? 'broken' : ''}`}
-              onClick={() => onSelectContent(c.name)}
-              title={
-                c.editable
-                  ? `${c.loader?.kind === 'file' ? c.loader.file : c.loader?.base} — ${c.loader?.kind} loader`
-                  : 'Built by a loader in this project: read-only'
-              }
-            >
-              {c.editable ? <CmsIcon size={14} /> : <HideIcon size={14} />}
-              <span className="cms-collection-name">{labelize(c.name)}</span>
-              <span className="cms-collection-count">
-                {c.error ? 'unreadable' : c.count === 1 ? '1 entry' : `${c.count} entries`}
-              </span>
-              <span className="cms-collection-chevron">
-                <ChevronRightIcon size={10} />
-              </span>
-            </div>
-          ))}
+          contentCollections.map((c) => {
+            const loader = contentLoader(c.loader);
+            return (
+              <div
+                key={c.name}
+                className={`cms-collection ${selectedContent === c.name ? 'on' : ''} ${c.error ? 'broken' : ''}`}
+                onClick={() => onSelectContent(c.name)}
+                title={
+                  c.editable
+                    ? `${loader?.kind === 'file' ? loader.file : loader?.base} — ${loader?.kind} loader`
+                    : 'Built by a loader in this project: read-only'
+                }
+              >
+                {c.editable ? <CmsIcon size={14} /> : <HideIcon size={14} />}
+                <span className="cms-collection-name">{labelize(c.name)}</span>
+                <span className="cms-collection-count">
+                  {c.error ? 'unreadable' : c.count === 1 ? '1 entry' : `${c.count} entries`}
+                </span>
+                <span className="cms-collection-chevron">
+                  <ChevronRightIcon size={10} />
+                </span>
+              </div>
+            );
+          })}
 
         {!open &&
           groups.map((group) => (

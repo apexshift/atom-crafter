@@ -41,18 +41,92 @@ const THEME = {
 const isWindows = () => ipc.platform === 'win32';
 const isMac = () => ipc.platform === 'darwin';
 
-const TerminalPane = forwardRef(function TerminalPane(
+export interface TerminalPaneHandle {
+  fit: () => void;
+  focus: () => void;
+}
+
+export interface TerminalPaneProps {
+  terminalId: string;
+  projectPath: string;
+  autoLaunch: string;
+  onTitleChange?: (title: string) => void;
+}
+
+interface ClipboardImageResult {
+  ok?: boolean;
+  path?: string;
+  error?: string;
+}
+
+interface TerminalStartResult {
+  ok?: boolean;
+  error?: string;
+}
+
+interface TerminalDataEvent {
+  id: string;
+  data: string;
+}
+
+interface TerminalExitEvent {
+  id: string;
+  exitCode?: number | null;
+}
+
+function asClipboardImageResult(value: unknown): ClipboardImageResult | null {
+  if (!value || typeof value !== 'object') return null;
+  const ok = Reflect.get(value, 'ok');
+  const path = Reflect.get(value, 'path');
+  const error = Reflect.get(value, 'error');
+  return {
+    ok: typeof ok === 'boolean' ? ok : undefined,
+    path: typeof path === 'string' ? path : undefined,
+    error: typeof error === 'string' ? error : undefined,
+  };
+}
+
+function asTerminalStartResult(value: unknown): TerminalStartResult | null {
+  if (!value || typeof value !== 'object') return null;
+  const ok = Reflect.get(value, 'ok');
+  const error = Reflect.get(value, 'error');
+  return {
+    ok: typeof ok === 'boolean' ? ok : undefined,
+    error: typeof error === 'string' ? error : undefined,
+  };
+}
+
+function asTerminalDataEvent(data: unknown): TerminalDataEvent | null {
+  if (!data || typeof data !== 'object') return null;
+  const id = Reflect.get(data, 'id');
+  const payload = Reflect.get(data, 'data');
+  if (typeof id !== 'string' || typeof payload !== 'string') return null;
+  return { id, data: payload };
+}
+
+function asTerminalExitEvent(data: unknown): TerminalExitEvent | null {
+  if (!data || typeof data !== 'object') return null;
+  const id = Reflect.get(data, 'id');
+  if (typeof id !== 'string') return null;
+  const exitCode = Reflect.get(data, 'exitCode');
+  return {
+    id,
+    exitCode: typeof exitCode === 'number' ? exitCode : exitCode == null ? exitCode : null,
+  };
+}
+
+const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function TerminalPane(
   { terminalId, projectPath, autoLaunch, onTitleChange },
   ref
 ) {
-  const hostRef = useRef(null);
-  const termRef = useRef(null);
-  const fitRef = useRef(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const termRef = useRef<Terminal | null>(null);
+  const fitRef = useRef<FitAddon | null>(null);
   const initialized = useRef(false);
   const ready = useRef(false);
   // Removes this pane's IPC listeners on unmount. Held in a ref because init
   // can run later, from the ResizeObserver.
-  const disposeListeners = useRef(null);
+  const disposeListeners = useRef<(() => void) | null>(null);
   // Read from a ref rather than the closure: the init effect owns the pty's
   // entire lifecycle, so making these callbacks dependencies of it would kill
   // and respawn the user's shell on every parent re-render.
@@ -105,13 +179,13 @@ const TerminalPane = forwardRef(function TerminalPane(
     // --- Paste & drop ----------------------------------------------------
     // xterm's built-in paste is text-only; decideTerminalPaste classifies the
     // clipboard's actual shape. See src/terminalPaste.js.
-    const pasteImage = async (file) => {
+    const pasteImage = async (file: File | null) => {
       const forwardCtrlV = () => ipc.terminal.input(terminalId, '\x16');
       if (!file) return forwardCtrlV();
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const r = await ipc.terminal.clipboardImage(bytes, file.type || 'image/png');
-        const result = r.ok ? r.value : null;
+        const result = r.ok ? asClipboardImageResult(r.value) : null;
         if (!result?.ok || !result.path) return forwardCtrlV();
         const escaped = isWindows()
           ? quoteWindowsPath(result.path)
@@ -124,13 +198,16 @@ const TerminalPane = forwardRef(function TerminalPane(
       }
     };
 
-    const onPaste = (e) => {
+    const onPaste = (e: ClipboardEvent) => {
       const data = e.clipboardData;
       if (!data) return;
       const action = decideTerminalPaste(
         Array.from(data.items),
         data.getData('text/plain'),
-        ipc.assets.getFilePath,
+        (file) => {
+          const path = ipc.assets.getFilePath(file);
+          return typeof path === 'string' ? path : null;
+        },
         isWindows()
       );
       if (action.kind === 'text') return; // xterm handles it
@@ -146,12 +223,12 @@ const TerminalPane = forwardRef(function TerminalPane(
     // Electron's default is to navigate the window to the file, so without
     // these a drop does nothing useful. dragover must preventDefault for the
     // drop event to fire at all.
-    const onDragOver = (e) => {
+    const onDragOver = (e: DragEvent) => {
       if (!e.dataTransfer) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
     };
-    const onDrop = (e) => {
+    const onDrop = (e: DragEvent) => {
       const data = e.dataTransfer;
       if (!data) return;
       e.preventDefault();
@@ -159,7 +236,10 @@ const TerminalPane = forwardRef(function TerminalPane(
       const action = decideTerminalPaste(
         Array.from(data.items),
         data.getData('text/plain'),
-        ipc.assets.getFilePath,
+        (file) => {
+          const path = ipc.assets.getFilePath(file);
+          return typeof path === 'string' ? path : null;
+        },
         isWindows()
       );
       if (action.kind === 'paths') termRef.current?.paste(action.text);
@@ -177,7 +257,7 @@ const TerminalPane = forwardRef(function TerminalPane(
     // form, so xterm would just send the keystroke to the pty. Asking main to
     // paste turns it into that same native paste event, so onPaste above sees
     // the full clipboard and images/paths behave identically to ⌘V.
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       const wantsPaste = isMac()
         ? e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey
         : e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey;
@@ -250,23 +330,25 @@ const TerminalPane = forwardRef(function TerminalPane(
         setScrolledUp(buf.baseY - buf.viewportY > 2);
       });
 
-      const offData = ipc.terminal.onData(({ id, data }) => {
-        if (id !== terminalId || runDisposed || !termRef.current) return;
+      const offData = ipc.terminal.onData((raw) => {
+        const event = asTerminalDataEvent(raw);
+        if (!event || event.id !== terminalId || runDisposed || !termRef.current) return;
         try {
           // The write callback fires once xterm has actually parsed this chunk,
           // so acking from here reports real render progress and lets main
           // pause the pty when we fall behind (see electron/terminal.js flow
           // control). Without it a fast writer outruns the renderer and the UI
           // locks up.
-          termRef.current.write(data, () => ipc.terminal.ack(terminalId, data.length));
+          termRef.current.write(event.data, () => ipc.terminal.ack(terminalId, event.data.length));
         } catch {
           /* disposed mid-write */
         }
       });
-      const offExit = ipc.terminal.onExit(({ id, exitCode }) => {
-        if (id !== terminalId || runDisposed || !termRef.current) return;
+      const offExit = ipc.terminal.onExit((raw) => {
+        const event = asTerminalExitEvent(raw);
+        if (!event || event.id !== terminalId || runDisposed || !termRef.current) return;
         termRef.current.write(
-          `\r\n\x1b[90m[process exited${exitCode ? ` with code ${exitCode}` : ''}]\x1b[0m\r\n`
+          `\r\n\x1b[90m[process exited${event.exitCode ? ` with code ${event.exitCode}` : ''}]\x1b[0m\r\n`
         );
       });
       disposeListeners.current = () => {
@@ -279,7 +361,7 @@ const TerminalPane = forwardRef(function TerminalPane(
           if (!result.ok) {
             term.writeln(`\r\n\x1b[31mFailed to start terminal: ${result.error.message}\x1b[0m\r\n`);
           } else {
-            const bridgeResult = result.value;
+            const bridgeResult = asTerminalStartResult(result.value);
             if (!bridgeResult?.ok && bridgeResult?.error) {
               term.writeln(`\r\n\x1b[31m${bridgeResult.error}\x1b[0m\r\n`);
             }

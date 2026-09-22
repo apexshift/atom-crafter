@@ -49,9 +49,93 @@ import {
   isExpr,
   EXPR_KEY,
   reassemble,
+  type CmsCollection,
+  type CmsField,
+  type CmsFieldType,
+  type CmsPath,
+  type CmsValue,
 } from '../schema/cmsSchema.js';
 
 const SAVE_DELAY = 400;
+
+type DeclaredTypes = Record<string, CmsFieldType | string>;
+
+function errMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) return String(err.message);
+  return String(err);
+}
+
+function asDeclaredTypes(value: unknown): DeclaredTypes {
+  if (value == null) return {};
+  if (typeof value !== 'object') return {};
+  if (Array.isArray(value)) return {};
+  const out: DeclaredTypes = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+type UndoCommand = {
+  label?: string;
+  coalesceKey?: string | null;
+  undo: () => void | Promise<void>;
+  redo: () => void | Promise<void>;
+};
+
+interface CmsViewProps {
+  project: { path: string; [key: string]: unknown };
+  rel: string;
+  hidden?: boolean;
+  settings?: boolean;
+  showToast?: (msg: string, kind?: string) => void;
+  onSaved?: () => void;
+  onCloseSettings?: () => void;
+  onDeleted?: () => void;
+  onClose?: () => void;
+  onRecordUndo?: (cmd: UndoCommand) => void;
+}
+
+type FieldOps = {
+  onAddField: (path: string[], key: string, type: string) => void;
+  onRenameField: (path: string[], from: string, to: string) => boolean;
+  onRemoveField: (path: string[], key: string) => void;
+  onReorderFields: (path: string[], keys: string[]) => void;
+};
+
+function asDisplayString(value: unknown): string {
+  return value == null ? '' : String(value);
+}
+
+function asInputValue(value: unknown): string | number {
+  if (value == null) return '';
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  return String(value);
+}
+
+function asCmsFieldType(value: string): CmsFieldType {
+  switch (value) {
+    case 'code':
+    case 'objects':
+    case 'object':
+    case 'list':
+    case 'boolean':
+    case 'number':
+    case 'color':
+    case 'email':
+    case 'phone':
+    case 'link':
+    case 'image':
+    case 'date':
+    case 'longtext':
+    case 'text':
+    case 'empty':
+      return value;
+    default:
+      return 'text';
+  }
+}
 
 // The field types a collection can hold, each mapping onto a JSON shape.
 // A field's type is fixed once it exists: it's inferred from the data, so
@@ -78,7 +162,7 @@ const FIELD_TYPES = [
 // The types you can choose for a new field.
 const CREATABLE_TYPES = FIELD_TYPES.filter((t) => t.value !== 'code');
 
-const typeInfo = (type) =>
+const typeInfo = (type: string) =>
   FIELD_TYPES.find((t) => t.value === type) || FIELD_TYPES[0];
 
 // The CMS editor, shown over the canvas while the CMS panel is open: items on
@@ -95,16 +179,16 @@ export default function CmsView({
   onDeleted,
   onClose,
   onRecordUndo,
-}) {
-  const [collection, setCollection] = useState(null);
-  const [items, setItems] = useState([]);
+}: CmsViewProps) {
+  const [collection, setCollection] = useState<CmsCollection | null>(null);
+  const [items, setItems] = useState<CmsValue[]>([]);
   const [sel, setSel] = useState(0);
   const [query, setQuery] = useState('');
   const [saved, setSaved] = useState(false);
   // Types the user picked when creating a field, keyed by dotted field path.
   // Inference can't tell a phone number from a line of text, and an empty
   // field tells it nothing at all, so these are remembered on disk.
-  const [declared, setDeclared] = useState({});
+  const [declared, setDeclared] = useState<DeclaredTypes>({});
 
   // An image in a data file is named relative to the file itself
   // ("../assets/hero.png"), which is the form Astro follows back into src/.
@@ -112,12 +196,11 @@ export default function CmsView({
   // newly picked one has to point back from.
   const baseDir = `src/${rel}`.replace(/\/[^/]*$/, '');
 
-  const saveTimer = useRef(null);
-  const pending = useRef(null); // items waiting to be written
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<CmsValue[] | null>(null); // items waiting to be written
   // The data currently on disk, so a save can record what it replaced for undo.
-  const onDiskRef = useRef(null);
-  const moveRef = useRef(null); // set below, once `move` exists
-
+  const onDiskRef = useRef<CmsValue>(null);
+  const moveRef = useRef<((from: number, to: number) => void) | null>(null); // set below, once `move` exists
   const load = useCallback(async () => {
     try {
       const [readResult, metaResult] = await Promise.all([
@@ -129,21 +212,24 @@ export default function CmsView({
       const { data } = readResult.value;
       const { meta } = metaResult.value;
       onDiskRef.current = data;
-      setDeclared(meta?.[rel] || {});
+      setDeclared(asDeclaredTypes(meta?.[rel]));
       const name = rel.slice(rel.lastIndexOf('/') + 1);
       const c = collectionOf({ rel, name, dir: rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '', data });
       setCollection(c);
       setItems(c.items);
       setSel((s) => Math.min(s, Math.max(0, c.items.length - 1)));
     } catch (err) {
-      const detail = String(err?.message || err)
+      const detail = errMessage(err)
         .replace(/^Error invoking remote method '[^']+':\s*/, '')
         .replace(/^(Syntax)?Error:\s*/, '');
       setCollection({
         rel,
+        name: rel.slice(rel.lastIndexOf('/') + 1),
         label: rel.slice(rel.lastIndexOf('/') + 1),
         items: [],
         error: `This file can't be read as content — ${detail}`,
+        single: false,
+        rootKey: null,
       });
       setItems([]);
     }
@@ -164,7 +250,7 @@ export default function CmsView({
   );
 
   const flush = useCallback(async () => {
-    clearTimeout(saveTimer.current);
+    if (saveTimer.current != null) clearTimeout(saveTimer.current);
     const next = pending.current;
     pending.current = null;
     if (!next || !collection) return;
@@ -179,7 +265,7 @@ export default function CmsView({
       // Content edits don't touch the page model, so they need their own undo
       // entry. One step per burst of typing in the same collection.
       if (before !== undefined && onRecordUndo) {
-        const put = async (data) => {
+        const put = async (data: CmsValue) => {
           {
             const writeResult = await ipc.cms.write({ projectPath: project.path, rel, data });
             if (!writeResult.ok) throw new Error(writeResult.error.message);
@@ -199,14 +285,14 @@ export default function CmsView({
       setTimeout(() => setSaved(false), 1200);
       onSaved?.(); // the panel's item counts came from before this write
     } catch (err) {
-      const message = String(err?.message || err).replace(
+      const message = errMessage(err).replace(
         /^Error invoking remote method '[^']+':\s*(Error:\s*)?/,
         ''
       );
       // The collection was deleted while this edit was in flight — the delete
       // was deliberate, so there's nothing to report.
       if (/no longer exists/.test(message)) return;
-      showToast(message, 'error');
+      showToast?.(message, 'error');
     }
   }, [collection, project.path, rel, showToast, onSaved, onRecordUndo, load]);
 
@@ -217,10 +303,10 @@ export default function CmsView({
   // panel switch isn't lost.
   useEffect(() => () => { if (pending.current) flushRef.current(); }, []);
 
-  const commit = (next) => {
+  const commit = (next: CmsValue[]) => {
     setItems(next);
     pending.current = next;
-    clearTimeout(saveTimer.current);
+    if (saveTimer.current != null) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(flush, SAVE_DELAY);
   };
 
@@ -284,7 +370,7 @@ export default function CmsView({
     setSel(Math.max(0, Math.min(sel, next.length - 1)));
   };
 
-  const move = (from, to) => {
+  const move = (from: number, to: number) => {
     if (from === to || to == null) return;
     const next = [...items];
     const [moved] = next.splice(from, 1);
@@ -294,8 +380,12 @@ export default function CmsView({
   };
   moveRef.current = move;
 
-  const setItemValue = (key, value) => {
-    const next = items.map((it, i) => (i === sel ? { ...it, [key]: value } : it));
+  const setItemValue = (key: string, value: CmsValue) => {
+    const next = items.map((it, i) => {
+      if (i !== sel) return it;
+      const base = isPlainObject(it) ? it : {};
+      return { ...base, [key]: value };
+    });
     commit(next);
   };
 
@@ -304,14 +394,14 @@ export default function CmsView({
   // A field belongs to the collection, not to one item, so each of these
   // rewrites every item at that level.
 
-  const saveDeclared = (next) => {
+  const saveDeclared = (next: DeclaredTypes) => {
     setDeclared(next);
     ipc.cms.setMeta({ projectPath: project.path, rel, fields: next }).then((r) => {
       if (!r.ok) return; /* the types just fall back to inference */
       });
   };
 
-  const addFieldAt = (path, key, type) => {
+  const addFieldAt = (path: string[], key: string, type: string) => {
     if (!key) return;
     if (fieldsAt(items, path).some((f) => f.key === key)) return;
     saveDeclared({ ...declared, [[...path, key].join('.')]: type });
@@ -320,16 +410,16 @@ export default function CmsView({
 
   // Returns false when the name can't be used, so the row can put the old
   // one back rather than showing a name the data doesn't have.
-  const renameFieldAt = (path, from, to) => {
+  const renameFieldAt = (path: string[], from: string, to: string) => {
     if (!to || to === from) return false;
     if (fieldsAt(items, path).some((f) => f.key === to)) {
-      showToast(`This level already has a “${labelize(to)}” field.`, 'error');
+      showToast?.(`This level already has a “${labelize(to)}” field.`, 'error');
       return false;
     }
     const fromPath = [...path, from].join('.');
     const toPath = [...path, to].join('.');
     if (declared[fromPath] || Object.keys(declared).some((k) => k.startsWith(fromPath + '.'))) {
-      const next = {};
+      const next: DeclaredTypes = {};
       for (const [k, v] of Object.entries(declared)) {
         next[k === fromPath || k.startsWith(fromPath + '.') ? toPath + k.slice(fromPath.length) : k] = v;
       }
@@ -339,10 +429,10 @@ export default function CmsView({
     return true;
   };
 
-  const removeFieldAt = (path, key) => {
+  const removeFieldAt = (path: string[], key: string) => {
     const gone = [...path, key].join('.');
     if (declared[gone] || Object.keys(declared).some((k) => k.startsWith(gone + '.'))) {
-      const next = {};
+      const next: DeclaredTypes = {};
       for (const [k, v] of Object.entries(declared)) {
         if (k !== gone && !k.startsWith(gone + '.')) next[k] = v;
       }
@@ -351,7 +441,7 @@ export default function CmsView({
     commit(applyToItems(items, path, dropKey(key)));
   };
 
-  const reorderFieldsAt = (path, keys) => {
+  const reorderFieldsAt = (path: string[], keys: string[]) => {
     commit(applyToItems(items, path, orderKeys(keys)));
   };
 
@@ -522,6 +612,19 @@ function CmsSettings({
   onRemoveField,
   onReorderFields,
   onDone,
+}: {
+  collection: CmsCollection;
+  items: CmsValue[];
+  declared: DeclaredTypes;
+  saved: boolean;
+  project: { path: string; [key: string]: unknown };
+  showToast?: (msg: string, kind?: string) => void;
+  onDeleted?: () => void;
+  onAddField: FieldOps['onAddField'];
+  onRenameField: FieldOps['onRenameField'];
+  onRemoveField: FieldOps['onRemoveField'];
+  onReorderFields: FieldOps['onReorderFields'];
+  onDone?: () => void;
 }) {
   return (
     <div className="cms-settings">
@@ -575,10 +678,15 @@ function CmsSettings({
 
 // Names the pages that import the collection before it goes, since they're
 // rewritten as part of the delete.
-async function deleteCollection(collection, project, showToast, onDeleted) {
-  const fail = (err) =>
-    showToast(
-      String(err?.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''),
+async function deleteCollection(
+  collection: CmsCollection,
+  project: { path: string; [key: string]: unknown },
+  showToast?: (msg: string, kind?: string) => void,
+  onDeleted?: () => void,
+) {
+  const fail = (err: unknown) =>
+    showToast?.(
+      errMessage(err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''),
       'error'
     );
   let used;
@@ -621,13 +729,13 @@ async function deleteCollection(collection, project, showToast, onDeleted) {
 }
 
 // The fields defined at one level, with the nested levels folded underneath.
-function FieldSchema({ items, declared, path, ...ops }) {
+function FieldSchema({ items, declared, path, ...ops }: { items: CmsValue[]; declared: DeclaredTypes; path: string[] } & FieldOps) {
   const fields = withDeclaredTypes(fieldsAt(items, path), declared, path);
-  const [expanded, setExpanded] = useState(() => new Set());
+  const [expanded, setExpanded] = useState(() => new Set<string>());
 
   // Each level reorders its own fields; nesting is handled by the hook being
   // per-FieldSchema, so a nested list never answers the level above it.
-  const move = (from, to) => {
+  const move = (from: number, to: number) => {
     if (from === to || to == null) return;
     const keys = fields.map((f) => f.key);
     const [moved] = keys.splice(from, 1);
@@ -738,22 +846,24 @@ function FieldSchema({ items, declared, path, ...ops }) {
 // number): if the data really holds one of those, the control has to match.
 const STRUCTURAL = ['object', 'objects', 'list', 'boolean', 'number'];
 
-function withDeclaredTypes(fields, declared, path) {
+function withDeclaredTypes(fields: CmsField[], declared: DeclaredTypes, path: string[]): CmsField[] {
   if (!declared) return fields;
   return fields.map((field) => {
     const chosen = declared[[...path, field.key].join('.')];
     if (!chosen || STRUCTURAL.includes(field.type)) return field;
-    return { ...field, type: chosen };
+    return { ...field, type: asCmsFieldType(String(chosen)) };
   });
 }
 
 // The collection-wide type wins unless this item's own value disagrees about
 // its shape (a field that's a list here and a string there).
-function bestType(collectionType, value) {
+function bestType(collectionType: string | undefined, value: CmsValue): string {
   const own = inferType(value);
-  if (own === 'empty') return collectionType;
+  if (own === 'empty') return collectionType ?? own;
   const structural = ['object', 'objects', 'list', 'boolean', 'number'];
-  if (structural.includes(own) || structural.includes(collectionType)) return own;
+  if (structural.includes(own) || (collectionType != null && structural.includes(collectionType))) {
+    return own;
+  }
   // A logo the sniffer can't recognise ("/logo", "/img?id=2") is still the
   // collection's image field — keep the picker rather than dropping to a
   // bare text box for one odd value.
@@ -765,7 +875,7 @@ function bestType(collectionType, value) {
 // Fields
 // ---------------------------------------------------------------------------
 
-function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 0 }) {
+function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 0 }: { label: string; type: string; value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth?: number }) {
   // Typing an 81st character turns a text field into a paragraph one, and
   // swapping <input> for <textarea> mid-word would take the caret with it.
   // The control only changes shape while the field is idle.
@@ -794,7 +904,7 @@ function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 
   );
 }
 
-function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
+function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { type: string; value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth: number }) {
   // A computed value — shown as the code it is, in the same JS editor the
   // props panel uses. Committed on blur or Enter rather than per keystroke:
   // this text lands in a real source file, and half-typed code would break
@@ -828,7 +938,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
     return (
       <input
         type="number"
-        value={value ?? ''}
+        value={asInputValue(value)}
         onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
       />
     );
@@ -837,7 +947,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
   if (type === 'image') {
     return (
       <AssetField
-        value={value ?? ''}
+        value={asDisplayString(value)}
         onChange={onChange}
         mediaKind="image"
         projectPath={projectPath}
@@ -847,11 +957,12 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
   }
 
   if (type === 'date') {
-    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value || '');
-    return dateOnly || !value ? (
-      <input type="date" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+    const text = asDisplayString(value);
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
+    return dateOnly || !text ? (
+      <input type="date" value={text} onChange={(e) => onChange(e.target.value)} />
     ) : (
-      <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+      <input value={text} onChange={(e) => onChange(e.target.value)} />
     );
   }
 
@@ -859,7 +970,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
     return (
       <input
         type={type === 'link' ? 'url' : type === 'email' ? 'email' : 'tel'}
-        value={value ?? ''}
+        value={asDisplayString(value)}
         placeholder={type === 'link' ? 'https://' : type === 'email' ? 'name@site.com' : ''}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -871,11 +982,11 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
       <div className="cms-color">
         <input
           type="color"
-          value={/^#[0-9a-f]{6}$/i.test(value || '') ? value : '#000000'}
+          value={/^#[0-9a-f]{6}$/i.test(asDisplayString(value)) ? asDisplayString(value) : '#000000'}
           onChange={(e) => onChange(e.target.value)}
         />
         <input
-          value={value ?? ''}
+          value={asDisplayString(value)}
           placeholder="#000000"
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
@@ -887,9 +998,9 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
   if (type === 'longtext') {
     return (
       <AutoTextarea
-        value={value ?? ''}
+        value={asDisplayString(value)}
         minRows={3}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
       />
     );
   }
@@ -922,19 +1033,20 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }) {
     );
   }
 
-  return <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+  return <input value={asDisplayString(value)} onChange={(e) => onChange(e.target.value)} />;
 }
 
 // Array of plain values — tags, bullet points, feature lines.
-function ListEditor({ value, onChange }) {
+function ListEditor({ value, onChange }: { value: CmsValue; onChange: (v: CmsValue) => void }) {
+  const list: CmsValue[] = Array.isArray(value) ? value : [];
   return (
     <div className="cms-list">
-      {value.map((entry, i) => (
+      {list.map((entry, i) => (
         <div key={i} className="cms-list-row">
           <input
-            value={entry ?? ''}
+            value={asDisplayString(entry)}
             onChange={(e) => {
-              const next = [...value];
+              const next = [...list];
               next[i] = typeof entry === 'number' ? Number(e.target.value) : e.target.value;
               onChange(next);
             }}
@@ -942,13 +1054,13 @@ function ListEditor({ value, onChange }) {
           <button
             className="ghost"
             title="Remove"
-            onClick={() => onChange(value.filter((_, j) => j !== i))}
+            onClick={() => onChange(list.filter((_, j) => j !== i))}
           >
             <CloseIcon size={10} />
           </button>
         </div>
       ))}
-      <button className="cms-add" onClick={() => onChange([...value, ''])}>
+      <button className="cms-add" onClick={() => onChange([...list, ''])}>
         <PlusIcon size={11} /> Add
       </button>
     </div>
@@ -956,8 +1068,9 @@ function ListEditor({ value, onChange }) {
 }
 
 // A nested object: its keys become fields one level in.
-function GroupEditor({ value, onChange, projectPath, baseDir, depth }) {
-  const fields = fieldsOf([value]);
+function GroupEditor({ value, onChange, projectPath, baseDir, depth }: { value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth: number }) {
+  const obj = isPlainObject(value) ? value : {};
+  const fields = fieldsOf([obj]);
   return (
     <div className="cms-group-box">
       {fields.map((field) => (
@@ -965,11 +1078,11 @@ function GroupEditor({ value, onChange, projectPath, baseDir, depth }) {
           key={field.key}
           label={field.label}
           type={field.type}
-          value={value[field.key]}
+          value={obj[field.key]}
           projectPath={projectPath}
           baseDir={baseDir}
           depth={depth}
-          onChange={(v) => onChange({ ...value, [field.key]: v })}
+          onChange={(v) => onChange({ ...obj, [field.key]: v })}
         />
       ))}
       {fields.length === 0 && <div className="cms-empty-inline">Empty group.</div>}
@@ -980,34 +1093,35 @@ function GroupEditor({ value, onChange, projectPath, baseDir, depth }) {
 // Array of objects — a list inside an item (nav links, stats, steps). Each
 // entry is one row showing its name; the fields behind it open in a dialog,
 // so a long item doesn't push the rest of the form off the screen.
-function RepeaterEditor({ value, onChange, projectPath, baseDir, depth }) {
-  const [openIndex, setOpenIndex] = useState(null);
+function RepeaterEditor({ value, onChange, projectPath, baseDir, depth }: { value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth: number }) {
+  const list: CmsValue[] = Array.isArray(value) ? value : [];
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const removeAt = (i) => {
-    onChange(value.filter((_, j) => j !== i));
+  const removeAt = (i: number) => {
+    onChange(list.filter((_, j) => j !== i));
     if (openIndex === i) setOpenIndex(null);
     else if (openIndex != null && openIndex > i) setOpenIndex(openIndex - 1);
   };
 
-  const move = (from, to) => {
+  const move = (from: number, to: number) => {
     if (from == null || to == null || from === to) return;
-    const next = [...value];
+    const next = [...list];
     const [moved] = next.splice(from, 1);
     next.splice(to > from ? to - 1 : to, 0, moved);
     onChange(next);
   };
 
   const add = () => {
-    const next = [...value, blankItem(value)];
+    const next = [...list, blankItem(list)];
     onChange(next);
     setOpenIndex(next.length - 1); // straight into the new entry's fields
   };
 
-  const reorder = useListReorder({ count: value.length, onMove: move });
+  const reorder = useListReorder({ count: list.length, onMove: move });
 
   return (
     <div className="cms-repeater">
-      {value.map((entry, i) => (
+      {list.map((entry, i) => (
         <div
           key={i}
           className={`cms-repeat-row ${reorder.rowClass(i)}`}
@@ -1036,15 +1150,15 @@ function RepeaterEditor({ value, onChange, projectPath, baseDir, depth }) {
         <PlusIcon size={11} /> Add item
       </button>
 
-      {openIndex != null && value[openIndex] !== undefined && (
+      {openIndex != null && list[openIndex] !== undefined && (
         <NestedItemDialog
-          entry={value[openIndex]}
-          title={titleOf(value[openIndex], openIndex)}
+          entry={list[openIndex]}
+          title={titleOf(list[openIndex], openIndex)}
           projectPath={projectPath}
           baseDir={baseDir}
           depth={depth}
           onChange={(next) => {
-            const copy = [...value];
+            const copy = [...list];
             copy[openIndex] = next;
             onChange(copy);
           }}
@@ -1058,14 +1172,15 @@ function RepeaterEditor({ value, onChange, projectPath, baseDir, depth }) {
 
 // One entry of a repeater, in a dialog. Edits apply as they're typed — the
 // buttons are for leaving and removing, not for committing.
-function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange, onDelete, onClose }) {
-  const overlayRef = useRef(null);
-  const fields = fieldsOf([entry]);
+function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange, onDelete, onClose }: { entry: CmsValue; title: string; projectPath: string; baseDir: string; depth: number; onChange: (v: CmsValue) => void; onDelete: () => void; onClose: () => void }) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const obj = isPlainObject(entry) ? entry : {};
+  const fields = fieldsOf([obj]);
 
   // Escape closes the innermost dialog only: an entry can itself hold a
   // repeater, so these stack.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const open = document.querySelectorAll('.cms-modal-overlay');
       if (open[open.length - 1] !== overlayRef.current) return;
@@ -1095,11 +1210,11 @@ function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange,
               key={field.key}
               label={field.label}
               type={field.type}
-              value={entry[field.key]}
+              value={obj[field.key]}
               projectPath={projectPath}
               baseDir={baseDir}
               depth={depth}
-              onChange={(v) => onChange({ ...entry, [field.key]: v })}
+              onChange={(v) => onChange({ ...obj, [field.key]: v })}
             />
           ))}
           {fields.length === 0 && (
@@ -1121,7 +1236,7 @@ function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange,
   );
 }
 
-function AddFieldRow({ onAdd, compact }) {
+function AddFieldRow({ onAdd, compact }: { onAdd: (key: string, type: string) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -1143,13 +1258,13 @@ function AddFieldRow({ onAdd, compact }) {
 
 // Pick the type first — it decides what the field can hold, and it can't be
 // changed afterwards — then name it.
-function NewFieldDialog({ onAdd, onClose }) {
-  const [type, setType] = useState(null);
+function NewFieldDialog({ onAdd, onClose }: { onAdd: (key: string, type: string) => void; onClose: () => void }) {
+  const [type, setType] = useState<string | null>(null);
   const [name, setName] = useState('');
-  const overlayRef = useRef(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const open = document.querySelectorAll('.cms-modal-overlay');
       if (open[open.length - 1] !== overlayRef.current) return;
@@ -1163,7 +1278,7 @@ function NewFieldDialog({ onAdd, onClose }) {
   const info = type ? typeInfo(type) : null;
   const submit = () => {
     const key = keyFor(name);
-    if (key) onAdd(key, type);
+    if (key && type) onAdd(key, type);
   };
 
   return (
@@ -1179,7 +1294,7 @@ function NewFieldDialog({ onAdd, onClose }) {
               <ChevronLeftIcon size={13} />
             </button>
           )}
-          <span>{type ? `New ${info.label} field` : 'Choose a field type'}</span>
+          <span>{type && info ? `New ${info.label} field` : 'Choose a field type'}</span>
           <button className="ghost" title="Close" onClick={onClose}>
             <CloseIcon size={12} />
           </button>
@@ -1203,7 +1318,7 @@ function NewFieldDialog({ onAdd, onClose }) {
                 <input
                   autoFocus
                   value={name}
-                  placeholder={`e.g. ${info.label === 'Text' ? 'Subtitle' : info.label}`}
+                  placeholder={`e.g. ${info && info.label === 'Text' ? 'Subtitle' : info?.label ?? 'Field'}`}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') submit();

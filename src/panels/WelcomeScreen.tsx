@@ -2,24 +2,50 @@ import React, { useEffect, useState } from 'react';
 import { LayersIcon, CloseIcon, AppLogoIcon } from '../icons/index.ts';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
 import { ipc } from '../ipc';
+import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
 
-export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
-  const [error, setError] = useState(null);
-  const [recents, setRecents] = useState([]);
-  const [newProjectDir, setNewProjectDir] = useState(null);
+export interface RecentProject {
+  path: string;
+  name: string;
+  thumb?: string | null;
+  stale?: boolean;
+  canRefresh?: boolean;
+}
+
+export interface WelcomeScreenProps {
+  onOpen: (projectPath: string) => void;
+  setBusy: (message: string | null) => void;
+  showToast: (msg: string, kind?: Toast['kind']) => void;
+}
+
+function isRecentProject(value: unknown): value is RecentProject {
+  if (!value || typeof value !== 'object') return false;
+  if (!('path' in value) || !('name' in value)) return false;
+  return typeof value.path === 'string' && typeof value.name === 'string';
+}
+
+function readRecents(value: unknown): RecentProject[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecentProject);
+}
+
+export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps) {
+  const [error, setError] = useState<string | null>(null);
+  const [recents, setRecents] = useState<RecentProject[]>([]);
+  const [newProjectDir, setNewProjectDir] = useState<string | null>(null);
   // Where a site started from a template should go, once the folder is chosen.
-  const [starterDir, setStarterDir] = useState(null);
+  const [starterDir, setStarterDir] = useState<string | null>(null);
   // Which cards are having their picture retaken. Nothing is announced about
   // it: a thumbnail being out of date is the app's problem, not something to
   // put a badge on and ask the user to deal with.
-  const [refreshing, setRefreshing] = useState({});
+  const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     ipc.recents.list().then((r) => {
       if (!r.ok) return;
-      setRecents(r.value || []);
+      setRecents(readRecents(r.value));
     });
   }, []);
 
@@ -60,7 +86,6 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
       live = false;
     };
     // Runs when the list first arrives, not on every image that swaps in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recents.length]);
 
   const openExisting = async () => {
@@ -76,6 +101,7 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
       setError(result.error);
       return;
     }
+    if (typeof result.projectPath !== 'string') return;
     onOpen(result.projectPath);
   };
 
@@ -94,6 +120,7 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
       setError(result.error);
       return;
     }
+    if (typeof result.projectPath !== 'string') return;
     setNewProjectDir(result.projectPath);
   };
 
@@ -113,7 +140,9 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
       setError(result.error);
       return;
     }
-    setStarterDir(result.parentPath);
+    const parentPath = result.parentPath;
+    if (typeof parentPath !== 'string') return;
+    setStarterDir(parentPath);
   };
 
   return (
@@ -162,11 +191,11 @@ export default function WelcomeScreen({ onOpen, setBusy, showToast }) {
                 <button
                   className="recent-remove"
                   title="Remove from recent projects"
-                  onClick={(e) => {
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                     e.stopPropagation();
                     void ipc.recents.remove(r.path).then((res) => {
                       if (!res.ok) {
-                        showToast?.(res.error.message, 'error');
+                        showToast(res.error.message, 'error');
                         return;
                       }
                       setRecents((prev) => prev.filter((p) => p.path !== r.path));

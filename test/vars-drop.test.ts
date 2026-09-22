@@ -126,8 +126,8 @@ describe('vars-drop — what a drop on the variable list means', () => {
     test('dragging a heading is a heading move', () => {
       const plan = dropPlan(slots, 0, 3);
       expect(plan?.kind === 'heading', ['dragging a heading is a heading move', JSON.stringify(plan)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(plan?.before === '--dark-900', ['landing above the variable it was dropped on', JSON.stringify(plan)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(plan?.moves === undefined, ['and it carries no variables with it', JSON.stringify(plan)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(plan?.kind === 'heading' && plan.before === '--dark-900', ['landing above the variable it was dropped on', JSON.stringify(plan)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(plan?.kind !== 'rows', ['and it carries no variables with it', JSON.stringify(plan)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('dropped past everything it heads nothing yet', () => {

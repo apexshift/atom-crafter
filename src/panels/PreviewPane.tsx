@@ -3,8 +3,8 @@ import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
-import { hoverIsSelection, onePerPlace, sameCopy } from '../outlineBoxes.js';
-import { spacingBands } from '../spacingBands.js';
+import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../outlineBoxes.js';
+import { spacingBands, type ElementSpacing, type SpacingKind } from '../spacingBands.js';
 import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
 import { ipc } from '../ipc';
 import { matchEvent } from '../shortcuts/matcher';
@@ -36,10 +36,101 @@ import {
   LockedIcon,
   elementIcon,
 } from '../icons/index.ts';
+import type { Breakpoint } from '../../shared/breakpoints.js';
+
+type OverlayInfo = {
+  label?: string;
+  kind?: string;
+  tag?: string | null;
+  astroAsset?: boolean;
+  dynamicTag?: boolean;
+  nodeKind?: string;
+  isLayout?: boolean;
+  bound?: boolean;
+};
+
+type Crumb = {
+  id: string;
+  label?: string;
+  ellipsis?: undefined;
+  hidden?: undefined;
+};
+
+type CrumbEllipsis = {
+  ellipsis: true;
+  hidden: Crumb[];
+  id?: undefined;
+  label?: undefined;
+};
+
+type ShownCrumb = Crumb | CrumbEllipsis;
+
+type DeviceButton = {
+  key: string;
+  commandId: string | null;
+  Icon: React.ComponentType<{ size?: number }>;
+  width: number | null;
+  label: string;
+};
+
+type SpacingHover = {
+  kind: SpacingKind;
+  sides?: readonly string[] | null;
+  labels?: Record<string, string>;
+};
+
+type DevDiag = {
+  kind?: string;
+  nodeVersion?: string;
+  astroVersion?: string;
+  requires?: string;
+  nodePath?: string;
+  [key: string]: unknown;
+};
+
+type SelectPathInfo = {
+  outside?: boolean;
+  [key: string]: unknown;
+};
+
+interface PreviewPaneProps {
+  spacingHover?: SpacingHover | null;
+  devUrl?: string | null;
+  devStatus?: string;
+  /** Offline log text; tests may pass an empty array placeholder. */
+  devLog?: string | readonly unknown[] | null;
+  devDiag?: DevDiag | null;
+  pathScope?: string;
+  route?: string | null;
+  refreshKey?: number;
+  crumbs?: Crumb[] | null;
+  onCrumb?: (id: string) => void;
+  onRefresh?: () => void;
+  onRestart?: () => void;
+  selPath?: string | null;
+  navHoverPath?: string | null;
+  overlayInfo?: ((path: string) => OverlayInfo | null) | null;
+  onSelectPath?: (path: string | null, info?: SelectPathInfo) => void;
+  onOpenPath?: (path: string, occ?: number | null) => void;
+  onSelectedClasses?: (classes: string[]) => void;
+  onRenderedPaths?: (paths: unknown) => void;
+  onNodeStates?: (states: unknown) => void;
+  onNodeClasses?: (classes: unknown) => void;
+  focusPath?: string | null;
+  focusOcc?: number | null;
+  focusWhole?: boolean;
+  device: string;
+  onDevice: (device: string) => void;
+  breakpoints: Breakpoint[];
+  onBreakpointsChange?: (next: Breakpoint[]) => void;
+  onBreakpointSetBase?: (id: string) => void;
+  onBreakpointPause?: (id: string, paused: boolean) => void;
+  onBreakpointDelete?: (id: string) => void;
+}
 
 // The overlay label wears the same icon the Navigator row does, so a node
 // looks the same wherever you meet it.
-function outlineIcon(info) {
+function outlineIcon(info: OverlayInfo): React.ReactNode {
   const size = 11;
   if (info.isLayout) return <LayoutIcon size={size} />;
   if (info.nodeKind === 'component') {
@@ -47,7 +138,7 @@ function outlineIcon(info) {
     // element with no file behind it, then astro:assets, then real components.
     if (info.dynamicTag) return <CustomIcon size={size} />;
     return info.astroAsset
-      ? astroAssetIcon(info.label, size)
+      ? astroAssetIcon(info.label ?? '', size)
       : <ElementComponentIcon size={size} />;
   }
   switch (info.nodeKind) {
@@ -76,14 +167,20 @@ function outlineIcon(info) {
 // button falls back to a plain tooltip and has no accelerator — a shortcut
 // slot would have to be claimed from a fixed registry a project-defined
 // breakpoint can't reserve.
-const BREAKPOINT_META = {
+const BREAKPOINT_META: Record<string, { commandId: string }> = {
   desktop: { commandId: 'showDesktopBreakpoint' },
   tablet: { commandId: 'showTabletBreakpoint' },
   'mobile-landscape': { commandId: 'showMobileLandscapeBreakpoint' },
   'mobile-portrait': { commandId: 'showMobilePortraitBreakpoint' },
 };
 
-const CANVAS_DEVICE = { key: 'canvas', commandId: 'showAllBreakpoints', Icon: CanvasIcon, width: null, label: 'All' };
+const CANVAS_DEVICE: DeviceButton = {
+  key: 'canvas',
+  commandId: 'showAllBreakpoints',
+  Icon: CanvasIcon,
+  width: null,
+  label: 'All',
+};
 
 // One button per project breakpoint (width: null = fills the canvas), plus
 // the "All" view mode — a canvas view, not a breakpoint, so it isn't in the
@@ -92,8 +189,8 @@ const CANVAS_DEVICE = { key: 'canvas', commandId: 'showAllBreakpoints', Icon: Ca
 // the style panel's equivalently-named entry always agree. The icon comes
 // from the breakpoint's own `icon` field (#211), resolved through the
 // catalog so an id the project no longer has still draws something.
-function devicesFor(breakpoints) {
-  const buttons = breakpoints.map((bp) => ({
+function devicesFor(breakpoints: Breakpoint[]): DeviceButton[] {
+  const buttons: DeviceButton[] = breakpoints.map((bp) => ({
     key: bp.id,
     commandId: BREAKPOINT_META[bp.id]?.commandId ?? null,
     Icon: breakpointIconComponentFor(bp),
@@ -110,16 +207,43 @@ function devicesFor(breakpoints) {
 // Exported so the rule can be checked on its own — the measurement that
 // feeds it comes from a ResizeObserver, which only fires while the window is
 // actually rendering.
-export function deviceForWidth(px, breakpoints) {
+export function deviceForWidth(px: number, breakpoints: Breakpoint[]): string | null {
   if (!Number.isFinite(px) || px <= 0) return null;
-  const pinned = breakpoints.filter((bp) => bp.maxWidth != null).sort((a, b) => a.maxWidth - b.maxWidth);
+  const pinned = breakpoints
+    .filter((bp): bp is Breakpoint & { maxWidth: number } => bp.maxWidth != null)
+    .sort((a, b) => a.maxWidth - b.maxWidth);
   const hit = pinned.find((bp) => px <= bp.maxWidth);
   if (hit) return hit.id;
   const fills = breakpoints.find((bp) => bp.maxWidth == null);
   return fills ? fills.id : (breakpoints[breakpoints.length - 1]?.id ?? null);
 }
 
-const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (value == null) return {};
+  if (typeof value !== 'object') return {};
+  if (Array.isArray(value)) return {};
+  return value as Record<string, unknown>;
+}
+
+function asOutlineBoxMap(value: unknown): Record<string, OutlineBox[]> {
+  if (value == null) return {};
+  if (typeof value !== 'object') return {};
+  if (Array.isArray(value)) return {};
+  return value as Record<string, OutlineBox[]>;
+}
+
+function asSpacingMap(value: unknown): Record<string, ElementSpacing[]> {
+  if (value == null) return {};
+  if (typeof value !== 'object') return {};
+  if (Array.isArray(value)) return {};
+  return value as Record<string, ElementSpacing[]>;
+}
+
+function isSpacingKind(value: unknown): value is SpacingKind {
+  return value === 'padding' || value === 'margin' || value === 'gap';
+}
 
 // The narrowest the preview frame may be typed or dragged to. Hard-coded for
 // now; a project setting will replace it later.
@@ -133,10 +257,17 @@ export const WIDTH_TYPING_DEBOUNCE_MS = 350;
 // shrinks a frame, never magnifies one. A blank height (null) is auto, so
 // only the width ratio counts. An unmeasured/zero container is no evidence
 // of anything, so it leaves the frame at 100%.
-export function computeFitZoom(targetWidth, targetHeight, containerWidth, containerHeight) {
+export function computeFitZoom(
+  targetWidth: number,
+  targetHeight: number | null | undefined,
+  containerWidth: number,
+  containerHeight: number
+): number {
   if (!(targetWidth > 0) || !(containerWidth > 0)) return 1;
   let s = containerWidth / targetWidth;
-  if (targetHeight > 0 && containerHeight > 0) s = Math.min(s, containerHeight / targetHeight);
+  if (targetHeight != null && targetHeight > 0 && containerHeight > 0) {
+    s = Math.min(s, containerHeight / targetHeight);
+  }
   return Math.min(s, 1);
 }
 
@@ -172,7 +303,7 @@ export default function PreviewPane({
   onBreakpointSetBase,
   onBreakpointPause,
   onBreakpointDelete,
-}) {
+}: PreviewPaneProps) {
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
   const setDevice = onDevice;
@@ -186,8 +317,8 @@ export default function PreviewPane({
       prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
     ));
   }), []);
-  const [customW, setCustomW] = React.useState(null); // drag/typed override
-  const [customH, setCustomH] = React.useState(null); // null = fill height
+  const [customW, setCustomW] = React.useState<number | null>(null); // drag/typed override
+  const [customH, setCustomH] = React.useState<number | null>(null); // null = fill height
   const [resizing, setResizing] = React.useState(false);
   // The W/H toolbar fields mirror customW/customH — typing writes to the
   // same state the .rz-handle drag already writes to, so dragging and
@@ -204,13 +335,13 @@ export default function PreviewPane({
   // positive integer to commit — a non-numeric, zero, or negative value is
   // left uncommitted (the field keeps showing what was typed, but nothing
   // resizes) so a mid-edit value like "" or "-" doesn't flash the frame.
-  const widthTimer = React.useRef(null);
+  const widthTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelPendingWidth = () => {
-    clearTimeout(widthTimer.current);
+    if (widthTimer.current != null) clearTimeout(widthTimer.current);
     widthTimer.current = null;
   };
   React.useEffect(() => cancelPendingWidth, []);
-  const applyTypedWidth = (raw) => {
+  const applyTypedWidth = (raw: string) => {
     cancelPendingWidth();
     const trimmed = raw.trim();
     if (trimmed === '') {
@@ -226,7 +357,7 @@ export default function PreviewPane({
     if (widthLocked) setLockedFillWidth(n); // retyping while locked moves the lock
     setDevice('custom'); // matches the e/w drag handles, which also claim 'custom'
   };
-  const commitCustomW = (raw) => {
+  const commitCustomW = (raw: string) => {
     setWText(raw);
     cancelPendingWidth();
     if (raw.trim() === '') {
@@ -235,7 +366,7 @@ export default function PreviewPane({
     }
     widthTimer.current = setTimeout(() => applyTypedWidth(raw), WIDTH_TYPING_DEBOUNCE_MS);
   };
-  const commitCustomH = (raw) => {
+  const commitCustomH = (raw: string) => {
     setHText(raw);
     const trimmed = raw.trim();
     if (trimmed === '') {
@@ -260,7 +391,7 @@ export default function PreviewPane({
     if (device === 'custom' && fillId) setDevice(fillId);
   };
   const resetH = () => setCustomH(null);
-  const resetOnMinus = (reset) => (e) => {
+  const resetOnMinus = (reset: () => void) => (e: React.KeyboardEvent) => {
     if (e.key !== '-') return;
     e.preventDefault();
     reset();
@@ -276,12 +407,12 @@ export default function PreviewPane({
   const [crumbsExpanded, setCrumbsExpanded] = React.useState(false);
   const crumbKey = (crumbs || []).map((c) => c.id).join('/');
   React.useEffect(() => setCrumbsExpanded(false), [crumbKey]);
-  const shownCrumbs = React.useMemo(() => {
+  const shownCrumbs = React.useMemo((): ShownCrumb[] => {
     const all = crumbs || [];
     if (crumbsExpanded || all.length <= CRUMB_HEAD + CRUMB_TAIL + 1) return all;
     return [
       ...all.slice(0, CRUMB_HEAD),
-      { ellipsis: true, hidden: all.slice(CRUMB_HEAD, all.length - CRUMB_TAIL) },
+      { ellipsis: true as const, hidden: all.slice(CRUMB_HEAD, all.length - CRUMB_TAIL) },
       ...all.slice(all.length - CRUMB_TAIL),
     ];
   }, [crumbs, crumbsExpanded]);
@@ -289,19 +420,19 @@ export default function PreviewPane({
   // Node outlines: the preview iframe reports rects for tracked node paths
   // (and the node hovered on the page); outlines render as an absolute
   // overlay in the frame, never inside the page itself.
-  const iframeRef = React.useRef(null);
-  const [rects, setRects] = React.useState({});
+  const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const [rects, setRects] = React.useState<Record<string, OutlineBox[]>>({});
   // The selected element's own padding/margin in px, as the page measures it —
   // what the spacing box's hover is drawn from.
-  const [spacing, setSpacing] = React.useState({});
-  const [canvasHover, setCanvasHover] = React.useState(null);
+  const [spacing, setSpacing] = React.useState<Record<string, ElementSpacing[]>>({});
+  const [canvasHover, setCanvasHover] = React.useState<string | null>(null);
 
   // Set by a click on the page, so the scroll-into-view below can skip it.
   // `undefined` means no click is pending; a click stores its path, which is
   // NULL when it landed on markup the open file doesn't address (layout chrome)
   // — that still selects something, just not the path that was clicked, so the
   // skip can't be a path comparison.
-  const clickedPathRef = React.useRef(undefined);
+  const clickedPathRef = React.useRef<string | null | undefined>(undefined);
   // Which instance of a repeated node is outlined. A canvas click picks the one
   // under the pointer; every other route to a selection — the navigator, the
   // arrow keys, an edit — means the NODE, and null says so: the node is
@@ -309,8 +440,8 @@ export default function PreviewPane({
   // to the first copy, which read as the page ignoring the rest of them: a
   // marquee renders its strip twice, and selecting an icon in the navigator
   // outlined the copy in the first panel whichever one you were looking at.
-  const lastClickRef = React.useRef(null);
-  const [selOcc, setSelOcc] = React.useState(null);
+  const lastClickRef = React.useRef<{ path: string | null; occ: number } | null>(null);
+  const [selOcc, setSelOcc] = React.useState<number | null>(null);
   const [hoverOcc, setHoverOcc] = React.useState(0);
   // Read by the message handler, which is bound once — refs keep it looking at
   // the current selection instead of the one it closed over.
@@ -333,7 +464,7 @@ export default function PreviewPane({
   // starting value that report would look like a repeat and be swallowed — so
   // selecting an unclassed element would say nothing, and the panel would go
   // on showing the last element's classes with no idea they were stale.
-  const selClassesRef = React.useRef(null);
+  const selClassesRef = React.useRef<string | null>(null);
   // Selection changed, so the next report must go through even when the new
   // element happens to carry exactly the same classes: the app uses it to
   // learn WHICH element the classes it is holding describe, not only what
@@ -351,7 +482,7 @@ export default function PreviewPane({
   // list means its parent, and the parent of the second one — the copy being
   // looked at (see sameCopy). Falling back to the first instance there jumped
   // the outline to the top of the list on every press.
-  const cameFromRef = React.useRef(null);
+  const cameFromRef = React.useRef<string | null | undefined>(null);
   React.useEffect(() => {
     const previous = cameFromRef.current;
     cameFromRef.current = selPath;
@@ -365,19 +496,23 @@ export default function PreviewPane({
   }, [selPath]);
 
   React.useEffect(() => {
-    const onMsg = (e) => {
+    const onMsg = (e: MessageEvent) => {
       if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       const d = e.data;
       if (d?.type === 'avb:rects') {
-        setRects(d.rects || {});
-        setSpacing(d.spacing || {});
+        setRects(asOutlineBoxMap(d.rects));
+        setSpacing(asSpacingMap(d.spacing));
         // The rendered classes of the selected instance, for the style panel:
         // an expression-valued class attribute has no text in the model, so
         // this is the only place the applied classes are knowable. Rects
         // re-send on scroll/resize, so only report an actual change.
         if (d.classes) {
-          const runs = d.classes[selPathRef.current] || [];
-          const list = runs[selOccRef.current ?? 0] || runs[0] || [];
+          const pathKey = selPathRef.current;
+          const classMap = asRecord(d.classes);
+          const runsRaw = pathKey != null ? classMap[pathKey] : undefined;
+          const runs = Array.isArray(runsRaw) ? runsRaw : [];
+          const picked = runs[selOccRef.current ?? 0] ?? runs[0];
+          const list = Array.isArray(picked) ? picked.map(String) : [];
           const key = list.join(' ');
           if (key !== selClassesRef.current) {
             selClassesRef.current = key;
@@ -509,17 +644,17 @@ export default function PreviewPane({
 
   // Track the canvas width so "Fill" can be expressed in px too — CSS can
   // only animate the frame width between two lengths, not px ↔ 100%.
-  const wrapRef = React.useRef(null);
-  const frameRef = React.useRef(null);
-  const [wrapWidth, setWrapWidth] = React.useState(null);
-  const [wrapHeight, setWrapHeight] = React.useState(null);
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const [wrapWidth, setWrapWidth] = React.useState<number | null>(null);
+  const [wrapHeight, setWrapHeight] = React.useState<number | null>(null);
   // Width lock (#218): transient, renderer-only. Locking snapshots the pane
   // width the frame is filling, and the layout width keeps using that
   // snapshot instead of the live measurement until unlocked. A typed width or
   // device click still wins (they set `width`); the % zoom keeps reading the
   // live pane so it still recomputes.
   const [widthLocked, setWidthLocked] = React.useState(false);
-  const [lockedFillWidth, setLockedFillWidth] = React.useState(null);
+  const [lockedFillWidth, setLockedFillWidth] = React.useState<number | null>(null);
   const toggleWidthLock = () => {
     if (!widthLocked && wrapWidth == null) return; // nothing measured to hold yet
     setWidthLocked((on) => !on);
@@ -565,7 +700,7 @@ export default function PreviewPane({
     ? computeFitZoom(width, customH, wrapWidth ?? 0, wrapHeight ?? 0)
     : 1;
 
-  const selectDevice = (key) => setDevice(key);
+  const selectDevice = (key: string) => setDevice(key);
 
   const appMode = React.useContext(AppModeContext);
   const appModeRef = React.useRef(appMode);
@@ -603,11 +738,11 @@ export default function PreviewPane({
   // The breakpoint manager popover (#211) — opened from its own trigger
   // button in the device-btns row, independent of whether Framework is on.
   const [managerOpen, setManagerOpen] = React.useState(false);
-  const manageBtnRef = React.useRef(null);
+  const manageBtnRef = React.useRef<HTMLButtonElement>(null);
 
   // Sliding highlight behind the active device button.
-  const btnRefs = React.useRef({});
-  const [indicator, setIndicator] = React.useState(null);
+  const btnRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = React.useState<{ left: number; width: number } | null>(null);
   React.useLayoutEffect(() => {
     const el = btnRefs.current[activeDevice];
     if (!el) {
@@ -622,7 +757,7 @@ export default function PreviewPane({
   // Breakpoint keys dispatch through the matcher (#154). appModeRef is always
   // current, so the effect registers once and never re-registers on mode changes.
   React.useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const cmd = matchEvent(e, appModeRef.current);
       // cmd is null for the vast majority of keydown events (no match) — a
       // project-defined breakpoint (#211) also carries commandId: null, so
@@ -636,12 +771,11 @@ export default function PreviewPane({
     // showMobilePortraitBreakpoint, showAllBreakpoints.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [DEVICES]);
 
   // Drag-resize from the edge handles. The frame is horizontally centered,
   // so a side handle changes the width by twice the pointer movement.
-  const startResize = (edge) => (e) => {
+  const startResize = (edge: 'w' | 'e' | 's') => (e: React.PointerEvent) => {
     e.preventDefault();
     const frame = frameRef.current;
     const wrap = wrapRef.current;
@@ -652,7 +786,7 @@ export default function PreviewPane({
     const startH = frame.offsetHeight;
     setResizing(true);
     document.body.style.cursor = edge === 's' ? 'row-resize' : 'col-resize';
-    const onMove = (ev) => {
+    const onMove = (ev: PointerEvent) => {
       if (edge === 's') {
         const h = Math.round(startH + (ev.clientY - startY) / fitScale);
         setCustomH(clamp(h, 160, Math.max(160, wrap.clientHeight)));
@@ -725,9 +859,11 @@ export default function PreviewPane({
               const hasCommand = commandId && BY_ID[commandId];
               const btn = (
                 <button
-                  ref={(el) => (btnRefs.current[key] = el)}
+                  ref={(el) => {
+                    btnRefs.current[key] = el;
+                  }}
                   className={activeDevice === key ? 'on' : ''}
-                  aria-label={hasCommand ? BY_ID[commandId].label : label}
+                  aria-label={hasCommand && commandId ? BY_ID[commandId].label : label}
                   onClick={() => selectDevice(key)}
                 >
                   <Icon size={13} />
@@ -847,7 +983,7 @@ export default function PreviewPane({
 
       <div className="preview-frame-wrap" ref={wrapRef}>
         {url && device === 'canvas' ? (
-          <CanvasView url={url} refreshKey={refreshKey} breakpoints={breakpoints} />
+          <CanvasView url={url} refreshKey={refreshKey ?? 0} breakpoints={breakpoints} />
         ) : url ? (
           <div
             ref={frameRef}
@@ -895,6 +1031,7 @@ export default function PreviewPane({
                   belongs to. Under the outlines, over the page. */}
               {spacingHover &&
                 selPath &&
+                isSpacingKind(spacingHover.kind) &&
                 spacingBands(
                   (rects[selPath] || [])[selOcc ?? 0] || (rects[selPath] || [])[0],
                   (spacing[selPath] || [])[selOcc ?? 0] || (spacing[selPath] || [])[0],
@@ -914,16 +1051,20 @@ export default function PreviewPane({
                     </span>
                   </div>
                 ))}
-              {[
+              {(() => {
+                type OutlineTarget = { path: string; type: 'hover' | 'sel'; occ: number | null };
+                const targets: OutlineTarget[] = [];
                 // No second outline on the thing already outlined as selected —
                 // the same node AND the same copy of it (see hoverIsSelection).
-                hoverPath &&
-                !hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path: selPath, occ: selOcc })
-                  ? { path: hoverPath, type: 'hover', occ: hoverOccUsed }
-                  : null,
-                selPath ? { path: selPath, type: 'sel', occ: selOcc } : null,
-              ]
-                .filter(Boolean)
+                if (
+                  hoverPath &&
+                  !hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path: selPath, occ: selOcc })
+                ) {
+                  targets.push({ path: hoverPath, type: 'hover', occ: hoverOccUsed });
+                }
+                if (selPath) targets.push({ path: selPath, type: 'sel', occ: selOcc });
+                return targets;
+              })()
                 .flatMap((o) => {
                   // A loop child renders once per item — one box per
                   // instance, each labelled, so an instance further down the
@@ -937,7 +1078,7 @@ export default function PreviewPane({
                   // would paint the fill twice (see onePerPlace).
                   const list =
                     o.occ == null ? onePerPlace(all) : all[o.occ] ? [all[o.occ]] : all.slice(0, 1);
-                  return list.map((r, i) => (
+                  return list.map((r: OutlineBox, i: number) => (
                     <div
                       key={`${o.type}-${i}`}
                       className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}`}
@@ -987,14 +1128,23 @@ export default function PreviewPane({
 // keep the log a click away for the cases it doesn't cover.
 const NODE_URL = 'https://nodejs.org/en/download';
 
-function DevOffline({ devLog, devDiag, onRestart }) {
+function DevOffline({
+  devLog,
+  devDiag,
+  onRestart,
+}: {
+  devLog?: string | readonly unknown[] | null;
+  devDiag?: DevDiag | null;
+  onRestart?: () => void;
+}) {
+  const logText = typeof devLog === 'string' ? devLog : Array.isArray(devLog) ? devLog.join('\n') : '';
   const [showLog, setShowLog] = React.useState(false);
   const kind = devDiag?.kind;
   const known = kind === 'no-node' || kind === 'node-too-old' || kind === 'no-deps';
 
   let title = 'Preview is offline.';
-  let detail = null;
-  let action = null;
+  let detail: string | null = null;
+  let action: { label: string; url: string } | null = null;
 
   if (kind === 'no-node') {
     title = "Node.js isn't installed — or isn't where this app can see it.";
@@ -1003,7 +1153,7 @@ function DevOffline({ devLog, devDiag, onRestart }) {
       "shell's path, and the usual Homebrew, nvm, fnm, volta, asdf and mise " +
       'locations, and found nothing. Install Node, then start the server again.';
     action = { label: 'Get Node.js', url: NODE_URL };
-  } else if (kind === 'node-too-old') {
+  } else if (kind === 'node-too-old' && devDiag) {
     title = `Node ${devDiag.nodeVersion} is too old for this project.`;
     detail = `astro ${devDiag.astroVersion} needs Node ${devDiag.requires}. Install a newer Node — if you use a version manager, the one it picks in this project's folder is the one AtomCrafter will use.`;
     action = { label: 'Get Node.js', url: NODE_URL };
@@ -1040,12 +1190,12 @@ function DevOffline({ devLog, devDiag, onRestart }) {
           Using Node {devDiag.nodeVersion || '?'} — {devDiag.nodePath}
         </div>
       )}
-      {devLog && (
+      {logText && (
         <>
           <button className="ghost offline-log-toggle" onClick={() => setShowLog((v) => !v)}>
             {showLog ? 'Hide log' : 'Show log'}
           </button>
-          {showLog && <pre className="offline-log">{devLog}</pre>}
+          {showLog && <pre className="offline-log">{logText}</pre>}
         </>
       )}
     </>

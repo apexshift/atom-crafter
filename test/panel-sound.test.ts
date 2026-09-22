@@ -144,12 +144,12 @@ describe('panel-sound — which panels answer with a sound', () => {
     });
 
     test('the style panel is a sound scope', () => {
-      const style = read('src', 'panels', 'StylePanel.jsx');
+      const style = read('src', 'panels', 'StylePanel.tsx');
       expect(/<SoundHere>/.test(style), 'so is the style panel').toBe(true);
     });
 
     test('nothing else is a sound scope', () => {
-      const scopes = ['App.jsx', 'panels/PagesPanel.jsx', 'panels/TerminalDock.jsx', 'panels/WelcomeScreen.jsx']
+      const scopes = ['App.jsx', 'panels/PagesPanel.tsx', 'panels/TerminalDock.tsx', 'panels/WelcomeScreen.tsx']
         .filter((f) => /<SoundHere>/.test(read('src', ...f.split('/'))));
       expect(scopes.length === 0, ['and nothing else is', scopes.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

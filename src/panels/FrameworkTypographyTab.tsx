@@ -1,27 +1,41 @@
 import React, { useEffect } from 'react';
 import { ATOM_FRAMEWORK_PRESET } from '../framework-engine.ts';
+import type { FrameworkScaleGroup, FrameworkTypographySettings } from '../../shared/frameworkSettings.ts';
 import FrameworkScaleEditor from './FrameworkScaleEditor.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 
-const DEFAULT_GROUP = ATOM_FRAMEWORK_PRESET.spacing[0];
-
-function nextNaming(groups) {
-  const used = new Set(groups.map((g) => g.namingConvention));
-  if (!used.has('space')) return 'space';
-  let n = 2;
-  while (used.has(`space-${n}`)) n += 1;
-  return `space-${n}`;
+function defaultTypographyGroup(): FrameworkScaleGroup {
+  const group = ATOM_FRAMEWORK_PRESET.typography?.[0];
+  if (!group) {
+    throw new Error('ATOM_FRAMEWORK_PRESET.typography is missing its base group');
+  }
+  return group;
 }
 
-export default function FrameworkSpacingTab({ spacing, onChange }) {
-  const groups = spacing?.length ? spacing : [DEFAULT_GROUP];
+const DEFAULT_GROUP = defaultTypographyGroup();
+
+function nextNaming(groups: FrameworkScaleGroup[]): string {
+  const used = new Set(groups.map((g) => g.namingConvention));
+  if (!used.has('text')) return 'text';
+  let n = 2;
+  while (used.has(`text-${n}`)) n += 1;
+  return `text-${n}`;
+}
+
+export interface FrameworkTypographyTabProps {
+  typography?: FrameworkTypographySettings | null;
+  onChange: (typography: FrameworkTypographySettings) => void;
+}
+
+export default function FrameworkTypographyTab({ typography, onChange }: FrameworkTypographyTabProps) {
+  const groups = typography?.length ? typography : [DEFAULT_GROUP];
 
   useEffect(() => {
-    if (!spacing?.length) onChange([DEFAULT_GROUP]);
-  }, [spacing]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!typography?.length) onChange([DEFAULT_GROUP]);
+  }, [typography]);
 
-  const patch = (index, next) => {
+  const patch = (index: number, next: FrameworkScaleGroup) => {
     const list = [...groups];
     list[index] = next;
     onChange(list);
@@ -35,11 +49,11 @@ export default function FrameworkSpacingTab({ spacing, onChange }) {
           defaultOpen={groups.length === 1}
           label={group.namingConvention || ''}
           onRename={(name) => patch(index, { ...group, namingConvention: name })}
-          renameAriaLabel="Space scale name"
+          renameAriaLabel="Type scale name"
           headerAction={
             groups.length > 1 ? (
               <MoreMenu
-                title={`Options for ${group.namingConvention || 'space scale'}`}
+                title={`Options for ${group.namingConvention || 'type scale'}`}
                 items={[
                   {
                     label: 'Delete',
@@ -51,16 +65,7 @@ export default function FrameworkSpacingTab({ spacing, onChange }) {
             ) : null
           }
         >
-          <FrameworkScaleEditor
-            group={group}
-            onChange={(next) => patch(index, next)}
-            labels={{
-              sizeMin: 'Min Size',
-              sizeMax: 'Max Size',
-              prefix: 'space',
-              preview: 'bars',
-            }}
-          />
+          <FrameworkScaleEditor group={group} onChange={(next) => patch(index, next)} />
         </SectionBlock>
       ))}
       <button
@@ -70,7 +75,7 @@ export default function FrameworkSpacingTab({ spacing, onChange }) {
           onChange([...groups, { ...DEFAULT_GROUP, namingConvention: nextNaming(groups) }])
         }
       >
-        Create a space scale
+        Create a type scale
       </button>
     </div>
   );
