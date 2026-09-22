@@ -75,6 +75,7 @@ import {
   AnimationsTimeline,
 } from "./prototypes/animations/AnimationsCombo.jsx"; // PROTOTYPE (throwaway)
 import { useAnimations } from "./prototypes/animations/model.js";
+import ComponentPropsPrototype from "./prototypes/component-props/ComponentPropsPrototype.jsx"; // PROTOTYPE (throwaway)
 import { cleanError, stripAnsi } from "./cleanError.js";
 import { usePageModel } from "./page/usePageModel";
 import {
@@ -151,6 +152,7 @@ import {
   TerminalIcon,
   CodeIcon,
   PlayIcon,
+  ComponentPropertiesIcon,
 } from "./icons/index.ts";
 
 const dockHeightStore = localDockHeightStore();
@@ -589,6 +591,7 @@ export default function App() {
   const liveUrlRef = useRef(null);
   const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
   const [animOpen, setAnimOpen] = useState(false); // PROTOTYPE: animations editor overlay
+  const [cpProtoOpen, setCpProtoOpen] = useState(false); // PROTOTYPE: component props panel
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
   const [codeFullscreen, setCodeFullscreen] = useState(false);
@@ -3950,6 +3953,15 @@ export default function App() {
                   <PlayIcon size={14} />
                 </button>
               </Tooltip>
+              <Tooltip content="Component Props (prototype)" placement="bottom">
+                <button
+                  className={`titlebar-btn ${cpProtoOpen ? "on" : ""}`}
+                  aria-label="Component Props prototype"
+                  onClick={() => setCpProtoOpen((v) => !v)}
+                >
+                  <ComponentPropertiesIcon size={14} />
+                </button>
+              </Tooltip>
             </FloatingDelayGroup>
             <div className="titlebar-divider" role="separator" />
             {/* Two things put the canvas into a state you are looking at rather
@@ -4513,7 +4525,8 @@ export default function App() {
             {pageState?.editable && !previewRef && (
               <>
               {animOpen && <AnimationsInspector s={anim} />}
-              <div style={{ display: animOpen ? "none" : "contents" }}>
+              {cpProtoOpen && !animOpen && <ComponentPropsPrototype />}
+              <div style={{ display: (animOpen || cpProtoOpen) ? "none" : "contents" }}>
                 <div className="right-tabs">
                   {rightTabInd && (
                     <span
