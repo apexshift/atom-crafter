@@ -4781,6 +4781,17 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   background: var(--color-bg-hover);
 }
+.modal .error-text .text-link {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* Files that would ride along on a branch switch. */
 .dirty-files {

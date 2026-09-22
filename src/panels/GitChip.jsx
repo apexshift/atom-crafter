@@ -4,12 +4,14 @@ import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon, MergeIcon, TrashIcon } 
 import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
 import { mergeBranchAction, deleteBranchAction, tidyUp } from '../git/gitActions.js';
 import { leaveChangesAndSwitch, commitThenSwitch } from '../git/branchSwitch.ts';
+import { runGitPublishWorkflow } from '../git/gitPublishWorkflow.ts';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
 import { ipc } from '../ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
+import PublishModal from './PublishModal.tsx';
 import SwitchBranchModal from './SwitchBranchModal.tsx';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
@@ -223,24 +225,19 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     try {
       await flushSave();
       const state = await refresh();
-      if (state.dirty || state.branch === '(no commits yet)') {
-        onStep('Committing changes…');
-        const initialCommit = await ipc.git.commit({
-          projectPath: project.path,
-          message: 'Initial commit from AtomCrafter',
-        });
-        if (!initialCommit.ok) throw new Error(initialCommit.error.message);
-      }
-      onStep('Creating repository and pushing…');
-      const publishResult = await ipc.git.publish({
+      if (!state) throw new Error('Could not read git status.');
+      const result = await runGitPublishWorkflow({
         projectPath: project.path,
         repoName,
         isPrivate,
+        isRepo: !!state.isRepo,
+        dirty: !!state.dirty,
+        branch: state.branch || 'main',
+        onStep,
       });
-      if (!publishResult.ok) throw new Error(publishResult.error.message);
-      const res = publishResult.value;
+      if (!result.ok) throw new Error(result.error.message);
       await refresh();
-      return res?.url || null;
+      return result.value || null;
     } finally {
       setBusy(null);
     }
@@ -603,160 +600,4 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
   );
 }
 
-function PublishModal({ defaultName, branch, onClose, onPublish, openExternal }) {
-  const [name, setName] = useState(
-    defaultName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-  );
-  const [isPrivate, setIsPrivate] = useState(true);
-  const [gh, setGh] = useState(null); // null = still checking
-  const [phase, setPhase] = useState('form'); // form | publishing | done
-  const [step, setStep] = useState('');
-  const [error, setError] = useState(null);
-  const [url, setUrl] = useState(null);
 
-  // Preflight, so a missing or logged-out gh is visible before the user
-  // bothers filling anything in.
-  useEffect(() => {
-    let alive = true;
-    ipc.git.ghStatus().then((r) => {
-      if (!alive) return;
-      if (!r.ok) {
-        setGh({ installed: false, authed: false });
-        return;
-      }
-      setGh(r.value);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const publishing = phase === 'publishing';
-  const ready = gh?.installed && gh?.authed;
-
-  const go = async () => {
-    setError(null);
-    setPhase('publishing');
-    setStep('Preparing…');
-    try {
-      const result = await onPublish({
-        repoName: name.trim(),
-        isPrivate,
-        onStep: setStep,
-      });
-      setUrl(result);
-      setPhase('done');
-    } catch (err) {
-      setError(cleanError(err));
-      setPhase('form'); // keep the form filled in so it can be retried
-    }
-  };
-
-  return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(e) => e.target === e.currentTarget && !publishing && onClose()}
-    >
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Publish to GitHub">
-        <div className="modal-header">
-          {phase === 'done' ? 'Published to GitHub' : 'Publish to GitHub'}
-        </div>
-
-        {phase === 'done' ? (
-          <>
-            <div className="modal-body">
-              <div className="publish-done">
-                <CheckIcon size={14} />
-                <span>
-                  {name} is on GitHub and <strong>{branch}</strong> has been pushed.
-                </span>
-              </div>
-              {url && (
-                <button className="repo-link" onClick={() => openExternal(url)}>
-                  <span className="repo-slug">{repoSlug(url)}</span>
-                  <ExternalIcon size={11} />
-                </button>
-              )}
-            </div>
-            <div className="modal-footer">
-              <button className="primary" onClick={onClose}>
-                Done
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="modal-body">
-              <div>
-                <label>Repository name</label>
-                <input
-                  autoFocus
-                  value={name}
-                  disabled={publishing}
-                  onChange={(e) => setName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && name.trim() && ready && !publishing) go();
-                  }}
-                />
-              </div>
-
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={isPrivate}
-                  disabled={publishing}
-                  onChange={(e) => setIsPrivate(e.target.checked)}
-                />
-                Private repository
-              </label>
-
-              {gh === null && <div className="hint-text">Checking GitHub CLI…</div>}
-
-              {gh && !gh.installed && (
-                <div className="error-text">
-                  GitHub CLI (gh) isn’t installed. Install it from cli.github.com, then run
-                  {' '}<code>gh auth login</code>.
-                </div>
-              )}
-              {gh?.installed && !gh.authed && (
-                <div className="error-text">
-                  GitHub CLI isn’t signed in. Run <code>gh auth login</code> in a terminal,
-                  then reopen this dialog.
-                </div>
-              )}
-              {ready && !publishing && !error && (
-                <div className="hint-text">
-                  Commits any pending changes, creates the repo as{' '}
-                  {isPrivate ? 'private' : 'public'}, and pushes <strong>{branch}</strong>
-                  {gh.user ? ` to ${gh.user}` : ''}.
-                </div>
-              )}
-
-              {publishing && (
-                <div className="publish-progress">
-                  <span className="mini-spinner" />
-                  <span>{step}</span>
-                </div>
-              )}
-
-              {error && <div className="error-text">{error}</div>}
-            </div>
-
-            <div className="modal-footer">
-              <button onClick={onClose} disabled={publishing}>
-                Cancel
-              </button>
-              <button
-                className="primary"
-                disabled={!name.trim() || !ready || publishing}
-                onClick={go}
-              >
-                {publishing ? 'Publishing…' : error ? 'Try again' : 'Publish'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
