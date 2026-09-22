@@ -12,7 +12,7 @@
     "roundtrip:report": "node scripts/roundtrip-report.js",
     "postinstall": "node scripts/fix-node-pty-permissions.js",
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 node scripts/dev-electron.mjs\"",
-    "build": "vite build && tsc -b tsconfig.main.json tsconfig.preload.json",
+    "build": "vite build && tsc -b tsconfig.main.json tsconfig.preload.json tsconfig.morphClient.json",
     "test": "vitest run",
     "typecheck": "node scripts/typecheck.mjs",
     "lint": "eslint . && node scripts/ts-nocheck-ratchet.mjs",

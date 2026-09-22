@@ -2,13 +2,15 @@
 //
 // Electron runs the tsc emit under dist/ (dist/electron/*.js), while tests
 // load the same modules straight from source (electron/*.ts). The files tsc
-// does not emit — morphClient.js, the content-config stubs — and everything
-// outside the program (resources/, the renderer's dist/index.html, scripts/)
-// stay where they are in the source tree, so they are found from the app root
-// rather than from `__dirname`, which differs between the two. preload.ts is
-// its own program (tsconfig.preload.json) but emits into the same dist/electron/
-// directory as the main-process program, so `preloadPath()` below resolves it
-// next to main.js rather than treating it as source-tree-only.
+// does not emit — the content-config stubs — and everything outside the
+// program (resources/, the renderer's dist/index.html, scripts/) stay where
+// they are in the source tree, so they are found from the app root rather
+// than from `__dirname`, which differs between the two. preload.ts and
+// morphClient.ts are each their own program (tsconfig.preload.json,
+// tsconfig.morphClient.json) but emit into the same dist/electron/ directory
+// as the main-process program, so `preloadPath()` and `morphClientPath()`
+// below resolve them next to main.js rather than treating them as
+// source-tree-only.
 
 import path from 'node:path';
 
@@ -53,4 +55,18 @@ export function preloadPath(): string {
   return MODULE_EXT === '.js'
     ? path.join(moduleDir(), 'preload.js')
     : path.join(appRoot(), 'dist', 'electron', 'preload.js');
+}
+
+/**
+ * The morph client's compiled output — the page patcher handed to every
+ * previewed page as a module (see electron/dev.ts). tsconfig.morphClient.json
+ * emits it into dist/electron/ the same way tsconfig.preload.json emits
+ * preload.js, so it resolves the same way preloadPath() does: next to the
+ * dist emit in a real run, and relative to the app root (on the assumption a
+ * build has run) under the tests' transpile hook.
+ */
+export function morphClientPath(): string {
+  return MODULE_EXT === '.js'
+    ? path.join(moduleDir(), 'morphClient.js')
+    : path.join(appRoot(), 'dist', 'electron', 'morphClient.js');
 }

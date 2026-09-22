@@ -20,7 +20,7 @@ import {
 } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
-import { electronSourceDir, MODULE_EXT } from './appPaths.ts';
+import { morphClientPath, MODULE_EXT } from './appPaths.ts';
 import { resolveNodeBin, nodeCliCommand } from './nodeBin.ts';
 import { findFreePort, portAnswers, serverAlive } from './netProbe.ts';
 import { probeUrl } from './devProbe.ts';
@@ -488,11 +488,15 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
 // The page patcher, handed to every page as a module. It lives in its own
 // file rather than as a string in here because it is real code that has to
 // stay readable — and it is read rather than required, since it runs in the
-// browser and not in this process. If it cannot be read, pages simply reload
-// the way they always did.
+// browser and not in this process. Its own program (tsconfig.morphClient.json)
+// emits it to dist/electron/, so this reads the compiled output the same way
+// preloadPath() resolves preload.js — a virtual Vite module served straight
+// to the browser is never itself transformed from TypeScript. If it cannot be
+// read (no build has run yet, in source/test mode), pages simply reload the
+// way they always did.
 let MORPH_CLIENT = '';
 try {
-  MORPH_CLIENT = fs.readFileSync(path.join(electronSourceDir(), 'morphClient.js'), 'utf8');
+  MORPH_CLIENT = fs.readFileSync(morphClientPath(), 'utf8');
 } catch {
   MORPH_CLIENT = '';
 }

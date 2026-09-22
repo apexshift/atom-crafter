@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
 import { designHash, loadPreload } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -19,13 +20,15 @@ const FOOTER = `
 
 describe('comment-region — a click that reported the comment above the thing clicked', () => {
   test('putting the markers back keeps the comment pair together', () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.js'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
     const start = source.indexOf('const isAnchor =');
     const end = source.indexOf('// Never looked inside.');
-    const syncAnchors = new Function(
-      'document',
-      `${source.slice(start, end)}\nreturn syncAnchors;`
-    )(document);
+    // The lifted snippet is real TypeScript, so it has to be stripped before
+    // `new Function` — that only ever runs JS.
+    const { outputText } = ts.transpileModule(source.slice(start, end), {
+      compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
+    });
+    const syncAnchors = new Function('document', `${outputText}\nreturn syncAnchors;`)(document);
 
     const server = document.createElement('div');
     server.innerHTML = FOOTER;
