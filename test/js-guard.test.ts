@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { BindField } from '../src/panels/PropsPanel.jsx';
+import { BindField } from '../src/panels/PropsPanel.tsx';
 import { checkStatement } from '../src/jsCheck.js';
 import { EditorView } from '@codemirror/view';
 describe('js-guard — commit on leave, refuse broken, TS-safe', () => {

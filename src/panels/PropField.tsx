@@ -1,3 +1,6 @@
+// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
+// .tsx per wayfinder #260's interleaved migration strategy); real types are
+// a follow-up, not part of this pure decomposition refactor (#275).
 import { useEffect, useRef, useState } from 'react';
 import Dropdown from '../ui/Dropdown.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';

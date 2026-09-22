@@ -33,12 +33,12 @@ function withSource(value: string, pathName: string) {
 }
 
 describe('loop-source — the loop\'s data field: a source you can type past', () => {
-  // PropsPanel.jsx was decomposed into single-responsibility modules (see
+  // PropsPanel.tsx was decomposed into single-responsibility modules (see
   // wayfinder #260 / #275); the panel-wide behaviour these tests assert on
   // now spans that file plus the modules it imports from, so the source
   // checks below read all of them concatenated.
   const source = [
-    'panels/PropsPanel.jsx',
+    'panels/PropsPanel.tsx',
     'panels/propBindings.tsx',
     'panels/propNodeEditors.tsx',
   ]
