@@ -7,7 +7,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.jsx';
+import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const require = createRequire(import.meta.url);
 const { parseSlots, defaultSlotInline } = require('../electron/astroParser.js') as {

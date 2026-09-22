@@ -1,3 +1,6 @@
+// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
+// .tsx per wayfinder #260's interleaved migration strategy); real types are
+// a follow-up, not part of this pure decomposition refactor (#275).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HTML_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../icons/index.ts';

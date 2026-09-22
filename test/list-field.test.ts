@@ -223,7 +223,7 @@ describe('list-field — a list of things, as a list of rows', () => {
 
   describe('PropsPanel source checks', () => {
     test('array prop shows the list', () => {
-      // PropsPanel.jsx was decomposed into single-responsibility modules (see
+      // PropsPanel.tsx was decomposed into single-responsibility modules (see
       // wayfinder #260 / #275); this rule now lives in PropField.tsx.
       const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PropField.tsx'), 'utf8');
       expect(/if \(type === 'code' && !showExpr && \(value === undefined \|\| arrayItems\(str\)\)\)/.test(panel), ['an array prop shows the list rather than a code field', 'the list is not reached'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

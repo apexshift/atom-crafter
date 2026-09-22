@@ -378,11 +378,11 @@ describe('binding — values, chips, and the picker', () => {
     });
 
     test('the field really draws them, and pressing one repoints that hole alone', () => {
-      // PropsPanel.jsx was decomposed into single-responsibility modules (see
+      // PropsPanel.tsx was decomposed into single-responsibility modules (see
       // wayfinder #260 / #275); BindField now lives in propBindings.tsx, so
       // the source check reads both concatenated.
       const panel = [
-        'panels/PropsPanel.jsx',
+        'panels/PropsPanel.tsx',
         'panels/propBindings.tsx',
       ]
         .map((rel) => fs.readFileSync(path.join(__dirname, '..', 'src', rel), 'utf8'))

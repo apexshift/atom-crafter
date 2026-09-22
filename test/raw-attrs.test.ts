@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.jsx';
+import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const require = createRequire(import.meta.url);
 const { parsePage, serializePage } = require('../electron/astroParser.js') as {

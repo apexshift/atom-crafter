@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.jsx';
+import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -194,7 +194,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
   });
 
   test('narrowing asks whether the prop chooses the branch', () => {
-    const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.jsx'), 'utf8');
+    const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.tsx'), 'utf8');
     expect(/choosesBranch\(union, field\.name\)/.test(panel), ['narrowing asks whether the prop chooses the branch', 'narrowOptions no longer excuses the discriminant'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/pinning > 1/.test(panel), ['and a prop pinned by one branch alone does not count as choosing', 'a single pinned branch would make direction a chooser'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

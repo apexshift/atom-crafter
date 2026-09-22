@@ -26,7 +26,7 @@ import {
 import { setSoundEnabled } from "./ui/sound.js";
 import { createPreviewWatch } from "./previewRecovery.js";
 import { tellCanvas } from "./canvasQuery.js";
-import PropsPanel from "./panels/PropsPanel.jsx";
+import PropsPanel from "./panels/PropsPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
 import GitChip from "./panels/GitChip.jsx";
