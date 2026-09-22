@@ -121,9 +121,12 @@ describe('watch — the project’s files, as a capability', () => {
     // Every writer has since moved off the host into its own capability —
     // main.js no longer writes files directly, so the sibling is called from
     // Project on disk (the last one folded in) rather than from here.
-    const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.js'), 'utf8');
+    const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');
     expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);
-    expect(/markSelfWrite/.test(project) && /require\('\.\/watch(?:\.ts)?'\)/.test(project), ['remaining writers call the sibling', 'writers still stamp a local function'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(
+      /markSelfWrite/.test(project) && /from '\.\/watch\.ts'/.test(project),
+      ['remaining writers call the sibling', 'writers still stamp a local function'].filter((x) => x != null && x !== '').join('\n    ')
+    ).toBe(true);
     expect(!/scheduleThumb/.test(watch), ['Watch does not schedule recents thumbs', 'photographing leaked into Watch'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/openProjectRoot\s*=/.test(watch), 'Watch never writes identity').toBe(true);
   });

@@ -12,32 +12,94 @@
 // JSON/JS collections stay here rather than moving to Content, which owns
 // only Astro content collections.
 
-const { ipcMain, shell } = require('electron');
-const path = require('path');
-const fs = require('fs');
-const { spawn } = require('child_process');
+import { ipcMain, shell } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
+import { spawn, type ChildProcess } from 'node:child_process';
 
-const { ensureToolPath } = require('./run.ts');
-const { scaffoldProject } = require('./scaffold.ts');
-const { createStarter: buildStarter } = require('./starter.ts');
-const { assertInProject, MAX_EDITABLE_BYTES } = require('./assertInProject.ts');
-const { markSelfWrite } = require('./watch.ts');
-const { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag } = require('./astroParser.ts');
-const { findCollections, replaceCollection, readGeneral, writeGeneral, GENERAL } = require('./jsCollections.ts');
-const { aliasMap, importersOf, resolveImport } = require('./content/cmsRefs.ts');
-const { componentFile } = require('./componentFile.ts');
-const { componentUsage, instancesIn } = require('./componentUsage.ts');
+import { ensureToolPath } from './run.ts';
+import { scaffoldProject } from './scaffold.ts';
+import { createStarter as buildStarter } from './starter.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
+import { markSelfWrite } from './watch.ts';
+import {
+  parsePropSchema,
+  parseExtendsTag,
+  parseSlots,
+  defaultSlotInline,
+  rootTag,
+  type PropSchemaEntry,
+  type AstroNode,
+  type PageImport,
+  type RootTagResult,
+} from './astroParser.ts';
+import {
+  findCollections,
+  replaceCollection,
+  readGeneral,
+  writeGeneral,
+  GENERAL,
+  type CollectionScanOpts,
+} from './jsCollections.ts';
+import { aliasMap, importersOf, resolveImport } from './content/cmsRefs.ts';
+import { componentFile, type ComponentFileOpts } from './componentFile.ts';
+import { componentUsage, instancesIn } from './componentUsage.ts';
 
 const isWin = process.platform === 'win32';
 
-/** @type {(channel: string, payload?: unknown) => void} */
-let send = () => {};
-/** @type {() => string | null} */
-let projectRoot = () => null;
+type Send = (channel: string, payload?: unknown) => void;
+type ProjectRoot = () => string | null;
+
+export interface RegisterProjectBag {
+  send: Send;
+  projectRoot: () => string | null;
+  getWindow: () => unknown;
+}
+
+let send: Send = () => {};
+let projectRoot: ProjectRoot = () => null;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function errMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = Reflect.get(err, 'message');
+    if (typeof msg === 'string') return msg;
+  }
+  return String(err);
+}
+
+function errCode(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null) {
+    const code = Reflect.get(err, 'code');
+    if (typeof code === 'string') return code;
+  }
+  return undefined;
+}
+
+function isDevExports(value: unknown): value is { trailingSlash: () => string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'trailingSlash') === 'function'
+  );
+}
+
+function isPagesExports(
+  value: unknown
+): value is { routeForPage: (pagePath: string) => string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'routeForPage') === 'function'
+  );
+}
 
 // Root the caller can trust — install() throws rather than fake a
 // welcome-screen empty shape when nothing is open.
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
@@ -50,14 +112,21 @@ let creating = false;
 // The child presently doing the create's own work (npm create-astro, or the
 // post-create package install) — cleanup kills it without asking who owns
 // it or what project it belongs to.
-let createChild = null;
+let createChild: ChildProcess | null = null;
+
+interface InstallInFlight {
+  proc: ChildProcess;
+  promise: Promise<{ stdout: string; stderr: string }>;
+}
 
 // A project install in flight, kept so a second install() call while one is
 // already running awaits the same child instead of racing it over the same
 // node_modules.
-let installInFlight = null; // { proc, promise }
+let installInFlight: InstallInFlight | null = null;
 
-function detectPackageManager(dir) {
+type PackageManager = 'pnpm' | 'yarn' | 'bun' | 'npm';
+
+function detectPackageManager(dir: string): PackageManager {
   if (fs.existsSync(path.join(dir, 'pnpm-lock.yaml'))) return 'pnpm';
   if (fs.existsSync(path.join(dir, 'yarn.lock'))) return 'yarn';
   if (fs.existsSync(path.join(dir, 'bun.lockb')) || fs.existsSync(path.join(dir, 'bun.lock')))
@@ -71,13 +140,13 @@ function detectPackageManager(dir) {
 // command and hands back the child so it can be tracked.
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
-function spawnDependencyInstall(dir) {
+function spawnDependencyInstall(dir: string): InstallInFlight {
   ensureToolPath(); // npm/pnpm/yarn/bun are Node shims — same PATH problem as astro
   const pm = detectPackageManager(dir);
   send('progress', { message: `Installing dependencies (${pm} install)…` });
   const args = pm === 'npm' ? ['install', '--no-audit', '--no-fund'] : ['install'];
   const proc = spawn(isWin ? `${pm}.cmd` : pm, args, { cwd: dir, shell: isWin });
-  const promise = new Promise((resolve, reject) => {
+  const promise = new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -85,11 +154,15 @@ function spawnDependencyInstall(dir) {
       timedOut = true;
       killChild(proc);
     }, INSTALL_TIMEOUT_MS);
-    proc.stdout?.on('data', (d) => (stdout += d));
-    proc.stderr?.on('data', (d) => (stderr += d));
-    proc.on('error', (err) => {
+    proc.stdout?.on('data', (d: Buffer | string) => {
+      stdout += d;
+    });
+    proc.stderr?.on('data', (d: Buffer | string) => {
+      stderr += d;
+    });
+    proc.on('error', (err: Error) => {
       clearTimeout(timer);
-      if (err?.code === 'ENOENT') {
+      if (errCode(err) === 'ENOENT') {
         reject(
           new Error(
             `This project uses ${pm} (found its lockfile), but ${pm} is not installed. Install it and try again.`
@@ -113,7 +186,7 @@ function spawnDependencyInstall(dir) {
   return { proc, promise };
 }
 
-function killChild(proc) {
+function killChild(proc: ChildProcess | null): void {
   if (!proc) return;
   try {
     if (isWin) spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { shell: true });
@@ -123,7 +196,7 @@ function killChild(proc) {
   }
 }
 
-async function withCreateGuard(fn) {
+async function withCreateGuard<T>(fn: () => Promise<T>): Promise<T> {
   if (creating) throw new Error('A project is already being created.');
   creating = true;
   try {
@@ -139,7 +212,7 @@ async function withCreateGuard(fn) {
  * than duplicates) an install already in flight — called directly here, and
  * lazily by Dev server when `node_modules` is missing or incomplete.
  */
-async function install() {
+export async function install(): Promise<{ ok: true }> {
   const root = requireRoot();
   if (installInFlight) {
     await installInFlight.promise;
@@ -155,7 +228,7 @@ async function install() {
   return { ok: true };
 }
 
-function toPosix(p) {
+function toPosix(p: string): string {
   return p.split(path.sep).join('/');
 }
 
@@ -163,10 +236,10 @@ function toPosix(p) {
 // project has the integration for it (.md always, .mdx via @astrojs/mdx).
 const PAGE_MD_RE = /\.mdx?$/i;
 
-function listAstroFiles(dir) {
+function listAstroFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
-  const out = [];
-  const walk = (d) => {
+  const out: string[] = [];
+  const walk = (d: string): void => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
       const full = path.join(d, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -185,27 +258,35 @@ function listAstroFiles(dir) {
 // SeoProps` can be read when SeoProps lives in types.ts. One level deep and
 // only within the project — enough for the shape components actually use,
 // without turning this into a type checker.
-function importedTypes(source, filePath, projectPath) {
+function importedTypes(source: string, filePath: string, projectPath: string): string {
   const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!fm) return '';
-  const out = [];
-  const seen = new Set();
+  const frontmatter = fm[1];
+  if (frontmatter === undefined) return '';
+  const out: string[] = [];
+  const seen = new Set<string>();
   // `import type { A, B } from '…'`, `import { type A } from '…'`, and the
   // default form — a type-only import is the common way to write this, but a
   // plain `import { X }` of a type is legal too.
   const re = /import\s+(?:type\s+)?(\{[^}]*\}|[\w$]+)\s*from\s*['"]([^'"]+)['"]/g;
-  let m;
-  while ((m = re.exec(fm[1])) !== null) {
-    const names = m[1]
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(frontmatter)) !== null) {
+    const clause = m[1];
+    const spec = m[2];
+    if (clause === undefined || spec === undefined) continue;
+    const names = clause
       .replace(/[{}]/g, '')
       .split(',')
-      .map((n) => n.replace(/\btype\b/, '').split(/\s+as\s+/)[0].trim())
+      .map((n) => {
+        const cleaned = n.replace(/\btype\b/, '').split(/\s+as\s+/)[0];
+        return cleaned === undefined ? '' : cleaned.trim();
+      })
       .filter(Boolean);
     if (!names.length) continue;
-    const target = resolveImportPath(projectPath, filePath, m[2]);
+    const target = resolveImportPath(projectPath, filePath, spec);
     if (!target || seen.has(target) || target.endsWith('.astro')) continue;
     seen.add(target);
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(target, 'utf8');
     } catch {
@@ -225,11 +306,17 @@ function importedTypes(source, filePath, projectPath) {
       let end = text.length;
       for (let i = from; i < text.length; i++) {
         const c = text[i];
-        if ('{(['.includes(c)) depth++;
-        else if ('})]'.includes(c)) {
+        if (c !== undefined && '{(['.includes(c)) depth++;
+        else if (c !== undefined && '})]'.includes(c)) {
           depth--;
-          if (depth === 0 && /\{/.test(text.slice(from, i))) { end = i + 1; break; }
-        } else if (c === ';' && depth === 0 && from !== i) { end = i + 1; break; }
+          if (depth === 0 && /\{/.test(text.slice(from, i))) {
+            end = i + 1;
+            break;
+          }
+        } else if (c === ';' && depth === 0 && from !== i) {
+          end = i + 1;
+          break;
+        }
       }
       out.push(text.slice(from, end));
     }
@@ -237,7 +324,16 @@ function importedTypes(source, filePath, projectPath) {
   return out.join('\n');
 }
 
-function safeSchema(filePath, projectPath) {
+interface SafeSchema {
+  schema: PropSchemaEntry[];
+  extendsTag: string | null;
+  slots: string[];
+  slotText: boolean;
+  renderTag: RootTagResult;
+  hasRest: boolean;
+}
+
+function safeSchema(filePath: string, projectPath: string): SafeSchema {
   try {
     const source = fs.readFileSync(filePath, 'utf8');
     const schema = parsePropSchema(source, importedTypes(source, filePath, projectPath));
@@ -271,7 +367,7 @@ function safeSchema(filePath, projectPath) {
 // it to its literal value so the UI shows the real default.
 // ---------------------------------------------------------------------------
 
-function literalValue(raw) {
+function literalValue(raw: string | undefined): boolean | number | string | undefined {
   if (raw === undefined) return undefined;
   const s = raw.trim();
   if (/^(true|false)$/.test(s)) return s === 'true';
@@ -284,34 +380,38 @@ function literalValue(raw) {
 }
 
 // Finds `export const NAME = <literal>` (or let/var, optional type note).
-function constLiteralIn(code, name) {
+function constLiteralIn(code: string, name: string): boolean | number | string | undefined {
   const re = new RegExp(
     `(?:^|\\n)\\s*(?:export\\s+)?(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*` +
       '("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|`[^`$]*`|-?\\d+(?:\\.\\d+)?|true|false)'
   );
   const m = code.match(re);
-  return m ? literalValue(m[1]) : undefined;
+  const raw = m?.[1];
+  return raw !== undefined ? literalValue(raw) : undefined;
 }
 
 // Finds which module a named import binds `name` from: {orig, spec}.
-function findNamedImport(code, name) {
+function findNamedImport(code: string, name: string): { orig: string; spec: string } | null {
   const re = /import\s+(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(code)) !== null) {
-    for (const part of m[1].split(',')) {
+    const clause = m[1];
+    const spec = m[2];
+    if (clause === undefined || spec === undefined) continue;
+    for (const part of clause.split(',')) {
       const seg = part.trim().replace(/^type\s+/, '');
       if (!seg) continue;
       const asMatch = seg.match(/^([\w$]+)\s+as\s+([\w$]+)$/);
-      const orig = asMatch ? asMatch[1] : seg;
-      const local = asMatch ? asMatch[2] : seg;
-      if (local === name) return { orig, spec: m[2] };
+      const orig = asMatch?.[1] !== undefined ? asMatch[1] : seg;
+      const local = asMatch?.[2] !== undefined ? asMatch[2] : seg;
+      if (local === name) return { orig, spec };
     }
   }
   return null;
 }
 
-function resolveModuleFile(spec, fromFile, projectPath) {
-  let base;
+function resolveModuleFile(spec: string, fromFile: string, projectPath: string): string | null {
+  let base: string;
   if (spec.startsWith('.')) base = path.resolve(path.dirname(fromFile), spec);
   else if (spec.startsWith('@/') || spec.startsWith('~/')) {
     base = path.join(projectPath, 'src', spec.slice(2));
@@ -336,9 +436,14 @@ function resolveModuleFile(spec, fromFile, projectPath) {
   return null;
 }
 
-function resolveIdentifierDefaults(schema, source, filePath, projectPath) {
+function resolveIdentifierDefaults(
+  schema: PropSchemaEntry[],
+  source: string,
+  filePath: string,
+  projectPath: string
+): void {
   for (const field of schema) {
-    if (!field.defaultExpr) continue;
+    if (!Reflect.get(field, 'defaultExpr')) continue;
     const ident = String(field.default).trim();
     if (!/^[A-Za-z_$][\w$]*$/.test(ident)) continue;
     // Local const in the component's own frontmatter first.
@@ -358,7 +463,7 @@ function resolveIdentifierDefaults(schema, source, filePath, projectPath) {
     }
     if (value !== undefined) {
       field.default = value;
-      delete field.defaultExpr;
+      Reflect.deleteProperty(field, 'defaultExpr');
       if (field.type === 'other') {
         field.type =
           typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string';
@@ -377,13 +482,18 @@ const CMS_SKIP = /^(tsconfig|jsconfig|package|package-lock|env\.d)\.json$/i;
 
 // How a page's frontmatter is scanned: no exports there, and a list of plain
 // strings is the content itself rather than a constant.
-const PAGE_SCAN = { requireExport: false, allowPlainLists: true };
+const PAGE_SCAN: CollectionScanOpts = { requireExport: false, allowPlainLists: true };
 
-const isAstroRel = (rel) => /\.astro$/i.test(String(rel || ''));
+const isAstroRel = (rel: string): boolean => /\.astro$/i.test(String(rel || ''));
+
+interface FrontmatterSpan {
+  start: number;
+  end: number;
+}
 
 // The frontmatter's own span, so a page's data can be read and written without
 // the scanners ever seeing its markup.
-function frontmatterSpan(source) {
+function frontmatterSpan(source: string): FrontmatterSpan | null {
   const open = /^---[ \t]*\r?\n/.exec(source);
   if (!open) return null;
   const start = open[0].length;
@@ -392,7 +502,7 @@ function frontmatterSpan(source) {
   return { start, end: start + close };
 }
 
-function frontmatterOf(source) {
+function frontmatterOf(source: string): string | null {
   const span = frontmatterSpan(source);
   return span ? source.slice(span.start, span.end) : null;
 }
@@ -400,7 +510,7 @@ function frontmatterOf(source) {
 // A JS/TS collection is addressed as `path/to/file.ts#EXPORT_NAME` — the file
 // holds several, so the export name picks which one. A page's frontmatter uses
 // the same form: `pages/index.astro#rotatingWords`.
-function splitCmsRel(rel) {
+function splitCmsRel(rel: unknown): { fileRel: string; exportName: string | null } {
   const at = String(rel || '').lastIndexOf('#');
   return at === -1
     ? { fileRel: String(rel || ''), exportName: null }
@@ -408,7 +518,7 @@ function splitCmsRel(rel) {
 }
 
 // Refuses paths that escape src/.
-function cmsAbs(projectPath, rel) {
+function cmsAbs(projectPath: string, rel: string): string {
   const root = path.resolve(projectPath, 'src');
   const abs = path.resolve(root, rel || '');
   if (abs !== root && !abs.startsWith(root + path.sep)) throw new Error('Invalid data path');
@@ -418,11 +528,12 @@ function cmsAbs(projectPath, rel) {
 // A field's type is inferred from its values, which can't tell a phone number
 // from a line of text — or anything at all from an empty field. Types the user
 // picked explicitly are remembered here, keyed by collection and field path.
-const cmsMetaPath = (projectPath) => path.join(projectPath, '.atomcrafter', 'cms.json');
+const cmsMetaPath = (projectPath: string): string => path.join(projectPath, '.atomcrafter', 'cms.json');
 
-function readCmsMeta(projectPath) {
+function readCmsMeta(projectPath: string): Record<string, unknown> {
   try {
-    return JSON.parse(fs.readFileSync(cmsMetaPath(projectPath), 'utf8'));
+    const parsed: unknown = JSON.parse(fs.readFileSync(cmsMetaPath(projectPath), 'utf8'));
+    return isRecord(parsed) ? parsed : {};
   } catch {
     return {};
   }
@@ -432,10 +543,12 @@ function readCmsMeta(projectPath) {
 // Source files behind a symbol
 // ---------------------------------------------------------------------------
 
+type AliasEntry = [string, string[]];
+
 // tsconfig/jsconfig `paths` for the open project, as [prefix, [targets]] with
 // the trailing /* stripped. Astro's own config is extended, not read: only the
 // project's aliases matter here, and those live in its own file.
-function projectAliases(projectPath) {
+function projectAliases(projectPath: string): AliasEntry[] {
   for (const name of ['tsconfig.json', 'jsconfig.json']) {
     const file = path.join(projectPath, name);
     if (!fs.existsSync(file)) continue;
@@ -447,10 +560,13 @@ function projectAliases(projectPath) {
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/(^|[^:])\/\/.*$/gm, '$1')
         .replace(/,(\s*[}\]])/g, '$1');
-      const json = JSON.parse(raw);
-      const paths = json?.compilerOptions?.paths;
-      if (!paths) continue;
-      return Object.entries(paths).map(([k, v]) => [
+      const json: unknown = JSON.parse(raw);
+      if (!isRecord(json)) continue;
+      const compilerOptions = json['compilerOptions'];
+      if (!isRecord(compilerOptions)) continue;
+      const paths = compilerOptions['paths'];
+      if (!paths || !isRecord(paths)) continue;
+      return Object.entries(paths).map(([k, v]): AliasEntry => [
         k.replace(/\*$/, ''),
         (Array.isArray(v) ? v : [v]).map((t) => String(t).replace(/\*$/, '')),
       ]);
@@ -461,9 +577,9 @@ function projectAliases(projectPath) {
   return [];
 }
 
-const SRC_EXTS = ['', '.ts', '.js', '.mjs', '.mts', '.tsx', '.jsx', '.json', '.astro'];
+const SRC_EXTS = ['', '.ts', '.js', '.mjs', '.mts', '.tsx', '.jsx', '.json', '.astro'] as const;
 
-function firstExisting(base) {
+function firstExisting(base: string): string | null {
   for (const ext of SRC_EXTS) {
     const p = base + ext;
     if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
@@ -478,7 +594,7 @@ function firstExisting(base) {
 // The file an import specifier points at: relative paths, project aliases
 // (`@/consts.ts`), and the usual extension guessing. Bare package names
 // resolve to nothing — node_modules isn't the user's code to edit.
-function resolveImportPath(projectPath, fromFile, spec) {
+function resolveImportPath(projectPath: string, fromFile: string, spec: unknown): string | null {
   const s = String(spec || '');
   if (!s) return null;
   if (s.startsWith('.')) {
@@ -497,7 +613,7 @@ function resolveImportPath(projectPath, fromFile, spec) {
 }
 
 // 1-based line of `name`'s top-level declaration, so the editor can open on it.
-function declarationLine(text, name) {
+function declarationLine(text: string, name: unknown): number {
   if (!name) return 0;
   const re = new RegExp(
     // `[ \t]*`, not `\s*`: with the m flag `\s` eats the newlines before the
@@ -510,6 +626,44 @@ function declarationLine(text, name) {
   return text.slice(0, m.index).split('\n').length;
 }
 
+interface ScannedComponent extends SafeSchema {
+  path: string;
+  name: string;
+  folder: string;
+  isLayout?: boolean;
+  instances?: number;
+}
+
+interface CmsListFile {
+  rel: string;
+  name: string;
+  dir: string;
+  abs: string;
+  fromFile?: boolean;
+  fromPage?: boolean;
+  data?: unknown;
+  size?: number;
+  error?: string;
+}
+
+/** IPC receive narrow for component:create. */
+function receiveComponentCreateOpts(opts: unknown, projectPath: string): ComponentFileOpts {
+  if (!isRecord(opts)) throw new Error('Invalid options.');
+  const name = opts['name'];
+  const pagePath = opts['pagePath'];
+  if (typeof name !== 'string' || typeof pagePath !== 'string') {
+    throw new Error('Invalid options.');
+  }
+  const out: ComponentFileOpts = { projectPath, pagePath, name };
+  if (Array.isArray(opts['nodes'])) out.nodes = opts['nodes'] as AstroNode[];
+  if (Array.isArray(opts['imports'])) out.imports = opts['imports'] as PageImport[];
+  if (Array.isArray(opts['props'])) {
+    out.props = opts['props'].filter((p): p is string => typeof p === 'string');
+  }
+  if (typeof opts['blank'] === 'boolean') out.blank = opts['blank'];
+  return out;
+}
+
 /**
  * Called once at app ready. Binds the folder-creation handles, the
  * `project:install` adapter, and every scan/cms/src/component handle.
@@ -519,7 +673,7 @@ function declarationLine(text, name) {
  *
  * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
+export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }: RegisterProjectBag): void {
   send = s;
   projectRoot = pr;
 
@@ -528,10 +682,17 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // Output is streamed to the renderer so the user sees the same progress the
   // terminal would show. The chosen folder is the cwd and "." the target, so
   // create-astro never has to guess a name from a parent directory.
-  ipcMain.handle('project:createAstro', async (_e, opts) =>
+  ipcMain.handle('project:createAstro', async (_e, opts: unknown) =>
     withCreateGuard(async () => {
-      const { dir, template = 'basics', install: doInstall = true, git = true, ai = false } = opts || {};
-      if (!dir || !fs.existsSync(dir)) throw new Error('Choose a folder for the new project first.');
+      const record = isRecord(opts) ? opts : {};
+      const dir = record['dir'];
+      const template = typeof record['template'] === 'string' ? record['template'] : 'basics';
+      const doInstall = record['install'] === undefined ? true : Boolean(record['install']);
+      const git = record['git'] === undefined ? true : Boolean(record['git']);
+      const ai = record['ai'] === undefined ? false : Boolean(record['ai']);
+      if (typeof dir !== 'string' || !dir || !fs.existsSync(dir)) {
+        throw new Error('Choose a folder for the new project first.');
+      }
       ensureToolPath(); // npm is a Node shim — same PATH problem as astro
 
       const args = [
@@ -550,8 +711,8 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
       send('create:log', `> npm ${args.join(' ')}\n\n`);
 
-      return new Promise((resolve, reject) => {
-        let proc;
+      return new Promise<{ ok: true; installed: boolean }>((resolve, reject) => {
+        let proc: ChildProcess;
         try {
           proc = spawn(isWin ? 'npm.cmd' : 'npm', args, {
             cwd: dir,
@@ -559,13 +720,13 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
             env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' },
           });
         } catch (err) {
-          reject(new Error(`Could not run npm: ${err.message}`));
+          reject(new Error(`Could not run npm: ${errMessage(err)}`));
           return;
         }
         createChild = proc;
 
         let tail = '';
-        const onOut = (d) => {
+        const onOut = (d: Buffer | string): void => {
           // create-astro animates with cursor moves and line clears; strip the
           // escape codes so the log pane reads as plain text.
           const text = d
@@ -575,14 +736,14 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
           tail = (tail + text).slice(-4000);
           send('create:log', text);
         };
-        proc.stdout.on('data', onOut);
-        proc.stderr.on('data', onOut);
-        proc.on('error', (err) => {
+        proc.stdout?.on('data', onOut);
+        proc.stderr?.on('data', onOut);
+        proc.on('error', (err: Error) => {
           reject(
             new Error(
-              err.code === 'ENOENT'
+              errCode(err) === 'ENOENT'
                 ? 'npm could not be found. Install Node.js (which includes npm) and try again.'
-                : `Could not run npm: ${err.message}`
+                : `Could not run npm: ${errMessage(err)}`
             )
           );
         });
@@ -603,15 +764,19 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   );
 
   // Starting from a starter. The scaffolder, the first commit and the
-  // package's name are in ./starter.js; what is here is the install that
+  // package's name are in ./starter.ts; what is here is the install that
   // follows and the log the wizard reads.
-  ipcMain.handle('project:createStarter', async (_e, { starter = 'lumos', parentPath, name }) =>
+  ipcMain.handle('project:createStarter', async (_e, opts: unknown) =>
     withCreateGuard(async () => {
+      const record = isRecord(opts) ? opts : {};
+      const starter = typeof record['starter'] === 'string' ? record['starter'] : 'lumos';
+      const parentPath = typeof record['parentPath'] === 'string' ? record['parentPath'] : undefined;
+      const name = typeof record['name'] === 'string' ? record['name'] : undefined;
       ensureToolPath(); // npm and git are both on the PATH the Dock does not have
       const result = await buildStarter({
         starter,
-        parentPath,
-        name,
+        ...(parentPath !== undefined ? { parentPath } : {}),
+        ...(name !== undefined ? { name } : {}),
         onLog: (text) => send('create:log', text),
       });
       send('create:log', '\n> installing dependencies\n');
@@ -623,8 +788,14 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     })
   );
 
-  ipcMain.handle('project:scaffold', async (_e, { dir, name }) =>
+  ipcMain.handle('project:scaffold', async (_e, opts: unknown) =>
     withCreateGuard(async () => {
+      const record = isRecord(opts) ? opts : {};
+      const dir = record['dir'];
+      const name = record['name'];
+      if (typeof dir !== 'string' || typeof name !== 'string') {
+        throw new Error('Invalid scaffold options.');
+      }
       scaffoldProject(dir, name);
       const { proc, promise } = spawnDependencyInstall(dir);
       createChild = proc;
@@ -643,11 +814,18 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   ipcMain.handle('project:scan', async () => {
     const projectPath = requireRoot();
-    const { routeForPage } = require('./pages.ts');
+    // Pages and Dev are lazy-required at the call so CommonJS never sees a
+    // half-built exports object, and so capability tests can inject fakes into
+    // the module cache before the first scan.
+    const pagesMod: unknown = require('./pages.ts');
+    if (!isPagesExports(pagesMod)) throw new Error('pages.ts is missing routeForPage');
+    const { routeForPage } = pagesMod;
     // Dev and Project on disk call into each other (trailingSlash / install);
     // lazy-required at the call so CommonJS never sees a half-built exports
     // object from either side.
-    const { trailingSlash } = require('./dev');
+    const devMod: unknown = require('./dev.ts');
+    if (!isDevExports(devMod)) throw new Error('dev.ts is missing trailingSlash');
+    const { trailingSlash } = devMod;
 
     const src = path.join(projectPath, 'src');
     const pagesDir = path.join(src, 'pages');
@@ -661,9 +839,9 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     }));
 
     // Folders under src/pages (including empty ones) for the pages tree.
-    const pageFolders = [];
+    const pageFolders: string[] = [];
     if (fs.existsSync(pagesDir)) {
-      const walkDirs = (d) => {
+      const walkDirs = (d: string): void => {
         for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
           if (!entry.isDirectory()) continue;
           const full = path.join(d, entry.name);
@@ -678,7 +856,7 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     // src, so they read as the folder they're actually in ("layouts", or
     // "layouts/marketing"); components are relative to src/components, whose
     // own root is the ungrouped case.
-    const layouts = listAstroFiles(layoutsDir).map((p) => ({
+    const layouts: ScannedComponent[] = listAstroFiles(layoutsDir).map((p) => ({
       path: p,
       name: path.basename(p, '.astro'),
       folder: toPosix(path.relative(src, path.dirname(p))),
@@ -686,7 +864,7 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       ...safeSchema(p, projectPath),
     }));
 
-    const components = listAstroFiles(componentsDir).map((p) => ({
+    const components: ScannedComponent[] = listAstroFiles(componentsDir).map((p) => ({
       path: p,
       name: path.basename(p, '.astro'),
       folder: toPosix(path.relative(componentsDir, path.dirname(p))),
@@ -729,11 +907,11 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // autocomplete in the props panel.
   ipcMain.handle('project:classes', async () => {
     const projectPath = requireRoot();
-    const out = new Set();
+    const out = new Set<string>();
     const exts = /\.(astro|css|scss|less|html|jsx|tsx|js|ts|vue|svelte)$/i;
-    const files = [];
-    const walk = (d) => {
-      let entries;
+    const files: string[] = [];
+    const walk = (d: string): void => {
+      let entries: fs.Dirent[];
       try {
         entries = fs.readdirSync(d, { withFileTypes: true });
       } catch {
@@ -747,13 +925,16 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     };
     walk(path.join(projectPath, 'src'));
 
-    const addCssClasses = (css) => {
+    const addCssClasses = (css: string): void => {
       const re = /(?:^|[\s,{>~+()])\.(-?[A-Za-z_][A-Za-z0-9_-]*)/g;
-      let m;
-      while ((m = re.exec(css)) !== null) out.add(m[1]);
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(css)) !== null) {
+        const cls = m[1];
+        if (cls !== undefined) out.add(cls);
+      }
     };
     for (const f of files) {
-      let content;
+      let content: string;
       try {
         content = fs.readFileSync(f, 'utf8');
       } catch {
@@ -764,13 +945,16 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
         continue;
       }
       const attrRe = /class(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-      let m;
+      let m: RegExpExecArray | null;
       while ((m = attrRe.exec(content)) !== null) {
         for (const t of (m[1] ?? m[2] ?? '').split(/\s+/)) if (t) out.add(t);
       }
       const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-      let sm;
-      while ((sm = styleRe.exec(content)) !== null) addCssClasses(sm[1]);
+      let sm: RegExpExecArray | null;
+      while ((sm = styleRe.exec(content)) !== null) {
+        const css = sm[1];
+        if (css !== undefined) addCssClasses(css);
+      }
     }
     return [...out].sort();
   });
@@ -779,9 +963,12 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // binding — `import Layout from '@/layouts/BaseLayout.astro'` renders as
   // <Layout> — so drilling into a component has to follow the import, not the
   // name.
-  ipcMain.handle('project:resolveImport', async (_e, { fromFile, spec }) => ({
-    path: resolveImport(requireRoot(), fromFile, spec),
-  }));
+  ipcMain.handle('project:resolveImport', async (_e, payload: unknown) => {
+    const record = isRecord(payload) ? payload : {};
+    return {
+      path: resolveImport(requireRoot(), String(record['fromFile'] ?? ''), String(record['spec'] ?? '')),
+    };
+  });
 
   // Every .json under src/, with its parsed contents. Files are small enough
   // that parsing them all up front is cheaper than a round trip per collection,
@@ -789,10 +976,10 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   ipcMain.handle('cms:list', async () => {
     const projectPath = requireRoot();
     const root = path.join(projectPath, 'src');
-    const files = [];
+    const files: CmsListFile[] = [];
     if (!fs.existsSync(root)) return { files };
-    const walk = (dir, rel) => {
-      let entries = [];
+    const walk = (dir: string, rel: string): void => {
+      let entries: fs.Dirent[] = [];
       try {
         entries = fs.readdirSync(dir, { withFileTypes: true });
       } catch {
@@ -882,7 +1069,7 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
             });
           }
         } else if (/\.json$/i.test(entry.name) && !CMS_SKIP.test(entry.name)) {
-          const file = { rel: entryRel, name: entry.name, dir: rel, abs: full };
+          const file: CmsListFile = { rel: entryRel, name: entry.name, dir: rel, abs: full };
           try {
             const stat = fs.statSync(full);
             file.size = stat.size;
@@ -892,7 +1079,7 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
               file.data = JSON.parse(fs.readFileSync(full, 'utf8'));
             }
           } catch (err) {
-            file.error = `Not valid JSON — ${String(err.message || err).replace(/\s+in JSON.*$/, '')}`;
+            file.error = `Not valid JSON — ${String(errMessage(err) || err).replace(/\s+in JSON.*$/, '')}`;
           }
           files.push(file);
         }
@@ -903,8 +1090,9 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     return { files };
   });
 
-  ipcMain.handle('cms:read', async (_e, { rel }) => {
+  ipcMain.handle('cms:read', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
     const { fileRel, exportName } = splitCmsRel(rel);
     const abs = cmsAbs(projectPath, fileRel);
     if (!exportName) return { data: JSON.parse(fs.readFileSync(abs, 'utf8')) };
@@ -934,8 +1122,11 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   // Writes the collection back, matching the file's existing indentation so
   // the diff stays limited to what the user actually changed.
-  ipcMain.handle('cms:write', async (_e, { rel, data }) => {
+  ipcMain.handle('cms:write', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const record = isRecord(payload) ? payload : {};
+    const rel = record['rel'];
+    const data = record['data'];
     const { fileRel, exportName } = splitCmsRel(rel);
     if (exportName) {
       const abs = cmsAbs(projectPath, fileRel);
@@ -948,14 +1139,14 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       const page = isAstroRel(fileRel);
       const span = page ? frontmatterSpan(file) : null;
       if (page && !span) throw new Error(`src/${fileRel} has no frontmatter.`);
-      const source = page ? file.slice(span.start, span.end) : file;
+      const source = page && span ? file.slice(span.start, span.end) : file;
       const scan = page ? PAGE_SCAN : undefined;
       const written =
         exportName === GENERAL
-          ? writeGeneral(source, data && typeof data === 'object' && !Array.isArray(data) ? data : {}, scan)
-          : replaceCollection(source, exportName, data, scan);
+          ? writeGeneral(source, isRecord(data) ? data : {}, scan)
+          : replaceCollection(source, exportName, Array.isArray(data) ? data : [], scan);
       if (written == null) throw new Error(`Couldn't write ${exportName} back into src/${fileRel}.`);
-      const next = page ? file.slice(0, span.start) + written + file.slice(span.end) : written;
+      const next = page && span ? file.slice(0, span.start) + written + file.slice(span.end) : written;
       markSelfWrite(abs);
       fs.writeFileSync(abs, next, 'utf8');
       send('cms:changed', {});
@@ -965,15 +1156,16 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
       if (page) send('fs:changed', { files: [abs] });
       return { ok: true };
     }
-    const abs = cmsAbs(projectPath, rel);
+    const abs = cmsAbs(projectPath, String(rel || ''));
     // A save still in flight when the collection is deleted must not recreate
     // the file — the editor closes a moment after the delete lands.
     if (!fs.existsSync(abs)) throw new Error(`src/${rel} no longer exists.`);
-    let indent = 2;
+    let indent: string | number = 2;
     let trailingNewline = true;
     const before = fs.readFileSync(abs, 'utf8');
     const match = before.match(/\n([ \t]+)\S/);
-    if (match) indent = match[1] === '\t' ? '\t' : match[1].length;
+    const indentGroup = match?.[1];
+    if (indentGroup !== undefined) indent = indentGroup === '\t' ? '\t' : indentGroup.length;
     trailingNewline = /\n$/.test(before);
     markSelfWrite(abs);
     fs.writeFileSync(abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''), 'utf8');
@@ -983,9 +1175,15 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   // New collections land in src/data/, the conventional home for Astro content
   // that isn't a content collection.
-  ipcMain.handle('cms:create', async (_e, { name }) => {
+  ipcMain.handle('cms:create', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
-    const slug = String(name).trim().toLowerCase().replace(/\.json$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const name = isRecord(payload) ? payload['name'] : undefined;
+    const slug = String(name)
+      .trim()
+      .toLowerCase()
+      .replace(/\.json$/i, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
     if (!slug) throw new Error('Give the collection a name.');
     const rel = `data/${slug}.json`;
     const abs = cmsAbs(projectPath, rel);
@@ -999,10 +1197,14 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
 
   ipcMain.handle('cms:meta', async () => ({ meta: readCmsMeta(requireRoot()) }));
 
-  ipcMain.handle('cms:setMeta', async (_e, { rel, fields }) => {
+  ipcMain.handle('cms:setMeta', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const record = isRecord(payload) ? payload : {};
+    const rel = record['rel'];
+    const fields = record['fields'];
+    if (typeof rel !== 'string') throw new Error('Invalid meta path.');
     const meta = readCmsMeta(projectPath);
-    if (fields && Object.keys(fields).length) meta[rel] = fields;
+    if (isRecord(fields) && Object.keys(fields).length) meta[rel] = fields;
     else delete meta[rel];
     const file = cmsMetaPath(projectPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -1014,20 +1216,23 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // the import becomes `const clients = []`, which leaves every
   // `clients.map(...)` on the page working and rendering nothing.
 
-  ipcMain.handle('cms:usage', async (_e, { rel }) => {
+  ipcMain.handle('cms:usage', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
     const abs = cmsAbs(projectPath, splitCmsRel(rel).fileRel);
     return { files: importersOf(projectPath, abs).map((h) => h.rel) };
   });
 
-  ipcMain.handle('cms:delete', async (_e, { rel }) => {
+  ipcMain.handle('cms:delete', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
+    const relStr = String(rel || '');
     // An export shares its file with other code, so there's no file to trash and
     // removing the statement is a code edit, not a content one.
     if (splitCmsRel(rel).exportName) {
       throw new Error('This collection is an export inside a source file — remove it in code.');
     }
-    const abs = cmsAbs(projectPath, rel);
+    const abs = cmsAbs(projectPath, relStr);
     const hits = importersOf(projectPath, abs);
     for (const hit of hits) {
       markSelfWrite(hit.file);
@@ -1035,8 +1240,8 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
     }
     await shell.trashItem(abs);
     const meta = readCmsMeta(projectPath);
-    if (meta[rel]) {
-      delete meta[rel];
+    if (meta[relStr]) {
+      delete meta[relStr];
       fs.writeFileSync(cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n', 'utf8');
     }
     send('cms:changed', {});
@@ -1047,32 +1252,45 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   });
 
   // Turn a piece of a page into a component of its own. The file is worked out
-  // in componentFile.js; writing it belongs here, with every other write.
-  ipcMain.handle('component:create', async (_e, opts) => {
-    const { path: target, rel, text } = componentFile({ ...opts, projectPath: requireRoot() });
+  // in componentFile.ts; writing it belongs here, with every other write.
+  ipcMain.handle('component:create', async (_e, opts: unknown) => {
+    const createOpts = receiveComponentCreateOpts(opts, requireRoot());
+    const { path: target, rel, text } = componentFile(createOpts);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     markSelfWrite(target);
     fs.writeFileSync(target, text, 'utf8');
-    return { path: target, rel, name: opts.name };
+    return { path: target, rel, name: createOpts.name };
   });
 
   // Which files hold instances of a component — the list behind the palette's
   // "23 instances".
-  ipcMain.handle('component:usage', async (_e, { name, exclude }) =>
-    componentUsage({ projectPath: requireRoot(), name, exclude })
-  );
+  ipcMain.handle('component:usage', async (_e, payload: unknown) => {
+    const record = isRecord(payload) ? payload : {};
+    const name = record['name'];
+    const exclude = record['exclude'];
+    if (typeof name !== 'string') throw new Error('Missing component name.');
+    return componentUsage({
+      projectPath: requireRoot(),
+      name,
+      ...(typeof exclude === 'string' || exclude === null ? { exclude } : {}),
+    });
+  });
 
-  ipcMain.handle('src:readSymbol', async (_e, { fromFile, spec, name }) => {
+  ipcMain.handle('src:readSymbol', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
-    if (!fromFile) return { ok: false };
+    const record = isRecord(payload) ? payload : {};
+    const fromFile = record['fromFile'];
+    const spec = record['spec'];
+    const name = record['name'];
+    if (!fromFile || typeof fromFile !== 'string') return { ok: false as const };
     const abs = resolveImportPath(projectPath, path.resolve(fromFile), spec);
-    if (!abs) return { ok: false, reason: 'not-found' };
+    if (!abs) return { ok: false as const, reason: 'not-found' as const };
     assertInProject(abs, projectPath);
     const stat = fs.statSync(abs);
-    if (stat.size > MAX_EDITABLE_BYTES) return { ok: false, reason: 'too-large' };
+    if (stat.size > MAX_EDITABLE_BYTES) return { ok: false as const, reason: 'too-large' as const };
     const text = fs.readFileSync(abs, 'utf8');
     return {
-      ok: true,
+      ok: true as const,
       rel: path.relative(projectPath, abs),
       text,
       line: declarationLine(text, name),
@@ -1082,23 +1300,32 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
   // Where an import points, as a project-relative path. Same resolution as
   // src:readSymbol, but it never reads the file — the callers here are asking
   // about images, and their bytes are none of this channel's business.
-  ipcMain.handle('src:resolvePath', async (_e, { fromFile, spec }) => {
+  ipcMain.handle('src:resolvePath', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
-    if (!fromFile) return { ok: false };
+    const record = isRecord(payload) ? payload : {};
+    const fromFile = record['fromFile'];
+    const spec = record['spec'];
+    if (!fromFile || typeof fromFile !== 'string') return { ok: false as const };
     const abs = resolveImportPath(projectPath, path.resolve(fromFile), spec);
-    if (!abs) return { ok: false };
+    if (!abs) return { ok: false as const };
     assertInProject(abs, projectPath);
-    return { ok: true, rel: toPosix(path.relative(projectPath, abs)) };
+    return { ok: true as const, rel: toPosix(path.relative(projectPath, abs)) };
   });
 
-  ipcMain.handle('src:readText', async (_e, { rel }) => {
+  ipcMain.handle('src:readText', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
+    if (typeof rel !== 'string') throw new Error('Missing path.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     return { text: fs.readFileSync(abs, 'utf8') };
   });
 
-  ipcMain.handle('src:writeText', async (_e, { rel, text }) => {
+  ipcMain.handle('src:writeText', async (_e, payload: unknown) => {
     const projectPath = requireRoot();
+    const record = isRecord(payload) ? payload : {};
+    const rel = record['rel'];
+    const text = record['text'];
+    if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     markSelfWrite(abs);
     fs.writeFileSync(abs, text, 'utf8');
@@ -1111,12 +1338,10 @@ function registerProject({ send: s, projectRoot: pr, getWindow: _getWindow }) {
  * is in flight without consulting `projectRoot()` — a child for a project
  * already closed still has to die. Does not unbind IPC. Idempotent.
  */
-function cleanupProject() {
+export function cleanupProject(): void {
   killChild(createChild);
   createChild = null;
   creating = false;
-  killChild(installInFlight?.proc);
+  killChild(installInFlight?.proc ?? null);
   installInFlight = null;
 }
-
-module.exports = { registerProject, cleanupProject, install };
