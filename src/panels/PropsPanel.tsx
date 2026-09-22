@@ -197,9 +197,12 @@ export default function PropsPanel({
 
   // PropField's own control (a dropdown, a toggle, a number field…) only ever
   // writes 'string' or 'expr' — 'bare' is what a hand-typed attribute with no
-  // value becomes, and no schema-typed control has anything to show for that.
+  // value becomes. It still means something, though (an attribute standing
+  // for `true`, same as instanceProps.js reads it) — dropping it to undefined
+  // would make a boolean field show OFF for a prop that is actually set, so
+  // it round-trips as the expression a toggle would have written for "on".
   const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
-    v && v.type !== 'bare' ? v : undefined;
+    v && v.type === 'bare' ? { type: 'expr', value: 'true' } : v;
 
   if (!node) {
     return (
