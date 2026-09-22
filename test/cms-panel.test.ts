@@ -12,8 +12,9 @@ import { fileURLToPath } from 'url';
 import CmsPanel from '../src/panels/CmsPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const { readContentConfig, stopAllServices } = require('../electron/content/contentConfig.js');
-const { countEntries, coveredPaths } = require('../electron/content/contentEntries.js');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const { readContentConfig, stopAllServices } = require('../electron/content/contentConfig.ts');
+const { countEntries, coveredPaths } = require('../electron/content/contentEntries.ts');
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);

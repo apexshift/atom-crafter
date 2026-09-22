@@ -6,9 +6,25 @@
 // bare one holding the same characters are the same value — so re-quoting the
 // whole file on save would be a diff of pure noise.
 
+interface Cell {
+  value: string;
+  text: string;
+}
+
+interface CsvRow {
+  index: number;
+  line: string;
+  cells: Cell[];
+}
+
+export interface CsvEdit {
+  path: Array<string | number>;
+  value: unknown;
+}
+
 // A row of cells, keeping each cell's source text alongside its value.
-function splitRow(line) {
-  const cells = [];
+function splitRow(line: string): Cell[] {
+  const cells: Cell[] = [];
   let i = 0;
   while (i <= line.length) {
     if (line[i] === '"') {
@@ -22,7 +38,10 @@ function splitRow(line) {
         } else if (line[i] === '"') {
           i++;
           break;
-        } else value += line[i++];
+        } else {
+          value += line[i] ?? '';
+          i++;
+        }
       }
       cells.push({ value, text: line.slice(start, i) });
     } else {
@@ -37,18 +56,18 @@ function splitRow(line) {
   return cells;
 }
 
-const quote = (value) => {
+const quote = (value: unknown): string => {
   const s = String(value ?? '');
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 // Comment lines and blank lines are content too — they are kept where they are.
-const isSkippable = (line) => !line.trim() || line.trimStart().startsWith('#');
+const isSkippable = (line: string): boolean => !line.trim() || line.trimStart().startsWith('#');
 
-function parseLines(text) {
+function parseLines(text: string): { lines: string[]; header: string[]; rows: CsvRow[] } {
   const lines = text.split('\n');
-  let header = null;
-  const rows = [];
+  let header: string[] | null = null;
+  const rows: CsvRow[] = [];
   lines.forEach((line, index) => {
     if (isSkippable(line)) return;
     if (!header) {
@@ -60,34 +79,41 @@ function parseLines(text) {
   return { lines, header: header || [], rows };
 }
 
-function parseData(text) {
+export function parseData(text: string): Record<string, string>[] {
   const { header, rows } = parseLines(text);
   return rows.map((row) =>
-    Object.fromEntries(header.map((name, i) => [name, row.cells[i] ? row.cells[i].value : '']))
+    Object.fromEntries(header.map((name, i) => {
+      const cell = row.cells[i];
+      return [name, cell ? cell.value : ''];
+    }))
   );
 }
 
-const DELETE = Symbol('delete');
+export const DELETE = Symbol('delete');
 
 /**
  * Edits are { path: [rowIndex, column], value }. A column the file does not
  * have cannot be written — CSV has no room for one without rewriting every
  * row's header, which is a schema change, not a content edit.
  */
-function applyEdits(text, edits) {
+export function applyEdits(text: string, edits: CsvEdit[]): string {
   if (!edits.length) return text;
   const { lines, header, rows } = parseLines(text);
-  const touched = new Set();
-  const removed = new Set();
+  const touched = new Set<number>();
+  const removed = new Set<number>();
 
   for (const { path, value } of edits) {
-    const row = rows[path[0]];
+    const rowIndex = path[0];
+    if (rowIndex === undefined) continue;
+    const row = rows[Number(rowIndex)];
     if (!row) continue;
     if (path.length === 1 && value === DELETE) {
       removed.add(row.index);
       continue;
     }
-    const column = header.indexOf(String(path[1]));
+    const columnKey = path[1];
+    if (columnKey === undefined) continue;
+    const column = header.indexOf(String(columnKey));
     if (column === -1) continue;
     while (row.cells.length < header.length) row.cells.push({ value: '', text: '' });
     const next = value === DELETE ? '' : String(value ?? '');
@@ -101,5 +127,3 @@ function applyEdits(text, edits) {
   }
   return lines.filter((_, index) => !removed.has(index)).join('\n');
 }
-
-module.exports = { parseData, applyEdits, DELETE };

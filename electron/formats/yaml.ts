@@ -15,26 +15,34 @@
 //     text `draft: true` has to come back out quoted, or the file no longer
 //     parses.
 
-const YAML = require('yaml');
-const { transplant } = require('./transplant');
+import * as YAML from 'yaml';
+import { isMap, isScalar } from 'yaml';
+import { transplant } from './transplant.ts';
 
-const PARSE_OPTIONS = { keepSourceTokens: true };
+export interface YamlEdit {
+  path: Array<string | number>;
+  value: unknown;
+  rename?: string;
+}
+
+const PARSE_OPTIONS = { keepSourceTokens: true } as const;
 // Long strings are not re-wrapped and flow lists keep their spacing, which is
 // what most files already look like.
-const STRINGIFY_OPTIONS = { lineWidth: 0, flowCollectionPadding: false };
+const STRINGIFY_OPTIONS = { lineWidth: 0, flowCollectionPadding: false } as const;
 
-const parseData = (text) => YAML.parse(text) ?? null;
+export const parseData = (text: string): unknown => YAML.parse(text) ?? null;
 
-const parseDocument = (text) => YAML.parseDocument(text, PARSE_OPTIONS);
+export const parseDocument = (text: string) => YAML.parseDocument(text, PARSE_OPTIONS);
 
-const isPrimitive = (v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
+const isPrimitive = (v: unknown): v is string | number | boolean | null =>
+  v === null || ['string', 'number', 'boolean'].includes(typeof v);
 
-const DELETE = Symbol('delete');
+export const DELETE = Symbol('delete');
 
 /**
  * Applies { path, value } edits to YAML source text. `DELETE` removes the key.
  */
-function applyEdits(text, edits) {
+export function applyEdits(text: string, edits: YamlEdit[]): string {
   if (!edits.length) return text;
   const doc = parseDocument(text);
   // What the serializer makes of this file before anything is changed. When it
@@ -46,9 +54,16 @@ function applyEdits(text, edits) {
     // A key renamed where it stands: the pair keeps its comments, its style and
     // its place among the others.
     if (rename !== undefined) {
-      const parent = path.length > 1 ? doc.getIn(path.slice(0, -1), true) : doc.contents;
-      const pair = parent?.items?.find((item) => item?.key?.value === path[path.length - 1]);
-      if (pair?.key) pair.key.value = rename;
+      const parentRaw =
+        path.length > 1 ? doc.getIn(path.slice(0, -1), true) : doc.contents;
+      const last = path[path.length - 1];
+      if (isMap(parentRaw) && last !== undefined) {
+        const pair = parentRaw.items.find((item) => {
+          const key = item.key;
+          return isScalar(key) && key.value === last;
+        });
+        if (pair && isScalar(pair.key)) pair.key.value = rename;
+      }
       continue;
     }
     if (!path.length) {
@@ -64,7 +79,12 @@ function applyEdits(text, edits) {
     const node = doc.getIn(path, true);
     // Writing into the node that is already there keeps its style — the block
     // scalar, the quoting, the comment sitting beside it.
-    if (node && node.value !== undefined && isPrimitive(value) && typeof node.value === typeof value) {
+    if (
+      isScalar(node) &&
+      node.value !== undefined &&
+      isPrimitive(value) &&
+      typeof node.value === typeof value
+    ) {
       node.value = value;
       continue;
     }
@@ -80,7 +100,7 @@ function applyEdits(text, edits) {
  * trip cleanly would pick up unrelated changes on its first save — better to
  * know that before writing than to explain the diff afterwards.
  */
-function roundTrips(text) {
+export function roundTrips(text: string): boolean {
   try {
     return parseDocument(text).toString(STRINGIFY_OPTIONS) === text;
   } catch {
@@ -88,4 +108,4 @@ function roundTrips(text) {
   }
 }
 
-module.exports = { parseData, parseDocument, applyEdits, roundTrips, DELETE, YAML };
+export { YAML };

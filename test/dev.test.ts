@@ -15,6 +15,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('./loadElectronTs.cjs');
 
 const handlers: Record<string, (...args: any[]) => any> = {};
 const electronStub = {
@@ -25,6 +29,9 @@ const electronStub = {
     on() {},
   },
 };
+// Dev pulls git/git.ts (ESM); strip types to CJS so the electron stub below
+// can intercept `import { ipcMain } from 'electron'`.
+installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
@@ -45,6 +52,7 @@ const {
   trailingSlash: () => string;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -144,7 +152,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
     expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .avb is not a watch root').toBe(true);
     expect(/require\('\.\/nodeBin'\)/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc), 'Dev requires the host PATH surface rather than patching PATH itself').toBe(true);
-    expect(/require\('\.\/git\/git'\)/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc), 'Dev calls Git worktree siblings').toBe(true);
+    expect(/require\('\.\/git\/git\.ts'\)/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc), 'Dev calls Git worktree siblings').toBe(true);
     expect(!/BrowserWindow/.test(devSrc), 'Dev does not construct a window').toBe(true);
     const cleanupBody = devSrc.slice(devSrc.indexOf('function cleanupDev'), devSrc.indexOf('module.exports'));
     expect(!/removePreviewWorktree/.test(cleanupBody), 'cleanupDev does not remove the preview worktree — Git force-removes leftovers').toBe(true);

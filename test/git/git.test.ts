@@ -15,7 +15,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
 const Module = require('module') as typeof import('module');
+const { install: installTsLoader, restore: restoreTsLoader }: {
+  install: () => void;
+  restore: () => void;
+} = require('../loadElectronTs.cjs');
 
+// Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
+// the stub below can intercept (same hook shape as electron/main.js).
+installTsLoader();
 const electronStub = {
   ipcMain: {
     handle() {},
@@ -31,7 +38,7 @@ const {
   cleanupGit,
   ensurePreviewWorktree,
   removePreviewWorktree,
-} = require('../../electron/git/git.js') as {
+} = require('../../electron/git/git.ts') as {
   registerGit: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -42,6 +49,7 @@ const {
   removePreviewWorktree: () => Promise<void>;
 };
 Module.prototype.require = realRequire;
+restoreTsLoader();
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -162,7 +170,7 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
 
   test('the host registers it, and Git stays off preview servers and identity', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.js'), 'utf8');
-    const gitSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'git', 'git.js'), 'utf8');
+    const gitSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'git', 'git.ts'), 'utf8');
     expect(/registerGit\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Git at ready with the full bag', 'Git is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupGit\(\)/.test(main), ['and tears leftover checkouts down through cleanupAll', 'the host still removes worktrees itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/async function git\(/.test(main), ['there is no host git() wrapper', 'the host still wraps git'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -173,7 +181,7 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     expect(!/openProjectRoot\s*=/.test(gitSrc), 'Git never writes identity').toBe(true);
     expect(!/markSelfWrite/.test(gitSrc) && !/send\('.*:changed'/.test(gitSrc), ['Git does not stamp writes or send *:changed', 'a git operation looked like an in-app write'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/BrowserWindow/.test(gitSrc), 'Git does not construct a window').toBe(true);
-    expect(/if \(!projectPath\) return \{ isRepo: false \}/.test(gitSrc), 'git:info has a closed shape when nothing is open').toBe(true);
-    expect(/require\('\.\.\/run'\)/.test(gitSrc) && /run\('gh'/.test(gitSrc) && /run\('git'/.test(gitSrc), ['Git calls host run for git and gh', 'Git spawned git itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/if \(!projectPath\) return \{ isRepo: false/.test(gitSrc), 'git:info has a closed shape when nothing is open').toBe(true);
+    expect(/from '\.\.\/run\.js'/.test(gitSrc) && /run\('gh'/.test(gitSrc) && /run\('git'/.test(gitSrc), ['Git calls host run for git and gh', 'Git spawned git itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

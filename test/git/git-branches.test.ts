@@ -24,7 +24,7 @@ import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('../../electron/git/gitBranches.js') as {
+const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('../../electron/git/gitBranches.ts') as {
   mergeBranch: (git: any, opts: any) => Promise<any>;
   deleteBranch: (git: any, opts: any) => Promise<any>;
   switchBranch: (git: any, opts: any) => Promise<any>;

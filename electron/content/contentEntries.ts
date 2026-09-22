@@ -1,20 +1,20 @@
-const fs = require('fs');
-const path = require('path');
-
-const frontmatter = require('../formats/frontmatter');
-const jsonFormat = require('../formats/json');
-const yamlFormat = require('../formats/yaml');
-const tomlFormat = require('../formats/toml');
-const csvFormat = require('../formats/csv');
-const ndjsonFormat = require('../formats/ndjson');
+import fs from 'node:fs';
+import path from 'node:path';
+import * as frontmatter from '../formats/frontmatter.ts';
+import * as jsonFormat from '../formats/json.ts';
+import * as yamlFormat from '../formats/yaml.ts';
+import * as tomlFormat from '../formats/toml.ts';
+import * as csvFormat from '../formats/csv.ts';
+import * as ndjsonFormat from '../formats/ndjson.ts';
+import type { ContentCollection, ContentLoader } from './contentConfig.ts';
 
 // Finding, reading and writing the entries of a content collection.
 //
-// Where an entry lives depends on the loader (see contentConfig.js): a glob
+// Where an entry lives depends on the loader (see contentConfig.ts): a glob
 // collection keeps one file per entry, a file collection keeps all of them
 // inside one data file. What an entry *is* depends on the format that file is
 // written in, and no two of those are edited the same way — so every write goes
-// through ./formats, which patches the file rather than re-serializing it.
+// through ../formats, which patches the file rather than re-serializing it.
 //
 // The id is the other half of the problem. Astro derives it differently per
 // collection — from the file path, from a field, from the key an object sits
@@ -23,7 +23,51 @@ const ndjsonFormat = require('../formats/ndjson');
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-const FORMATS = {
+export type Locator = Array<string | number>;
+
+export interface EntryEdit {
+  path: Locator;
+  value?: unknown;
+  rename?: string;
+}
+
+export interface ContentEntry {
+  id: string;
+  file: string;
+  format: string;
+  locator: Locator;
+  data: unknown;
+  title: string;
+  body?: string;
+  hasBody?: boolean;
+  keyed?: boolean;
+  error?: string;
+}
+
+export interface ListEntriesResult {
+  entries: ContentEntry[];
+  readOnly: boolean;
+  reason?: string | null;
+  idsAreGuesses?: boolean;
+  idNote?: string | null;
+  shape?: string;
+  parsed?: boolean;
+  parserNote?: string | null;
+}
+
+interface FormatEdit {
+  path: Locator;
+  value: unknown;
+  rename?: string;
+}
+
+interface EntryFormat {
+  parseData: (text: string) => unknown;
+  applyEdits: (text: string, edits: FormatEdit[], options?: { body?: string }) => string;
+  DELETE: symbol;
+}
+
+const FORMATS: Record<string, EntryFormat> = {
   md: frontmatter,
   mdx: frontmatter,
   mdoc: frontmatter,
@@ -36,19 +80,26 @@ const FORMATS = {
   ndjson: ndjsonFormat,
 };
 
-const extensionOf = (file) => (file.split('.').pop() || '').toLowerCase();
-const formatFor = (file) => FORMATS[extensionOf(file)] || null;
-const formatName = (file) => {
+const extensionOf = (file: string): string => (file.split('.').pop() || '').toLowerCase();
+export const formatFor = (file: string): EntryFormat | null => FORMATS[extensionOf(file)] ?? null;
+export const formatName = (file: string): string => {
   const ext = extensionOf(file);
   return FORMATS[ext] === frontmatter ? 'frontmatter' : ext;
 };
 
-const toPosix = (p) => p.split(path.sep).join('/');
-const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const toPosix = (p: string): string => p.split(path.sep).join('/');
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
+function loaderOf(collection: ContentCollection): ContentLoader {
+  const loader = collection.loader;
+  if (loader && typeof loader === 'object') return loader;
+  return { kind: 'none' };
+}
 
 // A glob pattern as a regular expression: `**` crosses folders, `*` does not,
 // and `{a,b}` is a choice. Enough for the patterns a content config writes.
-function globToRegExp(pattern) {
+export function globToRegExp(pattern: string): RegExp {
   let out = '';
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i];
@@ -60,19 +111,19 @@ function globToRegExp(pattern) {
     } else if (ch === '{') {
       const close = pattern.indexOf('}', i);
       out += `(?:${pattern
-        .slice(i + 1, close)
+        .slice(i + 1, close >= 0 ? close : pattern.length)
         .split(',')
         .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
         .join('|')})`;
-      i = close;
+      i = close >= 0 ? close : pattern.length;
     } else if (ch === '?') out += '[^/]';
-    else out += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    else if (ch !== undefined) out += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
   return new RegExp(`^${out}$`);
 }
 
-function walkFiles(dir, base = dir, out = []) {
-  let entries = [];
+function walkFiles(dir: string, base: string = dir, out: string[] = []): string[] {
+  let entries: fs.Dirent[] = [];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
   } catch {
@@ -90,8 +141,8 @@ function walkFiles(dir, base = dir, out = []) {
 // The title an entry shows in a list. Its own name if it has one, its id
 // otherwise — an id is always something, which is more than can be said for a
 // record whose fields are all optional.
-const TITLE_KEYS = ['title', 'name', 'label', 'heading', 'question', 'siteName', 'quote'];
-function titleOf(data, id) {
+const TITLE_KEYS = ['title', 'name', 'label', 'heading', 'question', 'siteName', 'quote'] as const;
+function titleOf(data: unknown, id: string): string {
   if (isPlainObject(data)) {
     for (const key of TITLE_KEYS) {
       const value = data[key];
@@ -106,29 +157,36 @@ function titleOf(data, id) {
  * `locator` is the path to the record inside its file, empty for a collection
  * that keeps one file per entry.
  */
-function listEntries(projectPath, collection) {
-  const loader = collection.loader || {};
+export function listEntries(projectPath: string, collection: ContentCollection): ListEntriesResult {
+  const loader = loaderOf(collection);
   if (loader.kind === 'glob') return globEntries(projectPath, collection);
   if (loader.kind === 'file') return fileEntries(projectPath, collection);
   return { entries: [], readOnly: true, reason: readOnlyReason(collection) };
 }
 
-function readOnlyReason(collection) {
-  const loader = collection.loader || {};
+function readOnlyReason(collection: ContentCollection): string | null {
+  const loader = loaderOf(collection);
   if (loader.kind === 'custom') {
     return `${collection.name} is built by a loader in this project, not stored in a file. Its entries are rebuilt from scratch on every sync, so anything written here would be overwritten.`;
   }
   return null;
 }
 
-function globEntries(projectPath, collection) {
-  const { base, pattern } = collection.loader;
+function patternsOf(pattern: unknown): string[] {
+  if (typeof pattern === 'string') return [pattern];
+  if (Array.isArray(pattern)) return pattern.filter((p): p is string => typeof p === 'string');
+  return [];
+}
+
+function globEntries(projectPath: string, collection: ContentCollection): ListEntriesResult {
+  const loader = loaderOf(collection);
+  const base = typeof loader.base === 'string' ? loader.base : '.';
   const root = path.resolve(projectPath, base.replace(/^\.\//, ''));
-  const matchers = [].concat(pattern || []).map(globToRegExp);
+  const matchers = patternsOf(loader.pattern).map(globToRegExp);
   const files = walkFiles(root).filter((rel) => matchers.some((re) => re.test(rel)));
   files.sort();
 
-  const entries = [];
+  const entries: ContentEntry[] = [];
   for (const rel of files) {
     const abs = path.join(root, rel);
     const format = formatFor(rel);
@@ -140,12 +198,14 @@ function globEntries(projectPath, collection) {
     } catch {
       continue;
     }
-    const entry = {
+    const entry: ContentEntry = {
       // Astro's own rule: the path under the base, without its extension.
       id: rel.replace(/\.[^./]+$/, ''),
       file: toPosix(path.relative(projectPath, abs)),
       format: formatName(rel),
       locator: [],
+      data: {},
+      title: '',
     };
     try {
       if (format === frontmatter) {
@@ -157,25 +217,41 @@ function globEntries(projectPath, collection) {
         entry.data = format.parseData(text);
       }
     } catch (err) {
-      entry.error = String(err.message || err);
+      entry.error = String(err instanceof Error ? err.message : err);
       entry.data = {};
     }
     entry.title = titleOf(entry.data, entry.id);
     entries.push(entry);
   }
 
-  const generated = collection.loader.generateId;
-  return {
+  const generated = !!loader.generateId;
+  const result: ListEntriesResult = {
     entries,
     readOnly: false,
     // The id is not the file path, and nothing outside the loader knows the
     // rule it uses — so an id shown here is a guess, and renaming the file is
     // not what renames the entry.
-    idsAreGuesses: !!generated,
-    idNote: generated
-      ? `${collection.name} builds its ids in the loader, from the entry's own fields. The ids shown are the file paths, which is not what other collections reference.`
-      : null,
+    idsAreGuesses: generated,
   };
+  if (generated) {
+    result.idNote = `${collection.name} builds its ids in the loader, from the entry's own fields. The ids shown are the file paths, which is not what other collections reference.`;
+  } else {
+    result.idNote = null;
+  }
+  return result;
+}
+
+interface LocatedRecord {
+  id: string;
+  idKey: string | null;
+  locator: Locator;
+  record: Record<string, unknown>;
+  keyed?: boolean;
+}
+
+interface LocateRecordsResult {
+  shape: string;
+  records: LocatedRecord[];
 }
 
 // Where the records are inside a data file, and what identifies each one.
@@ -183,14 +259,14 @@ function globEntries(projectPath, collection) {
 //   { key: { … } }       → the key itself
 //   anything else        → any object with an id, wherever it sits, which is
 //                          what a parser-shaped file looks like
-function locateRecords(data) {
+export function locateRecords(data: unknown): LocateRecordsResult {
   if (Array.isArray(data)) {
     if (!data.length || !data.every(isPlainObject)) return { shape: 'array', records: [] };
     return {
       shape: 'array',
       records: data.map((record, index) => ({
-        id: typeof record.id === 'string' ? record.id : String(index),
-        idKey: typeof record.id === 'string' ? 'id' : null,
+        id: typeof record['id'] === 'string' ? record['id'] : String(index),
+        idKey: typeof record['id'] === 'string' ? 'id' : null,
         locator: [index],
         record,
       })),
@@ -199,25 +275,34 @@ function locateRecords(data) {
   if (!isPlainObject(data)) return { shape: 'unknown', records: [] };
 
   const keys = Object.keys(data).filter((k) => k !== '$schema');
-  if (keys.length && keys.every((k) => isPlainObject(data[k]))) {
+  if (keys.length && keys.every((k) => {
+    const child = data[k];
+    return isPlainObject(child);
+  })) {
     return {
       shape: 'keyed',
-      records: keys.map((key) => ({ id: key, idKey: null, keyed: true, locator: [key], record: data[key] })),
+      records: keys.map((key) => {
+        const record = data[key];
+        if (!isPlainObject(record)) {
+          return { id: key, idKey: null, keyed: true, locator: [key], record: {} };
+        }
+        return { id: key, idKey: null, keyed: true, locator: [key], record };
+      }),
     };
   }
 
   // Nested: the file groups its records under something. Every object with a
   // string id counts, wherever it is — which is how a grouped file (categories
   // holding questions) comes apart without knowing what the grouping means.
-  const records = [];
-  const visit = (node, locator) => {
+  const records: LocatedRecord[] = [];
+  const visit = (node: unknown, locator: Locator): void => {
     if (Array.isArray(node)) {
       node.forEach((item, index) => visit(item, [...locator, index]));
       return;
     }
     if (!isPlainObject(node)) return;
-    if (typeof node.id === 'string' && locator.length) {
-      records.push({ id: node.id, idKey: 'id', locator, record: node });
+    if (typeof node['id'] === 'string' && locator.length) {
+      records.push({ id: node['id'], idKey: 'id', locator, record: node });
       return;
     }
     for (const [key, value] of Object.entries(node)) visit(value, [...locator, key]);
@@ -226,12 +311,18 @@ function locateRecords(data) {
   return { shape: records.length ? 'nested' : 'single', records };
 }
 
-function fileEntries(projectPath, collection) {
-  const rel = toPosix(collection.loader.file).replace(/^\.\//, '');
+function fileEntries(projectPath: string, collection: ContentCollection): ListEntriesResult {
+  const loader = loaderOf(collection);
+  const fileRel = typeof loader.file === 'string' ? loader.file : '';
+  const rel = toPosix(fileRel).replace(/^\.\//, '');
   const abs = path.resolve(projectPath, rel);
   const format = formatFor(rel);
   if (!format) {
-    return { entries: [], readOnly: true, reason: `AtomCrafter cannot read ${path.extname(rel)} data files yet.` };
+    return {
+      entries: [],
+      readOnly: true,
+      reason: `AtomCrafter cannot read ${path.extname(rel)} data files yet.`,
+    };
   }
   let text = '';
   try {
@@ -240,39 +331,54 @@ function fileEntries(projectPath, collection) {
     }
     text = fs.readFileSync(abs, 'utf8');
   } catch (err) {
-    return { entries: [], readOnly: true, reason: `Could not read ${rel} — ${err.message}` };
+    return {
+      entries: [],
+      readOnly: true,
+      reason: `Could not read ${rel} — ${err instanceof Error ? err.message : String(err)}`,
+    };
   }
 
-  let data;
+  let data: unknown;
   try {
     data = format.parseData(text);
   } catch (err) {
-    return { entries: [], readOnly: true, reason: `${rel} could not be parsed — ${err.message}` };
+    return {
+      entries: [],
+      readOnly: true,
+      reason: `${rel} could not be parsed — ${err instanceof Error ? err.message : String(err)}`,
+    };
   }
 
   const { shape, records } = locateRecords(data);
-  const entries = records.map(({ id, locator, record, keyed }) => ({
-    id,
-    file: rel,
-    format: formatName(rel),
-    locator,
-    keyed: !!keyed,
-    data: record,
-    title: titleOf(record, id),
-  }));
+  const entries: ContentEntry[] = records.map(({ id, locator, record, keyed }) => {
+    const entry: ContentEntry = {
+      id,
+      file: rel,
+      format: formatName(rel),
+      locator,
+      data: record,
+      title: titleOf(record, id),
+    };
+    if (keyed) entry.keyed = true;
+    return entry;
+  });
 
-  return {
+  const parsed = !!loader.parser;
+  const result: ListEntriesResult = {
     entries,
     readOnly: false,
     shape,
     // A parser stands between the file and the entries, so some of what an
     // entry holds was never in the file — and the fields it invented cannot be
     // written back through it.
-    parsed: !!collection.loader.parser,
-    parserNote: collection.loader.parser
-      ? `${collection.name} is parsed by a function in the content config before Astro sees it. Fields that are not in the file itself were made by that parser: they are shown, but editing one here would have nowhere to go.`
-      : null,
+    parsed,
   };
+  if (parsed) {
+    result.parserNote = `${collection.name} is parsed by a function in the content config before Astro sees it. Fields that are not in the file itself were made by that parser: they are shown, but editing one here would have nowhere to go.`;
+  } else {
+    result.parserNote = null;
+  }
+  return result;
 }
 
 /**
@@ -280,24 +386,33 @@ function fileEntries(projectPath, collection) {
  * own data — the locator that puts it inside its file is added here — plus an
  * optional `body` for the formats that have one.
  */
-function writeEntry(projectPath, entry, edits, { body } = {}) {
+export function writeEntry(
+  projectPath: string,
+  entry: { file: string; locator?: Locator },
+  edits: EntryEdit[],
+  { body }: { body?: string } = {}
+): { ok: true; changed: boolean } {
   const abs = path.resolve(projectPath, entry.file);
   const format = formatFor(entry.file);
   if (!format) throw new Error(`AtomCrafter cannot write ${path.extname(entry.file)} files.`);
   const text = fs.readFileSync(abs, 'utf8');
 
   const locator = entry.locator || [];
-  const prefixed = edits.map((edit) =>
+  const prefixed: FormatEdit[] = edits.map((edit) => {
     // A rename names a key rather than setting a value, so it carries no value
     // at all — and must not be read as one being cleared.
-    edit.rename !== undefined
-      ? { path: [...locator, ...edit.path], rename: edit.rename }
-      : { path: [...locator, ...edit.path], value: edit.value === undefined ? format.DELETE : edit.value }
-  );
+    if (edit.rename !== undefined) {
+      return { path: [...locator, ...edit.path], rename: edit.rename, value: undefined };
+    }
+    return {
+      path: [...locator, ...edit.path],
+      value: edit.value === undefined ? format.DELETE : edit.value,
+    };
+  });
 
   const next =
     format === frontmatter
-      ? frontmatter.applyEdits(text, prefixed, { body })
+      ? frontmatter.applyEdits(text, prefixed, body === undefined ? {} : { body })
       : format.applyEdits(text, prefixed);
   if (next === text) return { ok: true, changed: false };
   fs.writeFileSync(abs, next, 'utf8');
@@ -309,11 +424,12 @@ function writeEntry(projectPath, entry, edits, { body } = {}) {
  * count next to every collection, and parsing a hundred markdown files to draw
  * a number is a cost with nothing to show for it.
  */
-function countEntries(projectPath, collection) {
-  const loader = collection.loader || {};
+export function countEntries(projectPath: string, collection: ContentCollection): number {
+  const loader = loaderOf(collection);
   if (loader.kind === 'glob') {
-    const root = path.resolve(projectPath, String(loader.base).replace(/^\.\//, ''));
-    const matchers = [].concat(loader.pattern || []).map(globToRegExp);
+    const base = typeof loader.base === 'string' ? loader.base : '.';
+    const root = path.resolve(projectPath, base.replace(/^\.\//, ''));
+    const matchers = patternsOf(loader.pattern).map(globToRegExp);
     return walkFiles(root).filter((rel) => matchers.some((re) => re.test(rel))).length;
   }
   if (loader.kind === 'file') {
@@ -331,24 +447,17 @@ function countEntries(projectPath, collection) {
  * schema, not as loose JSON, so the file-based editor leaves them alone rather
  * than offering a second way in with different rules.
  */
-function coveredPaths(collections) {
-  const files = [];
-  const dirs = [];
+export function coveredPaths(collections: ContentCollection[]): { files: string[]; dirs: string[] } {
+  const files: string[] = [];
+  const dirs: string[] = [];
   for (const collection of collections) {
-    const loader = collection.loader || {};
-    if (loader.kind === 'file' && loader.file) files.push(toPosix(loader.file).replace(/^\.\//, ''));
-    if (loader.kind === 'glob' && loader.base) dirs.push(toPosix(loader.base).replace(/^\.\//, '').replace(/\/$/, ''));
+    const loader = loaderOf(collection);
+    if (loader.kind === 'file' && typeof loader.file === 'string') {
+      files.push(toPosix(loader.file).replace(/^\.\//, ''));
+    }
+    if (loader.kind === 'glob' && typeof loader.base === 'string') {
+      dirs.push(toPosix(loader.base).replace(/^\.\//, '').replace(/\/$/, ''));
+    }
   }
   return { files, dirs };
 }
-
-module.exports = {
-  listEntries,
-  writeEntry,
-  countEntries,
-  coveredPaths,
-  locateRecords,
-  globToRegExp,
-  formatFor,
-  formatName,
-};

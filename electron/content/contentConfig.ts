@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-const { createRequire } = require('module');
-const { spawn } = require('child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -30,9 +30,107 @@ const CONFIG_FILES = [
   'src/content/config.ts',
   'src/content/config.js',
   'src/content/config.mjs',
-];
+] as const;
 
-function configPathOf(projectPath) {
+export interface ContentConfigPath {
+  abs: string;
+  rel: string;
+}
+
+export interface ContentLoader {
+  kind: string;
+  name?: string | null;
+  base?: string;
+  pattern?: string | string[];
+  file?: string;
+  generateId?: boolean;
+  parser?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ContentCollection {
+  name: string;
+  editable: boolean;
+  loader?: ContentLoader;
+  schema?: unknown;
+  freeform?: boolean;
+  error?: string;
+  extensions?: string[];
+  hasBody?: boolean;
+  idFromFile?: boolean;
+  crossFieldChecks?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ContentConfigManifest {
+  collections: ContentCollection[];
+  configPath?: string;
+  missing?: boolean;
+  error?: string;
+  [key: string]: unknown;
+}
+
+export interface ValidateEntryResult {
+  issues: unknown[];
+  error?: string;
+  unchecked?: boolean;
+  [key: string]: unknown;
+}
+
+interface EsbuildBuildResult {
+  metafile?: { inputs?: Record<string, unknown> };
+}
+
+interface EsbuildApi {
+  build: (options: Record<string, unknown>) => Promise<EsbuildBuildResult>;
+}
+
+interface PendingReply {
+  resolve: (value: unknown) => void;
+  reject: (reason?: unknown) => void;
+}
+
+interface ContentService {
+  projectPath: string;
+  child: ChildProcessWithoutNullStreams;
+  inputs: string[];
+  stamp: string;
+  pending: Map<number, PendingReply>;
+  nextId: number;
+  stderr: string;
+  idle: ReturnType<typeof setTimeout> | null;
+  resolveManifest: (value: ContentConfigManifest) => void;
+  rejectManifest: (reason?: unknown) => void;
+  manifest: ContentConfigManifest;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asContentManifest(value: unknown): ContentConfigManifest {
+  if (!isRecord(value)) return { collections: [] };
+  const collectionsRaw = value['collections'];
+  const collections: ContentCollection[] = [];
+  if (Array.isArray(collectionsRaw)) {
+    for (const item of collectionsRaw) {
+      if (!isRecord(item)) continue;
+      const name = item['name'];
+      collections.push({
+        ...item,
+        name: typeof name === 'string' ? name : '',
+        editable: item['editable'] === true,
+      });
+    }
+  }
+  const out: ContentConfigManifest = { collections };
+  if (typeof value['configPath'] === 'string') out.configPath = value['configPath'];
+  if (value['missing'] === true) out.missing = true;
+  if (typeof value['error'] === 'string') out.error = value['error'];
+  return out;
+}
+
+export function configPathOf(projectPath: string): ContentConfigPath | null {
   for (const rel of CONFIG_FILES) {
     const abs = path.join(projectPath, rel);
     if (fs.existsSync(abs)) return { abs, rel };
@@ -43,11 +141,16 @@ function configPathOf(projectPath) {
 // esbuild comes with Vite, which comes with Astro, so any project that can
 // build can do this. Resolving it from the project (rather than shipping our
 // own) keeps us on the version the project already runs.
-function esbuildOf(projectPath) {
+function isEsbuildApi(value: unknown): value is EsbuildApi {
+  return isRecord(value) && typeof value['build'] === 'function';
+}
+
+function esbuildOf(projectPath: string): EsbuildApi | null {
   const req = createRequire(path.join(projectPath, 'package.json'));
   for (const spec of ['esbuild', 'vite/node_modules/esbuild']) {
     try {
-      return req(spec);
+      const mod: unknown = req(spec);
+      if (isEsbuildApi(mod)) return mod;
     } catch {
       /* try the next */
     }
@@ -58,15 +161,15 @@ function esbuildOf(projectPath) {
 // The generated bundle lives in the project so that `astro/zod` — left
 // external, so the config and our stubs share one zod instance — resolves
 // against the project's node_modules.
-const workDirOf = (projectPath) => path.join(projectPath, 'node_modules', '.atomcrafter');
+const workDirOf = (projectPath: string): string => path.join(projectPath, 'node_modules', '.atomcrafter');
 
 // The stubs are copied into the project rather than bundled from where they
 // sit, because in a packaged build they sit inside app.asar, which esbuild (a
 // separate binary) cannot read.
-function stageRunner(projectPath, configAbs) {
+function stageRunner(projectPath: string, configAbs: string): { dir: string; entry: string } {
   const dir = workDirOf(projectPath);
   fs.mkdirSync(dir, { recursive: true });
-  for (const name of ['stub-astro-content.mjs', 'stub-astro-loaders.mjs', 'introspect.mjs']) {
+  for (const name of ['stub-astro-content.mjs', 'stub-astro-loaders.mjs', 'introspect.mjs'] as const) {
     fs.writeFileSync(
       path.join(dir, name),
       fs.readFileSync(path.join(__dirname, 'content-config-stubs', name), 'utf8'),
@@ -112,7 +215,12 @@ function stageRunner(projectPath, configAbs) {
   return { dir, entry };
 }
 
-async function bundle(esbuild, projectPath, dir, entry) {
+async function bundle(
+  esbuild: EsbuildApi,
+  projectPath: string,
+  dir: string,
+  entry: string
+): Promise<{ outfile: string; inputs: string[] }> {
   const outfile = path.join(dir, 'read-config.mjs');
   const tsconfig = ['tsconfig.json', 'jsconfig.json']
     .map((n) => path.join(projectPath, n))
@@ -151,12 +259,13 @@ async function bundle(esbuild, projectPath, dir, entry) {
     metafile: true,
     sourcemap: false,
   });
-  return { outfile, inputs: Object.keys(result.metafile?.inputs || {}) };
+  const inputs = result.metafile?.inputs ? Object.keys(result.metafile.inputs) : [];
+  return { outfile, inputs };
 }
 
 // esbuild and node both decorate what they print; the first real lines are the
 // part that names what went wrong.
-function cleanError(text) {
+function cleanError(text: unknown): string {
   const lines = String(text || '')
     .split('\n')
     .map((l) => l.trim())
@@ -164,7 +273,7 @@ function cleanError(text) {
   return lines.slice(0, 3).join(' ').slice(0, 500);
 }
 
-const stampOf = (projectPath, inputs) =>
+const stampOf = (projectPath: string, inputs: string[]): string =>
   inputs
     .map((rel) => {
       try {
@@ -182,14 +291,14 @@ const stampOf = (projectPath, inputs) =>
 // and validating an entry against a schema is the cheap half, which is asked
 // for on every edit. So the process that read the config stays around to answer
 // those, and is replaced when the config it read changes.
-const services = new Map(); // projectPath -> service
+const services = new Map<string, ContentService>();
 const IDLE_TIMEOUT = 5 * 60 * 1000;
 
-function stopService(projectPath) {
+export function stopService(projectPath: string): void {
   const service = services.get(projectPath);
   if (!service) return;
   services.delete(projectPath);
-  clearTimeout(service.idle);
+  if (service.idle) clearTimeout(service.idle);
   for (const pending of service.pending.values()) pending.reject(new Error('The content config was reloaded.'));
   service.pending.clear();
   try {
@@ -199,15 +308,20 @@ function stopService(projectPath) {
   }
 }
 
-function touch(service) {
-  clearTimeout(service.idle);
+function touch(service: ContentService): void {
+  if (service.idle) clearTimeout(service.idle);
   // Nothing to answer for a while: let the process go, and pay for the next one
   // when it is actually needed.
   service.idle = setTimeout(() => stopService(service.projectPath), IDLE_TIMEOUT);
-  if (service.idle.unref) service.idle.unref();
+  service.idle.unref();
 }
 
-async function startService(projectPath, configAbs) {
+function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
+
+async function startService(projectPath: string, configAbs: string): Promise<ContentService> {
   const esbuild = esbuildOf(projectPath);
   if (!esbuild) throw new Error('Reading the content config needs the project dependencies installed.');
 
@@ -225,7 +339,14 @@ async function startService(projectPath, configAbs) {
   // Deliberately not unref'd: the pipes are what carry the answers, and a
   // process with nothing else to do would exit mid-question. Callers outside
   // the app end with stopAllServices(); inside it, the idle timer does.
-  const service = {
+  let resolveManifest!: (value: ContentConfigManifest) => void;
+  let rejectManifest!: (reason?: unknown) => void;
+  const manifestPromise = new Promise<ContentConfigManifest>((resolve, reject) => {
+    resolveManifest = resolve;
+    rejectManifest = reject;
+  });
+
+  const service: ContentService = {
     projectPath,
     child,
     inputs,
@@ -234,40 +355,44 @@ async function startService(projectPath, configAbs) {
     nextId: 1,
     stderr: '',
     idle: null,
+    resolveManifest,
+    rejectManifest,
+    manifest: { collections: [] },
   };
   services.set(projectPath, service);
 
-  const manifest = new Promise((resolve, reject) => {
-    service.resolveManifest = resolve;
-    service.rejectManifest = reject;
-  });
-
   let buffer = '';
-  child.stdout.on('data', (chunk) => {
+  child.stdout.on('data', (chunk: Buffer | string) => {
     buffer += chunk;
-    let at;
+    let at: number;
     while ((at = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0, at);
       buffer = buffer.slice(at + 1);
       const start = line.indexOf(SENTINEL);
       if (start === -1) continue; // something the project printed
-      let message;
+      let message: unknown;
       try {
         message = JSON.parse(line.slice(start + SENTINEL.length));
       } catch {
         continue;
       }
-      if (message.type === 'manifest') service.resolveManifest(message.value);
-      else if (message.type === 'reply') {
-        const pending = service.pending.get(message.id);
+      if (!isRecord(message)) continue;
+      if (message['type'] === 'manifest') {
+        service.resolveManifest(asContentManifest(message['value']));
+      } else if (message['type'] === 'reply') {
+        const id = message['id'];
+        if (typeof id !== 'number') continue;
+        const pending = service.pending.get(id);
         if (pending) {
-          service.pending.delete(message.id);
-          pending.resolve(message.value);
+          service.pending.delete(id);
+          pending.resolve(message['value']);
         }
       }
     }
   });
-  child.stderr.on('data', (chunk) => (service.stderr = (service.stderr + chunk).slice(-4000)));
+  child.stderr.on('data', (chunk: Buffer | string) => {
+    service.stderr = (service.stderr + String(chunk)).slice(-4000);
+  });
   child.on('error', (err) => service.rejectManifest(err));
   child.on('exit', () => {
     service.rejectManifest(new Error(cleanError(service.stderr) || 'The content config could not be read.'));
@@ -278,10 +403,10 @@ async function startService(projectPath, configAbs) {
     service.rejectManifest(new Error('Reading the content config timed out.'));
     stopService(projectPath);
   }, RUN_TIMEOUT);
-  if (timer.unref) timer.unref();
+  timer.unref();
 
   try {
-    service.manifest = await manifest;
+    service.manifest = await manifestPromise;
   } finally {
     clearTimeout(timer);
   }
@@ -291,7 +416,10 @@ async function startService(projectPath, configAbs) {
 
 // The service for a project, started or restarted as needed. Restarted when
 // anything the config imports has changed on disk since it was read.
-async function serviceFor(projectPath, { force = false } = {}) {
+async function serviceFor(
+  projectPath: string,
+  { force = false }: { force?: boolean } = {}
+): Promise<ContentService | null> {
   const existing = services.get(projectPath);
   if (existing && !force && existing.stamp === stampOf(projectPath, existing.inputs)) {
     touch(existing);
@@ -307,14 +435,18 @@ async function serviceFor(projectPath, { force = false } = {}) {
  * { collections: [...] } for a project, { missing: true } when it has no
  * content config, or { error } when the config could not be read.
  */
-async function readContentConfig(projectPath, { force = false } = {}) {
+export async function readContentConfig(
+  projectPath: string,
+  { force = false }: { force?: boolean } = {}
+): Promise<ContentConfigManifest> {
   const found = configPathOf(projectPath);
   if (!found) return { missing: true, collections: [] };
   try {
     const service = await serviceFor(projectPath, { force });
+    if (!service) return { missing: true, collections: [] };
     return { ...service.manifest, configPath: found.rel };
   } catch (err) {
-    return { collections: [], configPath: found.rel, error: cleanError(err.message) };
+    return { collections: [], configPath: found.rel, error: cleanError(errorMessage(err)) };
   }
 }
 
@@ -323,34 +455,43 @@ async function readContentConfig(projectPath, { force = false } = {}) {
  * zod says — including the rules that look at the whole entry rather than one
  * field, which are the ones a form cannot check on its own.
  */
-async function validateEntry(projectPath, { collection, data }) {
-  let service;
+export async function validateEntry(
+  projectPath: string,
+  { collection, data }: { collection: string; data: unknown }
+): Promise<ValidateEntryResult> {
+  let service: ContentService | null;
   try {
     service = await serviceFor(projectPath);
   } catch (err) {
-    return { issues: [], error: cleanError(err.message) };
+    return { issues: [], error: cleanError(errorMessage(err)) };
   }
   if (!service) return { issues: [], unchecked: true };
   touch(service);
   const id = service.nextId++;
-  const reply = new Promise((resolve, reject) => {
+  const reply = new Promise<unknown>((resolve, reject) => {
     service.pending.set(id, { resolve, reject });
     const timer = setTimeout(() => {
       service.pending.delete(id);
       reject(new Error('Checking the entry timed out.'));
     }, RUN_TIMEOUT);
-    if (timer.unref) timer.unref();
+    timer.unref();
   });
   try {
     service.child.stdin.write(JSON.stringify({ id, op: 'validate', collection, data }) + '\n');
-    return await reply;
+    const value = await reply;
+    if (isRecord(value)) {
+      const issues = Array.isArray(value['issues']) ? value['issues'] : [];
+      const out: ValidateEntryResult = { issues };
+      if (typeof value['error'] === 'string') out.error = value['error'];
+      if (value['unchecked'] === true) out.unchecked = true;
+      return { ...value, ...out };
+    }
+    return { issues: [] };
   } catch (err) {
-    return { issues: [], error: cleanError(err.message) };
+    return { issues: [], error: cleanError(errorMessage(err)) };
   }
 }
 
-const stopAllServices = () => {
+export const stopAllServices = (): void => {
   for (const projectPath of [...services.keys()]) stopService(projectPath);
 };
-
-module.exports = { readContentConfig, validateEntry, configPathOf, stopService, stopAllServices };

@@ -10,9 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { err, ok, type Result } from '../shared/result.ts';
-// cmsRefs.js is CommonJS; TS interops with it the same way
-// componentPropertiesIpc.ts does with assertInProject.js.
-import { aliasMap, boundNames, resolveSpec } from './content/cmsRefs.js';
+import { aliasMap, boundNames, resolveSpec } from './content/cmsRefs.ts';
 
 /** Extensions whose consumer usage can be rewritten automatically — Astro's
  *  own template syntax, which @astrojs/compiler can parse. */

@@ -18,9 +18,10 @@ import { fileURLToPath } from 'url';
 import ContentView from '../src/panels/ContentView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const { readContentConfig, validateEntry, stopAllServices } = require('../electron/content/contentConfig.js');
-const { listEntries, writeEntry, countEntries, coveredPaths } = require('../electron/content/contentEntries.js');
-const frontmatter = require('../electron/formats/frontmatter.js');const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const { readContentConfig, validateEntry, stopAllServices } = require('../electron/content/contentConfig.ts');
+const { listEntries, writeEntry, countEntries, coveredPaths } = require('../electron/content/contentEntries.ts');
+const frontmatter = require('../electron/formats/frontmatter.ts');
+const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);

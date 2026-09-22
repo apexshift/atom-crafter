@@ -4,35 +4,39 @@
 // extraction) calls ensurePreviewWorktree / removePreviewWorktree. A leftover
 // checkout is force-removed on cleanup even if a process is still in it.
 
-const { ipcMain } = require('electron');
-const fs = require('fs');
-const path = require('path');
+import { ipcMain } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { run } from '../run.js';
+import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
+import * as gitHistory from './gitHistory.ts';
+import * as gitSnapshot from './gitSnapshot.ts';
+import * as previewWorktree from '../previewWorktree.js';
 
-const { run } = require('../run');
-const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('./gitBranches');
-const gitHistory = require('./gitHistory');
-const gitSnapshot = require('./gitSnapshot');
-const previewWorktree = require('../previewWorktree');
+type ProjectRoot = () => string | null;
 
-/** @type {() => string | null} */
-let projectRoot = () => null;
+let projectRoot: ProjectRoot = () => null;
 
 /** Remembered preview checkout path. At most one. */
-let previewCheckout = null;
+let previewCheckout: string | null = null;
 /** Repo that checkout belongs to, so remove still works after identity is gone. */
-let previewRepo = null;
+let previewRepo: string | null = null;
 
-async function git(cwd, args, opts = {}) {
+interface RunOpts {
+  timeout?: number;
+}
+
+async function git(cwd: string, args: string[], opts: RunOpts = {}): Promise<{ stdout: string; stderr: string }> {
   return run('git', args, cwd, opts);
 }
 
-function requireRoot() {
+function requireRoot(): string {
   const root = projectRoot();
   if (root == null) throw new Error('No project is open');
   return root;
 }
 
-function forceRemoveCheckout(dir) {
+function forceRemoveCheckout(dir: string): void {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
   } catch {
@@ -50,7 +54,7 @@ function forceRemoveCheckout(dir) {
  * A checkout of `ref`, ready for the host to spawn preview Astro against.
  * Throws if nothing is open. Returns the absolute path.
  */
-async function ensurePreviewWorktree(ref) {
+export async function ensurePreviewWorktree(ref: string): Promise<string> {
   const root = requireRoot();
   const dir = await previewWorktree.ensureWorktree(git, { projectPath: root, ref });
   previewCheckout = dir;
@@ -62,9 +66,9 @@ async function ensurePreviewWorktree(ref) {
  * Take the preview checkout away. Idempotent. Uses the remembered path when
  * identity is already gone, so a live preview:stop can still remove it.
  */
-async function removePreviewWorktree() {
+export async function removePreviewWorktree(): Promise<void> {
   const root = projectRoot();
-  const dir = previewCheckout || (root && previewWorktree.previewPath(root));
+  const dir = previewCheckout || (root ? previewWorktree.previewPath(root) : null);
   if (!dir) return;
   const repo = previewRepo || root;
   previewCheckout = null;
@@ -86,24 +90,43 @@ async function removePreviewWorktree() {
   }
 }
 
+interface RegisterGitBag {
+  send: (...args: unknown[]) => void;
+  projectRoot: ProjectRoot;
+  getWindow: () => unknown;
+}
+
+interface RepoInfo {
+  isRepo: true;
+  branch: string;
+  branches: string[];
+  remote: string | null;
+  dirty: boolean;
+  ahead: number;
+  parked: string[];
+  head?: string | null;
+  userEmail?: string | null;
+  trunk?: string | null;
+  dirtyFiles?: string[];
+  hasUpstream?: boolean;
+}
+
 /**
  * Called once at app ready. Binds git:* itself. The bag is always the full
  * three fields; Git does not use send or getWindow and never writes identity.
- *
- * @param {{ send: Function, projectRoot: () => string|null, getWindow: Function }} bag
  */
-function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
+export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }: RegisterGitBag): void {
   projectRoot = pr;
 
   ipcMain.handle('git:info', async (_e, _projectPath) => {
     const projectPath = projectRoot();
-    if (!projectPath) return { isRepo: false };
+    if (!projectPath) return { isRepo: false as const };
     try {
       await git(projectPath, ['rev-parse', '--is-inside-work-tree']);
     } catch {
-      return { isRepo: false };
+      return { isRepo: false as const };
     }
-    const info = {
+    const info: RepoInfo = {
       isRepo: true,
       branch: '',
       branches: [],
@@ -122,8 +145,11 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
         ...new Set(
           stdout
             .split('\n')
-            .map((l) => (l.match(tag) || [])[1])
-            .filter(Boolean)
+            .map((l) => {
+              const m = l.match(tag);
+              return m?.[1];
+            })
+            .filter((b): b is string => Boolean(b))
             .map((b) => b.trim())
         ),
       ];
@@ -166,7 +192,7 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
       // other branch — `git branch -d main` succeeds the moment main is merged
       // into whatever you are standing on — and the branch everything comes back
       // to is not one to lose to a stray click.
-      info.trunk = trunk || null;
+      info.trunk = trunk ?? null;
     } catch {
       /* empty repo */
     }
@@ -227,7 +253,8 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
       const r = await run('gh', ['auth', 'status'], projectPath);
       const out = `${r.stdout}${r.stderr}`;
       const m = out.match(/(?:account|as)\s+([\w-]+)/i);
-      return { installed: true, authed: true, user: m ? m[1] : null };
+      const user = m?.[1];
+      return { installed: true, authed: true, user: user ?? null };
     } catch {
       return { installed: true, authed: false };
     }
@@ -361,7 +388,8 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
     const result = await run('gh', args, projectPath, { timeout: 180000 });
     const output = result.stdout + result.stderr;
     // gh prints the new repo's URL; fall back to the remote it just set.
-    let url = (output.match(/https:\/\/github\.com\/[^\s"']+/) || [])[0] || null;
+    const urlMatch = output.match(/https:\/\/github\.com\/[^\s"']+/);
+    let url: string | null = urlMatch?.[0] ?? null;
     if (!url) {
       try {
         url = (await git(projectPath, ['remote', 'get-url', 'origin'])).stdout.trim() || null;
@@ -379,11 +407,11 @@ function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }) {
  * preview checkouts are force-removed; IPC stays bound; preview Astro is
  * not killed.
  */
-function cleanupGit() {
+export function cleanupGit(): void {
   const remembered = previewCheckout;
   const root = projectRoot();
   const fromIdentity = root ? previewWorktree.previewPath(root) : null;
-  const dirs = [];
+  const dirs: string[] = [];
   if (remembered) dirs.push(remembered);
   if (fromIdentity && fromIdentity !== remembered) dirs.push(fromIdentity);
   for (const dir of dirs) forceRemoveCheckout(dir);
@@ -401,9 +429,9 @@ function cleanupGit() {
 //
 // The tag is what makes this safe: only a stash AtomCrafter wrote is ever restored,
 // so someone's own `git stash` is left alone.
-const parkTag = (branch) => `atomcrafter:park:${branch}`;
+const parkTag = (branch: string | null): string => `atomcrafter:park:${branch}`;
 
-async function isDirty(projectPath) {
+async function isDirty(projectPath: string): Promise<boolean> {
   const { stdout } = await git(projectPath, ['status', '--porcelain']);
   return stdout.trim().length > 0;
 }
@@ -411,29 +439,36 @@ async function isDirty(projectPath) {
 // The most recent parking for this branch, as a ref that is still valid right
 // now — stash indices shift as entries come and go, so this is resolved
 // immediately before it is used.
-async function parkedRef(projectPath, branch) {
+async function parkedRef(projectPath: string, branch: string): Promise<string | null> {
   const { stdout } = await git(projectPath, ['stash', 'list', '--format=%gd%x09%gs']);
   const tag = parkTag(branch);
   for (const line of stdout.split('\n')) {
-    const [ref, subject] = line.split('\t');
+    const tab = line.indexOf('\t');
+    if (tab === -1) continue;
+    const ref = line.slice(0, tab);
+    const subject = line.slice(tab + 1);
     if (ref && subject && subject.trim().endsWith(tag)) return ref.trim();
   }
   return null;
 }
 
-async function park(projectPath, branch) {
+async function park(projectPath: string, branch: string | null): Promise<boolean> {
   if (!(await isDirty(projectPath))) return false;
   await git(projectPath, ['stash', 'push', '--include-untracked', '-m', parkTag(branch)]);
   return true;
 }
 
-async function unpark(projectPath, branch) {
+async function unpark(
+  projectPath: string,
+  branch: string | null
+): Promise<{ restored: boolean; error?: string }> {
+  if (branch == null) return { restored: false };
   const ref = await parkedRef(projectPath, branch);
   if (!ref) return { restored: false };
   try {
     await git(projectPath, ['stash', 'pop', ref]);
     return { restored: true };
-  } catch (err) {
+  } catch {
     // A pop that cannot apply leaves conflict markers in the files. That is a
     // reasonable state for someone at a terminal and a bad one for an editor
     // that will parse those files a moment later — the page would read as
@@ -455,17 +490,10 @@ async function unpark(projectPath, branch) {
   }
 }
 
-async function currentBranch(projectPath) {
+async function currentBranch(projectPath: string): Promise<string | null> {
   try {
     return (await git(projectPath, ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim();
   } catch {
     return null;
   }
 }
-
-module.exports = {
-  registerGit,
-  cleanupGit,
-  ensurePreviewWorktree,
-  removePreviewWorktree,
-};
