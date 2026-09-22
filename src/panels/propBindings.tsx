@@ -1,10 +1,7 @@
-// @ts-nocheck — extracted from PropsPanel.jsx (untyped legacy JS moved to
-// .tsx per wayfinder #260's interleaved migration strategy); real types are
-// a follow-up, not part of this pure decomposition refactor (#275).
-import { useEffect, useRef, useState } from 'react';
-import ExprInput from '../ui/ExprInput.jsx';
-import BindInput from '../ui/BindInput.jsx';
-import DataPicker from '../ui/DataPicker.jsx';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import ExprInput, { type ExprChipRange, type ExprCompletion, type ExprInputApi } from '../ui/ExprInput.jsx';
+import BindInput, { type BindInputApi, type BindPart } from '../ui/BindInput.jsx';
+import DataPicker, { type DataPickerEntries, type DataQuery, type DataTreeNode } from '../ui/DataPicker.jsx';
 import {
   dataTree,
   findDeclaration,
@@ -22,6 +19,67 @@ import {
 import { checkStatement } from '../jsCheck.js';
 import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../icons/index.ts';
 
+// A prop's stored value: literal text, or an expression (which may itself be
+// plain data, a template with data in it, or a program).
+export type PropValue = { type: 'string' | 'expr'; value: string };
+
+// What a field is for — enough to know how its value round-trips.
+export interface FieldSpec {
+  type?: 'number' | 'boolean' | 'code' | 'enum' | string;
+  numeric?: boolean;
+}
+
+// Where a value's source can be edited from, and how: a `const` in this
+// file's own frontmatter, or an import that opens another file.
+export interface DataCtx {
+  onSetFrontmatter?: (code: string) => void;
+  frontmatter?: string;
+  onOpenSymbol?: (name: string) => void;
+  imports?: string;
+}
+
+// What the data picker and its callers need to know about the page's data:
+// the current entry (for a dynamic route), and how to ask for more of it.
+export interface BindCtx {
+  entryNav?: DataPickerEntries;
+  onNeedSample?: (collection: string) => void;
+  ensureQuery?: (collection: string) => string | undefined;
+}
+
+// A field's screen position, for a popup anchored under it.
+interface PopupPos {
+  top: number;
+  left: number;
+  width: number;
+}
+
+// The chip a field's picker was opened on: a hole in the code editor (a
+// range), or a chip already sitting in a chips-and-text field (a DOM node).
+// The `path?: undefined` on the Element branch is a deliberate lie of
+// omission, not a lie: a real chip element never carries this field, and
+// spelling it out is what lets `menu.chip?.path` type-check as the fast path
+// it always was, falling back to `chipPath()` only for the DOM-node chips
+// that don't have one.
+type FieldChip = ExprChipRange | (Element & { path?: undefined });
+
+const isElementChip = (chip: FieldChip): chip is Element => 'getAttribute' in chip;
+
+// `bindings.js` hands back a plain `{type, value}` object it doesn't type as
+// a literal union; this checks it actually is one before trusting it as one.
+function isPropValue(v: { type: string; value: unknown } | undefined): v is PropValue {
+  return !!v && (v.type === 'expr' || v.type === 'string');
+}
+
+// Whether `target` is inside `el` — the DOM-listener form of "outside click"
+// checks throughout this file, where `target` starts as a bare `EventTarget`.
+function closestFrom(target: EventTarget | null, selector: string): Element | null {
+  return target instanceof Element ? target.closest(selector) : null;
+}
+
+function containsTarget(el: Element | null, target: EventTarget | null): boolean {
+  return !!el && target instanceof Node && el.contains(target);
+}
+
 // Data-binding UI: the purple dot, the picker it opens, the chip-and-text
 // field a prop's value edits as, and the editors reached from a chip's Edit
 // row — a `const` in this file (VarSourceEditor) or an import in another one
@@ -29,7 +87,7 @@ import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../icons/index.ts';
 
 // A value's referenced name, when it is bare enough to have one — `hero` and
 // `hero.src` both name `hero`; anything else (a call, a ternary) has none.
-export function referencedName(expr) {
+export function referencedName(expr: string): string {
   const m = String(expr ?? '')
     .trim()
     .match(/^([A-Za-z_$][\w$]*)(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/);
@@ -39,7 +97,7 @@ export function referencedName(expr) {
 // Where the data behind an expression can be edited from here: 'local' when
 // this file's frontmatter declares it (edited in place), 'file' when it's
 // imported (opens the file that defines it), null when neither.
-function symbolTarget(name, dataCtx) {
+function symbolTarget(name: string, dataCtx: DataCtx | null | undefined): 'local' | 'file' | null {
   if (!name || !dataCtx) return null;
   if (dataCtx.onSetFrontmatter && findDeclaration(dataCtx.frontmatter || '', name)) return 'local';
   if (dataCtx.onOpenSymbol && findImportOf(dataCtx.imports || '', name)) return 'file';
@@ -50,14 +108,24 @@ function symbolTarget(name, dataCtx) {
 // data. A `const` in this file opens inline, right under the field; anything
 // imported opens its own file, on the line that declares it. Renders nothing
 // when the value doesn't name something we can find.
-export function SourceEditButton({ name, dataCtx, anchorRef, className = 'attr-asset-toggle' }) {
-  const [pos, setPos] = useState(null);
+export function SourceEditButton({
+  name,
+  dataCtx,
+  anchorRef,
+  className = 'attr-asset-toggle',
+}: {
+  name: string;
+  dataCtx: DataCtx;
+  anchorRef?: RefObject<HTMLElement | null>;
+  className?: string;
+}) {
+  const [pos, setPos] = useState<PopupPos | null>(null);
   const target = symbolTarget(name, dataCtx);
   if (!target) return null;
 
   const open = () => {
     if (target === 'file') {
-      dataCtx.onOpenSymbol(name);
+      dataCtx.onOpenSymbol?.(name);
       return;
     }
     const r = anchorRef?.current?.getBoundingClientRect();
@@ -99,12 +167,24 @@ export function SourceEditButton({ name, dataCtx, anchorRef, className = 'attr-a
 // node kind above this one — a hook in that body runs for some selections and not
 // others, which is what "Rendered fewer hooks than expected" means. A child's hooks
 // are its own, so nothing above it has to change.
-export function ConditionField({ test, scope, chipsOf, bindCtx, onSetText }) {
-  const [pick, setPick] = useState(null); // {chip, pos}
-  const apiRef = useRef(null);
-  const wrapRef = useRef(null);
+export function ConditionField({
+  test,
+  scope,
+  chipsOf,
+  bindCtx,
+  onSetText,
+}: {
+  test: string;
+  scope: ExprCompletion[];
+  chipsOf: (text: string) => ExprChipRange[];
+  bindCtx: BindCtx;
+  onSetText: (text: string) => void;
+}) {
+  const [pick, setPick] = useState<{ chip: ExprChipRange | null; pos: PopupPos } | null>(null);
+  const apiRef = useRef<ExprInputApi | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
-  const open = (chip) => {
+  const open = (chip: ExprChipRange | null) => {
     const r = wrapRef.current?.getBoundingClientRect();
     if (!r) return;
     setPick({
@@ -131,7 +211,7 @@ export function ConditionField({ test, scope, chipsOf, bindCtx, onSetText }) {
           // it, rather than retyping a name inside a boolean.
           chipsOf={chipsOf}
           onChipClick={(chip) => open(chip)}
-          onCommit={(v) => v.trim() && v !== test && onSetText(v.trim())}
+          onCommit={(v) => Boolean(v.trim()) && v !== test && onSetText(v.trim())}
         />
         {/* And the way a new one gets in: the same purple dot every bindable field
             has, inserting at the caret. */}
@@ -163,7 +243,13 @@ export function ConditionField({ test, scope, chipsOf, bindCtx, onSetText }) {
 // grows it into a +, which is the click. A button that sat there permanently
 // would be chrome on every field in the panel, for something most fields never
 // need.
-export function BindHandle({ active, onOpen }) {
+export function BindHandle({
+  active,
+  onOpen,
+}: {
+  active: boolean;
+  onOpen: (target: Element | null) => void;
+}) {
   return (
     <button
       type="button"
@@ -180,10 +266,26 @@ export function BindHandle({ active, onOpen }) {
 
 // The picker, over a field. Positioned against whatever the handle belongs to
 // rather than against the handle itself, so it lines up with the field's edge.
-export function FieldDataPicker({ pos, bindCtx, current, tree, onPick, onWrite, onClose }) {
-  const pick = (path, query) => onPick(resolvePick(path, query, bindCtx));
+export function FieldDataPicker({
+  pos,
+  bindCtx,
+  current,
+  tree,
+  onPick,
+  onWrite,
+  onClose,
+}: {
+  pos: PopupPos;
+  bindCtx?: BindCtx;
+  current?: string | null;
+  tree?: DataTreeNode[] | null;
+  onPick: (path: string) => void;
+  onWrite?: () => void;
+  onClose: () => void;
+}) {
+  const pick = (path: string, query: DataQuery | null) => onPick(resolvePick(path, query, bindCtx));
   useEffect(() => {
-    const close = (e) => {
+    const close = (e: MouseEvent) => {
       // The thing that opened it is not "outside": letting the mousedown close
       // it would leave the click that follows to open it straight back up.
       //
@@ -195,12 +297,12 @@ export function FieldDataPicker({ pos, bindCtx, current, tree, onPick, onWrite, 
       // closed it again before the button came back up, which looked like a
       // chip that did nothing at all. Clicking it again still closes, through
       // the same toggle that opened it.
-      if (e.target.closest?.('.bind-menu, .bind-handle, .dd-source, .cm-chip')) return;
+      if (closestFrom(e.target, '.bind-menu, .bind-handle, .dd-source, .cm-chip')) return;
       onClose();
     };
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    const onScroll = (e) => {
-      if (e.target?.closest?.('.bind-menu')) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onScroll = (e: Event) => {
+      if (closestFrom(e.target, '.bind-menu')) return;
       onClose();
     };
     document.addEventListener('mousedown', close);
@@ -222,7 +324,7 @@ export function FieldDataPicker({ pos, bindCtx, current, tree, onPick, onWrite, 
         current={current}
         entries={bindCtx?.entryNav}
         onPick={pick}
-        onExpand={(node) => node.query && bindCtx?.onNeedSample?.(node.query.collection)}
+        onExpand={(node: DataTreeNode) => node.query && bindCtx?.onNeedSample?.(node.query.collection)}
         onWrite={onWrite}
         footer={!!onWrite}
       />
@@ -239,19 +341,18 @@ export function FieldDataPicker({ pos, bindCtx, current, tree, onPick, onWrite, 
 // chips-and-text field are DOM nodes carrying it in an attribute, and the holes
 // in the code editor are `{from, to, path}` objects. Both name a value, and
 // that name is what the picker's Edit row goes and opens.
-function chipExpr(chip) {
+function chipExpr(chip: FieldChip | null): string {
   if (!chip) return '';
-  if (typeof chip.path === 'string') return chip.path;
-  if (typeof chip.getAttribute === 'function') return chip.getAttribute('data-expr') || '';
-  return '';
+  if (!isElementChip(chip)) return chip.path;
+  return chip.getAttribute('data-expr') || '';
 }
 
 // What the chip STANDS FOR, which is not always what it writes: a chip reached
 // through a `?` (`featured` · "?" · `.data.title`) writes the tail and means the
 // whole path. The picker marks the current value by this, so opening that chip
 // shows `title` ticked rather than nothing at all.
-function chipPath(chip) {
-  if (chip && typeof chip.getAttribute === 'function') {
+function chipPath(chip: FieldChip | null): string {
+  if (chip && isElementChip(chip)) {
     return chip.getAttribute('data-full') || chip.getAttribute('data-expr') || '';
   }
   return chipExpr(chip);
@@ -263,23 +364,43 @@ function chipPath(chip) {
 // for the first; per chip, the question has an answer every time.
 // The braces button drops a new chip in at the caret. All of it opens the same
 // picker, which is where the data itself is.
-export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef, onChange }) {
-  const wrapRef = useRef(null);
-  const inputRef = useRef(null);
-  const [menu, setMenu] = useState(null); // {left, top, width, chip}
+export function BindField({
+  value,
+  field,
+  placeholder,
+  bindCtx,
+  dataCtx,
+  apiRef,
+  onChange,
+}: {
+  value?: PropValue;
+  field?: FieldSpec;
+  placeholder?: string;
+  bindCtx: BindCtx;
+  dataCtx: DataCtx;
+  apiRef?: RefObject<{ insert: (path: string) => void } | null>;
+  onChange: (value: PropValue | undefined, commit?: boolean) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<BindInputApi>(null);
+  const [menu, setMenu] = useState<{ left: number; top: number; width: number; chip: FieldChip | null } | null>(
+    null,
+  );
   // Editing a `const` from this file happens right under the field, the way the
   // pencil used to open it — it is the menu that asks for it now.
-  const [src, setSrc] = useState(null); // {name, top, left, width}
+  const [src, setSrc] = useState<{ name: string; top: number; left: number; width: number } | null>(null);
   // The code editor, so a chip pressed inside it can be repointed in place.
-  const exprApiRef = useRef(null);
+  const exprApiRef = useRef<ExprInputApi | null>(null);
   const [raw, setRaw] = useState(false);
   // What the code editor draws as chips: every `${…}` hole naming a path, plus
   // every value in scope the code names outright.
-  const scopeNames = new Set(scopeCompletions(bindCtx || {}).map((c) => c.label.split('.')[0]));
-  const codeChips = (text) => {
+  const scopeNames = new Set(
+    scopeCompletions(bindCtx || {}).map((c: ExprCompletion) => c.label.split('.')[0]),
+  );
+  const codeChips = (text: string): ExprChipRange[] => {
     const holes = templateHoles(text);
-    const taken = (from, to) => holes.some((h) => from < h.to && to > h.from);
-    return [...holes, ...scopeChips(text, scopeNames).filter((c) => !taken(c.from, c.to))].sort(
+    const taken = (from: number, to: number) => holes.some((h) => from < h.to && to > h.from);
+    return [...holes, ...scopeChips(text, scopeNames).filter((c: ExprChipRange) => !taken(c.from, c.to))].sort(
       (a, b) => a.from - b.from,
     );
   };
@@ -308,7 +429,7 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
     field?.type === 'code' ||
     (field?.type === 'enum' && field?.numeric);
 
-  const open = (chip) => {
+  const open = (chip: FieldChip | null) => {
     const r = wrapRef.current?.getBoundingClientRect();
     if (!r) return;
     setMenu({
@@ -324,12 +445,12 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
   // What the menu's Edit row does, for the chip it was opened on. Null when the
   // menu wasn't opened on a chip, or when nothing in reach defines that name —
   // and then the row isn't drawn at all, rather than drawn and inert.
-  const editName = referencedName(chipExpr(menu?.chip));
+  const editName = referencedName(chipExpr(menu?.chip ?? null));
   const editTarget = symbolTarget(editName, dataCtx);
   const editChip = () => {
     setMenu(null);
     if (editTarget === 'file') {
-      dataCtx.onOpenSymbol(editName);
+      dataCtx.onOpenSymbol?.(editName);
       return;
     }
     const r = wrapRef.current?.getBoundingClientRect();
@@ -342,7 +463,7 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
     });
   };
 
-  const pick = (rawPath, query) => {
+  const pick = (rawPath: string, query: DataQuery | null) => {
     const chip = menu?.chip;
     const path = resolvePick(rawPath, query, bindCtx);
     setMenu(null);
@@ -351,7 +472,7 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
       // around it alone. Replacing the whole expression — which is what a pick
       // used to do, since the code editor holds one — would throw away the
       // ternary the hole was written inside.
-      if (chip && typeof chip.from === 'number') {
+      if (chip && !isElementChip(chip)) {
         const next = exprApiRef.current?.replaceRange(chip.from, chip.to, `\${${path}}`);
         if (next != null) onChange({ type: 'expr', value: next }, true);
         return;
@@ -361,29 +482,33 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
       onChange({ type: 'expr', value: path }, true);
       return;
     }
-    if (chip) inputRef.current?.replace(chip, path);
+    if (chip && isElementChip(chip)) inputRef.current?.replace(chip, path);
     else inputRef.current?.insert(path);
   };
 
   useEffect(() => {
     if (!menu) return undefined;
-    const close = (e) => {
-      if (e.target.closest?.('.bind-menu, .bind-pick')) return;
+    const close = (e: MouseEvent) => {
+      if (closestFrom(e.target, '.bind-menu, .bind-pick')) return;
       // `.cm-chip` for the same reason as the rest: a chip opens this picker on
       // mousedown, and this listener is live before that mousedown has finished
       // reaching document — so a chip missing from the list opens the picker and
       // closes it in the one press. Only a chip in THIS field, though: pressing
       // one somewhere else is how you move on, and leaving both open left two
       // pickers over the panel, one of them about a value nobody was looking at.
+      if (!(e.target instanceof Element)) {
+        setMenu(null);
+        return;
+      }
       const chip = e.target.closest?.('.expr-chip, .cm-chip');
       if (chip && wrapRef.current?.contains(chip)) return;
       setMenu(null);
     };
-    const onKey = (e) => e.key === 'Escape' && setMenu(null);
-    const onScroll = (e) => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null);
+    const onScroll = (e: Event) => {
       // The list scrolls inside itself; the panel behind it moves the field
       // out from under it, so that one closes it.
-      if (e.target?.closest?.('.bind-menu')) return;
+      if (closestFrom(e.target, '.bind-menu')) return;
       setMenu(null);
     };
     const onResize = () => setMenu(null);
@@ -412,7 +537,7 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
         current={menu.chip?.path ?? (menu.chip ? chipPath(menu.chip) : showInput ? null : expr)}
         entries={bindCtx?.entryNav}
         onPick={pick}
-        onExpand={(node) => node.query && bindCtx?.onNeedSample?.(node.query.collection)}
+        onExpand={(node: DataTreeNode) => node.query && bindCtx?.onNeedSample?.(node.query.collection)}
         onEdit={editTarget ? editChip : undefined}
         editLabel={editTarget === 'file' ? `Open where ${editName} is defined` : `Edit ${editName}`}
         onWrite={() => {
@@ -454,9 +579,10 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
           // A code prop's parts join as code: text beside a chip is an
           // expression with a value in it, not a sentence with one quoted into
           // it, so `[...items, other]` stays what was typed.
-          onChange={(next) =>
-            onChange(valueFromParts(next, { numeric, mode: field?.type === 'code' ? 'code' : mode }))
-          }
+          onChange={(next) => {
+            const result = valueFromParts(next, { numeric, mode: field?.type === 'code' ? 'code' : mode });
+            onChange(isPropValue(result) ? result : undefined);
+          }}
           onChipClick={(chip) => open(chip)}
           onFocus={() => setEditing(true)}
           onBlur={() => setEditing(false)}
@@ -505,15 +631,33 @@ export function BindField({ value, field, placeholder, bindCtx, dataCtx, apiRef,
 // usually is — so `=` opens this, the same key the style panel's fields use for the
 // same thing. It edits the value as TEXT, braces and all, because that is what the
 // attribute editor round-trips.
-export function ValueCodeEditor({ pos, name, value, scope, chipsOf, bindCtx, onChange, onClose }) {
-  const ref = useRef(null);
-  const apiRef = useRef(null);
-  const [pick, setPick] = useState(null); // {chip, pos}
+export function ValueCodeEditor({
+  pos,
+  name,
+  value,
+  scope,
+  chipsOf,
+  bindCtx,
+  onChange,
+  onClose,
+}: {
+  pos: PopupPos;
+  name: string;
+  value: string;
+  scope?: ExprCompletion[];
+  chipsOf?: (text: string) => ExprChipRange[];
+  bindCtx?: BindCtx;
+  onChange: (value: string) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const apiRef = useRef<ExprInputApi | null>(null);
+  const [pick, setPick] = useState<{ chip: ExprChipRange | null; pos: PopupPos } | null>(null);
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onClose();
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !containsTarget(ref.current, e.target)) onClose();
     };
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the value code editor.
     return () => {
@@ -585,19 +729,31 @@ export function ValueCodeEditor({ pos, name, value, scope, chipsOf, bindCtx, onC
   );
 }
 
-export function VarSourceEditor({ pos, name, code, onChangeCode, onClose }) {
-  const ref = useRef(null);
+export function VarSourceEditor({
+  pos,
+  name,
+  code,
+  onChangeCode,
+  onClose,
+}: {
+  pos: PopupPos;
+  name: string;
+  code: string;
+  onChangeCode?: (code: string) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   const codeRef = useRef(code);
   codeRef.current = code;
-  const [draft, setDraft] = useState(() => findDeclaration(code, name)?.statement ?? '');
+  const [draft, setDraft] = useState<string>(() => findDeclaration(code, name)?.statement ?? '');
   // What is wrong with the draft, once there has been a reason to say. Empty
   // until the first commit: a statement is unfinished for most of the time it
   // takes to type one, and going red at every keystroke would be nagging about
   // a mistake that hasn't been made yet.
   const [error, setError] = useState('');
-  const rangeRef = useRef(null);
+  const rangeRef = useRef<{ start: number; end: number } | null>(null);
 
-  const apply = (text) => {
+  const apply = (text: string) => {
     const src = codeRef.current;
     // Re-locate on every write: the surrounding code can shift under us (an
     // undo, an edit elsewhere). Renaming the variable inside this editor is
@@ -606,7 +762,7 @@ export function VarSourceEditor({ pos, name, code, onChangeCode, onClose }) {
     const range = found ? { start: found.start, end: found.end } : rangeRef.current;
     if (!range) return;
     rangeRef.current = { start: range.start, end: range.start + text.length };
-    onChangeCode(src.slice(0, range.start) + text + src.slice(range.end));
+    onChangeCode?.(src.slice(0, range.start) + text + src.slice(range.end));
   };
 
   // Nothing is written while typing. This is code being spliced into a file the
@@ -614,11 +770,11 @@ export function VarSourceEditor({ pos, name, code, onChangeCode, onClose }) {
   // half-finished shape of a statement is a build error, which replaced the
   // preview with a stack trace you then had to wait out. It goes in when you
   // leave the field, and only if it parses.
-  const commit = (text) => {
+  const commit = (text: string): boolean => {
     if (text === draft && error) return false;
     const verdict = checkStatement(text);
     if (!verdict.ok) {
-      setError(verdict.message);
+      setError(verdict.message ?? '');
       return false;
     }
     setError('');
@@ -630,15 +786,15 @@ export function VarSourceEditor({ pos, name, code, onChangeCode, onClose }) {
   // panel's own pointer/key handling, either of which can stop an event before
   // a bubbling listener on the document would see it.
   useEffect(() => {
-    const onDown = (e) => {
-      if (!ref.current || ref.current.contains(e.target)) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current || containsTarget(ref.current, e.target)) return;
       // A press outside commits, the way leaving any field does — and if that
       // fails, the popup stays up holding the message. Closing on the press
       // that produced the error would be showing it to nobody. Escape and the
       // × still close, so this is a reason to stay, not a trap.
       if (commit(draftRef.current)) onClose();
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('pointerdown', onDown, true);
