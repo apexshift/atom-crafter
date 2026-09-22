@@ -17,7 +17,7 @@ const el = (id: string, name: string, children: any[] = []) => ({
   id,
   kind: 'element',
   name,
-  props: { class: id },
+  props: { class: { type: 'string', value: id } },
   children,
 });
 const branch = (id: string, name: string, children: any[]) => ({ id, kind: 'branch', name, children });
@@ -75,8 +75,8 @@ describe('navigator — the rows for a condition', () => {
   test('the rule itself', () => {
     expect(thenBranch(AND)?.id === 'and-then', 'a then is the condition itself').toBe(true);
     expect(rowChildren(AND)[0]?.id === 'hero-command', 'what is in it is what the condition holds').toBe(true);
-    expect(rowHost(AND).id === 'and-then', 'and a drop on the condition lands in the branch').toBe(true);
-    expect(rowHost(TERNARY).id === 't-then', 'so does one with an else beside it').toBe(true);
+    expect(rowHost(AND)?.id === 'and-then', 'and a drop on the condition lands in the branch').toBe(true);
+    expect(rowHost(TERNARY)?.id === 't-then', 'so does one with an else beside it').toBe(true);
 
     expect(rowChildren(TERNARY)[0]?.id === 'signed-in', ['a condition with an else shows its then inline', JSON.stringify(rowChildren(TERNARY).map((n: any) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rowChildren(TERNARY)[1]?.id === 't-else', ['and the else after it, as a row of its own', JSON.stringify(rowChildren(TERNARY).map((n: any) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -84,7 +84,7 @@ describe('navigator — the rows for a condition', () => {
     expect(rowChildren(elseBranch(TERNARY))[0]?.id === 'signed-out', 'the else keeps its own children').toBe(true);
     expect(elseBranch(AND) === null, 'and there is none to draw without one').toBe(true);
 
-    expect(rowHost(el('x', 'div')).id === 'x', 'a plain element is only ever itself').toBe(true);
+    expect(rowHost(el('x', 'div'))?.id === 'x', 'a plain element is only ever itself').toBe(true);
     expect(thenBranch({ kind: 'cond', children: [] }) === null &&
         rowChildren({ kind: 'cond', children: [] }).length === 0, 'a condition with nothing in it hides nothing').toBe(true);
     expect(rowChildren({ kind: 'cond', children: [branch('e', 'else', [el('x', 'i')])] })[0]?.id === 'e', ['and one with only an else keeps that else', JSON.stringify(rowChildren({ kind: 'cond', children: [branch('e', 'else', [el('x', 'i')])] }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
