@@ -7,20 +7,20 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import Module from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
+import type { RegisterContentBag } from '../../electron/content/content.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
-const { install: installTsLoader, restore: restoreTsLoader }: {
-  install: () => void;
-  restore: () => void;
-} = require('../loadElectronTs.cjs');
+// content.ts imports 'electron' at module scope; loading it as source (via
+// the same CJS transpile hook test/loadPreload.ts uses) is what lets the
+// require-hook below intercept that import before Node resolves the real
+// (unavailable outside Electron) package.
+const tsLoader: { install(): void; restore(): void } = require('../loadElectronTs.cjs');
 
-// Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
-// the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
-installTsLoader();
+tsLoader.install();
 const electronStub = {
   ipcMain: {
     handle() {},
@@ -28,32 +28,21 @@ const electronStub = {
   },
 };
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+Module.prototype.require = function (this: Module, id: string) {
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
-const {
-  registerContent,
-  cleanupContent,
-} = require('../../electron/content/content.ts') as {
-  registerContent: (bag: {
-    send: (channel: string, payload?: unknown) => void;
-    projectRoot: () => string | null;
-    getWindow: () => null;
-  }) => void;
+const { registerContent, cleanupContent }: {
+  registerContent: (bag: RegisterContentBag) => void;
   cleanupContent: () => void;
-};
+} = require('../../electron/content/content.ts');
 Module.prototype.require = realRequire;
-restoreTsLoader();
+tsLoader.restore();
 
-function bag(overrides: Partial<{
-  send: (channel: string, payload?: unknown) => void;
-  projectRoot: () => string | null;
-  getWindow: () => null;
-}> = {}) {
+function bag(overrides: Partial<RegisterContentBag> = {}): RegisterContentBag {
   return {
     send: overrides.send || (() => {}),
     projectRoot: overrides.projectRoot || (() => null),
-    getWindow: overrides.getWindow || (() => null),
+    getWindow: overrides.getWindow ?? (() => null),
   };
 }
 

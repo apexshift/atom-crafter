@@ -1,7 +1,6 @@
 // @vitest-environment node
 // Code dock binding seam: pane show/apply over the page model (#100).
 
-import { createRequire } from 'module';
 import type { Node, PageModel, PropValue } from '../../src/page/pageModel';
 import {
   applyPane,
@@ -10,11 +9,71 @@ import {
   type DockSelection,
   type TemplateCodec,
 } from '../../src/code-dock/codeDockBinding';
+import {
+  serializeNodes as astroSerializeNodes,
+  parseTemplate as astroParseTemplate,
+  type AstroNode,
+  type PropValue as AstroPropValue,
+} from '../../electron/astroParser.ts';
 
-const require = createRequire(import.meta.url);
-const { serializeNodes, parseTemplate } = require('../../electron/astroParser.ts') as TemplateCodec;
+// astroParser works over its own AstroNode/PropValue shapes; the page model's
+// Node/PropValue are looser (an index signature, an unknown-typed value) so
+// TypeScript won't accept one where the other is expected. These two
+// converters are the actual boundary crossing — not a cast.
+function toAstroProp(prop: PropValue): AstroPropValue {
+  switch (prop.type) {
+    case 'string':
+      return { type: 'string', value: String(prop.value) };
+    case 'expr':
+      return { type: 'expr', value: String(prop.value) };
+    case 'bare':
+      return { type: 'bare' };
+    case 'spread':
+      return { type: 'spread', value: String(prop.value) };
+    default:
+      throw new Error(`code-dock-binding test codec: unsupported prop type ${prop.type}`);
+  }
+}
 
-const codec: TemplateCodec = { serializeNodes, parseTemplate };
+// Node and AstroNode share every field beyond props/children by name and
+// type (both are the same parsed-template shape, just typed by two different
+// modules) — spreading `rest` through carries the formatting-fidelity fields
+// (source, blankBefore, attrSource, tightClose, …) that serializeNodes needs
+// for byte-exact round-tripping, instead of this seam quietly losing them.
+function toAstroNode(node: Node): AstroNode {
+  const { props, children, dynamicTag, ...rest } = node;
+  const astroProps: Record<string, AstroPropValue> = {};
+  for (const [key, prop] of Object.entries(props ?? {})) {
+    if (prop !== undefined) astroProps[key] = toAstroProp(prop);
+  }
+  return {
+    ...rest,
+    props: props ? astroProps : undefined,
+    children: children == null ? children : children.map(toAstroNode),
+    dynamicTag: typeof dynamicTag === 'boolean' ? dynamicTag : undefined,
+  };
+}
+
+function toPageProp(prop: AstroPropValue): PropValue {
+  return { ...prop };
+}
+
+function toPageNode(node: AstroNode): Node {
+  const { props, children, ...rest } = node;
+  return {
+    ...rest,
+    props: props ? Object.fromEntries(Object.entries(props).map(([key, prop]) => [key, toPageProp(prop)])) : undefined,
+    children: children == null ? children : children.map(toPageNode),
+  };
+}
+
+const codec: TemplateCodec = {
+  serializeNodes: (nodes) => astroSerializeNodes(nodes.map(toAstroNode)),
+  parseTemplate: (source) => {
+    const result = astroParseTemplate(source);
+    return { nodes: result.nodes.map(toPageNode), clean: result.clean };
+  },
+};
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 

@@ -5,39 +5,45 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { createRequire } from 'module';
+import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
+import { listEntries } from '../../electron/content/contentEntries.ts';
+import { planRename, applyRename, rewriteRelative, type RenameMove } from '../../electron/content/contentRefs.ts';
+import * as frontmatter from '../../electron/formats/frontmatter.ts';
+import * as jsonFormat from '../../electron/formats/json.ts';
+import { record, list } from './unknownAccess.ts';
 
-const require = createRequire(import.meta.url);
-const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.ts') as {
-  readContentConfig: (projectPath: string, options?: { force?: boolean }) => Promise<any>;
-  stopAllServices: () => void;
-};
-const { listEntries } = require('../../electron/content/contentEntries.ts') as {
-  listEntries: (root: string, collection: any) => any;
-};
-const { planRename, applyRename, rewriteRelative } = require('../../electron/content/contentRefs.ts') as {
-  planRename: (root: string, collections: any, spec: any) => any;
-  applyRename: (root: string, plan: any) => void;
-  rewriteRelative: (value: string, fromDir: string, toDir: string) => string;
-};
-const frontmatter = require('../../electron/formats/frontmatter.ts') as any;
-const jsonFormat = require('../../electron/formats/json.ts') as any;
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 if (!hasFixture) console.log(`content-refs: skipped (no project at ${source})`);
 
+function valueAt(data: unknown, at: Array<string | number>): unknown {
+  let node: unknown = data;
+  for (const key of at) {
+    if (node == null) return node;
+    node = typeof key === 'number' ? list(node)[key] : record(node)[key];
+  }
+  return node;
+}
+
+function moveIsKind<K extends RenameMove['kind']>(
+  move: RenameMove,
+  kind: K
+): move is Extract<RenameMove, { kind: K }> {
+  return move.kind === kind;
+}
+
 describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointers that move with it', () => {
-  let collections: any[];
-  let by: Record<string, any>;
+  let collections: ContentCollection[];
+  let by: Record<string, ContentCollection>;
   let root: string;
 
   beforeAll(async () => {
     const config = await readContentConfig(source, { force: true });
     if (config.error) throw new Error(`content-refs: could not read the config — ${config.error}`);
     collections = config.collections;
-    by = Object.fromEntries(collections.map((c: any) => [c.name, c]));
+    by = Object.fromEntries(collections.map((c) => [c.name, c]));
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-refs-'));
     fs.cpSync(path.join(source, 'src'), path.join(root, 'src'), { recursive: true });
   });
@@ -56,38 +62,41 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
       from: 'avery-chen',
       to: 'avery-chen-jones',
     });
-    expect(plan.move.kind === 'field', 'authors: the id is a field in the data file').toBe(true);
+    expect(moveIsKind(plan.move, 'field'), 'authors: the id is a field in the data file').toBe(true);
     expect(plan.pointers.length >= 5, ['authors: pointers found', `${plan.pointers.length} found`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(new Set(plan.pointers.map((p: any) => p.collection)).size >= 3, ['authors: across more than one collection', [...new Set(plan.pointers.map((p: any) => p.collection))].join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(plan.pointers.some((p: any) => p.path.length === 2 && p.path[0] === 'contributors'), 'authors: an array reference is found by position').toBe(true);
+    expect(new Set(plan.pointers.map((p) => p.collection)).size >= 3, ['authors: across more than one collection', [...new Set(plan.pointers.map((p) => p.collection))].join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(plan.pointers.some((p) => p.path.length === 2 && p.path[0] === 'contributors'), 'authors: an array reference is found by position').toBe(true);
 
-    const before = plan.pointers.map((p: any) => ({ ...p }));
+    const before = plan.pointers.map((p) => ({ ...p }));
     applyRename(root, plan);
 
-    expect(entriesOf('authors').some((e: any) => e.id === 'avery-chen-jones'), 'authors: the entry itself is renamed').toBe(true);
-    expect(!entriesOf('authors').some((e: any) => e.id === 'avery-chen'), 'authors: and the old id is gone').toBe(true);
+    expect(entriesOf('authors').some((e) => e.id === 'avery-chen-jones'), 'authors: the entry itself is renamed').toBe(true);
+    expect(!entriesOf('authors').some((e) => e.id === 'avery-chen'), 'authors: and the old id is gone').toBe(true);
     let rewritten = 0;
     for (const pointer of before) {
-      const data = frontmatter.parseData(read(pointer.file)) || jsonFormat.parseData(read(pointer.file));
-      const value = pointer.path.reduce((node: any, key: any) => (node == null ? node : node[key]), data);
+      const data = frontmatter.parseData(read(pointer.file)) ?? jsonFormat.parseData(read(pointer.file));
+      const value = valueAt(data, pointer.path);
       if (value === 'avery-chen-jones') rewritten++;
     }
     expect(rewritten === before.length, ['authors: every pointer rewritten', `${rewritten}/${before.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!planRename(root, collections, { collection: 'authors', from: 'avery-chen-jones', to: 'x' }).pointers.some(
-        (p: any) => p.value === 'avery-chen'
-      ), 'authors: nothing still points at the old id').toBe(true);
+
+    const stillPointsAtOld = planRename(root, collections, { collection: 'authors', from: 'avery-chen-jones', to: 'x' }).pointers.some((p) => {
+      const data = frontmatter.parseData(read(p.file)) ?? jsonFormat.parseData(read(p.file));
+      return valueAt(data, p.path) === 'avery-chen';
+    });
+    expect(!stillPointsAtOld, 'authors: nothing still points at the old id').toBe(true);
   });
 
   test('a keyed record: the key is the id', () => {
     const plan = planRename(root, collections, { collection: 'clients', from: 'helios', to: 'helios-energy' });
-    expect(plan.move.kind === 'key', 'clients: the key is the id').toBe(true);
+    expect(moveIsKind(plan.move, 'key'), 'clients: the key is the id').toBe(true);
     const before = read('src/data/clients.json');
     applyRename(root, plan);
     const after = read('src/data/clients.json');
-    const data = jsonFormat.parseData(after);
+    const data = record(jsonFormat.parseData(after));
     expect(Object.keys(data)[1] === 'helios-energy', ['clients: renamed in place', Object.keys(data).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(JSON.stringify(data['helios-energy']) === JSON.stringify(jsonFormat.parseData(before).helios), 'clients: its record is untouched').toBe(true);
-    expect(before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1, 'clients: one line changed').toBe(true);
+    expect(JSON.stringify(data['helios-energy']) === JSON.stringify(record(jsonFormat.parseData(before)).helios), 'clients: its record is untouched').toBe(true);
+    expect(before.split('\n').filter((line, i) => line !== after.split('\n')[i]).length === 1, 'clients: one line changed').toBe(true);
   });
 
   test('a file per entry: the path is the id', () => {
@@ -96,12 +105,12 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
       from: 'schema-design-for-editors',
       to: 'designing-schemas-for-editors',
     });
-    expect(plan.move.kind === 'file', 'blog: the file is the id').toBe(true);
+    if (!moveIsKind(plan.move, 'file')) throw new Error('blog: expected a file move');
     expect(plan.move.to.endsWith('designing-schemas-for-editors.md'), 'blog: it moves to a matching filename').toBe(true);
     applyRename(root, plan);
     expect(fs.existsSync(path.join(root, plan.move.to)), 'blog: the file moved').toBe(true);
     expect(!fs.existsSync(path.join(root, plan.move.from)), 'blog: nothing left behind').toBe(true);
-    expect(!entriesOf('blog').some((e: any) => (e.data.relatedPosts || []).includes('schema-design-for-editors')), 'blog: relatedPosts elsewhere follow it').toBe(true);
+    expect(!entriesOf('blog').some((e) => list(record(e.data).relatedPosts).includes('schema-design-for-editors')), 'blog: relatedPosts elsewhere follow it').toBe(true);
   });
 
   test('moving between folders rewrites what images point at', () => {
@@ -110,19 +119,19 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
       from: '2025/the-cost-of-a-thousand-images',
       to: 'the-cost-of-a-thousand-images',
     });
-    expect(plan.move.kind === 'file', 'blog: a move is a rename with a different folder').toBe(true);
+    if (!moveIsKind(plan.move, 'file')) throw new Error('blog: expected a file move');
     expect(plan.imageEdits.length > 0, ['blog: images are rewritten for the new depth', 'nothing to rewrite'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(plan.imageEdits.every((edit: any) => edit.value.length < edit.from.length), ['blog: one folder up means one ../ fewer', JSON.stringify(plan.imageEdits)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(plan.imageEdits.every((edit) => edit.value.length < edit.from.length), ['blog: one folder up means one ../ fewer', JSON.stringify(plan.imageEdits)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     applyRename(root, plan);
-    const moved = entriesOf('blog').find((e: any) => e.id === 'the-cost-of-a-thousand-images');
-    expect(!!moved, 'blog: the moved entry is where it says').toBe(true);
-    const target = path.resolve(root, path.dirname(moved.file), moved.data.heroImage || '');
+    const moved = entriesOf('blog').find((e) => e.id === 'the-cost-of-a-thousand-images');
+    if (!moved) throw new Error('blog: the moved entry is where it says');
+    const target = path.resolve(root, path.dirname(moved.file), String(record(moved.data).heroImage || ''));
     expect(fs.existsSync(target), ['blog: and its image resolves to a real file', target].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('ids that no rename can change', () => {
     const plan = planRename(root, collections, { collection: 'changelog', from: '2026-07-30', to: 'anything' });
-    expect(plan.move.kind === 'generated', 'changelog: says the id is generated').toBe(true);
+    if (!moveIsKind(plan.move, 'generated')) throw new Error('changelog: expected a generated id');
     expect(typeof plan.move.note === 'string', 'changelog: and explains why').toBe(true);
   });
 
@@ -130,8 +139,8 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
     let threw: string | null = null;
     try {
       planRename(root, collections, { collection: 'authors', from: 'toshi-nakamura', to: 'marisol-vega' });
-    } catch (err: any) {
-      threw = err.message;
+    } catch (err) {
+      threw = err instanceof Error ? err.message : String(err);
     }
     expect(!!threw && /already has/.test(threw), ['a duplicate id is refused', threw || 'no error'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

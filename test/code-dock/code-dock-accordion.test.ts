@@ -86,7 +86,8 @@ describe('code dock accordion — solo / expand all', () => {
 describe('code dock accordion — identity', () => {
   test('open order always follows the dock left-to-right pane order', () => {
     let state: AccordionState = { open: [] };
-    for (const pane of ['js', 'frontmatter', 'css', 'html'] as DockPaneId[]) {
+    const panes: DockPaneId[] = ['js', 'frontmatter', 'css', 'html'];
+    for (const pane of panes) {
       state = expandPane(state, pane);
     }
     expect(state.open).toEqual(['frontmatter', 'html', 'css', 'js']);
@@ -154,7 +155,8 @@ describe('code dock accordion — persist open set (#105)', () => {
 
   test('write normalizes pane order left-to-right', () => {
     const store = memoryStore();
-    writeAccordion(store, { open: ['js', 'frontmatter'] as DockPaneId[] });
+    const open: DockPaneId[] = ['js', 'frontmatter'];
+    writeAccordion(store, { open });
     expect(readAccordion(store).open).toEqual(['frontmatter', 'js']);
   });
 });
