@@ -67,7 +67,7 @@
     .header-sub {
       color: var(--text-dim);
       font-size: 15px;
-      max-width: 640px;
+      max-width: 680px;
     }
     .header-badges {
       display: flex;
@@ -92,7 +92,7 @@
 
     /* ── Layout ── */
     .content {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 0 48px;
     }
@@ -114,13 +114,65 @@
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--text);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .section p {
       color: var(--text-dim);
-      max-width: 720px;
+      max-width: 740px;
       margin-bottom: 24px;
     }
+
+    /* ── Winner chip ── */
+    .section-winner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 13px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border: 1px solid transparent;
+      margin-bottom: 18px;
+    }
+    .section-winner .tally {
+      font-weight: 400;
+      color: var(--text-dim);
+      font-size: 11.5px;
+    }
+    .section-winner.ac  { background: var(--accent-soft);  color: var(--accent);  border-color: rgba(0,153,255,0.3); }
+    .section-winner.st  { background: var(--purple-soft);  color: var(--purple);  border-color: rgba(167,139,250,0.3); }
+    .section-winner.tie { background: var(--amber-soft);   color: var(--amber);   border-color: rgba(245,158,11,0.3); }
+
+    /* ── Scorecard ── */
+    .scorecard {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-top: 24px;
+    }
+    .scorecard-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1.1fr 2.6fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .scorecard-row:last-child { border-bottom: none; }
+    .scorecard-row:hover { background: rgba(255,255,255,0.015); }
+    .scorecard-row.head {
+      background: var(--bg-card-2);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      padding: 10px 20px;
+    }
+    .scorecard-section { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .scorecard-why { font-size: 12.5px; color: var(--text-dim); line-height: 1.45; }
 
     /* ── Overview cards ── */
     .overview-grid {
@@ -312,6 +364,44 @@
     }
     .summary-box p:last-child { margin-bottom: 0; }
     .summary-box strong { color: var(--text); }
+    .summary-box ul { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .summary-box ul li { font-size: 13.5px; color: var(--text-dim); line-height: 1.5; padding-left: 16px; position: relative; }
+    .summary-box ul li::before { content: '·'; position: absolute; left: 0; color: var(--text-faint); font-weight: 700; }
+
+    /* ── Gun to head ── */
+    .gun-to-head {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 30px 34px;
+      margin: 56px 0 0;
+    }
+    .gun-to-head h3 {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 16px;
+    }
+    .gun-to-head p {
+      color: var(--text);
+      font-size: 15.5px;
+      line-height: 1.75;
+      margin-bottom: 14px;
+      max-width: 780px;
+    }
+    .gun-to-head p:last-child { margin-bottom: 0; }
+    .gun-to-head strong { color: var(--accent); }
+    .gun-to-head .lead {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 18px;
+      letter-spacing: -0.01em;
+    }
+    .gun-to-head .lead strong { color: var(--accent); }
 
     /* ── Code ── */
     code {
@@ -335,7 +425,7 @@
       font-size: 13px;
       font-weight: 650;
       color: var(--text);
-      margin-bottom: 16px;
+      margin-bottom: 4px;
       letter-spacing: -0.01em;
     }
     .figure .cap-note {
@@ -344,8 +434,12 @@
       color: var(--text-faint);
       font-size: 12px;
       margin-top: 4px;
+      margin-bottom: 16px;
       line-height: 1.5;
     }
+    .figure svg { width: 100%; height: auto; display: block; }
+    .figure svg text { fill: currentColor; font-family: var(--font); }
+    .figure svg .mono { font-family: var(--mono); }
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -436,41 +530,6 @@
       font-size: 12.5px;
       color: var(--text-dim);
       line-height: 1.4;
-    }
-
-    .flow {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: stretch;
-      gap: 8px;
-    }
-    .flow-step {
-      flex: 1 1 120px;
-      background: var(--bg-card-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      min-width: 108px;
-    }
-    .flow-step strong {
-      display: block;
-      font-size: 12px;
-      color: var(--text);
-      font-weight: 650;
-      margin-bottom: 3px;
-    }
-    .flow-step span {
-      display: block;
-      font-size: 11.5px;
-      color: var(--text-dim);
-      line-height: 1.4;
-    }
-    .flow-step.shared { border-color: rgba(48,193,88,0.28); }
-    .flow-step.diverge { border-color: rgba(245,158,11,0.4); background: var(--amber-soft); }
-    .flow-step em {
-      font-style: normal;
-      color: var(--amber);
-      font-weight: 650;
     }
 
     .split-2 {
@@ -604,44 +663,6 @@
     .who.st { color: var(--purple); }
     .who.tie { color: var(--amber); }
 
-    .tree-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .tree-card {
-      background: var(--bg-card-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-    .tree-card h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
-    .tree-card.ac { border-color: rgba(0,153,255,0.28); }
-    .tree-card.st { border-color: rgba(167,139,250,0.28); }
-    .tree-card.ac h4 { color: var(--accent); }
-    .tree-card.st h4 { color: var(--purple); }
-    .nodes { display: flex; flex-direction: column; gap: 6px; }
-    .node-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .node {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-      background: #141414;
-    }
-    .node.copied { color: var(--accent); border-color: rgba(0,153,255,0.45); background: var(--accent-soft); }
-    .node.shared { color: var(--green); border-color: rgba(48,193,88,0.35); background: var(--green-soft); }
-    .node.full { color: var(--purple); border-color: rgba(167,139,250,0.4); background: var(--purple-soft); }
-    .node-label {
-      font-size: 10.5px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--text-faint);
-      width: 100%;
-      margin-top: 4px;
-    }
-
     /* ── Divider ── */
     hr {
       border: none;
@@ -649,8 +670,8 @@
       margin: 48px 0 0;
     }
 
-    @media (max-width: 700px) {
-      .overview-grid, .verdict, .trunk-fork, .split-2, .piles, .lanes, .lanes.quad, .tree-grid { grid-template-columns: 1fr; }
+    @media (max-width: 760px) {
+      .overview-grid, .verdict, .trunk-fork, .split-2, .piles, .lanes, .lanes.quad { grid-template-columns: 1fr; }
       .shell-mock { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
       .shell-dock { grid-column: 1 / -1; }
       .bar-row { grid-template-columns: 1fr auto; }
@@ -658,18 +679,21 @@
       .content { padding: 0 20px; }
       .header  { padding: 32px 20px 24px; }
       .trunk-fork::before { display: none; }
+      .scorecard-row { grid-template-columns: 1fr; gap: 4px; }
+      .scorecard-row.head { display: none; }
     }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div class="header-meta">Evaluation Report · September 2026 · re-checked at a28fbe9</div>
+    <div class="header-meta">Evaluation Report · September 2026 · re-checked at 0b0776c · combined with the architecture companion</div>
     <h1>AtomCrafter vs Stacki</h1>
     <p class="header-sub">
       A comparative analysis of AtomCrafter (v0.1.23, apexshift/stackiwp) and its upstream source
       Stacki (v0.1.32, flowtricks/stacki) across architecture, features, performance, interface,
-      the Webflow-shaped site tools, and trajectory.
+      the Webflow-shaped site tools, and trajectory — with a section-by-section verdict, the
+      underlying mechanism diagrams, and an honest read on activity and commercial potential.
     </p>
     <div class="header-badges">
       <span class="badge blue">Electron · Astro · React 19</span>
@@ -680,6 +704,63 @@
   </div>
 
   <div class="content">
+
+    <!-- ── Scorecard ── -->
+    <div class="section" style="margin-top: 40px;">
+      <div class="section-label">At a Glance</div>
+      <h2>Scorecard</h2>
+      <p>Every evaluative section below in one place. Ties are a real outcome, not a cop-out — three of nine rows land there because the underlying question genuinely doesn't resolve to one app.</p>
+      <div class="scorecard">
+        <div class="scorecard-row head">
+          <div>Section</div><div>Winner</div><div>Why, in one line</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§2 Architecture</div>
+          <div><span class="section-winner ac">AtomCrafter <span class="tally">5–3–2</span></span></div>
+          <div class="scorecard-why">Token system, lint gate, dual-mode theming, breakpoints, and accessibility markup outweigh Stacki's edge in panel decomposition, docs, and dependency leanness.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§3 Feature matrix</div>
+          <div><span class="section-winner ac">AtomCrafter</span></div>
+          <div class="scorecard-why">Three real unique capability areas (tokens, framework engine, breakpoints) against Stacki's one (literal option reordering).</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§4 Performance</div>
+          <div><span class="section-winner ac">AtomCrafter <span class="tally">narrow</span></span></div>
+          <div class="scorecard-why">Cheaper edits and undo where the work happens; Stacki stays lighter at idle.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§5 Developer experience</div>
+          <div><span class="section-winner ac">AtomCrafter <span class="tally">narrow</span></span></div>
+          <div class="scorecard-why">A real registry-backed shell, undercut by a dead Templates button and a non-functional animations prototype.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§6 Webflow-class site building</div>
+          <div><span class="section-winner ac">AtomCrafter</span></div>
+          <div class="scorecard-why">Project-owned breakpoints and a real colour/type/spacing engine on top of the same shared designer.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">Code organization &amp; documentation</div>
+          <div><span class="section-winner st">Stacki</span></div>
+          <div class="scorecard-why">71 panel files to AtomCrafter's 50, a smaller largest-file, a leaner dependency list, and living architecture docs.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§8 Codebase activity</div>
+          <div><span class="section-winner tie">Tie</span></div>
+          <div class="scorecard-why">AtomCrafter ships ~4× faster; Stacki has more reviewers and a public tracker. Depends which failure mode you're pricing.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§8 Commercial potential</div>
+          <div><span class="section-winner tie">Tie</span></div>
+          <div class="scorecard-why">AtomCrafter has the sharper product, Stacki has the earned distribution. Neither has both.</div>
+        </div>
+        <div class="scorecard-row">
+          <div class="scorecard-section">§8 Which to use</div>
+          <div><span class="section-winner tie">Depends</span></div>
+          <div class="scorecard-why">Stability and an outside safety net → Stacki. The more capable, unproven tool → AtomCrafter.</div>
+        </div>
+      </div>
+    </div>
 
     <!-- ── 1. Project Overview ── -->
     <div class="section">
@@ -696,12 +777,12 @@
           <h3>AtomCrafter</h3>
           <div class="card-sub">apexshift/stackiwp · private fork</div>
           <div class="stat-row"><span class="stat-label">Version</span><span class="stat-value accent">0.1.23</span></div>
-          <div class="stat-row"><span class="stat-label">Primary language</span><span class="stat-value">TypeScript / JSX mix</span></div>
-          <div class="stat-row"><span class="stat-label">Source files (src/, excl. prototypes)</span><span class="stat-value accent">575</span></div>
-          <div class="stat-row"><span class="stat-label">App shell (App.jsx)</span><span class="stat-value">4,919 lines</span></div>
+          <div class="stat-row"><span class="stat-label">Primary language</span><span class="stat-value accent">TypeScript throughout</span></div>
+          <div class="stat-row"><span class="stat-label">Source files (src/, excl. prototypes)</span><span class="stat-value">575</span></div>
+          <div class="stat-row"><span class="stat-label">App shell (App.tsx)</span><span class="stat-value">5,472 lines</span></div>
           <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value accent">8,821 lines</span></div>
           <div class="stat-row"><span class="stat-label">Token files</span><span class="stat-value accent">797 lines (3 layers)</span></div>
-          <div class="stat-row"><span class="stat-label">Files under test/</span><span class="stat-value">222</span></div>
+          <div class="stat-row"><span class="stat-label">Files under test/</span><span class="stat-value">225</span></div>
           <div class="stat-row"><span class="stat-label">Visibility</span><span class="stat-value">Private</span></div>
         </div>
         <div class="overview-card">
@@ -714,7 +795,7 @@
           <div class="stat-row"><span class="stat-label">styles.css</span><span class="stat-value">5,733 lines</span></div>
           <div class="stat-row"><span class="stat-label">Token system</span><span class="stat-value">Flat :root block</span></div>
           <div class="stat-row"><span class="stat-label">Test files</span><span class="stat-value purple">233</span></div>
-          <div class="stat-row"><span class="stat-label">Stars / Forks</span><span class="stat-value purple">353 ★ · 96 forks</span></div>
+          <div class="stat-row"><span class="stat-label">Stars / Forks</span><span class="stat-value purple">355 ★ · 96 forks</span></div>
         </div>
       </div>
 
@@ -763,48 +844,120 @@
     <div class="section">
       <div class="section-label">Section 2</div>
       <h2>Architecture Comparison</h2>
+      <span class="section-winner ac">Winner: AtomCrafter <span class="tally">5 rows to 3, 2 ties</span></span>
       <p>
         Both projects share the same four-process Electron architecture (main, preload, renderer, Astro dev server)
         and the same round-trip editing philosophy — source files are always the truth. The differences
-        are in how the renderer is structured and how the design system is implemented.
+        are in how the renderer is structured and how the design system is implemented. Tallied by row in
+        the table below, AtomCrafter's design-system and enforcement wins (five rows) outnumber Stacki's
+        code-organization wins (three), with two ties — a narrow lead, not a rout, and Stacki's three
+        wins are the same three it keeps for the rest of this report.
       </p>
 
       <figure class="figure">
-        <figcaption>
-          The four processes, and the one step that is not shared
-          <span class="cap-note">A keystroke becomes pixels only after it has crossed the main process and Astro. That crossing is the same in both apps. The model update inside the renderer is not.</span>
-        </figcaption>
-        <div class="flow">
-          <div class="flow-step shared">
-            <strong>Renderer</strong>
-            <span>React shell, panels, page model</span>
-          </div>
-          <div class="flow-step diverge">
-            <strong>Model update <em>differs</em></strong>
-            <span>Mutative partial copy, or a full structured clone</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>Main process</strong>
-            <span>Write the <code>.astro</code> file. Style files get a second write 150&nbsp;ms later.</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>Astro dev server</strong>
-            <span>Vite HMR rebuilds the route</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>Preview iframe</strong>
-            <span>Morph client patches the live page. The iframe <code>src</code> stays put.</span>
-          </div>
-        </div>
+        <figcaption>Keystroke to pixel</figcaption>
+        <span class="cap-note">Five stages, four process boundaries. Green stages run identical code in both apps; the amber stage is where AtomCrafter and Stacki diverge, and it finishes before the debounce timer even starts.</span>
+        <svg viewBox="0 0 1040 220" role="img" aria-label="A keystroke in the renderer updates the page model, is debounced, written to disk with a 150ms style nudge, rebuilt by Astro's dev server via HMR, then patched into the preview iframe by the morph client. All stages are shared between AtomCrafter and Stacki except the model-update stage, which differs.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g class="mono" font-size="12">
+            <rect x="10" y="60" width="150" height="70" rx="8" fill="none" stroke="var(--green)" stroke-width="1.5" />
+            <text x="85" y="88" text-anchor="middle" font-weight="700" font-family="var(--font)">Renderer</text>
+            <text x="85" y="106" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">keystroke lands</text>
+
+            <rect x="212" y="50" width="170" height="90" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5" />
+            <text x="297" y="76" text-anchor="middle" font-weight="700" font-family="var(--font)" fill="var(--amber)">Model update</text>
+            <text x="297" y="94" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">Mutative partial copy,</text>
+            <text x="297" y="108" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">or a full structuredClone</text>
+            <text x="297" y="126" text-anchor="middle" font-size="10" fill="var(--amber)" font-family="var(--font)">differs — see below</text>
+
+            <rect x="424" y="60" width="180" height="70" rx="8" fill="none" stroke="var(--green)" stroke-width="1.5" />
+            <text x="514" y="82" text-anchor="middle" font-weight="700" font-family="var(--font)">Main process</text>
+            <text x="514" y="100" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">writes .astro, +150ms</text>
+            <text x="514" y="114" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">style-file nudge</text>
+
+            <rect x="646" y="60" width="170" height="70" rx="8" fill="none" stroke="var(--green)" stroke-width="1.5" />
+            <text x="731" y="82" text-anchor="middle" font-weight="700" font-family="var(--font)">Astro dev server</text>
+            <text x="731" y="100" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">Vite HMR rebuilds</text>
+            <text x="731" y="114" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">the route</text>
+
+            <rect x="858" y="60" width="172" height="70" rx="8" fill="none" stroke="var(--green)" stroke-width="1.5" />
+            <text x="944" y="82" text-anchor="middle" font-weight="700" font-family="var(--font)">Preview iframe</text>
+            <text x="944" y="100" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">morph client patches</text>
+            <text x="944" y="114" text-anchor="middle" font-size="10.5" fill="var(--text-dim)" font-family="var(--font)">the live DOM in place</text>
+          </g>
+          <line x1="160" y1="95" x2="208" y2="95" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+          <line x1="382" y1="95" x2="420" y2="95" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+          <line x1="604" y1="95" x2="642" y2="95" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+          <line x1="816" y1="95" x2="854" y2="95" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+          <text x="514" y="165" text-anchor="middle" font-size="11" fill="var(--text-dim)" font-family="var(--mono)">debounce 0 / 120 / 300ms (immediate · live scrub · typing) — same schedule, both apps</text>
+          <text x="514" y="185" text-anchor="middle" font-size="11" fill="var(--text-dim)" font-family="var(--mono)">STYLE_NUDGE_MS = 150 — electron/pages.ts (AtomCrafter) · electron/main.ts (Stacki)</text>
+        </svg>
         <div class="split-2">
           <div class="mini ac">
             <h4>AtomCrafter renderer</h4>
-            <p>50 panel modules. The instance props panel is split across five files; the largest, <code>PropField.tsx</code>, is 1,013 lines. The page tree itself is updated with Mutative.</p>
+            <p>50 panel modules, entirely <code>.ts</code>/<code>.tsx</code>. The instance props panel is split across five files; the largest, <code>PropField.tsx</code>, is 1,123 lines. The page tree itself is updated with Mutative.</p>
           </div>
           <div class="mini st">
             <h4>Stacki renderer</h4>
             <p>71 panel files and a decomposed props panel. The page tree is a mutable clone: <code>cloneEditorModel</code> is <code>structuredClone</code> of the whole model.</p>
           </div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-sh"></i>Shared code path</span>
+          <span><i class="swatch-dim" style="background:var(--amber)"></i>Diverges by app — detailed in Section 4</span>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>Three tiers with a lint gate, vs. one flat block</figcaption>
+        <span class="cap-note">AtomCrafter: a component class reads a component token, which reads a semantic token, which reads a primitive — and every semantic token gets a light-mode override plus a lint check that no component CSS reaches past its own tier. Stacki: a component class reads directly off a ~30-variable <code>:root</code> block, dark-only.</span>
+        <svg viewBox="0 0 1040 260" role="img" aria-label="AtomCrafter resolves a colour through three tiers — primitive, semantic, component — each with a light and dark value, enforced by a lint check. Stacki's component classes read directly from a flat, dark-only root token block.">
+          <defs>
+            <marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g class="mono" font-size="11.5">
+            <text x="20" y="24" font-family="var(--font)" font-weight="700" fill="var(--accent)">AtomCrafter</text>
+            <rect x="20" y="40" width="150" height="42" rx="6" fill="none" stroke="var(--accent)" />
+            <text x="95" y="58" text-anchor="middle" fill="var(--accent)">primitive.css</text>
+            <text x="95" y="74" text-anchor="middle" font-size="10" fill="var(--text-dim)">161 lines · raw hex</text>
+            <line x1="170" y1="61" x2="210" y2="61" stroke="var(--accent)" marker-end="url(#arrow3)" />
+            <rect x="210" y="40" width="160" height="42" rx="6" fill="none" stroke="var(--accent)" />
+            <text x="290" y="58" text-anchor="middle" fill="var(--accent)">semantic.css</text>
+            <text x="290" y="74" text-anchor="middle" font-size="10" fill="var(--text-dim)">380 lines · light+dark</text>
+            <line x1="370" y1="61" x2="410" y2="61" stroke="var(--accent)" marker-end="url(#arrow3)" />
+            <rect x="410" y="40" width="180" height="42" rx="6" fill="none" stroke="var(--accent)" />
+            <text x="500" y="58" text-anchor="middle" fill="var(--accent)">tokens/components/*</text>
+            <text x="500" y="74" text-anchor="middle" font-size="10" fill="var(--text-dim)">256 lines total</text>
+            <line x1="590" y1="61" x2="630" y2="61" stroke="var(--accent)" marker-end="url(#arrow3)" />
+            <rect x="630" y="40" width="150" height="42" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="705" y="58" text-anchor="middle" fill="var(--accent)">.component CSS</text>
+            <text x="705" y="74" text-anchor="middle" font-size="10" fill="var(--text-dim)">what ships</text>
+            <rect x="20" y="96" width="760" height="30" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" />
+            <text x="400" y="116" text-anchor="middle" fill="var(--amber)">tokenLint.ts (Vitest, CI-blocking) — no raw primitive in component CSS, full light-mode coverage per token</text>
+          </g>
+          <line x1="20" y1="150" x2="1020" y2="150" stroke="var(--border-strong)" />
+          <g class="mono" font-size="11.5">
+            <text x="20" y="176" font-family="var(--font)" font-weight="700" fill="var(--purple)">Stacki</text>
+            <rect x="20" y="192" width="300" height="42" rx="6" fill="none" stroke="var(--purple)" />
+            <text x="170" y="210" text-anchor="middle" fill="var(--purple)">:root { --bg; --text; --accent; … }</text>
+            <text x="170" y="226" text-anchor="middle" font-size="10" fill="var(--text-dim)">~30 vars, dark values only, one file</text>
+            <line x1="320" y1="213" x2="360" y2="213" stroke="var(--purple)" marker-end="url(#arrow3)" />
+            <rect x="360" y="192" width="150" height="42" rx="6" fill="var(--purple-soft)" stroke="var(--purple)" />
+            <text x="435" y="210" text-anchor="middle" fill="var(--purple)">.component CSS</text>
+            <text x="435" y="226" text-anchor="middle" font-size="10" fill="var(--text-dim)">what ships</text>
+            <text x="546" y="213" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">no light-mode block · no lint gate · one hop</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i class="swatch-ac"></i>AtomCrafter tier</span>
+          <span><i class="swatch-dim" style="background:var(--amber)"></i>Enforcement</span>
+          <span><i class="swatch-st"></i>Stacki's one tier</span>
         </div>
       </figure>
 
@@ -826,13 +979,13 @@
           </tr>
           <tr>
             <td>Type safety</td>
-            <td>Mixed: 96 JS/JSX files remain alongside 153 TS/TSX files under <code>src/</code> (prototypes excluded). The new property editor and the props-panel split are <code>.tsx</code> with <code>@ts-nocheck</code> on the moved panel code. <code>App.jsx</code> is still JavaScript.</td>
+            <td>Full migration completed this pass: 0 JS/JSX and 0 <code>@ts-nocheck</code> anywhere under <code>src/</code> (was 96 JS/JSX files plus suppressions on the moved panel code). <code>App.jsx</code> is now <code>App.tsx</code>. <code>electron/</code> and <code>shared/</code> converted too, gated by a CI typecheck/lint check and an <code>@ts-nocheck</code> ratchet script that blocks new suppressions.</td>
             <td>TypeScript-first throughout. All panels are <code>.tsx</code>. Strict interfaces on every prop type.</td>
-            <td class="win">Stacki</td>
+            <td class="tie">Tie (AtomCrafter closed the gap this pass)</td>
           </tr>
           <tr>
             <td>Panel decomposition</td>
-            <td>50 panel modules. Instance editing is <code>PropsPanel.tsx</code> (1,150) plus <code>propBindings</code>, <code>PropField</code>, <code>propNodeEditors</code>, and <code>propAttributes</code>. Definition editing is a separate set (<code>PropertyList</code>, <code>PropertyEditor</code>, <code>PropertyType</code>, and the rest). <code>PropField.tsx</code> is still 1,013 lines.</td>
+            <td>50 panel modules, all <code>.tsx</code>. Instance editing is <code>PropsPanel.tsx</code> (1,256) plus <code>propBindings</code>, <code>PropField</code>, <code>propNodeEditors</code>, and <code>propAttributes</code>. Definition editing is a separate set (<code>PropertyList</code>, <code>PropertyEditor</code>, <code>PropertyType</code>, and the rest). <code>PropField.tsx</code> is now 1,123 lines.</td>
             <td>71 panel files; PropsPanel is decomposed into PropField, PropertyEditor, PropertyOptions, PropertyReorder, propBindings, propAttributes, propNodeEditors. Single-responsibility modules.</td>
             <td class="win">Stacki</td>
           </tr>
@@ -844,7 +997,7 @@
           </tr>
           <tr>
             <td>Test breadth</td>
-            <td>222 files under <code>test/</code>, 189 of them named <code>*.test.*</code>, covering breakpoints, the framework engine, token lint, animations, and the property editor.</td>
+            <td>225 files under <code>test/</code>, 191 of them named <code>*.test.*</code>, covering breakpoints, the framework engine, token lint, animations, and the property editor.</td>
             <td>233 test files. Broader coverage of core round-trip, bridge IPC, conflict resolution, and property editing. Historically more systematic.</td>
             <td class="tie">Near-even (Stacki slightly broader)</td>
           </tr>
@@ -872,6 +1025,12 @@
             <td>Single responsive breakpoint (desktop only in UI, not user-configurable). No breakpoint management panel.</td>
             <td class="win">AtomCrafter</td>
           </tr>
+          <tr>
+            <td>Accessibility markup</td>
+            <td><code>aria-*</code> attributes appear in 393 of 575 source files (68%), <code>role=</code> in 69. No automated a11y test or lint gate.</td>
+            <td><code>aria-*</code> appears in 95 of 286 files (33%), <code>role=</code> in 50, per GitHub code search. No automated a11y test or lint gate either.</td>
+            <td class="win">AtomCrafter</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -880,12 +1039,14 @@
     <div class="section">
       <div class="section-label">Section 3</div>
       <h2>Feature Matrix</h2>
+      <span class="section-winner ac">Winner: AtomCrafter</span>
       <p>
         AtomCrafter has diverged meaningfully from upstream — adding an entire design-token framework,
         animations, and breakpoint management. The component-authoring and git-workflow gaps called
         out in the first pass of this report are closed in the fork: prop definitions, project-wide
         rename, merge conflicts, and the new-project wizards are in both trees. What Stacki still
-        has on its own is a Properties rail tab and a TypeScript shell.
+        has on its own is a Properties rail tab and drag-to-reorder option lists — real, but narrower
+        than AtomCrafter's three unique capability areas.
       </p>
 
       <figure class="figure">
@@ -1169,90 +1330,74 @@
     <div class="section">
       <div class="section-label">Section 4</div>
       <h2>Which App Is More Performant</h2>
+      <span class="section-winner ac">Winner: AtomCrafter <span class="tally">where the work happens; Stacki lighter at idle</span></span>
       <p>
-        <strong style="color: var(--text);">AtomCrafter is the more performant editor. Stacki is the lighter shell.</strong>
-        The wait until the canvas shows an edit is a tie: both apps use the same save schedule and the same Astro
-        pipeline. What grows with the page is the model update, and that is where AtomCrafter pulls ahead.
-        These are structural costs read from the source, not a stopwatch run on identical pages.
+        The wait until the canvas shows an edit is a tie: both apps use the same save schedule and the
+        same Astro pipeline shown in Section 2. What grows with the page is the model update, and that
+        is where AtomCrafter pulls ahead. These are structural costs read from the source, not a
+        stopwatch run on identical pages.
       </p>
 
       <figure class="figure">
-        <figcaption>
-          Time-to-pixel on the canvas
-          <span class="cap-note">Green steps are the same code path in both apps. The amber step is the only one whose cost depends on which app you are in, and it finishes before the debounce even starts.</span>
-        </figcaption>
-        <div class="flow">
-          <div class="flow-step diverge">
-            <strong>1 · Model <em>differs</em></strong>
-            <span>AtomCrafter copies the edited branch. Stacki deep-clones the page, twice when the edit starts a new undo step.</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>2 · Debounce</strong>
-            <span>Immediate 0&nbsp;ms · live scrub 120&nbsp;ms · typing 300&nbsp;ms. Same three numbers in both schedulers.</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>3 · Disk + nudge</strong>
-            <span>One write, then a second identical write 150&nbsp;ms later when the file contains a style block. Both main processes do this.</span>
-          </div>
-          <div class="flow-step shared">
-            <strong>4 · HMR + morph</strong>
-            <span>Astro rebuilds the route. The preview patches in place. This wait dwarfs the model update on small pages.</span>
-          </div>
-        </div>
-      </figure>
+        <figcaption>Structural sharing vs. double deep-clone</figcaption>
+        <span class="cap-note">Same four-node page (root → section → hero, footer) edited once. History holds 100 steps in both apps, and keystrokes inside 800&nbsp;ms collapse into one step — what differs is what a step stores. AtomCrafter's Mutative producer reuses every node the edit didn't touch; the previous root stays valid in the undo stack by reference. Stacki's <code>cloneEditorModel</code> is <code>structuredClone(model)</code> — it copies the whole tree once to freeze the undo snapshot, then again to get a tree to mutate.</span>
+        <svg viewBox="0 0 1040 320" role="img" aria-label="AtomCrafter copies only the root and section nodes that changed, reusing hero and footer by reference. Stacki clones the entire four-node tree twice per edit: once for the undo snapshot, once for the editable copy.">
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g class="mono" font-size="11.5">
+            <text x="20" y="24" font-family="var(--font)" font-weight="700" fill="var(--accent)">AtomCrafter — producePageModel (Mutative)</text>
+            <text x="20" y="52" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">UNDO STACK KEEPS THIS ROOT BY REFERENCE</text>
+            <rect x="20" y="62" width="70" height="30" rx="5" fill="none" stroke="var(--green)" />
+            <text x="55" y="81" text-anchor="middle" fill="var(--green)">root</text>
+            <line x1="90" y1="77" x2="130" y2="77" stroke="var(--green)" marker-end="url(#arrow2)" />
+            <rect x="130" y="62" width="90" height="30" rx="5" fill="none" stroke="var(--green)" />
+            <text x="175" y="81" text-anchor="middle" fill="var(--green)">section</text>
+            <line x1="220" y1="77" x2="256" y2="77" stroke="var(--green)" marker-end="url(#arrow2)" />
+            <rect x="256" y="62" width="76" height="30" rx="5" fill="none" stroke="var(--green)" />
+            <text x="294" y="81" text-anchor="middle" fill="var(--green)">hero</text>
+            <line x1="220" y1="92" x2="256" y2="112" stroke="var(--green)" marker-end="url(#arrow2)" />
+            <rect x="256" y="102" width="76" height="30" rx="5" fill="none" stroke="var(--green)" />
+            <text x="294" y="121" text-anchor="middle" fill="var(--green)">footer</text>
 
-      <figure class="figure">
-        <figcaption>
-          What one new undo step does to the page tree
-          <span class="cap-note">History holds 100 steps in both apps, and keystrokes inside 800&nbsp;ms collapse into one step. The difference is what a step stores.</span>
-        </figcaption>
-        <div class="tree-grid">
-          <div class="tree-card ac">
-            <h4>AtomCrafter — copy the path that changed</h4>
-            <div class="nodes">
-              <div class="node-label">Previous root stays in the undo stack by reference</div>
-              <div class="node-row">
-                <span class="node shared">root</span>
-                <span class="node shared">section</span>
-                <span class="node shared">hero</span>
-                <span class="node shared">footer</span>
-              </div>
-              <div class="node-label">Next root shares every untouched node</div>
-              <div class="node-row">
-                <span class="node copied">root′</span>
-                <span class="node copied">section′</span>
-                <span class="node shared">hero</span>
-                <span class="node shared">footer</span>
-              </div>
-            </div>
-            <p style="margin: 12px 0 0; font-size: 12.5px;">
-              <code>producePageModel</code> (Mutative) copies only the draft path. Undo stores that root pointer.
-              Production turns freezing off so a large tree does not pay for a Proxy. A duplicate that needs a real
-              detach still uses <code>structuredClone</code> on that one node.
-            </p>
-          </div>
-          <div class="tree-card st">
-            <h4>Stacki — clone the whole model, then clone it again</h4>
-            <div class="nodes">
-              <div class="node-label">snapshotOf, stored in history</div>
-              <div class="node-row">
-                <span class="node full">full clone</span>
-                <span class="node full">every node</span>
-                <span class="node full">every prop</span>
-              </div>
-              <div class="node-label">mutateModel, the tree you then edit</div>
-              <div class="node-row">
-                <span class="node full">full clone</span>
-                <span class="node full">every node</span>
-                <span class="node full">every prop</span>
-              </div>
-            </div>
-            <p style="margin: 12px 0 0; font-size: 12.5px;">
-              <code>cloneEditorModel</code> is <code>structuredClone(model)</code>. A new undo step clones once to
-              remember the past and once to edit the future. One hundred steps means one hundred complete copies
-              of the page kept alive in the renderer.
-            </p>
-          </div>
+            <text x="20" y="164" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">EDITED ROOT — SHARES hero AND footer BY REFERENCE</text>
+            <rect x="20" y="174" width="70" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="55" y="193" text-anchor="middle" fill="var(--accent)">root′</text>
+            <line x1="90" y1="189" x2="130" y2="189" stroke="var(--accent)" marker-end="url(#arrow2)" />
+            <rect x="130" y="174" width="90" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="175" y="193" text-anchor="middle" fill="var(--accent)">section′</text>
+            <line x1="220" y1="189" x2="256" y2="189" stroke="currentColor" stroke-dasharray="3 3" marker-end="url(#arrow2)" />
+            <rect x="256" y="174" width="76" height="30" rx="5" fill="none" stroke="var(--text-faint)" stroke-dasharray="2 3" />
+            <text x="294" y="193" text-anchor="middle" fill="var(--text-dim)">hero</text>
+            <line x1="220" y1="204" x2="256" y2="224" stroke="currentColor" stroke-dasharray="3 3" marker-end="url(#arrow2)" />
+            <rect x="256" y="214" width="76" height="30" rx="5" fill="none" stroke="var(--text-faint)" stroke-dasharray="2 3" />
+            <text x="294" y="233" text-anchor="middle" fill="var(--text-dim)">footer</text>
+
+            <text x="20" y="272" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">2 nodes copied</text>
+            <text x="20" y="290" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">2 nodes reused by reference</text>
+            <text x="20" y="310" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">production build: freezing off, no Proxy cost on a large tree</text>
+          </g>
+          <line x1="520" y1="10" x2="520" y2="310" stroke="var(--border-strong)" />
+          <g class="mono" font-size="11.5">
+            <text x="546" y="24" font-family="var(--font)" font-weight="700" fill="var(--purple)">Stacki — cloneEditorModel (structuredClone)</text>
+            <text x="546" y="52" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">CLONE #1 → snapshotOf, stored in history</text>
+            <rect x="546" y="62" width="452" height="34" rx="5" fill="var(--purple-soft)" stroke="var(--purple)" />
+            <text x="772" y="84" text-anchor="middle" fill="var(--purple)">full clone: root, section, hero, footer — every prop</text>
+            <text x="546" y="122" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">CLONE #2 → mutateModel, the tree you then edit</text>
+            <rect x="546" y="132" width="452" height="34" rx="5" fill="var(--purple-soft)" stroke="var(--purple)" />
+            <text x="772" y="154" text-anchor="middle" fill="var(--purple)">full clone: root, section, hero, footer — every prop</text>
+            <line x1="772" y1="96" x2="772" y2="128" stroke="var(--purple)" marker-end="url(#arrow2)" />
+            <text x="546" y="200" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">4 of 4 nodes copied, twice</text>
+            <text x="546" y="218" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">100 undo steps ≈ 100 full page copies retained</text>
+            <text x="546" y="236" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">cost grows with page size, not edit size</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i class="swatch-ac"></i>Copied this edit</span>
+          <span><i class="swatch-sh"></i>Reused by reference</span>
+          <span><i class="swatch-st"></i>Stacki's clone (no sharing)</span>
         </div>
       </figure>
 
@@ -1324,9 +1469,10 @@
           the clone Stacki still pays.
         </p>
         <p>
-          AtomCrafter’s production renderer build in <code>dist/</code> is a 2,402,799-byte script and a
-          250,598-byte stylesheet, with the clip-path editor split into its own 126,470-byte chunk. Stacki was
-          not rebuilt for this report, so there is no paired bundle number. The runtime under those bytes is
+          AtomCrafter’s production renderer build, as of the previous pass, was a 2,402,799-byte script and a
+          250,598-byte stylesheet, with the clip-path editor split into its own 126,470-byte chunk. There is no
+          local <code>dist/</code> build this pass — neither app was rebuilt, so those figures carry forward
+          unverified rather than being re-measured. The runtime under those bytes is
           also a generation ahead — React 19.3 and Electron 44 against React 18.3 and Electron 33 — which is
           a plausible advantage and not a measurement.
         </p>
@@ -1342,8 +1488,8 @@
     <div class="section">
       <div class="section-label">Section 5</div>
       <h2>Which UI Has the Better DX</h2>
+      <span class="section-winner ac">Winner: AtomCrafter <span class="tally">narrow, self-undermined by two dead surfaces</span></span>
       <p>
-        <strong style="color: var(--text);">AtomCrafter has the better day-to-day DX.</strong>
         The window is the same product in both apps — icon rail, canvas, Style/Settings inspector,
         welcome screen, git chip, terminal — so the difference is not a new layout. It is whether
         the interface tells you how to work, and whether the hard jobs have a place to happen.
@@ -1385,6 +1531,34 @@
       </figure>
 
       <figure class="figure">
+        <figcaption>Two doors into the same <code>interface Props</code></figcaption>
+        <span class="cap-note">Both apps edit a component's prop contract in place — add, type, default, reorder, and a rename that updates every consumer. They differ only in which door you walk through, and that door shapes how the instance and definition panels are split apart.</span>
+        <div class="split-2">
+          <div class="mini ac">
+            <h4>AtomCrafter — a tab switch inside Settings</h4>
+            <p>
+              <code>SettingsPane.tsx</code> renders one of two views for the same right-hand slot:
+              <code>Content</code> for instance values, or a switch to
+              <code>ComponentPropertiesPanel.tsx</code> for the definition. Instance editing itself is
+              <code>PropsPanel.tsx</code> (1,256 lines) plus four extracted modules —
+              <code>propBindings</code>, <code>PropField</code> (1,123 lines), <code>propNodeEditors</code>,
+              <code>propAttributes</code>. No dedicated rail icon; the door is a state flip on one tab.
+            </p>
+          </div>
+          <div class="mini st">
+            <h4>Stacki — its own rail icon while a component is open</h4>
+            <p>
+              A <code>Properties</code> button appears on <code>LeftRail.tsx</code> only when a
+              component file is in scope, opening <code>ComponentPropertiesPanel.tsx</code> as its own
+              panel — a peer of Pages, Navigator, and CMS, not a mode of Settings. The instance side is
+              further split: <code>PropertyList</code>, <code>PropertyEditor</code>, <code>PropertyType</code>,
+              <code>PropertyOptions</code>, <code>PropertyReorder</code>, across 71 panel files total.
+            </p>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
         <figcaption>
           Three jobs, and who the UI helps
           <span class="cap-note">The daily loop is select, adjust, see the canvas. The DX gap shows up when that loop is not enough.</span>
@@ -1419,7 +1593,9 @@
           Two controls spend that advantage. Templates occupies a rail slot and then has nothing to do.
           Animations is a title-bar button, marked prototype, that hides Style and Settings and shows
           an inspector which only prints GSAP text. A person looking for the tools that work has to
-          learn which icons are real.
+          learn which icons are real. Both are on the roadmap in Section 9 — a real Templates Manager,
+          and an animations surface gated behind the target project actually depending on <code>gsap</code>
+          — but neither change is in the codebase as of this pass, so the criticism stands until it ships.
         </p>
         <p>
           Stacki’s rail is quieter because it does not contain those two, and its Style tab is the
@@ -1434,8 +1610,8 @@
     <div class="section">
       <div class="section-label">Section 6</div>
       <h2>Building the Site Webflow Used to Own</h2>
+      <span class="section-winner ac">Winner: AtomCrafter</span>
       <p>
-        <strong style="color: var(--text);">AtomCrafter is the better tool for that job.</strong>
         Stacki started as a Webflow Designer pointed at Astro: the style panel still names Webflow
         in its own source, copies Webflow’s spacing frame and grid controls, and styles a class at
         a breakpoint and a pseudo-state. The product decision after that was to stop emitting a
@@ -1500,6 +1676,45 @@
       </figure>
 
       <figure class="figure">
+        <figcaption>Project-owned list vs. a fixed id set baked into the panel</figcaption>
+        <span class="cap-note">AtomCrafter's canvas buttons and style-panel cascade logic both read <code>shared/breakpoints.ts</code>, a list the project can add to, rename, reorder, and pause; <code>mediaForBreakpoint</code> derives <code>min-width</code> or <code>max-width</code> from whichever entry is marked base. Stacki's style panel reads a constant, <code>BREAKPOINTS</code> in <code>native-styles.ts</code>, inherited from Webflow's own seven device widths — a device only appears once it has rules, and there is no write path back to the source.</span>
+        <svg viewBox="0 0 1040 240" role="img" aria-label="AtomCrafter stores its breakpoint list as project data that both the canvas UI and the style panel's cascade logic read and can rewrite. Stacki's style panel instead reads a constant array of seven Webflow-derived device widths that the UI cannot change and has no write path back to.">
+          <defs>
+            <marker id="arrow4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g class="mono" font-size="11.5">
+            <text x="20" y="24" font-family="var(--font)" font-weight="700" fill="var(--accent)">AtomCrafter</text>
+            <rect x="20" y="40" width="220" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="130" y="59" text-anchor="middle" fill="var(--accent)">breakpoints.ts</text>
+            <text x="130" y="76" text-anchor="middle" font-size="10" fill="var(--text-dim)">project file · read + write</text>
+            <line x1="240" y1="55" x2="290" y2="55" stroke="var(--accent)" marker-end="url(#arrow4)" />
+            <rect x="290" y="34" width="200" height="40" rx="6" fill="none" stroke="var(--accent)" />
+            <text x="390" y="58" text-anchor="middle" fill="var(--accent)">canvas breakpoint buttons</text>
+            <line x1="240" y1="70" x2="290" y2="98" stroke="var(--accent)" marker-end="url(#arrow4)" />
+            <rect x="290" y="88" width="200" height="40" rx="6" fill="none" stroke="var(--accent)" />
+            <text x="390" y="112" text-anchor="middle" fill="var(--accent)">mediaForBreakpoint()</text>
+            <line x1="490" y1="108" x2="530" y2="108" stroke="var(--accent)" marker-end="url(#arrow4)" />
+            <rect x="530" y="88" width="230" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="645" y="106" text-anchor="middle" fill="var(--accent)">min-width or max-width rule</text>
+            <text x="645" y="121" text-anchor="middle" font-size="10" fill="var(--text-dim)">direction depends on which tier is base</text>
+            <text x="20" y="152" font-family="var(--font)" font-size="10.5" fill="var(--text-dim)">add / rename / reorder / pause a tier — UI writes back to the project file</text>
+          </g>
+          <line x1="20" y1="172" x2="1020" y2="172" stroke="var(--border-strong)" />
+          <g class="mono" font-size="11.5">
+            <text x="20" y="196" font-family="var(--font)" font-weight="700" fill="var(--purple)">Stacki</text>
+            <rect x="20" y="204" width="220" height="30" rx="6" fill="var(--purple-soft)" stroke="var(--purple)" />
+            <text x="130" y="223" text-anchor="middle" fill="var(--purple)">BREAKPOINTS (const)</text>
+            <line x1="240" y1="219" x2="280" y2="219" stroke="var(--purple)" marker-end="url(#arrow4)" />
+            <rect x="280" y="204" width="260" height="30" rx="6" fill="none" stroke="var(--purple)" />
+            <text x="410" y="223" text-anchor="middle" fill="var(--purple)">native-styles.ts style panel</text>
+            <text x="560" y="223" font-family="var(--font)" font-size="10.5" fill="var(--text-faint)">1920·1440·1280·base·991·767·479 — no write path back</text>
+          </g>
+        </svg>
+      </figure>
+
+      <figure class="figure">
         <figcaption>
           Where a Webflow site was more than one styled element
           <span class="cap-note">Webflow’s fixed devices are 1920, 1440, 1280, base, 991, 767, and 479. AtomCrafter seeds desktop plus those same 991 / 767 / 479 bands, then stores the list in the project.</span>
@@ -1544,9 +1759,15 @@
     <div class="section">
       <div class="section-label">Section 7</div>
       <h2>Where Each Project Leads</h2>
+      <span class="section-winner ac">Overall: AtomCrafter leads 5 of 5 head-to-head sections <span class="tally">Stacki wins the sub-dimensions it always wins</span></span>
       <p>
         Neither project is strictly "better" — they have diverged into genuinely different products
-        with different strengths.
+        with different strengths. Sections 2 through 6 each resolved to AtomCrafter, but every one of
+        those wins is narrow or mixed, and Stacki keeps the same three advantages — panel
+        decomposition, architecture docs, and a leaner dependency list — in every section where they're
+        relevant. That consistency is itself informative: it is not five different Stacki weaknesses,
+        it is one Stacki strength (code hygiene) that this report's sections happen to ask about five
+        different ways, against one AtomCrafter strength (capability breadth) asked about the same way.
       </p>
 
       <div class="verdict">
@@ -1562,18 +1783,20 @@
             <li>Edit performance — a page mutation copies the changed branch, and undo keeps the previous root by reference instead of deep-cloning the tree.</li>
             <li>Daily DX — searchable shortcuts from one registry, a selection-bound code dock, canvas breakpoints, a framework editor, and light mode that follows the system.</li>
             <li>Webflow-shaped site building — the shared designer, plus project-owned breakpoints and a colour, type, and spacing system written into the site.</li>
+            <li>TypeScript enforcement — the migration finished this pass (0 JS/JSX, 0 <code>@ts-nocheck</code> under <code>src/</code>, plus <code>electron/</code> and <code>shared/</code>), and it ships with a CI typecheck/lint gate and an <code>@ts-nocheck</code> ratchet script blocking new suppressions — a mechanism this report has not confirmed Stacki has.</li>
+            <li>Accessibility markup density — <code>aria-*</code> attributes in 68% of source files against Stacki's 33%, though neither app tests it automatically.</li>
           </ul>
         </div>
         <div class="verdict-card stacki">
           <h3>Stacki leads on…</h3>
           <ul>
-            <li>TypeScript rigour — full <code>.tsx</code> migration with strict prop interfaces. AtomCrafter still has 96 JS/JSX files under <code>src/</code>, and <code>App.jsx</code> is 4,919 lines. The extracted props modules opt out of checking with <code>@ts-nocheck</code>.</li>
-            <li>Panel decomposition — 71 panel files against AtomCrafter’s 50. The 3,822-line <code>PropsPanel.jsx</code> is gone, but <code>PropField.tsx</code> is still 1,013 lines, and Stacki splits further (<code>PropertyOptions</code>, <code>PropertyReorder</code>).</li>
+            <li>Panel decomposition — 71 panel files against AtomCrafter’s 50. The 3,822-line <code>PropsPanel.jsx</code> is gone, but <code>PropField.tsx</code> is now 1,123 lines (up from 1,013), and Stacki splits further (<code>PropertyOptions</code>, <code>PropertyReorder</code>).</li>
             <li>Literal option lists — Stacki can drag-reorder the options of a union prop. AtomCrafter edits that type as text.</li>
             <li>Architecture documentation — living docs with process diagrams, migration tracker, contracts.</li>
-            <li>Version pace — 0.1.32 vs 0.1.23, and 353 stars / 96 forks shows active community validation. The fork’s version number has not moved since the previous pass of this report.</li>
+            <li>Version pace — 0.1.32 vs 0.1.23, and 355 stars / 96 forks shows active community validation. The fork’s version number has not moved across either re-check of this report, despite a full TypeScript migration landing in between.</li>
             <li>Shell weight — 179,121 bytes of <code>styles.css</code>, no token-layer stylesheet, and no animations dock mounted for the life of the window.</li>
             <li>Where the prop editor sits — a Properties tab on the rail while a component is open. AtomCrafter uses a Props | Content switch inside Settings instead.</li>
+            <li>Dependency leanness and multi-contributor review — the two structural advantages that don't show up in any single feature row, covered in Section 8.</li>
           </ul>
         </div>
       </div>
@@ -1592,7 +1815,7 @@
           <div class="lane">
             <div class="who st">Stacki</div>
             <h4>Code structure</h4>
-            <p>TypeScript throughout, and smaller panel modules. The prop-contract capability itself is no longer the gap.</p>
+            <p>Both apps are TypeScript throughout now. Stacki’s remaining edge is finer panel decomposition — 71 files against AtomCrafter’s 50, and a smaller <code>PropField</code>. The prop-contract capability itself is no longer the gap.</p>
           </div>
           <div class="lane">
             <div class="who ac">AtomCrafter</div>
@@ -1621,11 +1844,14 @@
           The framework engine and breakpoint manager are also genuine product differentiators.
         </p>
         <p>
-          <strong>Stacki still has the tighter code organisation. The authoring gap is closed.</strong>
+          <strong>Stacki still has the finer panel split. The authoring gap and the TypeScript gap are both closed.</strong>
           AtomCrafter now edits <code>interface Props</code> from Settings — add, type, default,
           reorder, delete, and a rename that rewrites consumers — and refreshes that list when the
-          file changes on disk. Stacki's remaining lead is the TypeScript migration, the finer panel
-          split, literal-option reordering, and putting the editor on its own rail tab.
+          file changes on disk. Since the previous pass it has also finished converting <code>src/</code>,
+          <code>electron/</code>, and <code>shared/</code> to TypeScript, with a CI gate and an
+          <code>@ts-nocheck</code> ratchet stopping new suppressions — a mechanism this report has not
+          confirmed on Stacki's side. What's left in Stacki's favour is the finer panel decomposition,
+          literal-option reordering, and putting the editor on its own rail tab.
         </p>
         <p>
           <strong>AtomCrafter is more performant where the work happens.</strong>
@@ -1654,14 +1880,519 @@
           interactions, the other thing people came to Webflow for, are in neither app.
         </p>
         <p>
-          <strong>The strategic gap that remains:</strong> items (2) and (3) from the previous pass
-          are in the tree. <code>ComponentPropertiesPanel</code> is mounted behind the Settings
-          toggle, project-wide rename is wired, and <code>PropsPanel.jsx</code> is now five
-          <code>.tsx</code> modules. What is still open is (1) the TypeScript migration —
-          96 JS/JSX files under <code>src/</code>, with the moved props code carrying
-          <code>@ts-nocheck</code> — plus architecture docs at Stacki’s standard, and the pieces
-          of the prop editor Stacki still splits out (literal option lists, a rail tab).
-          <code>PropField.tsx</code> at 1,013 lines is the largest leftover from the decomposition.
+          <strong>The strategic gap that remains:</strong> the component-authoring gap and the
+          TypeScript migration — items (1)–(3) from the original pass — are all closed now.
+          <code>ComponentPropertiesPanel</code> is mounted behind the Settings toggle, project-wide
+          rename is wired, <code>PropsPanel.jsx</code> is five <code>.tsx</code> modules, and as of this
+          pass every file under <code>src/</code>, <code>electron/</code>, and <code>shared/</code> is
+          typed with no <code>@ts-nocheck</code> left. What's still open is architecture docs at
+          Stacki's standard, and the pieces of the prop editor Stacki still splits out further
+          (literal option lists, a rail tab, and a finer decomposition generally).
+          <code>PropField.tsx</code> at 1,123 lines is the largest single leftover.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 8. Recommendation, Activity, Commercial Outlook ── -->
+    <div class="section">
+      <div class="section-label">Section 8</div>
+      <h2>Recommendation, Activity, and Commercial Outlook</h2>
+      <p>
+        The previous seven sections compare what each app does and declare a winner for each. This
+        section covers what those winners don't: which one to actually use, which codebase is more
+        active once you account for one being a private single-operator repo and the other a public
+        multi-contributor one, which has the better shot at commercial traction, and what this report
+        still doesn't know. Written to be checked, not taken on faith — every figure below is sourced
+        the same way as the rest of the report, in the methodology note.
+      </p>
+
+      <div class="summary-box">
+        <h3>Which app would I recommend?</h3>
+        <span class="section-winner tie" style="margin-bottom:16px;">Depends on priorities</span>
+        <p>
+          <strong>If you're choosing a tool to build an Astro site today and you value stability and
+          an outside safety net, pick Stacki.</strong> It's the tool with a public issue tracker,
+          multiple contributors, 355 people who starred it, and 96 who forked it — real, if modest,
+          third-party validation that the tool works for people who aren't its author. It has no
+          light mode and a plainer token system, but nothing in it is a prototype: every feature on
+          its side of the matrix runs.
+        </p>
+        <p>
+          <strong>If you want the more capable design tool and are willing to accept it comes from
+          one operator with no outside users yet, pick AtomCrafter.</strong> The three-tier token
+          system, the breakpoint manager, and the framework engine are real, working, differentiated
+          features Stacki doesn't have at any price. But two things temper that: the animations
+          inspector is a labeled prototype that prints GSAP/Lenis source without running either
+          library, and the Templates rail button opens "coming soon" — a reader evaluating the app
+          by its UI, not its source, would reasonably expect both to work. Being unbiased here means
+          not letting the deeper token system distract from the two surfaces that overclaim.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <figcaption>
+          Who each app actually fits
+          <span class="cap-note">Not a rematch of the verdict in Section 7 — this is about the profile of person each tool suits, independent of which one has more checkmarks.</span>
+        </figcaption>
+        <div class="verdict">
+          <div class="verdict-card atomcrafter">
+            <h3>Choose AtomCrafter if…</h3>
+            <ul>
+              <li>You're designing a site's whole visual system — colour, type, spacing, breakpoints — and want that system to be project data, not hand-written CSS.</li>
+              <li>You can tolerate a private, single-operator dependency and would rebuild or fork if that operator stopped maintaining it.</li>
+              <li>You're comfortable ignoring the Templates button and the animations dock until they either ship or get pulled.</li>
+              <li>You want the current feature leader and are willing to be an early, effectively sole, user.</li>
+            </ul>
+          </div>
+          <div class="verdict-card stacki">
+            <h3>Choose Stacki if…</h3>
+            <ul>
+              <li>You want a tool whose claims you can check against other users' issues and PRs before you commit to it.</li>
+              <li>You'd rather have fewer features that all work than more features where two are placeholders.</li>
+              <li>Bus factor matters to you — three contributors and an open issue tracker beat one operator, even a fast one.</li>
+              <li>You don't need dual-mode theming or a project-owned breakpoint system, and Webflow's fixed seven-width scale is fine.</li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="figure">
+        <figcaption>
+          Codebase activity: one private operator vs. a public project
+          <span class="cap-note">Measured two different ways because "active" means something different for each ownership model. Figures pulled 2026-09-23; AtomCrafter's fork point from Stacki was 2026-09-07 — its own commit history is 16 days old, layered on top of 110 inherited upstream commits.</span>
+        </figcaption>
+        <span class="section-winner tie">Tie — depends which failure mode you price in</span>
+        <div class="bar-name" style="margin: 4px 0 8px; font-weight: 650; color: var(--text);">Commit velocity (commits per day — same unit, directly comparable)</div>
+        <div class="bars">
+          <div class="bar-row"><div class="bar-name">AtomCrafter (16 days since fork, own commits only)</div><div class="bar-track"><div class="bar-fill ac" style="width: 100%"></div></div><div class="bar-num">22.6 / day</div></div>
+          <div class="bar-row"><div class="bar-name">Stacki (trailing 30 days)</div><div class="bar-track"><div class="bar-fill st" style="width: 24%"></div></div><div class="bar-num">5.4 / day</div></div>
+        </div>
+        <div class="legend" style="margin-bottom: 22px;">
+          <span><i class="swatch-ac"></i>AtomCrafter</span>
+          <span><i class="swatch-st"></i>Stacki</span>
+        </div>
+
+        <table class="compare-table">
+          <thead>
+            <tr><th>Signal</th><th>AtomCrafter</th><th>Stacki</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Repo age</td>
+              <td>16 days as its own commit history (forked from Stacki 2026-09-07); 110 inherited upstream commits sit underneath it</td>
+              <td>5.5 months (created 2026-04-06)</td>
+            </tr>
+            <tr>
+              <td>Total commits</td>
+              <td>362 (post-fork) + 110 inherited = 472</td>
+              <td>247</td>
+            </tr>
+            <tr>
+              <td>Contributors, ever</td>
+              <td>1 human (Aaron Smyth), committing under two git identities including an automated one</td>
+              <td>2 humans (<code>flowtricks</code>, <code>maciejkociela</code>) + 1 shared bot identity</td>
+            </tr>
+            <tr>
+              <td>Open issues / PRs (public tracker)</td>
+              <td>11 open, 278 closed — filed and closed entirely by the same operator</td>
+              <td>18 open, 14 open PRs — filed by people other than the maintainer</td>
+            </tr>
+            <tr>
+              <td>External validation</td>
+              <td>None available — repository is private</td>
+              <td>355 stars, 96 forks, 16 subscribers</td>
+            </tr>
+          </tbody>
+        </table>
+      </figure>
+
+      <div class="summary-box">
+        <h3>What the activity numbers actually say</h3>
+        <p>
+          <strong>By raw throughput, AtomCrafter is far more active: 362 commits in 16 days is roughly
+          22.6 a day, against Stacki's ~5.4 a day over the last month.</strong> But throughput isn't the
+          whole story. AtomCrafter's commits come from one human (Aaron Smyth) working with an AI
+          coding agent under two git identities (<code>Aaron Smyth</code>, <code>Apex Shift</code>) —
+          a single point of failure and a single point of judgment, with no outside reviewer forcing
+          a PR to survive contact with another opinion before it merges. Stacki's lower but steadier
+          rate comes from at least two humans (<code>flowtricks</code>, <code>maciejkociela</code>)
+          plus a shared Claude Code account, feeding a public tracker with 18 open issues filed by
+          people who are not the maintainer.
+        </p>
+        <p>
+          <strong>"More active" therefore depends on which failure mode you're pricing in.</strong>
+          If the risk you care about is stagnation — a tool that stops shipping — AtomCrafter is
+          currently the safer bet by a wide margin. If the risk you care about is a single operator
+          burning out, changing priorities, or shipping something nobody else caught, Stacki's slower,
+          multi-party pace is the safer bet. Neither number should be read as "better" on its own.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <figcaption>
+          Commercial potential and the capacity to pioneer
+          <span class="cap-note">Speculative by nature — read as analysis, not a projected valuation. Both packages declare an MIT license in <code>package.json</code>; AtomCrafter's repository itself is private, which is the more binding fact for anyone trying to actually use that license.</span>
+        </figcaption>
+        <span class="section-winner tie">Tie — better product vs. better distribution</span>
+        <div class="lanes">
+          <div class="lane">
+            <div class="who ac">AtomCrafter</div>
+            <h4>Product edge, unproven distribution</h4>
+            <p>The token system, framework engine, and breakpoint manager are the kind of feature a paying user would notice. Nothing about the <em>codebase</em> shows a monetization path or a single external user yet, though the operator has since stated an intent to charge for cloud CMS and cloud template hosting (Section 9) — a real plan, but an unshipped one, so it doesn't move this pass's verdict. Its high commit velocity is also its biggest commercial risk: one operator can pioneer fast, but a buyer or investor is pricing in what happens if that operator stops.</p>
+          </div>
+          <div class="lane">
+            <div class="who st">Stacki</div>
+            <h4>Distribution already earned, product edge thinner</h4>
+            <p>355 stars and 96 forks are real top-of-funnel that a closed, private repo cannot generate no matter how good the code is — that's the open-core playbook's actual value, and Stacki already has it for free. Its commercial ceiling is capped by its feature set: nothing in the current tree differentiates it enough to charge for, so its path to revenue is support/hosting/enterprise features layered on top of what's already free, not the product itself.</p>
+          </div>
+        </div>
+        <div class="split-2" style="margin-top: 12px;">
+          <div class="mini ac">
+            <h4>Where AtomCrafter is better positioned to pioneer</h4>
+            <p>Zero-consensus-latency. A single operator plus an AI agent can ship a breakpoint manager or a token-lint gate in days without a design review, an RFC, or a maintainer's approval — the same structure that makes it a bus-factor risk is what makes it fast. That advantage is real for as long as one person can hold the whole system in their head; it is not a structural advantage that scales past that.</p>
+          </div>
+          <div class="mini st">
+            <h4>Where Stacki is better positioned to pioneer</h4>
+            <p>More eyes filing more issues is a wider net for catching the ideas a single operator wouldn't think of, even if it ships them slower. 18 open issues and 96 forks are 96 chances for someone else's fork to become the feature AtomCrafter would have had to build itself. That advantage compounds with time and adoption; AtomCrafter, being private, cannot receive it at all.</p>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-ac"></i>AtomCrafter</span>
+          <span><i class="swatch-st"></i>Stacki</span>
+        </div>
+      </figure>
+
+      <div class="summary-box">
+        <h3>What this report doesn't verify</h3>
+        <p>Called out explicitly so the winners above aren't mistaken for more certainty than the evidence supports:</p>
+        <ul>
+          <li><strong>Bundle size is stale.</strong> AtomCrafter's <code>dist/</code> figures in Section 4 are carried forward from an earlier pass; neither app was rebuilt for this one, so no bundle numbers here are current.</li>
+          <li><strong>No automated accessibility testing exists in either app.</strong> The aria/role density row in Section 2 is a markup-presence proxy, not a WCAG conformance check — checked directly, both trees lack an axe-core or jest-axe style test.</li>
+          <li><strong>Neither codebase has had an independent security audit</strong> that this report could locate. Both run arbitrary project code (Astro dev servers, terminal access) inside an Electron app with filesystem access — a real attack surface this report doesn't evaluate.</li>
+          <li><strong>Every DX and performance claim is a source-code reading, not a user study.</strong> No session with a person unfamiliar with either app has informed this report's "better DX" calls.</li>
+          <li><strong>Stacki's "3 contributors" may overstate independent review.</strong> One of the three, the <code>claude</code> identity, is an AI coding account rather than a distinct human reviewer — the same category of tool AtomCrafter's operator uses directly. If that account is largely automation-driven the same way AtomCrafter's commits are, Stacki's effective human bus factor may be closer to 2 than 3, which would narrow — not erase — its activity-section advantage.</li>
+        </ul>
+      </div>
+
+      <div class="summary-box">
+        <h3>The honest bottom line</h3>
+        <p>
+          On features, AtomCrafter is ahead today, and the gap is real, not cosmetic — three-tier
+          tokens with a lint gate, a project-owned breakpoint system, and a colour/type/spacing engine
+          are genuine capability Stacki doesn't have. On implementation quality of the features both
+          apps share, it's close to a wash, with Stacki's finer panel decomposition the one clear,
+          durable edge. On activity, the honest answer is "it depends what you're measuring" —
+          AtomCrafter ships faster, Stacki ships more safely. On commercial potential, AtomCrafter has
+          the better product and the worse distribution, and Stacki has the reverse; neither has
+          both, and this report can't responsibly declare a winner on a question that turns on a
+          go-to-market decision nobody has made yet.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 9. Roadmap ── -->
+    <div class="section">
+      <div class="section-label">Section 9</div>
+      <h2>Roadmap: What's Planned</h2>
+      <p>
+        Unlike every other section, this one isn't read from source — it's the operator's stated
+        intent as of 2026-09-23, not yet reflected in commit <code>0b0776c</code> or anywhere this
+        report could verify it. It doesn't change any winner chip above; it changes the trajectory
+        those chips are frozen snapshots of. Kept separate and clearly labeled so it can't be mistaken
+        for a shipped capability the way Templates or Animations currently might be.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          Sixteen items, four kinds of change
+          <span class="cap-note">Grouped by what kind of change each one is, not the order they were listed in. "Resolves" points at a specific criticism elsewhere in this report that the item would address if shipped as described.</span>
+        </figcaption>
+        <table class="compare-table">
+          <thead>
+            <tr><th>Planned item</th><th>Kind of change</th><th>Resolves, if shipped</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Full repo rebrand to Atom Crafter</td>
+              <td>Identity</td>
+              <td>The mismatch between the product name and the <code>stackiwp</code> repo/package name; doesn't itself touch the private-repo/MIT-license inconsistency noted in Section 8.</td>
+            </tr>
+            <tr>
+              <td>Animations prototype removed; only shown when the target Astro project already depends on <code>gsap</code></td>
+              <td>Cleanup / honesty fix</td>
+              <td>Directly resolves this report's most repeated criticism (Sections 3, 5, 7): a rail surface that prints GSAP/Lenis source without running either library. Gating on a real dependency turns it from a decorative prototype into a feature that only appears when it can actually do something.</td>
+            </tr>
+            <tr>
+              <td>Templates Manager — local and cloud (paid)</td>
+              <td>Manager / IA + Monetization</td>
+              <td>Resolves the other repeated criticism: the Templates rail button that "opens coming soon" (Section 5). The cloud tier is also this report's first concrete, stated monetization path (Section 8).</td>
+            </tr>
+            <tr>
+              <td>Local JSON-based CMS, then a cloud CMS (paid)</td>
+              <td>Manager / IA + Monetization</td>
+              <td>Evolves an already-shared feature (Section 3's CMS row is a tie) into a two-tier product with its own paid layer — a second stated monetization path.</td>
+            </tr>
+            <tr>
+              <td>Class Manager</td>
+              <td>Manager / IA</td>
+              <td>New surface; the style panel currently styles a class in place (Section 6) without a dedicated management view for the class list itself.</td>
+            </tr>
+            <tr>
+              <td>Variables Manager</td>
+              <td>Manager / IA</td>
+              <td>Formalizes the existing Variables panel (Section 3, shared) into the same Manager pattern as the rest of this list.</td>
+            </tr>
+            <tr>
+              <td>Font Manager</td>
+              <td>Manager / IA</td>
+              <td>New surface — neither app currently has a dedicated typography-asset manager separate from the style panel and, on AtomCrafter, the framework engine's type scale.</td>
+            </tr>
+            <tr>
+              <td>Components Manager</td>
+              <td>Manager / IA</td>
+              <td>Formalizes the existing component palette (Section 3, shared) into the Manager pattern.</td>
+            </tr>
+            <tr>
+              <td>Layouts Manager</td>
+              <td>Manager / IA</td>
+              <td>Formalizes existing layout selection (Section 3, shared) into the Manager pattern.</td>
+            </tr>
+            <tr>
+              <td>All Managers unified in one UI</td>
+              <td>IA / DX</td>
+              <td>Directly answers this report's DX criticism that AtomCrafter's rail is busier than Stacki's and not all of it works (Section 5). Consolidation is also the mechanism by which the Class/Variables/Font/Components/Layouts/Templates/CMS Managers above stop being seven more rail buttons.</td>
+            </tr>
+            <tr>
+              <td>UI refactored to be systemised by tokens, panels, and components</td>
+              <td>Architecture / DX</td>
+              <td>Extends the three-tier design-token discipline AtomCrafter already applies to the <em>site</em> it edits (Section 2) into the editor's <em>own</em> UI — currently a separate, less formal system.</td>
+            </tr>
+            <tr>
+              <td>SEO features, Yoast-for-WordPress-shaped</td>
+              <td>New capability</td>
+              <td>No equivalent in either app today; not a resolution of an existing criticism, a genuinely new capability area this report hasn't scored either app on.</td>
+            </tr>
+            <tr>
+              <td>New "open project" options</td>
+              <td>Onboarding / DX</td>
+              <td>Not specified further; would sit alongside the existing WelcomeWizards row (Section 3, shared).</td>
+            </tr>
+            <tr>
+              <td>Save a site as a starter template, offered from the welcome screen</td>
+              <td>Onboarding / DX</td>
+              <td>New capability on top of the existing new-project scaffold (Section 3, shared); also the natural feeder for the local half of the planned Templates Manager.</td>
+            </tr>
+            <tr>
+              <td>Virtual tour / onboarding flow, plus <code>(?)</code> icons throughout the UI that play a short explainer video on hover</td>
+              <td>Onboarding / DX</td>
+              <td>Extends Section 5's "Learn the tool" lane, which currently credits AtomCrafter's edge to a single shortcut registry feeding tooltips and a filterable panel. Video-on-hover would be a second, richer onboarding layer Stacki has no equivalent of — a tooltip string is the ceiling of what Stacki's rail currently explains.</td>
+            </tr>
+            <tr>
+              <td>Partners program — a directory where AtomCrafter users can be found and hired, Upwork-style (cloud, paid)</td>
+              <td>Manager / IA + Monetization</td>
+              <td>A third stated cloud revenue line alongside the cloud CMS and cloud Templates marketplace (Section 8's commercial-potential figure). Unlike those two, its value depends on AtomCrafter actually reaching adoption — a directory of zero freelancers hires no one — which ties it directly to Section 10's hypothetical growth paths rather than to anything in the current codebase.</td>
+            </tr>
+          </tbody>
+        </table>
+      </figure>
+
+      <div class="summary-box">
+        <h3>What would actually move, if all sixteen shipped</h3>
+        <p>
+          <strong>Two of this report's specific, repeated criticisms have a named fix already
+          planned</strong> — the dead Templates button and the non-functional animations prototype —
+          which is worth more than a generic "we'll polish it" promise because both fixes are concrete
+          enough to verify later: does the Templates rail button do something, and does the animations
+          surface only appear when <code>gsap</code> is an actual dependency of the open project. Re-run
+          Section 5 against a future commit and both should be checkable in minutes.
+        </p>
+        <p>
+          <strong>Three items are the first real monetization surface this report has seen.</strong>
+          Section 8 concluded AtomCrafter has "the better product and the worse distribution" with no
+          visible path to revenue. A paid cloud CMS, a paid cloud template marketplace, and a paid
+          partners directory are exactly the kind of layer that pattern predicts — free, powerful local
+          tooling with hosted services on top — and they're the first sign of a go-to-market decision
+          actually being made, not just available in principle. The partners directory is the odd one
+          out: unlike the CMS and Templates layers, which are useful the moment one person uses them,
+          a hire-a-freelancer directory needs both sides of a market to already exist, so its value is
+          a function of the adoption Section 10 only hypothesizes, not something shipping it alone would
+          create. All three remain unshipped, so Section 8's "neither has both" conclusion stands until
+          one exists to evaluate.
+        </p>
+        <p>
+          <strong>The seven-Manager list is a bet on consolidation, not just addition.</strong> Taken
+          individually, Class/Variables/Font/Components/Layouts/Templates/CMS Managers would make
+          AtomCrafter's rail busier, not quieter — worsening the exact DX gap Section 5 already flags
+          against Stacki's shorter list. The plan explicitly pairs that expansion with unifying them
+          into one UI; whether that unification actually lands, or seven Manager entry points ship
+          before the unifying shell does, is the detail that will decide whether this item is a DX win
+          or the Templates-button problem multiplied by seven.
+        </p>
+        <p>
+          <strong>The rebrand is the only item with no product effect.</strong> It resolves a naming
+          inconsistency, not a capability gap, and doesn't touch the private-repo-declaring-an-MIT-license
+          mismatch this report flagged in Section 8 — that's a licensing decision, not a naming one, and
+          would need its own explicit resolution.
+        </p>
+        <p>
+          <strong>The onboarding item is the cheapest win on the list, relative to its DX payoff.</strong>
+          Section 5 already credits AtomCrafter's shortcut registry as a real advantage over Stacki's
+          plain tooltip strings — one of which points at a shortcut the app doesn't listen for.
+          <code>(?)</code>-icon explainer videos are the same kind of self-teaching surface applied
+          everywhere else in the UI, and unlike the Manager consolidation it doesn't carry a risk of
+          making the interface more cluttered in the meantime — it can ship incrementally, icon by
+          icon, without a big-bang unification moment to get right.
+        </p>
+      </div>
+    </div>
+
+    <!-- ── 10. Hypothetical: two growth paths ── -->
+    <div class="section">
+      <div class="section-label">Section 10</div>
+      <h2>Hypothetical: Open Source, or a Bigger Private Team</h2>
+      <p>
+        <strong>Not a verdict, and not part of the scorecard.</strong> Every other section in this
+        report reads from source or from a directly sourced figure. This one is reasoning under a
+        stated assumption the operator supplied: that going public (open source, matching Stacki's
+        current model) or staying private while funding a bigger team would each bring AtomCrafter to
+        roughly Stacki's present adoption — 355 stars, 96 forks — on the theory that a comparable
+        product with a strong developer/designer experience earns comparable numbers. That assumption
+        is doing real work in this analysis, and it's worth stating plainly before testing it: it's
+        more load-bearing for one of the two paths than the other, which the first callout below
+        gets into.
+      </p>
+
+      <figure class="figure">
+        <figcaption>
+          Two paths from the same starting point
+          <span class="cap-note">Both branches assume Stacki-equivalent adoption is reached. What differs is how each path gets there, and what it costs to keep once it arrives.</span>
+        </figcaption>
+        <div class="trunk">
+          <div class="trunk-shared">
+            AtomCrafter today
+            <span>Feature-ahead (Sections 2–6), single operator, private, no external distribution</span>
+          </div>
+          <div class="trunk-stem"></div>
+          <div class="trunk-fork">
+            <div class="branch ac">
+              <h4>Path A — Go public</h4>
+              <ul>
+                <li>Repo opens; adoption assumed to reach Stacki-scale organically</li>
+                <li>Bus factor grows only if strangers actually send PRs — stars alone don't guarantee that (Stacki itself has 355★ and 2 human contributors)</li>
+                <li>Client code becomes forkable — including by a future version of exactly what this operator did to Stacki</li>
+                <li>Cloud CMS / cloud Templates stay defensible only if they're hosted services, not code in the open repo; the partners directory gets a head start instead, since it needs a crowd either way</li>
+              </ul>
+            </div>
+            <div class="branch st">
+              <h4>Path B — Stay private, hire</h4>
+              <ul>
+                <li>Repo stays closed; adoption assumed to reach the same scale through a paid/marketed channel instead</li>
+                <li>Bus factor grows by direct hire — slower, costs money, but the org controls who joins</li>
+                <li>No fork risk from outsiders; a well-resourced competitor could still out-build from scratch, just not from this code</li>
+                <li>Every current differentiator (tokens, framework engine, breakpoints, both planned Managers) stays proprietary by default</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch-sh"></i>Shared starting point</span>
+          <span><i class="swatch-ac"></i>Path A — public</span>
+          <span><i class="swatch-st"></i>Path B — private</span>
+        </div>
+      </figure>
+
+      <table class="compare-table">
+        <thead>
+          <tr><th>Dimension</th><th>Path A — Open source</th><th>Path B — Private, bigger team</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>How adoption is actually reached</td>
+            <td>Through the same free, low-friction mechanism that produced Stacki's 355★/96 forks — the assumption's native channel.</td>
+            <td>Requires a paid or marketed channel to reach an equivalent number, since a private repo cannot accumulate public stars at all. The harder half of the stated assumption.</td>
+          </tr>
+          <tr>
+            <td>Bus factor / resilience</td>
+            <td>Improves only if adoption converts into contributors, not just stargazers — Stacki's own 355★-to-2-humans ratio (Section 8) is the caution here, not a guarantee.</td>
+            <td>Improves directly and predictably with each hire, at a real cash cost, and without needing anyone outside the company to show up.</td>
+          </tr>
+          <tr>
+            <td>Development velocity</td>
+            <td>Gains outside contributors' effort but loses the "zero-consensus-latency" edge Section 8 named as AtomCrafter's current pioneering advantage — PRs from strangers need review.</td>
+            <td>Keeps the single-operator (now single-team) velocity advantage intact; a funded team can move faster still without needing external consensus.</td>
+          </tr>
+          <tr>
+            <td>Fork risk</td>
+            <td>Real and self-referential: this report exists because a single operator forked Stacki and out-built it in 16 days. Nothing stops the same move against a public AtomCrafter.</td>
+            <td>None from outsiders — there's no public code to fork. A competitor could still build a rival product from scratch, just not from this codebase.</td>
+          </tr>
+          <tr>
+            <td>Commercial moat on the three planned paid layers (Section 9)</td>
+            <td>Intact <em>only if</em> cloud CMS, cloud Templates, and the partners directory are architected as hosted services the open client calls, not license-gated code shipped inside the open repo. The partners directory carries an extra dependency Path A doesn't help with either way: it needs adoption to have any value at all, gated or not.</td>
+            <td>Intact by default — nothing is exposed, so the architecture question doesn't have to be answered correctly to keep the moat.</td>
+          </tr>
+          <tr>
+            <td>Reversibility</td>
+            <td>Low. Code once published is copyable indefinitely, even if the repo is later re-privated.</td>
+            <td>High. A private company can open-source later; going private after being public cannot claw back what already left.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="summary-box">
+        <h3>The assumption is easier to grant for one path than the other</h3>
+        <p>
+          Stars and forks are a native output of being open source — they cost the maintainer nothing
+          but code and are frictionless for a visitor to give. A private product reaching the same
+          <em>number</em> would have to earn it through a fundamentally different mechanism — paying
+          customers, press, word of mouth in a market with no free public repo to browse — and
+          wouldn't show up as GitHub stars at all, since there'd be no public repo to star. Granting
+          "AtomCrafter reaches Stacki's adoption number" is close to free under Path A and a genuine,
+          unproven commercial claim under Path B. That asymmetry doesn't decide the hypothetical, but
+          it means Path B is carrying a heavier assumption than Path A for the same stated outcome.
+        </p>
+      </div>
+
+      <div class="summary-box">
+        <h3>The fork risk is not abstract — it's this report's own subject</h3>
+        <p>
+          AtomCrafter is the demonstration case for what Path A risks: a single operator, working with
+          an AI coding agent, forked a public repository and out-built its original maintainer's
+          feature set within about sixteen days (Section 8). Opening AtomCrafter's own source doesn't
+          make that less likely to happen again — if anything, this report is proof the pattern works.
+          The counter-argument is that AtomCrafter's actual moat, per Section 9's roadmap, is shifting
+          toward two hosted services (cloud CMS, cloud Templates) rather than client features — and a
+          hosted service can't be forked the way a repository can. Whether Path A is survivable turns
+          entirely on whether that architectural line holds: paid capability living on a server
+          AtomCrafter operates, not as a flag inside code a forker can flip.
+        </p>
+      </div>
+
+      <div class="summary-box">
+        <h3>A conditional answer, not a flat one</h3>
+        <p>
+          <strong>If the three planned paid layers end up architected as hosted services</strong> —
+          which the "cloud CMS" and "cloud Templates" framing in Section 9 already suggests — <strong>Path
+          A plausibly dominates on a multi-year horizon.</strong> It borrows the one thing Stacki has
+          that AtomCrafter doesn't (distributed trust and a wider bug/idea net, per Section 8's
+          activity comparison) while keeping the actual revenue surface fork-proof, because copying a
+          client doesn't copy the servers behind it. The risk it carries — a hostile fork repeating
+          this operator's own playbook — is real but doesn't touch the money. The partners directory
+          is the one layer Path A would actually help, not just fail to hurt: it's a two-sided market,
+          and open-sourcing is one of the more credible ways to bootstrap the supply side of one.
+        </p>
+        <p>
+          <strong>If instead the paid layers turn out to be code-level gates inside a now-open client</strong>
+          — a license check, a feature flag, anything a forker could strip — <strong>Path B dominates
+          instead</strong>, because Path A would then be giving away the exact thing it's trying to
+          monetize, in the one codebase already proven able to fork fast and well.
+        </p>
+        <p>
+          Both paths share one real cost the "similar adoption" assumption doesn't count: Path A's
+          zero-consensus-latency velocity — this report's own name for AtomCrafter's current
+          pioneering edge in Section 8 — softens under either path, just for different reasons.
+          Outside contributors need review under Path A; a bigger team needs coordination under Path
+          B. Neither path keeps today's single-operator speed at today's adoption-zero scale.
         </p>
       </div>
     </div>
@@ -1675,8 +2406,14 @@
         The first pass used the GitHub CLI (<code>gh api</code>) to inspect the
         flowtricks/stacki repository at commit <code>main</code> (pushed 2026-09-20) and the local
         AtomCrafter codebase at version 0.1.23 (commit <code>6a040c0</code>, 2026-09-22).
-        This pass re-counts AtomCrafter at the same version, commit <code>a28fbe9</code>
-        (2026-09-22). Stacki’s column is the previous pass; it was not re-cloned.
+        A second pass re-counted AtomCrafter at commit <code>a28fbe9</code> (2026-09-22).
+        A third pass re-counted AtomCrafter again at commit <code>0b0776c</code> (2026-09-23),
+        still version 0.1.23, and added a section-by-section winner verdict, mechanism diagrams
+        (originally published as a separate companion document, now merged into this file and
+        removed as a standalone), an accessibility-markup row, and a codebase-activity comparison.
+        Stacki’s upstream has not been pushed to since the first pass
+        (<code>flowtricks/stacki</code> <code>pushed_at</code> is still 2026-09-20 per <code>gh api</code>),
+        so its column is carried forward unchanged rather than re-cloned.
         File counts, line counts, and feature presence were verified by direct inspection of source.
         <code>src/</code> file counts exclude <code>src/prototypes/</code>. Panel modules are the
         non-CSS files in <code>src/panels/</code>. Token lines are
@@ -1684,45 +2421,128 @@
       </p>
       <p>
         Performance figures are structural, not timed. Save delays and the 150&nbsp;ms style nudge were
-        read from AtomCrafter <code>src/page/usePageModel.ts</code> and <code>electron/pages.js</code>, and
+        read from AtomCrafter <code>src/page/usePageModel.ts</code> and <code>electron/pages.ts</code>
+        (renamed from <code>electron/pages.js</code> since the last pass), and
         from Stacki <code>saveDelay</code> / <code>mutateModel</code> in <code>src/App.tsx</code> and
         <code>STYLE_NUDGE_MS</code> in <code>electron/main.ts</code>. The clone comparison is
-        <code>producePageModel</code> against <code>cloneEditorModel</code> in
+        <code>producePageModel</code> — in <code>src/page/pageModelProduce.ts</code>, a separate file from
+        <code>usePageModel.ts</code> that an earlier pass's methodology note conflated — against
+        <code>cloneEditorModel</code> in
         <code>shared/editor-model.ts</code>. Stylesheet bytes are
         <code>wc -c</code> on the local token and style files, and the GitHub blob size of Stacki
-        <code>src/styles.css</code> (179,121). The renderer sizes are the existing AtomCrafter
-        <code>dist/assets</code> build. Stacki was not rebuilt, and no paired page was benchmarked.
+        <code>src/styles.css</code> (179,121). The renderer sizes are carried forward from an earlier
+        pass's AtomCrafter <code>dist/assets</code> build; no <code>dist/</code> exists locally this pass,
+        so neither app's bundle was remeasured and no paired page was benchmarked.
         Import graph for <code>gsap</code>, <code>lenis</code>, and <code>@floating-ui/react</code> was
-        checked under <code>src/</code>: only <code>mutative</code> is imported.
+        re-checked under <code>src/</code>: still only <code>mutative</code> is imported.
       </p>
       <p>
         The interface comparison reads the shells rather than running them side by side. AtomCrafter:
-        <code>src/ui/PanelRail.jsx</code>, <code>src/panels/WelcomeScreen.jsx</code>,
-        <code>src/panels/CodeDock.jsx</code>, <code>src/panels/FrameworkPanel.jsx</code>,
-        <code>src/panels/GitChip.jsx</code>, <code>src/panels/ShortcutsPanel.tsx</code>,
-        <code>shared/shortcuts/registry.ts</code>, and the right-hand tabs in <code>src/App.jsx</code>.
-        Stacki, on <code>main</code>: <code>src/ui/LeftRail.tsx</code> (including the ⌥V tooltip and the
-        key handler that does not match it), <code>src/panels/WelcomeScreen.tsx</code>,
-        <code>src/panels/ComponentPropertiesPanel.tsx</code>, <code>src/ui/CodeWindow.tsx</code>,
-        and the Style/Settings tabs in <code>src/App.tsx</code>. Git conflict and branch-switch
-        dialogs exist in both <code>GitChip</code> implementations; they are treated as shared.
+        <code>src/ui/PanelRail.tsx</code>, <code>src/panels/WelcomeScreen.tsx</code>,
+        <code>src/panels/CodeDock.tsx</code>, <code>src/panels/FrameworkPanel.tsx</code>,
+        <code>src/panels/GitChip.tsx</code>, <code>src/panels/ShortcutsPanel.tsx</code>,
+        <code>src/panels/SettingsPane.tsx</code>, <code>shared/shortcuts/registry.ts</code>, and the
+        right-hand tabs in <code>src/App.tsx</code> (all <code>.jsx</code> in the first pass, converted
+        to <code>.tsx</code> since). Stacki, on <code>main</code>: <code>src/ui/LeftRail.tsx</code>
+        (including the ⌥V tooltip and the key handler that does not match it),
+        <code>src/panels/WelcomeScreen.tsx</code>, <code>src/panels/ComponentPropertiesPanel.tsx</code>,
+        <code>src/ui/CodeWindow.tsx</code>, and the Style/Settings tabs in <code>src/App.tsx</code>.
+        Git conflict and branch-switch dialogs exist in both <code>GitChip</code> implementations; they
+        are treated as shared. Component-props entry points on AtomCrafter are
+        <code>src/panels/SettingsPane.tsx</code> switching to
+        <code>src/panels/ComponentPropertiesPanel.tsx</code>, with the instance side in
+        <code>src/panels/PropsPanel.tsx</code> and its four extracted modules; on Stacki they are
+        <code>src/ui/LeftRail.tsx</code> and Stacki's own <code>ComponentPropertiesPanel.tsx</code>,
+        <code>PropertyOptions.tsx</code>, <code>PropertyReorder.tsx</code>.
       </p>
       <p>
         The Webflow comparison treats the style panel as the clone. Stacki’s fixed device list is
         <code>BREAKPOINTS</code> in <code>src/style-panel/lib/native-styles.ts</code> (1920, 1440,
-        1280, base, 991, 767, 479). AtomCrafter’s list is <code>shared/breakpoints.mjs</code>,
+        1280, base, 991, 767, 479). AtomCrafter’s list is <code>shared/breakpoints.ts</code>
+        (converted from <code>.mjs</code> since an earlier pass),
         seeded with desktop plus 991 / 767 / 479 and rewritten from the project file, with cascade
         direction in <code>mediaForBreakpoint</code>. The framework writer is
-        <code>src/framework-engine.ts</code>. Component props on the fork are
-        <code>src/panels/SettingsPane.tsx</code> switching to
-        <code>src/panels/ComponentPropertiesPanel.tsx</code>; the instance side is
-        <code>PropsPanel.tsx</code> and the four modules extracted from it. Stacki’s column for
-        that job is still its rail-mounted <code>ComponentPropertiesPanel</code> from the first pass.
+        <code>src/framework-engine.ts</code>. Stacki’s column for the props job is still its
+        rail-mounted <code>ComponentPropertiesPanel</code> from the first pass.
         The dirty-state branch switch is <code>SwitchBranchModal.tsx</code> (leave the changes, or
-        commit first). It does not preview the other branch in a worktree; the earlier “worktree
+        commit first). It does not preview the other branch in a worktree; an earlier “worktree
         preview” row overstated Stacki, whose own survey described the same guard.
         Interactions were checked by searching both trees:
         pseudo-states exist in the style panel; no timeline is applied to the page.
+      </p>
+      <p>
+        The accessibility row counts files containing at least one <code>aria-</code> or
+        <code>role="</code> match: <code>grep -rl</code> against AtomCrafter's local <code>src/</code>,
+        and GitHub's code-search API (<code>search/code</code>, scoped to <code>repo:flowtricks/stacki</code>)
+        for Stacki, since it isn't cloned locally. The two search methods are not perfectly equivalent —
+        GitHub's index may tokenize differently than a literal <code>grep</code> — so the percentages are
+        read as a rough proxy for markup density, not an exact count. Neither tree was checked for an
+        automated accessibility test.
+      </p>
+      <p>
+        Section 8's activity figures come from <code>git log</code> against this local checkout
+        (commit counts, author identities, date ranges, fork-point commit) and from
+        <code>gh api</code> against both GitHub repositories (<code>repos/apexshift/stackiwp</code>
+        for private visibility, issue counts, and license field; <code>repos/flowtricks/stacki</code>
+        and <code>repos/flowtricks/stacki/stats/contributors</code> for stars, forks, subscribers,
+        contributor logins, and commit counts on <code>main</code>), all pulled 2026-09-23.
+        AtomCrafter's fork point is the first commit authored by <code>Apex Shift</code> or
+        <code>Aaron Smyth</code> in the local history (2026-09-07); everything before that in
+        <code>git log</code> is inherited Stacki authorship (<code>Timothy Ricks</code>,
+        <code>Maciej Kociela</code>) and is excluded from AtomCrafter's own velocity and
+        contributor figures. The commercial-outlook section is analysis, not a sourced claim —
+        it draws on the feature and activity figures already established elsewhere in this report
+        rather than on any external market data. Section-winner tallies in this report's scorecard
+        and section chips are counted by table row where a table exists (Section 2), and by the
+        section's own holistic verdict sentence where it doesn't (Sections 3–6); both methods are
+        disclosed inline rather than hidden behind a single unexplained badge.
+      </p>
+      <p>
+        Section 9 is the one exception to this report's read-from-source rule: it records the
+        AtomCrafter operator's stated roadmap, communicated 2026-09-23, and is not verified against
+        <code>0b0776c</code> or any public issue tracker, changelog, or design document — none of the
+        sixteen items were found in the codebase during this pass. It is included because the header
+        promises a read on trajectory as well as current state, and because two items name a specific
+        fix to a criticism this report makes elsewhere (Section 5's Templates button and animations
+        prototype) precisely enough to be checked against a future commit. Treat every claim in
+        Section 9 as intent, not as shipped fact, until a later pass of this report re-verifies it
+        from source the way every other section is.
+      </p>
+      <p>
+        Section 10 is reasoning, not measurement, and carries no winner chip because it isn't
+        evaluating a shipped product — it's projecting two futures from a stated premise (Stacki-equivalent
+        adoption under either path) that this report did not independently establish as likely. Every
+        figure it cites (355★/96 forks, the 16-day fork timeline, the 355★-to-2-human-contributor
+        ratio, the three planned paid layers) is pulled from Sections 8 and 9 above rather than freshly
+        sourced; the reasoning connecting them is analysis, explicitly labeled as conditional on how
+        the planned paid layers end up architected. It is excluded from the scorecard for the same
+        reason Section 9 is: nothing in it has happened yet.
+      </p>
+    </div>
+
+    <div class="gun-to-head">
+      <h3>Gun to Head</h3>
+      <p class="lead">Today, I'd adopt <strong>AtomCrafter</strong>.</p>
+      <p>
+        Not because it wins every row — Section 2 gives Stacki three of ten, and Section 7 lets it
+        keep them all the way through. But Stacki's wins describe how comfortable a <em>contributor</em>
+        would feel living inside the codebase: finer panel decomposition, better docs, a leaner
+        dependency list. AtomCrafter's wins are the ones a person <em>building a site today</em> feels
+        immediately: a real token system with a light mode, project-owned breakpoints, a framework
+        engine, and edits that don't get slower as the page grows. For actually using the tool, that's
+        the set that matters more.
+      </p>
+      <p>
+        Two things to route around, not rely on: the Templates button and the animations inspector.
+        Both are flagged repeatedly above, and both are roadmapped, not shipped — treat them as absent
+        until Section 9's fixes land.
+      </p>
+      <p>
+        The one caveat that could change this answer isn't in the feature list — it's in Section 8.
+        This is a single-operator, private repository with no outside reviewer. Back the project the
+        way you'd back any dependency with a bus factor of one, because this report is itself proof
+        that a determined fork can out-build an upstream maintainer in weeks. Bet on the tool. Don't
+        bet on it being irreplaceable.
       </p>
     </div>
 
