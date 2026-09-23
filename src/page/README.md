@@ -1,0 +1,103 @@
+# src/page
+
+Renderer-side model and mutations for the page being edited: the typed
+`PageModel`/`Node` tree, the pure functions that change it, and the React hook
+that wires those functions to undo/redo and save. This is *not* where `.astro`
+files are parsed or serialized — that lives in the main process, in
+[`electron/astroParser.ts`](../../electron/astroParser.ts) (parse/serialize) and
+[`electron/pages.ts`](../../electron/pages.ts) (IPC handlers, page list, chunk
+writes). This directory only edits the in-memory tree the main process already
+produced, and hands mutated models back to be persisted/reserialized over IPC.
+
+## What lives here
+
+- **[pageModel.ts](./pageModel.ts)** — the `PageModel`/`Node` types and every
+  mutation (`setProp`, `moveNode`, `removeNode`, `changeElementTag`,
+  `changeLayout`, `pasteSubtree`, etc). Each mutation is a pure function:
+  `(model, ...args) => { model, toast?, ... }`. No React, no IPC — toasts and
+  "what to select next" are returned as data, not fired as side effects, so
+  the caller (`usePageModel`) decides what to do with them. Also owns
+  frontmatter-import pruning, loop-variable renaming when a `.map()` head
+  changes, and "unbound binding" cleanup when a node is moved out of the loop
+  or component scope that gave its `{expr}` props meaning.
+- **[pageModelProduce.ts](./pageModelProduce.ts)** — the shared Mutative
+  `produce` wrapper all mutations use. Auto-freeze + strict mode in dev (so an
+  accidental in-place write throws instead of silently corrupting state);
+  both off in production to skip the Proxy/freeze cost on large trees.
+- **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
+  `pageState` (the current model or raw source + `editable`/`dirty` flags),
+  `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
+  `pageModel.ts` mutation in `applyMutation`, which pushes a history snapshot,
+  applies the result, surfaces any toast, and schedules a save. Also exposes
+  `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
+  code-dock writes) via an explicit `{ undo, redo }` pair rather than a
+  snapshot.
+- **[unlinkComponent.ts](./unlinkComponent.ts)** — the inverse of
+  `replaceWithComponent`: given a component instance and that component's own
+  parsed model, inlines the component's markup in its place, substituting its
+  `Astro.props` destructure for the instance's actual prop values/defaults,
+  filling `<slot />` (named and default) from the instance's children, and
+  carrying over the component's own frontmatter statements/imports/`<style>`/
+  `<script>` blocks (renaming any that collide with names already in scope on
+  the page). Does its own small JS-source substitution (`substitute`) rather
+  than pulling in a real parser — it understands strings, template literals,
+  member access vs. bare identifiers, and object-key shorthand, but nothing
+  deeper.
+- **[pageOrder.ts](./pageOrder.ts)** — pure sort/classification helpers used
+  everywhere pages are listed (Pages panel, search, title-bar switcher):
+  `index` pages lead their folder, files starting with a digit (`404`,
+  `2024-recap`) sort last, everything else sorts naturally
+  (`page-2` before `page-10`). `isCollectionRoute` flags bracketed routes
+  (`[id].astro`, `[...slug].astro`, or anything under a `[lang]/` folder) as
+  collection-generated rather than authored, so the UI can style them
+  differently.
+
+## Conventions / gotchas
+
+- **Node identity.** Every `Node` has an `id` (`newId()`, a module-level
+  counter — `c1000`, `c1001`, ...). Mutations mutate by walking to find a node
+  by id, never by array index, since indices shift under concurrent edits.
+  `duplicateNode` and `pasteSubtree` deliberately `structuredClone` + reassign
+  new ids to every node in the cloned subtree — the comment in `pageModel.ts`
+  calls this out as "deliberate detach": a duplicate must never share identity
+  with its source.
+- **Slots are "transparent" for parenting purposes.** `map`/`cond`/`branch`/
+  `chunk-group` nodes don't count as the effective parent when deciding which
+  component a moved/pasted node's `slot="…"` attribute refers to — see
+  `SLOT_TRANSPARENT` and `slotHostOf` in `pageModel.ts`.
+- **Moving/pasting a node out of scope can strip its bindings rather than
+  leaving broken code.** If a node reads a `.map()` item variable or a
+  destructured Astro prop that no longer exists after a move, `pageModel.ts`
+  replaces just those bindings (with the literal string `'content'`, or
+  `[].map(...)` for a loop head) and returns a toast explaining what was
+  removed, instead of producing a page that throws a `ReferenceError` at
+  runtime.
+- **`chunk-group` nodes are read-only from the tree UI.** They represent
+  markup that comes from the page's own frontmatter (see
+  `resolveChunks`/`chunkFile` in `electron/pages.ts`); `removeNode` and
+  `duplicateNode` both refuse them with an explicit toast pointing at the code
+  editor instead.
+- **History snapshots are model references, not deep clones.** Because
+  `PageModel` trees are already immutable (Mutative gives you a new root per
+  mutation), `usePageModel`'s undo stack just stacks previous roots by
+  reference — cheap even for large trees. Non-model edits (raw source, or
+  external actions like a rename) go through `pushCommand`'s explicit
+  `undo`/`redo` pair instead of a snapshot.
+- **Coalescing.** Rapid edits sharing a `coalesceKey` within 800ms collapse
+  into a single undo step (typing in a text field, dragging a style-panel
+  slider); anything without a key (structural edits — move, delete, change
+  tag) always gets its own step. `HISTORY_CAP` is 100.
+- **Save delay depends on edit kind**: immediate (0ms) for discrete/structural
+  edits, 120ms for `'live'` (already-debounced style-panel scrubs) so ticks
+  still coalesce, 300ms for plain typing so the preview doesn't rebuild per
+  keystroke.
+- **The fallback to code view is decided entirely outside this directory.**
+  `electron/astroParser.ts` returns `{ editable: false, reason }` for markup
+  it can't represent as the flat self-closing-instance model (stray `<`,
+  unclosed tags, JSX fragments, arbitrary nested children) — `EditorPageState`
+  here just carries that flag and `reason` through; nothing in `src/page`
+  contains fallback-trigger logic itself.
+- **Layouts differ by format.** For `.md`/`.mdx` pages, `changeLayout` edits a
+  `layout:` field in YAML frontmatter text (`withLayoutField`); for `.astro`
+  pages it wraps/unwraps a synthetic node with the fixed id `'layout'` at the
+  root of `nodes`, whose children are the rest of the page.

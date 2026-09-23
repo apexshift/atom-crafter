@@ -1,0 +1,466 @@
+# Changelog
+
+All notable changes to this project are documented in this file, newest first.
+
+## [Unreleased]
+
+The largest single stretch of work in the project's history: the entire
+codebase moved from JavaScript to TypeScript, the design system was rebuilt
+on a token architecture, and the app was rebranded from Stacki to
+AtomCrafter.
+
+### Added
+
+- **TypeScript conversion, end to end.** Every renderer and main-process
+  source file was converted from `.js`/`.jsx` to `.ts`/`.tsx`, in dependency
+  order, with a typecheck/lint gate added first so each conversion PR had to
+  land clean: renderer leaf utilities and UI primitives, all `src/panels`,
+  `App.jsx`/`main.jsx` (renderer program locked), `electron/content`,
+  `electron/formats`, `electron/git`, remaining top-level `electron/*.js`
+  files, `electron/dev`/`project`/`terminal`, `main.js` (Electron now runs
+  from the compiled `dist` emit), `electron/preload.js` (preload program
+  locked), and `electron/morphClient.js` (converted as its own browser
+  ES-module program). Test helpers and remaining `test/*` escape hatches
+  (`@ts-nocheck`) were converted last, and every locked program's ratchet was
+  lowered to zero outstanding suppressions.
+- A shared IPC contract inventory: request/response payload types are
+  extracted into one place and re-used by both the main-process handlers and
+  the preload bridge, replacing hand-matched shapes on either side.
+- **Shortcut registry rework.** All keyboard shortcuts moved from scattered
+  key listeners into a single registry with declared scopes: a matcher seam
+  that resolves collisions, Escape precedence by ARIA role, a focus-context
+  predicate, and a lint scanner that fails closed on anything it can't
+  classify. Backed by ADRs (`docs/adr/0001`–`0007`) and a `CONTEXT.md`
+  glossary for the domain. A Shortcuts panel and Help-menu entry list every
+  bound command, with an accelerator formatter and keycap chips; canvas keys
+  are relayed through the matcher rather than handled ad hoc.
+- **Code dock**: a workspace for editing a component's frontmatter, CSS, JS,
+  and HTML as live, bound panes, with drill-in chrome, pane restore, vertical
+  accordion fullscreen, and Tab-to-indent in the shared editor. Edits apply
+  live and invalidate the affected style/script modules in the preview.
+- **Framework panel** (a project-wide design system editor): Colours,
+  Typography, and Spacing tabs backed by a schema and CSS generator, with a
+  live preview, multiple typography scales, colour ramps (shades, tints,
+  transparent variants) with copy-variable affordances, and Preferences-first
+  tab layout with action toasts.
+- **Breakpoint system rebuilt as project-owned data**: a shared breakpoint
+  list with storage and Bricks-matched defaults, a breakpoint manager popover
+  (add/rename/reorder/icon), a responsive-control indicator on style-panel
+  fields showing which breakpoint owns a value, W/H/% numeric fields on the
+  preview toolbar, a width-lock toggle, and auto-fit zoom for over-wide
+  frames.
+- **Design token system**: a three-tier CSS custom-property stack (primitive
+  → semantic → component) replacing the old flat `styles.css` `:root` block.
+  Primitive colour palette, semantic role tokens with a light-mode override,
+  and component tokens for the shell, style panel, content panels, UI
+  primitives, and code dock, each migrated consumer by consumer. A
+  repo-wide token-lint sweep test and a standalone token linter
+  (`lintTokens`) catch raw values that should be tokens. A `tokens:docs`
+  script generates `docs/theme-api/` from the token set.
+- **ComponentPropertiesPanel**: a dedicated panel for editing a component's
+  declared props, with its own IPC handlers, project-wide prop renaming
+  (updates every call site), and a Props | Content toggle in the Settings
+  tab. Preceded by a UI-design and merge-conflict-UX prototype pass.
+- Merge conflict resolution modal, and a `SwitchBranchModal` for switching
+  branches with uncommitted changes instead of failing silently.
+- Rewritten GitHub publish flow in TypeScript (`PublishModal`).
+- Components panel: New Component button, "Convert to component" from the
+  navigator context menu (with rename), a delete button on component rows,
+  unlinking a component/layout back into inline markup, and a hover preview
+  that renders a 1440×810 viewport beside the row with room for it.
+- CI: the test suite gates `main` and pull requests (docs-only changes pass
+  through untested), sharded so jsdom-dependent suites don't tax node-only
+  tests; the release workflow installs with `pnpm` instead of `npm ci`; a git
+  identity is provisioned for the starter project's first commit in CI.
+- Tooltips (via a shared `Tooltip` primitive) and shortcut hints across the
+  left rail, breakpoint buttons, dock/breadcrumb buttons, and preview
+  controls, with a modal-detection audit for overlay ARIA roles.
+
+### Changed
+
+- **Domain extraction and IPC seam.** The former monolithic `main.js` was
+  split into typed domains — Git, Assets, Pages, Styles, Content, Project (on
+  disk and watched), Dev server, and Terminal — each behind a typed IPC seam
+  (`ipc.*`) with wrappers and fakes, replacing untyped `window.avb` calls.
+  Every renderer surface (pages/components, git/preview, CMS/content,
+  CSS/variables, dev-server/terminal, assets, welcome/shell) was migrated
+  onto the seam, and a static-analysis test now enforces that nothing
+  outside the seam touches `window.avb` directly.
+- Source layout reorganized into domain folders: `electron/content`,
+  `electron/git`, `src/class`, `src/asset`, `src/page`, `src/code-dock`,
+  `src/schema`.
+- Test suite ported from a custom runner (and private JSDOM setup) to
+  Vitest, file by file: pure-logic tests, all DOM/UI tests, style-panel and
+  panel-section tests, binding/outline/history-panel tests, filesystem/git/
+  Astro integration tests, and the `.astro` parser's round-trip corpus.
+- Page-model state management rebuilt on Mutative: mutation producers
+  replace hand-written immutable updates, with a DEV-mode freeze to catch
+  accidental direct mutation; page-model history is held by reference rather
+  than copied per undo step.
+- UI visually flattened: box-shadow elevation removed app-wide, all UI
+  colours routed through the token system, default light/dark palettes
+  aligned to VSCode 2026, and several WCAG AA contrast fixes (secondary/
+  tertiary text, code syntax highlighting in light mode, boolean-segment
+  active state).
+- Repo identity rebranded from Stacki to **AtomCrafter** (`apexshift/atom-crafter`).
+
+### Fixed
+
+- Bare boolean attribute props (e.g. `disabled`) now read as "on" rather than
+  unset.
+- Layout no longer jumps when the right panel finishes loading after page
+  state.
+- Hardcoded hex colours in the code dock's syntax highlighter replaced with
+  semantic tokens.
+- Numerous smaller UI fixes accumulated alongside the token migration
+  (segmented-control active indicator visibility, lowercase hex in new
+  token additions, and others).
+
+## [0.1.23] - 2026-08-26
+
+- A prop's type is now read correctly when a member ends in a semicolon
+  (TypeScript's own separator for object-shaped types), fixing list controls
+  that silently fell back to a raw JSON box.
+- Hit-testing now honors an element's actual line box: hovering the gap
+  above an animated heading no longer highlights the wrong element.
+- Selecting a node scrolls the canvas horizontally as well as vertically, so
+  content that has scrolled off to the side is brought back into view.
+
+## [0.1.22] - 2026-08-25
+
+- Canvas scroll performance fixed: a scroll event handler was re-walking the
+  entire marked page on every scroll frame (the same expensive check meant
+  only for real DOM changes), cutting a ten-frame scroll from ~7.4s to ~0.4s
+  on a large page.
+- Pressing on the canvas now only selects; it no longer causes the frame to
+  auto-scroll sideways when the pointer lands on a focusable element inside
+  a slider or carousel.
+- Fixed a packaged-app-only bug where selecting anything on the canvas did
+  nothing: the parser's own dependency (`htmlText`) wasn't unpacked from
+  `app.asar` alongside it. The asar-unpack check now walks the parser's full
+  require closure instead of unpacking one file at a time.
+
+## [0.1.21] - 2026-08-25
+
+- Switching a variant that introduces a new script (e.g. a slider or
+  marquee) now patches the preview and runs the new script, instead of
+  falling back to a full reload.
+- Fragments (`<Fragment>`) are no longer mislabeled as the element rendered
+  inside them in the navigator.
+- Hover performance fixed: hovering no longer re-walks the whole page to
+  answer questions only a DOM mutation should trigger.
+- Parser fix: an apostrophe inside text is no longer mistaken for the start
+  of a string, which had been causing some pages to report a false
+  "unclosed expression" and fall back to the code editor.
+
+## [0.1.20] - 2026-08-25
+
+- The preview no longer double-renders on every keystroke or edit; the
+  server is now probed only rarely while healthy, and probed aggressively
+  only once something looks broken.
+- Colour swatches for `color-mix()` and other computed values now resolve
+  and paint the real colour instead of showing a transparency checkerboard.
+
+## [0.1.19] - 2026-08-24
+
+- The preview now updates from the app's own file watcher, not only from the
+  dev server's HMR socket — fixing edits made outside the app (in an
+  external editor, by a script, or after a checkout) failing to show until
+  manually refreshed.
+
+## [0.1.18] - 2026-08-24
+
+- Component instance paths are now written onto whatever element the
+  instance's markup actually begins at, fixing outlines, hit-testing, and
+  selection for components that spread props onto an inner element with no
+  attribute of their own to carry a marker.
+- Added a way to close a project (File > Close Project, ⇧⌘W) without quitting
+  the app — previously the only way back to the welcome screen was quitting
+  and relaunching.
+- Fixed name/path promotion incorrectly climbing onto a page's own root
+  elements (e.g. `<body>`) when a page had no components on it at all,
+  making a whole page measure as a single node.
+
+## [0.1.17] - 2026-08-24
+
+- The homepage (`index.astro`) now sorts above its sibling folders in the
+  Pages panel instead of underneath them.
+- The `.astro` parser no longer misreads the word "section" (or similar tag
+  names) inside `<script>`, `<style>`, or HTML comments as real markup,
+  which had been forcing otherwise-valid pages into the code fallback.
+
+## [0.1.16] - 2026-08-24
+
+- Outlines now track elements animated by CSS (e.g. a marquee) instead of
+  freezing at the position they were measured at when selected.
+- Deleting an element now also removes the frontmatter code that only
+  existed to feed it (unused `const`s, dead imports), reported via a toast;
+  copying an element into another page now brings its supporting frontmatter
+  code with it, rewriting relative import paths as needed.
+
+## [0.1.15] - 2026-08-23
+
+The biggest single version bump in the 0.1.x series — roughly thirty
+commits, including a merge of a long-lived `develop` branch.
+
+- Nested component folders (`Form/Fields/Advanced`) are grouped and sorted
+  by path in the palette, and searching now matches whole words across name
+  and folder for both the palette and insert search, instead of doing a
+  flat substring match.
+- Assets can be deleted from their tile (moved to the system trash, with a
+  confirmation), via a `⋯` menu.
+- The preview now treats any change under `src/` as cause to re-check the
+  dev server, fixing stale error screens after fixing a broken `.ts`, `.js`,
+  or `.json` dependency.
+- Style-module (component `<style>`) loading is now handled separately from
+  script loading during a patch, so switching a variant no longer forces a
+  full reload just because the set of rendered styled components changed.
+- Undo/redo now covers edits made in the variables panel (typing a value,
+  adding a variable, dragging a group) that previously wrote straight to
+  disk with no history entry, and works without a page open (variables
+  panel, assets panel, CMS).
+- List-typed props (arrays of strings/numbers/objects) now edit as an actual
+  reorderable list UI (drag to reorder, click to edit, delete, add), instead
+  of a raw code field; array literal props typed directly are now written as
+  a JS expression rather than a quoted string.
+- Component instance naming was corrected in three related situations:
+  components whose root is a conditional, components rendered into another
+  component's slot, and components addressed only by an attribute tag —
+  each now marks the correct element as the instance root instead of losing
+  outline/click targeting or double-counting.
+- Fixed a class-matching regression that could cause the live-patch
+  algorithm to line up the wrong DOM nodes (and fall back to a full reload)
+  when client-side script added classes like `is-active` to tabs/accordions.
+- Serializer idempotence fix: saving certain hand-authored markup twice in a
+  row no longer produces a different result the second time (boundary
+  whitespace around inline text was being written twice).
+- Merged in a long-diverged `develop` branch: the embedded terminal (⌘J,
+  node-pty + xterm), drag-to-scrub on numeric fields app-wide via the shared
+  `LiveInput`, and the parser groundwork behind ⇧⌘C (copy selection as
+  `file:line`).
+- Also: branch-aware prop value lists (a union branch only offers the
+  variants it actually allows), wrap/unwrap a selection in a tag, and
+  improved contrast for folded comments on selected rows.
+
+## [0.1.14] - 2026-08-21
+
+- The Components panel can now create new components directly, and
+  double-clicking to insert now lands the new element where you clicked
+  rather than always appending it.
+
+## [0.1.13] - 2026-08-19
+
+- A layer (element) can be hidden/disabled without removing it from the
+  page, and CSS transforms got their own dedicated settings controls.
+
+## [0.1.12] - 2026-08-18
+
+- Added a project history panel (recent commits), and git no longer forces
+  you to commit before switching branches.
+
+## [0.1.11] - 2026-08-18
+
+- Fixed Shift/Option modifier detection at the canvas (they were being
+  read as pressed when they weren't).
+- Spacing-box drag now works from the number field as well as the band,
+  supports Shift (all sides) and Option (opposite side) read live as
+  pressed, and hovering a side previews the padding/margin it controls
+  directly on the page.
+- The navigator now shows the contents of an `if` with no `else` branch
+  directly, instead of an unreachable "then" row.
+- Typing a class now actually reaches the element, including ones that
+  declare their classes via `class:list`.
+- Also: git branch switching/creation from the branch chip, routes served by
+  an integration with no file in the project, computed colours in the style
+  panel.
+- The Welcome screen can scaffold a new project starting from a Lumos
+  starter template.
+
+## [0.1.10] - 2026-08-16
+
+- Timing-function (easing) variables now render as a visual curve in the
+  variables panel instead of raw text.
+- A loop's Data field shows a chip you can follow to the list it points at.
+
+## [0.1.9] - 2026-08-16
+
+- Opening a layout now highlights the whole page it wraps.
+- Any prop that can hold a JS expression gets a `{}` toggle to switch
+  between a literal value and code.
+- Inline text runs keep authored whitespace and become individually
+  selectable/clickable.
+- CMS entry bodies edit as markdown rather than raw text.
+- A loop's source array edits as the expression it is, rather than opaque
+  text.
+- Divider/section notes display using their label.
+- `{/* ... */}` JSX comments are recognized as comments instead of stray
+  code.
+- Bound code props show as a visible binding rather than an opaque
+  expression.
+- The variables panel reads variables straight out of the project's
+  existing stylesheets instead of a separate store.
+- Switching git branches no longer requires committing first.
+- Props, content, and loops can be bound to visible data sources.
+- Fixed a serializer round-trip bug so an untouched file is written back
+  byte-identical to how it was read.
+- Also fixes mojibake in the app's package description (em dashes had been
+  saved as escaped surrogate pairs).
+
+## [0.1.8] - 2026-08-15
+
+A preview that patches instead of reloading.
+
+- The live preview now diffs the rendered page against itself and patches
+  the DOM in place for most edits, instead of reloading the iframe —
+  eliminating the reload flicker and preserving scroll position, open
+  dropdowns, and running animations for typical edits.
+- Only actually-changed CSS is reapplied; unchanged stylesheets are left
+  alone.
+- `trailingSlash` is honored when resolving preview URLs, and pages are no
+  longer silently reformatted on every save.
+- Fixed patch-target matching so unkeyed siblings line up correctly and
+  patched markup is left free of internal markers.
+- The app's own generated config can no longer break a project's preview.
+- Elements inside `<noscript>` are no longer treated as visible/selectable
+  markup.
+- A class is now treated purely as a styling attribute, not as part of an
+  element's identity for patch matching.
+- Fixed the canvas reading its own injected path attribute as if it were
+  page content.
+- Reparenting a node clears its now-stale slot, and spacing values entered
+  in the editor are spread correctly.
+
+## [0.1.7] - 2026-08-13
+
+Loops without parens, smarter prop fields, and a canvas that stops growing.
+
+- `.map((x) => <Tag/>)` — an arrow body with no wrapping parens — is now
+  recognized as a loop (previously only `=> (` and `=> {` were), and is
+  written back in the same shape it was authored in.
+- Fixed multi-breakpoint preview frames growing without end, caused by the
+  stylesheet copier mishandling a CSS-nesting rule and leaking a
+  self-referential `min-height` into the frame's own sizing.
+- Props panel: width/height placeholders now derive from an asset's own
+  aspect ratio; props an asset source makes irrelevant (SVG dimensions, a
+  `public/` path) are hidden rather than just disabled; two-option enums
+  render as a True/False switch; numeric literal unions render as dropdowns;
+  numeric fields enforce declared range/step/sign; switching a discriminated
+  union clears and restores props the other variants don't take.
+- Tag is now the first field in every component/element's Settings, and
+  typing a capitalized tag converts an element into that component
+  (pruning the import if it becomes unused).
+- Empty components get a Content field, and can mix text with child
+  elements.
+- Navigator: non-rendering nodes get a "hidden" icon, labels/badges show
+  live class names, and deleting a node now selects a sensible neighbor
+  (next sibling, then previous, then parent).
+- Pages panel: `index` now sorts first within its folder, folders starting
+  with a digit sort last.
+- Parser: multi-line type members, cross-file type imports, and aliased
+  unions now resolve correctly for prop typing; import pruning now also
+  covers `astro:assets` and frontmatter-only references.
+
+## [0.1.6] - 2026-08-12
+
+Markdown pages, dynamic routes, `astro:assets`, and a rebuilt props panel.
+
+- `.md`/`.mdx` files are now editable as pages, parsed into the same node
+  model and serialized back byte-identical when untouched.
+- Dynamic routes (`[slug].astro`) resolve real paths so a parameterized page
+  can be previewed instead of 404ing.
+- `<Image>`/`<Picture>` from `astro:assets` are available in the insert
+  palette; the Assets panel now covers media under `src/` as well as
+  `public/`.
+- Props panel rebuilt: placeholders show fallback values, union-aware
+  gating hides/clears props a chosen variant forbids, declared prop order
+  (including `never` members) is preserved, booleans/numbers get dedicated
+  controls, and array props edit as JS; pasting a string of attributes
+  splits it into separate props.
+- Canvas clicks resolve by hit-testing the cursor (fixing pointer-capturing
+  carousels/sliders swallowing selection), and zero-height elements can now
+  be hovered/clicked.
+- Serializer: `{...rest}` now survives a round trip, conditional branches
+  wrap in `<Fragment>` (fixing a compiler error on adjacent-sibling
+  conditionals), and apostrophes inside JSX comments no longer break
+  parsing.
+- Style panel: popovers stay inside the panel bounds, and the selector
+  header shows the element's real tag/classes.
+
+## [0.1.5] - 2026-08-03
+
+- Canvas clicks and hovers now resolve by hit-testing the actual cursor
+  position instead of trusting the DOM event target, fixing selection
+  inside elements that call `setPointerCapture` (drag carousels, sliders).
+- In-progress work landed on the preview pane, embed editor, code window,
+  and app wiring.
+
+## [0.1.4] - 2026-08-03
+
+- Outlines now render correctly inside `<Fragment set:html>` chunks and
+  Astro islands (`display: contents`), instead of falling back to
+  outlining the whole fragment.
+- Structural CSS selectors (`:first-child`, `:nth-child()`, etc.) are now
+  decided from the real tree rather than guessed optimistically where
+  possible.
+- Undo/redo is now a single app-wide stack: page-model edits plus
+  stylesheet, CMS content, and asset rename/move commands, and it works
+  with no page open.
+- Style panel: shorthand values now split correctly around `clamp()`/
+  `min()`/`var()` in properties like `gap` and `flex`; "Add custom styles
+  in" now defaults to the file that already defines the selected rule;
+  fixed a prop-field key bug that leaked orphaned fields when switching
+  between conditional variants.
+- Navigator now reads `class:list` for labeling, and folds a comment
+  directly above an element into that element's row.
+- Asset previews are now served over a scoped protocol so thumbnails and
+  font previews work correctly in dev; added GitHub publishing states, a
+  branch-switch guard for uncommitted changes, and an Attributes section
+  for components using `...rest`.
+
+## [0.1.3] - 2026-07-30
+
+Visual style panel, CMS panel, and style-write fixes.
+
+- Added the visual style panel, driven by the project's own CSS:
+  stylesheets and page `<style>` blocks stand in for design-tool embeds,
+  with CSS custom properties surfaced as variables.
+- Added the CMS panel over JSON collections, with reference tracking to
+  keep bindings pointed at the right entries.
+- Fixed several style-write bugs found while wiring the panel to the
+  canvas: a one-edit-behind bug in Astro's dev server for `<style>` blocks,
+  a multi-second lag between committing an edit and seeing it (now ~50ms),
+  a clip-path editor that silently failed to write, gap properties only
+  recognizing legacy aliases, and `var()`-referencing values being
+  misclassified as colors and hiding font/keyword pickers.
+- Hovering a dropdown option now previews it live on the canvas; canceling
+  the selection restores the original value.
+- Fixed loop-child outlines only being labeled on the first rendered
+  instance instead of every instance.
+
+## [0.1.2] - 2026-07-30
+
+Version bump only; no functional changes beyond 0.1.1.
+
+## [0.1.1] - 2026-07-30
+
+Initial release — Stacki, a visual builder for Astro.
+
+- **Pages**: browse, create (including nested routes), and delete pages
+  under `src/pages`.
+- **Layouts**: choose which layout wraps a page and edit its props.
+- **Components**: every component under `src/components` is available in
+  the palette; drag or double-click to insert, drag to reorder.
+- **Props**: a props panel reads each component's `interface Props` /
+  `Astro.props` destructure and generates typed fields (text, number,
+  checkbox).
+- **Live preview**: runs `astro dev` for the opened project and embeds it,
+  with auto-save (300ms debounce) driving Astro's own hot reload.
+- **Git & GitHub**: a branch chip shows current branch/dirty state, with a
+  dropdown to switch/create branches, commit, push, or publish a new repo
+  via the `gh` CLI.
+- **Code fallback**: pages with markup too complex for the visual model
+  open in a code editor instead, non-destructively.
+- **New project**: scaffolds a minimal Astro starter (layout + 5 components
+  + home page) and runs `npm install`.
+- Release pipeline: signed, notarized macOS and Windows builds produced by
+  CI on a pushed `v*` tag, with `electron-updater` auto-update.

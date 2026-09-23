@@ -1,0 +1,29 @@
+# tokens
+
+Design-token source of truth for the renderer's CSS. Everything here is plain CSS custom properties plus a small lint that enforces the layering — there's no JS/TS runtime consumption of these values beyond that lint.
+
+## Layers
+
+Three layers, imported in order from [`src/main.tsx`](../main.tsx):
+
+1. [`primitive.css`](./primitive.css) — raw colour values (`--primitive-<hue>-<step>`). Never referenced outside `semantic.css`. Sparse by design: only hues/steps actually in use are defined, so don't add speculative ramp entries. Naming steps are arbitrary numbers (`--primitive-gray-155`), not a fixed 100-scale — they were added incrementally, not designed as a scale up front.
+2. [`semantic.css`](./semantic.css) — the only place that maps `--color-*` (and other role-based) tokens to primitives. Also owns all non-colour scales (typography, spacing, radius, sizing, transitions, z-index) — these use raw values directly since they don't vary by theme. Ends with an `@media (prefers-color-scheme: light)` block that re-overrides every single `--color-*` token for light mode; dark values in the `:root` block are the defaults.
+3. [`components/*.css`](./components) — one file per UI area (`panels.css`, `ui.css`, `style-panel.css`, `shell.css`), each defining component-scoped tokens (e.g. `--nav-node-color`, `--rail-bg`) that alias a `--color-*`/`--surface-*` token from `semantic.css`. Each declaration has a one-line comment above it describing what it controls — the comments call this out as read by "the docs generator," but no such generator exists in the codebase currently; treat the comments as documentation for humans only.
+
+Component token groups roughly track the sibling UI directories: `panels.css` → `src/panels`, `style-panel.css` → `src/style-panel`, `shell.css` → shell chrome (rail, git chip, page switcher), `ui.css` → generic `src/ui` primitives (dropdown, modal, code overlays).
+
+## Lint
+
+[`tokenLint.ts`](./tokenLint.ts) implements three rules, run over every `.css` file in `src/` by `test/token-lint-repo.test.ts` (fixture-level behavior is covered separately by `test/token-lint.test.ts`):
+
+- `no-old-tokens` — flags `var(--bg-*)`, `var(--text-*)`, `var(--border-*)` (but not `--border-width-*`), `var(--accent-*)` used outside `semantic.css`. These are a pre-refactor token layer being phased out; only `semantic.css` may still reference them.
+- `no-raw-primitives` — flags `var(--primitive-*)` used anywhere outside `semantic.css`. Components must always go through a semantic or component token, never a primitive directly.
+- `light-coverage` — for `semantic.css` only: every `--color-*` token defined in the `:root` block above the light-mode media query must have a matching override inside it. Catches a token added to dark mode and forgotten in light mode.
+
+The lint is regex-based, not a real CSS parser — it works line-by-line and tracks brace depth just enough to find the extent of the light-mode media block, so keep declarations one-per-line and don't nest another `@media` inside the light-mode block.
+
+## Gotchas
+
+- Colour tokens with `color-mix(...)` (e.g. `--color-binding-bg`) are still colour tokens for lint purposes but don't reference a primitive directly — they mix a primitive-backed token with `transparent`, which is fine (the token itself, `--color-binding`, still resolves to a primitive).
+- `--radius-*` scale is currently flat at `4px` for every step (`xs` through `pill`) — not yet differentiated, don't assume the names imply different values.
+- `--shadow-*` tokens are all `none` except `--shadow-focus`; shadows are effectively unused as a visual language right now.
