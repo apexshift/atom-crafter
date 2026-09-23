@@ -6,37 +6,13 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
+import type { JsonSchemaNode as JsonSchema } from '../../src/schema/contentSchema.ts';
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 if (!hasFixture) console.log(`content-config: skipped (no project at ${source})`);
-
-// The manifest's `schema` field is `unknown` — it's whatever zod-to-json-schema
-// produced for the project's real zod schemas, which this test walks by hand.
-// This is the shape it actually walks; `[key: string]: unknown` lets it carry
-// the astro*-flagged extensions without naming every one of them.
-interface JsonSchema {
-  $ref?: string;
-  $defs?: Record<string, JsonSchema>;
-  type?: string;
-  properties?: Record<string, JsonSchema>;
-  items?: JsonSchema;
-  required?: string[];
-  enum?: Array<string | number | boolean | null>;
-  const?: string | number | boolean | null;
-  default?: unknown;
-  minLength?: number;
-  maxLength?: number;
-  minItems?: number;
-  maxItems?: number;
-  pattern?: string;
-  additionalProperties?: boolean;
-  oneOf?: JsonSchema[];
-  anyOf?: JsonSchema[];
-  [key: string]: unknown;
-}
 
 function asSchema(value: unknown): JsonSchema | null {
   if (typeof value !== 'object') return null;
