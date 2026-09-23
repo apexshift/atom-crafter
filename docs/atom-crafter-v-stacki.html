@@ -2104,7 +2104,7 @@
 
       <figure class="figure">
         <figcaption>
-          Sixteen items, four kinds of change
+          Eighteen items, four kinds of change
           <span class="cap-note">Grouped by what kind of change each one is, not the order they were listed in. "Resolves" points at a specific criticism elsewhere in this report that the item would address if shipped as described.</span>
         </figcaption>
         <table class="compare-table">
@@ -2192,12 +2192,22 @@
               <td>Manager / IA + Monetization</td>
               <td>A third stated cloud revenue line alongside the cloud CMS and cloud Templates marketplace (Section 8's commercial-potential figure). Unlike those two, its value depends on AtomCrafter actually reaching adoption — a directory of zero freelancers hires no one — which ties it directly to Section 10's hypothetical growth paths rather than to anything in the current codebase.</td>
             </tr>
+            <tr>
+              <td>Role-based access control (RBAC) — developers and clients share one tool, with different editing and production abilities and outcomes</td>
+              <td>New capability</td>
+              <td>No equivalent in either app today; both assume a single all-powerful user. Would make the handoff between developer and client a permission boundary inside the tool rather than a separate workflow. Not a resolution of an existing criticism; a new capability area this report hasn't scored either app on.</td>
+            </tr>
+            <tr>
+              <td>Headless connectors and integrations — a series of them, e.g. WordPress, Sanity, Shopify</td>
+              <td>New capability + Integration</td>
+              <td>Neither app has a content-source layer beyond local files (Section 3's CMS row is a tie on local content). Connectors extend the planned local and cloud CMS toward external systems of record; the list is open-ended and only the three named are stated.</td>
+            </tr>
           </tbody>
         </table>
       </figure>
 
       <div class="summary-box">
-        <h3>What would actually move, if all sixteen shipped</h3>
+        <h3>What would actually move, if all eighteen shipped</h3>
         <p>
           <strong>Two of this report's specific, repeated criticisms have a named fix already
           planned</strong> — the dead Templates button and the non-functional animations prototype —
@@ -2242,6 +2252,18 @@
           everywhere else in the UI, and unlike the Manager consolidation it doesn't carry a risk of
           making the interface more cluttered in the meantime — it can ship incrementally, icon by
           icon, without a big-bang unification moment to get right.
+        </p>
+        <p>
+          <strong>RBAC and the headless connectors are the two items that change who the product is
+          for.</strong> Until now every planned item served one operator building a site. RBAC makes
+          the developer/client split a first-class concept, so the same tool can be handed to a client
+          without giving them production-level abilities. Connectors let the editor front content that
+          lives in WordPress, Sanity, Shopify and similar systems instead of only local files. They pull
+          in opposite directions: RBAC narrows what a given user can do, while connectors widen what the
+          tool can reach, so permissions will need to cover connector credentials and writes. Both are
+          unshipped and unspecified beyond the one-line description, so they are intent only. Neither
+          counts toward the monetization tally above; if the cloud tier gates them, that is a fourth
+          revenue candidate this report can't yet confirm.
         </p>
       </div>
     </div>
@@ -2501,7 +2523,7 @@
         Section 9 is the one exception to this report's read-from-source rule: it records the
         AtomCrafter operator's stated roadmap, communicated 2026-09-23, and is not verified against
         <code>0b0776c</code> or any public issue tracker, changelog, or design document — none of the
-        sixteen items were found in the codebase during this pass. It is included because the header
+        eighteen items were found in the codebase during this pass. It is included because the header
         promises a read on trajectory as well as current state, and because two items name a specific
         fix to a criticism this report makes elsewhere (Section 5's Templates button and animations
         prototype) precisely enough to be checked against a future commit. Treat every claim in
