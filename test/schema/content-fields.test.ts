@@ -39,6 +39,18 @@ function asSchemaNode(value: unknown): JsonSchemaNode | null {
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+const UNKNOWN_FIELD: ContentField = {
+  key: null,
+  label: null,
+  control: 'unknown',
+  required: false,
+  nullable: false,
+  description: null,
+  constraints: {},
+  transform: false,
+  coerced: false,
+};
+
 describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () => {
   let config: Awaited<ReturnType<typeof readContentConfig>>;
 
@@ -58,9 +70,9 @@ describe.skipIf(!hasFixture)('content-fields — the form the editor draws', () 
     if (field.control === 'object' && isPlainObject(value)) {
       for (const child of field.fields || []) walk(child, child.key ? value[child.key] : undefined, `${at}.${child.key}`, report);
     } else if (field.control === 'list' && Array.isArray(value)) {
-      value.forEach((item, i) => walk(field.item || { key: null, label: null, control: 'unknown', required: false, nullable: false, description: null, constraints: {}, transform: false, coerced: false }, item, `${at}[${i}]`, report));
+      value.forEach((item, i) => walk(field.item || UNKNOWN_FIELD, item, `${at}[${i}]`, report));
     } else if (field.control === 'record' && isPlainObject(value)) {
-      for (const [key, item] of Object.entries(value)) walk(field.value || { key: null, label: null, control: 'unknown', required: false, nullable: false, description: null, constraints: {}, transform: false, coerced: false }, item, `${at}.${key}`, report);
+      for (const [key, item] of Object.entries(value)) walk(field.value || UNKNOWN_FIELD, item, `${at}.${key}`, report);
     } else if (field.control === 'union' && isPlainObject(value)) {
       const member = memberFor(field, value);
       for (const child of member?.fields || []) walk(child, child.key ? value[child.key] : undefined, `${at}.${child.key}`, report);
