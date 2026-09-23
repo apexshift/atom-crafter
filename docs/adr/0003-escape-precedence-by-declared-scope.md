@@ -1,10 +1,10 @@
 # Escape precedence is declared as scope, not arbitrated by listener order
 
-**Status:** accepted — decided while resolving [#136](https://github.com/apexshift/stackiwp/issues/136), to be implemented with the collision guard.
+**Status:** accepted — decided while resolving [#136](https://github.com/apexshift/atom-crafter/issues/136), to be implemented with the collision guard.
 
 The app's three `Escape` handlers (exit preview, restore the code dock from fullscreen,
 back out of a drilled-into component) legitimately share one accelerator. The collision
-rule settled in [#136](https://github.com/apexshift/stackiwp/issues/136) flags two
+rule settled in [#136](https://github.com/apexshift/atom-crafter/issues/136) flags two
 commands that share an accelerator when their declared **scopes** intersect, so `Escape`
 is the case that decides whether the rule has teeth or an exemption. Written out, the
 three scopes are:
@@ -60,7 +60,7 @@ later without unpicking this decision.
 - **A declared scope is a claim the handler must honour.** The guard compares
   declarations; it cannot see whether a handler really stands down. Keeping declaration
   and behaviour in step is the declaration lint's job
-  ([#138](https://github.com/apexshift/stackiwp/issues/138)), and `Escape` is the case
+  ([#138](https://github.com/apexshift/atom-crafter/issues/138)), and `Escape` is the case
   where drift would be hardest to notice, since a stale declaration still *looks* correct
   while the capture-phase trick quietly does the work.
 - **The vocabulary did not widen to absorb this.** That is the test the decision had to

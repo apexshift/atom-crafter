@@ -12,7 +12,7 @@ We will never use any of the `superpowers` skill as I have my own workflow skill
 
 ### Issue tracker
 
-Issues live in GitHub Issues for apexshift/stackiwp; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`. Close tickets only after the resolving change is on the shared remote (push / merge) — never on a local commit alone.
+Issues live in GitHub Issues for apexshift/atom-crafter; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`. Close tickets only after the resolving change is on the shared remote (push / merge) — never on a local commit alone.
 
 ### Triage labels
 

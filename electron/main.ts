@@ -378,8 +378,10 @@ app.on('before-quit', () => cleanupAll());
 // Auto update
 //
 // Feed is the GitHub releases repo configured under `build.publish` in
-// package.json. The appId must stay `com.stacki.editor` so installs from
-// earlier versions upgrade in place instead of landing beside themselves.
+// package.json. The appId must stay `com.atomcrafter.editor` so installs
+// from earlier versions upgrade in place instead of landing beside
+// themselves. (Was `com.stacki.editor` — changed for the Atom Crafter
+// rebrand; any install on the old appId will not auto-update onto this one.)
 // ---------------------------------------------------------------------------
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;

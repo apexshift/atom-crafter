@@ -181,7 +181,7 @@ to be described as something other than what the others are; *breakpoint* covers
 them, and matches the CSS bands the choices actually are. Distinct from the **active
 breakpoint**, the canvas's own state, and from the **canvas**, the region of the UI,
 whatever breakpoint it's showing. See
-[Breakpoint versatility](https://github.com/apexshift/stackiwp/issues/193).
+[Breakpoint versatility](https://github.com/apexshift/atom-crafter/issues/193).
 _Avoid_: device, viewport, screen size, canvas (the region, not the width)
 
 **Active breakpoint**:

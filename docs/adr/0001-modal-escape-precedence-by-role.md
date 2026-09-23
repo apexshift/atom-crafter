@@ -1,6 +1,6 @@
 # Modal Escape precedence is decided by ARIA role, not class name
 
-**Status:** accepted — decided while resolving [#128](https://github.com/apexshift/stackiwp/issues/128), implemented alongside the shortcuts panel. **Amended by [ADR-0008](0008-modal-query-role-plus-aria-modal.md)**: the query is `[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]` (role conjoined with `aria-modal`), not bare role — see ADR-0008 for the measurement and the reasoning that overturns the rejection below.
+**Status:** accepted — decided while resolving [#128](https://github.com/apexshift/atom-crafter/issues/128), implemented alongside the shortcuts panel. **Amended by [ADR-0008](0008-modal-query-role-plus-aria-modal.md)**: the query is `[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]` (role conjoined with `aria-modal`), not bare role — see ADR-0008 for the measurement and the reasoning that overturns the rejection below.
 
 The app has three independent `Escape` handlers in `src/App.jsx` (exit preview, restore
 the code dock from fullscreen, back out of a drilled-into component), and each decides

@@ -189,7 +189,7 @@ export async function createStarter({
           '-c',
           'user.name=AtomCrafter',
           '-c',
-          'user.email=noreply@stackiwp.com',
+          'user.email=noreply@atomcrafter.app',
           'commit',
           '-m',
           `Start ${folder} from ${template.label}`,

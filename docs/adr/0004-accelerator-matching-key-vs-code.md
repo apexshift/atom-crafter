@@ -1,6 +1,6 @@
 # Accelerators match `e.key`, except Alt accelerators, which match `e.code`
 
-**Status:** accepted — decided while resolving [#137](https://github.com/apexshift/stackiwp/issues/137), to be implemented with the matcher seam.
+**Status:** accepted — decided while resolving [#137](https://github.com/apexshift/atom-crafter/issues/137), to be implemented with the matcher seam.
 
 The matcher seam owns accelerator→keyboard-event translation, and its core job is deciding
 which property of a `KeyboardEvent` an accelerator's key is compared against. The app has

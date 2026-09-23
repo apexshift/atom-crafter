@@ -23,8 +23,8 @@ Revisit when a theming UI or a theme file format is specced. The component token
 ## Responsive control indicator — display-mode configurability
 
 From [Breakpoint versatility: project-owned breakpoints + compiled style
-engine](https://github.com/apexshift/stackiwp/issues/193), ticket
-[Responsive control indicator](https://github.com/apexshift/stackiwp/issues/207).
+engine](https://github.com/apexshift/atom-crafter/issues/193), ticket
+[Responsive control indicator](https://github.com/apexshift/atom-crafter/issues/207).
 
 Bricks ships four configurable display modes for its responsive control
 indicator (any value set / non-base differs / all controls / off), and puts

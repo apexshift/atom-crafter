@@ -1,6 +1,6 @@
 # Focus context decided by a shared module, not a seam export
 
-**Status:** accepted — decided while resolving [#140](https://github.com/apexshift/stackiwp/issues/140), to be implemented with the scope model and matcher seam.
+**Status:** accepted — decided while resolving [#140](https://github.com/apexshift/atom-crafter/issues/140), to be implemented with the scope model and matcher seam.
 
 The "am I typing" test is written in eight places. [ADR-0004](./0004-accelerator-matching-key-vs-code.md)'s
 seam absorbs the spellings that belong to **global shortcuts**; four are **widget-local**
@@ -32,7 +32,7 @@ to prevent.
 
 **Leaving the four alone.** Keeps the seam strictly about commands, at the price of two
 predicates in the app forever. Rejected because the `closest()`/`tagName` divergence
-([#135](https://github.com/apexshift/stackiwp/issues/135) §3) then stays live on precisely
+([#135](https://github.com/apexshift/atom-crafter/issues/135) §3) then stays live on precisely
 the surfaces no test covers, and because the four widget-local sites are currently *more*
 correct than the global one at `src/App.jsx:1832` — they include `SELECT`. Freezing that
 means the wrong spelling is the one that gets centralised.

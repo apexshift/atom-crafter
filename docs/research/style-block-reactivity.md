@@ -1,6 +1,6 @@
 # Research: style-block edits → preview and styles panel
 
-Ticket: [#94](https://github.com/apexshift/stackiwp/issues/94) · Parent: [#92 Integrated code dock](https://github.com/apexshift/stackiwp/issues/92)  
+Ticket: [#94](https://github.com/apexshift/atom-crafter/issues/94) · Parent: [#92 Integrated code dock](https://github.com/apexshift/atom-crafter/issues/92)  
 Branch: `research/style-block-reactivity`  
 Scope: raw `<style>` node inner CSS edited via `CodeWindow` / `setNodeText` today — not the future code dock.
 

@@ -1,6 +1,6 @@
 # Redundant test inventory
 
-Research for [Redundant test inventory](https://github.com/apexshift/stackiwp/issues/72) (map [#69](https://github.com/apexshift/stackiwp/issues/69)).
+Research for [Redundant test inventory](https://github.com/apexshift/atom-crafter/issues/72) (map [#69](https://github.com/apexshift/atom-crafter/issues/69)).
 
 Branch: `research/redundant-test-inventory`.
 

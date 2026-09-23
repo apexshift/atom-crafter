@@ -1,6 +1,6 @@
 # Modal query is role conjoined with aria-modal, not bare role
 
-**Status:** accepted — refines ADR-0001, decided while resolving [#164](https://github.com/apexshift/stackiwp/issues/164).
+**Status:** accepted — refines ADR-0001, decided while resolving [#164](https://github.com/apexshift/atom-crafter/issues/164).
 
 ADR-0001 chose `[role="dialog"],[role="alertdialog"]` over matching on `aria-modal="true"`,
 reasoning that "nothing else in the app sets it today, so it would encode an attribute we

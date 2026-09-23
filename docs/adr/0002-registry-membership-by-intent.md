@@ -1,6 +1,6 @@
 # Registry membership is decided by intent, not by listener target
 
-**Status:** accepted — decided while resolving [#132](https://github.com/apexshift/stackiwp/issues/132) on map [#123](https://github.com/apexshift/stackiwp/issues/123).
+**Status:** accepted — decided while resolving [#132](https://github.com/apexshift/atom-crafter/issues/132) on map [#123](https://github.com/apexshift/atom-crafter/issues/123).
 
 The shortcut registry needs a rule for what belongs in it. The obvious rule is structural
 and mechanically decidable: a binding is registry material if its listener is registered
@@ -48,8 +48,8 @@ would fail the structural half.
   listener matches a bare key that no registry command declares. `StructurePanel.jsx:121`
   is the proof they are different: arrow-key tree navigation registered on `window`, so
   the lint will see it, but an ambient convention, so it must be able to take an
-  annotation rather than demand a registry entry. [#138](https://github.com/apexshift/stackiwp/issues/138)
-  on map [#134](https://github.com/apexshift/stackiwp/issues/134) owns that mechanism and
+  annotation rather than demand a registry entry. [#138](https://github.com/apexshift/atom-crafter/issues/138)
+  on map [#134](https://github.com/apexshift/atom-crafter/issues/134) owns that mechanism and
   was blocked on this decision.
 - **Membership costs judgement per binding, and there is no way around it.** The rule
   cannot be run by a machine over the source tree; the lint can only ask that *a* decision
@@ -70,11 +70,11 @@ would fail the structural half.
 - **The registry may describe code that is one commit away, but never a shipped build.**
   `⌥V` is advertised in the rail's `TABS` and does nothing — the listener handles only
   `KeyC` and `KeyH`. `toggleVariablesPanel` still enters the registry, because the fix is
-  a named change in the same spec ([#129](https://github.com/apexshift/stackiwp/issues/129))
+  a named change in the same spec ([#129](https://github.com/apexshift/atom-crafter/issues/129))
   and the two land together. The principle is narrower than "the registry documents what
   exists": the registry and the code implementing it ship as one unit, so no released
   build contains a registry entry the app does not honour.
 - **The criterion applies to bindings nobody has classified yet.** `PreviewPane.jsx:418`
   binds bare `1`/`2`/`3`/`4` on `window` to switch breakpoints — a command by this rule,
   absent from the audit inventory and never ruled either way. Carried on
-  [#139](https://github.com/apexshift/stackiwp/issues/139).
+  [#139](https://github.com/apexshift/atom-crafter/issues/139).

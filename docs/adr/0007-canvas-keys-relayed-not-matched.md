@@ -1,6 +1,6 @@
 # Canvas keys cross the frame boundary as a relay, not a match
 
-**Status:** accepted — decided while resolving [#142](https://github.com/apexshift/stackiwp/issues/142), to be implemented with the scope model and matcher seam.
+**Status:** accepted — decided while resolving [#142](https://github.com/apexshift/atom-crafter/issues/142), to be implemented with the scope model and matcher seam.
 
 Clicking the canvas puts keyboard focus inside the previewed site's iframe, so every key
 after that is delivered to that frame and never reaches the app. `electron/preload.js`
@@ -47,14 +47,14 @@ ever forwarded.
 ## Considered options
 
 **Have the preload import the registry and the matcher seam.** The obvious fix, and the
-one [#142](https://github.com/apexshift/stackiwp/issues/142) expected: if the preload can
+one [#142](https://github.com/apexshift/atom-crafter/issues/142) expected: if the preload can
 reach `shared/shortcuts/registry.ts` the literals go away. Rejected because it cannot,
 for two independent reasons. `main.js` leaves `sandbox` unset with `nodeIntegration:
 false`, so the renderer is **sandboxed** — a sandboxed preload's `require` is a polyfill
 over `electron` and a handful of built-ins and cannot resolve a relative path at all,
 ESM or CJS. And `build.files` ships `electron/**/*` as raw source with no bundle step, so
 nothing can be inlined either. Note this is *not* the packaging question
-[#124](https://github.com/apexshift/stackiwp/issues/124) answered: `require(esm)` works
+[#124](https://github.com/apexshift/atom-crafter/issues/124) answered: `require(esm)` works
 for the main process and does not carry to a sandboxed preload. Moving the module to
 `shared/` would not help, because the sandbox is the wall, not the packaging.
 
