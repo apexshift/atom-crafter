@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AtomCrafter vs Stacki — Benchmark Plan</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0f0f0f;
+      --bg-panel:     #151515;
+      --bg-card:      #1a1a1a;
+      --bg-card-2:    #1f1f1f;
+      --border:       rgba(255,255,255,0.08);
+      --border-strong:rgba(255,255,255,0.14);
+      --text:         #f0f0f0;
+      --text-dim:     #888;
+      --text-faint:   #555;
+      --accent:       #0099ff;
+      --accent-soft:  rgba(0,153,255,0.12);
+      --green:        #30c158;
+      --green-soft:   rgba(48,193,88,0.12);
+      --amber:        #f59e0b;
+      --amber-soft:   rgba(245,158,11,0.12);
+      --red:          #f87171;
+      --red-soft:     rgba(248,113,113,0.12);
+      --purple:       #a78bfa;
+      --purple-soft:  rgba(167,139,250,0.12);
+      --radius:       8px;
+      --font:         -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+      --mono:         'SF Mono', 'Cascadia Code', Consolas, monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 0 0 80px;
+    }
+
+    .header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 48px 36px;
+    }
+    .header-meta {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .header-sub {
+      color: var(--text-dim);
+      font-size: 15px;
+      max-width: 720px;
+    }
+    .header-badges { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 600; border: 1px solid transparent;
+    }
+    .badge.blue  { background: var(--accent-soft);  color: var(--accent);  border-color: rgba(0,153,255,0.2); }
+    .badge.amber { background: var(--amber-soft);   color: var(--amber);   border-color: rgba(245,158,11,0.2); }
+
+    .content { max-width: 1120px; margin: 0 auto; padding: 0 48px; }
+
+    .section { margin-top: 56px; }
+    .section-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-faint); margin-bottom: 10px;
+    }
+    .section h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; }
+    .section p { color: var(--text-dim); max-width: 760px; margin-bottom: 20px; }
+
+    .status {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.01em; border: 1px solid transparent; margin-bottom: 18px;
+    }
+    .status.pending { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+    .status.blocked { background: var(--red-soft);   color: var(--red);   border-color: rgba(248,113,113,0.3); }
+    .status.ready    { background: var(--accent-soft); color: var(--accent); border-color: rgba(0,153,255,0.3); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 16px;
+    }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+    .card h3 .tag {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-faint); margin-left: 8px;
+    }
+    .card p { color: var(--text-dim); font-size: 13px; margin-bottom: 10px; max-width: 100%; }
+    .card p:last-child { margin-bottom: 0; }
+    .card code {
+      font-family: var(--mono); font-size: 0.9em;
+      background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: var(--purple);
+    }
+
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+    .checklist li {
+      font-size: 13px; color: var(--text-dim); line-height: 1.5;
+      padding-left: 22px; position: relative;
+    }
+    .checklist li::before {
+      content: '☐'; position: absolute; left: 0; color: var(--text-faint);
+    }
+
+    table.result-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      background: var(--bg-card-2); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; margin-top: 10px;
+    }
+    table.result-table th {
+      padding: 10px 14px; text-align: left; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint);
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+    }
+    table.result-table td {
+      padding: 10px 14px; vertical-align: top; border-bottom: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    table.result-table tr:last-child td { border-bottom: none; }
+    .tbd { color: var(--text-faint); font-style: italic; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .priority {
+      display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-left: 8px;
+    }
+    .priority.high { background: var(--red-soft); color: var(--red); }
+    .priority.med  { background: var(--amber-soft); color: var(--amber); }
+
+    .persona-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 20px 0 8px; }
+    .persona-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 20px 18px;
+    }
+    .persona-card h3 {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+    .persona-card .persona-sub { font-size: 11.5px; color: var(--text-faint); margin-bottom: 14px; }
+    .persona-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .persona-card li {
+      font-size: 12.5px; color: var(--text-dim); line-height: 1.5;
+      padding-left: 16px; position: relative;
+    }
+    .persona-card li::before { content: '?'; position: absolute; left: 0; color: var(--text-faint); font-weight: 700; }
+    .persona-card.dev h3 { color: var(--accent); }
+    .persona-card.design h3 { color: var(--purple); }
+    .persona-card.client h3 { color: var(--amber); }
+
+    .gap-card {
+      background: var(--red-soft);
+      border: 1px solid rgba(248,113,113,0.3);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-top: 24px;
+    }
+    .gap-card h3 { font-size: 15px; font-weight: 700; color: var(--red); margin-bottom: 10px; }
+    .gap-card p { color: var(--text-dim); font-size: 13.5px; line-height: 1.65; margin-bottom: 10px; max-width: 100%; }
+    .gap-card p:last-child { margin-bottom: 0; }
+    .gap-card code {
+      font-family: var(--mono); font-size: 0.9em;
+      background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: var(--text);
+    }
+    .gap-card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+    .gap-card li { font-size: 13px; color: var(--text-dim); padding-left: 16px; position: relative; }
+    .gap-card li::before { content: '→'; position: absolute; left: 0; color: var(--red); }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 0; }
+
+    .summary-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-top: 24px;
+    }
+    .summary-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .summary-box p { color: var(--text-dim); font-size: 13.5px; line-height: 1.65; margin-bottom: 10px; }
+    .summary-box p:last-child { margin-bottom: 0; }
+
+    @media (max-width: 760px) {
+      .grid-2, .persona-grid { grid-template-columns: 1fr; }
+      .content { padding: 0 20px; }
+      .header  { padding: 32px 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-meta">Benchmark Plan · Companion to atom-crafter-v-stacki.html · created 2026-09-23</div>
+    <h1>AtomCrafter vs Stacki — Benchmark Plan</h1>
+    <p class="header-sub">
+      The comparison report reads both codebases from source and is explicit about which of its
+      claims are structural rather than measured. This document turns each of those open questions
+      into a runnable benchmark: what to build, what to run, and where the result goes once it
+      exists. Nothing here is a finding yet — every table below is a shape waiting for a number.
+    </p>
+    <div class="header-badges">
+      <span class="badge blue">13 benchmarks planned</span>
+      <span class="badge amber">0 run</span>
+      <span class="badge amber">4 speculative assessments</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- 0: Persona framing -->
+    <div class="section" style="margin-top: 40px;">
+      <div class="section-label">Section 0 — Independent framing</div>
+      <h2>Which Questions the Original Report Should Be Answering</h2>
+      <p>
+        This section is deliberately written as a third party, not as an extension of either
+        codebase's roadmap. The comparison report scores both apps almost entirely through one
+        implicit persona: a developer deciding which tool to build with. That's a legitimate lens,
+        but it's one of at least three that matter for a visual builder aimed at real teams. Below
+        is what each persona would actually need the report to answer, independent of what either
+        app currently ships.
+      </p>
+
+      <div class="persona-grid">
+        <div class="persona-card dev">
+          <h3>Developer</h3>
+          <div class="persona-sub">Already the report's main lens — Sections 2, 4, 5</div>
+          <ul>
+            <li>Is the architecture something I can safely extend without an outside reviewer catching my mistakes? (Section 2 answers this, but only for the current maintainer, not for a second developer joining later.)</li>
+            <li>Does a new contributor's time-to-first-commit differ between the two codebases? Panel decomposition and doc quality are proxies for this in the report — neither is the thing itself.</li>
+            <li>What does the codebase stop me from doing safely? Type errors, lint gates, CI — largely covered.</li>
+            <li>What happens when the tool is handed to someone who isn't the original developer at all — see the client persona below, which the report doesn't ask about.</li>
+          </ul>
+        </div>
+        <div class="persona-card design">
+          <h3>Designer</h3>
+          <div class="persona-sub">Partially covered — Section 6 only</div>
+          <ul>
+            <li>Can a designer finish a real page — layout, type, color, responsive behavior — without dropping into the code dock at all? The report never measures how often either app forces that drop.</li>
+            <li>Does the framework engine reduce the design vocabulary a designer needs versus Webflow, or does it add a second system (tokens) on top of the one they already know (classes/breakpoints)?</li>
+            <li>Is the breakpoint manager discoverable without reading the report itself, or does it need onboarding to find?</li>
+            <li>Are the packaged components a designer drags onto a page actually distinct from the "everything is editable" component authoring model developers use — or is a designer one misclick away from breaking a component's prop contract?</li>
+          </ul>
+        </div>
+        <div class="persona-card client">
+          <h3>Stakeholder / Client</h3>
+          <div class="persona-sub">Not covered at all — see the gap callout below</div>
+          <ul>
+            <li>Can a client update content on a live page without any risk of breaking layout, styles, or the component contract underneath it?</li>
+            <li>What is a client actually allowed to touch today? (Neither app has an answer — there is no restricted role in either tree.)</li>
+            <li>If a client can drag components onto a page, is that limited to a packaged, pre-approved set, or the same full component palette a developer sees?</li>
+            <li>Is "safe for a client" a UI-hiding problem or an access-control problem? The report has never had to ask this because neither app has a second role to compare.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gap-card">
+        <h3>The gap this surfaces: neither app has RBAC, and the report never asks</h3>
+        <p>
+          You raised this directly, and it's a real, structural gap rather than a nice-to-have: every
+          feature-matrix row in the comparison report — component authoring, the style panel, the
+          framework engine, breakpoints, git, the terminal dock — is scored as present or absent for
+          <em>one undifferentiated user</em>. There is currently no distinction in either app between
+          what a developer can do and what a client should be allowed to do. Today, handing either
+          app to a client means handing them the terminal, raw CSS, git history rewrite, and the
+          ability to edit a component's <code>interface Props</code> — not just fill in a value on an
+          instance, but change the contract itself.
+        </p>
+        <p>
+          That matters specifically because of the persona split above: a developer's job is to define
+          components and their contracts; a designer's job is to compose those components into pages
+          and own the visual system; a client's job should be limited to updating content through the
+          props those components already expose, and laying out new pages using an already-approved,
+          packaged set of components — never editing a component's definition, its styles at the CSS
+          level, or anything outside the page tree.
+        </p>
+        <p>Questions an RBAC-aware pass of the report should be answering, independent of either app's current roadmap:</p>
+        <ul>
+          <li>What is the minimum permission surface a "content editor" role needs — props + content editing, a packaged component palette, page create/duplicate — and what does it explicitly exclude (component definition editing, raw style panel, framework engine, breakpoint manager, git, terminal, code dock)?</li>
+          <li>Where does enforcement actually live? Hiding rail buttons in the renderer is not access control — a client with devtools or the terminal dock still has full filesystem access underneath. Real RBAC has to gate at the Electron main process / IPC bridge, not just the UI.</li>
+          <li>Does a single-machine Electron app even fit a client role at all, or does "restricted access" imply the tool has to run somewhere else — which is exactly what Section 9's planned cloud CMS and cloud Templates already gesture at without naming RBAC as the mechanism?</li>
+          <li>Is "packaged components only" the same list as the planned Templates Manager and Components Manager (Section 9), or a distinct, further-curated subset a developer explicitly marks client-safe?</li>
+          <li>How does prop-level editing get constrained per role — can a client change a text prop but not a prop typed as a component reference, which would let them swap in an unapproved component?</li>
+          <li>What audit trail exists once a non-developer can commit changes — does a client-role edit still go through the same git history a developer's does, or does it need its own review/approval step before it reaches the branch a developer is working on?</li>
+        </ul>
+        <p>
+          None of this is scored anywhere in the current report, and neither app's roadmap (Section 9's
+          sixteen items) names RBAC directly — the closest adjacent items are the planned cloud CMS and
+          cloud Templates, which imply a restricted surface without specifying how access is actually
+          gated. A future pass of the comparison report should treat RBAC as its own section, scored
+          the same way the other nine are, rather than something read off the roadmap table by inference.
+        </p>
+      </div>
+    </div>
+
+    <!-- 1 -->
+    <div class="section">
+      <div class="section-label">Benchmark 1</div>
+      <h2>Edit &amp; Undo Cost vs. Page Size <span class="priority high">High priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        Section 4's central architectural claim: AtomCrafter's Mutative producer copies only the
+        changed branch and reuses the rest by reference; Stacki's <code>cloneEditorModel</code>
+        deep-clones the whole tree twice per edit. This is currently argued from source, not timed.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <p>Unit-level harness, no UI required. Generate synthetic page trees at a few sizes, run each app's own model-update function directly, and time it.</p>
+        <ul class="checklist">
+          <li>Write a page-tree generator producing 50 / 200 / 1,000-node trees in each app's model shape</li>
+          <li>Call <code>producePageModel</code> (AtomCrafter, <code>src/page/pageModelProduce.ts</code>) and <code>cloneEditorModel</code> (Stacki, <code>shared/editor-model.ts</code>) directly against each size</li>
+          <li>Measure: time per edit, retained memory after 100 simulated undo steps, GC pressure</li>
+          <li>Run each 20+ times per size, report median and p95, not a single sample</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Tree size</th><th>AtomCrafter — edit time</th><th>Stacki — edit time</th><th>AtomCrafter — 100-step undo memory</th><th>Stacki — 100-step undo memory</th></tr></thead>
+        <tbody>
+          <tr><td>50 nodes</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>200 nodes</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>1,000 nodes</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2 -->
+    <div class="section">
+      <div class="section-label">Benchmark 2</div>
+      <h2>Bundle Size &amp; Startup Time <span class="priority high">High priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        The comparison report's own methodology note admits its renderer bundle figures are carried
+        forward from an earlier pass with no fresh <code>dist/</code> build. Cheapest benchmark on
+        this list to close out.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li><code>npm run build</code> both apps fresh, diff total bundle bytes and largest chunk</li>
+          <li>Time cold start with <code>hyperfine</code> (or equivalent): <code>electron .</code> to first paint, averaged over 10 runs</li>
+          <li>Time dev-server boot: <code>npm run dev</code> invocation to preview-ready, both apps</li>
+          <li><strong>Pulled from the comparison report's own summary box:</strong> it claims <code>gsap</code> and <code>lenis</code> are declared dependencies that nothing in the editor imports, and that <code>mutative</code> is the only one that actually ships. Run a bundle visualizer (<code>rollup-plugin-visualizer</code> or <code>vite-bundle-visualizer</code>) against the real build output and confirm <code>gsap</code>/<code>lenis</code> are genuinely absent from the shipped renderer chunk, not just unimported at the entry point the report happened to grep.</li>
+        </ul>
+      </div>
+      <div class="grid-2">
+        <table class="result-table">
+          <thead><tr><th>Metric</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+          <tbody>
+            <tr><td>Renderer script (bytes)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+            <tr><td>Stylesheet (bytes)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+            <tr><td>Largest chunk (bytes)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+            <tr><td><code>gsap</code> present in shipped bundle</td><td class="tbd">TBD</td><td>n/a — not a declared dep</td></tr>
+            <tr><td><code>lenis</code> present in shipped bundle</td><td class="tbd">TBD</td><td>n/a — not a declared dep</td></tr>
+          </tbody>
+        </table>
+        <table class="result-table">
+          <thead><tr><th>Metric</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+          <tbody>
+            <tr><td>Cold start → first paint</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+            <tr><td>Dev server → preview ready</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="section">
+      <div class="section-label">Benchmark 3</div>
+      <h2>Keystroke-to-Pixel Latency <span class="priority high">High priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        Section 4 calls canvas latency a tie because both apps share the same debounce schedule and
+        Astro pipeline. That's an argument from the shared stages of the pipeline, not a measurement
+        of the full round trip on a representative page.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Playwright/Electron driver: fire a style-panel edit programmatically, timestamp the event</li>
+          <li>Poll the preview iframe DOM (or hook the morph client) for the mutation landing, timestamp that</li>
+          <li>Repeat on a small page (4 nodes, matching the report's own diagram) and a large one (200+ nodes)</li>
+          <li>Run both apps against equivalent project fixtures to control for page content</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Page size</th><th>AtomCrafter — edit to pixel</th><th>Stacki — edit to pixel</th></tr></thead>
+        <tbody>
+          <tr><td>Small (~4 nodes)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Large (200+ nodes)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4 -->
+    <div class="section">
+      <div class="section-label">Benchmark 4</div>
+      <h2>Accessibility Markup &amp; Automated a11y Checks <span class="priority med">Medium priority</span></h2>
+      <span class="status ready">Ready — no build step required</span>
+      <p>
+        The existing report's accessibility row compares a local <code>grep</code> against
+        AtomCrafter to a GitHub code-search API call against Stacki — methods it flags itself as
+        not perfectly equivalent. With Stacki cloned locally this becomes a same-method comparison,
+        and can be extended to an actual conformance check instead of a markup-density proxy.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Clone <code>flowtricks/stacki</code> locally</li>
+          <li>Re-run <code>grep -rl 'aria-\|role="'</code> against both trees with the identical command</li>
+          <li>Run <code>axe-core</code> or <code>jest-axe</code> against a representative set of rendered panels in both apps</li>
+          <li>Report violation counts by severity, not just a pass/fail</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Check</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td>Files matching (grep, same command both sides)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>axe-core violations — critical</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>axe-core violations — serious</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5 -->
+    <div class="section">
+      <div class="section-label">Benchmark 5</div>
+      <h2>TypeScript Strictness Verification <span class="priority med">Medium priority</span></h2>
+      <span class="status ready">Ready — no build step required</span>
+      <p>
+        "0 JS/JSX, 0 <code>@ts-nocheck</code> under <code>src/</code>" is a binary, checkable claim
+        for both apps — currently taken from the report's own inspection pass rather than a tool run.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li><code>tsc --noEmit --strict</code> against both trees, diff error counts</li>
+          <li><code>grep -rc '@ts-nocheck' src/ electron/ shared/</code> both sides</li>
+          <li>Confirm the <code>@ts-nocheck</code> ratchet script referenced in Section 2 actually blocks a reintroduced suppression (add one, run CI locally, confirm failure)</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Check</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td><code>tsc --strict</code> error count</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td><code>@ts-nocheck</code> occurrences</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Ratchet script blocks a new suppression</td><td class="tbd">TBD</td><td class="tbd">n/a</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 6 -->
+    <div class="section">
+      <div class="section-label">Benchmark 6</div>
+      <h2>Test Coverage, Not Just Test Count <span class="priority med">Medium priority</span></h2>
+      <span class="status ready">Ready — no build step required</span>
+      <p>
+        The comparison report counts 225 vs. 233 test files. File count says nothing about what
+        fraction of the shared subsystems — page model, breakpoints, token resolution — is actually
+        exercised.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Run <code>vitest --coverage</code> (or app-equivalent) on both trees</li>
+          <li>Compare line/branch coverage overall and specifically on the shared subsystems named above</li>
+          <li>Sanity-check the report's "Stacki historically more systematic" claim against the numbers</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Subsystem</th><th>AtomCrafter coverage</th><th>Stacki coverage</th></tr></thead>
+        <tbody>
+          <tr><td>Overall</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Page model</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Breakpoints</td><td class="tbd">TBD</td><td class="tbd">n/a (no equivalent module)</td></tr>
+          <tr><td>Token resolution</td><td class="tbd">TBD</td><td class="tbd">n/a (no equivalent module)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 7 -->
+    <div class="section">
+      <div class="section-label">Benchmark 7</div>
+      <h2>Electron Security Posture <span class="priority med">Medium priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        Flagged explicitly in the comparison report's "what this report doesn't verify" section:
+        neither app has had an independent security audit, and both run arbitrary project code
+        (Astro dev servers, terminal access) inside Electron with filesystem access.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Electron security checklist: <code>nodeIntegration</code>, <code>contextIsolation</code>, CSP headers, preload bridge surface — both apps</li>
+          <li><code>npm audit</code> / <code>osv-scanner</code> against both dependency trees</li>
+          <li>Enumerate what the preload bridge exposes to the renderer in each app and whether it's least-privilege</li>
+          <li><strong>Pulled from Section 8's "what this report doesn't verify" box:</strong> AtomCrafter's repository is private while its <code>package.json</code> declares an MIT license — the report flags this as an inconsistency it doesn't resolve. Check whether a private repo declaring MIT is even meaningful (no one outside the operator can exercise the license today), and whether Stacki's public MIT declaration matches an actual <code>LICENSE</code> file, not just the <code>package.json</code> field.</li>
+          <li>Given the RBAC gap in Section 0: if a client-role surface is ever added, re-run this checklist against that surface specifically — a restricted UI is not a security boundary unless the IPC/main-process layer enforces the same restriction underneath it.</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Check</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td><code>contextIsolation</code> enabled</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td><code>nodeIntegration</code> disabled in renderer</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Known-vulnerable dependencies</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Preload bridge surface (method count)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>License field matches an actual <code>LICENSE</code> file</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 8 -->
+    <div class="section">
+      <div class="section-label">Benchmark 8</div>
+      <h2>Activity Velocity Over a Longer Window <span class="priority med">Medium priority</span></h2>
+      <span class="status blocked">Blocked — needs elapsed time, not tooling</span>
+      <p>
+        Section 8 of the comparison report compares AtomCrafter's first 16 days (22.6 commits/day)
+        to Stacki's trailing 30 days (5.4/day) — different window lengths, and a window that may
+        include an unrepresentative post-migration burst on AtomCrafter's side.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Re-pull <code>git log</code> commit counts for both repos at +30 days and +60 days from the original fork-point measurement (2026-09-07)</li>
+          <li>Compute a rolling 7-day commit rate for AtomCrafter to see whether it regresses toward Stacki's steady-state rate</li>
+          <li>Re-run against the same equal-length window both sides once enough history exists</li>
+          <li><strong>Extends Section 8's own caution</strong> that raw throughput isn't the whole story: pull <code>git log --numstat</code> for both repos and compute average diff size per commit and a self-correction rate (a commit that touches a file another commit fixed within the following 48 hours). This turns "no outside reviewer" from an assumption into a measured proxy for review rigor — a high self-correction rate on AtomCrafter would be evidence the solo-plus-agent workflow is catching its own mistakes; a low one plus large unreviewed diffs would be evidence it isn't.</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Window</th><th>AtomCrafter commits/day</th><th>Stacki commits/day</th></tr></thead>
+        <tbody>
+          <tr><td>Days 1–16 (original measurement)</td><td>22.6</td><td>5.4 (trailing 30d)</td></tr>
+          <tr><td>Days 1–30</td><td class="tbd">TBD — re-check ~2026-10-07</td><td class="tbd">TBD</td></tr>
+          <tr><td>Days 1–60</td><td class="tbd">TBD — re-check ~2026-11-06</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+      <table class="result-table" style="margin-top: 12px;">
+        <thead><tr><th>Quality proxy</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td>Median diff size per commit (lines)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Self-correction rate (follow-up fix within 48h)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 9 -->
+    <div class="section">
+      <div class="section-label">Benchmark 9</div>
+      <h2>User Study on the Two-Doors-to-Props Question <span class="priority med">Medium priority</span></h2>
+      <span class="status blocked">Blocked — needs an unfamiliar tester</span>
+      <p>
+        Every DX claim in the comparison report — including "AtomCrafter has the better DX for a
+        normal editing session" — is a source-code reading. No session with a person unfamiliar
+        with either app has informed those calls.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Recruit 3–5 people who've used neither app</li>
+          <li>Timed task: edit a component's prop contract (add a prop, rename it, confirm the rename propagates) in both apps, order randomized per participant</li>
+          <li>Record time-to-completion and a post-task confidence rating</li>
+          <li>Separately: time-to-discover that Templates and the animations inspector are non-functional, unprompted</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Task</th><th>AtomCrafter — median time</th><th>Stacki — median time</th></tr></thead>
+        <tbody>
+          <tr><td>Add + rename a prop, confirm propagation</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Discover Templates/animations don't work (unprompted)</td><td class="tbd">TBD</td><td class="tbd">n/a</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 10 -->
+    <div class="section">
+      <div class="section-label">Benchmark 10</div>
+      <h2>Feature-Claim Verification — Dead Surfaces &amp; Mismatched Shortcuts <span class="priority high">High priority</span></h2>
+      <span class="status ready">Ready — no build step required</span>
+      <p>
+        The comparison report names two specific, checkable claims about functionality that
+        <em>looks</em> present but isn't: AtomCrafter's animations inspector prints GSAP/Lenis
+        source without running either library, and Stacki's ⌥V tooltip names a shortcut its key
+        handler never listens for. Both are currently read from source rather than exercised —
+        an automated smoke test turns them from a claim into a repeatable regression check, which
+        also means Section 9's roadmap promise to fix both becomes independently verifiable later.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Playwright/Electron: open the animations inspector, trigger its controls, assert no GSAP timeline or Lenis scroll instance is attached to the live preview DOM</li>
+          <li>Click the Templates rail button, assert it resolves to the "coming soon" state rather than a working panel</li>
+          <li>Enumerate every tooltip string in both apps' shortcut-bearing components and diff it against the actual registered key-handler map — flag any tooltip with no matching handler (this generalizes the single ⌥V case the report found by manual reading into a full audit)</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Check</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td>Animations inspector attaches a real GSAP/Lenis instance</td><td class="tbd">TBD</td><td>n/a — no equivalent surface</td></tr>
+          <tr><td>Templates button opens a working panel</td><td class="tbd">TBD</td><td>n/a — no equivalent surface</td></tr>
+          <tr><td>Tooltip-to-handler mismatches found (full audit, not just ⌥V)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 11 -->
+    <div class="section">
+      <div class="section-label">Benchmark 11</div>
+      <h2>Token Resolution Runtime Cost <span class="priority med">Medium priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        Section 2's token diagram claims the three-tier resolution (primitive → semantic → component)
+        costs nothing extra in production because "freezing off, no Proxy cost on a large tree" —
+        but that note is about the Mutative producer, not about the CSS custom-property chain itself.
+        A three-hop <code>var()</code> chain is a separate, browser-level cost from Stacki's one-hop
+        flat block, and neither app's report measures it.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Build a fixture page with a large number of token-driven elements (500+) in both apps</li>
+          <li>Use Chrome DevTools Performance tracing (via Playwright's CDP session) to capture "Recalculate Style" and "Layout" time when toggling light/dark mode or triggering a bulk class change</li>
+          <li>Compare AtomCrafter's three-hop <code>var()</code> chain against Stacki's one-hop flat block on identical fixture markup</li>
+          <li>Report whether the difference is measurable at all at realistic page sizes, or too small to matter next to the shared Astro/HMR latency already covered in Benchmark 3</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Metric</th><th>AtomCrafter (3-tier)</th><th>Stacki (flat)</th></tr></thead>
+        <tbody>
+          <tr><td>Recalculate Style time, 500-element fixture</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Light/dark toggle repaint time</td><td class="tbd">TBD</td><td>n/a — dark only</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 12 -->
+    <div class="section">
+      <div class="section-label">Benchmark 12</div>
+      <h2>Automated Contrast Conformance <span class="priority med">Medium priority</span></h2>
+      <span class="status ready">Ready — no build step required</span>
+      <p>
+        Section 2 claims "WCAG AA contrast verified for both modes" for AtomCrafter's semantic
+        tokens. The report doesn't say whether that verification was automated or a manual read of
+        the token values — worth closing since it's one of the report's more specific, falsifiable
+        claims and axe-core's <code>color-contrast</code> rule checks exactly this.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Run axe-core's <code>color-contrast</code> rule against every rendered panel in AtomCrafter, in both light and dark mode</li>
+          <li>Run the same rule against Stacki's dark-only UI</li>
+          <li>Cross-check a sample of AtomCrafter's semantic token pairs directly against the WCAG AA (4.5:1 text) and AAA (7:1) formulas rather than trusting the token file's own comments</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Check</th><th>AtomCrafter — light</th><th>AtomCrafter — dark</th><th>Stacki — dark</th></tr></thead>
+        <tbody>
+          <tr><td>axe-core color-contrast violations</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Sampled token pairs meeting AA (4.5:1)</td><td class="tbd">TBD</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 13 -->
+    <div class="section">
+      <div class="section-label">Benchmark 13</div>
+      <h2>Prop-Rename Correctness Under Edge Cases <span class="priority med">Medium priority</span></h2>
+      <span class="status pending">Pending — not started</span>
+      <p>
+        Both apps claim "project-wide prop rename (updates all consumers)" as a shared, working
+        feature (Section 3's feature matrix marks it a tie). Presence is checked; correctness under
+        the cases that actually break a naive rename implementation isn't.
+      </p>
+      <div class="card">
+        <h3>Method</h3>
+        <ul class="checklist">
+          <li>Build fixture components exercising: a prop referenced via spread (<code>{...props}</code>), a prop used in a template literal, a prop passed through an intermediate wrapper component, and a prop shadowed by a locally-destructured variable of the same name</li>
+          <li>Trigger a rename in both apps against each fixture and check whether every real usage updated and no unrelated identifier was touched</li>
+          <li>Record pass/fail per fixture, not just an overall "it works"</li>
+        </ul>
+      </div>
+      <table class="result-table">
+        <thead><tr><th>Fixture case</th><th>AtomCrafter</th><th>Stacki</th></tr></thead>
+        <tbody>
+          <tr><td>Direct usage (baseline)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Spread props (<code>{...props}</code>)</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Template-literal usage</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Passed through a wrapper component</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+          <tr><td>Shadowed by a local variable</td><td class="tbd">TBD</td><td class="tbd">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Speculative assessments -->
+    <div class="section">
+      <div class="section-label">Speculative Assessments</div>
+      <h2>Judgment Calls Where a Test Doesn't Cleanly Apply</h2>
+      <p>
+        Not every open question from the comparison report reduces to a script. The items below are
+        grounded in established best practice — security architecture, multi-tenant design,
+        maintainability norms — rather than a single runnable benchmark, and are flagged as
+        speculative rather than measured for that reason. Each still names what would move it from
+        speculative to testable, if that ever becomes worth the effort.
+      </p>
+
+      <div class="card">
+        <h3>Trust boundary is the same shape in both apps, and that shape doesn't survive a client role</h3>
+        <p>
+          Both apps put every capability — component authoring, git, terminal, filesystem — behind
+          a single main-process trust boundary with one implicit user. That's a reasonable default
+          for a single-operator developer tool, and it's why Benchmark 7's security checklist scores
+          both apps roughly the same today. It stops being reasonable the moment a second, lower-trust
+          role exists (Section 0's RBAC gap). Standard practice for adding a restricted role to an
+          Electron app is to gate at the IPC layer with a capability list per role, not to hide UI —
+          this is well-established (Electron's own security docs make the same point about
+          <code>contextIsolation</code> not being a permission system by itself). This isn't testable
+          against the current codebase because the role doesn't exist yet; it becomes testable the
+          moment RBAC ships, by re-running Benchmark 7 against the restricted surface specifically.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>The planned cloud CMS and cloud Templates are architecturally where RBAC has to live</h3>
+        <p>
+          Section 9's roadmap plans two hosted, paid services without naming an access-control
+          model for either. Standard SaaS practice puts tenant and role boundaries at the service
+          layer, not the client — which would mean the eventual client/stakeholder role Section 0
+          asks for isn't really a feature of the Electron app at all, it's a feature of whichever
+          service the cloud CMS and cloud Templates turn into. If that's the intended shape, it's
+          worth stating explicitly in the roadmap rather than leaving RBAC implied by two unrelated
+          monetization line items. Best-practice judgment, not a measurement: there's no local build
+          of either cloud service to test against yet.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Complexity, not just line count, is the fairer read of the panel-decomposition claim</h3>
+        <p>
+          Section 2 and 7 both lean on file size and file count (<code>PropField.tsx</code> at 1,123
+          lines, 50 panels vs. 71) as the proxy for "Stacki's code is better organized." Line count is
+          a weak proxy for maintainability — a 1,123-line file with low cyclomatic complexity and
+          clear internal boundaries can be easier to work in than a 300-line file doing five unrelated
+          things badly split apart. This one actually has a cheap testable version worth promoting: run
+          a complexity linter (<code>eslint-plugin-complexity</code> or <code>ts-complex</code>)
+          against both panel sets and compare average cyclomatic complexity per file, not just size.
+          Listed here as speculative only because it hasn't been run yet — see Benchmark 6's coverage
+          pass as the natural place to add this alongside.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Single-operator velocity is a known trade-off, not a unique risk to this project</h3>
+        <p>
+          Section 8 treats AtomCrafter's bus-factor-of-one as a caution without much comparison
+          context. It's a well-documented trade-off in software engineering generally — solo or
+          small-team projects consistently ship faster and accumulate more undetected defects per
+          line than reviewed multi-party projects, and the mitigation industry practice converges on
+          isn't "get more contributors" (not always available) but process substitutes: mandatory
+          self-review pauses, a CI gate strict enough to catch what a second reviewer would have
+          (AtomCrafter's token lint and <code>@ts-nocheck</code> ratchet are exactly this pattern
+          already), and short-lived branches reviewed by the operator a day later with fresh eyes.
+          Whether AtomCrafter's existing CI gates are actually sufficient substitutes is answerable
+          empirically — that's what Benchmark 8's new self-correction-rate row is for — but the
+          general framing (gates substitute for reviewers, they don't eliminate the risk) is
+          best-practice reasoning, not something this document can test on its own.
+        </p>
+      </div>
+    </div>
+
+    <hr />
+
+    <div class="section">
+      <div class="section-label">Notes</div>
+      <h2>How This Document Is Meant to Be Used</h2>
+      <div class="summary-box">
+        <h3>Fill in place, don't rewrite</h3>
+        <p>
+          Each benchmark's result table is the target shape for its data. As a run completes, replace
+          the <span class="tbd">TBD</span> cells with real numbers and flip that section's status
+          badge from <em>pending</em> to <em>ready</em> or a new <em>done</em> state, rather than
+          restructuring the section — keeps this document diffable against the comparison report's
+          own claims over time.
+        </p>
+        <p>
+          Benchmarks 4, 5, 6, 10, and 12 need no new tooling or elapsed time and are the cheapest to
+          close first. Benchmarks 1–3, 11, and 13 need a small harness each but no external
+          dependency. Benchmark 7 is a checklist pass, extended with a license/visibility check pulled
+          from Section 8. Benchmarks 8 and 9 are gated on either elapsed time or recruiting outside
+          testers, and shouldn't block publishing results from the rest. The four speculative
+          assessments at the end aren't benchmarks — they're best-practice judgment calls the
+          comparison report raised without a clean test attached; the panel-complexity one has a cheap
+          testable path worth folding into Benchmark 6, and the trust-boundary one becomes testable
+          the moment RBAC actually ships.
+        </p>
+        <p>
+          Once a majority of these have real numbers, the right next step is a fourth pass of
+          <code>atom-crafter-v-stacki.html</code> itself — replacing "structural, not timed" language
+          in Section 4 and the unverified claims in Section 8's callout box with sourced figures from
+          this document.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
