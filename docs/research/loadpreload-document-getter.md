@@ -1,6 +1,6 @@
 # Research: loadPreload `document` getter failures
 
-Ticket: [#70](https://github.com/apexshift/stackiwp/issues/70) (part of map [#69](https://github.com/apexshift/stackiwp/issues/69))  
+Ticket: [#70](https://github.com/apexshift/atom-crafter/issues/70) (part of map [#69](https://github.com/apexshift/atom-crafter/issues/69))  
 Branch: `research/loadpreload-document-getter`  
 Date: 2026-09-09
 

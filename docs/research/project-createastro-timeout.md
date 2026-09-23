@@ -1,6 +1,6 @@
 # Research: `project:createAstro` test timeout (issue #71)
 
-Part of map [#69](https://github.com/apexshift/stackiwp/issues/69). Branch: `research/project-createastro-timeout`.
+Part of map [#69](https://github.com/apexshift/atom-crafter/issues/69). Branch: `research/project-createastro-timeout`.
 
 ## Question
 

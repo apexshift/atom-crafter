@@ -1,6 +1,6 @@
 # Shortcut enforcement by declaration marker, checked in Vitest
 
-**Status:** accepted — decided while resolving [#138](https://github.com/apexshift/stackiwp/issues/138), to be implemented with the scope model and matcher seam.
+**Status:** accepted — decided while resolving [#138](https://github.com/apexshift/atom-crafter/issues/138), to be implemented with the scope model and matcher seam.
 
 Two checks keep the shortcut registry honest: **registry validation**, a pure function over
 declared data, and the **declaration lint**, which reads source to catch an app-wide
@@ -70,7 +70,7 @@ checked-in baseline of pre-existing sites is a second source of truth that rots.
   tracking in scrub and clip-path widgets, and marking them would teach a reader nothing;
   that narrowing is deliberate, and a shortcut built on `keyup` would evade this check.
 
-  **Corrected while resolving [#142](https://github.com/apexshift/stackiwp/issues/142).**
+  **Corrected while resolving [#142](https://github.com/apexshift/atom-crafter/issues/142).**
   This bullet originally narrowed to `src/` on the grounds that "`electron/` has no DOM
   listeners". That premise was false: `electron/preload.js` registers three key listeners
   on `window`, one of them a **key relay** that was matching accelerators by hand. The

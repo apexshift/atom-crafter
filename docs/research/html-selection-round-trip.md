@@ -1,7 +1,7 @@
 # Research: page-model HTML round-trip for a navigator selection
 
-Ticket: [Research: page-model HTML round-trip for a navigator selection](https://github.com/apexshift/stackiwp/issues/93)  
-Parent: [Integrated code dock (Frontmatter / HTML / CSS / JS)](https://github.com/apexshift/stackiwp/issues/92)  
+Ticket: [Research: page-model HTML round-trip for a navigator selection](https://github.com/apexshift/atom-crafter/issues/93)  
+Parent: [Integrated code dock (Frontmatter / HTML / CSS / JS)](https://github.com/apexshift/atom-crafter/issues/92)  
 Branch: `research/html-selection-round-trip`
 
 ## Question

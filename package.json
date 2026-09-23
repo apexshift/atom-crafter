@@ -81,7 +81,7 @@
     "@codemirror/state": "$@codemirror/state"
   },
   "build": {
-    "appId": "com.stacki.editor",
+    "appId": "com.atomcrafter.editor",
     "productName": "AtomCrafter",
     "afterPack": "./scripts/afterPack.js",
     "files": [
@@ -105,8 +105,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "flowtricks",
-      "repo": "stacki-releases",
+      "owner": "apexshift",
+      "repo": "atom-crafter-releases",
       "releaseType": "release"
     },
     "mac": {

@@ -1,8 +1,8 @@
 # C3 host handler audit
 
-**Ticket:** [C3 host handler audit](https://github.com/apexshift/stackiwp/issues/73) (map [Reach ≥95% on architecture-review candidates](https://github.com/apexshift/stackiwp/issues/69))  
+**Ticket:** [C3 host handler audit](https://github.com/apexshift/atom-crafter/issues/73) (map [Reach ≥95% on architecture-review candidates](https://github.com/apexshift/atom-crafter/issues/69))  
 **Audited commit:** `b12180b0cc850e25e6c8155bf50a11132389b433` (`main` at branch creation)  
-**Primary sources:** `electron/main.js`; capability `register*` modules under `electron/`; host/capability locks from [Spec for the main-process split](https://github.com/apexshift/stackiwp/issues/22) and [Host interface](https://github.com/apexshift/stackiwp/issues/26).
+**Primary sources:** `electron/main.js`; capability `register*` modules under `electron/`; host/capability locks from [Spec for the main-process split](https://github.com/apexshift/atom-crafter/issues/22) and [Host interface](https://github.com/apexshift/atom-crafter/issues/26).
 
 ## Question
 
@@ -18,7 +18,7 @@ Capability IPC lives in the `register*` modules (`registerTerminal`, `registerWa
 
 From map #69 standing preference for C3: verify-only host audit; move only true capability stragglers if found; do not invent new extractions. Recents/thumbs/dialogs stay host unless the audit proves otherwise.
 
-From [Host interface](https://github.com/apexshift/stackiwp/issues/26): host owns window/menu, native edit, auto-update, settings, recents, identity/pending/relaunch, folder-picker dialogs, asset protocol (`atomcrafter-asset`), and `selection:copy`. Capabilities must not bind menu, auto-update, settings, recents, or the asset scheme.
+From [Host interface](https://github.com/apexshift/atom-crafter/issues/26): host owns window/menu, native edit, auto-update, settings, recents, identity/pending/relaunch, folder-picker dialogs, asset protocol (`atomcrafter-asset`), and `selection:copy`. Capabilities must not bind menu, auto-update, settings, recents, or the asset scheme.
 
 C3 bar additionally names `shell:openExternal` as host (also asserted off Git in `test/git.test.ts`).
 
@@ -51,7 +51,7 @@ These are host concerns on the C3 bar but are **not** `ipcMain.handle` registrat
 
 | Surface | Location | Notes |
 | --- | --- | --- |
-| Asset protocol (`atomcrafter-asset`) | `protocol.registerSchemesAsPrivileged` 88–93; `registerAssetProtocol` 95–113; called at ready 368 | Host-owned; [Assets capability interface](https://github.com/apexshift/stackiwp/issues/32) rejects folding it into Assets |
+| Asset protocol (`atomcrafter-asset`) | `protocol.registerSchemesAsPrivileged` 88–93; `registerAssetProtocol` 95–113; called at ready 368 | Host-owned; [Assets capability interface](https://github.com/apexshift/atom-crafter/issues/32) rejects folding it into Assets |
 | Auto-update | `registerAutoUpdaterEvents` / checks ~540–668; started at ready 371 | Host session concern; no capability owns updater |
 | Window / menu | `createWindow`, `buildMenu`, and related helpers elsewhere in `main.js` | Host session; no `ipcMain.handle` for the surfaces themselves |
 
