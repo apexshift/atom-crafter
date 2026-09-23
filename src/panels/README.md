@@ -1,0 +1,142 @@
+# src/panels
+
+The editor's dockable panels: the left rail (Pages, Palette, Layouts, Structure,
+Assets, CMS, Variables, Framework), the canvas/preview area, the bottom dock
+(Terminal, code editor), the right-hand instance-props panel, and the
+top-of-window git chip — plus the modals a few of those open. Almost every
+top-level piece of chrome App.tsx arranges on screen lives here as one
+component per file.
+
+What's deliberately *not* here:
+- `src/ui` holds generic, reusable controls (dropdowns, popovers, code editor
+  wrappers) with no editor-domain knowledge. Panels are built out of those.
+- `src/style-panel` is the dedicated CSS/design-token editing UI. Panels here
+  (`StylePanel.tsx`, `VariablesView.tsx`) are thin hosts that wire the app's
+  state into that package via `style-panel/lib/host.ts`; the actual style
+  editing logic is not duplicated here.
+- `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
+  view over — the state machine lives there, not in the panel component.
+
+State ownership: panels are almost entirely presentational/controlled. App.tsx
+owns page/project state and passes it down as props plus callbacks
+(`onSelect`, `onChangeLayout`, etc.); panels hold only their own UI-local state
+(open/closed sections, drafts, popup position). `ipc` (from `../ipc`) is
+called directly from many panels for read-mostly or panel-scoped data (git
+status, CSS variable scans, asset listings) rather than being proxied through
+App — so not all data flow goes through the top-level state tree.
+
+## Left rail / navigator
+
+- [PagesPanel.tsx](./PagesPanel.tsx) — the page tree from a `project:scan`, plus folders, injected (non-file) routes, and page CRUD.
+- [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
+- [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
+- [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (the "Navigator"): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.
+- [AssetsPanel.tsx](./AssetsPanel.tsx) — project file browser scoped to assets, with upload, thumbnailing, and asset-pick mode for other fields to drive.
+- [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself).
+- [ContentView.tsx](./ContentView.tsx) — the schema-driven collection entry editor; the difference from CmsView is that here the shape comes from the project's actual content config (`schema/contentSchema.js`), so required/bounded/typed fields are enforced before save. Only writes the fields that changed — see the file's own header comment for why that matters.
+- [VariablesPanel.tsx](./VariablesPanel.tsx) — left-rail list of stylesheets and the CSS custom-property groups each declares.
+- [VariablesView.tsx](./VariablesView.tsx) — the detail view for a selected group: the modes/matrix table of variable values. Largest file in the directory; pulls in style-panel color/easing components directly.
+- [FrameworkPanel.tsx](./FrameworkPanel.tsx) — shell (tabs + load/save) for the project's design-token settings, one file per tab: [FrameworkColorsTab.tsx](./FrameworkColorsTab.tsx), [FrameworkTypographyTab.tsx](./FrameworkTypographyTab.tsx), [FrameworkSpacingTab.tsx](./FrameworkSpacingTab.tsx) (typography/spacing share [FrameworkScaleEditor.tsx](./FrameworkScaleEditor.tsx)), [FrameworkPreferencesTab.tsx](./FrameworkPreferencesTab.tsx).
+- [ShortcutsPanel.tsx](./ShortcutsPanel.tsx) — searchable keyboard-shortcut reference, sourced from `shared/shortcuts/registry.ts`.
+- [WelcomeScreen.tsx](./WelcomeScreen.tsx) — pre-project-open screen: recent projects, plus the two new-project flows below.
+
+## Canvas / preview
+
+- [PreviewPane.tsx](./PreviewPane.tsx) — hosts the live `astro dev` iframe(s), breakpoint switcher, spacing/hover overlays, zoom. Talks to the embedded preview via `canvasQuery.js` postMessage, not IPC. One of the two largest files.
+- [CanvasView.tsx](./CanvasView.tsx) — the "all breakpoints side by side" freeform pan/zoom mode; frames are view-only, sized from the project's own breakpoint list.
+- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's device button, independent of whether the Framework panel is in use.
+
+## Instance props (right panel) vs. component definition (Settings)
+
+Two different things both live under "props," and it's easy to conflate them:
+
+- **PropsPanel and friends edit an *instance*** — the props already set on the
+  selected node in the current page. [PropsPanel.tsx](./PropsPanel.tsx) is the
+  dispatcher (per node `kind`); [PropField.tsx](./PropField.tsx) renders one
+  field per schema entry; [propAttributes.tsx](./propAttributes.tsx) handles
+  free-form HTML attributes and object-shaped props;
+  [propBindings.tsx](./propBindings.tsx) is the shared machinery for binding a
+  field to page data (`BindField`, the data picker, expression editing);
+  [propNodeEditors.tsx](./propNodeEditors.tsx) covers node-kind-specific
+  editors (loop head, tag switcher); [ListField.tsx](./ListField.tsx) edits
+  array-valued props as a reorderable list.
+- **ComponentPropertiesPanel and the `Property*` family edit the *component's
+  own interface*** — the `interface Props` / destructured props a `.astro`
+  component declares, i.e. what schema PropsPanel later reads. This is the
+  "Variant E, #261" settings surface: [SettingsPane.tsx](./SettingsPane.tsx) is
+  the tab shell switching between "Props" (definition) and "Content"
+  (instance, i.e. PropsPanel passed in as children).
+  [ComponentPropertiesPanel.tsx](./ComponentPropertiesPanel.tsx) wires
+  [useComponentProperties.ts](./useComponentProperties.ts) (the load/edit/save
+  hook — IO is injected so tests don't touch `window.avb`) to
+  [PropertyPanelContent.tsx](./PropertyPanelContent.tsx), which composes
+  [PropertyList.tsx](./PropertyList.tsx) (rows, drag-reorder via
+  `PropertyGrip.tsx`, `PropertyTypeIcon.tsx`) and
+  [PropertyEditor.tsx](./PropertyEditor.tsx) (the add/edit form, using
+  `PropertyType.tsx` and `PropertyDefault.tsx`).
+
+Gotcha: `useComponentProperties`'s save/rename calls are optimistic-locked —
+`editComponentProperties`/`renameComponentProperty` take the exact on-disk
+source text and the main process rejects the write (`conflict` error) if it
+doesn't match. The hook tracks that raw source separately from the parsed
+prop list and refreshes it after every load and successful save; don't call
+save without going through the hook.
+
+## Bottom dock
+
+- [CodeDock.tsx](./CodeDock.tsx) — Frontmatter/HTML/CSS/JS accordion, all four panes live CodeMirror. The actual pane-routing/accordion state machine is in `src/code-dock`; this file is the view.
+- [TerminalDock.tsx](./TerminalDock.tsx) — tab bar and resize handle for one or more terminal tabs; ported from another app ("Meno") with its zustand store swapped for local state.
+- [TerminalPane.tsx](./TerminalPane.tsx) — one xterm.js instance bound to one pty (also ported from Meno). Dark-only fixed theme.
+
+Terminal and code dock share the same bottom screen slot and height, owned by
+App (`clampDockHeight`).
+
+## Git
+
+- [GitChip.tsx](./GitChip.tsx) — top-of-window branch/status chip; owns the modal flow for switching branches, merge conflicts, and publishing to GitHub (gh CLI only, no separate auth UI). Opens [SwitchBranchModal.tsx](./SwitchBranchModal.tsx), [MergeConflictModal.tsx](./MergeConflictModal.tsx), and [PublishModal.tsx](./PublishModal.tsx).
+- [gitConflictModel.ts](./gitConflictModel.ts) — pure types/helpers for merge-conflict picks (ours/theirs/merged/both per hunk), shared by GitChip and MergeConflictModal.
+- [HistoryPanel.tsx](./HistoryPanel.tsx) — commit timeline / branches / worktrees, written for someone with no git vocabulary ("You changed Home and 2 other pages") with the hash present but small.
+
+## Project creation
+
+- [NewProjectWizard.tsx](./NewProjectWizard.tsx) — runs `npm create astro@latest` with the answers collected in the form, streaming output.
+- [StarterWizard.tsx](./StarterWizard.tsx) — same idea, scaffolding from the project's own "Lumos" starter instead.
+- [CreateLog.tsx](./CreateLog.tsx) — shared scrolling log pane both wizards render their streamed output into (capped at 20k chars).
+
+## Other
+
+- [StylePanel.tsx](./StylePanel.tsx) — host adapter feeding app state (selected node, breakpoints, project stylesheets) into the imported style-panel package via `lib/host.ts`; the panel UI itself is not implemented here.
+- [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props vs. component definition" above.
+- [ComponentPropertiesPanel.css](./ComponentPropertiesPanel.css) — styles for the `Property*` cluster.
+
+## Conventions / gotchas
+
+- **`.jsx` imports of `.tsx` source.** App.tsx imports most panels as
+  `./panels/Foo.jsx` even though the file on disk is `Foo.tsx` (e.g.
+  `PagesPanel`, `StructurePanel`, `CmsPanel`). This is a build-config quirk,
+  not a sign of a stray duplicate file — check the actual extension on disk
+  before assuming one is missing.
+- **Panels double as the source of truth for their own prop types.** App.tsx
+  imports types like `ScanPage`/`ScanLayout`/`InjectedRoute` from
+  `PagesPanel.tsx` and `PaletteComponent` from `PalettePanel.tsx` rather than
+  defining them centrally — the panel component's file is also that data
+  shape's home.
+- **`noLabelActivation`** (`(e) => e.preventDefault()`) recurs verbatim across
+  `PropsPanel.tsx`, `PropField.tsx`, `StructurePanel.tsx`: a `<label>` wrapping
+  a bind-dot/`{}` toggle but not an actual control must not forward its click
+  to "the first control inside," or clicking blank label space silently fires
+  the wrong action. It's copy-pasted per file rather than shared.
+- **Module-level (not component-level) state**: `PropsPanel.tsx` keeps whether
+  the Settings group is open in a plain `let settingsGroupOpen` at module
+  scope, deliberately surviving node selection changes rather than living in
+  React state.
+- **IPC is called directly from panels**, not only via App-provided callbacks
+  — `VariablesPanel`, `AssetsPanel`, `GitChip`, `HistoryPanel`, `FrameworkPanel`,
+  `CmsView`/`CmsPanel`, `PropsPanel`/`PropField`, `TerminalPane`, `PublishModal`
+  all import `ipc` from `../ipc` themselves for reads/writes scoped to that
+  panel.
+- **Optimistic locking on component-definition writes** (see above) — the
+  pattern is `editProperties(projectPath, file, source, change)` where
+  `source` must match on-disk text exactly, or the write is rejected as a
+  conflict. Any new caller of `useComponentProperties`'s save must go through
+  the hook rather than reimplementing the read-then-write.

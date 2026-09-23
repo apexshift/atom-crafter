@@ -1,0 +1,170 @@
+# style-panel
+
+The dedicated UI for editing CSS on the currently-selected canvas element:
+properties, values, colors, gradients, shadows, transforms, filters,
+grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
+variants. This is the "Embed Editor" — the name is inherited from the
+project's Webflow-Designer-plugin origin, where every page-global CSS source
+was a Webflow HtmlEmbed's `<style>` block. That vocabulary (`embed`,
+`EmbedDoc`, `webflow.ts`) survives even though this app has no Webflow
+integration; see the "Naming" section below before it trips you up.
+
+## Entry point
+
+[`index.tsx`](./index.tsx) just re-exports [`EmbedEditor.tsx`](./EmbedEditor.tsx),
+the panel's root component (very large — it owns scan state, selector
+picking, breakpoint/state/context switching, and renders every section
+below). It takes no props: it reads ambient app state pushed in through
+[`lib/host.ts`](./lib/host.ts) (current project, page model, selection) —
+a holdover from when it read a Webflow Designer global directly.
+
+## The compiled style model (read this first)
+
+[`lib/style-model.ts`](./lib/style-model.ts) is the core of how edits become
+CSS (issue #212). Ordinary property edits no longer patch the hand-authored
+postcss AST directly. Instead they write into an in-memory JSON model
+(`selector → breakpoint|state → prop → value`) that gets recompiled
+wholesale into a deterministic block of real CSS on every edit, spliced back
+between two marker comments (`/* atomcrafter:model */ ... /* /atomcrafter:model */`)
+in the same `<style>` region the panel already reads/writes. The block is
+built from real postcss nodes, never by string-concatenating a value into CSS
+text, so an edited value can never break out of its declaration.
+
+The first time an edit touches a property that already has a hand-written
+declaration, that one declaration is "claimed" (removed from the AST) into
+the model — everything else in that rule is left untouched. Only "simple"
+rules are in scope: a direct child of the region root or a root-level
+`@media` matching a project breakpoint, with a lone tag/class/attr selector
+and at most one state pseudo. Nested CSS, custom queries, grouped/complex
+selectors, and multi-pseudo selectors (`:active:hover`) fall back to the old
+direct AST-patch path (`lib/css.ts`'s declaration helpers), unaffected.
+
+[`lib/cascade.ts`](./lib/cascade.ts) turns the raw matched rules into a
+rule-centric `RuleModel`: one card per matching rule, with per-declaration
+cascade status (`winning` / `overriddenBy`) computed via `!important` →
+specificity → document-order. [`lib/resolved.ts`](./lib/resolved.ts)
+re-projects that `RuleModel` for one context (base or a breakpoint query),
+one state, and the currently-picked selector, answering per property: does
+the *picked* selector set it (blue) or only some other selector (orange), and
+who wins. `lib/cascade.ts`'s `compareCascade` is shared by both so they never
+disagree about a winner.
+
+## Naming: "webflow", "native", "moden"
+
+- [`lib/webflow.ts`](./lib/webflow.ts) is **not** a Webflow integration. Its
+  header comment spells out the mapping: it's the "project-backed replacement
+  for the Webflow Designer integration" — it answers the same questions
+  (embeds, element identity, element tree) but against the Astro project
+  instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
+  unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
+  component didn't need to change.
+- [`lib/webflow.original.ts`](./lib/webflow.original.ts) is the **old**
+  Designer integration this replaced. It is dead code — nothing imports it —
+  kept around as reference. Don't confuse it with `webflow.ts`.
+- "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) means a
+  Webflow class style read/written via the old Designer Style API
+  (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
+  vocabulary is also a holdover; check whether native styling is actually
+  reachable (`nativeStylingAvailable`) before assuming it's live in this app.
+- Comments referencing "moden" (e.g. in `lib/host.ts`, `lib/panel-box.ts`,
+  `lib/webflow.ts`) mean the predecessor tool this panel was ported from.
+
+## Breakpoints and the responsive indicator
+
+[`lib/native-styles.ts`](./lib/native-styles.ts) holds the breakpoint
+cascade-order math (which breakpoint is base, media query direction for
+narrower/wider entries, paused-breakpoint handling). [`lib/responsive-indicator.ts`](./lib/responsive-indicator.ts)
+computes which *other* breakpoints have their own authored values that would
+render differently from the currently-viewed one — that's the magenta
+"responsive control indicator" dot on the canvas breakpoint buttons (see
+CONTEXT.md). This is a different question from the blue/orange property-label
+coloring: the dot is about breakpoints disagreeing with each other, blue/orange
+is about which selector, at the current breakpoint, sets a property.
+
+Pausing a breakpoint keeps its authored values in the compiled model but
+serializes them under a never-matching media query
+(`(atomcrafter-paused: <id>)`) so they survive an unpause losslessly without
+the browser ever applying them (`lib/style-model.ts`).
+
+## Sections (the panel's visible groups)
+
+Each section is a self-contained control cluster reading/writing the resolved
+model for its own slice of CSS properties. Non-trivial ones:
+
+- [`SizeSection.tsx`](./SizeSection.tsx), [`SpacingBox.tsx`](./SpacingBox.tsx) / [`SpacingSection.tsx`](./SpacingSection.tsx) — width/height/overflow, and the nested margin/padding "box" (two frames, one shared editor popover, Webflow-style).
+- [`LayoutSection.tsx`](./LayoutSection.tsx), [`GridControls.tsx`](./GridControls.tsx), [`GridSettings.tsx`](./GridSettings.tsx), [`GapControl.tsx`](./GapControl.tsx), [`FlexChildSection.tsx`](./FlexChildSection.tsx), [`DisplayControl.tsx`](./DisplayControl.tsx), [`DirectionControl.tsx`](./DirectionControl.tsx), [`AlignControl.tsx`](./AlignControl.tsx) — display/flex/grid controls. `lib/grid-template.ts` models `grid-template-columns/rows` as an ordered per-track list (expanding `repeat()`, dropping line names on read; writing back an explicit list since the native API drops some CSS functions on write).
+- [`TypographySection.tsx`](./TypographySection.tsx) — also exports shared primitives (`SegBar`, `StackedField`, `LiveInput`, `PropLabel`, `GroupLabel`, `displayOf`) that `FlexChildSection.tsx` and `GapControl.tsx` reuse; not a clean layering, worth knowing when tracing imports.
+- [`BordersSection.tsx`](./BordersSection.tsx), [`BackgroundSection.tsx`](./BackgroundSection.tsx) (with [`GradientEditor.tsx`](./GradientEditor.tsx) and `lib/background.ts`, `lib/gradient.ts`) — background is a multi-layer model (`background-image` layers + parallel `-size`/`-position`/`-repeat`/`-attachment`), parsed/serialized by splitting only on *top-level* commas so gradients/`rgba()` survive.
+- [`PositionSection.tsx`](./PositionSection.tsx) — position/inset/float/clear, plus [`clip-path/ClipPath.tsx`](./clip-path/ClipPath.tsx) (large: a full visual clip-path editor — polygon/circle/ellipse/inset/shape() — with its own coordinate model).
+- [`EffectsSection.tsx`](./EffectsSection.tsx) — shadows ([`ShadowFields.tsx`](./ShadowFields.tsx)), filters ([`FilterFields.tsx`](./FilterFields.tsx), `lib/filter.ts`), transforms ([`TransformSettings.tsx`](./TransformSettings.tsx), `lib/transform.ts`, `lib/transform-settings.ts` — note the two distinct "perspective" concepts documented at the top of that file), transitions (`lib/transition.ts`) and easing ([`EasingEditor.tsx`](./EasingEditor.tsx)). `box-shadow.ts`/`text-shadow.ts`/`transform.ts`/`transition.ts`/`filter.ts` all share one pattern: parse a comma- or space-separated CSS list into an ordered layer array (index 0 = first/top), split only on top-level separators, serialize back. `lib/hideable.ts` lets a layer be disabled without deleting it (comments it out in place) so "is this blur doing anything?" is reversible.
+- [`ProvenanceList.tsx`](./ProvenanceList.tsx) — the popover listing every selector contributing to a property (the orange-label click target); provides an `EmbedNav` context so any nested list can jump the canvas to a contributor's source embed without prop-drilling.
+- [`VariableConnect.tsx`](./VariableConnect.tsx) — wraps a value field to add a variable-picker affordance (project CSS custom properties), inserting into an expression (e.g. inside `calc()`) rather than clobbering it (`lib/insert-binding.ts`).
+
+## `components/` — generic, style-panel-local widgets
+
+- [`ColorPicker.tsx`](./components/ColorPicker.tsx) — the color picker popover (saturation/brightness square, hue/alpha sliders, eyedropper, hex/rgb/hsl fields). HSVA is canonical internal state; output notation mirrors whatever the value was already written in. Registers its own `keydown` for Escape — explicitly marked `// widget-local:` per the shortcuts-registry convention (CONTEXT.md calls this file out by name as the canonical widget-local example, distinct from a registry-tracked global shortcut).
+- [`FieldLabel.tsx`](./components/FieldLabel.tsx) — the reusable "blue when set" property caption: dim when empty, an active pill when set, click opens a reset menu, Option/Alt-click resets immediately. Also widget-local Escape handling.
+- [`PropTip.tsx`](./components/PropTip.tsx) — hover tooltip naming which CSS propert(ies) a label writes, plus `ProvenanceLabel`, the shared orange-label button (opens the provenance popover) used by every section.
+- [`Select.tsx`](./components/Select.tsx), [`SegmentedControl.tsx`](./components/SegmentedControl.tsx), [`SegmentPill.tsx`](./components/SegmentPill.tsx) — generic dropdown / segmented-button-bar widgets shared across sections.
+- [`useScrub.ts`](./components/useScrub.ts) — pointer-drag-to-change-number behavior, shared by nearly every numeric field.
+- [`ColorSwatch.tsx`](./components/ColorSwatch.tsx), [`DragSlider.tsx`](./components/DragSlider.tsx), [`LiveInput.tsx`](./components/LiveInput.tsx), [`PositionGrid.tsx`](./components/PositionGrid.tsx), [`ClassPicker.tsx`](./components/ClassPicker.tsx), [`CodeEditor.tsx`](./components/CodeEditor.tsx), [`IconButton.tsx`](./components/IconButton.tsx), [`HelpPopover.tsx`](./components/HelpPopover.tsx) — smaller single-purpose widgets (swatch button, drag-scrub number field, live-updating input, a 9-point origin grid, class token picker, syntax-highlighted code area).
+
+## `lib/` — non-UI logic
+
+Besides the model/cascade/resolved/native-styles/webflow files above:
+
+- [`css.ts`](./lib/css.ts) — the postcss read/write layer for embed `<style>` regions: mutates the live AST in place and re-stringifies only the touched region, so postcss's `raws` preserve untouched formatting.
+- [`selectors.ts`](./lib/selectors.ts) — selector parsing/specificity/matching against the element tree (there's no real DOM to call `.matches()` on, so this reimplements matching, tree-aware, over a `TreeView`).
+- [`types.ts`](./lib/types.ts) — shared data model (`ElementSnapshot`, `NativeModel`, `ParsedRule`/`ParsedDeclaration`, `BreakpointId`, etc).
+- [`sections.ts`](./lib/sections.ts) — canonical property ordering/grouping for display; pure and render-only, never mutates the AST.
+- [`element-tokens.ts`](./lib/element-tokens.ts) — turns a selected element's identity (tag, classes, data attrs) into pickable selector tokens for the header `ClassPicker`.
+- [`popup-layer.ts`](./lib/popup-layer.ts) — tracks nested-popup ownership so a portalled child popover (e.g. a color picker opened from inside a shadow-layer editor) doesn't get treated as "outside" its parent popover and close it.
+- [`panel-box.ts`](./lib/panel-box.ts) — panel-bounds math for keeping right-anchored popovers from overflowing; written against the old host app's layout assumptions (`.app_body`), now `.style-panel-host` — see the file's comment before changing bounds logic.
+- [`live-color.ts`](./lib/live-color.ts) — colour drag writes straight to the canvas (bypassing the resolved model, which is rebuilt from stylesheets and too slow to rebuild per pointer-move) while the field shows the drag's starting value until release.
+- [`commit-in-place.ts`](./lib/commit-in-place.ts) — Enter commits a value without blurring the field, so arrow-key stepping still has focus afterward.
+- [`number-step.ts`](./lib/number-step.ts) — shared arrow-key/scrub step sizes (plain/Shift/Alt) for every numeric field.
+- [`css-code.ts`](./lib/css-code.ts) — a lightweight (non-CodeMirror) syntax-highlighted, caret-aware value field used where rendering hundreds of value cells at once rules out a real editor instance per field.
+- [`css-properties.ts`](./lib/css-properties.ts) — filters `known-css-properties` down to actual element properties (drops at-rule descriptors and dead IE-isms).
+- [`computed-style.ts`](./lib/computed-style.ts), [`computed-color.ts`](./lib/computed-color.ts) — fill in what a control shows when nothing in the project CSS declares the property (computed/inherited/UA-default values, and rendering `var()`/`color-mix()` swatches against the element they actually apply to rather than the panel's own DOM).
+- [`gap-hover.ts`](./lib/gap-hover.ts) — highlights the actual gap strips on the canvas while a gap field is focused.
+- [`hideable.ts`](./lib/hideable.ts), [`prop-read.ts`](./lib/prop-read.ts), [`insert-binding.ts`](./lib/insert-binding.ts) — small focused helpers described above / self-explanatory.
+
+## `shared/`
+
+Small helpers not specific to any one section: [`color.ts`](./shared/color.ts) (color parsing/conversion via a scratch canvas, avoiding a hardcoded named-color table), [`dom-safety.ts`](./shared/dom-safety.ts), [`storage.ts`](./shared/storage.ts), [`tool-prefs.ts`](./shared/tool-prefs.ts) (persisted panel prefs like last-used embed source).
+
+## Relation to sibling directories
+
+`style-panel` is the consumer, not the owner, of several cross-cutting
+concerns: `../tokens` supplies the design tokens surfaced through
+`VariableConnect`'s variable picker; `../class` owns CSS class
+assignment/management on elements (this panel edits the *rules* a class
+picks up, not the class list itself); `../icons` supplies every icon used
+throughout (imported everywhere as `../icons/index.ts`); `../shortcuts`
+supplies `Tooltip` and the widget-local/global-shortcut distinction enforced
+by the declaration lint (see CONTEXT.md) that this directory's popovers
+follow; `../ui` supplies `SectionBlock` (the collapsible section chrome) and
+sound feedback (`dragNote`/`hoverNote` in `ui/sound.js`) used by drag
+interactions here.
+
+## Gotchas worth knowing before editing
+
+- The blue/orange property-label convention is load-bearing UI vocabulary:
+  blue (`is-blue`, active `FieldLabel`) means the *currently picked selector*
+  sets this property and it's editable/removable here; orange
+  (`embed-editor_prop-orange`, `ProvenanceLabel`) means some other selector
+  in the cascade sets it — clicking opens `ProvenanceList`, and editing the
+  value adds the property to the picked selector (turning it blue). This is
+  answering a different question from the canvas's magenta responsive
+  indicator dot (CONTEXT.md is explicit about not conflating the two).
+- `compileStyleModel` must stay pure and marker-block regeneration must
+  stay whole-block replace — don't try to hand-patch inside the
+  `atomcrafter:model` markers; anything in there is regenerated from the map
+  every time.
+- Several `keydown`/`pointerdown` listeners in `components/` (ColorPicker,
+  FieldLabel, PropTip's hover tooltip) are intentionally widget-local and
+  carry `// widget-local:` comments — don't "fix" them by moving them into
+  the shortcuts registry; see CONTEXT.md's Global shortcut / Widget-local
+  entries.
+- `lib/webflow.original.ts` is dead but present; don't edit it expecting it
+  to run, and don't confuse its exports with `lib/webflow.ts`'s.

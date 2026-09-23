@@ -1,0 +1,149 @@
+# electron/
+
+The Electron main process: everything that runs with Node/filesystem access,
+as opposed to `src/`, which is the renderer (React UI, sandboxed, talks to
+here over IPC).
+
+The app manages one "open project" (an Astro project on disk) at a time.
+Most modules follow the same shape: a `register*(bag)` function that wires up
+`ipcMain.handle`/`ipcMain.on` for a set of channels, and a `cleanup*()`
+function `main.ts` calls when the project closes. The `bag` is usually
+`{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
+`projectRoot()` returns the open project's absolute path (or `null`), and
+capabilities call `assertInProject()` (see [assertInProject.ts](./assertInProject.ts))
+before touching any renderer-supplied path.
+
+## Entry points
+
+- [main.ts](./main.ts) — app lifecycle, window creation, and the IPC handles
+  that don't belong to a more specific module (native clipboard/undo,
+  settings, recents, dialogs, selection copy). Imports and registers every
+  other capability module. Also owns "Reload All Code": main.ts and
+  astroParser.ts are bound into the process at require time, so a full code
+  reload means exiting with `RELAUNCH_CODE` and letting
+  [../scripts/dev-electron.mjs](../scripts/dev-electron.mjs) relaunch it.
+- [preload.ts](./preload.ts) — the sandboxed bridge. Exposes `window.avb` via
+  `contextBridge` (the surface the renderer calls through `src/ipc.ts`'s `ipc`
+  wrapper), and separately runs inside the **preview iframes** (marking them
+  `atomcrafter-designer`/`atomcrafter-preview`, blocking navigation in design
+  mode, relaying keys back to the app — see CONTEXT.md's "Key relay" entry).
+
+## IPC pattern
+
+The renderer never talks to Node directly. The path is:
+
+`src/panels/*` → `src/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
+`Result`) → `window.avb.*` (declared in [../shared/avbBridge.ts](../shared/avbBridge.ts),
+implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
+`ipcMain.handle(channel, …)` registered by one of the capability modules
+below. Payload/result types for every channel live in one inventory,
+[../shared/ipcContracts.ts](../shared/ipcContracts.ts), so main, preload and
+renderer all type against the same wire shapes.
+
+Events flow the other way unprompted (file watchers, dev server logs,
+terminal output): a module calls its `send(channel, payload)`, preload
+forwards it via `ipcRenderer.on`, and the renderer subscribes through the
+`avb.on*` callbacks preload exposes.
+
+## Core project-model logic
+
+- [project.ts](./project.ts) — project lifecycle: create/scaffold, install
+  deps, scan, and everything under `cms:*`/`src:*`/`component:*` (JSON/JS
+  collections, not Astro content collections — see `electron/content/`).
+- [pages.ts](./pages.ts) — every `page:*`/`pagefolder:*` handle: reading,
+  writing and moving pages, backed by the parser/serializer in astroParser.ts
+  (or markdownParser.ts for `.md`/`.mdx`).
+- [astroParser.ts](./astroParser.ts) — parses `.astro` templates into an
+  editable `AstroNode` tree (component/element/text/comment/raw) and
+  serializes it back to clean source. Pages it can't represent (stray `<`,
+  unclosed tags, fragments) come back "not editable" so the UI falls back to
+  the code editor — nothing is ever rewritten destructively.
+- [markdownParser.ts](./markdownParser.ts) — parses `.md`/`.mdx` pages into
+  the *same* tree model astroParser.ts produces, so the rest of the app
+  (navigator, props panel, undo, insert palette) doesn't need to know
+  markdown exists.
+- [dev.ts](./dev.ts) — runs `astro dev` for the canvas and for history
+  previews. Lazily calls `project.ts`'s `install()` when `node_modules` is
+  missing, reads injected routes, and asks git.ts for preview worktrees.
+  Depends on [morphClient.ts](./morphClient.ts) (its own tsc program — see
+  below) for in-place DOM patching after a server re-render, instead of a
+  full iframe reload.
+
+## Subdirectories (own READMEs)
+
+- [content/](./content/README.md) — Astro content collections (`content:*`):
+  reading `content.config.ts`, listing/writing entries, planning renames.
+- [formats/](./formats/README.md) — surgical, diff-minimal editors for JSON,
+  YAML, TOML, CSV, NDJSON and Markdown frontmatter, shared by content/ and
+  project.ts's JSON/JS collections.
+- [git/](./git/README.md) — history, branches, merge/park, GitHub publish,
+  and preview-checkout worktrees.
+
+## Other notable files
+
+- [componentPropertiesIpc.ts](./componentPropertiesIpc.ts) — IPC + optimistic
+  locking for the Component Properties panel; the actual TS parsing/editing
+  lives in the pure `property*.ts` modules (readComponentProperties.ts,
+  propertyDefinitions.ts, propertySyntax.ts, propertyRename.ts,
+  propertyOrigins.ts, propertyContracts.ts, propertyConsumers.ts) — all
+  filesystem-free by design, so they're unit-testable without a project on
+  disk.
+- [assets.ts](./assets.ts) — `public/` and imported `src/` media as one
+  capability (upload/move/rename/trash/mkdir/text IO).
+- [styles.ts](./styles.ts) — CSS custom properties (`css:*`) and stylesheet
+  list/read/write (`style:*`); [cssVars.ts](./cssVars.ts) does the postcss
+  work underneath.
+- [framework.ts](./framework.ts) / [breakpoints.ts](./breakpoints.ts) —
+  read/write `atomcrafter.framework.json` / `atomcrafter.breakpoints.json`.
+- [terminal.ts](./terminal.ts) — a real login shell via node-pty, rendered by
+  xterm in the bottom dock.
+- [watch.ts](./watch.ts) — fs watchers for `src/`/`public/`; every writer
+  calls `markSelfWrite()` before touching disk so its own write doesn't come
+  back around as an external-change event.
+- [thumbs.ts](./thumbs.ts) — project thumbnails for the start screen.
+- [scaffold.ts](./scaffold.ts) / [starter.ts](./starter.ts) — "New Project":
+  scaffold.ts writes a minimal starter directly; starter.ts shells out to a
+  framework's own `npm create` scaffolder.
+- [conflicts.ts](./conflicts.ts) — parsing/re-rendering a git-conflicted file
+  for the merge-resolution UI.
+- [componentUsage.ts](./componentUsage.ts) / [componentFile.ts](./componentFile.ts)
+  — "used in N places" counts, and extracting a piece of a page into a new
+  component file.
+- [jsCollections.ts](./jsCollections.ts) — tolerant literal parser for
+  `export const X = [{...}]` CMS collections (never evaluates the file).
+  [injectedRoutes.ts](./injectedRoutes.ts) — pages that exist only because an
+  integration called `injectRoute()`, not as files.
+- [htmlText.ts](./htmlText.ts) — reconciling a text node's rendered
+  characters with the file's own entity spelling (`&copy;` vs `©`).
+- [devProbe.ts](./devProbe.ts) / [netProbe.ts](./netProbe.ts) — is the dev
+  server serving a real page vs. its error screen; free-port/liveness
+  probing shared by the thumbnail server and dev.ts.
+- [nodeBin.ts](./nodeBin.ts) / [run.ts](./run.ts) — locate a real Node binary
+  and repair `PATH` for the packaged app (launched from Finder, the process
+  inherits launchd's minimal PATH, not the shell's).
+- [previewWorktree.ts](./previewWorktree.ts) — git worktree checkouts used to
+  run an old commit's dev server for history preview, without touching the
+  user's actual working tree.
+- [menuTemplate.ts](./menuTemplate.ts) — the native menu, built from
+  [../shared/shortcuts/registry.ts](../shared/shortcuts/registry.ts) so
+  accelerators aren't duplicated.
+- [windowBounds.ts](./windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
+  opening window geometry; resolving app paths correctly whether running from
+  source (`.ts`) or the packaged `dist/` emit (`.js`) — see `MODULE_EXT`.
+- [assertInProject.ts](./assertInProject.ts) — the one containment check
+  (`assertInProject`) every capability uses to refuse touching a path outside
+  the open project.
+
+## Gotchas
+
+- **Three separate tsc programs.** main.ts, preload.ts and morphClient.ts
+  each have their own tsconfig (`tsconfig.main.json`, `tsconfig.preload.json`,
+  `tsconfig.morphClient.json`) but emit into the same `dist/electron/`
+  directory. `appPaths.ts`'s `MODULE_EXT` is how code tells whether it's
+  running from source (`.ts`, tests) or the dist emit (`.js`, real Electron).
+- **`@ts-nocheck` is ratcheted, not banned outright.** See
+  [../scripts/README.md](../scripts/README.md) (ts-nocheck-ratchet.mjs) — new
+  suppressions anywhere under `electron/` fail `pnpm lint`.
+- Only `install()` and the welcome-screen creation handles in project.ts run
+  with no project open (`projectRoot()` is `null`); every other handle throws
+  if nothing is open rather than faking an empty result.
