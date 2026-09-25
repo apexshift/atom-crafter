@@ -162,7 +162,7 @@ at call sites to force a reset when switching what's being edited.
   reason (not hidden) when an action doesn't apply to that row.
 - [AutoTextarea.tsx](./AutoTextarea.tsx) — textarea that grows/shrinks to fit content (tracks
   value changes and width via `ResizeObserver`).
-- [PropTip.tsx](./PropTip.tsx) — the "?" tooltip icon that surfaces a prop's own doc
+- [PropDocHint.tsx](./PropDocHint.tsx) — the "?" tooltip icon that surfaces a prop's own doc
   comment.
 - [FluidBadge.tsx](./FluidBadge.tsx) — accessibility error/warning badge for fluid
   `clamp()` values that fail WCAG 1.4.4 zoom checks (math lives in

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { ChevronDownIcon, HideIcon, ShowIcon, CropIcon, ScrollIcon, BorderBoxIcon, ContentBoxIcon, MoreIcon } from '../icons/index.ts'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import { useHighlight } from './lib/computed-style'
 import { type SegmentedOption, HoverTooltip } from './components/SegmentedControl'
 import Select, { type SelectOption } from './components/Select'
@@ -89,7 +89,7 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
-      tooltip={<PropTip props={[prop]} />}
+      tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
@@ -1016,7 +1016,7 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
               disabled={busy}
               onReset={() => clearProp('object-position')}
               resetLabel="Clear"
-              tooltip={<PropTip props={['object-position']} />}
+              tooltip={<PropertyLabelTip props={['object-position']} />}
             >
               Position
             </FieldLabel>

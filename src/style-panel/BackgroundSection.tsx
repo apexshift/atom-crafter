@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
 import Select from './components/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
@@ -86,7 +86,7 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
-      tooltip={<PropTip props={[prop]} />}
+      tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}

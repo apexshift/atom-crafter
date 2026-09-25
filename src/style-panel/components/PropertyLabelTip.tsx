@@ -19,7 +19,7 @@ const TIP_DELAY_MS = 500
  * again in smaller type, and it turned a two-word answer into a paragraph. The
  * question a label's tooltip answers is which property this is.
  */
-export function PropTip({ props, note }: { props: readonly string[]; note?: ReactNode }) {
+export function PropertyLabelTip({ props, note }: { props: readonly string[]; note?: ReactNode }) {
   return (
     <>
       <span className="u-prop-tip">{props.join(', ')}</span>
@@ -100,7 +100,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
   onProvenance: (prop: string, anchor: DOMRect) => void
   note?: ReactNode
 }) {
-  const { ref, hoverProps, hide, tip } = useHoverTip<HTMLButtonElement>(<PropTip props={props} note={note} />)
+  const { ref, hoverProps, hide, tip } = useHoverTip<HTMLButtonElement>(<PropertyLabelTip props={props} note={note} />)
   return (
     <>
       <button

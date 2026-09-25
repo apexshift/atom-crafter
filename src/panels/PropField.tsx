@@ -7,7 +7,7 @@ import {
 } from 'react';
 import Dropdown from '../ui/Dropdown.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';
-import PropTip from '../ui/PropTip.jsx';
+import PropDocHint from '../ui/PropDocHint.jsx';
 import ClassInput from '../ui/ClassInput.jsx';
 import ListField from './ListField.jsx';
 import { arrayItems } from '../arrayValue.js';
@@ -521,7 +521,7 @@ export function PropField({
       {pill}
       {/* The prop's own documentation — the comment above it in the
           component's `interface Props`. */}
-      <PropTip text={field.doc} />
+      <PropDocHint text={field.doc} />
       {reason && (
         <span className="prop-inert" title={reason}>
           ignored

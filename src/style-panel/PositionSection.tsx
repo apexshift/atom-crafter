@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import Select from './components/Select'
 import FieldLabel from './components/FieldLabel'
 import { CloseIcon, ChevronDownIcon, RelativeIcon, AbsoluteIcon, FixedIcon, StickyIcon, FloatLeftIcon, FloatRightIcon, ClearLeftIcon, ClearRightIcon, ClearBothIcon, InsetTopLeftIcon, InsetTopRightIcon, InsetBottomLeftIcon, InsetBottomRightIcon, InsetLeftIcon, InsetRightIcon, InsetBottomIcon, InsetTopIcon, InsetFullIcon } from '../icons/index.ts'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import { useHighlight } from './lib/computed-style'
 import useScrub from './components/useScrub'
 import ProvenanceList from './ProvenanceList'
@@ -452,7 +452,7 @@ function RowLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
       disabled={busy}
       onReset={() => clearProp(prop)}
       resetLabel="Clear"
-      tooltip={<PropTip props={[prop]} />}
+      tooltip={<PropertyLabelTip props={[prop]} />}
       menuNote={contributors.length ? (close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /> : undefined}
     >
       {label}

@@ -4,7 +4,7 @@ import TransformSettings from './TransformSettings'
 import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settings'
 import { createPortal } from 'react-dom'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from './components/Select'
 import DragSlider from './components/DragSlider'
 import LiveInput from './components/LiveInput'
@@ -84,7 +84,7 @@ function EffLabel({ label, prop, props }: { label: string; prop: string; props: 
       disabled={busy}
       onReset={() => clearProp(prop)}
       resetLabel="Clear"
-      tooltip={<PropTip props={[prop]} />}
+      tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >

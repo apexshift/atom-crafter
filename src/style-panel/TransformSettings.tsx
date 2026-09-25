@@ -3,7 +3,7 @@ import SegmentedControl, { type SegmentedOption } from './components/SegmentedCo
 import DragSlider from './components/DragSlider'
 import { PositionGrid, NumField } from './components/PositionGrid'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, useHoverTip } from './components/PropTip'
+import { PropertyLabelTip, useHoverTip } from './components/PropertyLabelTip'
 import { useHighlight } from './lib/computed-style'
 import { handleArrowStep } from './lib/number-step'
 import { commitInPlace } from './lib/commit-in-place'
@@ -48,7 +48,7 @@ const pxNumber = (value: string): number | null => {
 function Heading({ title, props, note, busy, onClear, cleared }: {
   title: string; props: readonly string[]; note?: string; busy: boolean; onClear: () => void; cleared: boolean
 }) {
-  const help = useHoverTip<HTMLSpanElement>(note ? <PropTip props={props} note={note} /> : null)
+  const help = useHoverTip<HTMLSpanElement>(note ? <PropertyLabelTip props={props} note={note} /> : null)
   return (
     <div className="embed-editor_tsettings-head">
       <FieldLabel
@@ -57,7 +57,7 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
         disabled={busy}
         onReset={onClear}
         resetLabel="Clear"
-        tooltip={<PropTip props={props} />}
+        tooltip={<PropertyLabelTip props={props} />}
       >
         {title}
       </FieldLabel>
