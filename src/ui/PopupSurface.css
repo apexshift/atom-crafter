@@ -1,0 +1,13 @@
+/* The shared popup surface (PopupSurface.tsx). Reads only --popup-* dials (tokens/components/ui.css). */
+
+.popup-surface {
+  position: fixed;
+  z-index: var(--popup-surface-z);
+  /* Height comes from the content; the consumer caps it inline, and only
+     when the window has less room than the list needs. */
+  overflow-y: auto;
+  background: var(--popup-surface-bg);
+  border: var(--popup-surface-border-width) solid var(--popup-surface-border-color);
+  border-radius: var(--popup-surface-radius);
+  padding: var(--popup-surface-padding);
+}

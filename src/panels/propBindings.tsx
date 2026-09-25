@@ -18,6 +18,7 @@ import {
 } from '../bindings.js';
 import { checkStatement } from '../jsCheck.js';
 import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../icons/index.ts';
+import PopupSurface from '../ui/PopupSurface.tsx';
 
 // A prop's stored value: literal text, or an expression (which may itself be
 // plain data, a template with data in it, or a program).
@@ -321,7 +322,7 @@ export function FieldDataPicker({
   }, [onClose]);
 
   return (
-    <div className="dd-popup bind-menu" style={{ left: pos.left, top: pos.top, width: pos.width }}>
+    <PopupSurface className="bind-menu" style={{ left: pos.left, top: pos.top, width: pos.width }}>
       <DataPicker
         tree={tree || dataTree(bindCtx || {})}
         current={current}
@@ -331,7 +332,7 @@ export function FieldDataPicker({
         onWrite={onWrite}
         footer={!!onWrite}
       />
-    </div>
+    </PopupSurface>
   );
 }
 
@@ -528,8 +529,8 @@ export function BindField({
   }, [menu]);
 
   const list = menu && (
-    <div
-      className="dd-popup bind-menu"
+    <PopupSurface
+      className="bind-menu"
       style={{ left: menu.left, top: menu.top, width: menu.width }}
     >
       {/* Built on every render rather than captured when the popup opened:
@@ -548,7 +549,7 @@ export function BindField({
           setRaw(true);
         }}
       />
-    </div>
+    </PopupSurface>
   );
 
   const srcEditor = src && (

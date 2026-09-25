@@ -2843,7 +2843,7 @@ body > .embed-editor_provenance {
 /* The data behind the page, as something to look through. Every row is a
    value in scope with what it currently holds beside it — picking what a prop
    is bound to becomes reading real content instead of recalling a path. */
-.bind-menu {
+.popup-surface.bind-menu {
   padding: 0;
   overflow: hidden;
 }
@@ -3650,17 +3650,6 @@ body > .embed-editor_provenance {
   flex-shrink: 0;
 }
 
-.dd-popup {
-  position: fixed;
-  z-index: 400;
-  /* Height comes from the content; the component caps it inline, and only
-     when the window has less room than the list needs. */
-  overflow-y: auto;
-  background: var(--dropdown-popup-bg);
-  border: 1px solid var(--dropdown-popup-border);
-  border-radius: 4px;
-  padding: 4px;
-}
 .dd-option {
   display: flex;
   align-items: center;
@@ -3713,7 +3702,7 @@ body > .embed-editor_provenance {
 /* Wide enough to read an entry id in: the trigger is a chip in the title bar,
    and inheriting its width is what cut "2025/the-cost-of-a-thousand-images"
    down to "2025/the-cost-of-a-tho…". */
-.dd-popup.dd-searchable {
+.popup-surface.dd-searchable {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -3735,7 +3724,7 @@ body > .embed-editor_provenance {
   outline: none;
   border-color: var(--color-selection-bg);
 }
-.dd-popup.dd-searchable .dd-list {
+.popup-surface.dd-searchable .dd-list {
   overflow-y: auto;
   padding: 2px 4px 4px;
 }
@@ -3749,12 +3738,12 @@ body > .embed-editor_provenance {
    bar, and here, where every option is one page a collection makes. */
 .dd-trigger.collection .dd-label,
 .dd-trigger.collection .dd-icon,
-.dd-popup.collection .dd-option-label,
-.dd-popup.collection .dd-icon {
+.popup-surface.collection .dd-option-label,
+.popup-surface.collection .dd-icon {
   color: var(--color-collection);
 }
-.dd-popup.collection .dd-option.highlight .dd-option-label,
-.dd-popup.collection .dd-option.highlight .dd-icon {
+.popup-surface.collection .dd-option.highlight .dd-option-label,
+.popup-surface.collection .dd-option.highlight .dd-icon {
   color: white;
 }
 /* A leading glyph in an option row (the tag switcher's element/component
@@ -5460,7 +5449,7 @@ body > .embed-editor_provenance {
   width: 2px;
   margin: 0 -4px;
 }
-.class-suggest {
+.popup-surface.class-suggest {
   z-index: 500;
 }
 /* The open tag stays lit while its family menu is up, so it's clear which
@@ -5473,7 +5462,7 @@ body > .embed-editor_provenance {
 /* Sized to its longest class rather than to the field: a family menu is a
    short list of near-identical names, and stretching it to the panel width
    reads as a different control than the suggestion list. */
-.class-family {
+.popup-surface.class-family {
   z-index: 500;
   min-width: 120px;
   max-height: 300px;

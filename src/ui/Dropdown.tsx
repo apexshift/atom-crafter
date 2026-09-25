@@ -11,6 +11,7 @@ import React, {
 import { endDragNotes, hoverNote } from './sound.js';
 import { useSoundHere } from './soundScope.jsx';
 import { ChevronDownIcon, CheckIcon } from '../icons/index.ts';
+import PopupSurface from './PopupSurface.tsx';
 
 // Where a popup of `wanted` pixels goes, given the trigger's box and the
 // window height. Below unless it doesn't fit and above has more room; capped
@@ -305,10 +306,10 @@ export default function Dropdown({
       </button>
 
       {open && pos && (
-        <div
+        <PopupSurface
           ref={popupRef}
           role="menu"
-          className={`dd-popup ${searchable ? 'dd-searchable' : ''} ${menuClassName || ''}`}
+          className={`${searchable ? 'dd-searchable' : ''} ${menuClassName || ''}`}
           style={{
             left: pos.left,
             top: pos.top,
@@ -352,7 +353,7 @@ export default function Dropdown({
             })}
             {!visible.length && <div className="dd-empty">Nothing matches</div>}
           </div>
-        </div>
+        </PopupSurface>
       )}
     </>
   );
