@@ -567,7 +567,7 @@ function LayerColorField({ layers, index, busy, setProp, liveSetProp }: {
     return serializeLayers(next).image
   }
   const commit = (live: boolean) => {
-    const value = listFor(draft.trim() || 'rgba(0, 0, 0, 0.5)')
+    const value = listFor(draft.trim() || 'rgba(0, 0, 0, 0.5)') // token-lint: user-data
     if (live) liveSetProp('background-image', value, false)
     else setProp('background-image', value, false)
   }
@@ -576,7 +576,7 @@ function LayerColorField({ layers, index, busy, setProp, liveSetProp }: {
     <div className="embed-editor_bg-inline">
       <ColorSwatch value={draft} busy={busy} ariaLabel="Overlay color" onChange={(c, live) => {
         setDraft(c)
-        const value = listFor(c.trim() || 'rgba(0, 0, 0, 0.5)')
+        const value = listFor(c.trim() || 'rgba(0, 0, 0, 0.5)') // token-lint: user-data
         if (live) liveSetProp('background-image', value, false); else setProp('background-image', value, false)
       }} />
       <VariableConnect ariaLabel="Connect overlay color to a variable" disabled={busy} className="is-fill" prop="background-color" onPick={(binding) => { setDraft(binding); setProp('background-image', listFor(binding), false) }}>

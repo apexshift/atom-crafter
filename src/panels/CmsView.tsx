@@ -982,7 +982,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
       <div className="cms-color">
         <input
           type="color"
-          value={/^#[0-9a-f]{6}$/i.test(asDisplayString(value)) ? asDisplayString(value) : '#000000'}
+          value={/^#[0-9a-f]{6}$/i.test(asDisplayString(value)) ? asDisplayString(value) : '#000000'} // token-lint: user-data
           onChange={(e) => onChange(e.target.value)}
         />
         <input
