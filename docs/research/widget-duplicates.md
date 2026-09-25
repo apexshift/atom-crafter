@@ -1,8 +1,8 @@
 # Duplicate and overlapping UI widgets: are the differences load-bearing?
 
-Research for #325 (parent map #319). Extends `docs/research/ui-component-audit.md` on branch `research/ui-audit`. Findings only; no decisions or recommendations.
+Research for #325 (parent map #319). Extends `docs/research/ui-component-audit.md`. Findings only; no decisions or recommendations.
 
-Tree examined: branch `research/ui-audit` tip `bf977bc` (this branch is cut from it), 479 commits of history.
+Tree examined: commit `bf977bc`, 479 commits of history.
 
 ## Method
 

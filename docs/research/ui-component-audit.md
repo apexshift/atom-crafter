@@ -2,7 +2,7 @@
 
 Research for #320 (parent map #319). Findings only; no decisions or recommendations.
 
-Method: static reading and `grep` counts over the tree at commit `bf977bc` (branch `research/ui-audit`). Primary sources are the repo files cited inline. Counts are line-based (`grep -c`), so a line with two hits counts once; "importers" are distinct files with an `import ... from '.../<Name>'` of that module (a module imported through a barrel or dynamically would be missed). Counts were taken by ad-hoc shell, not by a committed script, so they are reproducible in principle but approximate.
+Method: static reading and `grep` counts over the tree at commit `bf977bc`. Primary sources are the repo files cited inline. Counts are line-based (`grep -c`), so a line with two hits counts once; "importers" are distinct files with an `import ... from '.../<Name>'` of that module (a module imported through a barrel or dynamically would be missed). Counts were taken by ad-hoc shell, not by a committed script, so they are reproducible in principle but approximate.
 
 ## 1. Inventory of reusable primitives and composite controls
 
