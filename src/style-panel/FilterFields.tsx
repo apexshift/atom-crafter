@@ -1,4 +1,4 @@
-import Select, { type SelectOption } from './components/Select'
+import Select, { type SelectOption } from '../ui/Select'
 import { ShadowColorRow, ShadowNum } from './ShadowFields'
 import { AngleControl } from './GradientEditor'
 import { FILTER_GROUPS, FILTER_META, retypeFilter, type Filter, type FilterType } from './lib/filter'

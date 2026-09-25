@@ -14,7 +14,7 @@ import {
 import { GroupLabel } from './TypographySection'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from './components/Select'
+import Select, { type SelectOption } from '../ui/Select'
 import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
 import Tooltip from '../ui/Tooltip'
 import GridSettings from './GridSettings'
