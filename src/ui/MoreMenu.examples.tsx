@@ -4,6 +4,7 @@ import type { CatalogueEntry } from '../catalogue/types.ts';
 
 const entry: CatalogueEntry = {
   name: 'MoreMenu',
+  category: 'Popups',
   description: 'The ⋯ overflow menu, portaled to body so a scrolling row cannot clip it.',
   examples: [
     {

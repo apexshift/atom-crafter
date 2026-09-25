@@ -4,6 +4,7 @@ import type { CatalogueEntry } from '../catalogue/types.ts';
 
 const entry: CatalogueEntry = {
   name: 'SectionBlock',
+  category: 'Layout',
   description: 'A collapsible labelled section, optionally renamable and marked own/other.',
   examples: [
     { label: 'Collapsed', render: () => <SectionBlock label="Layout"><p>Contents</p></SectionBlock> },

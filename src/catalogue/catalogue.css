@@ -1,6 +1,59 @@
-.catalogue { padding: var(--space-6); color: var(--color-text-primary); }
-.catalogue-entry { margin-bottom: var(--space-8); }
-.catalogue-example { margin: var(--space-3) 0; }
+.catalogue {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100vh;
+  color: var(--color-text-primary);
+}
+.catalogue-nav {
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-right: 1px solid var(--color-border-default);
+}
+.catalogue-nav h1 { font-size: 1rem; margin: 0 0 var(--space-3); }
+.catalogue-nav h2 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+}
+.catalogue-nav ul { list-style: none; margin: 0; padding: 0; }
+.catalogue-nav a {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.catalogue-nav a:hover { background: var(--color-surface-hover, rgb(128 128 128 / 0.15)); }
+.catalogue-nav a[aria-current='page'] { background: var(--color-surface-selected, rgb(128 128 128 / 0.28)); font-weight: 600; }
+.catalogue-search { width: 100%; box-sizing: border-box; }
+.catalogue-count, .catalogue-empty { color: var(--color-text-secondary); }
+.catalogue-main { overflow-y: auto; padding: var(--space-6); }
+.catalogue-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.catalogue-example { margin: 0; }
+.catalogue-example figcaption {
+  margin-bottom: var(--space-1);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+/* Contains fixed-position children and clips anything tall, so one example can
+   never cover another. */
+.catalogue-stage {
+  position: relative;
+  transform: translateZ(0);
+  min-height: 64px;
+  max-height: 360px;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+}
 .catalogue-error,
 .catalogue-needs-app {
   padding: var(--space-2) var(--space-3);

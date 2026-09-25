@@ -16,6 +16,7 @@ function Selectable(): React.JSX.Element {
 
 const entry: CatalogueEntry = {
   name: 'FileBrowser',
+  category: 'Layout',
   description: 'A project file tree with fuzzy search and optional checkbox selection.',
   examples: [
     { label: 'Browse', render: () => <FileBrowser files={files} /> },

@@ -9,6 +9,7 @@ function Live({ initial, language }: { initial: string; language: string }): Rea
 
 const entry: CatalogueEntry = {
   name: 'CodeEditor',
+  category: 'Editors',
   description: 'The CodeMirror 6 editor every code field in the app is built on.',
   examples: [
     { label: 'CSS', render: () => <Live language="css" initial={'.card {\n  color: red;\n}'} /> },

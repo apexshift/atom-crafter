@@ -6,10 +6,11 @@ const components = [{ name: 'Card' }, { name: 'Hero', folder: 'sections' }, { na
 
 const entry: CatalogueEntry = {
   name: 'InsertSearch',
+  category: 'Popups',
   description: 'The quick-insert palette: components, HTML tags and other nodes, fuzzy-ranked.',
   examples: [
-    { label: 'With components', render: () => <InsertSearch components={components} onInsert={() => {}} onClose={() => {}} /> },
-    { label: 'No components', render: () => <InsertSearch onInsert={() => {}} onClose={() => {}} /> },
+    { label: 'With components', overlay: true, render: () => <InsertSearch components={components} onInsert={() => {}} onClose={() => {}} /> },
+    { label: 'No components', overlay: true, render: () => <InsertSearch onInsert={() => {}} onClose={() => {}} /> },
   ],
 };
 

@@ -9,6 +9,7 @@ function Live({ initial, placeholder }: { initial: string; placeholder?: string 
 
 const entry: CatalogueEntry = {
   name: 'StyleEditor',
+  category: 'Editors',
   description: 'Compact editor for a style attribute: a list of CSS declarations, not a stylesheet.',
   examples: [
     { label: 'Declarations', render: () => <Live initial="color: red; padding: 1rem" /> },
