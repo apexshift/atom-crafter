@@ -6,6 +6,6 @@ const modules = import.meta.glob<{ default: CatalogueEntry }>('../**/*.examples.
   eager: true,
 });
 
-export const entries: CatalogueEntry[] = Object.values(modules)
-  .map((m) => m.default)
+export const entries: CatalogueEntry[] = Object.entries(modules)
+  .map(([path, m]) => ({ ...m.default, category: m.default.category ?? path.split('/').slice(-2, -1)[0] }))
   .sort((a, b) => a.name.localeCompare(b.name));

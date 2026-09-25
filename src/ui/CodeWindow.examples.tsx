@@ -9,8 +9,9 @@ function Live(): React.JSX.Element {
 
 const entry: CatalogueEntry = {
   name: 'CodeWindow',
+  category: 'Editors',
   description: 'A floating, draggable, resizable, non-modal window around a CodeEditor.',
-  examples: [{ label: 'Frontmatter', render: () => <Live /> }],
+  examples: [{ label: 'Frontmatter', overlay: true, render: () => <Live /> }],
 };
 
 export default entry;

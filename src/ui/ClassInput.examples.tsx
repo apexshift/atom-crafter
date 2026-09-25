@@ -11,6 +11,7 @@ function Live({ initial }: { initial: string }): React.JSX.Element {
 
 const entry: CatalogueEntry = {
   name: 'ClassInput',
+  category: 'Editors',
   description: 'Token editor for class attributes: tags, filtered suggestions, and a family picker for siblings such as gap-2 / gap-4.',
   examples: [
     { label: 'Empty', render: () => <Live initial="" /> },

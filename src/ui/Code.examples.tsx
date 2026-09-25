@@ -4,6 +4,7 @@ import type { CatalogueEntry } from '../catalogue/types.ts';
 
 const entry: CatalogueEntry = {
   name: 'Code',
+  category: 'Display',
   description: 'A read-only, highlighted code block for diffs and old versions.',
   examples: [
     { label: 'CSS', render: () => <Code language="css" text={'.card {\n  padding: 1rem;\n}'} /> },

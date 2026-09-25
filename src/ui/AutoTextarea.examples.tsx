@@ -9,6 +9,7 @@ function Live({ initial, minRows }: { initial: string; minRows?: number }): Reac
 
 const entry: CatalogueEntry = {
   name: 'AutoTextarea',
+  category: 'Layout',
   description: 'A textarea that grows and shrinks to fit what is typed in it.',
   examples: [
     { label: 'Empty', render: () => <Live initial="" /> },

@@ -19,7 +19,7 @@ function mount(list: CatalogueEntry[]): HTMLElement {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<Catalogue entries={list} />));
+  act(() => root!.render(<Catalogue entries={list} expandOverlays />));
   return host;
 }
 afterEach(() => {

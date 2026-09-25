@@ -10,6 +10,7 @@ function Live(props: { initial: string; invalid?: boolean; multiline?: boolean; 
 
 const entry: CatalogueEntry = {
   name: 'ExprInput',
+  category: 'Editors',
   description: 'A small JavaScript expression field with scoped completion and atomic chips.',
   examples: [
     { label: 'Expression', render: () => <Live initial="post.title.toUpperCase()" /> },

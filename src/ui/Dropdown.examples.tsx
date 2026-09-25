@@ -15,6 +15,7 @@ function Live({ initial, ...rest }: { initial: string; placeholder?: string; sea
 
 const entry: CatalogueEntry = {
   name: 'Dropdown',
+  category: 'Popups',
   description: 'The app\'s replacement for a native select, with live preview while arrowing through options.',
   examples: [
     { label: 'Selected', render: () => <Live initial="b" /> },
