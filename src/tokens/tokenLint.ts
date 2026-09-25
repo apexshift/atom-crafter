@@ -1,5 +1,5 @@
 export type Problem = {
-  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage';
+  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage' | 'no-raw-colors';
   filename: string;
   line: number;
   message: string;
@@ -12,6 +12,12 @@ const OLD_TOKEN = /var\((--(?:bg|text-|border(?!-width)|accent)[^)]*)\)/g;
 
 /** Matches `var(--primitive-...)` */
 const RAW_PRIMITIVE = /var\((--primitive-[^)]*)\)/g;
+
+/** A raw hex, rgb() or rgba() colour. `url(#id)` fragment refs are not colours. */
+const RAW_COLOR = /(?<!url\()#[0-9a-fA-F]{3,8}\b|\brgba?\(/g;
+
+/** Files allowed to define raw colour primitives. */
+const PRIMITIVE_FILE = 'src/tokens/primitive.css';
 
 /** A `--color-*` custom property definition (outside of a media block). */
 const COLOR_TOKEN_DEF = /^\s*(--color-[a-zA-Z0-9_-]+)\s*:/;
@@ -46,10 +52,60 @@ export function lintTokens(filename: string, source: string): Problem[] {
     }
   }
 
+  if (!(filename === PRIMITIVE_FILE || filename.endsWith('/primitive.css'))) {
+    problems.push(...checkRawColors(filename, lines));
+  }
+
   if (isSemanticFile) {
     problems.push(...checkLightCoverage(filename, lines));
   }
 
+  return problems;
+}
+
+/** Blanks out `/* ... *\/` comments (which may span lines) so their text is never scanned. */
+function stripComments(lines: string[]): string[] {
+  let inComment = false;
+  return lines.map((line) => {
+    let out = '';
+    let i = 0;
+    while (i < line.length) {
+      if (inComment) {
+        const end = line.indexOf('*/', i);
+        if (end === -1) break;
+        inComment = false;
+        i = end + 2;
+      } else {
+        const start = line.indexOf('/*', i);
+        if (start === -1) {
+          out += line.slice(i);
+          break;
+        }
+        out += line.slice(i, start);
+        inComment = true;
+        i = start + 2;
+      }
+    }
+    return out;
+  });
+}
+
+function checkRawColors(filename: string, lines: string[]): Problem[] {
+  const problems: Problem[] = [];
+  const code = stripComments(lines);
+  for (let i = 0; i < code.length; i++) {
+    const trimmed = code[i].trim();
+    // A selector line (`#abc {`, `.a, #b,`) is not a declaration.
+    if (trimmed.endsWith('{') || trimmed.endsWith(',')) continue;
+    for (const match of code[i].matchAll(RAW_COLOR)) {
+      problems.push({
+        rule: 'no-raw-colors',
+        filename,
+        line: i + 1,
+        message: `raw colour ${match[0]} — use a semantic --color-* token (raw values belong in src/tokens/primitive.css)`,
+      });
+    }
+  }
   return problems;
 }
 

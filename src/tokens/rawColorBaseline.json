@@ -1,0 +1,11 @@
+{
+  "src/base.css": 1,
+  "src/panels/SettingsPane.css": 1,
+  "src/prototypes/animations/prototype.css": 12,
+  "src/prototypes/component-props/prototype.css": 15,
+  "src/prototypes/merge-conflict/prototype.css": 13,
+  "src/style-panel/clip-path/clip-path.css": 13,
+  "src/style-panel/embed-editor.css": 36,
+  "src/style-panel/utilities.css": 11,
+  "src/styles.css": 63
+}

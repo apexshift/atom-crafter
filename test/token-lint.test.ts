@@ -180,3 +180,37 @@ describe('token lint — light-coverage', () => {
     );
   });
 });
+
+describe('token lint — no-raw-colors', () => {
+  const raw = (filename: string, source: string) =>
+    lintTokens(filename, source).filter((p) => p.rule === 'no-raw-colors');
+
+  test('a hex colour in a component file is reported', () => {
+    const problems = raw(COMPONENT, `.btn { color: #fff; }`);
+    expect(problems).toHaveLength(1);
+    expect(problems[0].line).toBe(1);
+    expect(problems[0].message).toContain('#fff');
+  });
+
+  test('rgb() and rgba() are reported', () => {
+    expect(raw(COMPONENT, `.a { color: rgb(0, 0, 0); }`)).toHaveLength(1);
+    expect(raw(COMPONENT, `.a { color: rgba(0, 0, 0, 0.5); }`)).toHaveLength(1);
+  });
+
+  test('a colour in a comment is ignored, including multi-line comments', () => {
+    const source = ['/* was #fff */', '/*', ' rgba(0,0,0,.5)', '*/', '.a { color: var(--color-text); }'].join('\n');
+    expect(raw(COMPONENT, source)).toEqual([]);
+  });
+
+  test('a colour after a closed comment on the same line is still reported', () => {
+    expect(raw(COMPONENT, `.a { color: /* x */ #abcdef; }`)).toHaveLength(1);
+  });
+
+  test('id selectors and url(#id) refs are not colours', () => {
+    expect(raw(COMPONENT, ['#add {', '  color: var(--color-text);', '}', '.a { fill: url(#fade); }'].join('\n'))).toEqual([]);
+  });
+
+  test('primitive.css may define raw colours', () => {
+    expect(raw('src/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
+  });
+});
