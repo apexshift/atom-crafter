@@ -86,6 +86,19 @@ export function menuTemplate(
       ? {
           label: 'View',
           submenu: [
+            {
+              label: 'Reload All Code',
+              accelerator: acceleratorFor('reloadAllCode'),
+              click: onRelaunch,
+            },
+            {
+              label: 'Reload Window Only',
+              accelerator: acceleratorFor('reloadWindow'),
+              click: onReload,
+            },
+            { type: 'separator' },
+            { role: 'toggleDevTools' as const },
+            { type: 'separator' },
             { role: 'resetZoom' as const },
             { role: 'zoomIn' as const },
             { role: 'zoomOut' as const },
@@ -94,31 +107,18 @@ export function menuTemplate(
           ],
         }
       : { role: 'viewMenu' as const },
-    // Dev builds only: the home for developer views and tools, so new ones
-    // have somewhere to land that is not View.
+    // Dev builds only: views and tools used while developing AtomCrafter
+    // itself, not the always-available reload/devtools tools that live in View.
     ...(isDev
       ? [
           {
             label: 'Developer',
             submenu: [
               {
-                label: 'Reload All Code',
-                accelerator: acceleratorFor('reloadAllCode'),
-                click: onRelaunch,
-              },
-              {
-                label: 'Reload Window Only',
-                accelerator: acceleratorFor('reloadWindow'),
-                click: onReload,
-              },
-              { type: 'separator' as const },
-              {
                 label: 'Open Widget Catalogue',
                 accelerator: acceleratorFor('openCatalogue'),
                 click: onOpenCatalogue,
               },
-              { type: 'separator' as const },
-              { role: 'toggleDevTools' as const },
             ],
           },
         ]
