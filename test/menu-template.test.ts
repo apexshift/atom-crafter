@@ -188,6 +188,20 @@ describe('menu template', () => {
     expect(opened).toBe(1);
   });
 
+  test('a Developer menu exists only in dev builds and holds the dev commands', () => {
+    for (const isMac of [true, false]) {
+      const dev = menuTemplate(isMac, true, false, () => {}, noopHandlers) as MenuItem[];
+      const prod = menuTemplate(isMac, false, false, () => {}, noopHandlers) as MenuItem[];
+      const menu = dev.find((m) => m.label === 'Developer');
+      expect(menu, `isMac=${isMac}: dev build should have a Developer menu`).toBeTruthy();
+      expect(prod.some((m) => m.label === 'Developer')).toBe(false);
+      const labels = (menu!.submenu ?? []).map((i) => i.label);
+      expect(labels).toEqual(expect.arrayContaining(['Reload All Code', 'Reload Window Only', 'Open Widget Catalogue']));
+      const view = dev.find((m) => m.label === 'View');
+      expect((view!.submenu ?? []).some((i) => i.accelerator)).toBe(false);
+    }
+  });
+
   test('devOnly items appear only in dev builds', () => {
     const devIds = ['reloadAllCode', 'reloadWindow', 'openCatalogue'] as const;
 
