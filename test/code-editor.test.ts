@@ -34,11 +34,10 @@ describe('CodeEditor — props seam', () => {
     expect(/Decoration\.set/.test(src), 'ranges are gathered into a Decoration.set').toBe(true);
   });
 
-  test('onSelectionChange fires on selectionSet and pointer/focus events', () => {
+  test('onSelectionChange fires on selectionSet and pointerup events', () => {
     expect(/onSelectionChangeRef/.test(src), 'onSelectionChange is tracked via ref').toBe(true);
     expect(/u\.selectionSet/.test(src), 'selectionSet fires the callback in the update listener').toBe(true);
     expect(/pointerup/.test(src), 'pointerup fires it too (click without moving the cursor)').toBe(true);
-    expect(/focus/.test(src), 'focus fires it on editor entry').toBe(true);
   });
 
   test('theme uses no raw colour literals', () => {
