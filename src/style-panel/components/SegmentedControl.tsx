@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Tooltip from '../../ui/Tooltip'
+import { useHighlight } from '../lib/computed-style'
+import { ChevronDownIcon } from '../../icons/index.ts'
 import type { ReactNode } from 'react'
 
 export type SegmentedOption<T extends string> = {
@@ -9,61 +11,148 @@ export type SegmentedOption<T extends string> = {
   ariaLabel?: string
   /** Rich tooltip shown after a short hover (with a down-arrow to this segment). */
   tooltip?: ReactNode
+  /** Label shown in the field-variant dropdown menu (required for `variant="field"`). */
+  menuLabel?: string
 }
 
-type Props<T extends string> = {
+// ── Field-variant helpers ─────────────────────────────────────────────────────
+
+function parseImportant(input: string): { value: string; important: boolean } {
+  const match = input.match(/!\s*important\s*$/i)
+  if (match) return { value: input.slice(0, match.index).trim(), important: true }
+  return { value: input.trim(), important: false }
+}
+const joinImportant = (v: string, imp: boolean) => (imp ? `${v} !important` : v)
+
+function FieldInput({ value, important, busy, inputRef, onCommit }: {
+  value: string
+  important: boolean
+  busy: boolean
+  inputRef: React.RefObject<HTMLInputElement | null>
+  onCommit: (value: string, important: boolean) => void
+}) {
+  const [draft, setDraft] = useState(joinImportant(value, important))
+  const focused = useRef(false)
+  useEffect(() => { if (!focused.current) setDraft(joinImportant(value, important)) }, [value, important])
+  const commit = () => {
+    const parsed = parseImportant(draft)
+    if (parsed.value && (parsed.value !== value.trim() || parsed.important !== important)) {
+      onCommit(parsed.value, parsed.important)
+    }
+  }
+  return (
+    <input
+      ref={inputRef}
+      className="u-segmented-input"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={() => { focused.current = true }}
+      onBlur={() => { focused.current = false; commit() }}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+      disabled={busy}
+      spellCheck={false}
+      aria-label="Value"
+      placeholder="custom value"
+    />
+  )
+}
+
+function FieldMenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={selected}
+      className={`u-segmented-menu-item${selected ? ' is-selected' : ''}`}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  )
+}
+
+// ── Prop types ────────────────────────────────────────────────────────────────
+
+type BaseProps<T extends string> = {
+  variant?: undefined
   options: ReadonlyArray<SegmentedOption<T>>
   value: T
   onChange: (value: T) => void
   ariaLabel?: string
-  /** Extra class on the container — e.g. to constrain width in a toolbar. */
   className?: string
-  /**
-   * 'fill' (default) stretches every segment to equal width. 'hug' lets each
-   * segment size to its own content and packs them to the start; the sliding
-   * indicator then animates to the active segment's actual width.
-   */
+  /** 'fill' (default) — equal-width segments; 'hug' — content-width segments. */
   widthMode?: 'fill' | 'hug'
-  /** Dim and block interaction while still showing the current value — e.g. a
-   *  source toggle on a selector that only the embed can style. */
+  /** Dim and block interaction while still showing the current value. */
   disabled?: boolean
 }
 
+export type SegmentedFieldOption = SegmentedOption<string> & { menuLabel: string }
+
+type FieldVariantProps = {
+  variant: 'field'
+  options: ReadonlyArray<SegmentedFieldOption>
+  /** The raw authored value (may be '' when unset). */
+  value: string
+  important: boolean
+  /** CSS property for computed-value highlight (passed to useHighlight). */
+  prop?: string
+  /** Shown when the property is unset and the page can't be asked. */
+  fallback: string
+  busy: boolean
+  onCommit: (value: string, important: boolean) => void
+  ariaLabel?: string
+  className?: string
+  widthMode?: 'fill' | 'hug'
+}
+
+type Props<T extends string> = BaseProps<T> | FieldVariantProps
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
 /**
- * Segmented tab control with a sliding indicator (the Clip Path "Scale / Stretch"
- * toggle, extracted for reuse). The indicator is measured from the active button's
- * real geometry, so it lands correctly whether segments are equal-width ('fill')
- * or content-width ('hug'). Fills its container width; constrain via `className`.
+ * Segmented tab control with a sliding indicator. The indicator is measured
+ * from the active button's real geometry so it lands correctly under CSS zoom
+ * (offsetLeft/offsetWidth, not getBoundingClientRect).
+ *
+ * Pass `variant="field"` to enable the field variant: a trailing dropdown
+ * gives a "Custom" escape hatch (and, while custom, a back-to-option menu).
+ * Mirrors the behaviour of the standalone SegmentedField.
  */
-export default function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  ariaLabel,
-  className,
-  widthMode = 'fill',
-  disabled = false,
-}: Props<T>) {
-  // -1 when nothing matches (an unset control) → the indicator hides.
-  const selectedIndex = options.findIndex((option) => option.value === value)
+export default function SegmentedControl<T extends string>(props: Props<T>) {
+  const isField = props.variant === 'field'
+  const { options, ariaLabel, className, widthMode = 'fill' } = props
+
+  // ── Field-variant derived state (hooks must be called unconditionally) ──
+  const fValue   = isField ? (props as FieldVariantProps).value   : ''
+  const fProp    = isField ? ((props as FieldVariantProps).prop ?? '') : ''
+  const fFallback = isField ? (props as FieldVariantProps).fallback : ''
+  const fOptVals = isField ? (props as FieldVariantProps).options.map(o => o.value) : []
+  const fImportant = isField ? (props as FieldVariantProps).important : false
+
+  const current = fValue.trim().toLowerCase()
+  const supported = new Set(fOptVals)
+  const customMode = isField && !((supported.has(current) || !current) && !fImportant)
+
+  // useHighlight is always called; for non-field mode it returns '' (prop='', authored='')
+  const active = useHighlight(current, fProp, fOptVals, fFallback)
+
+  // ── Indicator measurement ──
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
   const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
   const [animated, setAnimated] = useState(false)
 
-  // Measure the active button and park the indicator over it. Re-runs on selection
-  // change and observes both the track and the button so it keeps up with layout
-  // shifts (container resize, font load, label change).
+  const selectedValue = isField ? active : (props as BaseProps<T>).value
+  const selectedIndex = customMode ? -1 : options.findIndex(o => o.value === selectedValue)
+
   useLayoutEffect(() => {
     const root = rootRef.current
     const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
     if (!root || !button) { setIndicator(null); return }
-    // Use layout offsets (offsetLeft/Width), not getBoundingClientRect: under a CSS
-    // `zoom` ancestor, rects come back in scaled coords but the inline px styles below
-    // are re-zoomed, which double-scales the indicator. offsets are zoom-independent.
-    const measure = () => {
-      setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
-    }
+    // Use layout offsets, not getBoundingClientRect: under a CSS `zoom` ancestor,
+    // rects come back in scaled coords but the inline px styles below are
+    // re-zoomed, which double-scales the indicator. Offsets are zoom-independent.
+    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(root)
@@ -71,20 +160,65 @@ export default function SegmentedControl<T extends string>({
     return () => observer.disconnect()
   }, [selectedIndex, options.length, widthMode])
 
-  // Enable the slide transition only after the first placement, so the indicator
-  // doesn't fly in from the origin on mount.
   useEffect(() => {
     const id = window.requestAnimationFrame(() => setAnimated(true))
     return () => window.cancelAnimationFrame(id)
   }, [])
 
+  // ── Field-variant: dropdown + focus management ──
+  const [open, setOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const wantFocus = useRef(false)
+  const fBusy = isField ? (props as FieldVariantProps).busy : false
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    // widget-local: Escape closes the field-variant's dropdown menu.
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+
+  useEffect(() => {
+    if (customMode && wantFocus.current && !fBusy) {
+      wantFocus.current = false
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }, [customMode, fBusy])
+
+  const pick = (next: string) => {
+    const fp = props as FieldVariantProps
+    setOpen(false)
+    if (next !== current || fp.important) fp.onCommit(next, false)
+  }
+  const enterCustom = () => {
+    const fp = props as FieldVariantProps
+    setOpen(false)
+    wantFocus.current = true
+    fp.onCommit('unset', false)
+  }
+
+  // ── Render ──
+  const disabled = isField ? fBusy : ((props as BaseProps<T>).disabled ?? false)
+
+  const containerClass = [
+    'u-segmented',
+    widthMode === 'hug' ? 'is-hug' : '',
+    !isField && disabled ? 'is-disabled' : '',
+    isField && customMode ? 'is-custom' : '',
+    className,
+  ].filter(Boolean).join(' ')
+
   return (
     <div
       ref={rootRef}
-      className={['u-segmented', widthMode === 'hug' ? 'is-hug' : '', disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}
-      role="radiogroup"
+      className={containerClass}
+      role={isField ? 'group' : 'radiogroup'}
       aria-label={ariaLabel}
-      aria-disabled={disabled || undefined}
+      aria-disabled={!isField && disabled ? true : undefined}
     >
       <span
         className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
@@ -95,22 +229,67 @@ export default function SegmentedControl<T extends string>({
             : { opacity: 0 }
         }
       />
-      {options.map((option, index) => (
-        <Tooltip key={option.value} content={option.tooltip ?? null} placement="top-center">
+
+      {isField && customMode ? (
+        <FieldInput
+          value={fValue}
+          important={fImportant}
+          busy={fBusy}
+          inputRef={inputRef}
+          onCommit={(props as FieldVariantProps).onCommit}
+        />
+      ) : (
+        options.map((option, index) => (
+          <Tooltip key={option.value} content={option.tooltip ?? null} placement="top-center">
+            <button
+              ref={(el) => { buttonsRef.current[index] = el }}
+              type="button"
+              role="radio"
+              aria-checked={option.value === selectedValue}
+              aria-label={option.ariaLabel}
+              className={`u-segmented-button${option.value === selectedValue ? ' is-selected' : ''}`}
+              disabled={disabled}
+              onClick={() => {
+                if (isField) {
+                  pick(option.value)
+                } else {
+                  (props as BaseProps<T>).onChange(option.value as T)
+                }
+              }}
+            >
+              {option.label}
+            </button>
+          </Tooltip>
+        ))
+      )}
+
+      {isField && (
+        <>
           <button
-            ref={(el) => { buttonsRef.current[index] = el }}
             type="button"
-            role="radio"
-            aria-checked={option.value === value}
-            aria-label={option.ariaLabel}
-            className={`u-segmented-button${option.value === value ? ' is-selected' : ''}`}
-            disabled={disabled}
-            onClick={() => onChange(option.value)}
+            className="u-segmented-arrow"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-label="More options"
+            disabled={fBusy}
+            onClick={() => setOpen(v => !v)}
           >
-            {option.label}
+            <ChevronDownIcon />
           </button>
-        </Tooltip>
-      ))}
+
+          {open && (
+            <div className="u-segmented-menu" role="menu">
+              {customMode ? (
+                (props as FieldVariantProps).options.map(o => (
+                  <FieldMenuItem key={o.value} label={o.menuLabel} selected={current === o.value} onClick={() => pick(o.value)} />
+                ))
+              ) : (
+                <FieldMenuItem label="Custom" selected={false} onClick={enterCustom} />
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
