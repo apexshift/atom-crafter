@@ -1,0 +1,56 @@
+// @vitest-environment node
+// The entry-or-marker rule (#336) for src/ui/. Rule logic is tested on fixtures;
+// the repo test ratchets today's missing files, which may only fall.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { filesMissingCoverage } from '../src/catalogue/coverage';
+import baseline from '../src/catalogue/missingExamplesBaseline.json';
+
+const UI = path.join(__dirname, '..', 'src', 'ui');
+const files = () =>
+  fs.readdirSync(UI).map((name) => ({ name, source: fs.readFileSync(path.join(UI, name), 'utf8') }));
+
+describe('entry-or-marker rule (fixtures)', () => {
+  test('a sibling examples file satisfies it', () => {
+    expect(filesMissingCoverage([{ name: 'A.tsx', source: '' }, { name: 'A.examples.tsx', source: '' }])).toEqual([]);
+  });
+  test('a consumer marker with a reason satisfies it', () => {
+    expect(filesMissingCoverage([{ name: 'A.tsx', source: 'import x;\n// consumer: title-bar chrome\n' }])).toEqual([]);
+  });
+  test('a marker with no reason does not', () => {
+    expect(filesMissingCoverage([{ name: 'A.tsx', source: '// consumer:  \n' }])).toEqual(['A.tsx']);
+  });
+  test('neither fails, and non-component files are ignored', () => {
+    expect(
+      filesMissingCoverage([
+        { name: 'A.tsx', source: '' },
+        { name: 'hook.ts', source: '' },
+        { name: 'README.md', source: '' },
+      ]),
+    ).toEqual(['A.tsx']);
+  });
+  test('an examples file for another widget does not count', () => {
+    expect(filesMissingCoverage([{ name: 'A.tsx', source: '' }, { name: 'B.examples.tsx', source: '' }])).toEqual(['A.tsx']);
+  });
+});
+
+describe('src/ui entry-or-marker ratchet', () => {
+  const missing = filesMissingCoverage(files());
+  const allowed = new Set(baseline.missing);
+
+  test('no new component file lacks both an entry and a marker', () => {
+    expect(missing.filter((f) => !allowed.has(f))).toEqual([]);
+  });
+
+  // Ratchet: once a file gains an entry or marker, remove it from
+  // src/catalogue/missingExamplesBaseline.json to lock the gain in.
+  test('the baseline lists only files still missing', () => {
+    expect([...allowed].filter((f) => !missing.includes(f))).toEqual([]);
+  });
+
+  test('the sweep reaches the widget directory', () => {
+    expect(files().length).toBeGreaterThan(20);
+  });
+});

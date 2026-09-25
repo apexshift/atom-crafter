@@ -14,6 +14,31 @@ welcome-screen shader backdrop, git status wording) that just don't have
 another natural home — they live here because they're small, self-contained,
 and shared across more than one caller.
 
+## Every widget has an entry or a marker
+
+Each component file (`.tsx`, not `*.examples.tsx`) here needs a sibling
+`<Name>.examples.tsx` for the dev-only catalogue, or a one-line marker giving a
+reason it has none:
+
+```tsx
+// consumer: the icon rail; specific chrome with one caller.
+```
+
+`test/catalogueCoverage.test.ts` enforces it, ADR-0005 style: a census of file
+names and one comment line, and an empty reason does not count. Files that had
+neither when the rule landed are listed in
+[`../catalogue/missingExamplesBaseline.json`](../catalogue/missingExamplesBaseline.json).
+That is a ratchet: a new file may not join it, and when a file gains an entry
+or marker, remove it from the list (the test fails on a stale entry). Never add
+to it. The five chrome files above carry the marker and are relocation
+candidates.
+
+**Why membership is by location here and by intent for shortcuts:** this rule
+covers every component file in `src/ui/`, because a widget's home is
+observable and the question is only whether it is documented. A shortcut's
+registry membership ([ADR-0002](../../docs/adr/0002-registry-membership-by-intent.md))
+cannot be read off where its listener sits, so it turns on what the binding is.
+
 ## Popups, dropdowns, menus
 
 - [Dropdown.tsx](./Dropdown.tsx) — the app's replacement for native `<select>`. Renders

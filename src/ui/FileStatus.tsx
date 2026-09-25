@@ -1,3 +1,4 @@
+// consumer: git status wording; specific chrome, a relocation candidate.
 import React from 'react';
 
 // What happened to a file, in a word.

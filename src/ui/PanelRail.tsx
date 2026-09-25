@@ -1,3 +1,4 @@
+// consumer: the icon rail; specific chrome with one caller, a relocation candidate.
 import React, { useContext, useEffect, useRef } from 'react';
 import type { ComponentType } from 'react';
 import {
