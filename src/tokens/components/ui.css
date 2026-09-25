@@ -6,14 +6,8 @@
 
 :root {
 
-  /* ── Dropdown ───────────────────────────────────────────────────────────── */
+  /* ── Dropdown (option list shared with ClassInput and tag picker) ──────── */
 
-  /* Trigger button background. */
-  --dropdown-trigger-bg: var(--surface-control);
-  /* Trigger button background on hover. */
-  --dropdown-trigger-bg-hover: var(--color-bg-hover);
-  /* Trigger button border color on focus. */
-  --dropdown-trigger-border-focus: var(--color-border-focus);
   /* Default option text color. */
   --dropdown-option-color: var(--color-text-primary);
   /* Option row background on hover. */
