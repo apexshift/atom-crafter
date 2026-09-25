@@ -221,3 +221,23 @@ associated command, naming the command and its primary binding. Distinct from
 **HelpPopover**, which is explanatory prose opened by an explicit click and is
 not driven by the registry.
 _Avoid_: title (the native `title` attribute is what it replaces), hint, popover
+
+### UI widgets
+
+**Widget**:
+A reusable piece of Atom Crafter's own interface — a control, or a composite of
+controls — that is **independent**: props in, callbacks out, with no reach into IPC,
+app state, or any panel. Independence, not size or consumer count, is what makes
+something a widget, so a large composite qualifies and a small entangled one does not.
+_Avoid_: component (that word names what a *user* builds and edits in a project),
+primitive (excludes composites), control (excludes composites)
+
+**Consumer**:
+UI that is built *from* widgets and is not itself reusable: a panel, or a section of one.
+A composite entangled with IPC or app state is a consumer until it is untangled.
+_Avoid_: widget (reserve it for the independent, reusable unit)
+
+**Widget catalogue**:
+The dev-only view that lists every widget so a developer can find one before building
+another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
+_Avoid_: component registry, component library, storybook, gallery
