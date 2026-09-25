@@ -6,9 +6,9 @@ import CodeEditor from '../ui/CodeEditor'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from './components/SegmentedControl'
 import useScrub from './components/useScrub'
-import DisplayControl, { DISPLAY_VALUES } from './DisplayControl'
+import DisplayControl from './DisplayControl'
 import DirectionControl from './DirectionControl'
 import AlignControl from './AlignControl'
 import ElementTokenPicker from './ElementTokenPicker'
@@ -108,7 +108,6 @@ import {
 } from './lib/webflow'
 import type { BreakpointId, ElementSnapshot, NativeModel, ParsedDeclaration, ParsedRule, Specificity } from './lib/types'
 import './embed-editor.css'
-import { splitTopLevelSpaces } from './lib/background'
 import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 
 type ScanState = {
@@ -783,7 +782,7 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
   const isSelected = resolved?.source === 'selected'
   // Nothing declared → what the page renders as, held steady while it is asked
   // rather than guessed at (see useHighlight).
-  const shown = useHighlight('', resolved ? '' : 'display', DISPLAY_VALUES, 'block')
+  const shown = useHighlight('', resolved ? '' : 'display', DISPLAY_COMPUTED_VALUES, 'block')
   const current = resolved
     ? (isSelected && resolved.selectedValue ? resolved.selectedValue : { value: resolved.winner.value, important: resolved.winner.important })
     : { value: shown, important: false }
@@ -923,29 +922,15 @@ function rawEffective(resolved: ResolvedProp | undefined): { value: string; impo
   return { value: src.value, important: src.important }
 }
 
-// The current flex flow as a normalized `<direction> [wrap]` string (matching the
-// Direction control's option values). Prefers the `flex-direction` / `flex-wrap`
-// longhands (what the control writes), falling back to any legacy `flex-flow`
-// shorthand for each axis. `nowrap` is omitted (e.g. just `row`).
-const FLEX_DIRECTIONS = ['row', 'row-reverse', 'column', 'column-reverse']
-const FLEX_WRAPS = ['nowrap', 'wrap', 'wrap-reverse']
-function currentFlexFlow(read: (prop: string) => ResolvedProp | undefined): string {
-  let direction = 'row'
-  let wrap = 'nowrap'
-  const flowTokens = splitTopLevelSpaces(effectiveValue(read('flex-flow')))
-  const dir = effectiveValue(read('flex-direction'))
-  const wr = effectiveValue(read('flex-wrap'))
-  if (FLEX_DIRECTIONS.includes(dir)) direction = dir
-  else { const t = flowTokens.find((token) => FLEX_DIRECTIONS.includes(token)); if (t) direction = t }
-  if (FLEX_WRAPS.includes(wr)) wrap = wr
-  else { const t = flowTokens.find((token) => FLEX_WRAPS.includes(token)); if (t) wrap = t }
-  return wrap === 'nowrap' ? direction : `${direction} ${wrap}`
-}
-
 // Layout props owned by dedicated controls (Display + Direction + Gap) — kept out of the
 // generic property-row list so they aren't shown twice. Gap covers all three spellings:
 // the modern longhands, the legacy `grid-*` aliases, and the shorthand — otherwise a rule
 // using `row-gap` got a second, generic row for it beside the Gap control.
+// All common display values for the computed-style query — broader than the
+// DisplayControl's four segments so we accurately reflect what the page renders as
+// when no authored value is declared (an element might compute to 'none', 'inline-block', …).
+const DISPLAY_COMPUTED_VALUES = ['block', 'flex', 'grid', 'inline', 'none', 'contents', 'inline-block', 'inline-flex', 'inline-grid'] as const
+
 const LAYOUT_CONTROL_PROPS = new Set([
   'display', 'vertical-align', 'flex-flow', 'flex-direction', 'flex-wrap',
   'gap', 'row-gap', 'column-gap', 'grid-gap', 'grid-row-gap', 'grid-column-gap',
@@ -983,42 +968,66 @@ const TYPOGRAPHY_CONTROL_PROPS = new Set([
 ])
 
 
-// The flex Direction control — only rendered when `display` is flex. Writes the
-// `flex-direction` + `flex-wrap` longhands; the label clears them (and any legacy
-// `flex-flow`).
-function DirectionRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: {
+type FlexRowProps = {
   read: (prop: string) => ResolvedProp | undefined
   busy: boolean
   setProp: (prop: string, value: string, important: boolean) => void
   clearProp: (prop: string | string[]) => void
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
-}) {
+}
+
+const WRAP_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'nowrap',       label: 'None', menuLabel: 'No wrap',      ariaLabel: 'No wrap'      },
+  { value: 'wrap',         label: 'Wrap', menuLabel: 'Wrap',         ariaLabel: 'Wrap'         },
+  { value: 'wrap-reverse', label: 'Rev',  menuLabel: 'Wrap reverse', ariaLabel: 'Wrap reverse' },
+]
+
+function DirectionRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: FlexRowProps) {
+  const dir = rawEffective(read('flex-direction'))
+  const wrap = rawEffective(read('flex-wrap'))
   return (
-    <div className="embed-editor_size-row">
-      <GroupLabel
-        label="Direction"
-        props={['flex-flow', 'flex-direction', 'flex-wrap']}
-        read={read}
-        busy={busy}
-        onClear={() => clearProp(['flex-flow', 'flex-direction', 'flex-wrap'])}
-        onProvenance={onProvenance}
-        onSelectSelector={onSelectSelector}
-      />
-      <DirectionControl
-        value={currentFlexFlow(read)}
-        rawDirection={rawEffective(read('flex-direction')).value}
-        important={rawEffective(read('flex-direction')).important}
-        busy={busy}
-        onCommit={(direction, wrap) => {
-          // Two longhand writes: safe together — native ops serialize, and two edits
-          // to one embed rule both land before either save.
-          setProp('flex-direction', direction, false)
-          setProp('flex-wrap', wrap, false)
-        }}
-        onCommitCustom={(value, important) => setProp('flex-direction', value, important)}
-      />
-    </div>
+    <>
+      <div className="embed-editor_size-row">
+        <GroupLabel
+          label="Direction"
+          props={['flex-flow', 'flex-direction']}
+          read={read}
+          busy={busy}
+          onClear={() => clearProp(['flex-flow', 'flex-direction'])}
+          onProvenance={onProvenance}
+          onSelectSelector={onSelectSelector}
+        />
+        <DirectionControl
+          value={dir.value}
+          important={dir.important}
+          busy={busy}
+          onCommit={(value, important) => setProp('flex-direction', value, important)}
+        />
+      </div>
+      <div className="embed-editor_size-row">
+        <GroupLabel
+          label="Wrap"
+          props={['flex-flow', 'flex-wrap']}
+          read={read}
+          busy={busy}
+          onClear={() => clearProp(['flex-flow', 'flex-wrap'])}
+          onProvenance={onProvenance}
+          onSelectSelector={onSelectSelector}
+        />
+        <SegmentedControl
+          variant="field"
+          options={WRAP_OPTIONS}
+          value={wrap.value}
+          important={wrap.important}
+          prop="flex-wrap"
+          fallback="nowrap"
+          busy={busy}
+          ariaLabel="Flex wrap"
+          onCommit={(value, important) => setProp('flex-wrap', value, important)}
+        />
+      </div>
+    </>
   )
 }
 
@@ -1045,7 +1054,8 @@ function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, o
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  const column = currentFlexFlow(read).startsWith('column')
+  const flexDirValue = effectiveValue(read('flex-direction')) || effectiveValue(read('flex-flow'))
+  const column = flexDirValue.includes('column')
   return (
     <div className="embed-editor_size-row embed-editor_align-row">
       {/* Inert caption — the X / Y labels own clear / provenance per axis. */}

@@ -11,7 +11,7 @@ import VariableConnect from './VariableConnect'
 import { SpacingFill, useSpacingBox } from './SpacingBox'
 import { handleArrowStep } from './lib/number-step'
 import type { ResolvedProp } from './lib/resolved'
-import SegmentPill from './components/SegmentPill'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import { commitInPlace } from './lib/commit-in-place'
 
 // The Position section: a position-type dropdown (with a Custom escape hatch), an
@@ -300,124 +300,16 @@ function InsetBox(props: Props) {
 
 // ─────────────────────────── Float / Clear segmented controls ───────────────────────────
 
-function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
-
-type Seg = { value: string; icon: ReactNode; label: string }
-
-// An icon segmented bar (Float / Clear) + a chevron menu whose only item enters a
-// Custom free-value mode (var()/unset), and offers the presets to switch back —
-// mirroring the Overflow / Display controls.
-function SegmentedIconControl({ prop, ariaLabel, segments, current, busy, setProp, liveSetProp, clearProp }: {
-  prop: string
-  ariaLabel: string
-  segments: readonly Seg[]
-  current: string
-} & Props & { read?: Read }) {
-  const supported = new Set(segments.map((s) => s.value))
-  const customMode = !supported.has(current)
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-  const [draft, setDraft] = useState('')
-  const focused = useRef(false)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the segmented control's Custom menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  useEffect(() => { if (customMode && !focused.current) setDraft(current) }, [customMode, current])
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) { wantFocus.current = false; inputRef.current?.focus(); inputRef.current?.select() }
-  }, [customMode, busy])
-
-  const pick = (next: string) => { setOpen(false); if (next !== current) setProp(prop, next, false) }
-  const enterCustom = () => { setOpen(false); wantFocus.current = true; setProp(prop, 'unset', false) }
-  const commitCustom = () => {
-    const trimmed = draft.trim()
-    if (!trimmed) { clearProp(prop); return }
-    const parsed = parseImportant(trimmed)
-    setProp(prop, parsed.value, parsed.important)
-  }
-
-  return (
-    <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label={ariaLabel}>
-      <SegmentPill />
-      {customMode ? (
-        <VariableConnect code ariaLabel={`Connect ${ariaLabel} to a variable`} disabled={busy} prop={prop} onPick={(binding) => setProp(prop, binding, false)}>
-        <input
-          ref={inputRef}
-          className="embed-editor_value-input embed-editor_display-input"
-          value={draft}
-          placeholder="custom value"
-          spellCheck={false}
-          disabled={busy}
-          onChange={(event) => { setDraft(event.target.value); const t = event.target.value.trim(); if (t) { const p = parseImportant(t); liveSetProp(prop, p.value, p.important) } }}
-          onFocus={() => { focused.current = true }}
-          onBlur={() => { focused.current = false; commitCustom() }}
-          onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
-          aria-label={`${ariaLabel} value`}
-        />
-        </VariableConnect>
-      ) : (
-        segments.map((seg) => (
-          <button
-            key={seg.value}
-            type="button"
-            role="radio"
-            aria-checked={current === seg.value}
-            className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-            disabled={busy}
-            title={seg.label}
-            aria-label={seg.label}
-            onClick={() => pick(seg.value)}
-          >
-            {seg.icon}
-          </button>
-        ))
-      )}
-      <button
-        type="button"
-        className="embed-editor_display-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`More ${ariaLabel} options`}
-        disabled={busy}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ChevronDownIcon />
-      </button>
-      {open ? (
-        <div className="embed-editor_display-menu" role="menu">
-          {customMode
-            ? segments.map((seg) => <MenuItem key={seg.value} label={seg.label} selected={current === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-const FLOAT_SEGS: readonly Seg[] = [
-  { value: 'none', icon: <CloseIcon />, label: 'None' },
-  { value: 'left', icon: <FloatLeftIcon />, label: 'Float left' },
-  { value: 'right', icon: <FloatRightIcon />, label: 'Float right' },
+const FLOAT_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',  label: <CloseIcon />,      ariaLabel: 'None',        menuLabel: 'None'        },
+  { value: 'left',  label: <FloatLeftIcon />,   ariaLabel: 'Float left',  menuLabel: 'Float left'  },
+  { value: 'right', label: <FloatRightIcon />,  ariaLabel: 'Float right', menuLabel: 'Float right' },
 ]
-const CLEAR_SEGS: readonly Seg[] = [
-  { value: 'none', icon: <CloseIcon />, label: 'None' },
-  { value: 'left', icon: <ClearLeftIcon />, label: 'Clear left' },
-  { value: 'right', icon: <ClearRightIcon />, label: 'Clear right' },
-  { value: 'both', icon: <ClearBothIcon />, label: 'Clear both' },
+const CLEAR_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',  label: <CloseIcon />,      ariaLabel: 'None',        menuLabel: 'None'        },
+  { value: 'left',  label: <ClearLeftIcon />,   ariaLabel: 'Clear left',  menuLabel: 'Clear left'  },
+  { value: 'right', label: <ClearRightIcon />,  ariaLabel: 'Clear right', menuLabel: 'Clear right' },
+  { value: 'both',  label: <ClearBothIcon />,   ariaLabel: 'Clear both',  menuLabel: 'Clear both'  },
 ]
 
 // ─────────────────────────── Section ───────────────────────────
@@ -497,10 +389,30 @@ export default function PositionSection(props: Props) {
       <Row label={rowLabel('z-index', 'z-index')}><LiveField prop="z-index" placeholder="Auto" ariaLabel="z-index" {...props} /></Row>
 
       <Row label={rowLabel('Float', 'float')}>
-        <SegmentedIconControl prop="float" ariaLabel="Float" segments={FLOAT_SEGS} current={effVal(read, 'float') || 'none'} {...props} />
+        <SegmentedControl
+          variant="field"
+          options={FLOAT_OPTIONS}
+          value={displayOf(read('float')).value}
+          important={displayOf(read('float')).important}
+          prop="float"
+          fallback="none"
+          busy={props.busy}
+          ariaLabel="Float"
+          onCommit={(value, important) => props.setProp('float', value, important)}
+        />
       </Row>
       <Row label={rowLabel('Clear', 'clear')}>
-        <SegmentedIconControl prop="clear" ariaLabel="Clear" segments={CLEAR_SEGS} current={effVal(read, 'clear') || 'none'} {...props} />
+        <SegmentedControl
+          variant="field"
+          options={CLEAR_OPTIONS}
+          value={displayOf(read('clear')).value}
+          important={displayOf(read('clear')).important}
+          prop="clear"
+          fallback="none"
+          busy={props.busy}
+          ariaLabel="Clear"
+          onCommit={(value, important) => props.setProp('clear', value, important)}
+        />
       </Row>
     </div>
   )
