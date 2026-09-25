@@ -1,5 +1,5 @@
 export type Problem = {
-  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage' | 'no-raw-colors' | 'no-raw-scale-px';
+  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage' | 'no-raw-colors' | 'no-raw-scale-px' | 'widget-own-tokens';
   filename: string;
   line: number;
   message: string;
@@ -121,6 +121,58 @@ export function lintScalePx(filename: string, source: string): Problem[] {
         filename,
         line: i + 1,
         message: `raw ${bad} in ${decl[1]} — use a spacing or font-size scale token`,
+      });
+    }
+  }
+  return problems;
+}
+
+/** The shared widget directory: every widget's stylesheet lives beside it here. */
+const WIDGET_DIR = 'src/ui/';
+
+/** Any custom-property reference, including one nested in a `var()` fallback. */
+const VAR_REF = /var\(\s*(--[a-zA-Z0-9_-]+)/g;
+
+/** A custom-property declaration (`--name:`). */
+const CUSTOM_PROP_DEF = /(?<![\w-])(--[a-zA-Z0-9_-]+)\s*:/g;
+
+export function isWidgetStylesheet(filename: string): boolean {
+  return filename.startsWith(WIDGET_DIR) && filename.endsWith('.css');
+}
+
+/** `ConfirmDialog.css` -> `confirm-dialog`, the prefix of that widget's component tokens. */
+function widgetTokenPrefix(filename: string): string {
+  const stem = filename.slice(filename.lastIndexOf('/') + 1).replace(/\.css$/, '');
+  return `--${stem.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+}
+
+/**
+ * The widget-stylesheet dials-only rule (#331): a CSS file in the shared widget
+ * directory (`src/ui/`) may `var()`-reference only its own widget's component
+ * tokens — custom properties named `--<widget>` or `--<widget>-*`, where the
+ * widget is the file name in kebab-case (`Dropdown.css` -> `--dropdown-*`) — or
+ * a custom property the file declares itself. Semantic tokens, primitives and
+ * other widgets' tokens are flagged. Other files (consumer CSS, the global
+ * stylesheets) are exempt; they answer to the colour and px ratchets. Widget
+ * tokens are defined in `src/tokens/components/ui.css`, the single shared-widget
+ * component-token group.
+ */
+export function lintWidgetTokens(filename: string, source: string): Problem[] {
+  if (!isWidgetStylesheet(filename)) return [];
+  const prefix = widgetTokenPrefix(filename);
+  const code = stripComments(source.split('\n'));
+  const local = new Set<string>();
+  for (const line of code) for (const m of line.matchAll(CUSTOM_PROP_DEF)) local.add(m[1]);
+  const problems: Problem[] = [];
+  for (let i = 0; i < code.length; i++) {
+    for (const m of code[i].matchAll(VAR_REF)) {
+      const name = m[1];
+      if (name === prefix || name.startsWith(`${prefix}-`) || local.has(name)) continue;
+      problems.push({
+        rule: 'widget-own-tokens',
+        filename,
+        line: i + 1,
+        message: `${name} is not a ${prefix}-* component token — a widget stylesheet reads only its own tokens (define one in src/tokens/components/ui.css)`,
       });
     }
   }

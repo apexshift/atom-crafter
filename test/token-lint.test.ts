@@ -3,7 +3,7 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
 
 const SEMANTIC = 'src/tokens/semantic.css';
 const COMPONENT = 'src/ui/Button.css';
@@ -285,5 +285,49 @@ describe('token lint — no-raw-scale-px', () => {
 
   test('comments are ignored', () => {
     expect(lint('.a {\n  /* padding: 8px; */\n  color: red;\n}')).toEqual([]);
+  });
+});
+
+describe('token lint — widget-own-tokens', () => {
+  const WIDGET = 'src/ui/Dropdown.css';
+
+  test('a widget referencing its own component tokens passes', () => {
+    const css = `.dd { background: var(--dropdown-trigger-bg); color: var(--dropdown-option-color, var(--dropdown-fallback)); }`;
+    expect(lintWidgetTokens(WIDGET, css)).toEqual([]);
+  });
+
+  test('a semantic token in a widget stylesheet is flagged', () => {
+    const problems = lintWidgetTokens(WIDGET, `.dd {\n  color: var(--color-text-primary);\n}`);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({ rule: 'widget-own-tokens', filename: WIDGET, line: 2 });
+    expect(problems[0].message).toContain('--color-text-primary');
+  });
+
+  test("another widget's token is flagged, and a shared prefix is not enough", () => {
+    expect(lintWidgetTokens(WIDGET, `.dd { color: var(--modal-bg); }`)).toHaveLength(1);
+    expect(lintWidgetTokens(WIDGET, `.dd { color: var(--dropdownish-bg); }`)).toHaveLength(1);
+  });
+
+  test('a token nested in a fallback is checked', () => {
+    expect(lintWidgetTokens(WIDGET, `.dd { color: var(--dropdown-x, var(--color-danger)); }`)).toHaveLength(1);
+  });
+
+  test('a custom property the file declares itself may be read', () => {
+    expect(lintWidgetTokens(WIDGET, `.dd { --pos: 4px; left: var(--pos); }`)).toEqual([]);
+  });
+
+  test('multi-word widget names map to kebab-case prefixes', () => {
+    expect(lintWidgetTokens('src/ui/ConfirmDialog.css', `.c { color: var(--confirm-dialog-bg); }`)).toEqual([]);
+    expect(lintWidgetTokens('src/ui/ConfirmDialog.css', `.c { color: var(--modal-bg); }`)).toHaveLength(1);
+  });
+
+  test('comments are ignored', () => {
+    expect(lintWidgetTokens(WIDGET, `/* var(--color-x) */ .dd { color: var(--dropdown-a); }`)).toEqual([]);
+  });
+
+  test('consumer CSS and the global stylesheet are exempt', () => {
+    const css = `.p { color: var(--color-text-primary); }`;
+    expect(lintWidgetTokens('src/panels/SettingsPane.css', css)).toEqual([]);
+    expect(lintWidgetTokens('src/styles.css', css)).toEqual([]);
   });
 });
