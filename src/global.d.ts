@@ -16,6 +16,11 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+  // Vite's build-time glob, declared here for the widget catalogue only.
+  glob<T = unknown>(
+    pattern: string | string[],
+    options: { eager: true },
+  ): Record<string, T>;
 }
 
 // jsdom exposes DOM constructors on the window object; TypeScript's Window
