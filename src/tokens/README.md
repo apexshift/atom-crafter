@@ -25,6 +25,8 @@ Component token groups roughly track the sibling UI directories: `panels.css` â†
 
 The same ban covers TSX via `lintTsxColors` (inline style objects, CodeMirror and terminal themes, icon colours), sharing `rawColorBaseline.json` and the same workflow. Excluded: `src/prototypes/`, comments, `placeholder="..."` text, and any line marked `// token-lint: user-data` (a colour that is the user's data, such as the default of a colour input).
 
+`lintScalePx` (`no-raw-scale-px`, #330) bans raw px in `padding*`, `margin*`, `gap` and `font-size` in CSS, so spacing and text sizes come from the spacing and font-size scales. `0` and `1px` hairlines are exempt; width, height, offsets, z-index, radius and shadow are not checked. It counts one problem per declaration and ratchets against its own per-file baseline, [`rawScalePxBaseline.json`](./rawScalePxBaseline.json), with the same workflow (lower the number as files are cleaned, never raise it).
+
 The lint is regex-based, not a real CSS parser â€” it works line-by-line and tracks brace depth just enough to find the extent of the light-mode media block, so keep declarations one-per-line and don't nest another `@media` inside the light-mode block.
 
 ## Gotchas
