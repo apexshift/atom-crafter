@@ -91,10 +91,10 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     };
     const selected = () => {
       const bar = host.querySelector('[aria-label="Pointer events"]');
-      const on = [...(bar?.querySelectorAll('.embed-editor_display-seg') ?? [])].filter((b) =>
+      const on = [...(bar?.querySelectorAll('.u-segmented-button') ?? [])].filter((b) =>
         b.classList.contains('is-selected')
       );
-      return on.map((b) => b.getAttribute('aria-label')).join(',') || '(none)';
+      return on.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()).join(',') || '(none)';
     };
     await render();
     return {

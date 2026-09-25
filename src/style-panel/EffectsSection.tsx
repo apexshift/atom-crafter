@@ -9,9 +9,8 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import Select, { type SelectOption } from '../ui/Select'
 import DragSlider from './components/DragSlider'
 import LiveInput from './components/LiveInput'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from './components/SegmentedControl'
 import useScrub from './components/useScrub'
-import SegmentedField, { type SegOption } from './SegmentedField'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import LayerList from './LayerList'
@@ -200,13 +199,13 @@ const CURSORS: SelectOption<string>[] = CURSOR_GROUPS.flatMap((g) => [
   ...g.values.map((v) => ({ value: v, label: v, icon: CURSOR_ICONS[v], indent: true })),
 ])
 
-const OUTLINE_OPTS: readonly SegOption[] = [
+const OUTLINE_OPTS: readonly SegmentedFieldOption[] = [
   { value: 'none', label: '✕', menuLabel: 'None', ariaLabel: 'None' },
   { value: 'solid', label: <span className="embed-editor_border-style-line is-solid" />, menuLabel: 'Solid', ariaLabel: 'Solid' },
   { value: 'dashed', label: <span className="embed-editor_border-style-line is-dashed" />, menuLabel: 'Dashed', ariaLabel: 'Dashed' },
   { value: 'dotted', label: <span className="embed-editor_border-style-line is-dotted" />, menuLabel: 'Dotted', ariaLabel: 'Dotted' },
 ]
-const EVENTS_OPTS: readonly SegOption[] = [
+const EVENTS_OPTS: readonly SegmentedFieldOption[] = [
   { value: 'auto', label: 'Auto', menuLabel: 'Auto' },
   { value: 'none', label: 'None', menuLabel: 'None' },
 ]
@@ -1078,7 +1077,8 @@ export default function EffectsSection(props: Props) {
 
       <div className="embed-editor_size-row">
         <EffLabel label="Outline" prop="outline-style" props={props} />
-        <SegmentedField
+        <SegmentedControl
+          variant="field"
           value={outline.present ? outline.value : ''}
           important={outline.important}
           options={OUTLINE_OPTS}
@@ -1116,7 +1116,8 @@ export default function EffectsSection(props: Props) {
 
       <div className="embed-editor_size-row">
         <EffLabel label="Events" prop="pointer-events" props={props} />
-        <SegmentedField
+        <SegmentedControl
+          variant="field"
           value={events.present ? events.value : ''}
           important={events.important}
           options={EVENTS_OPTS}

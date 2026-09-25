@@ -1,9 +1,9 @@
 // Segmented bar invariant checks.
 // Batch A (issue #350) migrated DisplayControl, DirectionControl, PositionSection,
-// and FlexChildSection off SegmentPill onto SegmentedControl. The source checks
-// below verify the four migrated files are clean AND that the remaining bars
-// (SizeSection, TypographySection, BordersSection, SegmentedField) still use the
-// shared SegmentPill pattern correctly.
+// and FlexChildSection off SegmentPill onto SegmentedControl.
+// Batch B (issue #351) completed the migration: SizeSection, TypographySection,
+// BordersSection, and EffectsSection are now all on SegmentedControl.
+// SegmentPill and SegmentedField have been deleted.
 
 import fs from 'fs';
 import path from 'path';
@@ -14,13 +14,17 @@ const ROOT = path.join(__dirname, '..');
 
 describe('segmented — display bar, sliding pill', () => {
   describe('source checks', () => {
-    test('migrated files use no SegmentPill or embed-editor_display classes', () => {
+    test('all migrated files use no SegmentPill or embed-editor_display-seg classes', () => {
       const panel = path.join(ROOT, 'src', 'style-panel');
       const migrated = [
         'DisplayControl.tsx',
         'DirectionControl.tsx',
         'PositionSection.tsx',
         'FlexChildSection.tsx',
+        'SizeSection.tsx',
+        'TypographySection.tsx',
+        'BordersSection.tsx',
+        'EffectsSection.tsx',
       ];
       for (const file of migrated) {
         const source = fs.readFileSync(path.join(panel, file), 'utf8');
@@ -31,28 +35,13 @@ describe('segmented — display bar, sliding pill', () => {
       }
     });
 
-    test('every non-migrated bar draws a pill in each of its tracks', () => {
-      // These files still use the shared SegmentPill pattern (batch B/C).
+    test('no style-panel file renders embed-editor_display-seg', () => {
       const panel = path.join(ROOT, 'src', 'style-panel');
-      const bars = [
-        'SizeSection.tsx',
-        'TypographySection.tsx',
-        'BordersSection.tsx',
-        'SegmentedField.tsx',
-      ];
-      for (const file of bars) {
-        const source = fs.readFileSync(path.join(panel, file), 'utf8');
-        const tracks = (source.match(/className=\{`embed-editor_display /g) || []).length;
-        const pills = (source.match(/<SegmentPill \/>/g) || []).length;
-        expect(tracks > 0 && pills === tracks, [`${file.replace('.tsx', '')} draws a pill in each of its tracks`, `${pills} pills for ${tracks} tracks`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      }
-
-      // No file outside the known bars should render embed-editor_display-seg.
       const users = fs
         .readdirSync(panel)
         .filter((f) => f.endsWith('.tsx'))
         .filter((f) => fs.readFileSync(path.join(panel, f), 'utf8').includes('embed-editor_display-seg'));
-      expect(users.every((f) => bars.includes(f)), ['and no other file renders segments without one', users.filter((f) => !bars.includes(f)).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(users, ['files still using embed-editor_display-seg', users.join(', ')].filter((x) => x !== '').join('\n    ')).toEqual([]);
     });
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
@@ -10,7 +10,6 @@ import VariableConnect from './VariableConnect'
 import type { ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import { useHighlight } from './lib/computed-style'
-import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
 import SharedLiveInput from './components/LiveInput'
 import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon, ChevronDownIcon } from '../icons/index.ts'
@@ -306,7 +305,7 @@ const STYLE_VALUES = new Set(STYLE_OPTIONS.map((o) => o.value))
 
 function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`} onClick={onClick}>
+    <button type="button" role="menuitemradio" aria-checked={selected} className={`u-segmented-menu-item${selected ? ' is-selected' : ''}`} onClick={onClick}>
       {label}
     </button>
   )
@@ -337,6 +336,28 @@ function StyleControl({ value, prop, busy, write, clear }: {
   const wantFocus = useRef(false)
   const [draft, setDraft] = useState('')
   const focused = useRef(false)
+  const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
+  const [animated, setAnimated] = useState(false)
+
+  const selectedIndex = customMode ? -1 : STYLE_OPTIONS.findIndex(o => o.value === shown)
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
+    if (!root || !button) { setIndicator(null); return }
+    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [selectedIndex])
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setAnimated(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -361,13 +382,17 @@ function StyleControl({ value, prop, busy, write, clear }: {
   }
 
   return (
-    <div ref={rootRef} className={`embed-editor_display embed-editor_border-style ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Border style">
-      <SegmentPill />
+    <div ref={rootRef} className={`u-segmented embed-editor_border-style${customMode ? ' is-custom' : ''}`} role="group" aria-label="Border style">
+      <span
+        className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
+        aria-hidden="true"
+        style={indicator ? { transform: `translateX(${indicator.x}px)`, width: `${indicator.width}px` } : { opacity: 0 }}
+      />
       {customMode ? (
         <VariableConnect ariaLabel="Connect border style to a variable" disabled={busy} prop="border-style" onPick={(binding) => write(binding, false)}>
         <input
           ref={inputRef}
-          className="embed-editor_value-input embed-editor_display-input"
+          className="u-segmented-input"
           value={draft}
           placeholder="custom value"
           spellCheck={false}
@@ -380,13 +405,14 @@ function StyleControl({ value, prop, busy, write, clear }: {
         />
         </VariableConnect>
       ) : (
-        STYLE_OPTIONS.map((seg) => (
+        STYLE_OPTIONS.map((seg, index) => (
           <button
             key={seg.value}
+            ref={(el) => { buttonsRef.current[index] = el }}
             type="button"
             role="radio"
             aria-checked={shown === seg.value}
-            className={`embed-editor_display-seg ${shown === seg.value ? 'is-selected' : ''}`}
+            className={`u-segmented-button${shown === seg.value ? ' is-selected' : ''}`}
             disabled={busy}
             title={seg.ariaLabel}
             aria-label={seg.ariaLabel}
@@ -398,7 +424,7 @@ function StyleControl({ value, prop, busy, write, clear }: {
       )}
       <button
         type="button"
-        className="embed-editor_display-arrow"
+        className="u-segmented-arrow"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More border style options"
@@ -408,7 +434,7 @@ function StyleControl({ value, prop, busy, write, clear }: {
         <ChevronDownIcon />
       </button>
       {open ? (
-        <div className="embed-editor_display-menu" role="menu">
+        <div className="u-segmented-menu" role="menu">
           {customMode
             ? STYLE_OPTIONS.map((seg) => <MenuItem key={seg.value} label={seg.ariaLabel ?? seg.value} selected={shown === seg.value} onClick={() => pick(seg.value)} />)
             : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}

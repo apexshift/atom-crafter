@@ -555,6 +555,8 @@ body.is-scrubbing * {
 }
 .u-segmented-menu-item:hover { background: var(--color-bg-hover); }
 .u-segmented-menu-item.is-selected { color: var(--color-info); }
+/* Flip above the bar when opening below would overflow the panel bottom. */
+.u-segmented-menu.is-up { top: auto; bottom: calc(100% + var(--space-2)); }
 
 /* Property-name tooltip (PropertyLabelTip.tsx): the CSS property in mono, with an optional
    note — "set through another selector", "overridden by …" — beneath it. */
