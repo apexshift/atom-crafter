@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
@@ -816,7 +817,7 @@ export default function BackgroundSection(props: Props) {
       {/* Image & gradient — the layer stack (top layer first). */}
       <div className="embed-editor_bg-layers-head">
         <BgLabel label="Image & gradient" prop="background-image" d={displayOf(read('background-image'))} contributors={read('background-image')?.contributors ?? []} busy={busy} onClear={() => applyLayers([])} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <button type="button" className="embed-editor_icon-btn" onClick={addLayer} disabled={busy} title="Add a layer" aria-label="Add a background layer"><PlusIcon /></button>
+        <Button onClick={addLayer} disabled={busy} title="Add a layer" aria-label="Add a background layer" icon={<PlusIcon />} />
       </div>
 
       <LayerList

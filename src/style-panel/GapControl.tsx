@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { LockedIcon, UnlockedIcon } from '../icons/index.ts'
 import { displayOf, GroupLabel, PropLabel } from './TypographySection'
@@ -249,16 +250,11 @@ export default function GapControl({ show, read, busy, setProp, clearProp, liveS
             </div>
           </>
         )}
-        <button
-          type="button"
-          className={`embed-editor_icon-btn embed-editor_gap-link ${linked ? 'is-active' : ''}`}
+        <Button className="embed-editor_gap-link" active={linked}
           disabled={busy}
           aria-pressed={linked}
           title={linked ? 'Linked — one gap for rows and columns' : 'Unlinked — separate row and column gaps'}
-          onClick={toggleLink}
-        >
-          {linked ? <LockedIcon /> : <UnlockedIcon />}
-        </button>
+          onClick={toggleLink} icon={linked ? <LockedIcon /> : <UnlockedIcon />} />
       </div>
     </div>
   )

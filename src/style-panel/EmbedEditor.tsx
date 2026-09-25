@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
@@ -602,7 +603,7 @@ function AddPropertyRow({ busy, onAdd }: { busy: boolean; onAdd: (prop: string, 
 
   return (
     <div className="embed-editor_decl is-add">
-      <button className="embed-editor_icon-btn" type="button" onClick={cancel} title="Cancel" aria-label="Cancel adding property">✕</button>
+      <Button onClick={cancel} title="Cancel" aria-label="Cancel adding property" icon="✕" />
       <PropertyCombobox
         value={prop}
         busy={busy}
@@ -621,7 +622,7 @@ function AddPropertyRow({ busy, onAdd }: { busy: boolean; onAdd: (prop: string, 
         spellCheck={false}
         aria-label="New value"
       />
-      <button className="embed-editor_icon-btn" type="button" onClick={submit} disabled={busy || !ready} title="Add property" aria-label="Add property">+</button>
+      <Button onClick={submit} disabled={busy || !ready} title="Add property" aria-label="Add property" icon="+" />
     </div>
   )
 }
@@ -691,7 +692,7 @@ function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorReclick, o
     >
       <div className="embed-editor_provenance-head">
         <code>{headerLabel}</code>
-        <button type="button" className="embed-editor_icon-btn" onClick={onClose} aria-label="Close">✕</button>
+        <Button onClick={onClose} aria-label="Close" icon="✕" />
       </div>
       <ProvenanceList
         contributors={resolved.contributors}

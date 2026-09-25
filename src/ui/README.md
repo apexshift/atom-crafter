@@ -162,6 +162,9 @@ at call sites to force a reset when switching what's being edited.
   reason (not hidden) when an action doesn't apply to that row.
 - [AutoTextarea.tsx](./AutoTextarea.tsx) — textarea that grows/shrinks to fit content (tracks
   value changes and width via `ResizeObserver`).
+- [Button.tsx](./Button.tsx) / [Button.css](./Button.css) — the one button: icon-only (`icon` + `aria-label`) or
+  text (`children`, optionally with `icon`), with `active` and `danger` states, skinned from `--button-*`
+  tokens. Use it rather than a new ad-hoc button class; a consumer class adds layout only.
 - [Tooltip.tsx](./Tooltip.tsx) / [Tooltip.css](./Tooltip.css) — the one custom tooltip: hover or focus
   after a delay, portaled to `<body>`, placed beside (or centred above/below) its anchor, one skin
   from `--tooltip-*` tokens. Pass `content={null}` to suppress it. Everything that wants a tooltip

@@ -50,6 +50,41 @@
   /* Danger item hover text color. */
   --more-menu-item-color-danger: var(--color-danger);
 
+  /* ── Button ─────────────────────────────────────────────────────────────── */
+
+  /* Button height; icon-only buttons are this wide too. */
+  --button-size: var(--size-control-md);
+  /* Button corner radius. */
+  --button-radius: var(--radius-sm);
+  /* Button background at rest. */
+  --button-bg: transparent;
+  /* Button glyph and text color at rest. */
+  --button-color: var(--color-text-secondary);
+  /* Button background on hover. */
+  --button-bg-hover: var(--color-bg-hover);
+  /* Button background when toggled on. */
+  --button-bg-active: color-mix(in srgb, var(--color-info) 14%, transparent);
+  /* Button glyph and text color when toggled on. */
+  --button-color-active: var(--color-info);
+  /* Danger button hover background. */
+  --button-bg-danger: var(--color-danger-bg);
+  /* Danger button hover color. */
+  --button-color-danger: var(--color-danger);
+  /* Button icon width and height. */
+  --button-icon-size: var(--size-icon-sm);
+  /* Button text font family. */
+  --button-font-family: inherit;
+  /* Button text and glyph font size. */
+  --button-font-size: var(--font-size-md);
+  /* Text button horizontal padding (icon-only buttons have none). */
+  --button-padding-x: var(--space-4);
+  /* Gap between a button's icon and its text. */
+  --button-gap: var(--space-2);
+  /* Disabled button opacity. */
+  --button-opacity-disabled: 0.4;
+  /* Button background and color change duration. */
+  --button-transition: var(--transition-fast);
+
   /* ── Tooltip ────────────────────────────────────────────────────────────── */
 
   /* Tooltip bubble background. */

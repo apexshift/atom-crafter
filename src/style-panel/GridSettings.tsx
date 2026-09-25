@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
@@ -418,9 +419,7 @@ function TrackSection({ title, prop, axis, setProp, labels }: {
             if (value) setProp(prop, value, false)
           }}
         />
-        <button
-          type="button"
-          className={`embed-editor_icon-btn ${asExpression ? 'is-active' : ''}`}
+        <Button active={asExpression}
           disabled={busy || !tracksCanHold}
           aria-pressed={asExpression}
           aria-label={`Edit ${title.toLowerCase()} as an expression`}
@@ -431,12 +430,9 @@ function TrackSection({ title, prop, axis, setProp, labels }: {
                 ? 'Back to tracks'
                 : 'Edit the whole value as an expression'
           }
-          onClick={() => setExpression((v) => !v)}
-        >
-          <BracesIcon />
-        </button>
+          onClick={() => setExpression((v) => !v)} icon={<BracesIcon />} />
         {asExpression ? null : (
-          <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title={`Add a ${title.toLowerCase().replace(/s$/, '')}`} aria-label={`Add a ${title}`}><PlusIcon /></button>
+          <Button onClick={add} disabled={busy} title={`Add a ${title.toLowerCase().replace(/s$/, '')}`} aria-label={`Add a ${title}`} icon={<PlusIcon />} />
         )}
       </div>
       {asExpression ? (
@@ -651,7 +647,7 @@ function AreasSection({ setProp, labels }: { setProp: SetProp; labels: LabelProp
           <GroupLabel label="Areas" props={['grid-template-areas']} read={read} busy={busy} onClear={() => clearProp('grid-template-areas')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
           <span className="embed-editor_grid-section-count">({areas.length})</span>
         </span>
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add an area" aria-label="Add an area"><PlusIcon /></button>
+        <Button onClick={add} disabled={busy} title="Add an area" aria-label="Add an area" icon={<PlusIcon />} />
       </div>
       {areas.length ? (
         <ul className="embed-editor_grid-track-list">

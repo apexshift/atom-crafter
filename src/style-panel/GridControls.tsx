@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import {
@@ -292,9 +293,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
         ) : null}
       </div>
       {!customMode ? (
-        <button type="button" className={`embed-editor_icon-btn ${dense ? 'is-active' : ''}`} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSet(buildFlow(dir, !dense))}>
-          <DenseIcon />
-        </button>
+        <Button active={dense} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSet(buildFlow(dir, !dense))} icon={<DenseIcon />} />
       ) : null}
     </div>
   )
@@ -650,15 +649,10 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
             <GroupLabel label="Rows" props={['grid-template-rows']} read={read} busy={busy} onClear={() => clearProp('grid-template-rows')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
           </div>
           <Tooltip content="Configure grid" placement="top-center">
-            <button
-              type="button"
-              className={`embed-editor_icon-btn embed-editor_grid-gear ${customTracks ? 'is-active' : ''}`}
+            <Button className="embed-editor_grid-gear" active={customTracks}
               disabled={busy}
               aria-label="Configure grid"
-              onClick={() => setSettingsOpen(true)}
-            >
-              <CustomizeIcon />
-            </button>
+              onClick={() => setSettingsOpen(true)} icon={<CustomizeIcon />} />
           </Tooltip>
         </div>
       </div>

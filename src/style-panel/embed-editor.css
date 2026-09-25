@@ -1455,7 +1455,7 @@
 }
 .embed-editor_line-cell > .embed-editor_size-input { width: 100%; min-width: 0; }
 /* The link toggle is a plain shared icon button (no-chrome / grey-hover / active-blue
-   come from `.embed-editor_icon-btn`); only stop it shrinking in the flex row. */
+   come from Button); only stop it shrinking in the flex row. */
 .embed-editor_gap-link { flex: none; }
 
 /* ── Layout mode disclosures (Flex / Grid / Inline settings) ── */
@@ -1506,7 +1506,7 @@
   min-width: 0;
 }
 /* The customize-tracks gear sits after the two track cells, aligned to the input top.
-   Everything else (size, hover, active-blue) comes from the shared `.embed-editor_icon-btn`
+   Everything else (size, hover, active-blue) comes from the shared Button
    so every single button matches. */
 .embed-editor_grid-tracks .embed-editor_grid-gear { align-self: start; }
 .embed-editor_grid-count { position: relative; width: 100%; min-width: 0; }
@@ -1662,7 +1662,7 @@
 .embed-editor_grid-section-head > :last-child:not(:first-child) { margin-left: auto; }
 /* …unless the last thing IS a control in the group (the expression toggle,
    with the add hidden while it is open) — then nothing gets pushed out. */
-.embed-editor_grid-section-head > .embed-editor_icon-btn:last-child[aria-pressed] { margin-left: 0; }
+.embed-editor_grid-section-head > .ui-button:last-child[aria-pressed] { margin-left: 0; }
 /* GroupLabel (blue/orange/grey) + a greyed track count. */
 .embed-editor_grid-section-title { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-xs); }
 .embed-editor_grid-section-count { color: var(--color-text-tertiary); }
@@ -1859,7 +1859,7 @@
 }
 
 /* A labelled on/off, drawn as the same blue pill every other toggle in the panel
-   uses (.embed-editor_icon-btn.is-active, an active field label): quiet at rest,
+   uses (Button `active`, an active field label): quiet at rest,
    info-blue when on. The iOS-style track and knob it used to draw were the only
    ones of their kind in the app and read as borrowed from somewhere else. The real
    checkbox stays in the markup for the keyboard and screen readers. */
@@ -2771,56 +2771,6 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_add-plus {
   font-size: var(--font-size-md);
   line-height: 1;
-}
-
-/* ── Icon buttons ── */
-
-.embed-editor_icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* One size for every single icon button (matches the Select / SegmentedControl these
-     sit beside), so the dense, configure, and "…" buttons all read as the same control. */
-  width: var(--size-control-md);
-  height: var(--size-control-md);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  /* The glyph is full-strength at rest (not a dimmed/faded icon); only the background
-     changes on hover, so the icon itself never shifts opacity/colour. */
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: var(--font-size-md);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-/* The button owns its icon size so every glyph matches (an icon needn't set its
-   own width/height — e.g. the Text-shadow "+" vs the Backgrounds "+"). */
-.embed-editor_icon-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-.embed-editor_icon-btn:hover:not(:disabled):not(.is-active) {
-  background: var(--color-bg-hover);
-}
-
-/* Set/active — the same blue pill as an active field label (14% info fill + info glyph),
-   no hover change. Shared by every single toggle/settings button: the grid dense and
-   configure buttons, the Image-fit "…" position button, etc. */
-.embed-editor_icon-btn.is-active {
-  background: color-mix(in srgb, var(--color-info) 14%, transparent);
-  color: var(--color-info);
-}
-
-.embed-editor_icon-btn.is-danger:hover:not(:disabled) {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.embed-editor_icon-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 /* ── Raw rule editor ── */

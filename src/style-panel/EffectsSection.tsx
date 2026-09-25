@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import TransformSettings from './TransformSettings'
@@ -451,7 +452,7 @@ function FiltersRow({ prop, label, props }: { prop: string; label: string; props
     <div className="embed-editor_type-shadows">
       <div className="embed-editor_bg-layers-head">
         <EffLabel label={label} prop={prop} props={props} />
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title={`Add a ${label.toLowerCase()} filter`} aria-label="Add a filter"><PlusIcon /></button>
+        <Button onClick={add} disabled={busy} title={`Add a ${label.toLowerCase()} filter`} aria-label="Add a filter" icon={<PlusIcon />} />
       </div>
       <LayerList
         count={layers.length}
@@ -675,17 +676,14 @@ function TransformsRow({ props }: { props: Props }) {
       <div className="embed-editor_bg-layers-head">
         <EffLabel label="2D & 3D transforms" prop="transform" props={props} />
         <div className="embed-editor_bg-layers-actions">
-        <button
-          type="button"
-          ref={settingsRef}
-          className={`embed-editor_icon-btn ${settingsOpen ? 'is-active' : ''}`}
+        <Button
+          ref={settingsRef} active={settingsOpen}
           onClick={() => setSettingsOpen((o) => !o)}
           disabled={busy}
           title="Transform settings"
           aria-label="Transform settings"
-          aria-expanded={settingsOpen}
-        ><MoreIcon /></button>
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add a transform" aria-label="Add a transform"><PlusIcon /></button>
+          aria-expanded={settingsOpen} icon={<MoreIcon />} />
+        <Button onClick={add} disabled={busy} title="Add a transform" aria-label="Add a transform" icon={<PlusIcon />} />
         </div>
       </div>
       <LayerList
@@ -852,7 +850,7 @@ function TransitionsRow({ props }: { props: Props }) {
     <div className="embed-editor_type-shadows embed-editor_transitions">
       <div className="embed-editor_bg-layers-head">
         <EffLabel label="Transitions" prop="transition" props={props} />
-        <button type="button" className="embed-editor_icon-btn" disabled={busy} title="Add transition" aria-label="Add transition" onClick={add}><PlusIcon /></button>
+        <Button disabled={busy} title="Add transition" aria-label="Add transition" onClick={add} icon={<PlusIcon />} />
       </div>
       <LayerList
         count={list.length}
@@ -932,7 +930,7 @@ function BoxShadowsRow({ props }: { props: Props }) {
     <div className="embed-editor_type-shadows">
       <div className="embed-editor_bg-layers-head">
         <EffLabel label="Box shadows" prop="box-shadow" props={props} />
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add a shadow" aria-label="Add a box shadow"><PlusIcon /></button>
+        <Button onClick={add} disabled={busy} title="Add a shadow" aria-label="Add a box shadow" icon={<PlusIcon />} />
       </div>
       <LayerList
         count={shadows.length}
