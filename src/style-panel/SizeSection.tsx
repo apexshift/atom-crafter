@@ -5,7 +5,7 @@ import { ChevronDownIcon, HideIcon, ShowIcon, CropIcon, ScrollIcon, BorderBoxIco
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import { useHighlight } from './lib/computed-style'
-import { type SegmentedOption, HoverTooltip } from './components/SegmentedControl'
+import { type SegmentedOption } from './components/SegmentedControl'
 import Select, { type SelectOption } from './components/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
@@ -15,7 +15,7 @@ import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
-import Tooltip from '../shortcuts/Tooltip'
+import Tooltip from '../ui/Tooltip'
 
 // The Size section of the style panel. Every control is always rendered (Webflow
 // parity), driven by the resolved model: a property is blue when the picked
@@ -314,7 +314,7 @@ function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} />
       ) : (
         OVERFLOW_SEGS.map((seg) => (
-          <Tooltip key={seg.value} content={OVERFLOW_TOOLTIPS[seg.value]} className="u-segmented-popup" placement="right-start" delay={500}>
+          <Tooltip key={seg.value} content={OVERFLOW_TOOLTIPS[seg.value]} placement="right-start" delay={500}>
             <button
               type="button"
               role="radio"
@@ -507,7 +507,7 @@ function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
         <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} ariaLabel="Box sizing value" />
       ) : (
         BOX_OPTIONS.map((seg) => (
-          <Tooltip key={seg.value} content={BOX_TOOLTIPS[seg.value]} className="u-segmented-popup" placement="right-start" delay={500}>
+          <Tooltip key={seg.value} content={BOX_TOOLTIPS[seg.value]} placement="right-start" delay={500}>
             <button
               type="button"
               role="radio"
@@ -925,15 +925,6 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
   const posD = displayOf(read('object-position'))
   const [posOpen, setPosOpen] = useState(false)
   const [forceCustom, setForceCustom] = useState(false)
-  // Delayed hover tooltip on the "…" button (same rich popup the segmented controls use).
-  const moreRef = useRef<HTMLButtonElement>(null)
-  const [tipOpen, setTipOpen] = useState(false)
-  const tipTimer = useRef<number | null>(null)
-  const clearTip = () => { if (tipTimer.current != null) { window.clearTimeout(tipTimer.current); tipTimer.current = null } }
-  useEffect(() => clearTip, [])
-  const startTip = () => { clearTip(); tipTimer.current = window.setTimeout(() => { tipTimer.current = null; setTipOpen(true) }, 400) }
-  const endTip = () => { clearTip(); setTipOpen(false) }
-
   // "Custom" as the last option: seed `unset` and reveal a free-text field for any
   // value (a var()/keyword/etc. Webflow doesn't offer in the preset list).
   const fitValue = fit.value.trim().toLowerCase()
@@ -988,23 +979,19 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
               />
             ) : undefined}
           />
-          <button
-            ref={moreRef}
-            type="button"
-            className={`embed-editor_icon-btn embed-editor_imgfit-more ${posSet ? 'is-active' : ''}`}
-            disabled={busy}
-            aria-haspopup="dialog"
-            aria-expanded={posOpen}
-            aria-label="Object position settings"
-            onClick={() => { endTip(); setPosOpen((o) => !o) }}
-            onMouseEnter={startTip}
-            onMouseLeave={endTip}
-          >
-            <MoreIcon size={16} />
-          </button>
-          {tipOpen && moreRef.current && !posOpen ? (
-            <HoverTooltip anchor={moreRef.current}>Object position settings</HoverTooltip>
-          ) : null}
+          <Tooltip content={posOpen ? null : 'Object position settings'} placement="top-center">
+            <button
+              type="button"
+              className={`embed-editor_icon-btn embed-editor_imgfit-more ${posSet ? 'is-active' : ''}`}
+              disabled={busy}
+              aria-haspopup="dialog"
+              aria-expanded={posOpen}
+              aria-label="Object position settings"
+              onClick={() => setPosOpen((o) => !o)}
+            >
+              <MoreIcon size={16} />
+            </button>
+          </Tooltip>
         </div>
       </div>
       {posOpen ? (

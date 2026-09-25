@@ -7,7 +7,7 @@ import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
 import { ipc } from '../ipc.ts';
 import KeycapChip from './KeycapChip.tsx';
-import Tooltip, { type TooltipSource, type TooltipPlacement } from './Tooltip.tsx';
+import Tooltip, { type TooltipSource, type TooltipPlacement } from '../ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,

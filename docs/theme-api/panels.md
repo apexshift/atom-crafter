@@ -30,3 +30,11 @@
 | `--bp-manager-bg` | `var(--color-bg-surface)` | `var(--color-bg-surface)` | Popover panel background. |
 | `--bp-icon-btn-bg` | `var(--color-bg-inset)` | `var(--color-bg-inset)` | Icon button and field background in each breakpoint row. |
 | `--bp-action-danger-color` | `var(--color-danger)` | `var(--color-danger)` | Danger action icon color on hover. |
+| `--cpp-row-bg-selected` | `color-mix(in srgb, var(--color-selection-bg) 16%, transparent)` | `var(--color-selection-bg)` | Selected-row background in the prop list. |
+| `--cpp-grip-color` | `var(--color-text-tertiary)` | `var(--color-text-tertiary)` | Drag handle icon color. |
+| `--cpp-type-icon-color` | `var(--color-text-tertiary)` | `var(--color-text-tertiary)` | Type icon color in a list row. |
+| `--cpp-required-color` | `var(--color-warning)` | `var(--color-warning)` | Required-marker (*) color. |
+| `--cpp-drop-line-color` | `var(--color-selection-bg)` | `var(--color-selection-bg)` | Insertion line drawn on the row a dragged prop would land above. |
+| `--cpp-advanced-note-bg` | `var(--color-bg-inset)` | `var(--color-bg-inset)` | Background of the "too complex to edit" advanced-mode note. |
+| `--cpp-error-color` | `var(--color-danger)` | `var(--color-danger)` | Inline error text color. |
+| `--cpp-suggestions-bg` | `var(--color-bg-surface)` | `var(--color-bg-surface)` | Autocomplete suggestions dropdown background. |

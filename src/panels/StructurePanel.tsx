@@ -7,6 +7,7 @@ import { hidesChildRows, noteText } from '../treeSelection.js';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
 import { isInTextField } from '../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import Tooltip from '../ui/Tooltip.tsx';
 import {
   LayoutIcon,
   ElementComponentIcon,
@@ -37,7 +38,6 @@ type DropTarget =
   | { parentId: string | null; index: number; intoId?: undefined }
   | { intoId: string; parentId?: undefined; index?: undefined };
 
-type HeaderTip = { left: number; top: number };
 type CtxMenuPos = { x: number; y: number; nodeId: string };
 
 /** Minimal page identity the navigator reads for injected routes. */
@@ -145,24 +145,8 @@ export default function StructurePanel({
   // their default (text-only children start collapsed).
   const [toggled, setToggled] = useState(() => new Map<string, boolean>());
   const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null); // {x, y, nodeId}
-  // Expand-all / collapse-all toggle in the header, with a delayed tooltip.
+  // Expand-all / collapse-all toggle in the header.
   const [allExpanded, setAllExpanded] = useState(false);
-  const [headerTip, setHeaderTip] = useState<HeaderTip | null>(null); // {left, top}
-  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (tipTimer.current != null) clearTimeout(tipTimer.current); }, []);
-
-  const showTipSoon = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (tipTimer.current != null) clearTimeout(tipTimer.current);
-    tipTimer.current = setTimeout(
-      () => setHeaderTip({ left: rect.left + rect.width / 2, top: rect.bottom + 8 }),
-      500
-    );
-  };
-  const hideTip = () => {
-    if (tipTimer.current != null) clearTimeout(tipTimer.current);
-    setHeaderTip(null);
-  };
 
   // Arrow-key navigation from the selected node: ←/→ between siblings,
   // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
@@ -354,23 +338,12 @@ export default function StructurePanel({
     <div className="panel-section grow">
       <div className="panel-header">
         <h2>Navigator</h2>
-        <button
-          className="ghost"
-          onMouseEnter={showTipSoon}
-          onMouseLeave={hideTip}
-          onClick={() => {
-            hideTip();
-            toggleAll();
-          }}
-        >
-          {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
-        </button>
+        <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} placement="bottom-center">
+          <button className="ghost" onClick={toggleAll}>
+            {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+          </button>
+        </Tooltip>
       </div>
-      {headerTip && (
-        <div className="rail-tooltip below" style={{ left: headerTip.left, top: headerTip.top }}>
-          {allExpanded ? 'Collapse all' : 'Expand all'}
-        </div>
-      )}
 
       <div className="panel-body" ref={bodyRef} onDragLeave={clearDrop}>
         <div

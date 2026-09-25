@@ -112,7 +112,7 @@ import {
 import { isInTextField } from "./shortcuts/focus-context";
 import { AppModeContext } from "./shortcuts/appModeContext";
 import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
-import Tooltip, { FloatingDelayGroup } from "./shortcuts/Tooltip.tsx";
+import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,

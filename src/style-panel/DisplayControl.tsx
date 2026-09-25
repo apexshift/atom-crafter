@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
-import Tooltip from '../shortcuts/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import { ChevronDownIcon } from '../icons/index.ts'
 
 // The value editor for `display`. For values we can represent it shows a
@@ -202,7 +202,7 @@ export default function DisplayControl({
         <>
           <SegmentPill />
           {PRIMARY.map((option) => (
-            <Tooltip key={option} content={TOOLTIPS[option]} className="u-segmented-popup" placement="right-start" delay={500}>
+            <Tooltip key={option} content={TOOLTIPS[option]} placement="right-start" delay={500}>
               <button
                 type="button"
                 role="radio"
@@ -215,7 +215,7 @@ export default function DisplayControl({
               </button>
             </Tooltip>
           ))}
-          <Tooltip content={TOOLTIPS[fourth]} className="u-segmented-popup" placement="right-start" delay={500}>
+          <Tooltip content={TOOLTIPS[fourth]} placement="right-start" delay={500}>
             <button
               type="button"
               role="radio"

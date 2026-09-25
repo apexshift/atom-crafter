@@ -2,7 +2,7 @@ import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } 
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../framework-engine.ts';
 import type { FrameworkColorToken } from '../../shared/frameworkSettings';
-import Tooltip from '../shortcuts/Tooltip.tsx';
+import Tooltip from '../ui/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
 import '../style-panel/utilities.css';

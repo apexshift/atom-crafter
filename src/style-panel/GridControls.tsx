@@ -14,7 +14,8 @@ import { GroupLabel } from './TypographySection'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from './components/Select'
-import SegmentedControl, { HoverTooltip, type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import Tooltip from '../ui/Tooltip'
 import GridSettings from './GridSettings'
 import VariableConnect from './VariableConnect'
 import type { ResolvedProp } from './lib/resolved'
@@ -602,14 +603,6 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
   const customTracks = nonUniform
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // Rich "Configure grid" tooltip on the gear, shown after a short hover (matches the
-  // Direction / Content segmented tooltips instead of the OS-native `title`).
-  const gearRef = useRef<HTMLButtonElement>(null)
-  const [gearTip, setGearTip] = useState(false)
-  const gearTimer = useRef<number | null>(null)
-  const clearGearTimer = () => { if (gearTimer.current != null) { window.clearTimeout(gearTimer.current); gearTimer.current = null } }
-  useEffect(() => clearGearTimer, [])
-
   const alignAxis = (axis: 'X' | 'Y', prop: string) => (
     <GridAlignAxis
       axis={axis}
@@ -656,19 +649,17 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
             <CountField value={rows} busy={busy} ariaLabel="Grid rows" onCommit={(n) => setProp('grid-template-rows', repeatTracks(n, NEW_ROW), false)} />
             <GroupLabel label="Rows" props={['grid-template-rows']} read={read} busy={busy} onClear={() => clearProp('grid-template-rows')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
           </div>
-          <button
-            ref={gearRef}
-            type="button"
-            className={`embed-editor_icon-btn embed-editor_grid-gear ${customTracks ? 'is-active' : ''}`}
-            disabled={busy}
-            aria-label="Configure grid"
-            onMouseEnter={() => { clearGearTimer(); gearTimer.current = window.setTimeout(() => setGearTip(true), 500) }}
-            onMouseLeave={() => { clearGearTimer(); setGearTip(false) }}
-            onClick={() => { clearGearTimer(); setGearTip(false); setSettingsOpen(true) }}
-          >
-            <CustomizeIcon />
-          </button>
-          {gearTip && gearRef.current ? <HoverTooltip anchor={gearRef.current}>Configure grid</HoverTooltip> : null}
+          <Tooltip content="Configure grid" placement="top-center">
+            <button
+              type="button"
+              className={`embed-editor_icon-btn embed-editor_grid-gear ${customTracks ? 'is-active' : ''}`}
+              disabled={busy}
+              aria-label="Configure grid"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <CustomizeIcon />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

@@ -478,25 +478,6 @@ body.is-scrubbing * {
 /* Center icon-only segments (e.g. grid/list toggle). */
 .u-segmented-button svg { display: block; margin: 0 auto; width: 14px; height: 14px; }
 
-/* Shared tooltip surface — body-portaled popup (`.u-segmented-popup`) used by
-   SegmentedControl's HoverTooltip and as the className for content tooltips
-   rendered by the Tooltip positioning primitive. Visual only. */
-.u-segmented-popup {
-  z-index: var(--z-tooltip);
-  width: max-content;
-  max-width: min(300px, 88vw);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-surface-overlay);
-  color: var(--color-text-secondary);
-  box-shadow: var(--shadow-lg);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-normal);
-  pointer-events: none;
-}
-.u-segmented-popup strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
-
 /* Property-name tooltip (PropertyLabelTip.tsx): the CSS property in mono, with an optional
    note — "set through another selector", "overridden by …" — beneath it. */
 .u-prop-tip {
@@ -508,25 +489,6 @@ body.is-scrubbing * {
   margin-top: var(--space-2);
   color: var(--color-text-tertiary);
 }
-/* Popup: position set inline by the Tooltip primitive (portaled to <body>, so
-   no ancestor `overflow: hidden` can clip it). The arrow (`--tip-arrow-left`, offset
-   from the tooltip's left edge) points at the segment center and flips sides when the
-   tooltip is placed below. Used by HoverTooltip; plain content tooltips omit the arrow. */
-.u-segmented-popup-arrow { position: absolute; border: 6px solid transparent; }
-.u-segmented-popup { position: fixed; }
-.u-segmented-popup-arrow {
-  left: var(--tip-arrow-left, 50%);
-  transform: translateX(-50%);
-}
-.u-segmented-popup.is-above .u-segmented-popup-arrow {
-  top: 100%;
-  border-top-color: var(--color-bg-surface-overlay);
-}
-.u-segmented-popup.is-below .u-segmented-popup-arrow {
-  bottom: 100%;
-  border-bottom-color: var(--color-bg-surface-overlay);
-}
-
 /* ──────────────────────────── Slider (Slider.tsx) ──────────────────────────── */
 /* The whole inset pill is the track: the fill sweeps edge-to-edge *behind* the
    label and value, with a thin bar thumb on its leading edge. Pointer-driven

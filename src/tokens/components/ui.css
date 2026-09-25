@@ -50,6 +50,41 @@
   /* Danger item hover text color. */
   --more-menu-item-color-danger: var(--color-danger);
 
+  /* ── Tooltip ────────────────────────────────────────────────────────────── */
+
+  /* Tooltip bubble background. */
+  --tooltip-bg: var(--color-bg-surface-raised);
+  /* Tooltip bubble text color. */
+  --tooltip-color: var(--color-text-primary);
+  /* Tooltip bubble border color. */
+  --tooltip-border-color: var(--color-border-default);
+  /* Tooltip bubble border width. */
+  --tooltip-border-width: 1px;
+  /* Tooltip bubble corner radius. */
+  --tooltip-radius: var(--radius-sm);
+  /* Tooltip bubble drop shadow. */
+  --tooltip-shadow: var(--shadow-lg);
+  /* Tooltip bubble vertical padding. */
+  --tooltip-padding-y: var(--space-3);
+  /* Tooltip bubble horizontal padding. */
+  --tooltip-padding-x: var(--space-4);
+  /* Tooltip widest width before its text wraps. */
+  --tooltip-max-width: min(300px, 88vw);
+  /* Tooltip text font family. */
+  --tooltip-font-family: var(--font-family-sans);
+  /* Tooltip text font size. */
+  --tooltip-font-size: var(--font-size-xs);
+  /* Tooltip text font weight. */
+  --tooltip-font-weight: var(--font-weight-medium);
+  /* Tooltip text line height. */
+  --tooltip-line-height: var(--line-height-normal);
+  /* Tooltip stacking layer. */
+  --tooltip-z: var(--z-tooltip);
+  /* Tooltip fade-in duration and easing. */
+  --tooltip-transition: var(--transition-fast);
+  /* Tooltip fade-in slide distance. */
+  --tooltip-enter-offset: -2px;
+
   /* ── FluidBadge ─────────────────────────────────────────────────────────── */
 
   /* Icon color for error-level badges. */

@@ -86,14 +86,12 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
   anything.
 
 - **[`ShortcutTooltip.tsx`](./ShortcutTooltip.tsx)** / **[`KeycapChip.tsx`](./KeycapChip.tsx)** /
-  **[`Tooltip.tsx`](./Tooltip.tsx)** / **[`tooltipTimings.ts`](./tooltipTimings.ts)** —
-  the two-stage tooltip UI (label+keycap immediately, description after a longer
-  dwell) shown on hover/focus of shortcut-bound controls. `ShortcutTooltip` looks
-  the command up by id in `BY_ID` and throws on an unknown id rather than
-  rendering a blank tooltip. `Tooltip.tsx` is a generic floating-position
-  primitive (own `getBoundingClientRect` + portal placement, no floating-ui);
-  it's UI plumbing, not part of the shortcut model proper, but shortcut display
-  is currently its only consumer in this tree.
+  **[`tooltipTimings.ts`](./tooltipTimings.ts)** — the two-stage tooltip UI
+  (label+keycap immediately, description after a longer dwell) shown on
+  hover/focus of shortcut-bound controls. `ShortcutTooltip` looks the command up
+  by id in `BY_ID` and throws on an unknown id rather than rendering a blank
+  tooltip. It is a consumer of the generic [`../ui/Tooltip.tsx`](../ui/Tooltip.tsx),
+  the app's one tooltip, which knows nothing of the registry.
 
 ## Non-obvious conventions / gotchas
 

@@ -1275,7 +1275,8 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.embed-editor_eff-outline-pair > .embed-editor_size-label { flex: 0 0 auto; }
+.embed-editor_eff-outline-pair > .embed-editor_size-label,
+.embed-editor_eff-outline-pair > span > .embed-editor_size-label { flex: 0 0 auto; }
 .embed-editor_eff-outline-pair > .embed-editor_eff-value { flex: 1 1 0; min-width: 0; }
 
 /* Background layer / grid-settings editor — a fixed popup over everything, dark
@@ -1428,7 +1429,8 @@
 .embed-editor_line-row { align-items: start; }
 /* The axis label (Column / Row) is the blue clearable label; center it against the input
    row (it's shorter than the input + caption cell it sits beside). */
-.embed-editor_line-row > .embed-editor_size-label {
+.embed-editor_line-row > .embed-editor_size-label,
+.embed-editor_line-row > span > .embed-editor_size-label {
   min-height: var(--size-input);
   display: inline-flex;
   align-items: center;
@@ -2000,7 +2002,8 @@
 .embed-editor_size-row.embed-editor_align-row {
   align-items: start;
 }
-.embed-editor_align-row > .embed-editor_size-label {
+.embed-editor_align-row > .embed-editor_size-label,
+.embed-editor_align-row > span > .embed-editor_size-label {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-input);
@@ -2106,7 +2109,8 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.embed-editor_align-axis > .embed-editor_size-label {
+.embed-editor_align-axis > .embed-editor_size-label,
+.embed-editor_align-axis > span > .embed-editor_size-label {
   margin-left: var(--space-2);
 }
 

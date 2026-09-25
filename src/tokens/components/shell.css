@@ -18,12 +18,10 @@
   --rail-btn-bg-hover: var(--color-bg-hover);
   /* Active/selected background for rail buttons. */
   --rail-btn-bg-active: var(--color-bg-active);
+  /* Rail button icon color on hover and when on. */
+  --rail-btn-color-active: var(--color-text-primary);
   /* Divider stripe color between rail button groups. */
   --rail-divider-color: var(--color-border-default);
-  /* Tooltip bubble background. */
-  --rail-tooltip-bg: var(--color-bg-surface-raised);
-  /* Tooltip bubble text color. */
-  --rail-tooltip-color: var(--color-text-primary);
 
   /* ── GitChip ────────────────────────────────────────────────────────────── */
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
-import Tooltip from '../shortcuts/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import {
   FlexRowIcon, FlexColumnIcon, FlexRowReverseIcon, FlexColumnReverseIcon,
   RowWrapIcon, RowWrapReverseIcon, RowReverseWrapIcon, RowReverseWrapReverseIcon,
@@ -167,7 +167,7 @@ export default function DirectionControl({ value, rawDirection, important, busy,
   const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommitCustom('unset', false) }
 
   const seg = (f: Flow, active: boolean) => (
-    <Tooltip content={tipFor(f)} className="u-segmented-popup" placement="right-start" delay={500}>
+    <Tooltip content={tipFor(f)} placement="right-start" delay={500}>
       <button
         type="button"
         role="radio"

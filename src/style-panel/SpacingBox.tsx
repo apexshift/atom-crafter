@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { HoverTooltip } from './components/SegmentedControl'
+import Tooltip from '../ui/Tooltip'
 import { ResetLabelIcon } from '../icons/index.ts'
 import useScrub from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
@@ -623,23 +623,10 @@ export function SpacingLabel({
   const variableFullName = variable ? (variable.group ? `${variable.group}/${variable.name}` : variable.name) : ''
   const tooltipValue = variable ? variable.name : labelFor(value, emptyLabel)
   const tooltipContent = variableFullName || (overridden ? `Overridden by ${d.winnerSelector}` : tooltipValue)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const [showTooltip, setShowTooltip] = useState(false)
-  const tooltipTimer = useRef<number | null>(null)
-  const clearTooltipTimer = () => {
-    if (tooltipTimer.current != null) { window.clearTimeout(tooltipTimer.current); tooltipTimer.current = null }
-  }
-  useEffect(() => clearTooltipTimer, [])
   // A side with nothing set already reads "Auto" / "0" on its face; a tooltip saying
   // the same thing is noise over every empty side of the box. Only a value worth
   // spelling out — one that's authored, a variable's full name, an override — gets one.
   const hasValue = override != null || d.present
-  const openTooltip = () => {
-    clearTooltipTimer()
-    if (!hasValue) return
-    tooltipTimer.current = window.setTimeout(() => { tooltipTimer.current = null; setShowTooltip(true) }, 350)
-  }
-  const closeTooltip = () => { clearTooltipTimer(); setShowTooltip(false) }
 
   // The number drags like the band it sits on: `padding-top` → `padding-left`
   // and friends, so Shift and Alt reach the other sides from here too. A few
@@ -665,25 +652,28 @@ export function SpacingLabel({
   })
 
   return (
-    <>
+    <Tooltip
+      placement="top-center"
+      content={hasValue ? (
+        <span className="embed-editor_spacing-tooltip">
+          <span className={variableFullName ? 'embed-editor_spacing-tooltip-meta' : 'embed-editor_spacing-tooltip-value'}>
+            {tooltipContent}
+          </span>
+        </span>
+      ) : null}
+    >
       <button
-        ref={buttonRef}
         type="button"
         className={`embed-editor_spacing-label embed-editor_spacing-${side} ${state}`}
         data-prop={prop}
         disabled={busy}
-        onMouseEnter={openTooltip}
-        onMouseLeave={closeTooltip}
         onPointerEnter={hover.onEnter(side)}
         onPointerLeave={hover.onLeave}
-        onFocus={() => { if (hasValue) setShowTooltip(true) }}
-        onBlur={closeTooltip}
-        onPointerDown={(event) => { closeTooltip(); onPointerDown(side)(event) }}
+        onPointerDown={onPointerDown(side)}
         onPointerMove={(event) => { hover.onOver(event); onPointerMove(event) }}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onClick={(event) => {
-          closeTooltip()
           if (wasDrag()) return // that press was a drag; it has already been applied
           if (event.altKey) { clearProp(prop); return } // Alt/Option-click removes the value
           onEdit(prop, side)
@@ -691,16 +681,7 @@ export function SpacingLabel({
       >
         {variable?.name ?? labelFor(value, emptyLabel)}
       </button>
-      {showTooltip && hasValue && buttonRef.current ? (
-        <HoverTooltip anchor={buttonRef.current}>
-          <span className="embed-editor_spacing-tooltip">
-            <span className={variableFullName ? 'embed-editor_spacing-tooltip-meta' : 'embed-editor_spacing-tooltip-value'}>
-              {tooltipContent}
-            </span>
-          </span>
-        </HoverTooltip>
-      ) : null}
-    </>
+    </Tooltip>
   )
 }
 

@@ -13,7 +13,7 @@ import FrameworkColorsTab from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
-import Tooltip from '../shortcuts/Tooltip.tsx';
+import Tooltip from '../ui/Tooltip.tsx';
 import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../icons/index.ts';
 import type { ShowToast } from '../page/usePageModel.ts';
 import type { IconProps } from '../icons/wrapIcon.tsx';

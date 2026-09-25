@@ -3,7 +3,8 @@ import SegmentedControl, { type SegmentedOption } from './components/SegmentedCo
 import DragSlider from './components/DragSlider'
 import { PositionGrid, NumField } from './components/PositionGrid'
 import FieldLabel from './components/FieldLabel'
-import { PropertyLabelTip, useHoverTip } from './components/PropertyLabelTip'
+import { PropertyLabelTip } from './components/PropertyLabelTip'
+import Tooltip from '../ui/Tooltip'
 import { useHighlight } from './lib/computed-style'
 import { handleArrowStep } from './lib/number-step'
 import { commitInPlace } from './lib/commit-in-place'
@@ -48,7 +49,6 @@ const pxNumber = (value: string): number | null => {
 function Heading({ title, props, note, busy, onClear, cleared }: {
   title: string; props: readonly string[]; note?: string; busy: boolean; onClear: () => void; cleared: boolean
 }) {
-  const help = useHoverTip<HTMLSpanElement>(note ? <PropertyLabelTip props={props} note={note} /> : null)
   return (
     <div className="embed-editor_tsettings-head">
       <FieldLabel
@@ -62,12 +62,11 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
         {title}
       </FieldLabel>
       {note ? (
-        <>
-          <span className="embed-editor_tsettings-help" ref={help.ref} {...help.hoverProps} aria-label={note} role="img">
+        <Tooltip content={<PropertyLabelTip props={props} note={note} />} placement="top-center">
+          <span className="embed-editor_tsettings-help" aria-label={note} role="img">
             <HelpCircleIcon size={14} />
           </span>
-          {help.tip}
-        </>
+        </Tooltip>
       ) : null}
     </div>
   )

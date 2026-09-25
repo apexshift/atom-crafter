@@ -217,7 +217,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       steep!.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }));
       await settle(20);
     });
-    const tip = document.querySelector('body > .fluid-tip');
+    const tip = document.querySelector('body > .tooltip');
     expect(!!tip, ['and showing it outside the scroller', 'the message is inside the column'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/reduce difference between max and min variable size/i.test(tip?.textContent || ''), ['with the whole message in it', tip?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/read why/i.test(tip?.textContent || ''), 'and a way to read why').toBe(true);
@@ -225,7 +225,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       steep!.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }));
       await settle(250);
     });
-    expect(!document.querySelector('body > .fluid-tip'), 'it goes away again').toBe(true);
+    expect(!document.querySelector('body > .tooltip'), 'it goes away again').toBe(true);
     expect(!!steep?.getAttribute('href')?.includes('smashingmagazine.com'), ['and linking to why', steep?.getAttribute('href') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const flat = badgeFor('no-rem');
