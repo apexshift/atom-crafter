@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import Select from './components/Select'
+import Select from '../ui/Select'
 import FieldLabel from './components/FieldLabel'
 import { CloseIcon, ChevronDownIcon, RelativeIcon, AbsoluteIcon, FixedIcon, StickyIcon, FloatLeftIcon, FloatRightIcon, ClearLeftIcon, ClearRightIcon, ClearBothIcon, InsetTopLeftIcon, InsetTopRightIcon, InsetBottomLeftIcon, InsetBottomRightIcon, InsetLeftIcon, InsetRightIcon, InsetBottomIcon, InsetTopIcon, InsetFullIcon } from '../icons/index.ts'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'

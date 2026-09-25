@@ -5,7 +5,7 @@ import {
   AlignItemsStartIcon, AlignItemsCenterIcon, AlignItemsEndIcon, AlignItemsStretchIcon, AlignItemsBaselineIcon,
   BaselineLetterIcon, BaselineArrowIcon,
 } from '../icons/index.ts'
-import Select, { type SelectOption } from './components/Select'
+import Select, { type SelectOption } from '../ui/Select'
 import { GroupLabel } from './TypographySection'
 import type { ResolvedProp } from './lib/resolved'
 import { useHighlight } from './lib/computed-style'

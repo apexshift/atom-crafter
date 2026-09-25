@@ -6,7 +6,7 @@ import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settin
 import { createPortal } from 'react-dom'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from './components/Select'
+import Select, { type SelectOption } from '../ui/Select'
 import DragSlider from './components/DragSlider'
 import LiveInput from './components/LiveInput'
 import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'

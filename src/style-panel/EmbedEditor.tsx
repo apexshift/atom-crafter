@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import { CodeEditor } from './components/CodeEditor'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from './components/Select'
+import Select, { type SelectOption } from '../ui/Select'
 import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
 import useScrub from './components/useScrub'
 import DisplayControl, { DISPLAY_VALUES } from './DisplayControl'
