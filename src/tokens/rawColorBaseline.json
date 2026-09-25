@@ -15,6 +15,6 @@
   "src/style-panel/embed-editor.css": 36,
   "src/style-panel/utilities.css": 11,
   "src/styles.css": 61,
-  "src/ui/CodeEditor.tsx": 3,
+  "src/ui/CodeEditor.tsx": 0,
   "src/ui/InsertSearch.tsx": 4
 }
