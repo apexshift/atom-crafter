@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintTokens, lintTsxColors, type Problem } from '../src/tokens/tokenLint';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../src/tokens/tokenLint';
 import baseline from '../src/tokens/rawColorBaseline.json';
 import scalePxBaseline from '../src/tokens/rawScalePxBaseline.json';
 import { walkFiles } from './walkFiles';
@@ -73,6 +73,23 @@ describe('token lint — the real src/**/*.css tree', () => {
       lintScalePx(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
     );
     expect(baselineRegressions(problems, scalePxBaseline, 'raw scale px', ' — use a spacing or font-size scale token')).toEqual([]);
+  });
+
+  // #331: CSS in the shared widget directory (src/ui/) reads only its own
+  // widget's component tokens. Not baselined: there is no legacy to excuse.
+  test('widget stylesheets read only their own tokens', () => {
+    const problems = cssFiles().flatMap((file) =>
+      lintWidgetTokens(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
+    );
+    expect(problems.map(line)).toEqual([]);
+  });
+
+  test('the widget rule exempts the global stylesheet and consumer CSS', () => {
+    for (const file of cssFiles()) {
+      const relative = path.relative(REPO, file).replace(/\\/g, '/');
+      if (relative.startsWith('src/ui/')) continue;
+      expect(lintWidgetTokens(relative, 'a { color: var(--color-x); }')).toEqual([]);
+    }
   });
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {
