@@ -416,7 +416,7 @@ export default function FrameworkColorsTab({ colors, onChange }: FrameworkColors
   };
 
   const addToGroup = (name: string) => {
-    onChange([...list, { slug: 'color', value: '#000000', category: name === UNGROUPED ? '' : name }]);
+    onChange([...list, { slug: 'color', value: '#000000', category: name === UNGROUPED ? '' : name }]); // token-lint: user-data
   };
 
   return (

@@ -176,7 +176,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
     let nearest = 0
     let best = Infinity
     stops.forEach((_, k) => { const d = Math.abs(stopPercent(stops, k) - pct); if (d < best) { best = d; nearest = k } })
-    const next = [...stops, { color: stops[nearest]?.color ?? '#000000', pos: `${pct}%` }]
+    const next = [...stops, { color: stops[nearest]?.color ?? '#000000', pos: `${pct}%` }] // token-lint: user-data
     const tagged = next.map((s, i) => ({ s, p: i === next.length - 1 ? pct : stopPercent(next, i) }))
     tagged.sort((a, b) => a.p - b.p)
     const sorted = tagged.map((t) => t.s)

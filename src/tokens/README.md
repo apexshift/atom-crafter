@@ -23,6 +23,8 @@ Component token groups roughly track the sibling UI directories: `panels.css` â†
 
 `no-raw-colors` is a ratchet, like the `@ts-nocheck` one in [`scripts/`](../../scripts). Legacy violations are recorded per file in [`rawColorBaseline.json`](./rawColorBaseline.json) and `test/token-lint-repo.test.ts` enforces it: a file whose count rises above its baseline (or a new file with any raw colour) fails; a file whose count falls passes. Workflow: replace raw colours with semantic tokens, then lower the file's number in the baseline to lock the improvement in (delete the entry at 0). Never raise a number.
 
+The same ban covers TSX via `lintTsxColors` (inline style objects, CodeMirror and terminal themes, icon colours), sharing `rawColorBaseline.json` and the same workflow. Excluded: `src/prototypes/`, comments, `placeholder="..."` text, and any line marked `// token-lint: user-data` (a colour that is the user's data, such as the default of a colour input).
+
 The lint is regex-based, not a real CSS parser â€” it works line-by-line and tracks brace depth just enough to find the extent of the light-mode media block, so keep declarations one-per-line and don't nest another `@media` inside the light-mode block.
 
 ## Gotchas

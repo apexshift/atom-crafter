@@ -109,6 +109,67 @@ function checkRawColors(filename: string, lines: string[]): Problem[] {
   return problems;
 }
 
+/** Marks a TSX line whose colour literal is user data, not styling. */
+const USER_DATA_MARKER = 'token-lint: user-data';
+
+/** Blanks out `//` and `/* *\/` comments, leaving string and template literals intact. */
+function stripTsxComments(source: string): string[] {
+  const lines = source.split('\n');
+  let inBlock = false;
+  let quote: string | null = null;
+  return lines.map((line) => {
+    let out = '';
+    // A line that opens with `//` is a comment even if a stray quote (JSX text,
+    // a regex) left the scanner mid-string.
+    if (!inBlock && line.trimStart().startsWith('//')) { quote = null; return ''; }
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inBlock) {
+        if (ch === '*' && line[i + 1] === '/') { inBlock = false; i++; }
+      } else if (quote) {
+        out += ch;
+        if (ch === '\\') { out += line[++i] ?? ''; }
+        else if (ch === quote) quote = null;
+      } else if (ch === '/' && line[i + 1] === '*') {
+        inBlock = true; i++;
+      } else if (ch === '/' && line[i + 1] === '/') {
+        break;
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        out += ch;
+      }
+    }
+    // Only template literals span lines.
+    if (quote && quote !== '`') quote = null;
+    return out;
+  });
+}
+
+/**
+ * The raw-colour ban for TSX (#329): inline style objects, editor and terminal
+ * themes, icon colours. Exempt: comments, `placeholder="..."` text, and lines
+ * carrying a `// token-lint: user-data` marker (e.g. the default value of a
+ * colour input, which is the user's data rather than app styling).
+ */
+export function lintTsxColors(filename: string, source: string): Problem[] {
+  const raw = source.split('\n');
+  const code = stripTsxComments(source);
+  const problems: Problem[] = [];
+  for (let i = 0; i < code.length; i++) {
+    if (raw[i].includes(USER_DATA_MARKER)) continue;
+    const scanned = code[i].replace(/\bplaceholder=(?:"[^"]*"|'[^']*')/g, '');
+    for (const match of scanned.matchAll(RAW_COLOR)) {
+      problems.push({
+        rule: 'no-raw-colors',
+        filename,
+        line: i + 1,
+        message: `raw colour ${match[0]} — use a semantic --color-* token via var(), or mark user data with // ${USER_DATA_MARKER}`,
+      });
+    }
+  }
+  return problems;
+}
+
 function checkLightCoverage(filename: string, lines: string[]): Problem[] {
   const problems: Problem[] = [];
 

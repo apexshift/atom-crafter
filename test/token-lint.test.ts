@@ -3,7 +3,7 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintTokens } from '../src/tokens/tokenLint';
+import { lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
 
 const SEMANTIC = 'src/tokens/semantic.css';
 const COMPONENT = 'src/ui/Button.css';
@@ -212,5 +212,36 @@ describe('token lint — no-raw-colors', () => {
 
   test('primitive.css may define raw colours', () => {
     expect(raw('src/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
+  });
+});
+
+describe('token lint — no-raw-colors in TSX', () => {
+  const tsx = (source: string) => lintTsxColors('src/ui/Thing.tsx', source);
+
+  test('hex, rgb() and rgba() in style objects and themes are reported', () => {
+    expect(tsx(`<Icon style={{ color: '#79e09c' }} />`)).toHaveLength(1);
+    expect(tsx(`const t = { a: 'rgba(0, 153, 255, 0.2)', b: 'rgb(1,2,3)' };`)).toHaveLength(2);
+  });
+
+  test('reports the line number and colour', () => {
+    const [p] = tsx(['const a = 1;', `const b = '#abc';`].join('\n'));
+    expect(p.line).toBe(2);
+    expect(p.rule).toBe('no-raw-colors');
+    expect(p.message).toContain('#abc');
+  });
+
+  test('comments are ignored, including issue refs and block comments', () => {
+    const source = ['// see #123 and #fff', '/* rgba(0,0,0,.5)', ' #abcdef */', '{/* #000 */}', `const a = 'var(--color-text)';`].join('\n');
+    expect(tsx(source)).toEqual([]);
+  });
+
+  test('// inside a string is not a comment', () => {
+    expect(tsx(`const a = 'http://x' + '#fff';`)).toHaveLength(1);
+  });
+
+  test('user-data exemptions: marker comment and placeholder text', () => {
+    expect(tsx(`const v = x ?? '#000000'; // token-lint: user-data`)).toEqual([]);
+    expect(tsx(`<input placeholder="rgba(0, 0, 0, 0.5)" />`)).toEqual([]);
+    expect(tsx(`<input placeholder="#000" style={{ color: '#fff' }} />`)).toHaveLength(1);
   });
 });
