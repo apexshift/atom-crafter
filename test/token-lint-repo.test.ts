@@ -9,8 +9,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { lintTokens, lintTsxColors, type Problem } from '../src/tokens/tokenLint';
+import { lintScalePx, lintTokens, lintTsxColors, type Problem } from '../src/tokens/tokenLint';
 import baseline from '../src/tokens/rawColorBaseline.json';
+import scalePxBaseline from '../src/tokens/rawScalePxBaseline.json';
 import { walkFiles } from './walkFiles';
 
 const REPO = path.join(__dirname, '..');
@@ -32,13 +33,12 @@ const tsxColorProblems = () =>
   });
 
 /** Files whose raw-colour count exceeds their entry in rawColorBaseline.json. */
-function baselineRegressions(problems: Problem[]): string[] {
+function baselineRegressions(problems: Problem[], limits: Record<string, number> = baseline, noun = 'raw colours'): string[] {
   const counts: Record<string, number> = {};
   for (const p of problems) counts[p.filename] = (counts[p.filename] ?? 0) + 1;
-  const limits = baseline as Record<string, number>;
   return Object.entries(counts)
     .filter(([file, n]) => n > (limits[file] ?? 0))
-    .map(([file, n]) => `${file}: ${n} raw colours, baseline ${limits[file] ?? 0} — use a semantic token`);
+    .map(([file, n]) => `${file}: ${n} ${noun}, baseline ${limits[file] ?? 0}`);
 }
 
 const allProblems = () =>
@@ -64,6 +64,15 @@ describe('token lint — the real src/**/*.css tree', () => {
   // src/prototypes/. User-data colours carry a `// token-lint: user-data` marker.
   test('raw colours in TSX per file never exceed the baseline', () => {
     expect(baselineRegressions(tsxColorProblems())).toEqual([]);
+  });
+
+  // Ratchet (#330): raw px in padding, margin, gap and font-size, with its own
+  // per-file baseline in src/tokens/rawScalePxBaseline.json.
+  test('raw scale px per file never exceed the baseline', () => {
+    const problems = cssFiles().flatMap((file) =>
+      lintScalePx(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
+    );
+    expect(baselineRegressions(problems, scalePxBaseline, 'raw scale px')).toEqual([]);
   });
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {

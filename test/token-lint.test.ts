@@ -3,7 +3,7 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
+import { lintScalePx, lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
 
 const SEMANTIC = 'src/tokens/semantic.css';
 const COMPONENT = 'src/ui/Button.css';
@@ -243,5 +243,39 @@ describe('token lint — no-raw-colors in TSX', () => {
     expect(tsx(`const v = x ?? '#000000'; // token-lint: user-data`)).toEqual([]);
     expect(tsx(`<input placeholder="rgba(0, 0, 0, 0.5)" />`)).toEqual([]);
     expect(tsx(`<input placeholder="#000" style={{ color: '#fff' }} />`)).toHaveLength(1);
+  });
+});
+
+describe('token lint — no-raw-scale-px', () => {
+  const lint = (css: string) => lintScalePx(COMPONENT, css);
+
+  test('raw px in padding, margin, gap and font-size is reported', () => {
+    for (const decl of ['padding: 8px', 'margin-top: 12px', 'gap: 4px', 'column-gap: 6px', 'font-size: 13px', 'padding-inline: 2px']) {
+      const problems = lint(`.a {\n  ${decl};\n}`);
+      expect(problems, decl).toHaveLength(1);
+      expect(problems[0].rule).toBe('no-raw-scale-px');
+      expect(problems[0].line).toBe(2);
+    }
+  });
+
+  test('a shorthand with several px values is one problem', () => {
+    expect(lint('.a {\n  padding: 4px 8px;\n}')).toHaveLength(1);
+  });
+
+  test('0 and 1px hairlines are exempt', () => {
+    expect(lint('.a {\n  padding: 0;\n  margin: 0px 1px;\n  gap: 1px;\n}')).toEqual([]);
+  });
+
+  test('scale tokens are not flagged', () => {
+    expect(lint('.a {\n  padding: var(--space-2) var(--space-4);\n  font-size: var(--font-size-sm);\n}')).toEqual([]);
+  });
+
+  test('other properties are not checked', () => {
+    const css = '.a {\n  width: 240px;\n  top: 8px;\n  border-radius: 6px;\n  z-index: 10;\n  box-shadow: 0 2px 4px #000;\n  --space-2: 8px;\n  --card-padding: 12px;\n}';
+    expect(lint(css)).toEqual([]);
+  });
+
+  test('comments are ignored', () => {
+    expect(lint('.a {\n  /* padding: 8px; */\n  color: red;\n}')).toEqual([]);
   });
 });

@@ -1,0 +1,12 @@
+{
+  "src/base.css": 8,
+  "src/panels/BreakpointManagerPopover.css": 23,
+  "src/panels/ComponentPropertiesPanel.css": 11,
+  "src/panels/SettingsPane.css": 7,
+  "src/prototypes/animations/prototype.css": 53,
+  "src/prototypes/component-props/prototype.css": 94,
+  "src/prototypes/merge-conflict/prototype.css": 70,
+  "src/style-panel/embed-editor.css": 19,
+  "src/style-panel/utilities.css": 4,
+  "src/styles.css": 832
+}

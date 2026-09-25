@@ -1,5 +1,5 @@
 export type Problem = {
-  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage' | 'no-raw-colors';
+  rule: 'no-old-tokens' | 'no-raw-primitives' | 'light-coverage' | 'no-raw-colors' | 'no-raw-scale-px';
   filename: string;
   line: number;
   message: string;
@@ -88,6 +88,41 @@ function stripComments(lines: string[]): string[] {
     }
     return out;
   });
+}
+
+/** Spacing and type-size properties whose px values must come from a scale. */
+const SCALE_DECL = /(?<![\w-])((?:padding|margin)(?:-[a-z-]+)?|gap|row-gap|column-gap|font-size)\s*:\s*([^;}]*)/g;
+
+/** A px length other than 0 or a 1px hairline. */
+const RAW_PX = /(?<![\w.-])(?:\d*\.\d+|\d+)px\b/g;
+
+function isScalePx(value: string): boolean {
+  return parseFloat(value) > 1;
+}
+
+/**
+ * The raw scale-px ban (#330): padding, margin, gap and font-size must use the
+ * spacing and font-size scales. 0 and 1px hairlines are exempt; width, height,
+ * offsets, z-index, radius and shadow are not checked. One problem per declaration.
+ */
+export function lintScalePx(filename: string, source: string): Problem[] {
+  const problems: Problem[] = [];
+  const code = stripComments(source.split('\n'));
+  for (let i = 0; i < code.length; i++) {
+    const trimmed = code[i].trim();
+    if (trimmed.endsWith('{') || trimmed.endsWith(',')) continue;
+    for (const decl of code[i].matchAll(SCALE_DECL)) {
+      const bad = decl[2].match(RAW_PX)?.find(isScalePx);
+      if (!bad) continue;
+      problems.push({
+        rule: 'no-raw-scale-px',
+        filename,
+        line: i + 1,
+        message: `raw ${bad} in ${decl[1]} — use a spacing or font-size scale token`,
+      });
+    }
+  }
+  return problems;
 }
 
 function checkRawColors(filename: string, lines: string[]): Problem[] {
