@@ -86,24 +86,6 @@ export function menuTemplate(
       ? {
           label: 'View',
           submenu: [
-            {
-              label: 'Reload All Code',
-              accelerator: acceleratorFor('reloadAllCode'),
-              click: onRelaunch,
-            },
-            {
-              label: 'Reload Window Only',
-              accelerator: acceleratorFor('reloadWindow'),
-              click: onReload,
-            },
-            {
-              label: 'Open Widget Catalogue',
-              accelerator: acceleratorFor('openCatalogue'),
-              click: onOpenCatalogue,
-            },
-            { type: 'separator' },
-            { role: 'toggleDevTools' as const },
-            { type: 'separator' },
             { role: 'resetZoom' as const },
             { role: 'zoomIn' as const },
             { role: 'zoomOut' as const },
@@ -112,6 +94,35 @@ export function menuTemplate(
           ],
         }
       : { role: 'viewMenu' as const },
+    // Dev builds only: the home for developer views and tools, so new ones
+    // have somewhere to land that is not View.
+    ...(isDev
+      ? [
+          {
+            label: 'Developer',
+            submenu: [
+              {
+                label: 'Reload All Code',
+                accelerator: acceleratorFor('reloadAllCode'),
+                click: onRelaunch,
+              },
+              {
+                label: 'Reload Window Only',
+                accelerator: acceleratorFor('reloadWindow'),
+                click: onReload,
+              },
+              { type: 'separator' as const },
+              {
+                label: 'Open Widget Catalogue',
+                accelerator: acceleratorFor('openCatalogue'),
+                click: onOpenCatalogue,
+              },
+              { type: 'separator' as const },
+              { role: 'toggleDevTools' as const },
+            ],
+          },
+        ]
+      : []),
     // Placeholders: an empty submenu doesn't render on macOS, so each holds one
     // disabled item until real commands land.
     { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
