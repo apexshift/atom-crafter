@@ -1,0 +1,9 @@
+.catalogue { padding: var(--space-6); color: var(--color-text-primary); }
+.catalogue-entry { margin-bottom: var(--space-8); }
+.catalogue-example { margin: var(--space-3) 0; }
+.catalogue-error,
+.catalogue-needs-app {
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border-default);
+  color: var(--color-text-secondary);
+}
