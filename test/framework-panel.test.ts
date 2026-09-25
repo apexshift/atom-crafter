@@ -527,8 +527,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     [...host.querySelectorAll('[data-step]')].map((el) => el.getAttribute('data-step'));
 
   const pickDropdown = async (scope: Element, optionText: string) => {
-    await click(scope.querySelector('.dd-trigger'));
-    const opts = [...document.querySelectorAll('.dd-option')];
+    await click(scope.querySelector('[aria-haspopup="listbox"]'));
+    const opts = [...document.querySelectorAll('.u-select-option')];
     const opt =
       opts.find((el) => (el.textContent || '').trim() === optionText) ||
       opts.find((el) => (el.textContent || '').includes(optionText));

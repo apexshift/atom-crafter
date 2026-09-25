@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreIcon } from '../icons/index.ts';
 import useDismiss from './useDismiss.js';
-import { popupBox } from './Dropdown.jsx';
+import { popupBox } from './Select.jsx';
 
 // The `⋯` that opens a short menu of things to do to the thing beside it.
 //

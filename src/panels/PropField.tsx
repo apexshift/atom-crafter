@@ -5,7 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import Dropdown from '../ui/Dropdown.jsx';
+import Select from '../ui/Select.jsx';
 import AutoTextarea from '../ui/AutoTextarea.jsx';
 import PropDocHint from '../ui/PropDocHint.jsx';
 import ClassInput from '../ui/ClassInput.jsx';
@@ -416,6 +416,9 @@ export function PropField({
   // `custom` is the manual switch, for putting a binding where there isn't one
   // yet — the control has no way to write `overlap={overlap}`.
   const [custom, setCustom] = useState(false);
+  // Captures the committed value when a Select preview session opens, so we can
+  // revert if the user closes without picking (onPreview(null)).
+  const selectPreviewOriginRef = useRef<string | null>(null);
   // The data picker this field's handle opens, and the way into the value
   // field's caret once something is chosen.
   const [insertAt, setInsertAt] = useState<PopupPos | null>(null);
@@ -713,17 +716,29 @@ export function PropField({
       ...(raw && raw !== 'default' && !named.includes(raw) ? [{ value: raw, label: raw }] : []),
       ...named.map((s) => ({ value: s, label: s })),
     ];
+    const slotVal = raw && raw !== 'default' ? raw : '';
     return (
       <div className="props-field">
         {label}
-        <Dropdown
-          value={raw && raw !== 'default' ? raw : ''}
+        <Select
+          value={slotVal}
           options={opts}
-          onChange={(v) =>
-            v === ''
-              ? onChange(undefined, true)
-              : onChange({ type: 'string', value: v }, true)
-          }
+          onChange={(v) => {
+            selectPreviewOriginRef.current = null;
+            v === '' ? onChange(undefined, true) : onChange({ type: 'string', value: v }, true);
+          }}
+          onPreview={(v) => {
+            if (v === null) {
+              const orig = selectPreviewOriginRef.current;
+              selectPreviewOriginRef.current = null;
+              if (orig !== null) {
+                orig === '' ? onChange(undefined, true) : onChange({ type: 'string', value: orig }, true);
+              }
+            } else {
+              if (selectPreviewOriginRef.current === null) selectPreviewOriginRef.current = slotVal;
+              v === '' ? onChange(undefined, true) : onChange({ type: 'string', value: v }, true);
+            }
+          }}
         />
       </div>
     );
@@ -772,20 +787,35 @@ export function PropField({
     return (
       <div className="props-field">
         {label}
-        <Dropdown
+        <Select
           value={cur}
           // Says what happens when nothing is picked. For a conditional
           // default that's the condition itself — better than naming one of
           // the two answers as if it were the only one.
           placeholder={placeholderFor(field) || '(not set)'}
           options={opts.map((o) => ({ value: o === defaultStr ? '' : o, label: o }))}
-          onChange={(v) =>
+          onChange={(v) => {
+            selectPreviewOriginRef.current = null;
             v === ''
               ? onChange(undefined, true)
-              : // A union of numbers is still numbers: the component is typed
-                // for one, so it has to be written `cols={3}`, not `cols="3"`.
-                onChange({ type: field.numeric ? 'expr' : 'string', value: v }, true)
-          }
+              : onChange({ type: field.numeric ? 'expr' : 'string', value: v }, true);
+          }}
+          onPreview={(v) => {
+            if (v === null) {
+              const orig = selectPreviewOriginRef.current;
+              selectPreviewOriginRef.current = null;
+              if (orig !== null) {
+                orig === ''
+                  ? onChange(undefined, true)
+                  : onChange({ type: field.numeric ? 'expr' : 'string', value: orig }, true);
+              }
+            } else {
+              if (selectPreviewOriginRef.current === null) selectPreviewOriginRef.current = cur;
+              v === ''
+                ? onChange(undefined, true)
+                : onChange({ type: field.numeric ? 'expr' : 'string', value: v }, true);
+            }
+          }}
         />
       </div>
     );

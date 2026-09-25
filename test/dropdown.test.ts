@@ -1,11 +1,13 @@
-// The dropdown, and the entry picker built on it.
+// The dropdown (legacy widget) and the entry picker built on Select.
 // Ported from test/dropdown.js — uses Vitest jsdom + React.
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
-import Dropdown from '../src/ui/Dropdown.jsx';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import Dropdown from '../src/ui/Dropdown.jsx';
+
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ids = [
   '2025/editorial-calendar-notes',
@@ -40,32 +42,32 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       });
 
     await render(ids);
-    expect(!!find('.dd-trigger.collection'), 'the trigger reads as a generated route').toBe(true);
-    expect(!!find('.dd-trigger .dd-icon svg'), 'and carries a page glyph').toBe(true);
-    expect(/editorial-calendar-notes/.test(find('.dd-label')?.textContent || ''), 'showing the current entry').toBe(true);
+    expect(!!find('.u-select.collection'), 'the trigger reads as a generated route').toBe(true);
+    expect(!!find('.u-select-button .u-select-icon svg'), 'and carries a page glyph').toBe(true);
+    expect(/editorial-calendar-notes/.test(find('.u-select-button .u-select-label')?.textContent || ''), 'showing the current entry').toBe(true);
 
     await act(async () => {
-      (find('.dd-trigger') as HTMLElement).click();
+      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
       await settle(20);
     });
     expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
     expect(!!find('.popup-surface.collection'), 'purple carries into the list').toBe(true);
-    expect(all('.dd-option .dd-icon svg').length === ids.length, ['every option has a glyph', `${all('.dd-option .dd-icon svg').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!!find('.dd-option.selected .dd-check svg'), 'the current one is ticked').toBe(true);
-    expect(!!find('.dd-search'), 'the list has a filter box').toBe(true);
+    expect(all('.u-select-option .u-select-icon svg').length === ids.length, ['every option has a glyph', `${all('.u-select-option .u-select-icon svg').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!find('.u-select-option.is-selected .u-select-check svg'), 'the current one is ticked').toBe(true);
+    expect(!!find('.u-select-search-input'), 'the list has a filter box').toBe(true);
 
     await act(async () => {
-      const input = find('.dd-search') as HTMLInputElement;
+      const input = find('.u-select-search-input') as HTMLInputElement;
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(input, 'spring');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await settle(20);
     });
-    expect(all('.dd-option').length === 3, ['the filter narrows the list', `${all('.dd-option').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('.dd-option').every((node) => /spring/.test(node.textContent || '')), 'to the options that match').toBe(true);
+    expect(all('.u-select-option').length === 3, ['the filter narrows the list', `${all('.u-select-option').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.u-select-option').every((node) => /spring/.test(node.textContent || '')), 'to the options that match').toBe(true);
 
     await act(async () => {
-      find('.dd-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      find('.u-select-search-input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await settle(20);
     });
     expect(picked === 2, ['Enter picks from the filtered list', `picked index ${picked}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -73,11 +75,11 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
 
     await render(ids.slice(0, 3));
     await act(async () => {
-      (find('.dd-trigger') as HTMLElement).click();
+      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
       await settle(20);
     });
-    expect(!!find('.dd-search'), 'a short list has one too').toBe(true);
-    expect(all('.dd-option .dd-icon svg').length === 3, 'and still has its glyphs').toBe(true);
+    expect(!!find('.u-select-search-input'), 'a short list has one too').toBe(true);
+    expect(all('.u-select-option .u-select-icon svg').length === 3, 'and still has its glyphs').toBe(true);
 
     await act(async () => reactRoot.unmount());
     host.remove();

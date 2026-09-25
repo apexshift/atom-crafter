@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import TerminalPane from './TerminalPane.jsx';
 import type { TerminalPaneHandle } from './TerminalPane.jsx';
-import Dropdown from '../ui/Dropdown.jsx';
+import Select from '../ui/Select.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../icons/index.ts';
 import { ipc } from '../ipc.ts';
 import { clampDockHeight } from '../bottomDockHeight.ts';
@@ -313,13 +313,11 @@ export default function TerminalDock({
               }}
             />
           )}
-          <Dropdown
+          <Select
             className="term-launch"
             value={mode}
             options={AUTO_LAUNCH_OPTIONS}
-            livePreview={false}
-            onChange={(v: string) => {
-              if (!isAutoLaunchMode(v)) return;
+            onChange={(v) => {
               setMode(v);
               store(MODE_KEY, v);
             }}
