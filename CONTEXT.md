@@ -218,8 +218,8 @@ _Avoid_: using "Help" for the panel itself
 **Shortcut tooltip**:
 The shared tooltip shown on hover or focus over a UI element that has an
 associated command, naming the command and its primary binding. Distinct from
-**HelpPopover**, which is explanatory prose opened by an explicit click and is
-not driven by the registry.
+explanatory help prose opened by an explicit click, which is not driven by the
+registry.
 _Avoid_: title (the native `title` attribute is what it replaces), hint, popover
 
 ### UI widgets
