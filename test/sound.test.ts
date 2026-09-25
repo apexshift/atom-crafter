@@ -16,7 +16,8 @@ import {
   rowHzFor,
   clickNote,
 } from '../src/ui/sound.js';
-import Select from '../src/style-panel/components/Select.tsx';
+import Select from '../src/ui/Select.tsx';
+import { SoundHere } from '../src/ui/soundScope.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -349,7 +350,7 @@ describe('sound — muted synth, silent by default', () => {
       };
 
       const root = createRoot(rootEl);
-      await act(async () => { root.render(React.createElement(Panel)); });
+      await act(async () => { root.render(React.createElement(SoundHere, null, React.createElement(Panel))); });
 
       const triggers = rootEl.querySelectorAll('button, [role="combobox"]');
       await act(async () => {
@@ -392,10 +393,10 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the menu sounds its highlight', () => {
-      const select = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'components', 'Select.tsx'), 'utf8');
+      const select = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'Select.tsx'), 'utf8');
       expect(/hoverNote\(activeIndex, displayed\.length\)/.test(select), 'the menu sounds its highlight').toBe(true);
-      expect(/\[open, activeIndex, displayed\]/.test(select), 'from the highlight itself, so arrowing sounds like hovering').toBe(true);
-      expect(/if \(!placedRef\.current\) \{\s*placedRef\.current = true\s*return\s*\}/.test(select), ['but not for the row it opens on', 'the highlight the menu opens with should not sound'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/open, activeIndex, displayed/.test(select), 'from the highlight itself, so arrowing sounds like hovering').toBe(true);
+      expect(/if \(!soundOpenedRef\.current\) \{\s*soundOpenedRef\.current = true\s*return\s*\}/.test(select), ['but not for the row it opens on', 'the highlight the menu opens with should not sound'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('style panel taps on button press', () => {
