@@ -151,6 +151,8 @@
   --color-code-number:      var(--primitive-orange-340);
   --color-code-function:    var(--primitive-blue-260);
   --color-code-punctuation: var(--primitive-cyan-300);
+  --color-code-active-line: var(--primitive-white-03);
+  --color-text-on-selection: var(--primitive-gray-0);
 
   /* Shadows */
   --shadow-xs:    none;
@@ -376,5 +378,7 @@
     --color-code-number:      var(--primitive-orange-800);   /* 6.7:1 */
     --color-code-function:    var(--primitive-blue-700);     /* 6.1:1 */
     --color-code-punctuation: var(--primitive-blue-600);     /* 4.9:1 */
+    --color-code-active-line: var(--primitive-black-04);
+    --color-text-on-selection: var(--primitive-gray-0);
   }
 }

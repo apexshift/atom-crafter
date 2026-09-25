@@ -213,12 +213,6 @@ export default function CodeEditor({
               );
               return false;
             },
-            focus: (_event, view) => {
-              window.requestAnimationFrame(() =>
-                onSelectionChangeRef.current?.(view.state.selection.main.head)
-              );
-              return false;
-            },
           }),
         ],
       }),

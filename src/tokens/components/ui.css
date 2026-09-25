@@ -45,12 +45,12 @@
   --code-search-match-bg: color-mix(in srgb, var(--color-selection-bg) 22%, transparent);
   /* Active search match outline color. */
   --code-search-selected-outline: var(--color-warning);
-  /* Active line background — a barely-there tint over dark surfaces. */
-  --code-active-line-bg: color-mix(in srgb, white 3%, transparent);
+  /* Active line background — a barely-there tint over the editor surface. */
+  --code-active-line-bg: var(--color-code-active-line);
   /* Matching bracket pair background — info blue at low opacity. */
   --code-matching-bracket-bg: color-mix(in srgb, var(--color-info) 20%, transparent);
   /* Text color painted over a selection background. */
-  --code-selection-color: white;
+  --code-selection-color: var(--color-text-on-selection);
 
   /* ── Select ─────────────────────────────────────────────────────────────── */
 

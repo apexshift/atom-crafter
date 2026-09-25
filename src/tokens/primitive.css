@@ -53,6 +53,7 @@
   --primitive-gray-1000: #000000;
 
   /* ── Alpha whites — dark-mode surface overlays ──────────────────────────── */
+  --primitive-white-03: rgba(255, 255, 255, 0.03);
   --primitive-white-04: rgba(255, 255, 255, 0.04);
   --primitive-white-05: rgba(255, 255, 255, 0.05);
   --primitive-white-06: rgba(255, 255, 255, 0.06);
