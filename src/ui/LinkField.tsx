@@ -1,6 +1,6 @@
 // consumer: composes Select and AssetField into an href editor; needs project context.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Select from './Select.jsx';
+import Select, { selectPreviewHandlers } from './Select.jsx';
 import AssetField from './AssetField.jsx';
 import { ElementLinkIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
 import type { PropValue } from '../panels/propBindings.tsx';
@@ -62,6 +62,7 @@ export default function LinkField({ value, context, onChange }: LinkFieldProps):
   const [type, setType] = useState<LinkTypeId>(() => detectType(str, context.pages));
   const lastRef = useRef(str);
   const previewOriginRef = useRef<string | null>(null);
+  const linkPreview = selectPreviewHandlers(previewOriginRef, str, (v) => commit(v, true));
 
   // External changes (undo, switching nodes without remount) re-detect.
   useEffect(() => {
@@ -143,17 +144,7 @@ export default function LinkField({ value, context, onChange }: LinkFieldProps):
             value: p.route,
             label: `${p.name.replace(/\.(astro|md)$/i, '')}  ·  ${p.route}`,
           }))}
-          onChange={(v) => { previewOriginRef.current = null; commit(v, true); }}
-          onPreview={(v) => {
-            if (v === null) {
-              const orig = previewOriginRef.current;
-              previewOriginRef.current = null;
-              if (orig !== null) commit(orig, true);
-            } else {
-              if (previewOriginRef.current === null) previewOriginRef.current = str;
-              commit(v, true);
-            }
-          }}
+          {...linkPreview}
         />
       )}
 
@@ -165,17 +156,7 @@ export default function LinkField({ value, context, onChange }: LinkFieldProps):
             }
             placeholder="Choose a section…"
             options={(context.sectionIds || []).map((id) => ({ value: `#${id}`, label: `#${id}` }))}
-            onChange={(v) => { previewOriginRef.current = null; commit(v, true); }}
-            onPreview={(v) => {
-              if (v === null) {
-                const orig = previewOriginRef.current;
-                previewOriginRef.current = null;
-                if (orig !== null) commit(orig, true);
-              } else {
-                if (previewOriginRef.current === null) previewOriginRef.current = str;
-                commit(v, true);
-              }
-            }}
+            {...linkPreview}
           />
         ) : (
           <div className="link-note">
