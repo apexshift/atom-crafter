@@ -5,8 +5,7 @@ import type { ReactNode } from 'react'
 import { ChevronDownIcon, HideIcon, ShowIcon, CropIcon, ScrollIcon, BorderBoxIcon, ContentBoxIcon, MoreIcon } from '../icons/index.ts'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import { useHighlight } from './lib/computed-style'
-import { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import Select, { type SelectOption } from '../ui/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
@@ -14,7 +13,6 @@ import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
 import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
-import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
 import Tooltip from '../ui/Tooltip'
 
@@ -193,165 +191,13 @@ const LENGTH_FIELDS: ReadonlyArray<{ prop: string; label: string; placeholder: s
 
 // ─────────────────────────── Overflow ───────────────────────────
 
-function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
-
-// Icon segments matching Webflow's overflow control (Auto is text). Reuses the
-// display control's segmented-bar CSS.
-const OVERFLOW_SEGS: ReadonlyArray<{ value: string; icon?: ReactNode; label: string }> = [
-  { value: 'visible', icon: <ShowIcon />, label: 'Visible' },
-  { value: 'hidden', icon: <HideIcon />, label: 'Hidden' },
-  { value: 'clip', icon: <CropIcon />, label: 'Clip' },
-  { value: 'scroll', icon: <ScrollIcon />, label: 'Scroll' },
-  { value: 'auto', label: 'Auto' },
+const OVERFLOW_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'visible', label: <ShowIcon />, ariaLabel: 'Visible', menuLabel: 'Visible', tooltip: <><strong>Visible</strong> shows content that overflows its container.</> },
+  { value: 'hidden',  label: <HideIcon />, ariaLabel: 'Hidden',  menuLabel: 'Hidden',  tooltip: <><strong>Hidden</strong> hides overflowing content without adding a scrollbar.</> },
+  { value: 'clip',    label: <CropIcon />, ariaLabel: 'Clip',    menuLabel: 'Clip',    tooltip: <><strong>Clip</strong> clips content to the element's padding box, similar to <strong>hidden</strong>, but it also prevents any scrolling of the overflowed content, including programmatic scrolling.</> },
+  { value: 'scroll',  label: <ScrollIcon />, ariaLabel: 'Scroll', menuLabel: 'Scroll', tooltip: <><strong>Scroll</strong> always displays a scrollbar for overflowing content.</> },
+  { value: 'auto',    label: 'Auto',       menuLabel: 'Auto',    tooltip: <><strong>Auto</strong> only displays a scrollbar when content overflows.</> },
 ]
-const OVERFLOW_SUPPORTED = new Set(OVERFLOW_SEGS.map((seg) => seg.value))
-const OVERFLOW_VALUES = OVERFLOW_SEGS.map((seg) => seg.value)
-
-// Editable free-value field (unset, var(), …) shown in the overflow bar's custom mode.
-function OverflowCustomInput({ value, busy, inputRef, onCommit, onLiveCommit, onClear, ariaLabel = 'Overflow value', placeholder = 'custom value' }: {
-  value: string
-  busy: boolean
-  inputRef: React.RefObject<HTMLInputElement | null>
-  onCommit: (value: string, important: boolean) => void
-  onLiveCommit: (value: string, important: boolean) => void
-  onClear: () => void
-  ariaLabel?: string
-  placeholder?: string
-}) {
-  const [draft, setDraft] = useState(value)
-  const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
-  const scheduleLive = (text: string) => {
-    cancelLive()
-    liveTimer.current = window.setTimeout(() => {
-      liveTimer.current = null
-      const trimmed = text.trim()
-      if (!trimmed) return
-      const parsed = parseImportant(trimmed)
-      onLiveCommit(parsed.value, parsed.important)
-    }, 100)
-  }
-  const commit = () => {
-    const trimmed = draft.trim()
-    if (!trimmed) { onClear(); return }
-    const parsed = parseImportant(trimmed)
-    onCommit(parsed.value, parsed.important)
-  }
-  return (
-    <input
-      ref={inputRef}
-      className="embed-editor_value-input embed-editor_display-input"
-      value={draft}
-      onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
-      onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancelLive(); commit() }}
-      onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
-      disabled={busy}
-      spellCheck={false}
-      placeholder={placeholder}
-      aria-label={ariaLabel}
-    />
-  )
-}
-
-const OVERFLOW_TOOLTIPS: Record<string, ReactNode> = {
-  visible: <><strong>Visible</strong> shows content that overflows its container.</>,
-  hidden: <><strong>Hidden</strong> hides overflowing content without adding a scrollbar.</>,
-  clip: <><strong>Clip</strong> clips content to the element's padding box, similar to <strong>hidden</strong>, but it also prevents any scrolling of the overflowed content, including programmatic scrolling.</>,
-  scroll: <><strong>Scroll</strong> always displays a scrollbar for overflowing content.</>,
-  auto: <><strong>Auto</strong> only displays a scrollbar when content overflows.</>,
-}
-
-// Segmented icon bar (visible/hidden/clip/scroll/auto) + a dropdown arrow whose
-// menu offers Custom; a free value shows the editable field. Mirrors DisplayControl.
-function OverflowBar({ value, busy, onCommit, onLiveCommit, onClear }: {
-  value: string
-  busy: boolean
-  onCommit: (value: string, important: boolean) => void
-  onLiveCommit: (value: string, important: boolean) => void
-  onClear: () => void
-}) {
-  // No overflow set → CSS defaults to `visible`, so show that segment as active.
-  const current = value.trim().toLowerCase() || 'visible'
-  const customMode = !OVERFLOW_SUPPORTED.has(current)
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the overflow menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) {
-      wantFocus.current = false
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [customMode, busy])
-
-  const pick = (next: string) => { setOpen(false); if (next !== current) onCommit(next, false) }
-  const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommit('unset', false) }
-
-  return (
-    <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Overflow">
-      <SegmentPill />
-      {customMode ? (
-        <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} />
-      ) : (
-        OVERFLOW_SEGS.map((seg) => (
-          <Tooltip key={seg.value} content={OVERFLOW_TOOLTIPS[seg.value]} placement="right-start" delay={500}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={current === seg.value}
-              className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-              disabled={busy}
-              aria-label={seg.label}
-              onClick={() => pick(seg.value)}
-            >
-              {seg.icon ?? seg.label}
-            </button>
-          </Tooltip>
-        ))
-      )}
-      <button
-        type="button"
-        className="embed-editor_display-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="More overflow options"
-        disabled={busy}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ChevronDownIcon />
-      </button>
-      {open ? (
-        <div className="embed-editor_display-menu" role="menu">
-          {customMode
-            ? OVERFLOW_SEGS.map((seg) => <MenuItem key={seg.value} label={seg.label} selected={current === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
-        </div>
-      ) : null}
-
-    </div>
-  )
-}
 
 // One overflow control row bound to a single property. `fallback` is the value it
 // shows when its own longhand isn't set (the main `overflow` value), so Overflow
@@ -371,14 +217,11 @@ function OverflowRow({ label, prop, d, contributors, fallback, toggle, busy, set
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  // Nothing authored here → the page's own computed overflow, then the caller's
-  // fallback (the shorthand's value, for the X / Y rows).
-  const value = useHighlight(d.present ? d.value.toLowerCase() : (fallback || ''), prop, OVERFLOW_VALUES, '')
   const labelEl = (
     <SizeLabel
       label={label}
       prop={prop}
-      d={{ ...d, value, important: false }}
+      d={d}
       contributors={contributors}
       busy={busy}
       onClear={() => clearProp(prop)}
@@ -389,11 +232,17 @@ function OverflowRow({ label, prop, d, contributors, fallback, toggle, busy, set
   return (
     <div className="embed-editor_size-row">
       {toggle ? <div className="embed-editor_overflow-head">{labelEl}{toggle}</div> : labelEl}
-      <OverflowBar
-        value={value}
+      <SegmentedControl
+        variant="field"
+        options={OVERFLOW_OPTIONS}
+        value={d.present ? d.value : ''}
+        important={d.important}
+        prop={prop}
+        fallback={fallback || 'visible'}
         busy={busy}
-        onCommit={(next, important) => setProp(prop, next, important)}
-        onLiveCommit={(next, important) => liveSetProp(prop, next, important)}
+        ariaLabel="Overflow"
+        onCommit={(next, imp) => setProp(prop, next, imp)}
+        onLiveCommit={(next, imp) => liveSetProp(prop, next, imp)}
         onClear={() => clearProp(prop)}
       />
     </div>
@@ -440,12 +289,12 @@ function OverflowField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
 
 // ─────────────────────────── Box sizing ───────────────────────────
 
-
-const BOX_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
+const BOX_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
   {
     value: 'border-box',
     label: <BorderBoxIcon />,
     ariaLabel: 'Border box',
+    menuLabel: 'Border box',
     tooltip: (
       <><strong>Border-box</strong> makes the width and height of the element include the content, padding, and border. The overall dimensions of the box do not increase regardless of padding and border sizes.</>
     ),
@@ -454,97 +303,12 @@ const BOX_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
     value: 'content-box',
     label: <ContentBoxIcon />,
     ariaLabel: 'Content box',
+    menuLabel: 'Content box',
     tooltip: (
       <><strong>Content-box</strong> makes the width and height of the element include only the content. Padding and border sizes are added to the outside of the box's dimensions.</>
     ),
   },
 ]
-// box-sizing keywords the segmented bar shows; anything else drops to the custom field.
-const BOX_SUPPORTED = new Set(BOX_OPTIONS.map((o) => o.value))
-const BOX_TOOLTIPS: Record<string, ReactNode> = Object.fromEntries(BOX_OPTIONS.map((o) => [o.value, o.tooltip]))
-
-// Segmented icon bar (border-box / content-box) + a dropdown arrow whose menu offers
-// Custom; a free value (`inherit`, `unset`, var(…)…) shows the editable field. Mirrors
-// OverflowBar so box-sizing matches the Overflow / Display controls.
-function BoxSizingBar({ value, busy, onCommit, onLiveCommit, onClear }: {
-  value: string
-  busy: boolean
-  onCommit: (value: string, important: boolean) => void
-  onLiveCommit: (value: string, important: boolean) => void
-  onClear: () => void
-}) {
-  // No box-sizing set → Webflow assumes border-box, so show that segment active.
-  const current = value.trim().toLowerCase() || 'border-box'
-  const customMode = !BOX_SUPPORTED.has(current)
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the box-sizing menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) {
-      wantFocus.current = false
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [customMode, busy])
-
-  const pick = (next: string) => { setOpen(false); if (next !== current) onCommit(next, false) }
-  const enterCustom = () => { setOpen(false); wantFocus.current = true; onCommit('unset', false) }
-
-  return (
-    <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Box sizing">
-      <SegmentPill />
-      {customMode ? (
-        <OverflowCustomInput value={value} busy={busy} inputRef={inputRef} onCommit={onCommit} onLiveCommit={onLiveCommit} onClear={onClear} ariaLabel="Box sizing value" />
-      ) : (
-        BOX_OPTIONS.map((seg) => (
-          <Tooltip key={seg.value} content={BOX_TOOLTIPS[seg.value]} placement="right-start" delay={500}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={current === seg.value}
-              className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-              disabled={busy}
-              aria-label={seg.ariaLabel}
-              onClick={() => pick(seg.value)}
-            >
-              {seg.label}
-            </button>
-          </Tooltip>
-        ))
-      )}
-      <button
-        type="button"
-        className="embed-editor_display-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="More box-sizing options"
-        disabled={busy}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <ChevronDownIcon />
-      </button>
-      {open ? (
-        <div className="embed-editor_display-menu" role="menu">
-          {customMode
-            ? BOX_OPTIONS.map((seg) => <MenuItem key={seg.value} label={seg.ariaLabel ?? seg.value} selected={current === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
-        </div>
-      ) : null}
-
-    </div>
-  )
-}
 
 // ─────────────────────────── Aspect ratio ───────────────────────────
 
@@ -814,11 +578,17 @@ function BoxSizingField({ read, busy, setProp, clearProp, liveSetProp, onProvena
   return (
     <div className="embed-editor_size-row">
       <SizeLabel label="Box size" prop="box-sizing" d={d} contributors={read('box-sizing')?.contributors ?? []} busy={busy} onClear={() => clearProp('box-sizing')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      <BoxSizingBar
+      <SegmentedControl
+        variant="field"
+        options={BOX_OPTIONS}
         value={d.present ? d.value : ''}
+        important={d.important}
+        prop="box-sizing"
+        fallback="border-box"
         busy={busy}
-        onCommit={(next, important) => setProp('box-sizing', next, important)}
-        onLiveCommit={(next, important) => liveSetProp('box-sizing', next, important)}
+        ariaLabel="Box sizing"
+        onCommit={(next, imp) => setProp('box-sizing', next, imp)}
+        onLiveCommit={(next, imp) => liveSetProp('box-sizing', next, imp)}
         onClear={() => clearProp('box-sizing')}
       />
     </div>

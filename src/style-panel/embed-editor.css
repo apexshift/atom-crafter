@@ -2233,7 +2233,7 @@
 .embed-editor_border-style-line.is-dotted { border-top-style: dotted; }
 /* The style segments carry a text glyph (✕) or a line span rather than a centered
    svg, so center their content explicitly (the shared -seg only centers <svg>). */
-.embed-editor_border-style .embed-editor_display-seg { display: flex; align-items: center; justify-content: center; }
+.embed-editor_border-style .u-segmented-button { display: flex; align-items: center; justify-content: center; }
 
 /* Pin-to presets: nine ways to place a positioned element, above the inset box.
    Its own selected state rather than the display bar's — that one is drawn by a
@@ -3517,14 +3517,14 @@ textarea.embed-editor_value-input.is-expanded {
    custom-mode input is wide shrinks to absorb the overflow instead of pushing a
    neighbour off the panel. */
 .embed-editor_type-segs .embed-editor_type-cell { flex: 0 1 auto; min-width: 0; }
-.embed-editor_type-cell .embed-editor_display {
+.embed-editor_type-cell .u-segmented {
   width: auto;
   min-width: 0;
 }
 /* Custom mode swaps the segments for a text input — aim for a usable width but let it
    shrink when the row is tight (never forcing the neighbours off-screen). */
-.embed-editor_type-cell .embed-editor_display.is-custom { width: 9rem; min-width: 0; max-width: 100%; }
-.embed-editor_type-cell .embed-editor_display-seg {
+.embed-editor_type-cell .u-segmented.is-custom { width: 9rem; min-width: 0; max-width: 100%; }
+.embed-editor_type-cell .u-segmented-button {
   flex: 0 0 auto;
   width: var(--size-control-md);
   padding: 0;
@@ -3570,7 +3570,7 @@ textarea.embed-editor_value-input.is-expanded {
   gap: var(--space-2);
   min-width: 0;
 }
-.embed-editor_more-control > .embed-editor_display { flex: 1 1 auto; min-width: 0; }
+.embed-editor_more-control > .u-segmented { flex: 1 1 auto; min-width: 0; }
 
 /* The trigger + popover wrapper — intentionally NOT positioned, so the popover
    anchors to the row, not this narrow box. */

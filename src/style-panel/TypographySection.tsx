@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
-import SegmentedControl from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import useScrub from './components/useScrub'
@@ -21,7 +21,6 @@ import VariableConnect from './VariableConnect'
 import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import { useComputedChoice, useHighlight } from './lib/computed-style'
-import SegmentPill from './components/SegmentPill'
 import { commitInPlace } from './lib/commit-in-place'
 import {
   ChevronDownIcon, MoreIcon, CloseIcon, PlusIcon,
@@ -476,16 +475,16 @@ export type Seg = { value: string; icon: ReactNode; label: string }
 
 function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`} onClick={onClick}>
+    <button type="button" role="menuitemradio" aria-checked={selected} className={`u-segmented-menu-item${selected ? ' is-selected' : ''}`} onClick={onClick}>
       {label}
     </button>
   )
 }
 
 // A segmented icon bar + a dropdown arrow whose menu offers Custom; a free value
-// (anything outside the segments) shows an editable field. Mirrors the Size
-// section's overflow bar, reusing the Display control's segmented-bar CSS.
-export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveCommit, onClear, moreSegment, moreValue = 'unset' }: {
+// (anything outside the segments) shows an editable field. Used for DecorRow
+// where the authored value is a shorthand facet, not the raw CSS value.
+export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveCommit, onClear }: {
   segs: readonly Seg[]
   /** The resolved value, already defaulted to a concrete segment when unset. */
   current: string
@@ -496,22 +495,9 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
   onCommit: (value: string, important: boolean) => void
   onLiveCommit: (value: string, important: boolean) => void
   onClear: () => void
-  /** Append a full-size "…" segment that switches straight to a custom value
-      (in addition to the dropdown arrow). */
-  moreSegment?: boolean
-  /** Value seeded into the custom input when switching to custom — via the "…"
-      segment or the dropdown's "Custom" item. Lets a control preset a sensible
-      starting value (e.g. `2` for Order); defaults to `unset` (e.g. Align). */
-  moreValue?: string
 }) {
   const supported = new Set(segs.map((s) => s.value))
-  // `forceCustom` keeps the input open even when the seeded value happens to match a
-  // segment (e.g. Order seeds `1`, which is also the "Last" preset) — the user
-  // explicitly asked for a custom value, so don't collapse back to that segment.
   const [forceCustom, setForceCustom] = useState(false)
-  // The just-seeded custom value. `current` derives from the committed style, which
-  // lags a beat behind the write (and won't sync into the focused input), so the seed
-  // drives the field until the user edits it or picks a segment.
   const [seed, setSeed] = useState<string | null>(null)
   const customMode = forceCustom || !supported.has(current)
   const [open, setOpen] = useState(false)
@@ -520,6 +506,28 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
   const menuRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const wantFocus = useRef(false)
+  const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
+  const [animated, setAnimated] = useState(false)
+
+  const selectedIndex = customMode ? -1 : segs.findIndex(s => s.value === current)
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
+    if (!root || !button) { setIndicator(null); return }
+    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [selectedIndex, segs.length])
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setAnimated(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -532,7 +540,7 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
 
   // Keep the (right-anchored) dropdown inside the panel: shift it right when its left
   // edge would run off (a narrow column), and flip it above when it would overflow the
-  // bottom (this is the bottom row). Mirrors FieldLabel's menu clamp.
+  // bottom. Mirrors FieldLabel's menu clamp.
   useLayoutEffect(() => {
     const el = menuRef.current
     const root = rootRef.current
@@ -558,13 +566,10 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
     }
   }, [customMode, busy])
 
-  // Always commit — `current` may be a CSS default (unset) or an inherited value
-  // from another selector, so clicking the shown segment must still apply it to the
-  // picked selector (turning it blue), not be treated as a no-op.
+  // Always commit — `current` may be inherited, so clicking the shown segment
+  // must still apply it to the picked selector (turning it blue).
   const pick = (next: string) => { setForceCustom(false); setSeed(null); setOpen(false); onCommit(next, false) }
-  const enterCustom = (value: string) => { setOpen(false); wantFocus.current = true; setForceCustom(true); setSeed(value); onCommit(value, false) }
-  // Typing a value that matches a segment collapses back to the bar; clearing/emptying
-  // the field does too. Either way the seed override is done.
+  const enterCustom = () => { setOpen(false); wantFocus.current = true; setForceCustom(true); setSeed('unset'); onCommit('unset', false) }
   const commitCustom = (value: string, important: boolean) => {
     setSeed(null)
     if (supported.has(value.trim().toLowerCase())) setForceCustom(false)
@@ -573,15 +578,19 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
   const clearCustom = () => { setForceCustom(false); setSeed(null); onClear() }
 
   return (
-    <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label={ariaLabel}>
-      <SegmentPill />
+    <div ref={rootRef} className={`u-segmented${customMode ? ' is-custom' : ''}`} role="group" aria-label={ariaLabel}>
+      <span
+        className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
+        aria-hidden="true"
+        style={indicator ? { transform: `translateX(${indicator.x}px)`, width: `${indicator.width}px` } : { opacity: 0 }}
+      />
       {customMode ? (
         <LiveInput
           value={seed ?? current}
           busy={busy}
           placeholder="custom value"
           ariaLabel={ariaLabel}
-          className="embed-editor_value-input embed-editor_display-input"
+          className="u-segmented-input"
           prop={prop}
           inputRef={inputRef}
           onCommit={commitCustom}
@@ -589,39 +598,26 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
           onClear={clearCustom}
         />
       ) : (
-        <>
-          {segs.map((seg) => (
-            <button
-              key={seg.value}
-              type="button"
-              role="radio"
-              aria-checked={current === seg.value}
-              className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
-              disabled={busy}
-              aria-label={seg.label}
-              title={seg.label}
-              onClick={() => pick(seg.value)}
-            >
-              {seg.icon}
-            </button>
-          ))}
-          {moreSegment ? (
-            <button
-              type="button"
-              className="embed-editor_display-seg"
-              disabled={busy}
-              aria-label={`Custom ${ariaLabel}`}
-              title={`Custom ${ariaLabel}`}
-              onClick={() => enterCustom(moreValue)}
-            >
-              <MoreIcon />
-            </button>
-          ) : null}
-        </>
+        segs.map((seg, index) => (
+          <button
+            key={seg.value}
+            ref={(el) => { buttonsRef.current[index] = el }}
+            type="button"
+            role="radio"
+            aria-checked={current === seg.value}
+            className={`u-segmented-button${current === seg.value ? ' is-selected' : ''}`}
+            disabled={busy}
+            aria-label={seg.label}
+            title={seg.label}
+            onClick={() => pick(seg.value)}
+          >
+            {seg.icon}
+          </button>
+        ))
       )}
       <button
         type="button"
-        className="embed-editor_display-arrow"
+        className="u-segmented-arrow"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`More ${ariaLabel} options`}
@@ -631,37 +627,37 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
         <ChevronDownIcon />
       </button>
       {open ? (
-        <div ref={menuRef} className={`embed-editor_display-menu ${dropUp ? 'is-up' : ''}`} role="menu">
+        <div ref={menuRef} className={`u-segmented-menu${dropUp ? ' is-up' : ''}`} role="menu">
           {customMode
             ? segs.map((seg) => <MenuItem key={seg.value} label={seg.label} selected={current === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={() => enterCustom(moreValue)} />}
+            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
         </div>
       ) : null}
     </div>
   )
 }
 
-const ALIGN_SEGS: readonly Seg[] = [
-  { value: 'left', icon: <TextAlignLeftIcon />, label: 'Left' },
-  { value: 'center', icon: <TextAlignCenterIcon />, label: 'Center' },
-  { value: 'right', icon: <TextAlignRightIcon />, label: 'Right' },
-  { value: 'justify', icon: <TextAlignJustifyIcon />, label: 'Justify' },
+const ALIGN_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'left',    label: <TextAlignLeftIcon />,    ariaLabel: 'Left',    menuLabel: 'Left'    },
+  { value: 'center',  label: <TextAlignCenterIcon />,  ariaLabel: 'Center',  menuLabel: 'Center'  },
+  { value: 'right',   label: <TextAlignRightIcon />,   ariaLabel: 'Right',   menuLabel: 'Right'   },
+  { value: 'justify', label: <TextAlignJustifyIcon />, ariaLabel: 'Justify', menuLabel: 'Justify' },
 ]
 
 function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
   const d = displayOf(read('text-align'))
-  // Nothing set here → what the page computes for this element (text-align inherits,
-  // so that's usually a parent's), falling back to `left` (start, LTR).
-  const current = useHighlight(d.present ? d.value.trim().toLowerCase() : '', 'text-align', ALIGN_SEGS.map((s) => s.value), 'left')
   return (
     <div className="embed-editor_size-row">
       <PropLabel label="Align" prop="text-align" d={d} contributors={read('text-align')?.contributors ?? []} busy={busy} onClear={() => clearProp('text-align')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      <SegBar
-        segs={ALIGN_SEGS}
-        current={current}
-        ariaLabel="Text align"
+      <SegmentedControl
+        variant="field"
+        options={ALIGN_OPTIONS}
+        value={d.present ? d.value : ''}
+        important={d.important}
         prop="text-align"
+        fallback="left"
         busy={busy}
+        ariaLabel="Text align"
         onCommit={(value, important) => setProp('text-align', value, important)}
         onLiveCommit={(value, important) => liveSetProp('text-align', value, important)}
         onClear={() => clearProp('text-align')}
@@ -722,40 +718,42 @@ function DecorRow(props: Props) {
 
 // ─────────────── Stacked segmented cells (italicize / capitalize / direction) ───────────────
 
-const ITALIC_SEGS: readonly Seg[] = [
-  { value: 'normal', icon: <FontStyleRegularIcon />, label: 'Regular' },
-  { value: 'italic', icon: <FontStyleItalicIcon />, label: 'Italic' },
+const ITALIC_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'normal', label: <FontStyleRegularIcon />, ariaLabel: 'Regular', menuLabel: 'Regular' },
+  { value: 'italic', label: <FontStyleItalicIcon />,  ariaLabel: 'Italic',  menuLabel: 'Italic'  },
 ]
-const TRANSFORM_SEGS: readonly Seg[] = [
-  { value: 'none', icon: <DecorNoneIcon />, label: 'None' },
-  { value: 'uppercase', icon: <TransformCapsIcon />, label: 'ALL CAPS' },
-  { value: 'capitalize', icon: <TransformCapitalizeIcon />, label: 'Capitalize Every Word' },
-  { value: 'lowercase', icon: <TransformLowercaseIcon />, label: 'lowercase' },
+const TRANSFORM_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',       label: <DecorNoneIcon />,           ariaLabel: 'None',       menuLabel: 'None'                  },
+  { value: 'uppercase',  label: <TransformCapsIcon />,       ariaLabel: 'ALL CAPS',   menuLabel: 'ALL CAPS'              },
+  { value: 'capitalize', label: <TransformCapitalizeIcon />, ariaLabel: 'Capitalize', menuLabel: 'Capitalize Every Word' },
+  { value: 'lowercase',  label: <TransformLowercaseIcon />,  ariaLabel: 'lowercase',  menuLabel: 'lowercase'             },
 ]
-const DIRECTION_SEGS: readonly Seg[] = [
-  { value: 'ltr', icon: <DirectionLtrIcon />, label: 'Left to right' },
-  { value: 'rtl', icon: <DirectionRtlIcon />, label: 'Right to left' },
+const DIRECTION_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'ltr', label: <DirectionLtrIcon />, ariaLabel: 'Left to right', menuLabel: 'Left to right' },
+  { value: 'rtl', label: <DirectionRtlIcon />, ariaLabel: 'Right to left', menuLabel: 'Right to left' },
 ]
 
 // A segmented icon bar stacked over its clickable label, for the three-up bottom
 // row (mirrors StackedField). `fallback` is the CSS default shown active when unset.
-function SegCell({ prop, label, ariaLabel, segs, fallback, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+function SegCell({ prop, label, ariaLabel, options, fallback, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
   prop: string
   label: string
   ariaLabel: string
-  segs: readonly Seg[]
+  options: ReadonlyArray<SegmentedFieldOption>
   fallback: string
 } & Props) {
   const d = displayOf(read(prop))
-  const current = useHighlight(d.present ? d.value.trim().toLowerCase() : '', prop, segs.map((s) => s.value), fallback)
   return (
     <div className="embed-editor_type-cell">
-      <SegBar
-        segs={segs}
-        current={current}
-        ariaLabel={ariaLabel}
+      <SegmentedControl
+        variant="field"
+        options={options}
+        value={d.present ? d.value : ''}
+        important={d.important}
         prop={prop}
+        fallback={fallback}
         busy={busy}
+        ariaLabel={ariaLabel}
         onCommit={(value, important) => setProp(prop, value, important)}
         onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
         onClear={() => clearProp(prop)}
@@ -783,11 +781,11 @@ function ColorField(props: Props) {
 const COLUMN_MORE_PROPS = ['column-gap', 'column-rule-style', 'column-rule-width', 'column-rule-color', 'column-span'] as const
 
 
-const RULE_STYLE_SEGS: readonly Seg[] = [
-  { value: 'none', icon: <DecorNoneIcon />, label: 'None' },
-  { value: 'solid', icon: <RuleSolidIcon />, label: 'Solid' },
-  { value: 'dashed', icon: <RuleDashedIcon />, label: 'Dashed' },
-  { value: 'dotted', icon: <RuleDottedIcon />, label: 'Dotted' },
+const RULE_STYLE_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',   label: <DecorNoneIcon />,  ariaLabel: 'None',   menuLabel: 'None'   },
+  { value: 'solid',  label: <RuleSolidIcon />,  ariaLabel: 'Solid',  menuLabel: 'Solid'  },
+  { value: 'dashed', label: <RuleDashedIcon />, ariaLabel: 'Dashed', menuLabel: 'Dashed' },
+  { value: 'dotted', label: <RuleDottedIcon />, ariaLabel: 'Dotted', menuLabel: 'Dotted' },
 ]
 
 // The clearable label for popover rows — same provenance behavior as the panel's
@@ -852,16 +850,18 @@ function LenRow({ prop, label, placeholder, read, busy, setProp, clearProp, live
 
 function RuleStyleRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'liveSetProp' | 'onProvenance' | 'onSelectSelector'>) {
   const d = displayOf(read('column-rule-style'))
-  const current = useHighlight(d.present ? d.value.trim().toLowerCase() : '', 'column-rule-style', RULE_STYLE_SEGS.map((s) => s.value), 'none')
   return (
     <div className="embed-editor_size-row">
       <PopLabel label="Style" prop="column-rule-style" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      <SegBar
-        segs={RULE_STYLE_SEGS}
-        current={current}
-        ariaLabel="Divider style"
+      <SegmentedControl
+        variant="field"
+        options={RULE_STYLE_OPTIONS}
+        value={d.present ? d.value : ''}
+        important={d.important}
         prop="column-rule-style"
+        fallback="none"
         busy={busy}
+        ariaLabel="Divider style"
         onCommit={(value, important) => setProp('column-rule-style', value, important)}
         onLiveCommit={(value, important) => liveSetProp('column-rule-style', value, important)}
         onClear={() => clearProp('column-rule-style')}
@@ -1446,9 +1446,9 @@ export default function TypographySection(props: Props) {
       <DecorRow {...props} />
       <ColumnsRow {...props} />
       <div className="embed-editor_type-triple embed-editor_type-segs">
-        <SegCell prop="font-style" label="Italicize" ariaLabel="Font style" segs={ITALIC_SEGS} fallback="normal" {...props} />
-        <SegCell prop="text-transform" label="Capitalize" ariaLabel="Text transform" segs={TRANSFORM_SEGS} fallback="none" {...props} />
-        <SegCell prop="direction" label="Direction" ariaLabel="Text direction" segs={DIRECTION_SEGS} fallback="ltr" {...props} />
+        <SegCell prop="font-style" label="Italicize" ariaLabel="Font style" options={ITALIC_OPTIONS} fallback="normal" {...props} />
+        <SegCell prop="text-transform" label="Capitalize" ariaLabel="Text transform" options={TRANSFORM_OPTIONS} fallback="none" {...props} />
+        <SegCell prop="direction" label="Direction" ariaLabel="Text direction" options={DIRECTION_OPTIONS} fallback="ltr" {...props} />
       </div>
       <BreakingRow {...props} />
       <WrapRow {...props} />

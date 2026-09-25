@@ -24,18 +24,36 @@ function parseImportant(input: string): { value: string; important: boolean } {
 }
 const joinImportant = (v: string, imp: boolean) => (imp ? `${v} !important` : v)
 
-function FieldInput({ value, important, busy, inputRef, onCommit }: {
+function FieldInput({ value, important, busy, inputRef, onCommit, onLiveCommit, onClear }: {
   value: string
   important: boolean
   busy: boolean
   inputRef: React.RefObject<HTMLInputElement | null>
   onCommit: (value: string, important: boolean) => void
+  onLiveCommit?: (value: string, important: boolean) => void
+  onClear?: () => void
 }) {
   const [draft, setDraft] = useState(joinImportant(value, important))
   const focused = useRef(false)
+  const liveTimer = useRef<number | null>(null)
   useEffect(() => { if (!focused.current) setDraft(joinImportant(value, important)) }, [value, important])
+  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
+  useEffect(() => cancelLive, [])
+  const scheduleLive = (text: string) => {
+    if (!onLiveCommit) return
+    cancelLive()
+    liveTimer.current = window.setTimeout(() => {
+      liveTimer.current = null
+      const trimmed = text.trim()
+      if (!trimmed) return
+      const parsed = parseImportant(trimmed)
+      onLiveCommit(parsed.value, parsed.important)
+    }, 100)
+  }
   const commit = () => {
-    const parsed = parseImportant(draft)
+    const trimmed = draft.trim()
+    if (!trimmed) { onClear?.(); return }
+    const parsed = parseImportant(trimmed)
     if (parsed.value && (parsed.value !== value.trim() || parsed.important !== important)) {
       onCommit(parsed.value, parsed.important)
     }
@@ -45,9 +63,9 @@ function FieldInput({ value, important, busy, inputRef, onCommit }: {
       ref={inputRef}
       className="u-segmented-input"
       value={draft}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => { setDraft(e.target.value); scheduleLive(e.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; commit() }}
+      onBlur={() => { focused.current = false; cancelLive(); commit() }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
       disabled={busy}
       spellCheck={false}
@@ -100,6 +118,10 @@ type FieldVariantProps = {
   fallback: string
   busy: boolean
   onCommit: (value: string, important: boolean) => void
+  /** Called with 100 ms debounce as the user types in the custom field. */
+  onLiveCommit?: (value: string, important: boolean) => void
+  /** Called when the user empties the custom field and blurs. */
+  onClear?: () => void
   ariaLabel?: string
   className?: string
   widthMode?: 'fill' | 'hug'
@@ -237,6 +259,8 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
           busy={fBusy}
           inputRef={inputRef}
           onCommit={(props as FieldVariantProps).onCommit}
+          onLiveCommit={(props as FieldVariantProps).onLiveCommit}
+          onClear={(props as FieldVariantProps).onClear}
         />
       ) : (
         options.map((option, index) => (
