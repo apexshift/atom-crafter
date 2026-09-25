@@ -112,6 +112,7 @@ export type CodeEditorTokenHighlight = {
 };
 
 export interface CodeEditorProps {
+  id?: string;
   value?: string;
   language?: string;
   onChange?: (text: string) => void;
@@ -119,6 +120,8 @@ export interface CodeEditorProps {
   revealLine?: number;
   tokenHighlights?: CodeEditorTokenHighlight[];
   readOnly?: boolean;
+  ariaLabel?: string;
+  className?: string;
 }
 
 function buildHighlightExt(highlights: CodeEditorTokenHighlight[], docLength: number) {
@@ -130,6 +133,7 @@ function buildHighlightExt(highlights: CodeEditorTokenHighlight[], docLength: nu
 }
 
 export default function CodeEditor({
+  id,
   value,
   language,
   onChange,
@@ -137,6 +141,8 @@ export default function CodeEditor({
   revealLine,
   tokenHighlights,
   readOnly,
+  ariaLabel,
+  className,
 }: CodeEditorProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -271,5 +277,6 @@ export default function CodeEditor({
     });
   }, [tokenHighlights, value]);
 
-  return <div ref={hostRef} className="cm-host" />;
+  const hostClass = ['cm-host', className].filter(Boolean).join(' ');
+  return <div ref={hostRef} id={id} className={hostClass} aria-label={ariaLabel} />;
 }

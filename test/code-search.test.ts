@@ -135,7 +135,6 @@ describe('code-search — find, inside a code block', () => {
     });
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.tsx'],
-      ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
     ] as [string, string][]) {
       expect(/search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), [`${what} opens find at the top`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
@@ -146,7 +145,6 @@ describe('code-search — find, inside a code block', () => {
     expect(panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())), ['and the top panel is the one the divider goes under', 'a panel at the top needs its line below it, not above'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.tsx'],
-      ['the style panel editor', 'src/style-panel/components/CodeEditor.tsx'],
     ] as [string, string][]) {
       const src = read(file);
       expect(/'\.cm-searchMatch'/.test(src), [`${what} themes its search matches`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
