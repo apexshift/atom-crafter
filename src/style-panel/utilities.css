@@ -478,6 +478,84 @@ body.is-scrubbing * {
 /* Center icon-only segments (e.g. grid/list toggle). */
 .u-segmented-button svg { display: block; margin: 0 auto; width: 14px; height: 14px; }
 
+/* ── Field variant (variant="field"): segments + trailing arrow + custom escape ─── */
+/* Keeps the same inset track as the base control; adds the arrow and custom mode. */
+
+/* The trailing chevron button — always visible, opens the Custom / back-to-options menu. */
+.u-segmented-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 12px;
+  height: var(--size-control-md);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.u-segmented-arrow:hover:not(:disabled) { background: none; color: var(--color-text-primary); }
+.u-segmented-arrow:disabled { cursor: not-allowed; }
+.u-segmented-arrow svg { width: 12px; height: 12px; }
+
+/* Custom mode: text input takes the place of the segment buttons. */
+.u-segmented-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--size-control-md);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-tight);
+}
+.u-segmented-input::placeholder { color: var(--color-text-tertiary); }
+.u-segmented-input:focus { outline: none; }
+/* Focus ring on the track when the custom input is active. */
+.u-segmented.is-custom:focus-within {
+  box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
+}
+
+/* Menu: same surface + shadow as other menus in the panel. */
+.u-segmented-menu {
+  position: absolute;
+  z-index: calc(var(--z-modal) + 1);
+  top: calc(100% + var(--space-2));
+  right: 0;
+  min-width: 172px;
+  max-width: calc(100vw - var(--space-4));
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface-overlay);
+  box-shadow: var(--shadow-lg);
+}
+.u-segmented-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-control-lg);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.u-segmented-menu-item:hover { background: var(--color-bg-hover); }
+.u-segmented-menu-item.is-selected { color: var(--color-info); }
+
 /* Property-name tooltip (PropertyLabelTip.tsx): the CSS property in mono, with an optional
    note — "set through another selector", "overridden by …" — beneath it. */
 .u-prop-tip {
