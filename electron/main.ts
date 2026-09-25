@@ -207,6 +207,10 @@ function buildMenu(): void {
         onUpdateCheck: () => void checkForUpdatesFromMenu(),
         onRelaunch: () => relaunchApp(),
         onReload: () => mainWindow?.webContents.reload(),
+        onOpenCatalogue: () => {
+          const dev = process.env['VITE_DEV_SERVER_URL'];
+          if (dev) void shell.openExternal(new URL('catalogue.html', dev).href);
+        },
       })
     )
   );

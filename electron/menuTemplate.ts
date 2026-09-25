@@ -20,6 +20,7 @@ export interface MenuHandlers {
   onUpdateCheck?: () => void;
   onRelaunch?: () => void;
   onReload?: () => void;
+  onOpenCatalogue?: () => void;
 }
 
 export function menuTemplate(
@@ -29,7 +30,7 @@ export function menuTemplate(
   send: MenuSend,
   handlers: MenuHandlers = {}
 ): MenuItemConstructorOptions[] {
-  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {} } = handlers;
+  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {} } = handlers;
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
@@ -94,6 +95,11 @@ export function menuTemplate(
               label: 'Reload Window Only',
               accelerator: acceleratorFor('reloadWindow'),
               click: onReload,
+            },
+            {
+              label: 'Open Widget Catalogue',
+              accelerator: acceleratorFor('openCatalogue'),
+              click: onOpenCatalogue,
             },
             { type: 'separator' },
             { role: 'toggleDevTools' as const },
