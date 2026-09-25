@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import VariableConnect from '../style-panel/VariableConnect';
 import { registerPopupLayer } from '../style-panel/lib/popup-layer';
-import { popupBox } from './Dropdown.jsx';
+import { popupBox } from './Select.jsx';
 
 // The whole value, in a box big enough to read it.
 //

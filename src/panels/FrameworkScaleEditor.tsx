@@ -1,6 +1,6 @@
 import React, { useState, type ChangeEvent, type ReactNode } from 'react';
 import { MinusIcon, PencilIcon, PlusIcon } from '../icons/index.ts';
-import Dropdown from '../ui/Dropdown.jsx';
+import Select from '../ui/Select.jsx';
 import type { FrameworkScaleGroup } from '../../shared/frameworkSettings';
 import {
   appendRingStep,
@@ -111,10 +111,9 @@ function RatioField({ label, value, onChange }: RatioFieldProps) {
           onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(parsePx(e.target.value, value))}
         />
       ) : (
-        <Dropdown
+        <Select
           value={String(namedScaleRatio(value)?.value ?? value)}
           options={ratioOptions(value)}
-          livePreview={false}
           onChange={(next: string) => onChange(parseFloat(next))}
         />
       )}
@@ -235,10 +234,9 @@ export default function FrameworkScaleEditor({
           </Field>
           <Field label="Base Scale Index">
             <div aria-label="Base scale">
-              <Dropdown
+              <Select
                 value={steps[g.baseScaleIndex] ?? steps[0] ?? ''}
                 options={steps.map((step) => ({ value: step, label: step }))}
-                livePreview={false}
                 onChange={(step: string) => {
                   const at = steps.indexOf(step);
                   onChange({ ...g, baseScaleIndex: at < 0 ? 0 : at });

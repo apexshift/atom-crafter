@@ -98,12 +98,12 @@ describe('variant-options — the prop that chooses the branch offers every bran
       if (!field) return null;
       const seg = [...field.querySelectorAll('.props-seg-btn, .seg-btn, button[data-value]')];
       if (seg.length) return seg.map((b) => b.textContent!.trim());
-      const trigger = field.querySelector('.dd-trigger');
+      const trigger = field.querySelector('[aria-haspopup="listbox"]');
       if (!trigger) return null;
       await act(async () => {
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
-      const list = [...document.querySelectorAll('.dd-option-label')].map((o) => o.textContent!.trim());
+      const list = [...document.querySelectorAll('.u-select-option .u-select-label')].map((o) => o.textContent!.trim());
       await act(async () => {
         document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       });
@@ -169,14 +169,14 @@ describe('variant-options — the prop that chooses the branch offers every bran
   test('picking close clears pressed in the same edit', async () => {
     const m = await mount({ variant: str('play'), pressed: { type: 'expr', value: 'true' } });
     const field = m.fieldFor('variant');
-    const trigger = field?.querySelector('.dd-trigger');
+    const trigger = field?.querySelector('[aria-haspopup="listbox"]');
     if (!trigger) {
       expect(false, ['picking close clears pressed', 'no variant dropdown to open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } else {
       await act(async () => {
         trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
-      const close = [...document.querySelectorAll('.dd-option-label')].find(
+      const close = [...document.querySelectorAll('.u-select-option .u-select-label')].find(
         (o) => o.textContent!.trim() === 'close'
       );
       if (!close) {

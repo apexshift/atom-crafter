@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
 import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
-import Dropdown from '../ui/Dropdown.jsx';
+import Select from '../ui/Select.jsx';
 import {
   FileIcon,
   CollectionIcon,
@@ -516,7 +516,7 @@ function NewPageModal({ layouts, onClose, onCreate }: NewPageModalProps) {
           </div>
           <div>
             <label>Layout</label>
-            <Dropdown
+            <Select
               value={layout}
               options={[
                 { value: '', label: '(no layout)', dim: true },

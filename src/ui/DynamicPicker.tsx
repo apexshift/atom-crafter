@@ -1,6 +1,6 @@
-// consumer: thin wrapper over Dropdown for dynamic-route previews; Dropdown's entry covers it.
+// consumer: thin wrapper over Select for dynamic-route previews.
 import React from 'react';
-import Dropdown from './Dropdown.jsx';
+import Select from './Select.jsx';
 import { FileIcon } from '../icons/index.ts';
 
 // Which entry of a dynamic route ([slug].astro) the canvas is rendered against.
@@ -52,9 +52,9 @@ export default function DynamicPicker({ entries, index, onPick, error, pattern }
   }
   return (
     <span className="route-picker" title="Which entry the canvas is showing">
-      <Dropdown
-        className="route-dd collection"
-        menuClassName="route-menu collection"
+      <Select
+        className="collection"
+        menuClassName="collection"
         value={String(index)}
         options={entries.map((e, i) => ({
           value: String(i),
@@ -62,7 +62,6 @@ export default function DynamicPicker({ entries, index, onPick, error, pattern }
           icon: <FileIcon size={12} />,
         }))}
         onChange={(v) => onPick(Number(v))}
-        livePreview={false}
         searchable
         searchPlaceholder="Search entries…"
       />

@@ -13,8 +13,26 @@ import { endDragNotes, hoverNote } from './sound.js'
 import { useSoundHere } from './soundScope.jsx'
 import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
-import { popupBox, POPUP_GAP } from './Dropdown.tsx'
 import { panelBounds } from '../style-panel/lib/panel-box.ts'
+
+export const POPUP_GAP = 4
+const POPUP_EDGE = 8
+const POPUP_MIN = 120
+export function popupBox(
+  rect: { top: number; bottom: number },
+  wanted: number,
+  winH: number,
+): { top?: number; bottom?: number; maxHeight?: number } {
+  const roomBelow = winH - rect.bottom - POPUP_GAP - POPUP_EDGE
+  const roomAbove = rect.top - POPUP_GAP - POPUP_EDGE
+  const up = wanted > roomBelow && roomAbove > roomBelow
+  const room = Math.max(POPUP_MIN, up ? roomAbove : roomBelow)
+  return {
+    top: up ? undefined : rect.bottom + POPUP_GAP,
+    bottom: up ? winH - rect.top + POPUP_GAP : undefined,
+    maxHeight: wanted > room ? room : undefined,
+  }
+}
 import './Select.css'
 import '../style-panel/utilities.css'
 

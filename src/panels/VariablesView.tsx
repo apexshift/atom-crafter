@@ -12,7 +12,7 @@ import VariableConnect from '../style-panel/VariableConnect';
 import EasingEditor, { MiniCurve } from '../style-panel/EasingEditor';
 import { easingToBezier, isEasing } from '../style-panel/lib/transition';
 import { setHost } from '../style-panel/lib/host';
-import { popupBox, POPUP_GAP } from '../ui/Dropdown.jsx';
+import { popupBox, POPUP_GAP } from '../ui/Select.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../ui/CustomValueEditor.jsx';
 import '../style-panel/utilities.css';
 
