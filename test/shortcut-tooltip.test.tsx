@@ -20,7 +20,7 @@ import {
   TOOLTIP_STAGE2_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../src/shortcuts/tooltipTimings.ts';
-import { FloatingDelayGroup } from '../src/shortcuts/Tooltip.tsx';
+import { FloatingDelayGroup } from '../src/ui/Tooltip.tsx';
 
 // ---------------------------------------------------------------------------
 // Bridge stub — ShortcutTooltip reads ipc.platform
@@ -35,7 +35,7 @@ const FAKE_BRIDGE = new Proxy(
 // ---------------------------------------------------------------------------
 
 function queryTooltip() {
-  return document.querySelector('.s-tooltip');
+  return document.querySelector('.tooltip');
 }
 function queryLabel() {
   return document.querySelector('.s-tooltip-label');

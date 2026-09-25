@@ -1,5 +1,7 @@
-// Tooltip positioning primitive (#161).
-// Uses getBoundingClientRect + createPortal directly — no floating-ui React hooks.
+// The one custom tooltip (#161, #340). Hover or focus shows it after a delay;
+// it is portaled to <body> so no ancestor's overflow clips it, and placed with
+// getBoundingClientRect directly — no floating-ui React hooks. One skin, in
+// Tooltip.css, reading only --tooltip-* tokens. ShortcutTooltip is a consumer.
 
 import React, {
   useState,
@@ -13,6 +15,7 @@ import React, {
   type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
+import './Tooltip.css';
 // ---------------------------------------------------------------------------
 // Delay-group — warm-up window shared across sibling tooltips
 // ---------------------------------------------------------------------------
@@ -55,7 +58,11 @@ export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelay
 // ---------------------------------------------------------------------------
 
 export type TooltipSource = 'hover' | 'focus';
-export type TooltipPlacement = 'right-start' | 'right' | 'left-start' | 'left' | 'bottom' | 'top';
+// `top-center` / `bottom-center` centre the tooltip on the anchor; `top` / `bottom`
+// align its left edge with the anchor's.
+export type TooltipPlacement =
+  | 'right-start' | 'right' | 'left-start' | 'left'
+  | 'bottom' | 'top' | 'bottom-center' | 'top-center';
 
 interface TooltipProps {
   children: ReactElement;
@@ -64,7 +71,6 @@ interface TooltipProps {
   delay?: number | { open: number; close: number };
   onOpenChange?: (open: boolean, source: TooltipSource) => void;
   id?: string;
-  className?: string;
 }
 
 export default function Tooltip({
@@ -73,7 +79,6 @@ export default function Tooltip({
   placement = 'right-start',
   delay,
   onOpenChange: onChangeProp,
-  className = 's-tooltip',
 }: TooltipProps) {
   // Wraps children in a display:contents span so we have a stable DOM anchor
   // without altering layout. firstElementChild gives us the real element rect.
@@ -127,7 +132,7 @@ export default function Tooltip({
       top = centred ? r.top + r.height / 2 - th / 2 : r.top;
     } else {
       top = side === 'bottom' ? r.bottom + GAP : r.top - GAP - th;
-      left = r.left;
+      left = placement.endsWith('-center') ? r.left + r.width / 2 - tw / 2 : r.left;
     }
     left = Math.max(MARGIN, Math.min(left, vw - MARGIN - tw));
     top = Math.max(MARGIN, Math.min(top, vh - MARGIN - th));
@@ -152,6 +157,7 @@ export default function Tooltip({
 
   const doOpen = useCallback((source: TooltipSource) => {
     clearTimeout(closeTimer.current);
+    openedBy.current = source;
     setOpen(true);
     onChangeProp?.(true, source);
   }, [onChangeProp]);
@@ -174,7 +180,12 @@ export default function Tooltip({
     closeTimer.current = setTimeout(doClose, closeDelay);
   }, [closeDelay, doClose]);
 
+  // A mouse press focuses the control right after `pointerdown` dismissed the
+  // tooltip; that focus must not bring it back. Only keyboard focus opens it.
+  const pressed = useRef(false);
+
   const handleFocus = useCallback(() => {
+    if (pressed.current) return;
     clearTimeout(openTimer.current);
     clearTimeout(closeTimer.current);
     doOpen('focus');
@@ -182,17 +193,57 @@ export default function Tooltip({
 
   const handleBlur = useCallback(() => doClose(), [doClose]);
 
+  // Leave events alone strand a tooltip: the anchor re-renders as another node
+  // while the pointer is over it, a menu opens on top, the panel scrolls under
+  // it, the window loses focus. So while it is open, a press, a scroll, a blur
+  // or Escape drops it, and a hover-opened one also drops as soon as the
+  // pointer is anywhere but on the anchor (or the anchor is gone).
+  const openedBy = useRef<TooltipSource>('hover');
+  useEffect(() => {
+    if (!open) return;
+    const anchorGone = () => {
+      const a = wrapRef.current?.firstElementChild;
+      return !a || !a.isConnected;
+    };
+    const away = (event: Event) => {
+      const a = wrapRef.current?.firstElementChild;
+      if (openedBy.current === 'hover' && (!a || !a.isConnected || !a.contains(event.target as Node))) doClose();
+    };
+    const close = () => doClose();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') doClose(); };
+    const onScroll = () => { if (anchorGone()) doClose(); };
+    document.addEventListener('pointermove', away, true);
+    document.addEventListener('pointerdown', close, true);
+    document.addEventListener('keydown', onKey, true); // widget-local: Escape dismisses the open tooltip.
+    window.addEventListener('blur', close);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('pointermove', away, true);
+      document.removeEventListener('pointerdown', close, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open, doClose]);
+
   // Native event listeners on the child element. This approach works in both
   // the browser and jsdom test environment, bypassing React's synthetic event
   // delegation which uses different underlying events (mouseover vs mouseenter).
   useEffect(() => {
     const el = wrapRef.current?.firstElementChild;
     if (!el) return;
+    const cancelPending = () => { // a press before the delay ends: no tooltip
+      clearTimeout(openTimer.current);
+      pressed.current = true;
+      setTimeout(() => { pressed.current = false; }, 0);
+    };
+    el.addEventListener('pointerdown', cancelPending);
     el.addEventListener('pointerenter', handlePointerEnter);
     el.addEventListener('pointerleave', handlePointerLeave);
     el.addEventListener('focus', handleFocus as EventListener);
     el.addEventListener('blur', handleBlur as EventListener);
     return () => {
+      el.removeEventListener('pointerdown', cancelPending);
       el.removeEventListener('pointerenter', handlePointerEnter);
       el.removeEventListener('pointerleave', handlePointerLeave);
       el.removeEventListener('focus', handleFocus as EventListener);
@@ -211,7 +262,7 @@ export default function Tooltip({
         {children}
       </span>
       {open && content != null && createPortal(
-        <div ref={tooltipRef} className={className} style={{ position: 'fixed', top: 0, left: 0 }} role="tooltip">
+        <div ref={tooltipRef} className="tooltip" style={{ position: 'fixed', top: 0, left: 0 }} role="tooltip">
           {content}
         </div>,
         document.body,

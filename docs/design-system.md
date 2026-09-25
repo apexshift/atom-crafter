@@ -296,8 +296,7 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 | `--rail-btn-bg-hover` | `var(--color-bg-hover)` | Rail button hover background |
 | `--rail-btn-bg-active` | `var(--color-bg-active)` | Rail button active (selected) background |
 | `--rail-divider-color` | `var(--color-border-default)` | Rail divider line |
-| `--rail-tooltip-bg` | `var(--color-bg-surface-raised)` | Rail tooltip background |
-| `--rail-tooltip-color` | `var(--color-text-primary)` | Rail tooltip text |
+| `--rail-btn-color-active` | `var(--color-text-primary)` | Rail button icon colour on hover and when on |
 | `--git-chip-bg` | `var(--surface-control)` | GitChip container background |
 | `--git-chip-color` | `var(--color-text-secondary)` | GitChip text |
 | `--git-chip-dot-clean` | `var(--color-success)` | Clean-state dot colour |

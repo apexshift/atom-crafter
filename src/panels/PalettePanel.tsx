@@ -5,7 +5,7 @@ import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../dragState.js';
 import { componentNameError, toComponentName } from '../componentName.js';
 import useDismiss from '../ui/useDismiss.js';
-import Tooltip, { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from '../ui/Tooltip.tsx';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,

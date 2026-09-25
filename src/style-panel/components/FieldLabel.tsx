@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import { panelBounds } from '../lib/panel-box'
-import { useHoverTip } from './PropertyLabelTip'
+import Tooltip from '../../ui/Tooltip'
 import type { ScrubHandlers } from './useScrub'
 import { ResetLabelIcon } from '../../icons/index.ts'
 
@@ -48,11 +48,9 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-  // The hover tooltip anchors to whichever element this state renders (the dim
+  // The tooltip anchors to whichever element this state renders (the dim
   // caption's span or the active pill's wrapper) and swallows the native `title`.
-  const hoverTip = useHoverTip<HTMLSpanElement>(
-    tooltip ? <>{tooltip}{title ? <div className="u-prop-tip-note">{title}</div> : null}</> : null,
-  )
+  const tipContent = tooltip ? <>{tooltip}{title ? <div className="u-prop-tip-note">{title}</div> : null}</> : null
   const nativeTitle = tooltip ? undefined : title
 
   // Close on outside click / Escape while open.
@@ -110,20 +108,19 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
 
   if (!active) {
     return (
-      // A dim caption is normally click-through (it can sit over the field it
-      // labels); one with a tooltip takes pointer events so it can be hovered.
-      // `scrubProps` is the drag that changes the value it labels.
-      <span
-        ref={hoverTip.ref}
-        className={['u-field-label', tooltip ? 'is-hoverable' : '', className].filter(Boolean).join(' ')}
-        title={nativeTitle}
-        onMouseDown={onMouseDown}
-        {...scrubProps}
-        {...hoverTip.hoverProps}
-      >
-        {children}
-        {hoverTip.tip}
-      </span>
+      <Tooltip content={tipContent} placement="top-center">
+        {/* A dim caption is normally click-through (it can sit over the field it
+            labels); one with a tooltip takes pointer events so it can be hovered.
+            `scrubProps` is the drag that changes the value it labels. */}
+        <span
+          className={['u-field-label', tooltip ? 'is-hoverable' : '', className].filter(Boolean).join(' ')}
+          title={nativeTitle}
+          onMouseDown={onMouseDown}
+          {...scrubProps}
+        >
+          {children}
+        </span>
+      </Tooltip>
     )
   }
 
@@ -135,7 +132,6 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   const onLabelClick = (event: MouseEvent<HTMLButtonElement>) => {
     // preventDefault so this works even when nested in a <label>.
     event.preventDefault()
-    hoverTip.hide()
     if (disabled) return
     if (event.altKey) {
       reset()
@@ -145,10 +141,10 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   }
 
   return (
+    <Tooltip content={tipContent} placement="top-center">
     <span
-      ref={(el) => { rootRef.current = el; hoverTip.ref.current = el }}
+      ref={rootRef}
       className={['u-field-label-wrap', className].filter(Boolean).join(' ')}
-      {...hoverTip.hoverProps}
     >
       <button
         type="button"
@@ -192,9 +188,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
           ) : null}
         </div>
       ) : null}
-      {/* Portaled to <body>, so nesting it here costs nothing but keeps it with
-          the element it's anchored to. */}
-      {hoverTip.tip}
     </span>
+    </Tooltip>
   )
 }

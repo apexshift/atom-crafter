@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { HoverTooltip } from './SegmentedControl'
+import Tooltip from '../../ui/Tooltip'
 
 // The style panel's labels are friendly names ("Align", "Gap", "Y") for CSS
 // properties. Hovering one for a beat shows which property (or properties) it
 // writes — in every state, blue / orange / unset — so the mapping is discoverable
-// without clicking. Shares the segmented control's body-portaled popup.
-
-const TIP_DELAY_MS = 500
+// without clicking. Shown by the shared Tooltip.
 
 /**
  * The tooltip body: the CSS property names, and a note only where one says
@@ -29,61 +26,6 @@ export function PropertyLabelTip({ props, note }: { props: readonly string[]; no
 }
 
 /**
- * Delayed hover tooltip for a single element. Spread `hoverProps` onto the element
- * and give it `ref`; render `tip` next to it (it portals to <body>, so it doesn't
- * matter where). `hide` dismisses it early — e.g. when a click opens a menu.
- */
-export function useHoverTip<T extends HTMLElement>(content: ReactNode) {
-  const ref = useRef<T | null>(null)
-  const [open, setOpen] = useState(false)
-  const timer = useRef<number | null>(null)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
-
-  const hide = () => { cancel(); setOpen(false) }
-  const hoverProps = content
-    ? {
-      onMouseEnter: () => { cancel(); timer.current = window.setTimeout(() => { timer.current = null; setOpen(true) }, TIP_DELAY_MS) },
-      onMouseLeave: hide,
-    }
-    : {}
-
-  // onMouseLeave alone leaves tooltips stranded. A label re-renders as a different
-  // element while the pointer is over it (the dim caption and the blue pill are not
-  // the same node), a menu opens on top of it, the panel scrolls under it, the window
-  // loses focus — in each case no leave event ever reaches the element that opened
-  // this, and the tooltip stays up. So while one is open, watch for the pointer being
-  // anywhere but on the anchor (or the anchor being gone) and drop it.
-  useEffect(() => {
-    if (!open) return undefined
-    const away = (event: Event) => {
-      const el = ref.current
-      if (!el || !el.isConnected || !el.contains(event.target as Node)) hide()
-    }
-    const close = () => hide()
-    document.addEventListener('pointermove', away, true)
-    document.addEventListener('pointerdown', close, true)
-    document.addEventListener('keydown', close, true) // widget-local: any keypress dismisses the hover tooltip.
-    window.addEventListener('scroll', close, true)
-    window.addEventListener('blur', close)
-    return () => {
-      document.removeEventListener('pointermove', away, true)
-      document.removeEventListener('pointerdown', close, true)
-      document.removeEventListener('keydown', close, true)
-      window.removeEventListener('scroll', close, true)
-      window.removeEventListener('blur', close)
-    }
-  }, [open])
-
-  return {
-    ref,
-    hoverProps,
-    hide,
-    tip: open && content && ref.current ? <HoverTooltip anchor={ref.current}>{content}</HoverTooltip> : null,
-  }
-}
-
-/**
  * The orange label state: the property is set, but through a selector other than
  * the picked one — the button opens the provenance popover. Shared by every section
  * (Size, Typography, Borders, Background, Effects, Position, …) so they all get the
@@ -100,20 +42,16 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
   onProvenance: (prop: string, anchor: DOMRect) => void
   note?: ReactNode
 }) {
-  const { ref, hoverProps, hide, tip } = useHoverTip<HTMLButtonElement>(<PropertyLabelTip props={props} note={note} />)
   return (
-    <>
+    <Tooltip content={<PropertyLabelTip props={props} note={note} />} placement="top-center">
       <button
-        ref={ref}
         type="button"
         className={`${className} embed-editor_prop-orange`}
         disabled={busy}
-        {...hoverProps}
-        onClick={(event) => { hide(); onProvenance(anchorProp ?? props[0], event.currentTarget.getBoundingClientRect()) }}
+        onClick={(event) => onProvenance(anchorProp ?? props[0], event.currentTarget.getBoundingClientRect())}
       >
         {label}
       </button>
-      {tip}
-    </>
+    </Tooltip>
   )
 }

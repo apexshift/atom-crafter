@@ -9,7 +9,7 @@ import {
 } from '../icons/index.ts';
 import { clampDockHeight } from '../bottomDockHeight.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import { FloatingDelayGroup } from '../ui/Tooltip.tsx';
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,

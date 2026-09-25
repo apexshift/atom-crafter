@@ -10,7 +10,7 @@ import { ipc } from '../ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import Tooltip, { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from '../ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,

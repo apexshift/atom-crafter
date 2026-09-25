@@ -1,5 +1,5 @@
 import React from 'react';
-import Tooltip from '../shortcuts/Tooltip.tsx';
+import Tooltip from './Tooltip.tsx';
 import { ErrorIcon, WarningIcon } from '../icons/index.ts';
 import type { FluidCheck } from '../fluid.ts';
 
@@ -58,7 +58,7 @@ export default function FluidBadge({ fluid }: FluidBadgeProps): React.JSX.Elemen
   );
 
   return (
-    <Tooltip content={tipContent} className="fluid-tip" placement="left" delay={0}>
+    <Tooltip content={tipContent} placement="left" delay={0}>
       {badge}
     </Tooltip>
   );

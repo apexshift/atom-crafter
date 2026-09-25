@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import Tooltip from '../shortcuts/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import { GradientRepeatIcon, RotateCcwIcon, RotateCwIcon, RadialClosestCornerIcon, RadialClosestSideIcon, RadialFarthestCornerIcon, RadialFarthestSideIcon } from '../icons/index.ts'
 import ColorSwatch from './components/ColorSwatch'
 import useScrub from './components/useScrub'
@@ -47,7 +47,7 @@ function RadialSizeControl({ value, busy, onChange }: { value: string; busy: boo
       {RADIAL_SIZES.map((s) => {
         const active = value === s.value
         return (
-          <Tooltip key={s.value} content={s.tip} className="u-segmented-popup" placement="right-start" delay={500}>
+          <Tooltip key={s.value} content={s.tip} placement="right-start" delay={500}>
             <button
               type="button"
               className={`embed-editor_grad-size ${active ? 'is-active' : ''}`}

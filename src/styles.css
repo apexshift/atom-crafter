@@ -1696,11 +1696,11 @@
 }
 .rail-btn:hover:not(:disabled) {
   background: var(--rail-btn-bg-hover);
-  color: var(--rail-tooltip-color);
+  color: var(--rail-btn-color-active);
 }
 .rail-btn.on {
   background: var(--rail-btn-bg-active);
-  color: var(--rail-tooltip-color);
+  color: var(--rail-btn-color-active);
 }
 
 .rail-divider {
@@ -1708,41 +1708,6 @@
   height: 1px;
   background: var(--rail-divider-color);
   flex-shrink: 0;
-}
-
-.rail-tooltip {
-  position: fixed;
-  z-index: 600;
-  transform: translateY(-50%);
-  background: var(--rail-tooltip-bg);
-  color: var(--rail-tooltip-color);
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.rail-tooltip::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  transform: translateY(-50%) rotate(45deg);
-  border-radius: 2px;
-  background: inherit;
-}
-/* Variant shown below its anchor (arrow points up, centered). */
-.rail-tooltip.below {
-  transform: translateX(-50%);
-}
-.rail-tooltip.below::before {
-  left: 50%;
-  top: -4px;
-  transform: translateX(-50%) rotate(45deg);
 }
 
 .panel {
@@ -8004,18 +7969,6 @@ textarea::selection {
   height: 100%;
 }
 
-.fluid-tip {
-  width: 260px;
-  padding: 8px 11px;
-  border-radius: 4px;
-  background: var(--color-bg-surface-overlay);
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text-primary);
-  font-size: 11px;
-  line-height: 1.45;
-  text-align: left;
-  pointer-events: none;
-}
 .fluid-tip-more {
   display: block;
   margin-top: 4px;
@@ -8732,24 +8685,6 @@ textarea::selection {
 
 /* ─── Shortcut Tooltip (#161) ───────────────────────────────────────────── */
 
-.s-tooltip {
-  background: var(--color-bg-surface-raised);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  pointer-events: none;
-  z-index: var(--z-tooltip);
-  white-space: nowrap;
-}
-
-.s-tooltip[data-expanded] {
-  white-space: normal;
-}
-
 .s-tooltip-body {
   display: flex;
   flex-direction: column;
@@ -8786,15 +8721,6 @@ textarea::selection {
   white-space: normal;
 }
 
-.s-tooltip-arrow {
-  position: absolute;
-  right: 100%;
-  top: 10px;
-  border: 6px solid transparent;
-  border-right-color: var(--color-bg-surface-raised);
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* Stage 1 -> 2 grows the body from its auto width; interpolate-size lets
      that (auto -> length) animate instead of snapping. */
@@ -8804,9 +8730,6 @@ textarea::selection {
   }
   .s-tooltip-desc {
     animation: s-tooltip-in var(--ui-anim) both;
-  }
-  .s-tooltip {
-    animation: s-tooltip-in var(--transition-fast) both;
   }
   @keyframes s-tooltip-in {
     from {

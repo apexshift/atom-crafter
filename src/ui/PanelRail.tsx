@@ -17,7 +17,7 @@ import {
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import { FloatingDelayGroup } from '../shortcuts/Tooltip.tsx';
+import { FloatingDelayGroup } from './Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
