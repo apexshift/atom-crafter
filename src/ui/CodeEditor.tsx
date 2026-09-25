@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
-import { EditorState } from '@codemirror/state';
-import { keymap } from '@codemirror/view';
+import { EditorState, Compartment } from '@codemirror/state';
+import { keymap, Decoration } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
@@ -37,8 +37,8 @@ export const appTheme = EditorView.theme(
     // code is the one place a selection looks different.
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
       { backgroundColor: 'var(--color-selection-bg)' },
-    '.cm-content ::selection': { backgroundColor: 'var(--color-selection-bg)', color: '#ffffff' },
-    '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
+    '.cm-content ::selection': { backgroundColor: 'var(--color-selection-bg)', color: 'var(--code-selection-color)' },
+    '.cm-activeLine': { backgroundColor: 'var(--code-active-line-bg)' },
     // Find results. Every hit gets a quiet blue wash; the one you're ON gets
     // amber with an edge, so running through matches is a colour changing
     // places rather than a list of identical highlights to count through.
@@ -62,7 +62,7 @@ export const appTheme = EditorView.theme(
     },
     '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-text-secondary)' },
     '.cm-matchingBracket': {
-      backgroundColor: 'rgba(0, 153, 255, 0.2)',
+      backgroundColor: 'var(--code-matching-bracket-bg)',
       outline: 'none',
     },
     '.cm-tooltip': {
@@ -105,18 +105,47 @@ export const appHighlight = syntaxHighlighting(
   )
 );
 
+export type CodeEditorTokenHighlight = {
+  from: number;
+  to: number;
+  className: string;
+};
+
 export interface CodeEditorProps {
   value?: string;
   language?: string;
   onChange?: (text: string) => void;
+  onSelectionChange?: (position: number) => void;
   revealLine?: number;
+  tokenHighlights?: CodeEditorTokenHighlight[];
+  readOnly?: boolean;
 }
 
-export default function CodeEditor({ value, language, onChange, revealLine }: CodeEditorProps): React.JSX.Element {
+function buildHighlightExt(highlights: CodeEditorTokenHighlight[], docLength: number) {
+  const ranges = highlights
+    .filter((h) => h.from >= 0 && h.to > h.from && h.to <= docLength)
+    .sort((a, b) => a.from - b.from || a.to - b.to)
+    .map((h) => Decoration.mark({ class: h.className }).range(h.from, h.to));
+  return ranges.length ? EditorView.decorations.of(Decoration.set(ranges, true)) : [];
+}
+
+export default function CodeEditor({
+  value,
+  language,
+  onChange,
+  onSelectionChange,
+  revealLine,
+  tokenHighlights,
+  readOnly,
+}: CodeEditorProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  onSelectionChangeRef.current = onSelectionChange;
+  const highlightCompartmentRef = useRef(new Compartment());
+  const readOnlyCompartmentRef = useRef(new Compartment());
 
   useEffect(() => {
     const host = hostRef.current;
@@ -148,6 +177,10 @@ export default function CodeEditor({ value, language, onChange, revealLine }: Co
                 ],
               })
             : javascript({ typescript: true });
+
+    const highlightCompartment = highlightCompartmentRef.current;
+    const readOnlyCompartment = readOnlyCompartmentRef.current;
+
     const view = new EditorView({
       parent: host,
       state: EditorState.create({
@@ -164,8 +197,28 @@ export default function CodeEditor({ value, language, onChange, revealLine }: Co
           lang,
           appTheme,
           appHighlight,
+          readOnlyCompartment.of([
+            EditorState.readOnly.of(!!readOnly),
+            EditorView.editable.of(!readOnly),
+          ]),
+          highlightCompartment.of(buildHighlightExt(tokenHighlights ?? [], (value ?? '').length)),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
+            if (u.selectionSet) onSelectionChangeRef.current?.(u.state.selection.main.head);
+          }),
+          EditorView.domEventHandlers({
+            pointerup: (_event, view) => {
+              window.requestAnimationFrame(() =>
+                onSelectionChangeRef.current?.(view.state.selection.main.head)
+              );
+              return false;
+            },
+            focus: (_event, view) => {
+              window.requestAnimationFrame(() =>
+                onSelectionChangeRef.current?.(view.state.selection.main.head)
+              );
+              return false;
+            },
           }),
         ],
       }),
@@ -200,6 +253,29 @@ export default function CodeEditor({ value, language, onChange, revealLine }: Co
     });
     view.focus();
   }, [revealLine, value]);
+
+  // Update read-only mode without recreating the editor.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: readOnlyCompartmentRef.current.reconfigure([
+        EditorState.readOnly.of(!!readOnly),
+        EditorView.editable.of(!readOnly),
+      ]),
+    });
+  }, [readOnly]);
+
+  // Update token highlight decorations when highlights or doc length changes.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: highlightCompartmentRef.current.reconfigure(
+        buildHighlightExt(tokenHighlights ?? [], view.state.doc.length)
+      ),
+    });
+  }, [tokenHighlights, value]);
 
   return <div ref={hostRef} className="cm-host" />;
 }
