@@ -137,7 +137,9 @@
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(list\\(d.keys\\(\\)\\)[:20]\\)\")",
       "Bash(python3 *)",
       "Bash(pnpm lint *)",
-      "Bash(grep -n \"#[0-9a-fA-F]\\\\{3,\\\\}\" /Users/aaron/Sites/apex/atom-crafter/src/tokens/semantic.css)"
+      "Bash(grep -n \"#[0-9a-fA-F]\\\\{3,\\\\}\" /Users/aaron/Sites/apex/atom-crafter/src/tokens/semantic.css)",
+      "Bash(echo \"EXIT:$?\")",
+      "Read(//dev/**)"
     ]
   }
 }
