@@ -13,28 +13,7 @@ import { useSoundHere } from './soundScope.jsx';
 import { ChevronDownIcon, CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
 
-// Where a popup of `wanted` pixels goes, given the trigger's box and the
-// window height. Below unless it doesn't fit and above has more room; capped
-// only when the chosen side is genuinely smaller than the list, so a list that
-// fits is never given a scrollbar it doesn't need.
-export const POPUP_GAP = 4;
-const POPUP_EDGE = 8; // never sit flush against the window edge
-const POPUP_MIN = 120; // a cramped window still shows a few rows
-export function popupBox(
-  rect: { top: number; bottom: number },
-  wanted: number,
-  winH: number,
-): { top?: number; bottom?: number; maxHeight?: number } {
-  const roomBelow = winH - rect.bottom - POPUP_GAP - POPUP_EDGE;
-  const roomAbove = rect.top - POPUP_GAP - POPUP_EDGE;
-  const up = wanted > roomBelow && roomAbove > roomBelow;
-  const room = Math.max(POPUP_MIN, up ? roomAbove : roomBelow);
-  return {
-    top: up ? undefined : rect.bottom + POPUP_GAP,
-    bottom: up ? winH - rect.top + POPUP_GAP : undefined,
-    maxHeight: wanted > room ? room : undefined,
-  };
-}
+import { popupBox } from './Select.js';
 
 export interface DropdownOption {
   value: string;

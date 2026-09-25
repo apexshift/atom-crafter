@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import Dropdown from '../src/ui/Dropdown.jsx';
+import Select from '../src/ui/Select.jsx';
 import { SoundHere } from '../src/ui/soundScope.jsx';
 import { setSoundEnabled } from '../src/ui/sound.js';
 import fs from 'fs';
@@ -73,25 +73,25 @@ describe('panel-sound — which panels answer with a sound', () => {
     const host = document.createElement('div');
     rootEl.appendChild(host);
     const root = createRoot(host);
-    const field = React.createElement(Dropdown, { value: 'a', options: OPTIONS, onChange: () => {} } as any);
+    const field = React.createElement(Select, { value: 'a', options: OPTIONS, onChange: () => {} } as any);
     await act(async () => {
       root.render(inScope ? React.createElement(SoundHere, null, field) : field);
     });
-    const trigger = () => host.querySelector('.dd-trigger') as HTMLElement;
-    const rows = () => [...document.querySelectorAll('.dd-option')];
+    const trigger = () => host.querySelector('[aria-haspopup="listbox"]') as HTMLElement;
+    const listbox = () => host.querySelector('[role="listbox"]') as HTMLElement;
+    const rows = () => [...document.querySelectorAll('.u-select-option')];
     return {
       host,
       rows,
       open: async () => {
         await act(async () => {
-          trigger().dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
           trigger().dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
       },
       down: async () => {
         await new Promise((r) => setTimeout(r, 40));
         await act(async () => {
-          trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+          listbox().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
         });
       },
       done: async () => { await act(async () => { root.unmount(); }); host.remove(); },

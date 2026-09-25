@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
-import Dropdown from '../src/ui/Dropdown.jsx';
+import Select from '../src/ui/Select.jsx';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -85,60 +85,81 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
     host.remove();
   });
 
-  test('hovering an option applies it once; picking it does not ask again', async () => {
+  test('Select onPreview: navigating previews; Escape reverts; Enter commits', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root2 = createRoot(host);
-    const applied: string[] = [];
+    const previewed: (string | null)[] = [];
+    const committed: string[] = [];
     const OPTIONS = [
       { value: 'main', label: 'main' },
       { value: 'play', label: 'play' },
       { value: 'pause', label: 'pause' },
     ];
-    const show = (value: string) =>
-      act(async () => {
-        root2.render(
-          React.createElement(Dropdown as any, {
-            value,
-            options: OPTIONS,
-            onChange: (v: string) => applied.push(v),
-          })
-        );
-        await settle(20);
-      });
-    await show('main');
     await act(async () => {
-      (find('.dd-trigger') as HTMLElement).click();
+      root2.render(
+        React.createElement(Select as any, {
+          value: 'main',
+          options: OPTIONS,
+          onChange: (v: string) => committed.push(v),
+          onPreview: (v: string | null) => previewed.push(v),
+        })
+      );
       await settle(20);
     });
-    const option = (label: string) => all('.dd-option').find((o) => o.textContent?.trim() === label);
-    const hover = (label: string) =>
-      act(async () => {
-        option(label)?.dispatchEvent(
-          new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })
-        );
-        await settle(20);
-      });
-
-    await hover('play');
-    expect(applied.join() === 'play', ['hovering an option applies it, so the canvas can show it', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
-      option('play')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
       await settle(20);
     });
-    expect(applied.join() === 'play', ['and picking the option you hovered does not ask for it again', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.popup-surface'), ['the popup closes on the pick', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
 
+    // ArrowDown from 'main' (index 0) to 'play' (index 1).
     await act(async () => {
-      (find('.dd-trigger') as HTMLElement).click();
+      find('[role="listbox"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      await settle(20);
+    });
+    expect(previewed.at(-1) === 'play', ['moving highlight calls onPreview with the option', String(previewed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+
+    // Escape: no pick → onPreview(null), no commit.
+    await act(async () => {
+      find('[role="listbox"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+      );
+      await settle(20);
+    });
+    expect(previewed.at(-1) === null, ['Escape fires onPreview(null) — the revert signal', String(previewed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(committed.length === 0, ['Escape does not commit', String(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!find('.popup-surface'), 'popup closed on Escape').toBe(true);
+
+    // Open again, navigate to 'pause', pick with Enter.
+    await act(async () => {
+      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
       await settle(20);
     });
     await act(async () => {
-      option('pause')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      find('[role="listbox"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
       await settle(20);
     });
-    expect(applied.join() === 'play,pause', ['a pick nobody hovered is applied', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    await act(async () => {
+      find('[role="listbox"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      await settle(20);
+    });
+    await act(async () => {
+      find('[role="listbox"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+      await settle(20);
+    });
+    expect(committed.at(-1) === 'pause', ['Enter commits via onChange', String(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!find('.popup-surface'), 'popup closes on pick').toBe(true);
+
     await act(async () => root2.unmount());
     host.remove();
   });

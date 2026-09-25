@@ -2278,7 +2278,6 @@
   align-items: center;
   gap: 4px;
 }
-.framework-scale-ratio-row .dd-trigger,
 .framework-scale-ratio-row .u-select {
   flex: 1;
   min-width: 0;
@@ -6322,7 +6321,6 @@ body > .embed-editor_provenance {
   flex-shrink: 0;
   max-width: 220px;
 }
-.route-picker .dd-trigger,
 .route-picker .u-select-button {
   height: 22px;
   padding: 0 6px;

@@ -14,6 +14,8 @@ import { useSoundHere } from './soundScope.jsx'
 import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
 import { panelBounds } from '../style-panel/lib/panel-box.ts'
+import './Select.css'
+import '../style-panel/utilities.css'
 
 export const POPUP_GAP = 4
 const POPUP_EDGE = 8
@@ -33,8 +35,28 @@ export function popupBox(
     maxHeight: wanted > room ? room : undefined,
   }
 }
-import './Select.css'
-import '../style-panel/utilities.css'
+
+// Encapsulates the previewOriginRef pattern for Select callers that need live
+// preview with revert-on-dismiss. Pass the same ref and the current committed
+// value on every render; spread the result onto <Select onChange onPreview>.
+export function selectPreviewHandlers(
+  ref: { current: string | null },
+  currentValue: string,
+  apply: (v: string) => void,
+): { onChange: (v: string) => void; onPreview: (v: string | null) => void } {
+  return {
+    onChange(v) { ref.current = null; apply(v); },
+    onPreview(v) {
+      if (v === null) {
+        const orig = ref.current; ref.current = null;
+        if (orig !== null) apply(orig);
+      } else {
+        if (ref.current === null) ref.current = currentValue;
+        apply(v);
+      }
+    },
+  };
+}
 
 export type SelectOption<T extends string> = {
   value: T
