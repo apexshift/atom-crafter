@@ -183,6 +183,9 @@ export const ipc = {
   component: {
     create: (payload?: unknown) => invoke(() => window.avb.createComponent(payload), 'page/unknown'),
     usage:  (payload?: unknown) => invoke(() => window.avb.componentUsage(payload), 'page/unknown'),
+    readProperties: (payload: Parameters<AvbBridge['readComponentProperties']>[0]) => window.avb.readComponentProperties(payload),
+    editProperties: (payload: Parameters<AvbBridge['editComponentProperties']>[0]) => window.avb.editComponentProperties(payload),
+    renameProperty: (payload: Parameters<AvbBridge['renameComponentProperty']>[0]) => window.avb.renameComponentProperty(payload),
   },
   assets: {
     list:        (projectPath?: string) => invoke(() => window.avb.listAssets(projectPath), 'assets/unknown'),

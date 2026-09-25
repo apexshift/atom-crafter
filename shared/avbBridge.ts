@@ -79,6 +79,8 @@ import type {
   MenuChannel,
 } from './ipcContracts';
 import type { FrameworkSettings } from './frameworkSettings';
+import type { ComponentProperties, PropertyChange } from './componentProperties';
+import type { Result as SharedResult } from './result';
 
 export interface AvbBridge {
   platform: string;
@@ -174,6 +176,9 @@ export interface AvbBridge {
   rebaseImport: (payload?: unknown) => Promise<unknown>;
   createComponent: (payload?: unknown) => Promise<unknown>;
   componentUsage: (payload?: unknown) => Promise<unknown>;
+  readComponentProperties: (payload: { projectPath: string; file: string }) => Promise<ComponentProperties>;
+  editComponentProperties: (payload: { projectPath: string; file: string; source: string; change: PropertyChange }) => Promise<SharedResult<ComponentProperties>>;
+  renameComponentProperty: (payload: { projectPath: string; file: string; source: string; rename: { from: string; to: string } }) => Promise<SharedResult<ComponentProperties>>;
   dynamicPaths: (payload?: unknown) => Promise<unknown>;
   injectedRoutes: (payload?: unknown) => Promise<unknown>;
   sampleEntry: (payload?: unknown) => Promise<unknown>;

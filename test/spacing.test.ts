@@ -383,8 +383,8 @@ describe('spacing — dragging a side of the spacing box', () => {
     expect(/rects\[selPath\]/.test(pane), 'over the selected element').toBe(true);
     expect(/spacing\[selPath\]/.test(pane), 'from what the page measured').toBe(true);
     const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
-    expect(/\.spacing-band\.is-padding \{ --band: #ec4899; \}/.test(css), 'padding is pink').toBe(true);
-    expect(/\.spacing-band\.is-margin \{ --band: #3b82f6; \}/.test(css), 'and margin is blue').toBe(true);
+    expect(/\.spacing-band\.is-padding \{\s*--band: #ec4899;\s*\}/.test(css), 'padding is pink').toBe(true);
+    expect(/\.spacing-band\.is-margin \{\s*--band: #3b82f6;\s*\}/.test(css), 'and margin is blue').toBe(true);
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
     expect(/onSpacingHover=\{setSpacingHover\}/.test(app) && /spacingHover=\{spacingHover\}/.test(app), ['the panel is wired to the canvas', 'the style panel reports a hover nothing is listening to'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const preload = fs.readFileSync(path.join(ROOT, 'electron', 'preload.ts'), 'utf8');

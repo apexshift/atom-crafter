@@ -2,7 +2,7 @@
 // Variant E, #261): loading / error / ready states around
 // PropertyPanelContent. Wires useComponentProperties to the real IPC bridge;
 // every IO argument can be overridden, which is how the tests drive it
-// without touching window.avb.
+// without touching the bridge.
 
 import React from 'react';
 import {

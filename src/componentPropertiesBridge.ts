@@ -1,6 +1,7 @@
 // Typed renderer-side wrappers for the ComponentPropertiesPanel IPC calls.
 
 import type { ComponentProperties, PropertyChange } from '../shared/componentProperties.ts';
+import { ipc } from './ipc.ts';
 import type { Result } from '../shared/result.ts';
 
 /** Reads the prop declarations from the component at `file` inside `projectPath`. */
@@ -8,7 +9,7 @@ export function readComponentProperties(
   projectPath: string,
   file: string
 ): Promise<ComponentProperties> {
-  return (window as any).avb.readComponentProperties({ projectPath, file });
+  return ipc.component.readProperties({ projectPath, file });
 }
 
 /**
@@ -22,7 +23,7 @@ export function editComponentProperties(
   source: string,
   change: PropertyChange
 ): Promise<Result<ComponentProperties>> {
-  return (window as any).avb.editComponentProperties({ projectPath, file, source, change });
+  return ipc.component.editProperties({ projectPath, file, source, change });
 }
 
 /**
@@ -38,5 +39,5 @@ export function renameComponentProperty(
   source: string,
   rename: { from: string; to: string }
 ): Promise<Result<ComponentProperties>> {
-  return (window as any).avb.renameComponentProperty({ projectPath, file, source, rename });
+  return ipc.component.renameProperty({ projectPath, file, source, rename });
 }

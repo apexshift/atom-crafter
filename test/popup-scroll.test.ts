@@ -123,7 +123,7 @@ describe('popup-scroll — panel locked while a popup is open', () => {
   describe('CSS and source checks', () => {
     test('the locked panel stops scrolling', () => {
       const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
-      expect(/\.style-panel-host\.is-locked > \* \{ overflow-y: hidden; \}/.test(css), 'the locked panel stops scrolling').toBe(true);
+      expect(/\.style-panel-host\.is-locked > \* \{\s*overflow-y: hidden;\s*\}/.test(css), 'the locked panel stops scrolling').toBe(true);
       expect(/scrollbar-gutter:\s*stable/.test(css), 'and its gutter is reserved, so losing the bar costs no layout').toBe(true);
     });
 

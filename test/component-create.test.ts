@@ -615,7 +615,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ reason: 'Select an element on the canvas first.' });
       expect(!document.querySelector('.modal'), ['with nothing selected it asks nothing', 'asked for a name with nothing to name'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8');
+      const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8').replace(/"/g, "'");
       const binding = appSource.slice(
         appSource.indexOf("case 'makeComponent':") - 50,
         appSource.indexOf("case 'makeComponent':") + 400

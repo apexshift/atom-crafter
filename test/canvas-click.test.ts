@@ -66,7 +66,7 @@ describe('canvas-click — what a click on the canvas means', () => {
 
     test('closing is the only thing that closes', () => {
       const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
-      expect((app.match(/kind === 'close'/g) || []).length === 1 && /if \(kind === 'nothing'\) return;/.test(app), 'and closing is the only thing that closes').toBe(true);
+      expect((app.match(/kind === ['"]close['"]/g) || []).length === 1 && /if \(kind === ['"]nothing['"]\) return;/.test(app), 'and closing is the only thing that closes').toBe(true);
     });
   });
 });

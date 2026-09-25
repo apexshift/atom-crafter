@@ -16,8 +16,8 @@ describe('undo-reach', () => {
 
   // The handler, from the line that registers it to the one that registers redo.
   const undoHandler = app.slice(
-    app.indexOf("ipc.menu.on('undo'"),
-    app.indexOf("ipc.menu.on('copy'")
+    app.search(/ipc\.menu\.on\(['"]undo['"]/),
+    app.search(/ipc\.menu\.on\(['"]copy['"]/)
   );
 
   test('the undo handler is wired and unrestricted', () => {
