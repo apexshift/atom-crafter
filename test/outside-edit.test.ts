@@ -74,7 +74,7 @@ describe('outside-edit — an edit the app did not make', () => {
     expect(/pageChangeExternal = pageChangeExternal \|\| external;/.test(watch), ['the flag survives the debounce that batches them', 'an outside edit batched with an app write loses the flag'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8');
-    expect(/if \(d\?\.external\) tellCanvas\(\{ type: 'avb:patch-now' \}\);/.test(app), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/if \(isRecord\(d\) && d\.external\) tellCanvas\(\{ type: ['"]avb:patch-now['"] \}\);/.test(app), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const morph = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
     expect(/import\.meta\.hot\.on\('avb:page-changed', update\)/.test(morph), ['and the client still listens to the socket as well', 'the fast path is gone'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

@@ -179,6 +179,7 @@ describe('bridge — everything the app asks for, against everything that answer
       path.join(root, 'src', 'ipcFake.ts'),
       path.join(root, 'src', 'global.d.ts'),
       path.join(root, 'src', 'welcomeBridge.ts'),
+      path.join(root, 'src', 'catalogue', 'main.tsx'),
     ]);
     const leaks: string[] = [];
     for (const file of sources) {

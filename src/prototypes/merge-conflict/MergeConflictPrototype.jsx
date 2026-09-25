@@ -24,7 +24,7 @@ function Switcher({ current, onPick }) {
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'ArrowRight') go(1);
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey); // widget-local: ←/→ step the prototype switcher.
     return () => window.removeEventListener('keydown', onKey);
   });
 

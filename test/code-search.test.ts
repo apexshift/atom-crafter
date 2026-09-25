@@ -119,7 +119,7 @@ describe('code-search — find, inside a code block', () => {
     const brRule = panelRules.find((rule) => /\bbr\b/.test(rule.selector));
     expect(!!brRule && /flex-basis:\s*100%/.test(brRule.toString()), ['the row break is given a row to break', brRule?.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const fieldRules = panelRules.filter((rule) => /input(\.cm-textfield|\[name=search\])/.test(rule.selector));
+    const fieldRules = panelRules.filter((rule) => /input(\.cm-textfield|\[name=["']?search["']?\])/.test(rule.selector));
     const shorthand = fieldRules.filter((rule) => rule.some((decl: any) => decl.prop === 'background'));
     expect(shorthand.length === 0, ['nothing paints over the query field with the background shorthand', shorthand.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(fieldRules.some((rule) => rule.some((decl: any) => decl.prop === 'background-image' && /svg/.test(decl.value))), ['and the field carries a magnifier', fieldRules.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
