@@ -5,10 +5,14 @@
 | `--dropdown-trigger-bg` | `var(--surface-control)` | `var(--surface-control)` | Trigger button background. |
 | `--dropdown-trigger-bg-hover` | `var(--color-bg-hover)` | `var(--color-bg-hover)` | Trigger button background on hover. |
 | `--dropdown-trigger-border-focus` | `var(--color-border-focus)` | `var(--color-border-focus)` | Trigger button border color on focus. |
-| `--dropdown-popup-bg` | `var(--color-bg-surface-overlay)` | `var(--color-bg-surface-overlay)` | Popup panel background. |
-| `--dropdown-popup-border` | `var(--color-border-strong)` | `var(--color-border-strong)` | Popup panel border color. |
 | `--dropdown-option-color` | `var(--color-text-primary)` | `var(--color-text-primary)` | Default option text color. |
 | `--dropdown-option-bg-hover` | `var(--color-selection-bg)` | `var(--color-selection-bg)` | Option row background on hover. |
+| `--popup-surface-bg` | `var(--color-bg-surface-overlay)` | `var(--color-bg-surface-overlay)` | Popup panel background. |
+| `--popup-surface-border-color` | `var(--color-border-strong)` | `var(--color-border-strong)` | Popup panel border color. |
+| `--popup-surface-border-width` | `1px` | `` | Popup panel border width. |
+| `--popup-surface-radius` | `var(--radius-sm)` | `var(--radius-sm)` | Popup panel corner radius. |
+| `--popup-surface-padding` | `var(--space-2)` | `var(--space-2)` | Popup panel inner padding. |
+| `--popup-surface-z` | `400` | `` | Popup panel stacking order. |
 | `--modal-bg` | `var(--color-bg-surface-overlay)` | `var(--color-bg-surface-overlay)` | Modal dialog surface background. |
 | `--modal-border` | `var(--color-border-strong)` | `var(--color-border-strong)` | Modal dialog border color. |
 | `--confirm-danger-bg` | `var(--color-danger)` | `var(--color-danger)` | Destructive confirm button background. |

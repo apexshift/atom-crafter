@@ -4,6 +4,7 @@ import { dataTree, type DataTreeContext } from '../dataSuggest.js';
 import { BIND_PATH_RE, resolvePick, type BindContext } from '../bindings.js';
 import { deleteChipAtCaret } from './chipKeys.js';
 import { ElementLinkIcon } from '../icons/index.ts';
+import PopupSurface from './PopupSurface.tsx';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
@@ -628,8 +629,8 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
         }}
       />
       {chipMenu && (
-        <div
-          className="dd-popup bind-menu"
+        <PopupSurface
+          className="bind-menu"
           style={{ left: chipMenu.left, top: chipMenu.top, width: 260 }}
         >
           <DataPicker
@@ -640,7 +641,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
             onExpand={(node) => node.query && bindCtx?.onNeedSample?.(node.query.collection)}
             footer={false}
           />
-        </div>
+        </PopupSurface>
       )}
       {bubble && (
         <div

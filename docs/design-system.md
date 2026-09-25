@@ -265,7 +265,7 @@ Four files, one per product area:
 |---|---|
 | `src/tokens/components/shell.css` | PanelRail, GitChip, PageSwitcher |
 | `src/tokens/components/panels.css` | StructurePanel, PagesPanel, AssetsPanel, HistoryPanel, CmsPanel, ShortcutsPanel, WelcomeScreen, BreakpointManagerPopover |
-| `src/tokens/components/ui.css` | Dropdown, ConfirmDialog, Code, MoreMenu, FluidBadge |
+| `src/tokens/components/ui.css` | Dropdown, PopupSurface, ConfirmDialog, Code, MoreMenu, FluidBadge |
 | `src/tokens/components/style-panel.css` | ClassPicker, CodeEditor, EmbedEditor |
 
 ### Naming convention
@@ -348,10 +348,14 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 | `--dropdown-trigger-bg` | `var(--surface-control)` | Dropdown trigger background |
 | `--dropdown-trigger-bg-hover` | `var(--color-bg-hover)` | Dropdown trigger hover |
 | `--dropdown-trigger-border-focus` | `var(--color-border-focus)` | Dropdown trigger focus border |
-| `--dropdown-popup-bg` | `var(--color-bg-surface-overlay)` | Dropdown popup background |
-| `--dropdown-popup-border` | `var(--color-border-strong)` | Dropdown popup border |
 | `--dropdown-option-color` | `var(--color-text-primary)` | Dropdown option text |
 | `--dropdown-option-bg-hover` | `var(--color-selection-bg)` | Dropdown option hover background |
+| `--popup-surface-bg` | `var(--color-bg-surface-overlay)` | Popup panel background |
+| `--popup-surface-border-color` | `var(--color-border-strong)` | Popup panel border |
+| `--popup-surface-border-width` | `1px` | Popup panel border width |
+| `--popup-surface-radius` | `var(--radius-sm)` | Popup panel corner radius |
+| `--popup-surface-padding` | `var(--space-2)` | Popup panel inner padding |
+| `--popup-surface-z` | `400` | Popup panel stacking order |
 | `--modal-bg` | `var(--color-bg-surface-overlay)` | Modal dialog background |
 | `--modal-border` | `var(--color-border-strong)` | Modal dialog border |
 | `--confirm-danger-bg` | `var(--color-danger)` | Confirm dialog danger button background |

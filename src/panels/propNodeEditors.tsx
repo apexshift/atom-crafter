@@ -20,6 +20,7 @@ import {
   type DataCtx,
 } from './propBindings.tsx';
 import type { DataTreeNode } from '../ui/DataPicker.jsx';
+import PopupSurface from '../ui/PopupSurface.tsx';
 
 // Node-type-specific editors: the loop head (MapEditor) and the tag switcher
 // (TagField), each reached from PropsPanel's per-node-kind dispatch.
@@ -527,8 +528,8 @@ export function TagField({
         onKeyDown={onKeyDown}
       />
       {popupPos && (
-        <div
-          className="dd-popup class-suggest"
+        <PopupSurface
+          className="class-suggest"
           style={{ left: popupPos.left, top: popupPos.top, width: popupPos.width }}
         >
           {matches.map((o, i) => (
@@ -546,7 +547,7 @@ export function TagField({
               <span className="dd-option-label">{o.name}</span>
             </div>
           ))}
-        </div>
+        </PopupSurface>
       )}
     </div>
   );

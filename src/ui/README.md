@@ -165,6 +165,9 @@ at call sites to force a reset when switching what's being edited.
 - [Button.tsx](./Button.tsx) / [Button.css](./Button.css) — the one button: icon-only (`icon` + `aria-label`) or
   text (`children`, optionally with `icon`), with `active` and `danger` states, skinned from `--button-*`
   tokens. Use it rather than a new ad-hoc button class; a consumer class adds layout only.
+- [PopupSurface.tsx](./PopupSurface.tsx) / [PopupSurface.css](./PopupSurface.css) — the shared popup skin
+  (fixed, scrolling, bordered panel) from `--popup-*` tokens. Dropdown, ClassInput, the bind menus and the
+  class-suggest list all use it; a consumer class adds sizing or stacking, never skin.
 - [Tooltip.tsx](./Tooltip.tsx) / [Tooltip.css](./Tooltip.css) — the one custom tooltip: hover or focus
   after a delay, portaled to `<body>`, placed beside (or centred above/below) its anchor, one skin
   from `--tooltip-*` tokens. Pass `content={null}` to suppress it. Everything that wants a tooltip

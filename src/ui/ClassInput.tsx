@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { CheckIcon } from '../icons/index.ts';
+import PopupSurface from './PopupSurface.tsx';
 
 // Classes in a scale are named for it: gap-2 sits beside gap-1 and gap-4,
 // margin-top-6 beside margin-top-2. Everything up to the last dash or
@@ -317,8 +318,8 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
         {items}
       </div>
       {popupPos && (
-        <div
-          className="dd-popup class-suggest"
+        <PopupSurface
+          className="class-suggest"
           style={{ left: popupPos.left, top: popupPos.top, width: popupPos.width }}
         >
           {matches.map((s, i) => (
@@ -332,12 +333,12 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
               <span className="dd-option-label">{s}</span>
             </div>
           ))}
-        </div>
+        </PopupSurface>
       )}
       {family && (
-        <div
+        <PopupSurface
           ref={famRef}
-          className="dd-popup class-family"
+          className="class-family"
           style={{ left: family.left, top: family.top }}
         >
           {family.options.map((s, i) => (
@@ -356,7 +357,7 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
               <span className="dd-option-label">{s}</span>
             </div>
           ))}
-        </div>
+        </PopupSurface>
       )}
     </>
   );

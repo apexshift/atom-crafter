@@ -14,14 +14,25 @@
   --dropdown-trigger-bg-hover: var(--color-bg-hover);
   /* Trigger button border color on focus. */
   --dropdown-trigger-border-focus: var(--color-border-focus);
-  /* Popup panel background. */
-  --dropdown-popup-bg: var(--color-bg-surface-overlay);
-  /* Popup panel border color. */
-  --dropdown-popup-border: var(--color-border-strong);
   /* Default option text color. */
   --dropdown-option-color: var(--color-text-primary);
   /* Option row background on hover. */
   --dropdown-option-bg-hover: var(--color-selection-bg);
+
+  /* ── PopupSurface ───────────────────────────────────────────────────────── */
+
+  /* Popup panel background. */
+  --popup-surface-bg: var(--color-bg-surface-overlay);
+  /* Popup panel border color. */
+  --popup-surface-border-color: var(--color-border-strong);
+  /* Popup panel border width. */
+  --popup-surface-border-width: 1px;
+  /* Popup panel corner radius. */
+  --popup-surface-radius: var(--radius-sm);
+  /* Popup panel inner padding. */
+  --popup-surface-padding: var(--space-2);
+  /* Popup panel stacking order. */
+  --popup-surface-z: 400;
 
   /* ── ConfirmDialog (modal) ──────────────────────────────────────────────── */
 

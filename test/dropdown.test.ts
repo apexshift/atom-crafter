@@ -48,8 +48,8 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       (find('.dd-trigger') as HTMLElement).click();
       await settle(20);
     });
-    expect(!!find('.dd-popup'), 'the popup opens').toBe(true);
-    expect(!!find('.dd-popup.collection'), 'purple carries into the list').toBe(true);
+    expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
+    expect(!!find('.popup-surface.collection'), 'purple carries into the list').toBe(true);
     expect(all('.dd-option .dd-icon svg').length === ids.length, ['every option has a glyph', `${all('.dd-option .dd-icon svg').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!find('.dd-option.selected .dd-check svg'), 'the current one is ticked').toBe(true);
     expect(!!find('.dd-search'), 'the list has a filter box').toBe(true);
@@ -69,7 +69,7 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       await settle(20);
     });
     expect(picked === 2, ['Enter picks from the filtered list', `picked index ${picked}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.dd-popup'), 'and the popup closes').toBe(true);
+    expect(!find('.popup-surface'), 'and the popup closes').toBe(true);
 
     await render(ids.slice(0, 3));
     await act(async () => {
@@ -126,7 +126,7 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
       await settle(20);
     });
     expect(applied.join() === 'play', ['and picking the option you hovered does not ask for it again', applied.join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.dd-popup'), ['the popup closes on the pick', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!find('.popup-surface'), ['the popup closes on the pick', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       (find('.dd-trigger') as HTMLElement).click();
