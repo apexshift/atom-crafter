@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { SegBar, StackedField, LiveInput, PropLabel, GroupLabel, displayOf, type Props, type Seg } from './TypographySection'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { StackedField, LiveInput, PropLabel, GroupLabel, displayOf, type Props } from './TypographySection'
 import { parseFlexShorthand } from './lib/webflow'
 import { splitTopLevelSpaces } from './lib/background'
-import SegmentPill from './components/SegmentPill'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import {
   FlexShrinkIcon, FlexGrowIcon, FlexNoneIcon,
   CloseIcon, MoreIcon as MoreDotsIcon, ChevronDownIcon,
@@ -20,7 +20,7 @@ const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ')
 
 function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={onClick}>
+    <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={onClick}>
       {label}
     </button>
   )
@@ -30,39 +30,41 @@ function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
 
 // Sizing writes the `flex` shorthand — the three presets mirror Webflow's own
 // Flex Child sizing (Shrink if needed / Grow if possible / Don't shrink or grow).
-const FLEX_SEGS: readonly Seg[] = [
+// Used only by SizingControl (internal — not SegmentedControl options).
+type FlexSeg = { value: string; icon: React.ReactNode; label: string }
+const FLEX_SEGS: readonly FlexSeg[] = [
   { value: '0 1 auto', icon: <FlexShrinkIcon />, label: 'Shrink if needed' },
   { value: '1 1 0%', icon: <FlexGrowIcon />, label: 'Grow if possible' },
   { value: '0 0 auto', icon: <FlexNoneIcon />, label: "Don't shrink or grow" },
 ]
 
-const ALIGN_SELF_SEGS: readonly Seg[] = [
-  { value: 'auto', icon: <CloseIcon />, label: 'Auto' },
-  { value: 'flex-start', icon: <AlignSelfStartIcon />, label: 'Start' },
-  { value: 'center', icon: <AlignSelfCenterIcon />, label: 'Center' },
-  { value: 'flex-end', icon: <AlignSelfEndIcon />, label: 'End' },
-  { value: 'stretch', icon: <AlignSelfStretchIcon />, label: 'Stretch' },
-  { value: 'baseline', icon: <AlignSelfBaselineIcon />, label: 'Baseline' },
+const ALIGN_SELF_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'auto',       label: <CloseIcon />,           ariaLabel: 'Auto',     menuLabel: 'Auto'     },
+  { value: 'flex-start', label: <AlignSelfStartIcon />,  ariaLabel: 'Start',    menuLabel: 'Start'    },
+  { value: 'center',     label: <AlignSelfCenterIcon />, ariaLabel: 'Center',   menuLabel: 'Center'   },
+  { value: 'flex-end',   label: <AlignSelfEndIcon />,    ariaLabel: 'End',      menuLabel: 'End'      },
+  { value: 'stretch',    label: <AlignSelfStretchIcon />,ariaLabel: 'Stretch',  menuLabel: 'Stretch'  },
+  { value: 'baseline',   label: <AlignSelfBaselineIcon />,ariaLabel: 'Baseline',menuLabel: 'Baseline' },
 ]
 
 // justify-self = the item's INLINE-axis self alignment (grid items). Same glyphs as
 // align-self, but box-alignment keywords (start/end, not flex-start/flex-end).
-const JUSTIFY_SELF_SEGS: readonly Seg[] = [
-  { value: 'auto', icon: <CloseIcon />, label: 'Auto' },
-  { value: 'start', icon: <AlignSelfStartIcon />, label: 'Start' },
-  { value: 'center', icon: <AlignSelfCenterIcon />, label: 'Center' },
-  { value: 'end', icon: <AlignSelfEndIcon />, label: 'End' },
-  { value: 'stretch', icon: <AlignSelfStretchIcon />, label: 'Stretch' },
-  { value: 'baseline', icon: <AlignSelfBaselineIcon />, label: 'Baseline' },
+const JUSTIFY_SELF_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'auto',    label: <CloseIcon />,           ariaLabel: 'Auto',    menuLabel: 'Auto'    },
+  { value: 'start',   label: <AlignSelfStartIcon />,  ariaLabel: 'Start',   menuLabel: 'Start'   },
+  { value: 'center',  label: <AlignSelfCenterIcon />, ariaLabel: 'Center',  menuLabel: 'Center'  },
+  { value: 'end',     label: <AlignSelfEndIcon />,    ariaLabel: 'End',     menuLabel: 'End'     },
+  { value: 'stretch', label: <AlignSelfStretchIcon />,ariaLabel: 'Stretch', menuLabel: 'Stretch' },
+  { value: 'baseline',label: <AlignSelfBaselineIcon />,ariaLabel: 'Baseline',menuLabel: 'Baseline'},
 ]
 
 // Order presets: a lower order floats an item ahead of its siblings, a higher order
 // sinks it behind. The X writes the explicit default (`order: 0`); the label's Clear
 // removes the property.
-const ORDER_SEGS: readonly Seg[] = [
-  { value: '0', icon: <CloseIcon />, label: 'Default order' },
-  { value: '-1', icon: <span className="embed-editor_seg-text">First</span>, label: 'First' },
-  { value: '1', icon: <span className="embed-editor_seg-text">Last</span>, label: 'Last' },
+const ORDER_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: '0',  label: <CloseIcon />,                                              ariaLabel: 'Default order', menuLabel: 'Default order' },
+  { value: '-1', label: <span className="embed-editor_seg-text">First</span>,      ariaLabel: 'First',         menuLabel: 'First'         },
+  { value: '1',  label: <span className="embed-editor_seg-text">Last</span>,       ariaLabel: 'Last',          menuLabel: 'Last'          },
 ]
 
 // Canonicalize a flex-basis token so a zero in ANY unit (0 / 0px / 0%) compares equal
@@ -147,6 +149,9 @@ function SizingControl(props: Props) {
   const [singleCustom, setSingleCustom] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
+  const [animated, setAnimated] = useState(false)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -163,6 +168,28 @@ function SizingControl(props: Props) {
   const clearFlex = () => clearProp(['flex', 'flex-grow', 'flex-shrink', 'flex-basis'])
   const flexProp = flexLabelProp(read)
 
+  // 0–2: preset buttons; 3: "..." button; -1: no selection (custom single-value mode)
+  const selectedIndex = showSingle ? -1 :
+    (showPanel || customTriple) ? 3 :
+    FLEX_SEGS.findIndex((s) => s.value === current)
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
+    if (!root || !button) { setIndicator(null); return }
+    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [selectedIndex])
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setAnimated(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+
   const pickPreset = (value: string) => { setMenuOpen(false); setSingleCustom(false); setPanelOpen(false); setProp('flex', value, false) }
   const togglePanel = () => {
     // Opening from a preset seeds a sensible custom starting point (grow 1 / shrink 0 / auto).
@@ -174,15 +201,21 @@ function SizingControl(props: Props) {
     <>
       <div className="embed-editor_size-row">
         <PropLabel label="Sizing" prop={flexProp} d={displayOf(read(flexProp))} contributors={read(flexProp)?.contributors ?? []} busy={busy} onClear={clearFlex} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <div ref={rootRef} className={`embed-editor_display ${showSingle ? 'is-custom' : ''}`} role="group" aria-label="Flex sizing">
-          <SegmentPill />
+        <div ref={rootRef} className={`u-segmented${showSingle ? ' is-custom' : ''}`} role="group" aria-label="Flex sizing">
+          <span
+            className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
+            aria-hidden="true"
+            style={indicator
+              ? { transform: `translateX(${indicator.x}px)`, width: `${indicator.width}px` }
+              : { opacity: 0 }}
+          />
           {showSingle ? (
             <LiveInput
               value={current}
               busy={busy}
               placeholder="unset, var(…)"
               ariaLabel="Flex sizing"
-              className="embed-editor_value-input embed-editor_display-input"
+              className="embed-editor_value-input u-segmented-input"
               prop="flex"
               onCommit={(value, important) => setProp('flex', value, important)}
               onLiveCommit={(value, important) => liveSetProp('flex', value, important)}
@@ -190,13 +223,14 @@ function SizingControl(props: Props) {
             />
           ) : (
             <>
-              {FLEX_SEGS.map((seg) => (
+              {FLEX_SEGS.map((seg, index) => (
                 <button
                   key={seg.value}
+                  ref={(el) => { buttonsRef.current[index] = el }}
                   type="button"
                   role="radio"
                   aria-checked={current === seg.value}
-                  className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
+                  className={`u-segmented-button${current === seg.value ? ' is-selected' : ''}`}
                   disabled={busy}
                   aria-label={seg.label}
                   title={seg.label}
@@ -206,8 +240,9 @@ function SizingControl(props: Props) {
                 </button>
               ))}
               <button
+                ref={(el) => { buttonsRef.current[3] = el }}
                 type="button"
-                className={`embed-editor_display-seg ${showPanel || customTriple ? 'is-selected' : ''}`}
+                className={`u-segmented-button${showPanel || customTriple ? ' is-selected' : ''}`}
                 disabled={busy}
                 aria-pressed={showPanel || customTriple}
                 aria-label="Customize grow and shrink behavior"
@@ -220,7 +255,7 @@ function SizingControl(props: Props) {
           )}
           <button
             type="button"
-            className="embed-editor_display-arrow"
+            className="u-segmented-arrow"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label="More flex sizing options"
@@ -230,7 +265,7 @@ function SizingControl(props: Props) {
             <ChevronDownIcon />
           </button>
           {menuOpen ? (
-            <div className="embed-editor_display-menu" role="menu">
+            <div className="u-segmented-menu" role="menu">
               {showSingle
                 ? FLEX_SEGS.map((seg) => <MenuItem key={seg.value} label={seg.label} onClick={() => pickPreset(seg.value)} />)
                 : <MenuItem label="Custom" onClick={() => { setMenuOpen(false); setPanelOpen(false); setSingleCustom(true) }} />}
@@ -371,43 +406,44 @@ export default function FlexChildSection(props: Props) {
 
       <div className="embed-editor_size-row">
         <PropLabel label="Align" prop="align-self" d={displayOf(read('align-self'))} contributors={read('align-self')?.contributors ?? []} busy={busy} onClear={() => clearProp('align-self')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <SegBar
-          segs={ALIGN_SELF_SEGS}
-          current={alignSelfCurrent(read)}
-          ariaLabel="Align self"
+        <SegmentedControl
+          variant="field"
+          options={ALIGN_SELF_OPTIONS}
+          value={alignSelfCurrent(read)}
+          important={displayOf(read('align-self')).important}
           prop="align-self"
+          fallback="auto"
           busy={busy}
+          ariaLabel="Align self"
           onCommit={(value, important) => setProp('align-self', value, important)}
-          onLiveCommit={(value, important) => liveSetProp('align-self', value, important)}
-          onClear={() => clearProp('align-self')}
         />
       </div>
       <div className="embed-editor_size-row">
         <PropLabel label="Justify" prop="justify-self" d={displayOf(read('justify-self'))} contributors={read('justify-self')?.contributors ?? []} busy={busy} onClear={() => clearProp('justify-self')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <SegBar
-          segs={JUSTIFY_SELF_SEGS}
-          current={justifySelfCurrent(read)}
-          ariaLabel="Justify self"
+        <SegmentedControl
+          variant="field"
+          options={JUSTIFY_SELF_OPTIONS}
+          value={justifySelfCurrent(read)}
+          important={displayOf(read('justify-self')).important}
           prop="justify-self"
+          fallback="auto"
           busy={busy}
+          ariaLabel="Justify self"
           onCommit={(value, important) => setProp('justify-self', value, important)}
-          onLiveCommit={(value, important) => liveSetProp('justify-self', value, important)}
-          onClear={() => clearProp('justify-self')}
         />
       </div>
       <div className="embed-editor_size-row">
         <PropLabel label="Order" prop="order" d={displayOf(read('order'))} contributors={read('order')?.contributors ?? []} busy={busy} onClear={() => clearProp('order')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <SegBar
-          segs={ORDER_SEGS}
-          current={orderCurrent(read)}
-          ariaLabel="Order"
+        <SegmentedControl
+          variant="field"
+          options={ORDER_OPTIONS}
+          value={orderCurrent(read)}
+          important={displayOf(read('order')).important}
           prop="order"
+          fallback="0"
           busy={busy}
-          moreSegment
-          moreValue="2"
+          ariaLabel="Order"
           onCommit={(value, important) => setProp('order', value, important)}
-          onLiveCommit={(value, important) => liveSetProp('order', value, important)}
-          onClear={() => clearProp('order')}
         />
       </div>
     </>

@@ -1,133 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import SegmentPill from './components/SegmentPill'
-import { commitInPlace } from './lib/commit-in-place'
-import Tooltip from '../ui/Tooltip'
-import { ChevronDownIcon } from '../icons/index.ts'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 
-// The value editor for `display`. For values we can represent it shows a
-// segmented bar (Block / Flex / Grid + a 4th slot for the inline set, None and
-// Contents). For anything else (var(--x), unset, table-cell, …) it shows an
-// editable text field. Both
-// modes carry a dropdown arrow: from the bar you can jump to inline values or
-// "Custom"; from a custom value you can jump back to any built-in.
-
-const PRIMARY = ['block', 'flex', 'grid'] as const
-const INLINE = ['inline-block', 'inline-flex', 'inline-grid', 'inline'] as const
-// The two that leave no box of their own: `none` takes the element and its
-// children off the page, `contents` takes only the box, so the children lay out
-// as if the element weren't there. Grouped together in the menu because that is
-// the question they answer — what happens to this element's own box.
-const BOXLESS = ['none', 'contents'] as const
-// 4th-slot values (the inline set + the boxless pair), used to detect the bar's
-// 4th segment.
-const OTHER = [...INLINE, ...BOXLESS] as const
-
-const SUPPORTED: ReadonlySet<string> = new Set<string>([...PRIMARY, ...OTHER])
-export const DISPLAY_VALUES: readonly string[] = [...PRIMARY, ...OTHER]
-
-// Compact labels for the bar's narrow 4th segment.
-const SHORT: Record<string, string> = {
-  none: 'None',
-  contents: 'Contents',
-  inline: 'Inline',
-  'inline-block': 'In-block',
-  'inline-flex': 'In-flex',
-  'inline-grid': 'In-grid',
-}
-// Full labels for the dropdown menu.
-const FULL: Record<string, string> = {
-  none: 'None',
-  contents: 'Contents',
-  inline: 'Inline',
-  'inline-block': 'Inline-block',
-  'inline-flex': 'Inline-flex',
-  'inline-grid': 'Inline-grid',
-}
+// The value editor for `display`. Shows Block / Flex / Grid / Inline as segments;
+// anything else (var(--x), none, inline-flex, …) falls through to the text input.
 
 const TOOLTIPS: Record<string, ReactNode> = {
   block: <><strong>Block</strong> elements start on a new line and take up the full available width.</>,
   flex: <><strong>Flex</strong> lays out its child elements on a horizontal or vertical axis.</>,
   grid: <><strong>Grid</strong> lets you place items within rows and columns.</>,
-  none: <><strong>None</strong> hides elements.</>,
-  contents: <><strong>Contents</strong> removes the element's own box. Its children stay, and lay out as though they were children of its parent.</>,
-  'inline-block': <><strong>Inline-block</strong> behaves like inline, but accepts width and height properties.</>,
-  'inline-flex': <><strong>Inline-flex</strong> behaves as an inline element. It stacks its content horizontally or vertically.</>,
-  'inline-grid': <><strong>Inline-grid</strong> behaves as an inline element. It stacks its content in rows and columns.</>,
   inline: <><strong>Inline</strong> is the default for text content. The text's font size and line height determine its size.</>,
 }
 
-const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
+const OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'block',  label: 'Block',  menuLabel: 'Block',  tooltip: TOOLTIPS.block  },
+  { value: 'flex',   label: 'Flex',   menuLabel: 'Flex',   tooltip: TOOLTIPS.flex   },
+  { value: 'grid',   label: 'Grid',   menuLabel: 'Grid',   tooltip: TOOLTIPS.grid   },
+  { value: 'inline', label: 'Inline', menuLabel: 'Inline', tooltip: TOOLTIPS.inline },
+]
+
+export const DISPLAY_VALUES: readonly string[] = OPTIONS.map(o => o.value)
+const DISPLAY_VALUE_SET: ReadonlySet<string> = new Set(DISPLAY_VALUES)
 
 /** True when the display value maps onto the segmented bar (not a free value). */
 export function isDisplayValueSupported(value: string): boolean {
-  return SUPPORTED.has(value.trim().toLowerCase())
-}
-
-function parseImportant(input: string): { value: string; important: boolean } {
-  const match = input.match(/!\s*important\s*$/i)
-  if (match) return { value: input.slice(0, match.index).trim(), important: true }
-  return { value: input.trim(), important: false }
-}
-const joinImportant = (value: string, important: boolean) => (important ? `${value} !important` : value)
-
-
-function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={selected}
-      className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  )
-}
-
-// Editable text field for a custom display value, shown next to the arrow.
-function CustomValueField({
-  value,
-  important,
-  busy,
-  inputRef,
-  onCommit,
-}: {
-  value: string
-  important: boolean
-  busy: boolean
-  inputRef: React.RefObject<HTMLInputElement | null>
-  onCommit: (value: string, important: boolean) => void
-}) {
-  const [draft, setDraft] = useState(joinImportant(value, important))
-  const focused = useRef(false)
-
-  // Mirror external edits, but never clobber what the user is typing.
-  useEffect(() => { if (!focused.current) setDraft(joinImportant(value, important)) }, [value, important])
-
-  const commit = () => {
-    const parsed = parseImportant(draft)
-    if (parsed.value && (parsed.value !== value.trim() || parsed.important !== important)) {
-      onCommit(parsed.value, parsed.important)
-    }
-  }
-
-  return (
-    <input
-      ref={inputRef}
-      className="embed-editor_value-input embed-editor_display-input"
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; commit() }}
-      onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
-      disabled={busy}
-      spellCheck={false}
-      aria-label="Value"
-      placeholder="custom value"
-    />
-  )
+  return DISPLAY_VALUE_SET.has(value.trim().toLowerCase())
 }
 
 export default function DisplayControl({
@@ -141,141 +37,17 @@ export default function DisplayControl({
   busy: boolean
   onCommit: (value: string, important: boolean) => void
 }) {
-  const current = value.trim().toLowerCase()
-  // The bar only represents a supported token *without* !important. Anything else
-  // — contents, unset, var(--x), or a supported token made !important — is custom.
-  const segmented = isDisplayValueSupported(current) && !important
-  const customMode = !segmented
-  const isPrimary = (PRIMARY as readonly string[]).includes(current)
-  // The 4th segment shows the chosen inline/none value, or None as the default.
-  const fourth = isPrimary ? 'none' : current
-
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-
-  // Close the menu on outside click / Escape.
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      if (rootRef.current?.contains(event.target as Node)) return
-      setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the display menu.
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  // After choosing Custom, focus (and select) the field once its `unset` write
-  // settles — the input is disabled mid-save, so we wait for busy to clear.
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) {
-      wantFocus.current = false
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [customMode, busy])
-
-  // Pick a built-in value → the segmented bar. Button mode has no !important, so
-  // committing without it also drops any prior !important (back to the buttons).
-  const pick = (next: string) => {
-    setOpen(false)
-    if (next !== current || important) onCommit(next, false)
-  }
-  // Switch to a free value: default it to `unset`, then focus for typing.
-  const enterCustom = () => {
-    setOpen(false)
-    wantFocus.current = true
-    onCommit('unset', false)
-  }
-
   return (
-    <div ref={rootRef} className={`embed-editor_display ${customMode ? 'is-custom' : ''}`} role="group" aria-label="Display">
-      {customMode ? (
-        <CustomValueField value={value} important={important} busy={busy} inputRef={inputRef} onCommit={onCommit} />
-      ) : (
-        <>
-          <SegmentPill />
-          {PRIMARY.map((option) => (
-            <Tooltip key={option} content={TOOLTIPS[option]} placement="right-start" delay={500}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={current === option}
-                className={`embed-editor_display-seg ${current === option ? 'is-selected' : ''}`}
-                disabled={busy}
-                onClick={() => pick(option)}
-              >
-                {cap(option)}
-              </button>
-            </Tooltip>
-          ))}
-          <Tooltip content={TOOLTIPS[fourth]} placement="right-start" delay={500}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!isPrimary}
-              className={`embed-editor_display-seg ${!isPrimary ? 'is-selected' : ''}`}
-              disabled={busy}
-              onClick={() => pick(fourth)}
-            >
-              {SHORT[fourth]}
-            </button>
-          </Tooltip>
-        </>
-      )}
-
-      <button
-        type="button"
-        className="embed-editor_display-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="More display options"
-        disabled={busy}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ChevronDownIcon />
-      </button>
-
-      {open ? (
-        <div className="embed-editor_display-menu" role="menu">
-          {customMode ? (
-            // From a custom value: offer every built-in to switch back to the bar.
-            <>
-              {PRIMARY.map((option) => (
-                <MenuItem key={option} label={cap(option)} selected={current === option} onClick={() => pick(option)} />
-              ))}
-              <div className="embed-editor_display-menu-divider" />
-              {INLINE.map((option) => (
-                <MenuItem key={option} label={FULL[option]} selected={current === option} onClick={() => pick(option)} />
-              ))}
-              <div className="embed-editor_display-menu-divider" />
-              {BOXLESS.map((option) => (
-                <MenuItem key={option} label={FULL[option]} selected={current === option} onClick={() => pick(option)} />
-              ))}
-            </>
-          ) : (
-            // From the bar: inline values, None, and an escape hatch to Custom.
-            <>
-              {INLINE.map((option) => (
-                <MenuItem key={option} label={FULL[option]} selected={current === option} onClick={() => pick(option)} />
-              ))}
-              <div className="embed-editor_display-menu-divider" />
-              {BOXLESS.map((option) => (
-                <MenuItem key={option} label={FULL[option]} selected={current === option} onClick={() => pick(option)} />
-              ))}
-              <div className="embed-editor_display-menu-divider" />
-              <MenuItem label="Custom" selected={false} onClick={enterCustom} />
-            </>
-          )}
-        </div>
-      ) : null}
-
-    </div>
+    <SegmentedControl
+      variant="field"
+      options={OPTIONS}
+      value={value}
+      important={important}
+      prop="display"
+      fallback="block"
+      busy={busy}
+      ariaLabel="Display"
+      onCommit={onCommit}
+    />
   )
 }
