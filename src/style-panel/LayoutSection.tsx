@@ -111,7 +111,7 @@ function parseGap(value: string): { row: string; col: string } {
 }
 
 // A length field with live-as-you-type updates, a commit on blur, and ↑/↓ number
-// stepping — the shared gap-cell input (mirrors PropField, minus the property binding).
+// stepping — the shared gap-cell input (a bare length input with no property binding).
 function GapInput({ value, busy, ariaLabel, axes, onLive, onCommit }: {
   value: string
   busy: boolean
