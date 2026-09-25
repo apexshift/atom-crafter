@@ -1,3 +1,4 @@
+// consumer: merge/delete buttons for a branch row; specific chrome, a relocation candidate.
 import React from 'react';
 import { MergeIcon, TrashIcon } from '../icons/index.ts';
 

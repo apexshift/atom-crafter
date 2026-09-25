@@ -1,3 +1,4 @@
+// consumer: the title-bar page switcher; specific chrome, a relocation candidate.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { comparePageNames, isCollectionRoute } from '../page/pageOrder.js';
