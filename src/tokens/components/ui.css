@@ -52,6 +52,11 @@
   /* Active search match outline color. */
   --code-search-selected-outline: var(--color-warning);
 
+  /* ── Select ─────────────────────────────────────────────────────────────── */
+
+  /* Gap between option rows in the open popup. */
+  --select-popup-gap: var(--space-1);
+
   /* ── MoreMenu ───────────────────────────────────────────────────────────── */
 
   /* Menu popup surface background. */

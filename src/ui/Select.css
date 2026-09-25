@@ -1,0 +1,12 @@
+/* Layout for the fixed-position popup produced by Select.tsx. The popup shell
+   (background, border, radius, overflow) comes from PopupSurface.css. This
+   file adds the item-list layout that .u-select-list provides for the
+   absolute-positioned variant, and co-locates the Select component's styles so
+   they are always loaded when the component is imported.
+   Reads only --select-* dials (tokens/components/ui.css). */
+
+.u-select-popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--select-popup-gap);
+}
