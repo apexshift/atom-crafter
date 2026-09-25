@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import { panelBounds } from '../lib/panel-box'
-import { useHoverTip } from './PropTip'
+import { useHoverTip } from './PropertyLabelTip'
 import type { ScrubHandlers } from './useScrub'
 import { ResetLabelIcon } from '../../icons/index.ts'
 

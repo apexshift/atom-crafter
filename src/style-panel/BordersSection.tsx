@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import type { SegmentedOption } from './components/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
@@ -87,7 +87,7 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
       disabled={busy}
       onReset={() => clearProp(clearProps ?? prop)}
       resetLabel="Clear"
-      tooltip={<PropTip props={tip} />}
+      tooltip={<PropertyLabelTip props={tip} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => (
         <>

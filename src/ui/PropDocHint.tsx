@@ -5,11 +5,11 @@ import Tooltip from '../shortcuts/Tooltip.tsx';
 // The "?" beside a prop's name, showing that prop's own documentation — the
 // comment written above it in the component's `interface Props`.
 
-export interface PropTipProps {
+export interface PropDocHintProps {
   text?: string;
 }
 
-export default function PropTip({ text }: PropTipProps): React.JSX.Element | null {
+export default function PropDocHint({ text }: PropDocHintProps): React.JSX.Element | null {
   if (!text) return null;
 
   return (

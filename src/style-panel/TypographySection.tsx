@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
-import { PropTip, ProvenanceLabel } from './components/PropTip'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from './components/Select'
 import SegmentedControl from './components/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
@@ -107,7 +107,7 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
-      tooltip={<PropTip props={tip} />}
+      tooltip={<PropertyLabelTip props={tip} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >
@@ -813,7 +813,7 @@ function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
       disabled={busy}
       onReset={onClear ?? (() => clearProp(prop))}
       resetLabel="Clear"
-      tooltip={<PropTip props={[prop]} />}
+      tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       menuNote={(close) => <ProvenanceList contributors={resolved?.contributors ?? []} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >

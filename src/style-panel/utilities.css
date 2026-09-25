@@ -497,7 +497,7 @@ body.is-scrubbing * {
 }
 .u-segmented-popup strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 
-/* Property-name tooltip (PropTip.tsx): the CSS property in mono, with an optional
+/* Property-name tooltip (PropertyLabelTip.tsx): the CSS property in mono, with an optional
    note — "set through another selector", "overridden by …" — beneath it. */
 .u-prop-tip {
   display: block;

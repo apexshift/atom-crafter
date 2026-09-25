@@ -104,7 +104,7 @@ model for its own slice of CSS properties. Non-trivial ones:
 
 - [`ColorPicker.tsx`](./components/ColorPicker.tsx) — the color picker popover (saturation/brightness square, hue/alpha sliders, eyedropper, hex/rgb/hsl fields). HSVA is canonical internal state; output notation mirrors whatever the value was already written in. Registers its own `keydown` for Escape — explicitly marked `// widget-local:` per the shortcuts-registry convention (CONTEXT.md calls this file out by name as the canonical widget-local example, distinct from a registry-tracked global shortcut).
 - [`FieldLabel.tsx`](./components/FieldLabel.tsx) — the reusable "blue when set" property caption: dim when empty, an active pill when set, click opens a reset menu, Option/Alt-click resets immediately. Also widget-local Escape handling.
-- [`PropTip.tsx`](./components/PropTip.tsx) — hover tooltip naming which CSS propert(ies) a label writes, plus `ProvenanceLabel`, the shared orange-label button (opens the provenance popover) used by every section.
+- [`PropertyLabelTip.tsx`](./components/PropertyLabelTip.tsx) — hover tooltip naming which CSS propert(ies) a label writes, plus `ProvenanceLabel`, the shared orange-label button (opens the provenance popover) used by every section.
 - [`Select.tsx`](./components/Select.tsx), [`SegmentedControl.tsx`](./components/SegmentedControl.tsx), [`SegmentPill.tsx`](./components/SegmentPill.tsx) — generic dropdown / segmented-button-bar widgets shared across sections.
 - [`useScrub.ts`](./components/useScrub.ts) — pointer-drag-to-change-number behavior, shared by nearly every numeric field.
 - [`ColorSwatch.tsx`](./components/ColorSwatch.tsx), [`DragSlider.tsx`](./components/DragSlider.tsx), [`LiveInput.tsx`](./components/LiveInput.tsx), [`PositionGrid.tsx`](./components/PositionGrid.tsx), [`ClassPicker.tsx`](./components/ClassPicker.tsx), [`CodeEditor.tsx`](./components/CodeEditor.tsx), [`IconButton.tsx`](./components/IconButton.tsx) — smaller single-purpose widgets (swatch button, drag-scrub number field, live-updating input, a 9-point origin grid, class token picker, syntax-highlighted code area).
@@ -162,7 +162,7 @@ interactions here.
   `atomcrafter:model` markers; anything in there is regenerated from the map
   every time.
 - Several `keydown`/`pointerdown` listeners in `components/` (ColorPicker,
-  FieldLabel, PropTip's hover tooltip) are intentionally widget-local and
+  FieldLabel, PropertyLabelTip's hover tooltip) are intentionally widget-local and
   carry `// widget-local:` comments — don't "fix" them by moving them into
   the shortcuts registry; see CONTEXT.md's Global shortcut / Widget-local
   entries.
