@@ -451,6 +451,14 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'developer',
     devOnly: true,
   },
+  {
+    id: 'openCatalogue',
+    label: 'Open Widget Catalogue',
+    description: 'Open the dev-only widget catalogue in the default browser.',
+    keys: ['Shift+CmdOrCtrl+K'],
+    category: 'developer',
+    devOnly: true,
+  },
 ];
 
 /**

@@ -96,7 +96,7 @@ const MATRIX = [
   { isMac: false, isDev: true },
 ] as const;
 
-const noopHandlers = { onUpdateCheck: () => {}, onRelaunch: () => {}, onReload: () => {} };
+const noopHandlers = { onUpdateCheck: () => {}, onRelaunch: () => {}, onReload: () => {}, onOpenCatalogue: () => {} };
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -180,8 +180,16 @@ describe('menu template', () => {
     }
   });
 
+  test('Open Widget Catalogue runs its handler', () => {
+    let opened = 0;
+    const template = menuTemplate(true, true, false, () => {}, { ...noopHandlers, onOpenCatalogue: () => opened++ });
+    const item = flatItems(template).find((i) => i.label === 'Open Widget Catalogue');
+    item!.click!();
+    expect(opened).toBe(1);
+  });
+
   test('devOnly items appear only in dev builds', () => {
-    const devIds = ['reloadAllCode', 'reloadWindow'] as const;
+    const devIds = ['reloadAllCode', 'reloadWindow', 'openCatalogue'] as const;
 
     for (const { isMac } of [{ isMac: true }, { isMac: false }]) {
       const devTemplate = menuTemplate(isMac, true, false, () => {}, noopHandlers);

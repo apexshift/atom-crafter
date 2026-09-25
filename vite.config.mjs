@@ -23,8 +23,23 @@ const iconSvgo = {
   ],
 };
 
+// Dev server only: say where the widget catalogue lives once Vite prints its URLs.
+const catalogueUrlPlugin = {
+  name: 'catalogue-url',
+  apply: 'serve',
+  configureServer(server) {
+    const printUrls = server.printUrls;
+    server.printUrls = () => {
+      printUrls();
+      const base = server.resolvedUrls?.local[0];
+      if (base) console.log(`  ➜  Widget catalogue: ${new URL('catalogue.html', base).href}`);
+    };
+  },
+};
+
 export default defineConfig({
   plugins: [
+    catalogueUrlPlugin,
     react(),
     // SVGR applies only to the icons catalog. User-project SVGs, public/
     // URLs, and CSS url(...) keep loading as URLs.
