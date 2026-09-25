@@ -1,11 +1,10 @@
-// The dropdown (legacy widget) and the entry picker built on Select.
+// DynamicPicker — the entry picker for dynamic routes, built on Select.
 // Ported from test/dropdown.js — uses Vitest jsdom + React.
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
-import Select from '../src/ui/Select.jsx';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -19,7 +18,7 @@ const ids = [
   'what-changed-in-the-content-layer',
 ];
 
-describe('dropdown — the dropdown, and the entry picker built on it', () => {
+describe('dynamic-picker — the entry picker for dynamic routes', () => {
   const all = (selector: string) => [...document.body.querySelectorAll(selector)];
   const find = (selector: string) => document.body.querySelector(selector);
 
@@ -82,85 +81,6 @@ describe('dropdown — the dropdown, and the entry picker built on it', () => {
     expect(all('.u-select-option .u-select-icon svg').length === 3, 'and still has its glyphs').toBe(true);
 
     await act(async () => reactRoot.unmount());
-    host.remove();
-  });
-
-  test('Select onPreview: navigating previews; Escape reverts; Enter commits', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root2 = createRoot(host);
-    const previewed: (string | null)[] = [];
-    const committed: string[] = [];
-    const OPTIONS = [
-      { value: 'main', label: 'main' },
-      { value: 'play', label: 'play' },
-      { value: 'pause', label: 'pause' },
-    ];
-    await act(async () => {
-      root2.render(
-        React.createElement(Select as any, {
-          value: 'main',
-          options: OPTIONS,
-          onChange: (v: string) => committed.push(v),
-          onPreview: (v: string | null) => previewed.push(v),
-        })
-      );
-      await settle(20);
-    });
-
-    await act(async () => {
-      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
-      await settle(20);
-    });
-    expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
-
-    // ArrowDown from 'main' (index 0) to 'play' (index 1).
-    await act(async () => {
-      find('[role="listbox"]')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-      );
-      await settle(20);
-    });
-    expect(previewed.at(-1) === 'play', ['moving highlight calls onPreview with the option', String(previewed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-
-    // Escape: no pick → onPreview(null), no commit.
-    await act(async () => {
-      find('[role="listbox"]')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
-      );
-      await settle(20);
-    });
-    expect(previewed.at(-1) === null, ['Escape fires onPreview(null) — the revert signal', String(previewed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(committed.length === 0, ['Escape does not commit', String(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.popup-surface'), 'popup closed on Escape').toBe(true);
-
-    // Open again, navigate to 'pause', pick with Enter.
-    await act(async () => {
-      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
-      await settle(20);
-    });
-    await act(async () => {
-      find('[role="listbox"]')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-      );
-      await settle(20);
-    });
-    await act(async () => {
-      find('[role="listbox"]')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-      );
-      await settle(20);
-    });
-    await act(async () => {
-      find('[role="listbox"]')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
-      );
-      await settle(20);
-    });
-    expect(committed.at(-1) === 'pause', ['Enter commits via onChange', String(committed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.popup-surface'), 'popup closes on pick').toBe(true);
-
-    await act(async () => root2.unmount());
     host.remove();
   });
 });

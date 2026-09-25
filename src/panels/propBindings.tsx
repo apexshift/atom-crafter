@@ -301,7 +301,7 @@ export function FieldDataPicker({
       // closed it again before the button came back up, which looked like a
       // chip that did nothing at all. Clicking it again still closes, through
       // the same toggle that opened it.
-      if (closestFrom(e.target, '.bind-menu, .bind-handle, .dd-source, .cm-chip')) return;
+      if (closestFrom(e.target, '.bind-menu, .bind-handle, .cm-chip')) return;
       onClose();
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

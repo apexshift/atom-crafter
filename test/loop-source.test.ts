@@ -74,7 +74,7 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
   test('the chip opens the picker', () => {
     expect(/onChipClick=\{\(\) => \(sourceMenu \? setSourceMenu\(null\) : openSourceMenu\(\)\)\}/.test(source), 'the chip opens the picker').toBe(true);
     expect(!source.includes('prop-source-open'), ['and nothing else has to', 'the chevron beside the Data field is back'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/\.bind-menu, \.bind-handle, \.dd-source, \.cm-chip/.test(source), ['and the press that opens it does not also close it', 'the picker treats the chip as outside itself, so a chip press opens and closes in one go'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/\.bind-menu, \.bind-handle, \.cm-chip/.test(source), ['and the press that opens it does not also close it', 'the picker treats the chip as outside itself, so a chip press opens and closes in one go'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('Data and Code both take an insert', () => {

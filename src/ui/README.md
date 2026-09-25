@@ -41,13 +41,13 @@ cannot be read off where its listener sits, so it turns on what the binding is.
 
 ## Popups, dropdowns, menus
 
-- [Dropdown.tsx](./Dropdown.tsx) — the app's replacement for native `<select>`. Renders
-  `position:fixed`, flips up/down based on available room (`popupBox`, also
-  reused by other popups), and supports **live preview**: hovering/arrowing an
-  option calls `onChange` immediately so the canvas updates, and closing
-  without picking reverts to the value that was committed when it opened.
-  `livePreview={false}` turns that off for expensive changes; `searchable`
-  adds a filter box for long lists.
+- [Select.tsx](./Select.tsx) — the app's replacement for native `<select>`. Renders
+  `position:fixed`, flips up/down based on available room (via `popupBox`, also
+  reused by other popups), and supports **live preview** via `onPreview`: the
+  caller is called with each highlighted value as the pointer or arrows move, and
+  with `null` when the list closes without a pick (revert signal). Search,
+  headings, indentation, row actions, custom trigger input, and a `'link'`
+  variant are all first-class props.
 - [MoreMenu.tsx](./MoreMenu.tsx) — the `⋯` overflow menu, portaled to `<body>` so it isn't
   clipped by a scrolling row.
 - [InsertSearch.tsx](./InsertSearch.tsx) — the ⌘F/⌘E quick-insert palette (components, HTML
@@ -131,8 +131,8 @@ at call sites to force a reset when switching what's being edited.
   Takes a pre-built tree from `../dataSuggest.js`; this component only owns
   open/closed state, search, and click semantics.
 - [DynamicPicker.tsx](./DynamicPicker.tsx) — chooses which `getStaticPaths()` entry a dynamic
-  route (`[slug].astro`) previews against. Thin wrapper over `Dropdown` with
-  `livePreview={false}` (each option is a full page navigation).
+  route (`[slug].astro`) previews against. Thin wrapper over `Select` with no
+  `onPreview` (each option is a full page navigation).
 - [AssetField.tsx](./AssetField.tsx) / [AssetThumb.tsx](./AssetThumb.tsx) — `AssetField` is the `src=`/`poster=`
   editor: shows a thumbnail + name + dimensions + size for a chosen project
   asset, or a plain URL field for external ones (`showModeToggle` hides the
@@ -142,7 +142,7 @@ at call sites to force a reset when switching what's being edited.
   "Aa", everything else a badge with the extension.
 - [LinkField.tsx](./LinkField.tsx) — `href` editor with a segmented URL/Page/Section/Email/
   Phone/Asset type control that all compile to one string value; composes
-  `Dropdown` and `AssetField`.
+  `Select` and `AssetField`.
 
 ## Lists, files, misc
 
@@ -166,7 +166,7 @@ at call sites to force a reset when switching what's being edited.
   text (`children`, optionally with `icon`), with `active` and `danger` states, skinned from `--button-*`
   tokens. Use it rather than a new ad-hoc button class; a consumer class adds layout only.
 - [PopupSurface.tsx](./PopupSurface.tsx) / [PopupSurface.css](./PopupSurface.css) — the shared popup skin
-  (fixed, scrolling, bordered panel) from `--popup-*` tokens. Dropdown, ClassInput, the bind menus and the
+  (fixed, scrolling, bordered panel) from `--popup-*` tokens. `Select`, `ClassInput`, the bind menus and the
   class-suggest list all use it; a consumer class adds sizing or stacking, never skin.
 - [Tooltip.tsx](./Tooltip.tsx) / [Tooltip.css](./Tooltip.css) — the one custom tooltip: hover or focus
   after a delay, portaled to `<body>`, placed beside (or centred above/below) its anchor, one skin
@@ -193,7 +193,7 @@ at call sites to force a reset when switching what's being edited.
   nothing is constructed (no `AudioContext`) until the first note is played.
   `soundScope.tsx`'s `useSoundHere()` context flag scopes *which* parts of the
   UI may sound (currently the style panel and settings panel) — needed
-  because a `Dropdown`'s popup portals to `<body>`, so DOM position can't
+  because `Select`'s popup portals to `<body>`, so DOM position can't
   answer "am I inside a sounding panel", but the React tree can.
 - [chipKeys.ts](./chipKeys.ts) — shared Backspace/Delete-vs-chip logic, used by
   `BindInput`, `ExprInput`, and `RichContent`.
@@ -206,12 +206,13 @@ at call sites to force a reset when switching what's being edited.
   incoming value differs from what's currently rendered. Don't expect a plain
   controlled-input round-trip — feeding back an echoed `onChange` value is
   designed to be a no-op.
-- **Live preview vs commit**: several controls (`Dropdown`, `ClassInput`'s
-  family menu) apply changes immediately on hover/arrow for instant page
-  feedback, then either keep or revert that change depending on whether you
-  actually pick something. If you add a similar hover-preview control, follow
-  this pattern (a `committedRef`/`previewedRef` pair) rather than only firing
-  `onChange` on commit.
+- **Live preview vs commit**: several controls (`Select` via `onPreview`,
+  `ClassInput`'s family menu) apply changes immediately on hover/arrow for
+  instant page feedback, then either keep or revert that change depending on
+  whether you actually pick something. `Select` exposes this as `onPreview`:
+  called with a value as the highlight moves, and with `null` when the list
+  closes without a pick. Follow this pattern for new preview controls rather
+  than only firing `onChange` on commit.
 - **Chips are atomic**: anywhere a value embeds a data binding (`BindInput`,
   `ExprInput`, `RichContent`), the chip is drawn as one non-editable unit —
   `chipKeys.ts` centralizes the Backspace/Delete handling so this behaves
@@ -220,11 +221,11 @@ at call sites to force a reset when switching what's being edited.
   through `useDismiss`/`iframeDismissBridge`, not a bare `mousedown` listener
   on `document` — clicks inside the preview iframe don't bubble to the parent
   document at all.
-- **Popup positioning**: `Dropdown.tsx` exports `popupBox()`, the shared
+- **Popup positioning**: `Select.tsx` exports `popupBox()`, the shared
   above/below-flip + max-height logic; `MoreMenu` and `CustomValueEditor`
   reuse it rather than duplicating positioning math.
 - **File extensions are mixed** (`.tsx`/`.jsx`/`.ts`/`.js` imports interchange
-  freely, e.g. `Dropdown.jsx` importing into a `.tsx` file) — this directory
+  freely, e.g. `Select.jsx` importing into a `.tsx` file) — this directory
   is mid-migration to TypeScript; don't be surprised importing a `.tsx`
   source via a `.jsx` specifier.
 - Sound, class-family menus, and fluid badges all have unusually long
