@@ -107,6 +107,11 @@ export function menuTemplate(
           ],
         }
       : { role: 'viewMenu' as const },
+    // Placeholders: an empty submenu doesn't render on macOS, so each holds one
+    // disabled item until real commands land.
+    { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
+    { label: 'Managers', submenu: [{ label: 'Coming soon', enabled: false }] },
+    { role: 'windowMenu' as const },
     // Dev builds only: views and tools used while developing AtomCrafter
     // itself, not the always-available reload/devtools tools that live in View.
     ...(isDev
@@ -123,11 +128,6 @@ export function menuTemplate(
           },
         ]
       : []),
-    // Placeholders: an empty submenu doesn't render on macOS, so each holds one
-    // disabled item until real commands land.
-    { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
-    { label: 'Managers', submenu: [{ label: 'Coming soon', enabled: false }] },
-    { role: 'windowMenu' as const },
     {
       label: 'Help',
       submenu: [
