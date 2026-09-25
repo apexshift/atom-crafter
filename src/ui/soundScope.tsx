@@ -1,3 +1,4 @@
+// consumer: React context plumbing for the sound setting, nothing visible to show.
 import { createContext, useContext, type ReactNode } from 'react';
 
 // Which parts of the app answer with a sound.

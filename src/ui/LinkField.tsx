@@ -1,3 +1,4 @@
+// consumer: composes Dropdown and AssetField into an href editor; needs project context.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Dropdown from './Dropdown.jsx';
 import AssetField from './AssetField.jsx';

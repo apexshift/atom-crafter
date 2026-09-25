@@ -1,3 +1,4 @@
+// consumer: thin wrapper over Dropdown for dynamic-route previews; Dropdown's entry covers it.
 import React from 'react';
 import Dropdown from './Dropdown.jsx';
 import { FileIcon } from '../icons/index.ts';
