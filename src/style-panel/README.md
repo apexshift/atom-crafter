@@ -107,7 +107,7 @@ model for its own slice of CSS properties. Non-trivial ones:
 - [`PropertyLabelTip.tsx`](./components/PropertyLabelTip.tsx) — the body of the tooltip naming which CSS propert(ies) a label writes (shown by the shared `Tooltip`), plus `ProvenanceLabel`, the shared orange-label button (opens the provenance popover) used by every section.
 - [`Select.tsx`](./components/Select.tsx), [`SegmentedControl.tsx`](./components/SegmentedControl.tsx), [`SegmentPill.tsx`](./components/SegmentPill.tsx) — generic dropdown / segmented-button-bar widgets shared across sections.
 - [`useScrub.ts`](./components/useScrub.ts) — pointer-drag-to-change-number behavior, shared by nearly every numeric field.
-- [`ColorSwatch.tsx`](./components/ColorSwatch.tsx), [`DragSlider.tsx`](./components/DragSlider.tsx), [`LiveInput.tsx`](./components/LiveInput.tsx), [`PositionGrid.tsx`](./components/PositionGrid.tsx), [`ClassPicker.tsx`](./components/ClassPicker.tsx), [`CodeEditor.tsx`](./components/CodeEditor.tsx), [`IconButton.tsx`](./components/IconButton.tsx) — smaller single-purpose widgets (swatch button, drag-scrub number field, live-updating input, a 9-point origin grid, class token picker, syntax-highlighted code area).
+- [`ColorSwatch.tsx`](./components/ColorSwatch.tsx), [`DragSlider.tsx`](./components/DragSlider.tsx), [`LiveInput.tsx`](./components/LiveInput.tsx), [`PositionGrid.tsx`](./components/PositionGrid.tsx), [`ClassPicker.tsx`](./components/ClassPicker.tsx), [`CodeEditor.tsx`](./components/CodeEditor.tsx) — smaller single-purpose widgets (swatch button, drag-scrub number field, live-updating input, a 9-point origin grid, class token picker, syntax-highlighted code area).
 
 ## `lib/` — non-UI logic
 

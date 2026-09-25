@@ -1,0 +1,45 @@
+/* The one button (Button.tsx). Reads only --button-* dials (tokens/components/ui.css). */
+
+.ui-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  height: var(--button-size);
+  padding: 0 var(--button-padding-x);
+  border: none;
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: var(--button-color);
+  cursor: pointer;
+  font-family: var(--button-font-family);
+  font-size: var(--button-font-size);
+  transition: background var(--button-transition), color var(--button-transition);
+}
+/* Icon-only is square. */
+.ui-button.is-icon {
+  width: var(--button-size);
+  padding: 0;
+}
+/* The button owns its glyph size so every icon matches. */
+.ui-button svg {
+  width: var(--button-icon-size);
+  height: var(--button-icon-size);
+}
+
+.ui-button:hover:not(:disabled):not(.is-active) {
+  background: var(--button-bg-hover);
+}
+.ui-button.is-active {
+  background: var(--button-bg-active);
+  color: var(--button-color-active);
+}
+.ui-button.is-danger:hover:not(:disabled) {
+  background: var(--button-bg-danger);
+  color: var(--button-color-danger);
+}
+.ui-button:disabled {
+  opacity: var(--button-opacity-disabled);
+  cursor: not-allowed;
+}

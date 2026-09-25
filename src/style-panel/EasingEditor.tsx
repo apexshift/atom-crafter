@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
@@ -224,9 +225,7 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
       >
         <header className="embed-editor_ease-head">
           <span className="embed-editor_ease-title"><EasingGearIcon size={15} /> Easing Editor</span>
-          <button type="button" className="embed-editor_icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon />
-          </button>
+          <Button onClick={onClose} aria-label="Close" icon={<CloseIcon />} />
         </header>
         <div className="embed-editor_ease-body">
           <div className="embed-editor_ease-main">

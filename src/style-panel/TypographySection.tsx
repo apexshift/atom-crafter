@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -1404,7 +1405,7 @@ function TextShadowsRow({ read, busy, setProp, clearProp, liveSetProp, onProvena
     <div className="embed-editor_type-shadows">
       <div className="embed-editor_bg-layers-head">
         <PropLabel label="Text shadows" prop="text-shadow" d={d} contributors={read('text-shadow')?.contributors ?? []} busy={busy} onClear={() => clearProp('text-shadow')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <button type="button" className="embed-editor_icon-btn" onClick={add} disabled={busy} title="Add a shadow" aria-label="Add a text shadow"><PlusIcon /></button>
+        <Button onClick={add} disabled={busy} title="Add a shadow" aria-label="Add a text shadow" icon={<PlusIcon />} />
       </div>
       <LayerList
         count={shadows.length}

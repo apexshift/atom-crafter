@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
@@ -980,17 +981,12 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
             ) : undefined}
           />
           <Tooltip content={posOpen ? null : 'Object position settings'} placement="top-center">
-            <button
-              type="button"
-              className={`embed-editor_icon-btn embed-editor_imgfit-more ${posSet ? 'is-active' : ''}`}
+            <Button className="embed-editor_imgfit-more" active={posSet}
               disabled={busy}
               aria-haspopup="dialog"
               aria-expanded={posOpen}
               aria-label="Object position settings"
-              onClick={() => setPosOpen((o) => !o)}
-            >
-              <MoreIcon size={16} />
-            </button>
+              onClick={() => setPosOpen((o) => !o)} icon={<MoreIcon size={16} />} />
           </Tooltip>
         </div>
       </div>

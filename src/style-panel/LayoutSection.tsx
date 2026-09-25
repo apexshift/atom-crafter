@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { LockedIcon, UnlockedIcon, ChevronUpIcon, ChevronDownIcon, DenseIcon } from '../icons/index.ts'
 import { useGapHover, type GapAxis } from './lib/gap-hover'
@@ -219,16 +220,11 @@ function GapControl({ rule, busy, onSetProp, onClearProp, onLiveSetProp }: {
             </div>
           </>
         )}
-        <button
-          type="button"
-          className={`embed-editor_icon-btn embed-editor_gap-link ${linked ? 'is-active' : ''}`}
+        <Button className="embed-editor_gap-link" active={linked}
           disabled={busy}
           aria-pressed={linked}
           title={linked ? 'Linked — one gap for rows and columns' : 'Unlinked — separate row and column gaps'}
-          onClick={toggleLink}
-        >
-          {linked ? <LockedIcon /> : <UnlockedIcon />}
-        </button>
+          onClick={toggleLink} icon={linked ? <LockedIcon /> : <UnlockedIcon />} />
       </div>
     </div>
   )
@@ -366,9 +362,7 @@ function GridDirectionRow({ rule, busy, onSetProp, onClearProp }: {
       </FieldLabel>
       <div className="embed-editor_grid-direction">
         <SegmentedControl value={dir} options={GRID_FLOW} ariaLabel="Grid direction" disabled={busy} onChange={(d) => onSetProp('grid-auto-flow', buildFlow(d, dense), false)} />
-        <button type="button" className={`embed-editor_icon-btn ${dense ? 'is-active' : ''}`} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSetProp('grid-auto-flow', buildFlow(dir, !dense), false)}>
-          <DenseIcon />
-        </button>
+        <Button active={dense} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSetProp('grid-auto-flow', buildFlow(dir, !dense), false)} icon={<DenseIcon />} />
       </div>
     </div>
   )

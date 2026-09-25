@@ -1,3 +1,4 @@
+import Button from '../ui/Button.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import Tooltip from '../ui/Tooltip'
@@ -294,11 +295,9 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
           <input type="checkbox" checked={g.repeating} disabled={busy} onChange={(e) => patch({ repeating: e.target.checked })} />
           <span>Repeat</span>
         </label>
-        <button type="button" className="embed-editor_icon-btn" disabled={busy} title="Reverse stops"
+        <Button disabled={busy} title="Reverse stops"
           aria-label="Reverse gradient stops"
-          onClick={() => patchStops([...stops].reverse().map((s, i, arr) => ({ ...s, pos: s.pos.trim() ? `${100 - stopPercent(stops, stops.length - 1 - i)}%` : '' })))}>
-          <GradientRepeatIcon size={14} />
-        </button>
+          onClick={() => patchStops([...stops].reverse().map((s, i, arr) => ({ ...s, pos: s.pos.trim() ? `${100 - stopPercent(stops, stops.length - 1 - i)}%` : '' })))} icon={<GradientRepeatIcon size={14} />} />
       </div>
 
       {/* Selected stop: color + position. */}
