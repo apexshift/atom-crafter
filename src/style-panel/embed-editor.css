@@ -2784,6 +2784,8 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_rule-code {
   border-radius: var(--radius-sm);
   background: var(--color-bg-page);
+  min-height: 90px;
+  overflow: hidden;
 }
 
 .embed-editor_rule-actions {

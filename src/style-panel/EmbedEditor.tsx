@@ -2,7 +2,7 @@ import Button from '../ui/Button.tsx'
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
-import { CodeEditor } from './components/CodeEditor'
+import CodeEditor from '../ui/CodeEditor'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
@@ -1946,7 +1946,6 @@ function StyleCard({
             value={rawDraft}
             language="css"
             ariaLabel={`CSS for ${selectedRule.selectorText}`}
-            minHeight="90px"
             onChange={setRawDraft}
             className="embed-editor_rule-code"
           />

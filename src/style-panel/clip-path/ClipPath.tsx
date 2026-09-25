@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CodeEditor, type CodeEditorTokenHighlight } from '../components/CodeEditor'
+import CodeEditor, { type CodeEditorTokenHighlight } from '../../ui/CodeEditor'
 import SegmentedControl from '../components/SegmentedControl'
 import ClassPicker from '../components/ClassPicker'
 import { isInTextField } from '../../shortcuts/focus-context'
