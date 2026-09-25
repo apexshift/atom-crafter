@@ -10,6 +10,14 @@ We will never use any of the `superpowers` skill as I have my own workflow skill
 - `/implement` to action a ticket generated in the issues tracker.
 - `/code-review` to perform post implementation code review.
 
+### Workflow
+
+In order to close an open ticket we must have both of the following to be true.
+
+1. All tests must be green.
+2. At least one commit (ideally after a green test run)
+3. Related commits pushed to initiate the ticket close.
+
 ### Issue tracker
 
 Issues live in GitHub Issues for apexshift/atom-crafter; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`. Close tickets only after the resolving change is on the shared remote (push / merge) — never on a local commit alone.
