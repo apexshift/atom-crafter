@@ -96,8 +96,10 @@ const SCALE_DECL = /(?<![\w-])((?:padding|margin)(?:-[a-z-]+)?|gap|row-gap|colum
 /** A px length other than 0 or a 1px hairline. */
 const RAW_PX = /(?<![\w.-])(?:\d*\.\d+|\d+)px\b/g;
 
-function isScalePx(value: string): boolean {
-  return parseFloat(value) > 1;
+/** Only 0 and 1px hairlines are exempt; 0.5px and the like are not. */
+function isOffScalePx(value: string): boolean {
+  const n = parseFloat(value);
+  return n !== 0 && n !== 1;
 }
 
 /**
@@ -112,7 +114,7 @@ export function lintScalePx(filename: string, source: string): Problem[] {
     const trimmed = code[i].trim();
     if (trimmed.endsWith('{') || trimmed.endsWith(',')) continue;
     for (const decl of code[i].matchAll(SCALE_DECL)) {
-      const bad = decl[2].match(RAW_PX)?.find(isScalePx);
+      const bad = decl[2].match(RAW_PX)?.find(isOffScalePx);
       if (!bad) continue;
       problems.push({
         rule: 'no-raw-scale-px',

@@ -266,6 +266,14 @@ describe('token lint — no-raw-scale-px', () => {
     expect(lint('.a {\n  padding: 0;\n  margin: 0px 1px;\n  gap: 1px;\n}')).toEqual([]);
   });
 
+  test('sub-pixel values other than 1px are reported', () => {
+    expect(lint('.a {\n  padding: 0.5px;\n}')).toHaveLength(1);
+  });
+
+  test('multi-line comments are ignored', () => {
+    expect(lint('.a {\n  /* old:\n     padding: 8px; */\n  color: red;\n}')).toEqual([]);
+  });
+
   test('scale tokens are not flagged', () => {
     expect(lint('.a {\n  padding: var(--space-2) var(--space-4);\n  font-size: var(--font-size-sm);\n}')).toEqual([]);
   });

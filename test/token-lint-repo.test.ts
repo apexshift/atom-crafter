@@ -33,12 +33,12 @@ const tsxColorProblems = () =>
   });
 
 /** Files whose raw-colour count exceeds their entry in rawColorBaseline.json. */
-function baselineRegressions(problems: Problem[], limits: Record<string, number> = baseline, noun = 'raw colours'): string[] {
+function baselineRegressions(problems: Problem[], limits: Record<string, number> = baseline, noun = 'raw colours', hint = ' — use a semantic token'): string[] {
   const counts: Record<string, number> = {};
   for (const p of problems) counts[p.filename] = (counts[p.filename] ?? 0) + 1;
   return Object.entries(counts)
     .filter(([file, n]) => n > (limits[file] ?? 0))
-    .map(([file, n]) => `${file}: ${n} ${noun}, baseline ${limits[file] ?? 0}`);
+    .map(([file, n]) => `${file}: ${n} ${noun}, baseline ${limits[file] ?? 0}${hint}`);
 }
 
 const allProblems = () =>
@@ -72,7 +72,7 @@ describe('token lint — the real src/**/*.css tree', () => {
     const problems = cssFiles().flatMap((file) =>
       lintScalePx(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
     );
-    expect(baselineRegressions(problems, scalePxBaseline, 'raw scale px')).toEqual([]);
+    expect(baselineRegressions(problems, scalePxBaseline, 'raw scale px', ' — use a spacing or font-size scale token')).toEqual([]);
   });
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {
