@@ -63,8 +63,8 @@ const JUSTIFY_SELF_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
 // removes the property.
 const ORDER_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
   { value: '0',  label: <CloseIcon />,                                              ariaLabel: 'Default order', menuLabel: 'Default order' },
-  { value: '-1', label: <span className="embed-editor_seg-text">First</span>,      ariaLabel: 'First',         menuLabel: 'First'         },
-  { value: '1',  label: <span className="embed-editor_seg-text">Last</span>,       ariaLabel: 'Last',          menuLabel: 'Last'          },
+  { value: '-1', label: 'First',  ariaLabel: 'First',  menuLabel: 'First'  },
+  { value: '1',  label: 'Last',   ariaLabel: 'Last',   menuLabel: 'Last'   },
 ]
 
 // Canonicalize a flex-basis token so a zero in ANY unit (0 / 0px / 0%) compares equal

@@ -262,7 +262,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
         {customMode ? (
           <input
             ref={inputRef}
-            className="embed-editor_value-input embed-editor_display-input"
+            className="u-segmented-input"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onFocus={() => { focused.current = true }}
@@ -276,18 +276,18 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
         ) : (
           <SegmentedControl value={dir} options={GRID_FLOW} ariaLabel="Grid direction" disabled={busy} onChange={(d) => onSet(buildFlow(d, dense))} />
         )}
-        <button type="button" className="embed-editor_display-arrow" aria-haspopup="menu" aria-expanded={open} aria-label="More direction options" disabled={busy} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className="u-segmented-arrow" aria-haspopup="menu" aria-expanded={open} aria-label="More direction options" disabled={busy} onClick={() => setOpen((v) => !v)}>
           <ChevDown />
         </button>
         {open ? (
-          <div className="embed-editor_display-menu" role="menu">
+          <div className="u-segmented-menu" role="menu">
             {customMode ? (
               <>
-                <button type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={() => pickPreset('row')}>Horizontal</button>
-                <button type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={() => pickPreset('column')}>Vertical</button>
+                <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={() => pickPreset('row')}>Horizontal</button>
+                <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={() => pickPreset('column')}>Vertical</button>
               </>
             ) : (
-              <button type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={enterCustom}>Custom</button>
+              <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={enterCustom}>Custom</button>
             )}
           </div>
         ) : null}
@@ -353,7 +353,7 @@ function GridContentControl({ value, prop, vertical, ariaLabel, busy, onSet, onC
       {customMode ? (
         <input
           ref={inputRef}
-          className="embed-editor_value-input embed-editor_display-input"
+          className="u-segmented-input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onFocus={() => { focused.current = true }}
@@ -367,16 +367,16 @@ function GridContentControl({ value, prop, vertical, ariaLabel, busy, onSet, onC
       ) : (
         <SegmentedControl value={segValue} options={contentOptions(vertical)} ariaLabel={ariaLabel} disabled={busy} onChange={onSet} />
       )}
-      <button type="button" className="embed-editor_display-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`More ${ariaLabel} options`} disabled={busy} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="u-segmented-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`More ${ariaLabel} options`} disabled={busy} onClick={() => setOpen((v) => !v)}>
         <ChevDown />
       </button>
       {open ? (
-        <div className="embed-editor_display-menu" role="menu">
+        <div className="u-segmented-menu" role="menu">
           {customMode
             ? GRID_CONTENT.map((v) => (
-                <button key={v} type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={() => pickPreset(v)}>{LABELS[v] ?? cap(v)}</button>
+                <button key={v} type="button" role="menuitem" className="u-segmented-menu-item" onClick={() => pickPreset(v)}>{LABELS[v] ?? cap(v)}</button>
               ))
-            : <button type="button" role="menuitem" className="embed-editor_display-menu-item" onClick={enterCustom}>Custom</button>}
+            : <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={enterCustom}>Custom</button>}
         </div>
       ) : null}
     </div>
