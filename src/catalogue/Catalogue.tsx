@@ -32,6 +32,11 @@ export function groupByCategory(list: CatalogueEntry[]): [string, CatalogueEntry
 
 const fromHash = (): string => decodeURIComponent(window.location.hash.slice(1));
 
+function hasSomeVisible(node: TreeNode, names: Set<string>): boolean {
+  if (node.kind === 'entry') return names.has(node.entryName);
+  return node.children.some((c) => hasSomeVisible(c, names));
+}
+
 function Example({ example, expand }: { example: CatalogueExample; expand: boolean }): React.JSX.Element {
   const [shown, setShown] = useState(false);
   let body: React.ReactNode;
@@ -62,13 +67,20 @@ function FolderNode({
   current,
   visibleNames,
   defaultOpen,
+  isFiltering,
 }: {
   node: TreeFolder;
   current: CatalogueEntry | undefined;
   visibleNames: Set<string>;
   defaultOpen: boolean;
-}): React.JSX.Element {
+  isFiltering: boolean;
+}): React.JSX.Element | null {
   const [open, setOpen] = useState(defaultOpen);
+
+  if (isFiltering && !hasSomeVisible(node, visibleNames)) return null;
+
+  // Auto-expand while a filter is active so matches are always reachable.
+  const effectiveOpen = isFiltering || open;
 
   const renderedChildren = node.children.map((child: TreeNode) => {
     if (child.kind === 'folder') {
@@ -79,10 +91,10 @@ function FolderNode({
           current={current}
           visibleNames={visibleNames}
           defaultOpen={child.hasExamples}
+          isFiltering={isFiltering}
         />
       );
     }
-    // entry node — only render if in the visible set
     if (!visibleNames.has(child.entryName)) return null;
     return (
       <li key={child.entryName} className="catalogue-tree-entry">
@@ -104,13 +116,13 @@ function FolderNode({
         type="button"
         className="catalogue-tree-toggle"
         onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        disabled={!node.hasExamples && node.children.length === 0}
+        aria-expanded={effectiveOpen}
+        disabled={!node.hasExamples}
       >
-        <span className="catalogue-tree-arrow">{open ? '▾' : '▸'}</span>
+        <span className="catalogue-tree-arrow">{effectiveOpen ? '▾' : '▸'}</span>
         {node.label}
       </button>
-      {open && hasVisibleChildren && <ul>{renderedChildren}</ul>}
+      {effectiveOpen && hasVisibleChildren && <ul>{renderedChildren}</ul>}
     </li>
   );
 }
@@ -143,42 +155,21 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {isFiltering ? (
-          <>
-            {groups.map(([category, list]) => (
-              <section key={category}>
-                <h2>{category} <span className="catalogue-count">{list.length}</span></h2>
-                <ul>
-                  {list.map((entry) => (
-                    <li key={entry.name}>
-                      <a
-                        href={`#${encodeURIComponent(entry.name)}`}
-                        aria-current={entry === current ? 'page' : undefined}
-                      >
-                        {entry.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-            {visible.length === 0 && <p className="catalogue-empty">No widget matches "{query}".</p>}
-          </>
-        ) : (
-          <ul className="catalogue-tree">
-            {srcTree.children.map((child: TreeNode) =>
-              child.kind === 'folder' ? (
-                <FolderNode
-                  key={child.path}
-                  node={child}
-                  current={current}
-                  visibleNames={visibleNames}
-                  defaultOpen={child.hasExamples}
-                />
-              ) : null,
-            )}
-          </ul>
-        )}
+        {visible.length === 0 && <p className="catalogue-empty">No widget matches "{query}".</p>}
+        <ul className="catalogue-tree">
+          {srcTree.children.map((child: TreeNode) =>
+            child.kind === 'folder' ? (
+              <FolderNode
+                key={child.path}
+                node={child}
+                current={current}
+                visibleNames={visibleNames}
+                defaultOpen={child.hasExamples}
+                isFiltering={isFiltering}
+              />
+            ) : null,
+          )}
+        </ul>
       </nav>
       <main className="catalogue-main">
         {current && (
