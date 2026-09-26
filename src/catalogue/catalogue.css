@@ -43,6 +43,12 @@
 }
 .catalogue-nav .folder-tree-leaf a:hover { background: var(--color-bg-hover); }
 .catalogue-nav .folder-tree-leaf a[aria-current='page'] { background: var(--color-bg-active); font-weight: 600; }
+.catalogue-nav .catalogue-file {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.8rem;
+  color: var(--color-text-tertiary);
+}
 .catalogue-main { overflow-y: auto; padding: var(--space-6); }
 .catalogue-examples {
   display: grid;
