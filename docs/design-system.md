@@ -16,7 +16,11 @@ Primitive → Semantic → Component
 
 **Component layer** (`src/tokens/components/<group>.css`) — the public theme API. Each `--<component>-<property>` token points at a semantic token. Theme authors override component tokens only; they never touch primitives or semantic tokens directly.
 
-A component's stylesheet references only its own component tokens. No semantic token or primitive appears below the component-token block in a component file.
+**Widget rule** (`src/ui/*.css`): a widget stylesheet references only its own component tokens — `--<widget>-*` tokens from the component layer. No semantic token, no primitive, no other widget's tokens. Enforced by the `widget-own-tokens` lint rule.
+
+**Consumer rule** (all other component stylesheets — panels, shell, style panel): may reference semantic tokens (`--color-*`, `--space-*`, etc.) in addition to their own component tokens. Primitives are still off-limits outside `semantic.css`. Consumers can be tightened later by aliasing each semantic reference with a component token, with no visual change.
+
+**Universal ban**: raw colour literals (hex, `rgb()`, `rgba()`) and raw spacing/font-size `px` values are banned everywhere except `primitive.css`. Enforced by the `no-raw-colors` and `no-raw-scale-px` lint rules (ratcheted — see `src/tokens/README.md`).
 
 ---
 
@@ -116,7 +120,7 @@ Alpha accent variants follow the same numeric suffix convention as alpha whites/
 
 The semantic layer maps primitives to purpose and is the sole source for all design tokens consumed by component stylesheets and by `src/base.css`.
 
-The current canonical token file lives at `src/style-panel/tokens.css`. Migration phase 2 moves it to `src/tokens/semantic.css` and wires its colour tokens to primitives.
+The canonical token file is `src/tokens/semantic.css` (migration phase 2 is complete; `src/style-panel/tokens.css` is now empty).
 
 ### Colour tokens
 
@@ -451,12 +455,12 @@ Leave the `:root` token block in `styles.css` untouched in this phase.
 
 ### Phase 2 — Lay the primitive and semantic layers
 
-1. Create `src/tokens/primitive.css` with the initial colour palette (grays, alpha whites/blacks, blue, red).
-2. Move `src/style-panel/tokens.css` to `src/tokens/semantic.css`.
-3. Wire each `--color-*` token in `semantic.css` to its primitive (e.g. `--color-bg-page: var(--primitive-gray-900)`). Non-colour tokens stay as literal values.
-4. Add the three missing semantic tokens: `--color-collection`, `--color-loop-tag`, `--color-loop-tag-bg` (using the concrete hex values from `styles.css` / current hardcodes, wired to new `--primitive-purple-*` entries).
-5. Add the `@media (prefers-color-scheme: light)` override block to `semantic.css`.
-6. Update all import paths that referenced `src/style-panel/tokens.css`.
+1. Create `src/tokens/primitive.css` with the initial colour palette (grays, alpha whites/blacks, blue, red). ✓ Complete.
+2. Move `src/style-panel/tokens.css` to `src/tokens/semantic.css`. ✓ Complete (`src/style-panel/tokens.css` is now empty; `src/tokens/semantic.css` is the canonical file).
+3. Wire each `--color-*` token in `semantic.css` to its primitive. ✓ Complete.
+4. Add the three missing semantic tokens: `--color-collection`, `--color-loop-tag`, `--color-loop-tag-bg`. ✓ Complete.
+5. Add the `@media (prefers-color-scheme: light)` override block to `semantic.css`. ✓ Complete.
+6. Update all import paths that referenced `src/style-panel/tokens.css`. ✓ Complete.
 
 ### Phase 3 — Create component token groups
 
