@@ -67,12 +67,12 @@ function FolderItem<T>({
 }): React.ReactNode {
   const leaves = collectLeaves(node.children);
   const visibleLeaves = isVisible ? leaves.filter(isVisible) : leaves;
+  const isEmpty = leaves.length === 0;
+  // useState must come before any conditional return to satisfy Rules of Hooks.
+  const [open, setOpen] = useState(node.defaultOpen ?? defaultOpen);
 
   // Hide folders that have no visible leaves while an external filter is active.
   if (isVisible && visibleLeaves.length === 0) return null;
-
-  const isEmpty = leaves.length === 0;
-  const [open, setOpen] = useState(node.defaultOpen ?? defaultOpen);
   // Force-expand when filtering so matches are always reachable.
   const effectiveOpen = (isVisible !== undefined && visibleLeaves.length > 0) || open;
 
