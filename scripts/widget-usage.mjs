@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Scans src/ for static import statements and writes an inverted index of
-// widget importers to src/catalogue/widget-usage.json. Run once at dev-server
-// startup via the widgetUsagePlugin configureServer hook in vite.config.mjs.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url));
+const SRC_PREFIX = 'src/';
 const EXTENSIONS = new Set(['.ts', '.tsx']);
 const IMPORT_RE = /^\s*import\s[^'"]*['"]([^'"]+)['"]/gm;
 
@@ -25,21 +24,25 @@ function walk(dir, files = []) {
 function resolveSpecifier(specifier, importerDir, rootDir) {
   if (!specifier.startsWith('.')) return null;
   const resolved = path.resolve(importerDir, specifier);
-  // Try with and without extension
-  for (const ext of ['', '.ts', '.tsx']) {
-    const candidate = resolved + ext;
+  for (const candidate of [
+    resolved,
+    resolved + '.ts',
+    resolved + '.tsx',
+    path.join(resolved, 'index.ts'),
+    path.join(resolved, 'index.tsx'),
+  ]) {
     try {
       statSync(candidate);
       return path.relative(rootDir, candidate);
     } catch {
-      // not found
+      // try next candidate
     }
   }
   return null;
 }
 
-export function buildWidgetUsage(rootDir = fileURLToPath(new URL('..', import.meta.url))) {
-  const srcDir = path.join(rootDir, 'src');
+export function buildWidgetUsage(rootDir = ROOT_DIR) {
+  const srcDir = path.join(rootDir, SRC_PREFIX);
   const files = walk(srcDir);
   const usage = {};
 
@@ -51,7 +54,7 @@ export function buildWidgetUsage(rootDir = fileURLToPath(new URL('..', import.me
     IMPORT_RE.lastIndex = 0;
     while ((match = IMPORT_RE.exec(contents)) !== null) {
       const resolved = resolveSpecifier(match[1], importerDir, rootDir);
-      if (resolved && resolved.startsWith('src/')) {
+      if (resolved && resolved.startsWith(SRC_PREFIX)) {
         if (!usage[resolved]) usage[resolved] = { importers: [], count: 0 };
         usage[resolved].importers.push(relativePath);
         usage[resolved].count++;
@@ -62,15 +65,14 @@ export function buildWidgetUsage(rootDir = fileURLToPath(new URL('..', import.me
   return usage;
 }
 
-export function writeWidgetUsage(rootDir = fileURLToPath(new URL('..', import.meta.url))) {
+export function writeWidgetUsage(rootDir = ROOT_DIR) {
   const usage = buildWidgetUsage(rootDir);
-  const outPath = path.join(rootDir, 'src', 'catalogue', 'widget-usage.json');
+  const outPath = path.join(rootDir, SRC_PREFIX, 'catalogue', 'widget-usage.json');
   writeFileSync(outPath, JSON.stringify(usage, null, 2));
   return outPath;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const rootDir = fileURLToPath(new URL('..', import.meta.url));
-  const outPath = writeWidgetUsage(rootDir);
+  const outPath = writeWidgetUsage();
   console.log(`widget-usage: wrote ${outPath}`);
 }

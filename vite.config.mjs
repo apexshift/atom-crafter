@@ -27,6 +27,7 @@ const iconSvgo = {
 };
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
+const VIRTUAL_PROPS_PREFIX = '\0virtual:props/';
 
 // Dev server only: say where the widget catalogue lives once Vite prints its URLs,
 // and write the widget-usage.json importer index on startup.
@@ -45,22 +46,20 @@ const catalogueUrlPlugin = {
   },
 };
 
-// Dev server only: serves per-widget props as virtual modules.
-// Resolved as virtual:props/src/ui/Button.tsx → JSON props object.
 const cataloguePropsPlugin = {
   name: 'catalogue-props',
   apply: 'serve',
   resolveId(id) {
-    if (id.startsWith('virtual:props/')) return '\0' + id;
+    if (id.startsWith('virtual:props/')) return VIRTUAL_PROPS_PREFIX + id.slice('virtual:props/'.length);
   },
   load(id) {
-    if (!id.startsWith('\0virtual:props/')) return;
-    const file = id.slice('\0virtual:props/'.length);
+    if (!id.startsWith(VIRTUAL_PROPS_PREFIX)) return;
+    const file = id.slice(VIRTUAL_PROPS_PREFIX.length);
     const absFile = file.startsWith('/') ? file : `${rootDir}${file}`;
-    const docs = parse(absFile, {
-      propFilter: (prop) => !prop.parent?.fileName.includes('node_modules'),
+    const parsed = parse(absFile, {
+      propFilter: (prop) => prop.parent == null || !prop.parent.fileName.includes('node_modules'),
     });
-    const props = docs[0]?.props ?? {};
+    const props = parsed[0]?.props ?? {};
     return `export default ${JSON.stringify(props)}`;
   },
 };
