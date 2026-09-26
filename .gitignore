@@ -3,6 +3,9 @@ dist/
 release/
 .DS_Store
 
+# Generated at dev-server startup by scripts/widget-usage.mjs
+src/catalogue/widget-usage.json
+
 # Signing material and credentials — never commit these
 .env
 .env.*

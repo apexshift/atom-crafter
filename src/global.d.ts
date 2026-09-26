@@ -41,3 +41,10 @@ interface Window {
 
 // The Webflow designer API — present only in the Webflow editor context.
 declare const webflow: any;
+
+// Dev-only virtual module served by cataloguePropsPlugin in vite.config.mjs.
+declare module 'virtual:props/*' {
+  import type { PropItem } from 'react-docgen-typescript';
+  const props: Record<string, PropItem>;
+  export default props;
+}
