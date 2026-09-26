@@ -28,10 +28,6 @@
 }
 .folder-tree-folder--empty .folder-tree-toggle {
   color: var(--folder-tree-empty-color);
-  cursor: default;
-}
-.folder-tree-folder--empty .folder-tree-toggle:hover {
-  background: none;
 }
 .folder-tree-caret {
   flex-shrink: 0;
