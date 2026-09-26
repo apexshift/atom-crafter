@@ -4,7 +4,7 @@ import type { ConformanceResult, PropInfo, UsageData } from './devIntelligence.t
 type Props = {
   entryName: string;
   usage: UsageData | null;
-  conformance: ConformanceResult;
+  conformance: ConformanceResult | null;
   propsData: Record<string, PropInfo>;
 };
 
@@ -37,8 +37,8 @@ export default function DevIntelligencePanel({
   useEffect(() => setExpanded(false), [entryName]);
 
   const propsCount = Object.keys(propsData).length;
-  const conformanceVariant = conformance.pass ? 'pass' : 'fail';
-  const conformanceLabel = conformance.pass ? 'Pass' : 'Fail';
+  const conformanceVariant = conformance == null ? undefined : conformance.pass ? 'pass' : 'fail';
+  const conformanceLabel = conformance == null ? '—' : conformance.pass ? 'Pass' : 'Fail';
 
   return (
     <div className="catalogue-intel">
@@ -74,12 +74,14 @@ export default function DevIntelligencePanel({
 
           <section className="catalogue-intel-section">
             <h3>Token conformance</h3>
-            {conformance.pass ? (
+            {conformance == null ? (
+              <p className="catalogue-intel-empty">No conformance data available.</p>
+            ) : conformance.pass ? (
               <p className="catalogue-intel-pass">All token rules pass.</p>
             ) : (
               <ul className="catalogue-intel-problems">
-                {conformance.problems.map((p, i) => (
-                  <li key={i}>
+                {conformance.problems.map((p) => (
+                  <li key={`${p.filename}:${p.line}`}>
                     <code>{p.filename}:{p.line}</code> — {p.message}
                   </li>
                 ))}

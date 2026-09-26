@@ -19,7 +19,9 @@ function toSrcPath(p: string): string {
   return p.replace(/^\.\.\//, 'src/');
 }
 
-// Coverage across all src/ tsx files
+// Coverage across all src/ tsx files.
+// Called at render time so Vite's glob HMR re-executes this module and the
+// banner reflects the current file state without a full page reload.
 const allCoverageFiles = Object.entries(rawTsxSources).map(([p, source]) => ({
   name: toSrcPath(p),
   source,
@@ -45,9 +47,9 @@ export function getWidgetUsage(entryName: string): UsageData | null {
 
 export type ConformanceResult = { pass: boolean; problems: Problem[] };
 
-export function getWidgetConformance(entryName: string): ConformanceResult {
+export function getWidgetConformance(entryName: string): ConformanceResult | null {
   const path = entryPathFor(entryName);
-  if (!path) return { pass: true, problems: [] };
+  if (!path) return null;
 
   const rel = path.slice('src/'.length);
   const tsxGlobPath = `../${rel}.tsx`;
