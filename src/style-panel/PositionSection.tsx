@@ -148,7 +148,7 @@ function PositionCustomField({ read, busy, setProp }: { read: Read; busy: boolea
   return (
     <VariableConnect ariaLabel="Connect Position to a variable" disabled={busy} prop="position" onPick={(binding) => setProp('position', binding, false)}>
     <input
-      className="embed-editor_value-input embed-editor_display-input"
+      className="u-select-custom-input"
       value={draft}
       placeholder="custom value"
       spellCheck={false}
