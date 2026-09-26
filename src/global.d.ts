@@ -19,8 +19,12 @@ interface ImportMeta {
   // Vite's build-time glob, declared here for the widget catalogue only.
   glob<T = unknown>(
     pattern: string | string[],
-    options: { eager: true },
+    options: { eager: true; query?: string; import?: string },
   ): Record<string, T>;
+  glob<T = unknown>(
+    pattern: string | string[],
+    options?: { eager?: false; query?: string; import?: string },
+  ): Record<string, () => Promise<T>>;
 }
 
 // jsdom exposes DOM constructors on the window object; TypeScript's Window
