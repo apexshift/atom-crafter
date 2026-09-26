@@ -4926,7 +4926,10 @@ body > .embed-editor_provenance {
   display: flex;
 }
 .welcome-logo {
-  color: var(--color-text-primary);
+  color: var(--primitive-gray-0);
+  width: 25vw;
+  height: auto;
+  display: block;
 }
 .welcome-tagline {
   color: var(--color-text-secondary);

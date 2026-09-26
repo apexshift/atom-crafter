@@ -150,7 +150,7 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
       <WelcomeBackground />
       {/* Hero fills the space above the recents strip, centered in it. */}
       <div className="welcome-hero">
-        <AppLogoIcon width={320} className="welcome-logo" />
+        <AppLogoIcon className="welcome-logo" />
         <p className="welcome-tagline">Visual Builder for Astro</p>
         {/* Ordered by how often each is reached for, and weighted by the
             situation the screen is in. With projects below, the rail is how
