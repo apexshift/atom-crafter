@@ -63,22 +63,21 @@ describe('devIntelligence data layer', () => {
   });
 
   describe('getWidgetConformance', () => {
-    it('returns a conformance result with pass boolean and problems array', () => {
+    it('returns a conformance result with pass boolean and problems array for a known entry', () => {
       const result = getWidgetConformance('Button');
-      expect(typeof result.pass).toBe('boolean');
-      expect(Array.isArray(result.problems)).toBe(true);
+      expect(result).not.toBeNull();
+      expect(typeof result!.pass).toBe('boolean');
+      expect(Array.isArray(result!.problems)).toBe(true);
     });
 
-    it('returns passing result for unknown entry', () => {
-      const result = getWidgetConformance('NonExistentWidget');
-      expect(result.pass).toBe(true);
-      expect(result.problems).toEqual([]);
+    it('returns null for an unknown entry (no false-positive green badge)', () => {
+      expect(getWidgetConformance('NonExistentWidget')).toBeNull();
     });
 
     it('problems array items have rule, filename, line, message fields', () => {
-      // Test structure: even for a passing widget, the shape contract holds
       const result = getWidgetConformance('Button');
-      for (const problem of result.problems) {
+      expect(result).not.toBeNull();
+      for (const problem of result!.problems) {
         expect(typeof problem.rule).toBe('string');
         expect(typeof problem.filename).toBe('string');
         expect(typeof problem.line).toBe('number');
@@ -87,9 +86,9 @@ describe('devIntelligence data layer', () => {
     });
 
     it('pass is true when problems array is empty', () => {
-      // Button should pass token conformance (it is a canonical widget)
       const result = getWidgetConformance('Button');
-      expect(result.pass).toBe(result.problems.length === 0);
+      expect(result).not.toBeNull();
+      expect(result!.pass).toBe(result!.problems.length === 0);
     });
   });
 });
@@ -149,6 +148,15 @@ describe('DevIntelligencePanel', () => {
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformanceFail} propsData={{}} />,
     );
     expect(el.querySelector('.catalogue-intel-badge--fail')).not.toBeNull();
+  });
+
+  it('shows neutral dash and no pass/fail badge when conformance is null', () => {
+    const el = mount(
+      <DevIntelligencePanel entryName="Foo" usage={usage} conformance={null} propsData={{}} />,
+    );
+    expect(el.querySelector('.catalogue-intel-badge--pass')).toBeNull();
+    expect(el.querySelector('.catalogue-intel-badge--fail')).toBeNull();
+    expect(el.textContent).toContain('—');
   });
 
   it('panel is collapsed by default', () => {

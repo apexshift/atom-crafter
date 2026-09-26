@@ -11,8 +11,8 @@ import {
   getWidgetUsage,
   getWidgetConformance,
   getWidgetProps,
+  type PropInfo,
 } from './devIntelligence.ts';
-import type { PropInfo } from './devIntelligence.ts';
 
 type Props = {
   entries: CatalogueEntry[];
@@ -140,6 +140,7 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(fromHash);
   const [propsData, setPropsData] = useState<Record<string, PropInfo>>({});
+
   useEffect(() => {
     const onHash = (): void => setSelected(fromHash());
     window.addEventListener('hashchange', onHash);
