@@ -1,8 +1,8 @@
 import type { CatalogueEntry } from './types.ts';
 
-// Raw tsx source content — used only to detect // consumer: markers.
+// Raw ts/tsx source content — used only to detect // consumer: markers.
 // Loaded eagerly since the tree is computed once at module init.
-const rawSources = import.meta.glob<string>('../**/*.tsx', {
+const rawSources = import.meta.glob<string>('../**/*.{ts,tsx}', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -25,7 +25,7 @@ function toSrcPath(globPath: string): string {
 const consumerBasePaths = new Set(
   Object.entries(rawSources)
     .filter(([, content]) => /^\/\/ consumer:/m.test(content))
-    .map(([p]) => toSrcPath(p).replace(/\.tsx$/, '')),
+    .map(([p]) => toSrcPath(p).replace(/\.tsx?$/, '')),
 );
 
 function isConsumerExamples(globPath: string): boolean {
