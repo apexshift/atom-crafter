@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ConfirmHost } from '../ui/ConfirmDialog.tsx';
 import ExampleBoundary from './ExampleBoundary.tsx';
 import type { CatalogueEntry, CatalogueExample } from './types.ts';
+import { srcTree } from './tree.ts';
+import type { TreeFolder, TreeNode } from './tree.ts';
 
 type Props = {
   entries: CatalogueEntry[];
@@ -55,6 +57,64 @@ function Example({ example, expand }: { example: CatalogueExample; expand: boole
   );
 }
 
+function FolderNode({
+  node,
+  current,
+  visibleNames,
+  defaultOpen,
+}: {
+  node: TreeFolder;
+  current: CatalogueEntry | undefined;
+  visibleNames: Set<string>;
+  defaultOpen: boolean;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(defaultOpen);
+
+  const renderedChildren = node.children.map((child: TreeNode) => {
+    if (child.kind === 'folder') {
+      return (
+        <FolderNode
+          key={child.path}
+          node={child}
+          current={current}
+          visibleNames={visibleNames}
+          defaultOpen={child.hasExamples}
+        />
+      );
+    }
+    // entry node — only render if in the visible set
+    if (!visibleNames.has(child.entryName)) return null;
+    return (
+      <li key={child.entryName} className="catalogue-tree-entry">
+        <a
+          href={`#${encodeURIComponent(child.entryName)}`}
+          aria-current={current?.name === child.entryName ? 'page' : undefined}
+        >
+          {child.label}
+        </a>
+      </li>
+    );
+  });
+
+  const hasVisibleChildren = renderedChildren.some((c) => c !== null);
+
+  return (
+    <li className={`catalogue-tree-folder${node.hasExamples ? '' : ' catalogue-tree-folder--empty'}`}>
+      <button
+        type="button"
+        className="catalogue-tree-toggle"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        disabled={!node.hasExamples && node.children.length === 0}
+      >
+        <span className="catalogue-tree-arrow">{open ? '▾' : '▸'}</span>
+        {node.label}
+      </button>
+      {open && hasVisibleChildren && <ul>{renderedChildren}</ul>}
+    </li>
+  );
+}
+
 export default function Catalogue({ entries, expandOverlays = false }: Props): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(fromHash);
@@ -68,6 +128,9 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
   const groups = useMemo(() => groupByCategory(visible), [visible]);
   const current = visible.find((e) => e.name === selected) ?? visible[0];
 
+  const visibleNames = useMemo(() => new Set(visible.map((e) => e.name)), [visible]);
+  const isFiltering = query.trim().length > 0;
+
   return (
     <div className="catalogue">
       <nav className="catalogue-nav" aria-label="Widgets">
@@ -80,24 +143,42 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {groups.map(([category, list]) => (
-          <section key={category}>
-            <h2>{category} <span className="catalogue-count">{list.length}</span></h2>
-            <ul>
-              {list.map((entry) => (
-                <li key={entry.name}>
-                  <a
-                    href={`#${encodeURIComponent(entry.name)}`}
-                    aria-current={entry === current ? 'page' : undefined}
-                  >
-                    {entry.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        {visible.length === 0 && <p className="catalogue-empty">No widget matches “{query}”.</p>}
+        {isFiltering ? (
+          <>
+            {groups.map(([category, list]) => (
+              <section key={category}>
+                <h2>{category} <span className="catalogue-count">{list.length}</span></h2>
+                <ul>
+                  {list.map((entry) => (
+                    <li key={entry.name}>
+                      <a
+                        href={`#${encodeURIComponent(entry.name)}`}
+                        aria-current={entry === current ? 'page' : undefined}
+                      >
+                        {entry.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {visible.length === 0 && <p className="catalogue-empty">No widget matches "{query}".</p>}
+          </>
+        ) : (
+          <ul className="catalogue-tree">
+            {srcTree.children.map((child: TreeNode) =>
+              child.kind === 'folder' ? (
+                <FolderNode
+                  key={child.path}
+                  node={child}
+                  current={current}
+                  visibleNames={visibleNames}
+                  defaultOpen={child.hasExamples}
+                />
+              ) : null,
+            )}
+          </ul>
+        )}
       </nav>
       <main className="catalogue-main">
         {current && (
