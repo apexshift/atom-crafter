@@ -1,5 +1,5 @@
 import React from 'react';
-import Tooltip from './Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from './Tooltip.tsx';
 import type { CatalogueEntry } from '../catalogue/types.ts';
 
 const entry: CatalogueEntry = {
@@ -16,19 +16,27 @@ const entry: CatalogueEntry = {
       ),
     },
     {
-      label: 'Centred above',
-      render: () => (
-        <Tooltip content="Centred on its anchor" placement="top-center" delay={0}>
-          <button type="button">No delay</button>
-        </Tooltip>
-      ),
-    },
-    {
       label: 'Long content',
       render: () => (
         <Tooltip content={'A longer note that wraps. '.repeat(8)} placement="bottom-center" delay={0}>
           <button type="button">Wraps</button>
         </Tooltip>
+      ),
+    },
+    {
+      label: 'Delay group',
+      render: () => (
+        <FloatingDelayGroup delay={{ open: 600, close: 200 }} timeoutMs={400}>
+          <Tooltip content="First" placement="bottom-center">
+            <button type="button">A</button>
+          </Tooltip>
+          <Tooltip content="Second" placement="bottom-center">
+            <button type="button">B</button>
+          </Tooltip>
+          <Tooltip content="Third" placement="bottom-center">
+            <button type="button">C</button>
+          </Tooltip>
+        </FloatingDelayGroup>
       ),
     },
   ],
