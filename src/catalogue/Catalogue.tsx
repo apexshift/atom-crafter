@@ -4,6 +4,15 @@ import ExampleBoundary from './ExampleBoundary.tsx';
 import type { CatalogueEntry, CatalogueExample } from './types.ts';
 import { srcTree } from './tree.ts';
 import type { TreeFolder, TreeNode } from './tree.ts';
+import CompletionBanner from './CompletionBanner.tsx';
+import DevIntelligencePanel from './DevIntelligencePanel.tsx';
+import {
+  missingCoverageCount,
+  getWidgetUsage,
+  getWidgetConformance,
+  getWidgetProps,
+} from './devIntelligence.ts';
+import type { PropInfo } from './devIntelligence.ts';
 
 type Props = {
   entries: CatalogueEntry[];
@@ -130,6 +139,7 @@ function FolderNode({
 export default function Catalogue({ entries, expandOverlays = false }: Props): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(fromHash);
+  const [propsData, setPropsData] = useState<Record<string, PropInfo>>({});
   useEffect(() => {
     const onHash = (): void => setSelected(fromHash());
     window.addEventListener('hashchange', onHash);
@@ -142,6 +152,12 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
 
   const visibleNames = useMemo(() => new Set(visible.map((e) => e.name)), [visible]);
   const isFiltering = query.trim().length > 0;
+
+  useEffect(() => {
+    if (!current) return;
+    setPropsData({});
+    void getWidgetProps(current.name).then(setPropsData);
+  }, [current?.name]);
 
   return (
     <div className="catalogue">
@@ -172,10 +188,17 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
         </ul>
       </nav>
       <main className="catalogue-main">
+        <CompletionBanner count={missingCoverageCount} />
         {current && (
           <section key={current.name} className="catalogue-entry">
             <h2>{current.name}</h2>
             <p>{current.description}</p>
+            <DevIntelligencePanel
+              entryName={current.name}
+              usage={getWidgetUsage(current.name)}
+              conformance={getWidgetConformance(current.name)}
+              propsData={propsData}
+            />
             <div className="catalogue-examples">
               {current.examples.map((example) => (
                 <Example key={example.label} example={example} expand={expandOverlays} />
