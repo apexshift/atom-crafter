@@ -139,7 +139,9 @@
       "Bash(pnpm lint *)",
       "Bash(grep -n \"#[0-9a-fA-F]\\\\{3,\\\\}\" /Users/aaron/Sites/apex/atom-crafter/src/tokens/semantic.css)",
       "Bash(echo \"EXIT:$?\")",
-      "Read(//dev/**)"
+      "Read(//dev/**)",
+      "Bash(echo \"ERROR: $?\")",
+      "Bash(pnpm build *)"
     ]
   }
 }
