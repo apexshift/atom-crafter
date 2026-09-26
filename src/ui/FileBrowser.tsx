@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from '../icons/index.ts';
 import FileStatus from './FileStatus.jsx';
+import FolderTree from './FolderTree.tsx';
+import type { FolderTreeNode, FolderHeadProps } from './FolderTree.tsx';
 
 // Every file in the project, as a tree you can search and tick.
 //
@@ -113,11 +115,19 @@ export function buildTree(files: FileBrowserFile[]): TreeNode {
   return root;
 }
 
-/** Every file path under a folder, for ticking the folder as one. */
-function pathsUnder(node: TreeNode, prefix: string): string[] {
-  const out = node.files.map((f) => f.path);
-  for (const [name, child] of node.dirs) out.push(...pathsUnder(child, `${prefix}${name}/`));
-  return out;
+function toFolderTreeNodes(node: TreeNode, prefix: string): FolderTreeNode<FileBrowserFile>[] {
+  const folders: FolderTreeNode<FileBrowserFile>[] = [...node.dirs.entries()].map(([name, child]) => ({
+    kind: 'folder',
+    label: name,
+    path: `${prefix}${name}`,
+    children: toFolderTreeNodes(child, `${prefix}${name}/`),
+  }));
+  const leaves: FolderTreeNode<FileBrowserFile>[] = node.files.map((f) => ({
+    kind: 'leaf',
+    label: f.name,
+    data: f,
+  }));
+  return [...folders, ...leaves];
 }
 
 export default function FileBrowser({
@@ -132,7 +142,6 @@ export default function FileBrowser({
   autoFocusSearch = false,
 }: FileBrowserProps): ReactElement {
   const [query, setQuery] = useState('');
-  const [closed, setClosed] = useState(() => new Set<string>());
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -141,13 +150,14 @@ export default function FileBrowser({
   }, [autoFocusSearch]);
 
   const tree = useMemo(() => buildTree(files || []), [files]);
+  const treeNodes = useMemo(() => toFolderTreeNodes(tree, ''), [tree]);
   const matches = useMemo(() => search(files || [], query), [files, query]);
   const searching = query.trim().length > 0;
 
   useEffect(() => setActive(0), [query]);
 
   const isOn = (p: string) => !!selected?.includes(p);
-  const toggle = (paths: string[], on: boolean) => {
+  const toggleSelect = (paths: string[], on: boolean) => {
     if (!onSelect) return;
     const set = new Set(selected || []);
     for (const p of paths) {
@@ -171,25 +181,24 @@ export default function FileBrowser({
       e.preventDefault();
       const f = matches[active];
       if (!f) return;
-      if (selectable) toggle([f.path], isOn(f.path));
+      if (selectable) toggleSelect([f.path], isOn(f.path));
       else onOpen?.(f);
     }
   };
 
-  const Row = ({ file, depth, index }: { file: FileBrowserFile; depth: number; index: number }): ReactElement => (
+  const Row = ({ file, index }: { file: FileBrowserFile; index: number }): ReactElement => (
     <div
       className={`fb-row ${index === active && searching ? 'active' : ''} ${
         isOn(file.path) ? 'on' : ''
       }`}
-      style={{ paddingLeft: 6 + depth * 13 }}
-      onClick={() => (selectable ? toggle([file.path], isOn(file.path)) : onOpen?.(file))}
+      onClick={() => (selectable ? toggleSelect([file.path], isOn(file.path)) : onOpen?.(file))}
       title={file.path}
     >
       {selectable && (
         <input
           type="checkbox"
           checked={isOn(file.path)}
-          onChange={() => toggle([file.path], isOn(file.path))}
+          onChange={() => toggleSelect([file.path], isOn(file.path))}
           onClick={(e) => e.stopPropagation()}
         />
       )}
@@ -201,63 +210,37 @@ export default function FileBrowser({
     </div>
   );
 
-  const Folder = ({ name, node, prefix, depth }: { name: string; node: TreeNode; prefix: string; depth: number }): ReactElement => {
-    const key = prefix + name;
-    const shut = closed.has(key);
-    const paths = pathsUnder(node, `${key}/`);
+  const renderFolderHead = ({ label, open, toggleOpen, leaves }: FolderHeadProps<FileBrowserFile>): ReactNode => {
+    const paths = leaves.map((f) => f.path);
     const allOn = paths.length > 0 && paths.every(isOn);
     return (
-      <>
-        <div className="fb-folder" style={{ paddingLeft: 6 + depth * 13 }}>
-          {selectable && (
-            <input
-              type="checkbox"
-              checked={allOn}
-              // Some but not all: the box says "not everything here", which is
-              // a different fact from either ticked or empty.
-              ref={(el) => {
-                if (el) el.indeterminate = !allOn && paths.some(isOn);
-              }}
-              onChange={() => toggle(paths, allOn)}
-              onClick={(e) => e.stopPropagation()}
-            />
-          )}
-          <button
-            className="fb-folder-head"
-            onClick={() =>
-              setClosed((c) => {
-                const next = new Set(c);
-                if (next.has(key)) next.delete(key);
-                else next.add(key);
-                return next;
-              })
-            }
-          >
-            <span className="fb-caret">
-              {shut ? <ChevronRightIcon size={11} /> : <ChevronDownIcon size={11} />}
-            </span>
-            <span className="fb-folder-icon">
-              {shut ? <FolderIcon size={12} /> : <FolderOpenIcon size={12} />}
-            </span>
-            <span className="fb-name">{name}</span>
-            <span className="fb-count">{paths.length}</span>
-          </button>
-        </div>
-        {!shut && <Node node={node} prefix={`${key}/`} depth={depth + 1} />}
-      </>
+      <div className="fb-folder">
+        {selectable && (
+          <input
+            type="checkbox"
+            checked={allOn}
+            // Some but not all: the box says "not everything here", which is
+            // a different fact from either ticked or empty.
+            ref={(el) => {
+              if (el) el.indeterminate = !allOn && paths.some(isOn);
+            }}
+            onChange={() => toggleSelect(paths, allOn)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        )}
+        <button className="fb-folder-head" onClick={toggleOpen}>
+          <span className="fb-caret">
+            {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
+          </span>
+          <span className="fb-folder-icon">
+            {open ? <FolderOpenIcon size={12} /> : <FolderIcon size={12} />}
+          </span>
+          <span className="fb-name">{label}</span>
+          <span className="fb-count">{leaves.length}</span>
+        </button>
+      </div>
     );
   };
-
-  const Node = ({ node, prefix, depth }: { node: TreeNode; prefix: string; depth: number }): ReactNode => (
-    <>
-      {[...node.dirs.entries()].map(([name, child]) => (
-        <Folder key={prefix + name} name={name} node={child} prefix={prefix} depth={depth} />
-      ))}
-      {node.files.map((f) => (
-        <Row key={f.path} file={f} depth={depth} index={-1} />
-      ))}
-    </>
-  );
 
   return (
     <div className="file-browser">
@@ -281,13 +264,19 @@ export default function FileBrowser({
 
         {searching ? (
           <>
-            {!matches.length && <div className="fb-empty">Nothing matches “{query}”.</div>}
+            {!matches.length && <div className="fb-empty">Nothing matches "{query}".</div>}
             {matches.map((f, i) => (
-              <Row key={f.path} file={f} depth={0} index={i} />
+              <Row key={f.path} file={f} index={i} />
             ))}
           </>
         ) : (
-          files?.length && files.length > 0 && <Node node={tree} prefix="" depth={0} />
+          files?.length && files.length > 0 && (
+            <FolderTree
+              nodes={treeNodes}
+              renderLeaf={(file) => <Row file={file} index={-1} />}
+              renderFolderHead={renderFolderHead}
+            />
+          )
         )}
       </div>
 

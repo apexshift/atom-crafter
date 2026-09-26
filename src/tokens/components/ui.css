@@ -136,6 +136,21 @@
   /* Tooltip fade-in slide distance. */
   --tooltip-enter-offset: -2px;
 
+  /* ── FolderTree ─────────────────────────────────────────────────────────── */
+
+  /* Indentation added for each nested folder level. */
+  --folder-tree-indent: var(--space-3);
+  /* Gap between the chevron arrow and the folder label. */
+  --folder-tree-gap: var(--space-1);
+  /* Toggle button vertical padding. */
+  --folder-tree-toggle-pad-y: var(--space-1);
+  /* Toggle button horizontal padding. */
+  --folder-tree-toggle-pad-x: var(--space-2);
+  /* Toggle button background on hover. */
+  --folder-tree-hover-bg: var(--color-bg-hover);
+  /* Text color of folders that have no leaf descendants (greyed-out state). */
+  --folder-tree-empty-color: var(--color-text-secondary);
+
   /* ── FluidBadge ─────────────────────────────────────────────────────────── */
 
   /* Icon color for error-level badges. */

@@ -30,29 +30,10 @@
 .catalogue-search { width: 100%; box-sizing: border-box; }
 .catalogue-count, .catalogue-empty { color: var(--color-text-secondary); }
 
-/* Folder tree nav */
-.catalogue-tree { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
-.catalogue-tree ul { list-style: none; margin: 0; padding: 0 0 0 var(--space-3); }
-.catalogue-tree-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-1) var(--space-2);
-  background: none;
-  border: none;
-  border-radius: 4px;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.8rem;
-  text-align: left;
-}
-.catalogue-tree-toggle:hover { background: var(--color-bg-hover); }
-.catalogue-tree-folder--empty .catalogue-tree-toggle { color: var(--color-text-secondary); cursor: default; }
-.catalogue-tree-folder--empty .catalogue-tree-toggle:hover { background: none; }
-.catalogue-tree-arrow { font-size: 0.6rem; width: 0.8em; flex-shrink: 0; }
-.catalogue-tree-entry a {
+/* Folder tree nav — uses the shared FolderTree primitive */
+.catalogue-nav .folder-tree { margin: var(--space-2) 0 0; }
+.catalogue-nav .folder-tree-toggle { font-size: 0.8rem; }
+.catalogue-nav .folder-tree-leaf a {
   display: block;
   padding: var(--space-1) var(--space-2);
   border-radius: 4px;
@@ -60,8 +41,8 @@
   text-decoration: none;
   font-size: 0.8rem;
 }
-.catalogue-tree-entry a:hover { background: var(--color-bg-hover); }
-.catalogue-tree-entry a[aria-current='page'] { background: var(--color-bg-active); font-weight: 600; }
+.catalogue-nav .folder-tree-leaf a:hover { background: var(--color-bg-hover); }
+.catalogue-nav .folder-tree-leaf a[aria-current='page'] { background: var(--color-bg-active); font-weight: 600; }
 .catalogue-main { overflow-y: auto; padding: var(--space-6); }
 .catalogue-examples {
   display: grid;
