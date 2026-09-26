@@ -127,7 +127,6 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
         {visible.length === 0 && <p className="catalogue-empty">No widget matches "{query}".</p>}
         <FolderTree
           nodes={catalogueTreeNodes}
-          className="catalogue-tree"
           isVisible={isFiltering ? (entryName) => visibleNames.has(entryName) : undefined}
           renderLeaf={(entryName, label) => (
             <a

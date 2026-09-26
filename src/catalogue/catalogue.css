@@ -31,7 +31,7 @@
 .catalogue-count, .catalogue-empty { color: var(--color-text-secondary); }
 
 /* Folder tree nav — uses the shared FolderTree primitive */
-.catalogue-nav .folder-tree { margin: var(--space-2) 0 0; }
+.catalogue-nav > .folder-tree { margin: var(--space-2) 0 0; }
 .catalogue-nav .folder-tree-toggle { font-size: 0.8rem; }
 .catalogue-nav .folder-tree-leaf a {
   display: block;
