@@ -7237,6 +7237,9 @@ body > .embed-editor_provenance {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
+/* FolderTree inside FileBrowser — depth indentation via ul nesting */
+.fb-list .folder-tree { padding-left: 6px; }
+.fb-list .folder-tree ul { padding-left: 13px; }
 .fb-empty {
   padding: 10px 6px;
   font-size: 11.5px;

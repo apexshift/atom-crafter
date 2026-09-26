@@ -1,0 +1,149 @@
+// consumer: shared expand/collapse primitive used by FileBrowser and catalogue rail
+import React, { useState } from 'react';
+import { ChevronDownIcon, ChevronRightIcon } from '../icons/index.ts';
+import './FolderTree.css';
+
+export type FolderTreeNode<T> =
+  | { kind: 'folder'; label: string; path: string; children: FolderTreeNode<T>[]; defaultOpen?: boolean }
+  | { kind: 'leaf'; label: string; data: T };
+
+export interface FolderHeadProps<T> {
+  label: string;
+  open: boolean;
+  toggleOpen: () => void;
+  isEmpty: boolean;
+  leaves: T[];
+}
+
+export interface FolderTreeProps<T> {
+  nodes: FolderTreeNode<T>[];
+  renderLeaf: (data: T, label: string) => React.ReactNode;
+  renderFolderHead?: (props: FolderHeadProps<T>) => React.ReactNode;
+  isVisible?: (data: T) => boolean;
+  defaultOpen?: boolean;
+  className?: string;
+}
+
+export function collectLeaves<T>(nodes: FolderTreeNode<T>[]): T[] {
+  const out: T[] = [];
+  for (const node of nodes) {
+    if (node.kind === 'leaf') out.push(node.data);
+    else out.push(...collectLeaves(node.children));
+  }
+  return out;
+}
+
+function DefaultFolderHead<T>({ label, open, toggleOpen, isEmpty }: FolderHeadProps<T>): React.ReactNode {
+  return (
+    <button
+      type="button"
+      className="folder-tree-toggle"
+      onClick={toggleOpen}
+      aria-expanded={open}
+      disabled={isEmpty}
+    >
+      <span className="folder-tree-caret">
+        {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
+      </span>
+      {label}
+    </button>
+  );
+}
+
+// Defined at module level so its identity is stable across renders — prevents
+// useState inside FolderItem from resetting when the parent re-renders.
+function FolderItem<T>({
+  node,
+  renderLeaf,
+  renderFolderHead,
+  isVisible,
+  defaultOpen,
+}: {
+  node: FolderTreeNode<T> & { kind: 'folder' };
+  renderLeaf: (data: T, label: string) => React.ReactNode;
+  renderFolderHead: (props: FolderHeadProps<T>) => React.ReactNode;
+  isVisible?: (data: T) => boolean;
+  defaultOpen: boolean;
+}): React.ReactNode {
+  const leaves = collectLeaves(node.children);
+  const visibleLeaves = isVisible ? leaves.filter(isVisible) : leaves;
+
+  // Hide folders that have no visible leaves while an external filter is active.
+  if (isVisible && visibleLeaves.length === 0) return null;
+
+  const isEmpty = leaves.length === 0;
+  const [open, setOpen] = useState(node.defaultOpen ?? defaultOpen);
+  // Force-expand when filtering so matches are always reachable.
+  const effectiveOpen = (isVisible !== undefined && visibleLeaves.length > 0) || open;
+
+  return (
+    <li className={`folder-tree-folder${isEmpty ? ' folder-tree-folder--empty' : ''}`}>
+      {renderFolderHead({
+        label: node.label,
+        open: effectiveOpen,
+        toggleOpen: () => setOpen((o) => !o),
+        isEmpty,
+        leaves,
+      })}
+      {effectiveOpen && (
+        <ul>
+          {node.children.map((child) => {
+            if (child.kind === 'folder') {
+              return (
+                <FolderItem
+                  key={child.path}
+                  node={child}
+                  renderLeaf={renderLeaf}
+                  renderFolderHead={renderFolderHead}
+                  isVisible={isVisible}
+                  defaultOpen={defaultOpen}
+                />
+              );
+            }
+            if (isVisible && !isVisible(child.data)) return null;
+            return (
+              <li key={child.label} className="folder-tree-leaf">
+                {renderLeaf(child.data, child.label)}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export default function FolderTree<T>({
+  nodes,
+  renderLeaf,
+  renderFolderHead,
+  isVisible,
+  defaultOpen = true,
+  className,
+}: FolderTreeProps<T>): React.ReactNode {
+  const resolvedHead = renderFolderHead ?? (DefaultFolderHead<T> as (props: FolderHeadProps<T>) => React.ReactNode);
+  return (
+    <ul className={`folder-tree${className ? ` ${className}` : ''}`}>
+      {nodes.map((node) => {
+        if (node.kind === 'folder') {
+          return (
+            <FolderItem
+              key={node.path}
+              node={node}
+              renderLeaf={renderLeaf}
+              renderFolderHead={resolvedHead}
+              isVisible={isVisible}
+              defaultOpen={defaultOpen}
+            />
+          );
+        }
+        if (isVisible && !isVisible(node.data)) return null;
+        return (
+          <li key={node.label} className="folder-tree-leaf">
+            {renderLeaf(node.data, node.label)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
