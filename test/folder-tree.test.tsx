@@ -155,7 +155,7 @@ describe('FolderTree', () => {
     expect(el.querySelector('[data-id="a1"]')).not.toBeNull();
   });
 
-  it('marks structurally empty folders with --empty class and disabled button', () => {
+  it('marks structurally empty folders with --empty class and keeps them expandable', () => {
     const nodes: FolderTreeNode<Item>[] = [
       { kind: 'folder', label: 'empty', path: 'empty', children: [] },
     ];
@@ -163,7 +163,8 @@ describe('FolderTree', () => {
     const li = el.querySelector('.folder-tree-folder--empty');
     expect(li).not.toBeNull();
     const btn = li!.querySelector<HTMLButtonElement>('button')!;
-    expect(btn.disabled).toBe(true);
+    // Dimmed but still interactive — users can expand to see the structure.
+    expect(btn.disabled).toBe(false);
   });
 
   it('hides leaves where isVisible returns false', () => {

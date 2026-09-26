@@ -40,7 +40,6 @@ function DefaultFolderHead<T>({ label, open, toggleOpen, isEmpty }: FolderHeadPr
       className="folder-tree-toggle"
       onClick={toggleOpen}
       aria-expanded={open}
-      disabled={isEmpty}
     >
       <span className="folder-tree-caret">
         {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}

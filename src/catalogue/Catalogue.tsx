@@ -3,7 +3,7 @@ import { ConfirmHost } from '../ui/ConfirmDialog.tsx';
 import ExampleBoundary from './ExampleBoundary.tsx';
 import type { CatalogueEntry, CatalogueExample } from './types.ts';
 import { srcTree } from './tree.ts';
-import type { TreeFolder, TreeNode } from './tree.ts';
+import type { TreeNode } from './tree.ts';
 import CompletionBanner from './CompletionBanner.tsx';
 import DevIntelligencePanel from './DevIntelligencePanel.tsx';
 import {
@@ -59,9 +59,7 @@ function toCatalogueTreeNodes(nodes: TreeNode[]): FolderTreeNode<string>[] {
 }
 
 // Computed once — srcTree is a module-level constant that never changes.
-const catalogueTreeNodes = toCatalogueTreeNodes(
-  srcTree.children.filter((c): c is TreeFolder => c.kind === 'folder'),
-);
+const catalogueTreeNodes = toCatalogueTreeNodes([srcTree]);
 
 function Example({ example, expand }: { example: CatalogueExample; expand: boolean }): React.JSX.Element {
   const [shown, setShown] = useState(false);
