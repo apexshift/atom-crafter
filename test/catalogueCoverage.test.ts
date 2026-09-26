@@ -28,11 +28,12 @@ describe('entry-or-marker rule (fixtures)', () => {
   test('a marker with no reason does not', () => {
     expect(filesMissingCoverage([{ name: 'A.tsx', source: '// consumer:  \n' }])).toEqual(['A.tsx']);
   });
-  test('.ts files are subject to the rule', () => {
+  test('.ts files are subject to the rule, .d.ts files are not', () => {
     expect(
       filesMissingCoverage([
         { name: 'A.tsx', source: '' },
         { name: 'hook.ts', source: '' },
+        { name: 'types.d.ts', source: '' },
         { name: 'README.md', source: '' },
       ]),
     ).toEqual(['A.tsx', 'hook.ts']);
@@ -59,16 +60,16 @@ describe('entry-or-marker rule (fixtures)', () => {
 
 describe('src/ entry-or-marker ratchet', () => {
   const missing = filesMissingCoverage(srcFiles());
-  const allowed = new Set(baseline.missing);
+  const baselineSet = new Set(baseline.missing);
 
   test('no new component file lacks both an entry and a marker', () => {
-    expect(missing.filter((f) => !allowed.has(f))).toEqual([]);
+    expect(missing.filter((f) => !baselineSet.has(f))).toEqual([]);
   });
 
   // Ratchet: once a file gains an entry or marker, remove it from
   // src/catalogue/missingExamplesBaseline.json to lock the gain in.
   test('the baseline lists only files still missing', () => {
-    expect([...allowed].filter((f) => !missing.includes(f))).toEqual([]);
+    expect([...baselineSet].filter((f) => !missing.includes(f))).toEqual([]);
   });
 
   test('the sweep reaches all src/ subdirectories', () => {
