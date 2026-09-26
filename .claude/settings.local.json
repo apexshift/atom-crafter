@@ -141,7 +141,11 @@
       "Bash(echo \"EXIT:$?\")",
       "Read(//dev/**)",
       "Bash(echo \"ERROR: $?\")",
-      "Bash(pnpm build *)"
+      "Bash(pnpm build *)",
+      "Bash(CompletionBanner.tsx)",
+      "Bash(DevIntelligencePanel.tsx)",
+      "Bash(xargs ls -la)",
+      "Bash(grep -v \"\\\\.examples\\\\.tsx$\")"
     ]
   }
 }
