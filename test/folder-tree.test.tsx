@@ -167,6 +167,40 @@ describe('FolderTree', () => {
     expect(btn.disabled).toBe(false);
   });
 
+  it('isLeafEnabled dims folders that have leaves but none enabled', () => {
+    const nodes: FolderTreeNode<Item>[] = [
+      folder('has-files', [leaf('f1', 'File1'), leaf('f2', 'File2')]),
+      folder('has-entry', [leaf('e1', 'Entry1')]),
+    ];
+    // Only leaves with id starting 'e' are "enabled"
+    const isLeafEnabled = (item: Item) => item.id.startsWith('e');
+    const el = mount(
+      <FolderTree nodes={nodes} renderLeaf={renderLeaf} isLeafEnabled={isLeafEnabled} />,
+    );
+    const folders = el.querySelectorAll('.folder-tree-folder');
+    const emptyFolders = el.querySelectorAll('.folder-tree-folder--empty');
+    expect(folders.length).toBe(2);
+    // Only 'has-files' is dimmed — it has leaves but none are enabled.
+    expect(emptyFolders.length).toBe(1);
+    expect(emptyFolders[0]!.querySelector('button')!.textContent).toContain('has-files');
+  });
+
+  it('isLeafEnabled does not hide the leaves themselves', () => {
+    const nodes: FolderTreeNode<Item>[] = [
+      folder('dir', [leaf('f1', 'File1'), leaf('e1', 'Entry1')]),
+    ];
+    const el = mount(
+      <FolderTree
+        nodes={nodes}
+        renderLeaf={renderLeaf}
+        isLeafEnabled={(item) => item.id.startsWith('e')}
+      />,
+    );
+    // Both leaves are still rendered; isLeafEnabled only affects folder dimming.
+    expect(el.querySelector('[data-id="f1"]')).not.toBeNull();
+    expect(el.querySelector('[data-id="e1"]')).not.toBeNull();
+  });
+
   it('hides leaves where isVisible returns false', () => {
     const el = mount(
       <FolderTree

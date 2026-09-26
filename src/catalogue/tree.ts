@@ -52,6 +52,12 @@ export type TreeEntry = {
   entryName: string; // same as label; kept separate for clarity
 };
 
+export type TreeFile = {
+  kind: 'file';
+  label: string; // filename without extension
+  path: string; // full path, e.g. 'src/ui/FileStatus.tsx'
+};
+
 export type TreeFolder = {
   kind: 'folder';
   label: string; // directory base name
@@ -60,7 +66,7 @@ export type TreeFolder = {
   children: TreeNode[];
 };
 
-export type TreeNode = TreeEntry | TreeFolder;
+export type TreeNode = TreeEntry | TreeFile | TreeFolder;
 
 export function buildSrcTree(): TreeFolder {
   // Collect every ancestor directory that contains at least one ts/tsx file
@@ -101,16 +107,37 @@ export function buildSrcTree(): TreeFolder {
         entryName: entry.name,
       }));
 
+    // All other ts/tsx source files in this folder (no examples, not .examples.tsx)
+    const entryBasePaths = new Set(directEntries.map((e) => `${folderPath}/${e.label}`));
+    const directFiles: TreeFile[] = allSourceKeys
+      .map(toSrcPath)
+      .filter((p) => {
+        if (p.endsWith('.examples.tsx')) return false;
+        return p.split('/').slice(0, -1).join('/') === folderPath;
+      })
+      .filter((p) => !entryBasePaths.has(p.replace(/\.tsx?$/, '')))
+      .map((p) => ({
+        kind: 'file' as const,
+        label: p.split('/').pop()!.replace(/\.tsx?$/, ''),
+        path: p,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+
     const childFolders = childFolderPaths.map(buildFolder);
     const hasExamples =
       directEntries.length > 0 || childFolders.some((f) => f.hasExamples);
+
+    // Entries and plain files sorted together alphabetically after sub-folders.
+    const leaves: (TreeEntry | TreeFile)[] = [...directEntries, ...directFiles].sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
 
     return {
       kind: 'folder',
       label,
       path: folderPath,
       hasExamples,
-      children: [...childFolders, ...directEntries],
+      children: [...childFolders, ...leaves],
     };
   }
 

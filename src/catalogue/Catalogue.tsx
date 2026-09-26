@@ -4,6 +4,10 @@ import ExampleBoundary from './ExampleBoundary.tsx';
 import type { CatalogueEntry, CatalogueExample } from './types.ts';
 import { srcTree } from './tree.ts';
 import type { TreeNode } from './tree.ts';
+
+type CatalogueLeaf =
+  | { kind: 'entry'; entryName: string }
+  | { kind: 'file' };
 import CompletionBanner from './CompletionBanner.tsx';
 import DevIntelligencePanel from './DevIntelligencePanel.tsx';
 import {
@@ -43,7 +47,7 @@ export function groupByCategory(list: CatalogueEntry[]): [string, CatalogueEntry
 
 const fromHash = (): string => decodeURIComponent(window.location.hash.slice(1));
 
-function toCatalogueTreeNodes(nodes: TreeNode[]): FolderTreeNode<string>[] {
+function toCatalogueTreeNodes(nodes: TreeNode[]): FolderTreeNode<CatalogueLeaf>[] {
   return nodes.map((node) => {
     if (node.kind === 'folder') {
       return {
@@ -54,9 +58,14 @@ function toCatalogueTreeNodes(nodes: TreeNode[]): FolderTreeNode<string>[] {
         defaultOpen: node.hasExamples,
       };
     }
-    return { kind: 'leaf', label: node.label, data: node.entryName };
+    if (node.kind === 'entry') {
+      return { kind: 'leaf', label: node.label, data: { kind: 'entry', entryName: node.entryName } };
+    }
+    return { kind: 'leaf', label: node.label, data: { kind: 'file' } };
   });
 }
+
+const isEntryLeaf = (leaf: CatalogueLeaf): boolean => leaf.kind === 'entry';
 
 // Computed once — srcTree is a module-level constant that never changes.
 const catalogueTreeNodes = toCatalogueTreeNodes([srcTree]);
@@ -125,15 +134,20 @@ export default function Catalogue({ entries, expandOverlays = false }: Props): R
         {visible.length === 0 && <p className="catalogue-empty">No widget matches "{query}".</p>}
         <FolderTree
           nodes={catalogueTreeNodes}
-          isVisible={isFiltering ? (entryName) => visibleNames.has(entryName) : undefined}
-          renderLeaf={(entryName, label) => (
-            <a
-              href={`#${encodeURIComponent(entryName)}`}
-              aria-current={current?.name === entryName ? 'page' : undefined}
-            >
-              {label}
-            </a>
-          )}
+          isLeafEnabled={isEntryLeaf}
+          isVisible={isFiltering ? (leaf) => leaf.kind === 'entry' && visibleNames.has(leaf.entryName) : undefined}
+          renderLeaf={(leaf, label) =>
+            leaf.kind === 'entry' ? (
+              <a
+                href={`#${encodeURIComponent(leaf.entryName)}`}
+                aria-current={current?.name === leaf.entryName ? 'page' : undefined}
+              >
+                {label}
+              </a>
+            ) : (
+              <span className="catalogue-file">{label}</span>
+            )
+          }
         />
       </nav>
       <main className="catalogue-main">

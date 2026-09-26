@@ -20,6 +20,10 @@ export interface FolderTreeProps<T> {
   renderLeaf: (data: T, label: string) => React.ReactNode;
   renderFolderHead?: (props: FolderHeadProps<T>) => React.ReactNode;
   isVisible?: (data: T) => boolean;
+  // When provided, a folder is considered empty (dimmed) if none of its
+  // descendant leaves satisfy this predicate. Allows consumers to distinguish
+  // "has content" leaves from decorative/disabled ones.
+  isLeafEnabled?: (data: T) => boolean;
   defaultOpen?: boolean;
   className?: string;
 }
@@ -56,17 +60,21 @@ function FolderItem<T>({
   renderLeaf,
   renderFolderHead,
   isVisible,
+  isLeafEnabled,
   defaultOpen,
 }: {
   node: FolderTreeNode<T> & { kind: 'folder' };
   renderLeaf: (data: T, label: string) => React.ReactNode;
   renderFolderHead: (props: FolderHeadProps<T>) => React.ReactNode;
   isVisible?: (data: T) => boolean;
+  isLeafEnabled?: (data: T) => boolean;
   defaultOpen: boolean;
 }): React.ReactNode {
   const leaves = collectLeaves(node.children);
   const visibleLeaves = isVisible ? leaves.filter(isVisible) : leaves;
-  const isEmpty = leaves.length === 0;
+  // A folder is considered empty (dimmed) when no descendant leaf is "enabled".
+  // Falls back to structural emptiness when isLeafEnabled is not provided.
+  const isEmpty = isLeafEnabled ? !leaves.some(isLeafEnabled) : leaves.length === 0;
   // useState must come before any conditional return to satisfy Rules of Hooks.
   const [open, setOpen] = useState(node.defaultOpen ?? defaultOpen);
 
@@ -95,6 +103,7 @@ function FolderItem<T>({
                   renderLeaf={renderLeaf}
                   renderFolderHead={renderFolderHead}
                   isVisible={isVisible}
+                  isLeafEnabled={isLeafEnabled}
                   defaultOpen={defaultOpen}
                 />
               );
@@ -117,6 +126,7 @@ export default function FolderTree<T>({
   renderLeaf,
   renderFolderHead,
   isVisible,
+  isLeafEnabled,
   defaultOpen = true,
   className,
 }: FolderTreeProps<T>): React.ReactNode {
@@ -132,6 +142,7 @@ export default function FolderTree<T>({
               renderLeaf={renderLeaf}
               renderFolderHead={resolvedHead}
               isVisible={isVisible}
+              isLeafEnabled={isLeafEnabled}
               defaultOpen={defaultOpen}
             />
           );
