@@ -4926,7 +4926,7 @@ body > .embed-editor_provenance {
   display: flex;
 }
 .welcome-logo {
-  color: var(--primitive-gray-0);
+  color: var(--color-text-on-selection);
   width: 25vw;
   height: auto;
   display: block;
