@@ -101,8 +101,9 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
   const emit = () => {
     const host = hostRef.current;
     if (!host) return;
+    const p = readParts(host);
     lastHtmlRef.current = host.innerHTML;
-    onChange?.(readParts(host));
+    onChange?.(p);
   };
 
   const saveRange = () => {

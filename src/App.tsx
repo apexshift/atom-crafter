@@ -255,6 +255,8 @@ function asPropsNode(value: unknown): import("./panels/PropsPanel.tsx").PropsNod
   if (typeof value.test === "string") node.test = value.test;
   if (typeof value.head === "string") node.head = value.head;
   if (typeof value.astroAsset === "boolean") node.astroAsset = value.astroAsset;
+  if (isRecord(value.props)) node.props = value.props as import("./panels/PropsPanel.tsx").PropsNode["props"];
+  if (Array.isArray(value.children)) node.children = (value.children as unknown[]).map(asPropsNode).filter((n): n is NonNullable<ReturnType<typeof asPropsNode>> => n != null) as import("./panels/PropsPanel.tsx").PropsNode["children"];
   return node;
 }
 
