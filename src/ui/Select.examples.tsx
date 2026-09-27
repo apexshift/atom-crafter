@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import Select from './Select.tsx'
+import { SoundHere } from './soundScope.jsx'
 import type { CatalogueEntry } from '../catalogue/types.ts'
 import type { SelectOption } from './Select.tsx'
 
@@ -76,6 +77,16 @@ const entry: CatalogueEntry = {
     {
       label: 'Live preview (onPreview)',
       render: () => <PreviewDemo />,
+      overlay: true,
+    },
+    {
+      label: 'Sound scope — silent (no SoundHere)',
+      render: () => <Live initial="inter" options={FONTS} />,
+      overlay: true,
+    },
+    {
+      label: 'Sound scope — active (inside SoundHere)',
+      render: () => <SoundHere><Live initial="inter" options={FONTS} /></SoundHere>,
       overlay: true,
     },
   ],
