@@ -145,7 +145,8 @@
       "Bash(CompletionBanner.tsx)",
       "Bash(DevIntelligencePanel.tsx)",
       "Bash(xargs ls -la)",
-      "Bash(grep -v \"\\\\.examples\\\\.tsx$\")"
+      "Bash(grep -v \"\\\\.examples\\\\.tsx$\")",
+      "Skill(diagnosing-bugs)"
     ]
   }
 }
