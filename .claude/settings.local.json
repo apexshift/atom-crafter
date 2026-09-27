@@ -147,7 +147,8 @@
       "Bash(xargs ls -la)",
       "Bash(grep -v \"\\\\.examples\\\\.tsx$\")",
       "Skill(diagnosing-bugs)",
-      "Bash(npx tsx -e ' *)"
+      "Bash(npx tsx -e ' *)",
+      "Bash(pnpm eslint *)"
     ]
   }
 }
