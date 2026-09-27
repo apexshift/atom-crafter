@@ -280,6 +280,8 @@ Four files, one per product area:
 - `<property>` describes the CSS property and state/variant (e.g. `bg-hover`, `border-focus`, `color-danger`).
 - Values must reference a semantic token — `var(--color-*)`, `var(--space-*)`, etc. Never `var(--primitive-*)` or a raw literal.
 
+**Consumer note:** The restriction above applies to component token _declarations_ — i.e. what a token's value points at. Consumers (panels, shell, style-panel stylesheets) may also reference semantic tokens directly in their own rules in addition to their component tokens; only widget stylesheets (`src/ui/*.css`) are limited exclusively to their own `--<widget>-*` component tokens. This is a deliberate, narrow relaxation recorded in issues #327 and #377.
+
 ### Comment convention (for docs generation)
 
 Each token declaration is preceded by a `/* … */` block comment describing the token's purpose for theme authors. The comment appears on the line(s) immediately above the declaration; end-of-line comments on the same line as the declaration are not supported by the parser.
