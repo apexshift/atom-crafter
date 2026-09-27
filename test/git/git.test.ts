@@ -14,7 +14,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+const Module: typeof import('module') = require('module');
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -31,14 +31,14 @@ const electronStub = {
 };
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
 const {
   registerGit,
   cleanupGit,
   ensurePreviewWorktree,
   removePreviewWorktree,
-} = require('../../electron/git/git.ts') as {
+}: {
   registerGit: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -47,7 +47,7 @@ const {
   cleanupGit: () => void;
   ensurePreviewWorktree: (ref: string) => Promise<string>;
   removePreviewWorktree: () => Promise<void>;
-};
+} = require('../../electron/git/git.ts');
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -67,9 +67,7 @@ const gitCmd = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
       if (err) {
-        (err as any).stdout = stdout;
-        (err as any).stderr = stderr;
-        reject(err);
+        reject(Object.assign(err, { stdout, stderr }));
       } else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
   });

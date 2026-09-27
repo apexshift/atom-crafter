@@ -21,18 +21,14 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
-import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
-
-const require = createRequire(import.meta.url);
-const snap = require('../../electron/git/gitSnapshot.ts') as any;
-const git = (cwd: string, args: string[]) =>
+import { commit as snapCommit, restoreFile, restoreProject } from '../../electron/git/gitSnapshot.ts';
+import type { GitRunner } from '../../electron/git/gitSnapshot.ts';
+const git: GitRunner = (cwd, args) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
       if (err) {
-        (err as any).stdout = stdout;
-        (err as any).stderr = stderr;
-        reject(err);
+        reject(Object.assign(err, { stdout, stderr }));
       } else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
   });
@@ -61,11 +57,11 @@ const read = (dir: string, rel: string) => {
 };
 const exists = (dir: string, rel: string) => fs.existsSync(path.join(dir, rel));
 
-const caught = async (fn: () => Promise<unknown>) => {
+const caught = async (fn: () => Promise<unknown>): Promise<{ value: unknown; error: string | null }> => {
   try {
-    return { value: await fn(), error: null as string | null };
-  } catch (err: any) {
-    return { value: null, error: String(err.message || err) };
+    return { value: await fn(), error: null };
+  } catch (err) {
+    return { value: null, error: err instanceof Error ? err.message : String(err) };
   }
 };
 
@@ -82,7 +78,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     const dir = await repo('all');
     write(dir, 'a.txt', 'one\n');
     write(dir, 'b.txt', 'two\n');
-    const r = await snap.commit(git, { projectPath: dir, message: 'everything' });
+    const r = await snapCommit(git, { projectPath: dir, message: 'everything' });
     expect(r.files === null, ['saving with no picks saves all of it', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((await sh(dir, 'status', '--porcelain')) === '', 'and the tree is clean after').toBe(true);
     expect((await sh(dir, 'log', '-1', '--format=%s')) === 'everything', 'with the message given').toBe(true);
@@ -93,7 +89,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     write(dir, 'a.txt', 'v1\n');
     write(dir, 'b.txt', 'v1\n');
     write(dir, 'gone.txt', 'v1\n');
-    await snap.commit(git, { projectPath: dir, message: 'base' });
+    await snapCommit(git, { projectPath: dir, message: 'base' });
 
     write(dir, 'a.txt', 'v2\n');
     write(dir, 'b.txt', 'v2\n');
@@ -103,7 +99,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     // a.txt (edited) and gone.txt (deleted) — a delete is one of the commonest
     // edits an editor makes, and `git add` on a missing path is an error
     // rather than the obvious thing.
-    const r = await snap.commit(git, {
+    const r = await snapCommit(git, {
       projectPath: dir,
       message: 'just these two',
       paths: ['a.txt', 'gone.txt'],
@@ -128,14 +124,14 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     const dir = await repo('staged');
     write(dir, 'a.txt', 'v1\n');
     write(dir, 'b.txt', 'v1\n');
-    await snap.commit(git, { projectPath: dir, message: 'base' });
+    await snapCommit(git, { projectPath: dir, message: 'base' });
 
     write(dir, 'a.txt', 'v2\n');
     write(dir, 'b.txt', 'v2\n');
     // Staged by something else — another tool, an earlier action. "Only these"
     // has to mean only these, or a file rides along that nobody chose.
     await sh(dir, 'add', 'b.txt');
-    await snap.commit(git, { projectPath: dir, message: 'only a', paths: ['a.txt'] });
+    await snapCommit(git, { projectPath: dir, message: 'only a', paths: ['a.txt'] });
 
     const saved = await sh(dir, 'show', '--name-status', '--format=', 'HEAD');
     expect(!/b\.txt/.test(saved), ['an already-staged file does not ride along', saved].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -144,10 +140,10 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
   test('picking nothing', async () => {
     const dir = await repo('none');
     write(dir, 'a.txt', 'x\n');
-    await snap.commit(git, { projectPath: dir, message: 'base' });
+    await snapCommit(git, { projectPath: dir, message: 'base' });
     write(dir, 'a.txt', 'y\n');
     const { error } = await caught(() =>
-      snap.commit(git, { projectPath: dir, message: 'nothing', paths: [] })
+      snapCommit(git, { projectPath: dir, message: 'nothing', paths: [] })
     );
     // An empty list is a mistake, not "commit everything" — the difference
     // between the two is the whole feature.
@@ -160,12 +156,12 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
     const dir = await repo('restorefile');
     write(dir, 'src/pages/index.astro', 'the old words\n');
     write(dir, 'other.txt', 'untouched\n');
-    await snap.commit(git, { projectPath: dir, message: 'first' });
+    await snapCommit(git, { projectPath: dir, message: 'first' });
     const first = await sh(dir, 'rev-parse', 'HEAD');
     write(dir, 'src/pages/index.astro', 'the new words\n');
-    await snap.commit(git, { projectPath: dir, message: 'second' });
+    await snapCommit(git, { projectPath: dir, message: 'second' });
 
-    const r = await snap.restoreFile(git, {
+    const r = await restoreFile(git, {
       projectPath: dir,
       ref: first,
       path: 'src/pages/index.astro',
@@ -180,26 +176,27 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
 
     // A file that did not exist then cannot be restored to anything, and
     // writing an empty file would be worse than saying so.
-    const missing = await snap.restoreFile(git, {
+    const missing = await restoreFile(git, {
       projectPath: dir,
       ref: first,
       path: 'src/pages/later.astro',
     });
+    if (missing.ok) throw new Error('expected missing-file error');
     expect(missing.ok === false, ['a file that did not exist yet is refused', JSON.stringify(missing)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/added later/i.test(missing.message || ''), ['and explained', missing.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/added later/i.test(missing.message), ['and explained', missing.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!exists(dir, 'src/pages/later.astro'), 'without creating it').toBe(true);
   });
 
   test('putting the whole project back', async () => {
     const dir = await repo('restoreall');
     write(dir, 'keep.txt', 'v1\n');
-    await snap.commit(git, { projectPath: dir, message: 'one' });
+    await snapCommit(git, { projectPath: dir, message: 'one' });
     const first = await sh(dir, 'rev-parse', 'HEAD');
     write(dir, 'keep.txt', 'v2\n');
     write(dir, 'added-later.txt', 'this came after\n');
-    await snap.commit(git, { projectPath: dir, message: 'two' });
+    await snapCommit(git, { projectPath: dir, message: 'two' });
 
-    const r = await snap.restoreProject(git, { projectPath: dir, ref: first });
+    const r = await restoreProject(git, { projectPath: dir, ref: first });
     expect(r.ok === true, ['the project goes back', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(read(dir, 'keep.txt') === 'v1\n', ['files go back to what they said', read(dir, 'keep.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // THE case. A checkout by pathspec leaves this file behind, and `clean`
@@ -215,21 +212,21 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
   test('going back over unsaved work', async () => {
     const dir = await repo('restoredirty');
     write(dir, 'a.txt', 'v1\n');
-    await snap.commit(git, { projectPath: dir, message: 'one' });
+    await snapCommit(git, { projectPath: dir, message: 'one' });
     const first = await sh(dir, 'rev-parse', 'HEAD');
     write(dir, 'a.txt', 'v2\n');
-    await snap.commit(git, { projectPath: dir, message: 'two' });
+    await snapCommit(git, { projectPath: dir, message: 'two' });
     write(dir, 'a.txt', 'work in progress\n');
 
     // With no way to park it, this must refuse rather than write over work
     // that exists nowhere else.
-    const { error } = await caught(() => snap.restoreProject(git, { projectPath: dir, ref: first }));
+    const { error } = await caught(() => restoreProject(git, { projectPath: dir, ref: first }));
     expect(!!error, ['unsaved work with nowhere to go stops it', error || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(read(dir, 'a.txt') === 'work in progress\n', 'and the work is untouched').toBe(true);
 
     // Given somewhere to put it, it goes ahead — and says that it parked.
     let parkedCalled: boolean = false;
-    const r = await snap.restoreProject(git, {
+    const r = await restoreProject(git, {
       projectPath: dir,
       ref: first,
       park: async () => {
@@ -239,7 +236,7 @@ describe('git-snapshot — saving a version, and going back to one', { timeout: 
       },
     });
     expect(r.ok === true, ['with somewhere to park it, it goes ahead', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((parkedCalled as boolean) === true, 'the work was parked first').toBe(true);
+    expect(parkedCalled, 'the work was parked first').toBe(true);
     expect(r.parked === true, ['and it says so', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(read(dir, 'a.txt') === 'v1\n', ['the project is back', read(dir, 'a.txt') || undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Parked, not destroyed — recoverable is the whole point.

@@ -20,26 +20,19 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
-import { createRequire } from 'module';
 import { afterEach, describe, expect, test } from 'vitest';
+import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from '../../electron/git/gitBranches.ts';
+import type { GitRunner } from '../../electron/git/gitBranches.ts';
+import type { ConflictPart, ClashPart } from '../../electron/conflicts.ts';
 
-const require = createRequire(import.meta.url);
-const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('../../electron/git/gitBranches.ts') as {
-  mergeBranch: (git: any, opts: any) => Promise<any>;
-  deleteBranch: (git: any, opts: any) => Promise<any>;
-  switchBranch: (git: any, opts: any) => Promise<any>;
-  resolveMerge: (git: any, opts: any) => Promise<any>;
-};
 // The runner the module takes, without main.ts's PATH repair — nothing here
 // runs from a packaged app.
 const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' };
-const git = (cwd: string, args: string[]) =>
+const git: GitRunner = (cwd, args) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd, env: gitEnv }, (err, stdout, stderr) => {
       if (err) {
-        (err as any).stdout = stdout;
-        (err as any).stderr = stderr;
-        reject(err);
+        reject(Object.assign(err, { stdout, stderr }));
       } else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
   });
@@ -66,11 +59,11 @@ const commitOn = async (dir: string, branch: string, file: string, body: string)
   await sh(dir, 'commit', '-qm', `${file} on ${branch}`);
 };
 
-const caught = async (fn: () => Promise<unknown>) => {
+const caught = async (fn: () => Promise<unknown>): Promise<{ value: unknown; error: string | null }> => {
   try {
-    return { value: await fn(), error: null as string | null };
-  } catch (err: any) {
-    return { value: null, error: String(err.message || err) };
+    return { value: await fn(), error: null };
+  } catch (err) {
+    return { value: null, error: err instanceof Error ? err.message : String(err) };
   }
 };
 
@@ -90,6 +83,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'checkout', '-q', 'main');
 
     const r = await mergeBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!r.ok) throw new Error('expected ok merge');
     expect(r.changed === true, ['a merge that moves work reports it', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(r.into === 'main', ['the merge names the branch merged into', r.into].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(fs.existsSync(path.join(dir, 'b.txt')), 'the merged file is on the branch afterwards').toBe(true);
@@ -105,6 +99,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     const dir = await repo('noop');
     await sh(dir, 'branch', 'behind');
     const r = await mergeBranch(git, { projectPath: dir, branch: 'behind' });
+    if (!r.ok) throw new Error('expected ok merge');
     // "Merged" here would claim work arrived that was already present. The
     // caller says something different on the strength of this flag.
     expect(r.changed === false, ['a merge that moves nothing says so', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -118,6 +113,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
 
     const head = await sh(dir, 'rev-parse', 'HEAD');
     const r = await mergeBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!('conflicted' in r)) throw new Error('expected conflict');
 
     // A question, not a failure. It used to throw an error naming a terminal
     // command, which in an app built so nobody needs a terminal was a refusal
@@ -128,8 +124,8 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     expect(r.from === 'main' && r.branch === 'feature', ['and both branches', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Both versions come back, because "yours or theirs" cannot be answered
     // from two labels — the person deciding has to see what is in them.
-    expect(r.files[0].ours.trim() === 'main wins', ['with this branch’s version', r.files[0].ours].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(r.files[0].theirs.trim() === 'feature wins', ['and the incoming one', r.files[0].theirs].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(r.files[0].ours?.trim() === 'main wins', ['with this branch’s version', r.files[0].ours].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(r.files[0].theirs?.trim() === 'feature wins', ['and the incoming one', r.files[0].theirs].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // The tree, not the message: this is what keeps the editor from parsing
     // conflict markers as markup while the user is deciding.
@@ -157,7 +153,8 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'commit', '-qm', 'main both');
 
     const clash = await mergeBranch(git, { projectPath: dir, branch: 'feature' });
-    expect(clash.files.length === 2, ['both clashing files come back', JSON.stringify(clash.files.map((f: any) => f.path))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (!('conflicted' in clash)) throw new Error('expected conflict');
+    expect(clash.files.length === 2, ['both clashing files come back', JSON.stringify(clash.files.map((f) => f.path))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // One decision per file — a merge taking the page from one branch and the
     // stylesheet from the other is completely ordinary.
@@ -199,8 +196,10 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'commit', '-qm', 'main page');
 
     const clash = await mergeBranch(git, { projectPath: dir, branch: 'feature' });
-    const file = clash.files.find((f: any) => f.path === 'p.astro');
-    const clashes = (file.parts || []).filter((p: any) => p.kind === 'clash');
+    if (!('conflicted' in clash)) throw new Error('expected conflict');
+    const file = clash.files.find((f) => f.path === 'p.astro');
+    const rawParts = file?.parts;
+    const clashes = (Array.isArray(rawParts) ? rawParts as ConflictPart[] : []).filter((p): p is ClashPart => p.kind === 'clash');
     // Two edits far enough apart that git reports them separately. If they
     // came back as one, there would be nothing to choose between per-part.
     expect(clashes.length === 2, ['the two edits come back separately', JSON.stringify(clashes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -251,16 +250,18 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'commit', '-qm', 'new paragraph');
 
     const clash = await mergeBranch(git, { projectPath: dir, branch: 'new-branch' });
-    const file = clash.files.find((f: any) => f.path === 'index.astro');
-    const clashes = (file.parts || []).filter((p: any) => p.kind === 'clash');
+    if (!('conflicted' in clash)) throw new Error('expected conflict');
+    const file = clash.files.find((f) => f.path === 'index.astro');
+    const rawParts = file?.parts;
+    const clashes = (Array.isArray(rawParts) ? rawParts as ConflictPart[] : []).filter((p): p is ClashPart => p.kind === 'clash');
     expect(clashes.length === 2, ['the one conflict is split into two decisions', JSON.stringify(clashes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clashes[0].changedBy === 'theirs', ['the heading credited to the branch that changed it', JSON.stringify(clashes[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clashes[1].changedBy === 'ours', ['the paragraph to the other one', JSON.stringify(clashes[1])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Neither is a real disagreement, so neither needs asking about.
-    expect(!clashes.some((c: any) => c.changedBy === 'both'), ['neither is contested', JSON.stringify(clashes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!clashes.some((c) => c.changedBy === 'both'), ['neither is contested', JSON.stringify(clashes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     // What the dialog defaults to: whoever actually made each change.
-    const picks = clashes.map((c: any) => (c.changedBy === 'theirs' ? 'theirs' : 'ours'));
+    const picks = clashes.map((c) => (c.changedBy === 'theirs' ? 'theirs' : 'ours'));
     const done = await resolveMerge(git, {
       projectPath: dir,
       branch: 'new-branch',
@@ -299,10 +300,12 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'commit', '-qm', 'a class');
 
     const clash = await mergeBranch(git, { projectPath: dir, branch: 'new-branch' });
-    const c = (clash.files[0].parts || []).find((p: any) => p.kind === 'clash');
+    if (!('conflicted' in clash)) throw new Error('expected conflict');
+    const rawFile0Parts = clash.files[0].parts;
+    const c = (Array.isArray(rawFile0Parts) ? rawFile0Parts as ConflictPart[] : []).find((p): p is ClashPart => p.kind === 'clash');
     expect(!!c, ['the same line edited twice is still one clash', JSON.stringify(clash.files[0].parts)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(c.merged != null, ['but a combined version is offered', JSON.stringify(c)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(c.merged.includes('class="title"') && c.merged.includes('Heading 3'), ['holding both edits', c.merged].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(c?.merged != null, ['but a combined version is offered', JSON.stringify(c)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(c?.merged?.includes('class="title"') && c?.merged?.includes('Heading 3'), ['holding both edits', c?.merged].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const done = await resolveMerge(git, {
       projectPath: dir,
@@ -368,11 +371,12 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     fs.writeFileSync(path.join(dir, 'a.txt'), 'unsaved edit\n');
 
     const r = await mergeBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!('dirty' in r)) throw new Error('expected dirty');
     // A question — park it or commit it — not an error, and shaped like the
     // same question a blocked branch switch asks.
     expect(r.ok === false, ['a merge that needs that file stops', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(r.dirty === true, ['and is flagged as work being in the way', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((r.files || []).some((f: string) => f.includes('a.txt')), ['naming the file', JSON.stringify(r.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((r.files || []).some((f) => f.includes('a.txt')), ['naming the file', JSON.stringify(r.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8') === 'unsaved edit\n', 'the uncommitted work is untouched').toBe(true);
     expect((await sh(dir, 'log', '-1', '--format=%s')) !== 'a.txt on feature', 'and nothing was merged').toBe(true);
   });
@@ -390,11 +394,12 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     await sh(dir, 'checkout', '-q', 'main');
 
     const r = await deleteBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!('unmerged' in r)) throw new Error('expected unmerged');
     // A question, not an error — it comes back as a value so the caller can
     // ask it rather than showing porcelain about `-D`.
     expect(r.ok === false, ['an unmerged branch is not deleted', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(r.unmerged === true, ['and it is flagged as the question it is', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/commits/i.test(r.message || '') && /feature/.test(r.message || ''), ['the message says what is at stake', r.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/commits/i.test(r.message) && /feature/.test(r.message), ['the message says what is at stake', r.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((await sh(dir, 'branch', '--format=%(refname:short)')).includes('feature'), 'the branch is still there').toBe(true);
 
     const forced = await deleteBranch(git, { projectPath: dir, branch: 'feature', force: true });
@@ -425,6 +430,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     const dir = await repo('tidynoop');
     await sh(dir, 'branch', 'stale');
     const r = await mergeBranch(git, { projectPath: dir, branch: 'stale' });
+    if (!r.ok) throw new Error('expected ok merge');
     expect(r.ok === true, ['a merge with nothing to bring still succeeds', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(r.changed === false, ['and reports that nothing moved', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Nothing moved, but the branch is still redundant, so deleting is right
@@ -498,6 +504,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
 
     fs.writeFileSync(path.join(dir, 'shared.txt'), 'work in progress\n');
     const r = await switchBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!r.ok) throw new Error('expected ok switch');
     expect(r.ok === true, ['a switch with unsaved work just happens', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((await sh(dir, 'rev-parse', '--abbrev-ref', 'HEAD')) === 'feature', 'landing on the branch').toBe(true);
     expect(fs.readFileSync(path.join(dir, 'shared.txt'), 'utf8') === 'work in progress\n', ['with the work carried across', fs.readFileSync(path.join(dir, 'shared.txt'), 'utf8')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -515,6 +522,7 @@ describe('git-branches — merging a branch and deleting one', { timeout: 60000 
     fs.writeFileSync(path.join(dir, 'a.txt'), 'unsaved work\n');
 
     const r = await switchBranch(git, { projectPath: dir, branch: 'feature' });
+    if (!('blocked' in r)) throw new Error('expected blocked switch');
     // A question, not an error — returned with the files git named so the UI
     // can ask about those rather than about "uncommitted changes" in general.
     expect(r.ok === false, ['a switch that would destroy work is refused', JSON.stringify(r)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
