@@ -81,7 +81,7 @@ function formatRegion(region: { start: number; before: string[]; after: string[]
 function firstElement(nodes: AstroNode[] | undefined): AstroNode | null {
   for (const n of nodes ?? []) {
     if (n.kind === 'element') return n;
-    const nested = firstElement(n.children ?? undefined);
+    const nested = firstElement(n.children ?? []);
     if (nested) return nested;
   }
   return null;
