@@ -22,7 +22,7 @@ export const appTheme = EditorView.theme(
     '&': {
       backgroundColor: 'transparent',
       color: 'var(--color-text-primary)',
-      fontSize: '11.5px',
+      fontSize: '14px',
       height: '100%',
     },
     '.cm-scroller': {
