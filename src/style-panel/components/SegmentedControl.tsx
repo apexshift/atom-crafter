@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import '../../ui/SegmentedControl.css'
 import Tooltip from '../../ui/Tooltip'
 import { useHighlight } from '../lib/computed-style'
 import { ChevronDownIcon } from '../../icons/index.ts'

@@ -1,0 +1,152 @@
+/* SegmentedControl: sliding-indicator tab bar, base and field variants.
+   Reads only --segmented-control-* dials (tokens/components/ui.css). */
+
+/* --seg-pad / --seg-gap drive both padding/gap AND indicator inline math
+   (SegmentedControl.tsx), so overriding them resizes everything consistently. */
+.u-segmented {
+  --seg-pad: var(--segmented-control-pad);
+  --seg-gap: var(--segmented-control-gap);
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--seg-gap);
+  width: 100%;
+  padding: var(--seg-pad);
+  border-radius: var(--segmented-control-radius);
+  background: var(--segmented-control-bg);
+}
+/* 'hug' variant: track shrinks to content; segments size to their own content. */
+.u-segmented.is-hug { width: fit-content; justify-content: flex-start; }
+
+/* Indicator geometry (transform + width) is set inline from the active button's
+   offsetLeft/offsetWidth so it lands correctly under CSS zoom. */
+.u-segmented-indicator {
+  position: absolute;
+  z-index: 0;
+  top: var(--seg-pad);
+  bottom: var(--seg-pad);
+  left: 0;
+  width: 0;
+  border-radius: var(--segmented-control-indicator-radius);
+  background: var(--segmented-control-indicator-bg);
+  pointer-events: none;
+}
+.u-segmented-indicator.is-animated {
+  transition: transform var(--segmented-control-transition), width var(--segmented-control-transition);
+}
+
+.u-segmented-button {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--segmented-control-button-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--segmented-control-button-padding-x);
+  border: 0;
+  border-radius: var(--segmented-control-button-radius);
+  background: transparent;
+  color: var(--segmented-control-button-color);
+  font-family: var(--segmented-control-font-family);
+  font-size: var(--segmented-control-font-size);
+  line-height: var(--segmented-control-line-height);
+  cursor: pointer;
+  transition: background var(--segmented-control-transition-fast), color var(--segmented-control-transition-fast), box-shadow var(--segmented-control-transition-fast);
+}
+.u-segmented.is-hug .u-segmented-button { flex: 0 0 auto; }
+/* Hover lifts the label only; background would paint over the indicator. */
+.u-segmented-button:hover:not(:disabled) { background: none; color: var(--segmented-control-button-color-hover); }
+.u-segmented-button.is-selected { color: var(--segmented-control-button-color-selected); }
+.u-segmented-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--segmented-control-focus-width) var(--segmented-control-focus-color);
+}
+
+/* Disabled: dim the whole control; keep current value legible. */
+.u-segmented.is-disabled { opacity: 0.5; }
+.u-segmented.is-disabled .u-segmented-button { cursor: not-allowed; }
+.u-segmented.is-disabled .u-segmented-button:not(.is-selected):hover { color: var(--segmented-control-button-color); }
+
+/* Center icon-only segments (e.g. border-style line glyphs). */
+.u-segmented-button svg { display: block; margin: 0 auto; width: 14px; height: 14px; }
+
+/* ── Field variant ──────────────────────────────────────────────────────── */
+
+/* Trailing chevron — opens the Custom / back-to-options menu. */
+.u-segmented-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 12px;
+  height: var(--segmented-control-button-height);
+  border: 0;
+  border-radius: var(--segmented-control-button-radius);
+  background: transparent;
+  color: var(--segmented-control-arrow-color);
+  cursor: pointer;
+  transition: background var(--segmented-control-transition-fast), color var(--segmented-control-transition-fast);
+}
+.u-segmented-arrow:hover:not(:disabled) { background: none; color: var(--segmented-control-button-color-hover); }
+.u-segmented-arrow:disabled { cursor: not-allowed; }
+.u-segmented-arrow svg { width: 12px; height: 12px; }
+
+/* Custom mode: text input replaces the segment buttons. */
+.u-segmented-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--segmented-control-button-height);
+  padding: 0 var(--segmented-control-button-padding-x);
+  border: 0;
+  border-radius: var(--segmented-control-button-radius);
+  background: transparent;
+  color: var(--segmented-control-button-color-selected);
+  font-family: var(--segmented-control-font-family);
+  font-size: var(--segmented-control-font-size);
+  line-height: var(--segmented-control-line-height);
+}
+.u-segmented-input::placeholder { color: var(--segmented-control-button-color); }
+.u-segmented-input:focus { outline: none; }
+/* Focus ring on the track when the custom input is active. */
+.u-segmented.is-custom:focus-within {
+  box-shadow: 0 0 0 var(--segmented-control-focus-width) var(--segmented-control-focus-color);
+}
+
+/* Dropdown menu. */
+.u-segmented-menu {
+  position: absolute;
+  z-index: var(--segmented-control-menu-z);
+  top: calc(100% + var(--segmented-control-menu-offset));
+  right: 0;
+  min-width: 172px;
+  max-width: calc(100vw - var(--segmented-control-menu-padding));
+  display: flex;
+  flex-direction: column;
+  padding: var(--segmented-control-menu-padding);
+  border: 1px solid var(--segmented-control-menu-border-color);
+  border-radius: var(--segmented-control-menu-radius);
+  background: var(--segmented-control-menu-bg);
+  box-shadow: var(--segmented-control-menu-shadow);
+}
+.u-segmented-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--segmented-control-menu-item-height);
+  padding: 0 var(--segmented-control-menu-item-padding-x);
+  border: 0;
+  border-radius: var(--segmented-control-button-radius);
+  background: transparent;
+  color: var(--segmented-control-button-color-selected);
+  font-family: var(--segmented-control-font-family);
+  font-size: var(--segmented-control-font-size);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--segmented-control-transition-fast);
+}
+.u-segmented-menu-item:hover { background: var(--segmented-control-menu-item-bg-hover); }
+.u-segmented-menu-item.is-selected { color: var(--segmented-control-menu-item-color-selected); }
+/* Flip above the track when opening below would overflow the panel. */
+.u-segmented-menu.is-up { top: auto; bottom: calc(100% + var(--segmented-control-menu-offset)); }

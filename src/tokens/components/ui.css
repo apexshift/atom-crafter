@@ -158,4 +158,74 @@
   /* Icon color for warning-level badges. */
   --fluid-badge-warning-color: var(--color-warning);
 
+  /* ── SegmentedControl ───────────────────────────────────────────────────── */
+
+  /* Track background (recessed inset). */
+  --segmented-control-bg: var(--color-bg-inset);
+  /* Track corner radius. */
+  --segmented-control-radius: var(--radius-input);
+  /* Track inner padding (also drives indicator top/bottom offset). */
+  --segmented-control-pad: var(--space-2);
+  /* Gap between segment buttons. */
+  --segmented-control-gap: var(--space-1);
+
+  /* Sliding indicator background (lifted surface pill). */
+  --segmented-control-indicator-bg: var(--surface-control);
+  /* Indicator corner radius. */
+  --segmented-control-indicator-radius: var(--radius-sm);
+  /* Indicator slide animation duration. */
+  --segmented-control-transition: var(--transition-normal);
+
+  /* Segment button height. */
+  --segmented-control-button-height: var(--size-control-md);
+  /* Segment button corner radius. */
+  --segmented-control-button-radius: var(--radius-sm);
+  /* Segment button horizontal padding. */
+  --segmented-control-button-padding-x: var(--space-2);
+  /* Segment button text color at rest. */
+  --segmented-control-button-color: var(--color-text-tertiary);
+  /* Segment button text color on hover. */
+  --segmented-control-button-color-hover: var(--color-text-primary);
+  /* Active segment button text color. */
+  --segmented-control-button-color-selected: var(--color-text-primary);
+  /* Segment button font family. */
+  --segmented-control-font-family: var(--font-family-sans);
+  /* Segment button font size. */
+  --segmented-control-font-size: var(--font-size-md);
+  /* Segment button line height. */
+  --segmented-control-line-height: var(--line-height-tight);
+  /* Hover/color transition duration. */
+  --segmented-control-transition-fast: var(--transition-fast);
+  /* Focus ring width. */
+  --segmented-control-focus-width: var(--border-width-default);
+  /* Focus ring color. */
+  --segmented-control-focus-color: var(--color-border-focus);
+
+  /* Trailing arrow color (field variant). */
+  --segmented-control-arrow-color: var(--color-text-secondary);
+
+  /* Dropdown menu offset from the track bottom. */
+  --segmented-control-menu-offset: var(--space-2);
+  /* Dropdown menu inner padding. */
+  --segmented-control-menu-padding: var(--space-2);
+  /* Dropdown menu background. */
+  --segmented-control-menu-bg: var(--color-bg-surface-overlay);
+  /* Dropdown menu border color. */
+  --segmented-control-menu-border-color: var(--color-border-default);
+  /* Dropdown menu corner radius. */
+  --segmented-control-menu-radius: var(--radius-md);
+  /* Dropdown menu shadow. */
+  --segmented-control-menu-shadow: var(--shadow-lg);
+  /* Dropdown menu stacking order (above modals). */
+  --segmented-control-menu-z: calc(var(--z-modal) + 1);
+
+  /* Menu item minimum height. */
+  --segmented-control-menu-item-height: var(--size-control-lg);
+  /* Menu item horizontal padding. */
+  --segmented-control-menu-item-padding-x: var(--space-3);
+  /* Menu item hover background. */
+  --segmented-control-menu-item-bg-hover: var(--color-bg-hover);
+  /* Selected menu item text color. */
+  --segmented-control-menu-item-color-selected: var(--color-info);
+
 }
