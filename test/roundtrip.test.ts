@@ -24,21 +24,16 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { parsePage, serializePage } from '../electron/astroParser.ts';
+import type { AstroNode } from '../electron/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { editable: boolean; model: any; reason?: string };
-  serializePage: (model: any) => string;
-};
 
 const CORPUS_DIR = path.join(__dirname, 'corpus');
-const expectations = JSON.parse(fs.readFileSync(path.join(__dirname, 'expectations.json'), 'utf8')) as Record<
-  string,
-  { editable?: boolean; identity?: string }
->;
+const expectations: Record<string, { editable?: boolean; identity?: string }> = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'expectations.json'), 'utf8')
+);
 
 const DEFAULT_EXPECTATION = { editable: true, identity: 'pass' };
 
@@ -83,10 +78,10 @@ function formatRegion(region: { start: number; before: string[]; after: string[]
 
 // First element node in document order — the node a locality test can safely
 // hang an extra attribute off.
-function firstElement(nodes: any[] | undefined): any {
-  for (const n of nodes || []) {
+function firstElement(nodes: AstroNode[] | undefined): AstroNode | null {
+  for (const n of nodes ?? []) {
     if (n.kind === 'element') return n;
-    const nested = firstElement(n.children);
+    const nested = firstElement(n.children ?? undefined);
     if (nested) return nested;
   }
   return null;
@@ -112,10 +107,11 @@ describe('editability matches expectation', () => {
   for (const { name, source, wanted } of fixtures) {
     test(name, () => {
       const result = parsePage(source);
+      const reason = result.editable ? '' : result.reason;
       expect(
         !!result.editable,
         wanted.editable
-          ? `expected this fixture to be visually editable, but the parser bailed to code view: ${result.reason}`
+          ? `expected this fixture to be visually editable, but the parser bailed to code view: ${reason}`
           : 'expected this fixture to fall back to code view, but the parser now accepts it — if that is a real improvement, update expectations.json'
       ).toBe(wanted.editable);
     });
@@ -131,9 +127,9 @@ describe('parse -> serialize returns the original bytes', () => {
     if (!wanted.editable) continue;
 
     test(name, () => {
-      const { editable, model } = parsePage(source);
-      if (!editable) return; // reported by the editability suite
-      const output = serializePage(model);
+      const parseResult = parsePage(source);
+      if (!parseResult.editable) return; // reported by the editability suite
+      const output = serializePage(parseResult.model);
 
       if (wanted.identity === 'pass') {
         expect(output, `round-trip changed a file nobody edited ${formatRegion(changedRegion(source, output))}`).toBe(
@@ -166,6 +162,7 @@ describe('serialization is idempotent', () => {
 
       const second = parsePage(once);
       expect(second.editable, 'serialized output no longer parses as editable').toBeTruthy();
+      if (!second.editable) return;
       const twice = serializePage(second.model);
 
       expect(twice, `saving twice keeps changing the file ${formatRegion(changedRegion(once, twice))}`).toBe(once);
@@ -186,15 +183,15 @@ describe('a single prop edit produces a single-line diff', () => {
     if (!wanted.editable) continue;
 
     test(name, () => {
-      const { editable, model } = parsePage(source);
-      if (!editable) return;
+      const parseResult = parsePage(source);
+      if (!parseResult.editable) return;
 
-      const baseline = serializePage(model);
+      const baseline = serializePage(parseResult.model);
 
-      const edited = structuredClone(model);
+      const edited = structuredClone(parseResult.model);
       const target = firstElement(edited.nodes);
       if (!target) return; // nothing to hang an attribute off
-      target.props = { ...(target.props || {}), 'data-probe': { type: 'string', value: '1' } };
+      target.props = { ...(target.props ?? {}), 'data-probe': { type: 'string', value: '1' } };
 
       const output = serializePage(edited);
       const region = changedRegion(baseline, output);
@@ -247,15 +244,15 @@ describe('external corpus sweep', () => {
     for (const file of files) {
       const source = fs.readFileSync(file, 'utf8');
       try {
-        const { editable, model } = parsePage(source);
-        if (!editable) {
+        const sweepResult = parsePage(source);
+        if (!sweepResult.editable) {
           stats.notEditable++;
           continue;
         }
-        if (serializePage(model) === source) stats.identical++;
+        if (serializePage(sweepResult.model) === source) stats.identical++;
         else stats.differs++;
-      } catch (err: any) {
-        crashes.push(`${file}: ${err.message}`);
+      } catch (err: unknown) {
+        crashes.push(`${file}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 

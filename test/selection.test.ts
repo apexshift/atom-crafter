@@ -17,18 +17,11 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { parsePage, locateSelection } from '../electron/astroParser.ts';
+import type { AstroNode } from '../electron/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const { parsePage, locateSelection } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { editable: boolean; model: any };
-  locateSelection: (
-    file: string,
-    key: string
-  ) => { file: string; startLine?: number; endLine?: number } | null;
-};
 
 const CORPUS_DIR = path.join(__dirname, 'corpus');
 
@@ -40,8 +33,8 @@ const fixtures = fs
   .filter(({ file }) => parsePage(fs.readFileSync(file, 'utf8')).editable);
 
 // Every node in the tree, as {path, node} pairs keyed the way the canvas is.
-function everyNode(nodes: any[], prefix = ''): { key: string; node: any }[] {
-  const out: { key: string; node: any }[] = [];
+function everyNode(nodes: AstroNode[], prefix = ''): { key: string; node: AstroNode }[] {
+  const out: { key: string; node: AstroNode }[] = [];
   nodes.forEach((node, i) => {
     const key = prefix ? `${prefix}.${i}` : String(i);
     out.push({ key, node });
@@ -55,7 +48,9 @@ describe('locateSelection', () => {
     test(name, () => {
       const source = fs.readFileSync(file, 'utf8');
       const lines = source.split('\n');
-      const model = parsePage(source).model;
+      const parseResult = parsePage(source);
+      if (!parseResult.editable) return;
+      const model = parseResult.model;
       const ranges = new Map<string, { startLine?: number; endLine?: number }>();
 
       for (const { key, node } of everyNode(model.nodes)) {
