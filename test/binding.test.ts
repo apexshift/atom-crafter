@@ -15,6 +15,7 @@ import {
   valueModeOf,
   codeParts,
   templateHoles,
+  type CodePart,
 } from '../src/bindings.js';
 import { deleteChipAtCaret } from '../src/ui/chipKeys.js';
 import {
@@ -31,12 +32,26 @@ import ExprInput from '../src/ui/ExprInput.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const astro = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: any };
-  serializePage: (model: any) => string;
-};
+type AstroImport = { name: string; imported: string; path: string; quote: string; named: boolean };
+type AstroModel = { imports: AstroImport[]; extraFrontmatter: string; [key: string]: unknown };
+function requireAstroParser() {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parsePage: (src: string) => { model: AstroModel };
+    serializePage: (model: AstroModel) => string;
+  };
+}
+const astro = requireAstroParser();
 const J = JSON.stringify;
-const round = (parts: any, opts?: any) => partsFromValue(valueFromParts(parts, opts));
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
+function round(parts: readonly CodePart[], opts?: Parameters<typeof valueFromParts>[1]) {
+  return partsFromValue(valueFromParts([...parts], opts));
+}
 const expr = (v: string) => ({ type: 'expr', value: v });
 
 describe('binding — values, chips, and the picker', () => {
@@ -96,7 +111,7 @@ describe('binding — values, chips, and the picker', () => {
       ['a backslash in typed text', [{ text: 'a\\b' }, { expr: 'y' }]],
       ['two chips side by side', [{ expr: 'a' }, { text: ' ' }, { expr: 'b' }]],
     ] as const)('%s round trips', (name, parts) => {
-      expect(J(round(parts as any)) === J(parts), [`${name} round trips`, J(round(parts as any))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(J(round(parts)) === J(parts), [`${name} round trips`, J(round(parts))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -201,7 +216,7 @@ describe('binding — values, chips, and the picker', () => {
     const key = (k: string, mods?: Record<string, boolean>) => ({ key: k, metaKey: false, ctrlKey: false, altKey: false, ...mods });
     const shown = () =>
       [...host.childNodes]
-        .map((n) => (n.nodeType === 3 ? J(n.nodeValue) : `[${(n as Element).getAttribute('data-expr')}]`))
+        .map((n) => (n.nodeType === 3 ? J(n.nodeValue) : `[${n instanceof Element ? n.getAttribute('data-expr') : ''}]`))
         .join(' ');
 
     test('backspace takes one chip, not the field', () => {
@@ -283,7 +298,7 @@ describe('binding — values, chips, and the picker', () => {
       expect(dataTree({
           frontmatter: 'const posts = await getCollection("blog");',
           collections: [{ name: 'blog', count: 7 }],
-        }).every((n: any) => n.section !== 'collections'), 'a collection already read is not offered twice').toBe(true);
+        }).every((n) => n.section !== 'collections'), 'a collection already read is not offered twice').toBe(true);
     });
 
     test('an entry picked out of a list opens', () => {
@@ -296,14 +311,14 @@ describe('binding — values, chips, and the picker', () => {
         dataTree({
           frontmatter: `const portfolio = await getCollection("portfolio");\n${decl}`,
           collectionSamples: { portfolio: entry },
-        }).find((n: any) => n.path === 'featured');
+        }).find((n) => n.path === 'featured');
 
       const found = picked('const featured = portfolio.find((p) => p.data.featured) ?? portfolio[0];');
       expect(!!found?.children, ['an entry picked out of a list opens', J(found)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((found?.children || []).map((c: any) => c.key).join(',') === 'id,collection,data', ['onto the fields of one entry', J((found?.children || []).map((c: any) => c.key))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((found?.children || []).every((c: any) => c.path.startsWith('featured.')), ['with paths that name it, not the list it came from', J((found?.children || []).map((c: any) => c.path))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(J((found?.children?.find((c: any) => c.key === 'data')?.children || []).map((c: any) => c.path)) ===
-          J(['featured.data.title', 'featured.data.order']), ['and its fields go as deep as the entry does', J(found?.children?.find((c: any) => c.key === 'data')?.children)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((found?.children || []).map((c) => c.key).join(',') === 'id,collection,data', ['onto the fields of one entry', J((found?.children || []).map((c) => c.key))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((found?.children || []).every((c) => c.path.startsWith('featured.')), ['with paths that name it, not the list it came from', J((found?.children || []).map((c) => c.path))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(J((found?.children?.find((c) => c.key === 'data')?.children || []).map((c) => c.path)) ===
+          J(['featured.data.title', 'featured.data.order']), ['and its fields go as deep as the entry does', J(found?.children?.find((c) => c.key === 'data')?.children)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(found?.preview === 'portfolio entry', ['it reads as one of them, not all of them', found?.preview].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!!picked('const featured = portfolio[0];')?.children, 'an index picks one too').toBe(true);
       expect(!!picked('const featured = portfolio.at(-1);')?.children, 'and so does .at()').toBe(true);
@@ -311,7 +326,7 @@ describe('binding — values, chips, and the picker', () => {
           frontmatter:
             'const portfolio = await getCollection("portfolio");\nconst some = portfolio.filter(Boolean);',
           collectionSamples: { portfolio: entry },
-        }).find((n: any) => n.path === 'some')?.kind === 'list', 'while a narrowed list is still a list').toBe(true);
+        }).find((n) => n.path === 'some')?.kind === 'list', 'while a narrowed list is still a list').toBe(true);
       expect(!picked('const featured = mystery.find((p) => p);')?.children, 'a value that picks from nothing known stays a plain value').toBe(true);
     });
 
@@ -320,7 +335,7 @@ describe('binding — values, chips, and the picker', () => {
         frontmatter: 'const { post } = Astro.props;\nconst rows = [{ name: "a" }];',
         ancestorHeads: ['rows.map((row) => ('],
       });
-      expect(inLoop.map((n: any) => n.key)[0] === 'row', ['the loop item comes before this file\'s props', inLoop.map((n: any) => n.key).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(inLoop.map((n) => n.key)[0] === 'row', ['the loop item comes before this file\'s props', inLoop.map((n) => n.key).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('and the innermost loop leads the outer one', () => {
@@ -328,12 +343,12 @@ describe('binding — values, chips, and the picker', () => {
         frontmatter: 'const rows = [{ cells: [{ v: 1 }] }];',
         ancestorHeads: ['rows.map((row) => (', 'row.cells.map((cell, i) => ('],
       });
-      expect(nested.map((n: any) => n.key).slice(0, 3).join() === 'cell,i,row', ['and the innermost loop leads the outer one', nested.map((n: any) => n.key).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(nested.map((n) => n.key).slice(0, 3).join() === 'cell,i,row', ['and the innermost loop leads the outer one', nested.map((n) => n.key).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('cleanup only ever considers what AtomCrafter wrote', () => {
       const written = `const a = 1;\nconst blogEntries = await getCollection('blog'); // ${QUERY_MARK}\nconst b = 2;`;
-      expect(markedQueries(written).map((q: any) => q.name).join() === 'blogEntries', 'a written query is recognised').toBe(true);
+      expect(markedQueries(written).map((q) => q.name).join() === 'blogEntries', 'a written query is recognised').toBe(true);
       expect(markedQueries('const posts = await getCollection("blog");').length === 0, 'a hand-written one is not').toBe(true);
       expect(removeMarkedQuery(written, 'blogEntries') === 'const a = 1;\nconst b = 2;', 'removing one takes its line and nothing else').toBe(true);
       expect(removeMarkedQuery(`const x = await getCollection('a'); // ${QUERY_MARK}`, 'x') === '', 'removing the only line leaves nothing behind').toBe(true);
@@ -370,10 +385,10 @@ describe('binding — values, chips, and the picker', () => {
 
       const reparsed = astro.parsePage(file).model;
       expect(markedQueries(reparsed.extraFrontmatter).length === 1, ['the marker survives a round trip', reparsed.extraFrontmatter].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(reparsed.imports.filter((i: any) => i.name === 'getCollection' && i.path === 'astro:content').length === 1, 'the import survives as one entry').toBe(true);
+      expect(reparsed.imports.filter((i) => i.name === 'getCollection' && i.path === 'astro:content').length === 1, 'the import survives as one entry').toBe(true);
 
       reparsed.extraFrontmatter = removeMarkedQuery(reparsed.extraFrontmatter, 'blogEntries');
-      reparsed.imports = reparsed.imports.filter((i: any) => i.name !== 'getCollection');
+      reparsed.imports = reparsed.imports.filter((i) => i.name !== 'getCollection');
       expect(astro.serializePage(reparsed) === baseline, ['removing it restores the file', astro.serializePage(reparsed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
@@ -404,13 +419,19 @@ describe('binding — values, chips, and the picker', () => {
     test('the tail chip writes the tail and stands for the whole path', async () => {
       const host = document.createElement('div');
       document.body.appendChild(host);
-      const api = { current: null as any };
+      const api: { current: { replace: (chip: Element, path: string) => void } | null } = { current: null };
       const root = createRoot(host);
       const draw = async (value: string) => {
         await act(async () => {
           root.render(
-            React.createElement(BindInput as any, {
-              ref: (r: any) => { api.current = r; },
+            React.createElement(asLoose(BindInput), {
+              ref: (r: unknown) => {
+                if (r !== null && r instanceof Object && 'replace' in r) {
+                  api.current = r as { replace: (chip: Element, path: string) => void };
+                } else {
+                  api.current = null;
+                }
+              },
               parts: partsFromValue(expr(value)),
               onChange: () => {},
             })
@@ -451,10 +472,14 @@ describe('binding — values, chips, and the picker', () => {
 
   describe('the chip as it is actually drawn', () => {
     beforeAll(() => {
-      Range.prototype.getBoundingClientRect = () =>
-        ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-      Range.prototype.getClientRects = () =>
-        ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+      Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => new DOMRect(),
+      });
+      Object.defineProperty(Range.prototype, 'getClientRects', {
+        configurable: true,
+        value: () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }),
+      });
     });
 
     test('the hole is drawn as one chip', async () => {
@@ -465,7 +490,7 @@ describe('binding — values, chips, and the picker', () => {
       const root = createRoot(host);
       await act(async () => {
         root.render(
-          React.createElement(ExprInput as any, {
+          React.createElement(asLoose(ExprInput), {
             value: source,
             syncValue: source,
             chipsOf: templateHoles,

@@ -16,7 +16,15 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+
+function requireModule(): typeof import('module') {
+  const m = require('module');
+  if (typeof m !== 'function' && typeof m !== 'object') throw new Error('module must be a function or object');
+  if (m === null) throw new Error('module must be non-null');
+  return m as typeof import('module');
+}
+
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -42,10 +50,10 @@ function fakeSpawn(cmd: string, args: string[] = []) {
   return proc;
 }
 
-const handlers: Record<string, (...args: any[]) => any> = {};
+const handlers: Record<string, (...args: unknown[]) => unknown> = {};
 const electronStub = {
   ipcMain: {
-    handle(channel: string, fn: (...args: any[]) => any) {
+    handle(channel: string, fn: (...args: unknown[]) => unknown) {
       handlers[channel] = fn;
     },
     on() {},
@@ -53,8 +61,16 @@ const electronStub = {
 };
 
 const realRequire = Module.prototype.require;
-const realChildProcess = realRequire.call(module, 'child_process') as typeof import('child_process');
-Module.prototype.require = function (id: string) {
+
+function requireChildProcess(): typeof import('child_process') {
+  const m = realRequire.call(module, 'child_process');
+  if (typeof m !== 'object') throw new Error('child_process must be an object');
+  if (m === null) throw new Error('child_process must be non-null');
+  return m as typeof import('child_process');
+}
+
+const realChildProcess = requireChildProcess();
+Module.prototype.require = function (this: NodeRequire, id: string) {
   if (id === 'electron') return electronStub;
   // Only the create/install spawn is faked. Stub ensureToolPath too — a real
   // interactive login-shell PATH probe (≤5s) races Vitest's default timeout.
@@ -63,24 +79,30 @@ Module.prototype.require = function (id: string) {
     return { ...realChildProcess, spawn: fakeSpawn };
   }
   if (id === './run.ts') {
-    const real = realRequire.apply(this, arguments as any);
-    return { ...real, ensureToolPath() {} };
+    const real = realRequire.call(this, id);
+    return { ...(typeof real === 'object' && real !== null ? real : {}), ensureToolPath() {} };
   }
-  return realRequire.apply(this, arguments as any);
+  return realRequire.call(this, id);
 };
-const {
-  registerProject,
-  cleanupProject,
-  install,
-} = require('../electron/project.ts') as {
-  registerProject: (bag: {
-    send: (channel: string, payload?: unknown) => void;
-    projectRoot: () => string | null;
-    getWindow: () => null;
-  }) => void;
+type ProjectBag = {
+  send: (channel: string, payload?: unknown) => void;
+  projectRoot: () => string | null;
+  getWindow: () => null;
+};
+type ProjectModule = {
+  registerProject: (bag: ProjectBag) => void;
   cleanupProject: () => void;
   install: () => Promise<{ ok: true }>;
 };
+
+function requireProject(): ProjectModule {
+  const m = require('../electron/project.ts');
+  if (typeof m !== 'object') throw new Error('project module must be an object');
+  if (m === null) throw new Error('project module must be non-null');
+  return m as ProjectModule;
+}
+
+const { registerProject, cleanupProject, install } = requireProject();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -262,28 +284,33 @@ describe('project on disk — create/install, as a capability', () => {
     const pagesPath = require.resolve(path.join(__dirname, '..', 'electron', 'pages.ts'));
     const devPath = require.resolve(path.join(__dirname, '..', 'electron', 'dev.ts'));
     const calls: string[] = [];
-    require.cache[pagesPath] = {
-      id: pagesPath,
-      filename: pagesPath,
-      loaded: true,
-      exports: {
-        routeForPage: (_p: string) => {
-          calls.push('pages');
-          return '/fake-route';
-        },
+    function fakeNodeModule(id: string, exports: NodeModule['exports']): NodeModule {
+      const mod: NodeModule = {
+        id,
+        filename: id,
+        loaded: true,
+        exports,
+        parent: null,
+        children: [],
+        paths: [],
+        require: createRequire(id),
+        isPreloading: false,
+        path: path.dirname(id),
+      };
+      return mod;
+    }
+    require.cache[pagesPath] = fakeNodeModule(pagesPath, {
+      routeForPage: (_p: string) => {
+        calls.push('pages');
+        return '/fake-route';
       },
-    } as any;
-    require.cache[devPath] = {
-      id: devPath,
-      filename: devPath,
-      loaded: true,
-      exports: {
-        trailingSlash: () => {
-          calls.push('dev');
-          return 'never';
-        },
+    });
+    require.cache[devPath] = fakeNodeModule(devPath, {
+      trailingSlash: () => {
+        calls.push('dev');
+        return 'never';
       },
-    } as any;
+    });
     try {
       registerProject(bag({ projectRoot: () => dir }));
       const result = await handlers['project:scan'](null, '/a-different-path-entirely');

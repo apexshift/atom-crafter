@@ -11,9 +11,12 @@ import { SpacingFill, SpacingLabel } from '../src/style-panel/SpacingBox.tsx';
 import { clampNonNegative, isNonNegative } from '../src/style-panel/lib/css-properties.ts';
 import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
 import { sectionOf } from '../src/style-panel/lib/sections.ts';
-import { spacingBands } from '../src/spacingBands.js';
-import type { ElementSpacing, SpacingKind } from '../src/spacingBands.js';
-import { setHost, setModifiers } from '../src/style-panel/lib/host.ts';
+import { spacingBands } from '../src/spacingBands.ts';
+import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/spacingBands.ts';
+import { setHost, setModifiers, type SpacingHover } from '../src/style-panel/lib/host.ts';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -22,9 +25,9 @@ describe('spacing — dragging a side of the spacing box', () => {
   let container: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
   let values: Record<string, string> = {};
-  let committed: [string, any][] = [];
-  let liveWrites: [string, any][] = [];
-  const hovers: any[] = [];
+  let committed: [string, string | null][] = [];
+  let liveWrites: [string, string | null][] = [];
+  const hovers: (SpacingHover | null)[] = [];
 
   const read = (prop: string) => ({
     source: 'selected',
@@ -32,8 +35,8 @@ describe('spacing — dragging a side of the spacing box', () => {
     winner: { value: values[prop] ?? '', important: false },
     contributors: [],
   });
-  const setProp = (prop: string, value: any) => committed.push([prop, value]);
-  const liveSetProp = (prop: string, value: any) => liveWrites.push([prop, value]);
+  const setProp = (prop: string, value: string | null) => committed.push([prop, value]);
+  const liveSetProp = (prop: string, value: string | null) => liveWrites.push([prop, value]);
 
   const showBox = async (kind: 'padding' | 'margin') => {
     const prefix = kind === 'padding' ? 'padding-' : 'margin-';
@@ -48,7 +51,7 @@ describe('spacing — dragging a side of the spacing box', () => {
         React.createElement(
           'div',
           null,
-          React.createElement(SpacingFill as any, {
+          React.createElement(asLoose(SpacingFill), {
             frame: kind,
             inward: kind === 'padding',
             propFor: (side: string) => `${prefix}${side}`,
@@ -60,7 +63,7 @@ describe('spacing — dragging a side of the spacing box', () => {
             onLiveEnd: () => {},
           }),
           ...['top', 'right', 'bottom', 'left'].map((side) =>
-            React.createElement(SpacingLabel as any, {
+            React.createElement(asLoose(SpacingLabel), {
               key: side,
               prop: `${prefix}${side}`,
               side,
@@ -98,8 +101,8 @@ describe('spacing — dragging a side of the spacing box', () => {
   };
   const band = (side: string) => container.querySelector(`.embed-editor_spacing-tri.is-${side}`)!;
   const number = (side: string) => container.querySelector(`.embed-editor_spacing-${side}`)!;
-  const props = (list: [string, any][]) => list.map(([prop]) => prop).sort().join(' ');
-  const value = (list: [string, any][]) => list[0]?.[1];
+  const props = (list: [string, string | null][]) => list.map(([prop]) => prop).sort().join(' ');
+  const value = (list: [string, string | null][]) => list[0]?.[1];
 
   beforeAll(() => {
     Element.prototype.setPointerCapture = function setPointerCapture() {};
@@ -107,7 +110,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     reactRoot = createRoot(container);
-    setHost({ onSpacingHover: (hover: any) => hovers.push(hover) } as any);
+    setHost({ onSpacingHover: (hover: SpacingHover | null) => hovers.push(hover) });
   });
 
   afterAll(async () => {
@@ -366,7 +369,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     expect(mLeft.y === 42 && mLeft.h === 216, ['and a side margin runs the full height, margins included', JSON.stringify(mLeft)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(of('padding', ['top', 'right', 'bottom', 'left']).length === 4, 'all four is four bands').toBe(true);
-    expect(of('padding', ['left', 'top']).map((b: any) => b.side).join(' ') === 'top left', 'and they come in reading order').toBe(true);
+    expect(of('padding', ['left', 'top']).map((b) => b.side).join(' ') === 'top left', 'and they come in reading order').toBe(true);
     expect(spacingBands(box, { padding: { top: 0, right: 0, bottom: 0, left: 0 } }, 'padding', ['top']).length === 0, 'a side with no spacing draws nothing').toBe(true);
     expect(spacingBands(null, size, 'padding', ['top']).length === 0, 'and neither does a box nobody measured').toBe(true);
     expect(spacingBands(box, {}, 'margin', ['top']).length === 0, 'nor a kind that was never reported').toBe(true);
@@ -431,11 +434,11 @@ describe('spacing — dragging a side of the spacing box', () => {
 
     const both = spacingBands(box, spacing, 'gap', ['row', 'column']);
     expect(both.length === 3, ['gap draws every measured space', JSON.stringify(both)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(both.filter((b: any) => b.side === 'column').length === 2, 'including two gaps on the same axis').toBe(true);
+    expect(both.filter((b) => b.side === 'column').length === 2, 'including two gaps on the same axis').toBe(true);
 
     const cols = spacingBands(box, spacing, 'gap', ['column']);
     expect(cols.length === 2, ['one axis draws only its own', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(cols.every((b: any) => b.side === 'column'), ['and they are the column ones', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(cols.every((b) => b.side === 'column'), ['and they are the column ones', JSON.stringify(cols)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const rows = spacingBands(box, spacing, 'gap', ['row']);
     expect(rows.length === 1 && rows[0].side === 'row', ['the other axis likewise', JSON.stringify(rows)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rows[0].x === 0 && rows[0].y === 50 && rows[0].w === 300 && rows[0].h === 24, ['the geometry is passed through', JSON.stringify(rows[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

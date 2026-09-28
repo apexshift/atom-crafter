@@ -5,14 +5,24 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { BindField } from '../src/panels/PropsPanel.tsx';
-import { checkStatement } from '../src/jsCheck.js';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
+import { checkStatement, type StatementCheck } from '../src/jsCheck.ts';
 import { EditorView } from '@codemirror/view';
 describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+      Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value(): DOMRectList {
+        const result: unknown = { length: 0, item: () => null, [Symbol.iterator]: function* () {} };
+        if (typeof result !== 'object') throw new Error('expected object');
+        if (result === null) throw new Error('expected non-null');
+        return result as DOMRectList;
+      },
+    });
   });
 
   test('the checker', () => {
@@ -31,12 +41,12 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     expect(!ok('const media = {'), 'an unclosed brace fails').toBe(true);
     expect(!ok('const media = "x'), ['an unclosed string fails', JSON.stringify(checkStatement('const media = "x'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const stray = checkStatement('const media = "x" ;; =') as any;
-    expect(stray.message.includes('='), ['a stray token is named', stray.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const short = checkStatement('const media = ') as any;
-    expect(/unfinished|stops early/i.test(short.message), ['an unfinished statement says so', short.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const line = checkStatement('const a = 1;\nconst b = ;; =') as any;
-    expect(/line 2/.test(line.message), ['and a multi-line mistake says which line', line.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const stray: StatementCheck = checkStatement('const media = "x" ;; =');
+    expect(stray.message?.includes('='), ['a stray token is named', stray.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const short: StatementCheck = checkStatement('const media = ');
+    expect(/unfinished|stops early/i.test(short.message ?? ''), ['an unfinished statement says so', short.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const line: StatementCheck = checkStatement('const a = 1;\nconst b = ;; =');
+    expect(/line 2/.test(line.message ?? ''), ['and a multi-line mistake says which line', line.message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the editor', async () => {
@@ -47,7 +57,7 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     const writes: string[] = [];
     await act(async () => {
       root.render(
-        React.createElement(BindField as any, {
+        React.createElement(asLoose(BindField), {
           value: { type: 'expr', value: '`${media}`' },
           placeholder: '',
           bindCtx: {},
@@ -71,7 +81,7 @@ describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
     expect(!!box, 'the source editor opens').toBe(true);
 
     const cm = () => box!.querySelector('.expr-input');
-    const view = () => { const el = cm(); return el ? EditorView.findFromDOM(el as HTMLElement) : null; };
+    const view = () => { const el = cm(); return el instanceof HTMLElement ? EditorView.findFromDOM(el) : null; };
     const type = async (text: string) => {
       const v = view();
       if (!v) return false;

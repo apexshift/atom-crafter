@@ -25,7 +25,7 @@ function mount(list: CatalogueEntry[]): HTMLElement {
 afterEach(() => {
   unmount();
   vi.restoreAllMocks();
-  delete (window as { avb?: unknown }).avb;
+  Reflect.deleteProperty(window, 'avb');
 });
 
 // Mounts each example alone inside the catalogue scaffolding and returns the

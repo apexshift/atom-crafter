@@ -173,7 +173,7 @@ describe('menu template', () => {
         if (channel === 'menu:sound') continue;
         const id = channel.replace(/^menu:/, '');
         expect(
-          BY_ID[id as keyof typeof BY_ID],
+          BY_ID[id],
           `isMac=${isMac} isDev=${isDev}: channel "${channel}" does not resolve to a registry id`
         ).toBeTruthy();
       }
@@ -190,8 +190,12 @@ describe('menu template', () => {
 
   test('a Developer menu exists only in dev builds and holds only AtomCrafter-development tools', () => {
     for (const isMac of [true, false]) {
-      const dev = menuTemplate(isMac, true, false, () => {}, noopHandlers) as MenuItem[];
-      const prod = menuTemplate(isMac, false, false, () => {}, noopHandlers) as MenuItem[];
+      const devRaw: unknown = menuTemplate(isMac, true, false, () => {}, noopHandlers);
+      const prodRaw: unknown = menuTemplate(isMac, false, false, () => {}, noopHandlers);
+      if (!Array.isArray(devRaw)) throw new Error('menuTemplate must return an array');
+      if (!Array.isArray(prodRaw)) throw new Error('menuTemplate must return an array');
+      const dev = devRaw as MenuItem[];
+      const prod = prodRaw as MenuItem[];
       const menu = dev.find((m) => m.label === 'Developer');
       expect(menu, `isMac=${isMac}: dev build should have a Developer menu`).toBeTruthy();
       expect(prod.some((m) => m.label === 'Developer')).toBe(false);

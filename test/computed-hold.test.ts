@@ -3,13 +3,19 @@
 
 import { vi } from 'vitest';
 
+declare global {
+  var __noCanvas: boolean | undefined;
+  var __answer: (() => void) | null | undefined;
+  var __computed: Record<string, string> | undefined;
+}
+
 vi.mock('../src/canvasQuery.js', () => ({
-  hasCanvas: () => !(globalThis as any).__noCanvas,
+  hasCanvas: () => !globalThis.__noCanvas,
   queryCanvas: (_p: unknown, _a: unknown, _b: unknown, props: string[]) =>
     new Promise((resolve) => {
-      (globalThis as any).__answer = () => {
+      globalThis.__answer = () => {
         const computedProps: Record<string, string> = {};
-        for (const prop of props) computedProps[prop] = ((globalThis as any).__computed || {})[prop] ?? '';
+        for (const prop of props) computedProps[prop] = (globalThis.__computed || {})[prop] ?? '';
         resolve({ computedProps, identity: { tag: 'div' } });
       };
     }),
@@ -19,6 +25,10 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
 import { setHost } from '../src/style-panel/lib/host.ts';
 import { forgetComputedStyles } from '../src/style-panel/lib/computed-style.ts';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
@@ -54,7 +64,7 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
           : undefined;
       await act(async () => {
         rootEl.render(
-          React.createElement(EffectsSection as any, {
+          React.createElement(asLoose(EffectsSection), {
             read,
             busy: false,
             setProp: () => {},
@@ -83,8 +93,8 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     };
     const answer = async () => {
       await act(async () => {
-        (globalThis as any).__answer?.();
-        (globalThis as any).__answer = null;
+        globalThis.__answer?.();
+        globalThis.__answer = null;
         await new Promise((r) => setTimeout(r, 5));
       });
       await settle();
@@ -112,8 +122,8 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
   };
 
   test('the page still computes none (it is inherited)', async () => {
-    (globalThis as any).__noCanvas = false;
-    (globalThis as any).__computed = { 'pointer-events': 'none' };
+    globalThis.__noCanvas = false;
+    globalThis.__computed = { 'pointer-events': 'none' };
     const m = await mount();
     await m.set('pointer-events', 'none');
     await m.settle();
@@ -129,7 +139,7 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
   });
 
   test('the page computes something else', async () => {
-    (globalThis as any).__computed = { 'pointer-events': 'auto' };
+    globalThis.__computed = { 'pointer-events': 'auto' };
     const m = await mount();
     await m.set('pointer-events', 'none');
     await m.settle();
@@ -145,7 +155,7 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
   });
 
   test('no canvas to ask', async () => {
-    (globalThis as any).__noCanvas = true;
+    globalThis.__noCanvas = true;
     const m = await mount();
     await m.set('pointer-events', 'none');
     await m.settle();
@@ -154,6 +164,6 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     await m.settle();
     expect(m.selected() === 'Auto', ['clearing falls back at once with no page to ask', m.selected()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await m.done();
-    (globalThis as any).__noCanvas = false;
+    globalThis.__noCanvas = false;
   });
 });

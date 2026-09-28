@@ -34,7 +34,7 @@ describe('history-panel — how the history panel says things', () => {
   test('saying what changed', () => {
     const f = (label: string, kind = 'page') => ({ label, kind });
     expect(summarize([]) === 'No files changed', ['nothing changed says so', summarize([])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(summarize(undefined as any) === 'No files changed', 'a missing list does not crash').toBe(true);
+    expect(summarize(undefined) === 'No files changed', 'a missing list does not crash').toBe(true);
     expect(summarize([f('Home')]) === 'Home', ['one file is named', summarize([f('Home')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(summarize([f('Home'), f('About')]) === 'Home and About', ['two are both named', summarize([f('Home'), f('About')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(summarize([f('Home'), f('About'), f('Contact')]) === 'Home and 2 other pages', ['three are one name and a count', summarize([f('Home'), f('About'), f('Contact')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

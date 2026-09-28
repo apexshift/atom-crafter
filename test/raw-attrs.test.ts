@@ -6,13 +6,25 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
+import type { PageModel, AstroNode } from '../electron/astroParser.ts';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: { nodes: any[] } };
-  serializePage: (model: any) => string;
+type AstroParserModule = {
+  parsePage: (src: string) => { model: PageModel };
+  serializePage: (model: PageModel) => string;
 };
-const findRaw = (nodes: any[]): any => {
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parsePage, serializePage } = requireAstroParser();
+
+const findRaw = (nodes: AstroNode[] | null | undefined): AstroNode | null => {
   for (const n of nodes || []) {
     if (n.kind === 'raw') return n;
     const hit = findRaw(n.children);
@@ -24,9 +36,16 @@ const findRaw = (nodes: any[]): any => {
 describe('raw-attrs — attributes on <style> and <script>', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+      Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value(): DOMRectList {
+        const result: unknown = { length: 0, item: () => null, [Symbol.iterator]: function* () {} };
+        if (typeof result !== 'object') throw new Error('expected object');
+        if (result === null) throw new Error('expected non-null');
+        return result as DOMRectList;
+      },
+    });
   });
 
   test('the file keeps them', () => {
@@ -62,14 +81,14 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     expect(sBack.inner.includes('console.log(1)'), ['with the script body intact', JSON.stringify(sBack.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
-  const mount = async (node: any) => {
+  const mount = async (node: AstroNode) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    const set: any[] = [];
+    const set: [string, unknown, boolean][] = [];
     await act(async () => {
       root.render(
-        React.createElement(PropsPanel as any, {
+        React.createElement(asLoose(PropsPanel), {
           node,
           projectPath: '/p',
           onSetProp: (name: string, value: unknown, immediate: boolean) => set.push([name, value, immediate]),

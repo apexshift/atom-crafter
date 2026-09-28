@@ -5,9 +5,22 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.ts') as {
-  parsePropSchema: (src: string) => Map<string, any> | any[];
-};
+
+type SchemaRule = { prop: string; is: string; then: string; otherwise: string };
+type SchemaBranch = { pins: Record<string, string[]>; defaults?: Record<string, string>; rules?: Record<string, SchemaRule> };
+type SchemaUnion = { names: string[]; branches: SchemaBranch[] };
+type SchemaField = { name: string; default?: unknown; hint?: unknown; doc?: string; options?: unknown[]; unions?: SchemaUnion[] };
+
+function requireAstroParser() {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parsePropSchema: (src: string) => Map<string, SchemaField> | SchemaField[];
+  };
+}
+const { parsePropSchema } = requireAstroParser();
+
 const schemaFor = (doc: string) =>
   parsePropSchema(
     `---\ninterface Props {\n  /** ${doc} */\n  thing?: string;\n}\nconst { thing } = Astro.props;\n---\n<div>{thing}</div>\n`
@@ -16,7 +29,7 @@ const schemaFor = (doc: string) =>
 const field = (doc: string) => {
   const schema = schemaFor(doc);
   const list = Array.isArray(schema) ? schema : [...(schema?.values?.() ?? [])];
-  return list.find((f: any) => f.name === 'thing') || {};
+  return list.find((f) => f.name === 'thing') || {};
 };
 
 describe('doc-defaults — what a doc comment is allowed to promise a field', () => {
@@ -33,7 +46,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ['while', 'What it says. Defaults to `Play`, or `Pause` while pressed.'],
       ['going', 'Which way. Defaults to `Next`, or `Previous` going back.'],
       ['plain or', 'Which way. Defaults to `Next`, or `Previous`.'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][]) {
       const f = field(doc);
       expect(f.default === undefined, [`two values claim no default — ${label}`, JSON.stringify(f)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!!f.hint, [`two values leave a hint — ${label}`, JSON.stringify(f)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -71,8 +84,8 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const unionList = Array.isArray(union) ? union : [...(union?.values?.() ?? [])];
-    const labelField = unionList.find((f: any) => f.name === 'label') || {};
-    const table = (labelField.unions || []).find((u: any) => u.names.includes('label'));
+    const labelField = unionList.find((f) => f.name === 'label') || {};
+    const table = (labelField.unions || []).find((u) => u.names.includes('label'));
 
     expect(labelField.default === undefined, ['the field claims no default of its own', JSON.stringify(labelField.default)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!table, ['the union is reported', JSON.stringify(labelField.unions)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -103,8 +116,8 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n');
       const parsed = parsePropSchema(src);
       const list = Array.isArray(parsed) ? parsed : [...parsed.values()];
-      const table = (list.find((f: any) => f.name === 'label')?.unions || []).find((u: any) => u.names.includes('label'));
-      const arrow = (table?.branches || []).find((b: any) => (b.pins.variant || []).includes('arrow'));
+      const table = (list.find((f) => f.name === 'label')?.unions || []).find((u) => u.names.includes('label'));
+      const arrow = (table?.branches || []).find((b) => (b.pins.variant || []).includes('arrow'));
       return arrow?.rules?.label;
     };
 
@@ -141,7 +154,8 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{label}{variant}</button>',
       ].join('\n')
     );
-    const sharedLabel = [...(shared as Map<string, any>).values()].find((f: any) => f.name === 'label') || {};
+    const sharedList = Array.isArray(shared) ? shared : [...shared.values()];
+    const sharedLabel = sharedList.find((f) => f.name === 'label') || {};
     expect(sharedLabel.doc === 'What it says.', ['the tip keeps what every branch says', JSON.stringify(sharedLabel.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -158,7 +172,8 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<img alt="" data-f={format} />',
       ].join('\n')
     );
-    const only = [...(single as Map<string, any>).values()].find((f: any) => f.name === 'format') || {};
+    const singleList = Array.isArray(single) ? single : [...single.values()];
+    const only = singleList.find((f) => f.name === 'format') || {};
     expect(only.doc === 'Output format. Defaults to `webp`.', ['a prop declared once keeps its whole doc', JSON.stringify(only.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -175,10 +190,11 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{variant}{emphasis}</button>',
       ].join('\n')
     );
-    const emphasis = [...(narrowed as Map<string, any>).values()].find((f: any) => f.name === 'emphasis') || {};
-    const emTable = (emphasis.unions || []).find((u: any) => u.names.includes('emphasis'));
+    const narrowedList = Array.isArray(narrowed) ? narrowed : [...narrowed.values()];
+    const emphasis = narrowedList.find((f) => f.name === 'emphasis') || {};
+    const emTable = (emphasis.unions || []).find((u) => u.names.includes('emphasis'));
     const pinFor = (v: string) =>
-      (emTable?.branches || []).find((b: any) => (b.pins.variant || []).includes(v))?.pins?.emphasis;
+      (emTable?.branches || []).find((b) => (b.pins.variant || []).includes(v))?.pins?.emphasis;
 
     expect((emphasis.options || []).length === 3, ['every value is still offered by the prop', JSON.stringify(emphasis.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!pinFor('close'), ['an alias behind a branch still pins it', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

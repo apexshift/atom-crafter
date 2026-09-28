@@ -14,8 +14,9 @@ const SIZE = 240;
 
 describe('color-alpha — the first drag on a colour nobody has set yet', () => {
   beforeAll(() => {
-    (window.Element.prototype as any).getBoundingClientRect = () => ({
-      x: 0, y: 0, top: 0, left: 0, right: SIZE, bottom: SIZE, width: SIZE, height: SIZE,
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ x: 0, y: 0, top: 0, left: 0, right: SIZE, bottom: SIZE, width: SIZE, height: SIZE }),
     });
   });
 
@@ -27,9 +28,13 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
+    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+      if (typeof c !== 'function') throw new Error('expected component');
+      return c as React.ComponentType<Record<string, unknown>>;
+    }
     await act(async () => {
       root.render(
-        React.createElement(ColorPicker as any, {
+        React.createElement(asLoose(ColorPicker), {
           value,
           anchor: { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 },
           trigger: null,
@@ -123,7 +128,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
 
   test('and opens showing no opacity, not opaque black', async () => {
     const root = await open('transparent');
-    const hexShown = (document.querySelector('.u-color-field-input') as HTMLInputElement | null)?.value;
+    const hexShown = document.querySelector<HTMLInputElement>('.u-color-field-input')?.value;
     expect(hexShown === '#00000000', ['and opens showing no opacity, not opaque black', String(hexShown)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { root.unmount(); });
   });

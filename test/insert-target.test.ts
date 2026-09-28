@@ -8,10 +8,14 @@ import { createRequire } from 'module';
 import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/insertTarget.js';
 
 const require = createRequire(import.meta.url);
-const { parseSlots, rootTag } = require('../electron/astroParser.ts') as {
-  parseSlots: (src: string) => string[];
-  rootTag: (src: string) => { tag?: string } | null;
-};
+type AstroParserModule = { parseSlots: (src: string) => string[]; rootTag: (src: string) => { tag?: string } | null };
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parseSlots, rootTag } = requireAstroParser();
 describe('insert-target — inside, or beside', () => {
   const model = {
     nodes: [
@@ -38,7 +42,7 @@ describe('insert-target — inside, or beside', () => {
     { name: 'Heading', slots: ['default'], renderTag: { prop: 'tag', tag: 'h2' } },
     { name: 'Paragraph', slots: ['default'], renderTag: { prop: 'tag', tag: 'p' } },
   ];
-  const at = (selId: string | null, item: any = DIV) => insertTargetFor(model, selId, item, insertables);
+  const at = (selId: string | null, item: typeof DIV = DIV) => insertTargetFor(model, selId, item, insertables);
 
   test('a div inserted with the Section selected goes inside it', () => {
     expect(at('sec').parentId === 'sec', ['a div inserted with the Section selected goes inside it', JSON.stringify(at('sec'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

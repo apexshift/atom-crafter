@@ -21,30 +21,39 @@ function transpile(src: string): string {
   }).outputText;
 }
 
-function makePatcher(doc: Document) {
+type Patcher = {
+  patchChildren: (live: Element, prev: Element, next: Element) => void;
+  findLive: (live: Element, server: Element) => Element;
+};
+function makePatcher(doc: Document): Patcher {
   const start = morphSource.indexOf('const isAnchor =');
   const end = morphSource.indexOf('// A script that CHANGED, or one that is GONE');
-  return new Function('document', `${transpile(morphSource.slice(start, end))}\nreturn { patchChildren, findLive };`)(doc) as {
-    patchChildren: (live: Element, prev: Element, next: Element) => void;
-    findLive: (live: Element, server: Element) => Element;
-  };
+  const result: unknown = new Function('document', `${transpile(morphSource.slice(start, end))}\nreturn { patchChildren, findLive };`)(doc);
+  if (typeof result !== 'object') throw new Error('expected object');
+  if (result === null) throw new Error('expected non-null');
+  return result as Patcher;
 }
 
-function makeScriptHelpers(doc: Document) {
+type ScriptItem = { src: string; type?: string };
+type ScriptHelpers = {
+  scriptSignature: (doc: Document) => string;
+  isStyleModule: (src: string) => boolean;
+  loadStyles: (doc: Document) => void;
+  cssFromViteStyleModule: (js: string) => string | null;
+  applyCompiledCss: (id: string, css: string) => void;
+  addedScripts: (prev: Document, next: Document) => ScriptItem[] | null;
+  runScripts: (scripts: ScriptItem[]) => void;
+};
+function makeScriptHelpers(doc: Document): ScriptHelpers {
   const sigStart = morphSource.indexOf("// A component's <style> is delivered as a MODULE");
   const sigEnd = morphSource.indexOf('function fetchDoc');
-  return new Function(
+  const result: unknown = new Function(
     'document',
     `${transpile(morphSource.slice(sigStart, sigEnd))}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`
-  )(doc) as {
-    scriptSignature: (doc: Document) => string;
-    isStyleModule: (src: string) => boolean;
-    loadStyles: (doc: Document) => void;
-    cssFromViteStyleModule: (js: string) => string | null;
-    applyCompiledCss: (id: string, css: string) => void;
-    addedScripts: (prev: Document, next: Document) => any[] | null;
-    runScripts: (scripts: any[]) => void;
-  };
+  )(doc);
+  if (typeof result !== 'object') throw new Error('expected object');
+  if (result === null) throw new Error('expected non-null');
+  return result as ScriptHelpers;
 }
 
 const { patchChildren, findLive } = makePatcher(document);
@@ -65,7 +74,7 @@ const LIVE_TABS = (labels: string[], active: number) =>
 
 const patch = (live: Element, prev: Element, next: Element) => {
   try { patchChildren(live, prev, next); return null; }
-  catch (err: any) { return err.message; }
+  catch (err: unknown) { return err instanceof Error ? err.message : String(err); }
 };
 
 describe('morph — patching a page whose own JS marks things', () => {
@@ -181,8 +190,11 @@ describe('morph — patching a page whose own JS marks things', () => {
       const withFooter = head(style('Card') + script('Nav') + script('Footer'));
       const added = helpers.addedScripts(before, withFooter);
       expect(Array.isArray(added), ['a script appearing is something to run, not to reload for', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((added as any[])?.length === 1 && /Footer/.test((added as any[])[0].src), ['and it is the one that appeared', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((helpers.addedScripts(before, head(style('Card') + style('Icon') + script('Nav'))) as any[])?.length === 0, 'a rendering asking for nothing new adds nothing').toBe(true);
+      if (Array.isArray(added)) {
+        expect(added.length === 1 && /Footer/.test(added[0].src), ['and it is the one that appeared', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      }
+      const nothingNew = helpers.addedScripts(before, head(style('Card') + style('Icon') + script('Nav')));
+      expect(Array.isArray(nothingNew) && nothingNew.length === 0, 'a rendering asking for nothing new adds nothing').toBe(true);
     });
 
     test('changed and removed scripts force reload', () => {

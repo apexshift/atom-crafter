@@ -1,25 +1,51 @@
 // Turning a layer off without throwing it away.
 // Ported from test/hideable.js — helpers imported directly; browser probe skipped.
 
-import { parseHideable, serializeHideable, allHidden } from '../src/style-panel/lib/hideable.js';
+import { parseHideable, serializeHideable, allHidden, type Hideable } from '../src/style-panel/lib/hideable.js';
 import { parseFilters, serializeFilters } from '../src/style-panel/lib/filter.js';
 import { parseTransforms, serializeTransforms } from '../src/style-panel/lib/transform.js';
 import { parseTransitions, serializeTransitions } from '../src/style-panel/lib/transition.js';
 import { parseBoxShadows, serializeBoxShadows } from '../src/style-panel/lib/box-shadow.js';
 import { parseShadows, serializeShadows } from '../src/style-panel/lib/text-shadow.js';
-const KINDS = {
-  filter: { sep: ' ', parse: parseFilters, serialize: serializeFilters },
-  transform: { sep: ' ', parse: parseTransforms, serialize: serializeTransforms },
-  transition: { sep: ',', parse: parseTransitions, serialize: serializeTransitions },
-  'box-shadow': { sep: ',', parse: parseBoxShadows, serialize: serializeBoxShadows },
-  'text-shadow': { sep: ',', parse: parseShadows, serialize: serializeShadows },
-} as const;
 
-type Kind = keyof typeof KINDS;
+// Each kind has its own pair of rowsOf/textOf helpers that keep the item type
+// within the closure — no cross-kind casts needed.
+function makeKind<T>(
+  sep: ' ' | ',',
+  parse: (text: string) => T[],
+  serialize: (list: T[]) => string
+) {
+  const rows = (value: string) => parseHideable(value, sep, parse);
+  const text = (rs: Hideable<T>[]) => serializeHideable(rs, sep, serialize);
+  return { rows, text };
+}
 
-const rowsOf = (kind: Kind, value: string) => parseHideable(value, KINDS[kind].sep, KINDS[kind].parse as any) as any[];
-const textOf = (kind: Kind, rows: any[]) => serializeHideable(rows, KINDS[kind].sep, KINDS[kind].serialize as any);
-const setHidden = (rows: any[], i: number, hidden: boolean) => rows.map((r, j) => (j === i ? { ...r, hidden } : r));
+const FILTER = makeKind(' ', parseFilters, serializeFilters);
+const TRANSFORM = makeKind(' ', parseTransforms, serializeTransforms);
+const TRANSITION = makeKind(',', parseTransitions, serializeTransitions);
+const BOX_SHADOW = makeKind(',', parseBoxShadows, serializeBoxShadows);
+const TEXT_SHADOW = makeKind(',', parseShadows, serializeShadows);
+
+type Kind = 'filter' | 'transform' | 'transition' | 'box-shadow' | 'text-shadow';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyRow = Hideable<any>;
+
+function rowsOf(kind: Kind, value: string): AnyRow[] {
+  if (kind === 'filter') return FILTER.rows(value);
+  if (kind === 'transform') return TRANSFORM.rows(value);
+  if (kind === 'transition') return TRANSITION.rows(value);
+  if (kind === 'box-shadow') return BOX_SHADOW.rows(value);
+  return TEXT_SHADOW.rows(value);
+}
+function textOf(kind: Kind, rows: AnyRow[]): string {
+  if (kind === 'filter') return FILTER.text(rows);
+  if (kind === 'transform') return TRANSFORM.text(rows);
+  if (kind === 'transition') return TRANSITION.text(rows);
+  if (kind === 'box-shadow') return BOX_SHADOW.text(rows);
+  return TEXT_SHADOW.text(rows);
+}
+const setHidden = (rows: AnyRow[], i: number, hidden: boolean): AnyRow[] => rows.map((r, j) => (j === i ? { ...r, hidden } : r));
 
 describe('hideable — turning a layer off without throwing it away', () => {
   test('hiding, and getting it back', () => {
@@ -114,7 +140,7 @@ describe('hideable — turning a layer off without throwing it away', () => {
       filter: 'blur(5px) invert(100%) grayscale(50%)',
       transform: 'translate3d(10px, 20px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(45deg) scale3d(2, 2, 1)',
     };
-    for (const [prop, start] of Object.entries(STARTS) as [Kind, string][]) {
+    for (const [prop, start] of Object.entries(STARTS)) {
       const rows = rowsOf(prop, start);
       expect(rows.length === 3, [`${prop}: three layers to work with`, JSON.stringify(rows.map((r) => r.item))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }

@@ -1,7 +1,7 @@
 // Dropping a variable into a group.
 // Ported from test/vars-drop.js — pure logic, no DOM or jsdom required.
 
-import { movesForDrop, dropPlan, friendlyError } from '../src/panels/VariablesView.jsx';
+import { movesForDrop, dropPlan, friendlyError, type DropSlot, type VarBlock, type VarRow } from '../src/panels/VariablesView.tsx';
 import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
@@ -14,14 +14,14 @@ const cell = (name: string, column = '0', selector = ':root') => ({ name, file: 
 const row = (name: string) => ({ name, label: name.slice(2), cells: [cell(name)] });
 
 const swatches = { title: 'Swatches', titleStart: 10, rows: [row('--light-100'), row('--light-200'), row('--dark-900')] };
-const empty = { title: 'Palette', titleStart: 100, rows: [] as any[] };
+const empty: VarBlock = { title: 'Palette', titleStart: 100, rows: [] };
 const radius = { title: 'Radius', titleStart: 200, rows: [row('--radius-main')] };
 
-const slotsOf = (blocks: any[]) => {
-  const list: any[] = [];
+const slotsOf = (blocks: VarBlock[]): DropSlot[] => {
+  const list: DropSlot[] = [];
   blocks.forEach((block, bi) => {
     if (block.title != null) list.push({ kind: 'heading', block, bi });
-    block.rows.forEach((r: any) => list.push({ kind: 'row', block, row: r, bi }));
+    block.rows.forEach((r: VarRow) => list.push({ kind: 'row', block, row: r, bi }));
     list.push({ kind: 'end', block, bi });
   });
   return list;
@@ -85,8 +85,8 @@ describe('vars-drop — what a drop on the variable list means', () => {
     test('a row in modes moves in every rule it is declared in', () => {
       const moves = movesForDrop(modeSlots, 1, 4);
       expect(moves.length === 2, ['a row in modes moves in every rule it is declared in', JSON.stringify(moves)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(moves.map((m: any) => m.selector).join('|') === ':root|.theme-dark', ['each in its own rule', JSON.stringify(moves.map((m: any) => m.selector))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(moves.every((m: any) => m.target === '--link'), ['and each in front of that rule\'s copy of the target', JSON.stringify(moves)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(moves.map((m) => m.selector).join('|') === ':root|.theme-dark', ['each in its own rule', JSON.stringify(moves.map((m) => m.selector))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(moves.every((m) => m.target === '--link'), ['and each in front of that rule\'s copy of the target', JSON.stringify(moves)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -156,7 +156,7 @@ describe('vars-drop — what a drop on the variable list means', () => {
     let sheet: string;
     let cssVars: {
       readVariables: (root: string) => {
-        files: Array<{ groups: Array<{ blocks: Array<{ title?: string; rows: Array<{ name: string }> }> }> }>;
+        files: Array<{ groups: Array<{ blocks: VarBlock[] }> }>;
       };
       moveVariable: (root: string, move: unknown) => void;
     };
@@ -191,11 +191,11 @@ describe('vars-drop — what a drop on the variable list means', () => {
 
     test('a variable dropped into an empty group ends up in it', () => {
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
-      const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
+      const groupsNow = () => blocksNow().map((b) => `${b.title}:${b.rows.map((r) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());
 
       const live = liveSlots();
-      const emptyEnd = live.findIndex((slot: any) => slot.kind === 'end' && slot.block.title === 'Swatches');
+      const emptyEnd = live.findIndex((slot) => slot.kind === 'end' && slot.block.title === 'Swatches');
       const intoEmpty = movesForDrop(live, 0, emptyEnd);
       for (const m of intoEmpty) cssVars.moveVariable(dir, m);
       expect(groupsNow().includes('Swatches:--light-100'), ['a variable dropped into an empty group ends up in it', groupsNow()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -204,12 +204,12 @@ describe('vars-drop — what a drop on the variable list means', () => {
 
     test('a variable dropped onto another lands in front of it', () => {
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
-      const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
+      const groupsNow = () => blocksNow().map((b) => `${b.title}:${b.rows.map((r) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());
 
       const live = liveSlots();
-      const onBold = live.findIndex((slot: any) => slot.kind === 'row' && slot.row.name === '--primary-bold');
-      const light200 = live.findIndex((slot: any) => slot.kind === 'row' && slot.row.name === '--light-200');
+      const onBold = live.findIndex((slot) => slot.kind === 'row' && slot.row.name === '--primary-bold');
+      const light200 = live.findIndex((slot) => slot.kind === 'row' && slot.row.name === '--light-200');
       for (const m of movesForDrop(live, light200, onBold)) cssVars.moveVariable(dir, m);
       expect(/--light-200: #eee;\n\s*--primary-bold/.test(fs.readFileSync(sheet, 'utf8')), ['a variable dropped onto another lands in front of it', fs.readFileSync(sheet, 'utf8')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(groupsNow().includes('Typography:--primary-family,--light-200,--primary-bold'), ['which puts it in that group', groupsNow()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -217,11 +217,11 @@ describe('vars-drop — what a drop on the variable list means', () => {
 
     test('a variable dropped past everything goes to the last group', () => {
       const blocksNow = () => cssVars.readVariables(dir).files[0].groups[0].blocks;
-      const groupsNow = () => blocksNow().map((b: any) => `${b.title}:${b.rows.map((r: any) => r.name).join(',')}`).join(' | ');
+      const groupsNow = () => blocksNow().map((b) => `${b.title}:${b.rows.map((r) => r.name).join(',')}`).join(' | ');
       const liveSlots = () => slotsOf(blocksNow());
 
       const live = liveSlots();
-      const first = live.findIndex((slot: any) => slot.kind === 'row');
+      const first = live.findIndex((slot) => slot.kind === 'row');
       for (const m of movesForDrop(live, first, live.length)) cssVars.moveVariable(dir, m);
       expect(groupsNow().endsWith('--primary-bold,--light-100') || groupsNow().includes('--primary-bold,--light-100'), ['a variable dropped past everything goes to the last group', groupsNow()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

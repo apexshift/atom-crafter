@@ -4,7 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import postcss from 'postcss';
+import postcss, { type Rule, type Declaration } from 'postcss';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -66,11 +66,12 @@ describe('code-search — find, inside a code block', () => {
 
   test('our stylesheet lands on the real panel DOM', () => {
     const sheet = postcss.parse(read('src/styles.css'));
-    const panelRules: any[] = [];
-    const narrowRules: any[] = [];
-    sheet.walkRules((rule: any) => {
+    const panelRules: Rule[] = [];
+    const narrowRules: Rule[] = [];
+    sheet.walkRules((rule) => {
       if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
-      const inContainer = rule.parent?.type === 'atrule' && rule.parent.name === 'container';
+      const parent = rule.parent;
+      const inContainer = parent?.type === 'atrule' && parent instanceof postcss.AtRule && parent.name === 'container';
       (inContainer ? narrowRules : panelRules).push(rule);
     });
 
@@ -111,7 +112,7 @@ describe('code-search — find, inside a code block', () => {
       ['the match-case toggle', '.cm-search label:has([name=case])'],
       ['the regexp toggle', '.cm-search label:has([name=re])'],
       ['the whole-word toggle', '.cm-search label:has([name=word])'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][]) {
       const el = q(sel);
       expect(!!el && covered(el!), [`${what} is styled`, sel].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
@@ -120,22 +121,23 @@ describe('code-search — find, inside a code block', () => {
     expect(!!brRule && /flex-basis:\s*100%/.test(brRule.toString()), ['the row break is given a row to break', brRule?.toString()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const fieldRules = panelRules.filter((rule) => /input(\.cm-textfield|\[name=["']?search["']?\])/.test(rule.selector));
-    const shorthand = fieldRules.filter((rule) => rule.some((decl: any) => decl.prop === 'background'));
-    expect(shorthand.length === 0, ['nothing paints over the query field with the background shorthand', shorthand.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(fieldRules.some((rule) => rule.some((decl: any) => decl.prop === 'background-image' && /svg/.test(decl.value))), ['and the field carries a magnifier', fieldRules.map((r: any) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const shorthand = fieldRules.filter((rule) => rule.some((decl) => decl instanceof postcss.Declaration && decl.prop === 'background'));
+    expect(shorthand.length === 0, ['nothing paints over the query field with the background shorthand', shorthand.map((r) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(fieldRules.some((rule) => rule.some((decl) => decl instanceof postcss.Declaration && decl.prop === 'background-image' && /svg/.test(decl.value))), ['and the field carries a magnifier', fieldRules.map((r) => r.selector).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('find opens at the top and match colours live in the editor theme', () => {
     const sheet = postcss.parse(read('src/styles.css'));
-    const panelRules: any[] = [];
-    sheet.walkRules((rule: any) => {
+    const panelRules: Rule[] = [];
+    sheet.walkRules((rule) => {
       if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
-      const inContainer = rule.parent?.type === 'atrule' && rule.parent.name === 'container';
+      const parent = rule.parent;
+      const inContainer = parent?.type === 'atrule' && parent instanceof postcss.AtRule && parent.name === 'container';
       if (!inContainer) panelRules.push(rule);
     });
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.tsx'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][]) {
       expect(/search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), [`${what} opens find at the top`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     expect(
@@ -145,7 +147,7 @@ describe('code-search — find, inside a code block', () => {
     expect(panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())), ['and the top panel is the one the divider goes under', 'a panel at the top needs its line below it, not above'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const [what, file] of [
       ['the app editor', 'src/ui/CodeEditor.tsx'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][]) {
       const src = read(file);
       expect(/'\.cm-searchMatch'/.test(src), [`${what} themes its search matches`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/cm-searchMatch-selected/.test(src), [`${what} marks the current match apart`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -35,13 +35,31 @@ afterEach(() => {
 const BASE = 'desktop'
 const TABLET = 'tablet'
 
+// Minimal factory — fills required ParsedRule fields that tests don't need.
+function makeParsedRule(rule: Rule): ParsedRule {
+  return {
+    ruleId: '',
+    order: 0,
+    embedKey: '',
+    embedLabel: '',
+    fromComponent: false,
+    componentName: null,
+    regionIndex: 0,
+    node: rule,
+    selectorText: rule.selector,
+    declarations: [],
+  }
+}
+
 function ruleAt(root: ReturnType<typeof postcss.parse>, css: string): ParsedRule {
   // Locate the (first) rule in `root` whose serialized form matches `css` — enough
   // scaffolding to hand modelEditContext a real, attached postcss node.
   let found: Rule | null = null
   root.walkRules((r) => { if (!found && r.toString().replace(/\s+/g, '') === css.replace(/\s+/g, '')) found = r })
   if (!found) throw new Error(`no rule found for ${css}`)
-  return { node: found, selectorText: (found as Rule).selector } as unknown as ParsedRule
+  const rule: Rule = found
+  // Provide the minimal fields modelEditContext reads; other fields are irrelevant to tests.
+  return makeParsedRule(rule)
 }
 
 describe('style-model — compiler', () => {
@@ -312,8 +330,9 @@ describe('style-model — isModelOwned', () => {
     })
     expect(handNode).not.toBeNull()
     expect(modelNode).not.toBeNull()
-    expect(isModelOwned(root, handNode as unknown as Rule)).toBe(false)
-    expect(isModelOwned(root, modelNode as unknown as Rule)).toBe(true)
+    if (!handNode || !modelNode) return
+    expect(isModelOwned(root, handNode)).toBe(false)
+    expect(isModelOwned(root, modelNode)).toBe(true)
   })
 })
 

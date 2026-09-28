@@ -3,7 +3,8 @@
 // Ported from test/press-does-not-scroll.js
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+import { designHash, iframeWindow, loadPreload, PRELOAD, type CanvasCommand } from './loadPreload.ts';
+const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const PAGE = `
       <!--avb-s:0--><section data-box="hero">
@@ -11,19 +12,32 @@ const PAGE = `
       </section><!--avb-e:0-->
     `;
 
+function fakeDOMRect(x: number, y: number, width: number, height: number): DOMRect {
+  const result: unknown = { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON: () => ({}) };
+  if (typeof result !== 'object') throw new Error('expected object');
+  if (result === null) throw new Error('expected non-null');
+  return result as DOMRect;
+}
+
 const stubPressRects = (win: Window) => {
-  (win.Element.prototype as any).getBoundingClientRect = () => ({ x: 0, y: 0, width: 100, height: 40, left: 0, top: 0, right: 100, bottom: 40 });
-  (win.Range.prototype as any).getBoundingClientRect = () => ({ x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 });
+  Object.defineProperty(win.Element.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => fakeDOMRect(0, 0, 100, 40),
+  });
+  Object.defineProperty(win.Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => fakeDOMRect(0, 0, 0, 0),
+  });
 };
 
-const press = (win: Window, target: Element, init: any = {}) => {
+const press = (win: Window, target: Element, init: Record<string, unknown> = {}) => {
   const e = new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, ...init });
   target.dispatchEvent(e);
   return e;
 };
 
 describe('press-does-not-scroll — a press selects, it does not travel', () => {
-  let post: (data: any) => void;
+  let post: (data: CanvasCommand) => void;
 
   beforeAll(async () => {
     designHash();
@@ -62,13 +76,19 @@ describe('press-does-not-scroll — a press selects, it does not travel', () => 
   });
 
   test('selecting a node off-screen scrolls to it', async () => {
-    window.scrollTo = ((opts: any) => { (window as any).__scrolls = (window as any).__scrolls || []; (window as any).__scrolls.push(opts); }) as any;
-    const scrolls: any[] = (window as any).__scrolls = [];
+    const scrolls: ScrollToOptions[] = [];
+    Object.defineProperty(window, 'scrollTo', {
+      configurable: true,
+      value: (opts: ScrollToOptions) => { scrolls.push(opts); },
+    });
     Object.defineProperty(window, 'innerWidth', { value: 1000, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
     Object.defineProperty(window, 'scrollX', { value: 1200, writable: true, configurable: true });
     Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
-    (window.Element.prototype as any).getBoundingClientRect = () => ({ x: -900, y: 100, width: 600, height: 300, left: -900, top: 100, right: -300, bottom: 400 });
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => fakeDOMRect(-900, 100, 600, 300),
+    });
     post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(30);
     post({ type: 'avb:scroll-to', path: '0', occ: 0 });

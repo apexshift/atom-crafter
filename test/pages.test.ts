@@ -13,7 +13,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+type NodeModule = typeof import('module') & { prototype: { require: (id: string) => unknown } };
+function requireModule(): NodeModule {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as NodeModule;
+}
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -33,15 +40,10 @@ const electronStub = {
   },
 };
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+Module.prototype.require = function (this: unknown, id: string) {
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
-const {
-  registerPages,
-  cleanupPages,
-  routeForPage,
-  writePageText,
-} = require('../electron/pages.ts') as {
+type PagesModule = {
   registerPages: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -51,6 +53,18 @@ const {
   routeForPage: (pagePath: string) => string;
   writePageText: (pagePath: string, text: string) => void;
 };
+function requirePages(): PagesModule {
+  const _m = require('../electron/pages.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as PagesModule;
+}
+const {
+  registerPages,
+  cleanupPages,
+  routeForPage,
+  writePageText,
+} = requirePages();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -64,6 +78,14 @@ function bag(overrides: Partial<{
     projectRoot: overrides.projectRoot || (() => null),
     getWindow: overrides.getWindow || (() => null),
   };
+}
+
+function payloadStyles(p: unknown): boolean | undefined {
+  if (typeof p !== 'object') return undefined;
+  if (p === null) return undefined;
+  if (!('styles' in p)) return undefined;
+  const v = (p as { styles: unknown }).styles;
+  return typeof v === 'boolean' ? v : undefined;
 }
 
 const dirs: string[] = [];
@@ -100,13 +122,13 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(typeof serialize).toBe('function');
     expect(typeof parse).toBe('function');
 
-    const parseEvent: { returnValue?: any } = {};
+    const parseEvent: { returnValue?: unknown } = {};
     parse(parseEvent, '<div class="x">hi</div>');
     expect(parseEvent.returnValue?.ok).toBe(true);
     expect(parseEvent.returnValue?.value?.clean).toBe(true);
     expect(parseEvent.returnValue?.value?.nodes?.[0]?.name).toBe('div');
 
-    const serEvent: { returnValue?: any } = {};
+    const serEvent: { returnValue?: unknown } = {};
     serialize(serEvent, parseEvent.returnValue.value.nodes);
     expect(serEvent.returnValue?.ok).toBe(true);
     expect(serEvent.returnValue?.value).toContain('<div');
@@ -155,12 +177,12 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
       file,
       '<div class="bar"></div>\n<style>\n.bar { background: red; }\n</style>\n'
     );
-    expect(sent.some((s) => s.channel === 'page:maybe-changed' && (s.payload as { styles?: boolean })?.styles)).toBe(
+    expect(sent.some((s) => s.channel === 'page:maybe-changed' && payloadStyles(s.payload))).toBe(
       false
     );
     vi.advanceTimersByTime(150);
     expect(
-      sent.some((s) => s.channel === 'page:maybe-changed' && (s.payload as { styles?: boolean })?.styles === true),
+      sent.some((s) => s.channel === 'page:maybe-changed' && payloadStyles(s.payload) === true),
       ['style change is announced after the 150ms Astro nudge', JSON.stringify(sent)].join('\n    ')
     ).toBe(true);
     vi.useRealTimers();
@@ -187,7 +209,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     );
     vi.advanceTimersByTime(150);
     expect(
-      sent.some((s) => (s.payload as { styles?: boolean })?.styles),
+      sent.some((s) => payloadStyles(s.payload)),
       ['HTML-only persist must not reload canvas styles', JSON.stringify(sent)].join('\n    ')
     ).toBe(false);
     vi.useRealTimers();

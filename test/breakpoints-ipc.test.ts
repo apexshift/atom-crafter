@@ -14,7 +14,13 @@ import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+function requireModule() {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as typeof import('module');
+}
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -42,18 +48,24 @@ const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
   if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
-  return realRequire.apply(this, arguments as any);
+  return realRequire.call(this, id);
 };
 
+function requireBreakpoints() {
+  const _m = require('../electron/breakpoints.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    registerBreakpoints: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
+    cleanupBreakpoints: () => void;
+    BREAKPOINTS_JSON: string;
+  };
+}
 const {
   registerBreakpoints,
   cleanupBreakpoints,
   BREAKPOINTS_JSON,
-} = require('../electron/breakpoints.ts') as {
-  registerBreakpoints: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
-  cleanupBreakpoints: () => void;
-  BREAKPOINTS_JSON: string;
-};
+} = requireBreakpoints();
 
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -133,21 +145,20 @@ describe('breakpoints:read', () => {
 
   test('returns an error object when the file is malformed JSON', async () => {
     fs.writeFileSync(jsonPath(), '{bad json', 'utf8');
-    const result = await callHandle('breakpoints:read') as any;
-    expect(result).toHaveProperty('error');
-    expect(typeof result.error).toBe('string');
+    const result = await callHandle('breakpoints:read');
+    expect(result).toMatchObject({ error: expect.any(String) });
   });
 
   test('returns an error object for valid JSON with no entry flagged base', async () => {
     const noBase = [{ id: 'desktop', label: 'Desktop', maxWidth: null }];
     fs.writeFileSync(jsonPath(), JSON.stringify(noBase), 'utf8');
-    const result = await callHandle('breakpoints:read') as any;
+    const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
   });
 
   test('returns an error object for an empty array', async () => {
     fs.writeFileSync(jsonPath(), '[]', 'utf8');
-    const result = await callHandle('breakpoints:read') as any;
+    const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
   });
 
@@ -157,7 +168,7 @@ describe('breakpoints:read', () => {
       { id: 'b', label: 'B', maxWidth: 500, base: true },
     ];
     fs.writeFileSync(jsonPath(), JSON.stringify(twoBase), 'utf8');
-    const result = await callHandle('breakpoints:read') as any;
+    const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
   });
 });
@@ -223,7 +234,10 @@ describe('breakpoints:listModelFiles', () => {
       'utf8',
     );
 
-    const result = await callHandle('breakpoints:listModelFiles') as { files: Array<{ rel: string; kind: string }> };
+    const resultRaw = await callHandle('breakpoints:listModelFiles');
+    if (typeof resultRaw !== 'object') throw new Error('expected object');
+    if (resultRaw === null) throw new Error('expected non-null');
+    const result = resultRaw as { files: Array<{ rel: string; kind: string }> };
     expect(result.files.map((f) => f.rel).sort()).toEqual([
       'src/components/Card.astro',
       'src/with-model.css',
@@ -248,27 +262,27 @@ describe('module registration', () => {
 describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:read wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    vi.stubGlobal('window', {
       avb: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
-    };
+    });
     const result = await ipc.breakpoints.read();
     expect(result).toEqual({ ok: true, value: DEFAULT_BREAKPOINTS });
   });
 
   test('breakpoints:read wrapper returns error on failure', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    vi.stubGlobal('window', {
       avb: { breakpointsRead: () => Promise.reject(new Error('no project')) },
-    };
+    });
     const result = await ipc.breakpoints.read();
     expect(result).toEqual({ ok: false, error: { code: 'breakpoints/unknown', message: 'no project' } });
   });
 
   test('breakpoints:write wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    vi.stubGlobal('window', {
       avb: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
-    };
+    });
     const result = await ipc.breakpoints.write({ breakpoints: DEFAULT_BREAKPOINTS });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });

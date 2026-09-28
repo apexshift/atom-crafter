@@ -51,7 +51,7 @@ describe('undo-reach', () => {
       ['a group added', 'const duplicateSection = useCallback'],
       ['a group deleted', 'const deleteSection = useCallback'],
       ['a heading renamed', 'const retitle = useCallback'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][]) {
       const at = vars.indexOf(near);
       const body = at === -1 ? '' : vars.slice(at, at + 1400);
       expect(at !== -1 && /writeWithUndo\(/.test(body), [`the variables panel records ${what}`, at === -1 ? `${near} is gone` : body.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -18,9 +18,45 @@ import { fileURLToPath } from 'url';
 import ContentView from '../src/panels/ContentView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const { readContentConfig, validateEntry, stopAllServices } = require('../electron/content/contentConfig.ts');
-const { listEntries, writeEntry, countEntries, coveredPaths } = require('../electron/content/contentEntries.ts');
-const frontmatter = require('../electron/formats/frontmatter.ts');
+type ContentCollection = { name: string; editable: boolean; [key: string]: unknown };
+type ContentConfig = { collections: ContentCollection[]; error?: string };
+function requireContentConfig() {
+  const _m = require('../electron/content/contentConfig.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    readContentConfig: (src: string, opts: { force: boolean }) => Promise<ContentConfig>;
+    validateEntry: (src: string, opts: { collection: ContentCollection; data: unknown }) => Promise<unknown>;
+    stopAllServices: () => void;
+  };
+}
+const { readContentConfig, validateEntry, stopAllServices } = requireContentConfig();
+function requireContentEntries() {
+  const _m = require('../electron/content/contentEntries.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    listEntries: (root: string, col: ContentCollection) => { entries: { id: string; title: string; file: string }[] };
+    writeEntry: (root: string, entry: unknown, edits: unknown, opts: { body: unknown }) => Promise<unknown>;
+    countEntries: (root: string, col: ContentCollection) => number;
+    coveredPaths: (cols: ContentCollection[]) => string[];
+  };
+}
+const { listEntries, writeEntry, countEntries, coveredPaths } = requireContentEntries();
+function requireFrontmatter() {
+  const _m = require('../electron/formats/frontmatter.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parse: (src: string) => { body: string };
+    parseData: (src: string) => Record<string, unknown>;
+  };
+}
+const frontmatter = requireFrontmatter();
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
@@ -28,12 +64,12 @@ const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_F
 const hasFixture = fs.existsSync(path.join(source, 'src', 'content.config.ts'));
 
 describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and used', () => {
-  let config: any;
+  let config: ContentConfig;
   let root: string;
   let container: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
 
-  const collectionNamed = (name: string) => config.collections.find((c: any) => c.name === name);
+  const collectionNamed = (name: string) => config.collections.find((c) => c.name === name);
 
   beforeAll(async () => {
     config = await readContentConfig(source, { force: true });
@@ -42,35 +78,35 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-view-'));
     fs.cpSync(path.join(source, 'src'), path.join(root, 'src'), { recursive: true });
 
-    (HTMLCanvasElement.prototype as any).getContext = () => null;
-    (window as any).WebGLRenderingContext = function WebGLRenderingContext() {};
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => null });
+    vi.stubGlobal('WebGLRenderingContext', function WebGLRenderingContext() {});
 
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       contentEntries: async ({ name }: { name: string }) => ({
         collection: collectionNamed(name),
-        ...listEntries(root, collectionNamed(name)),
+        ...listEntries(root, collectionNamed(name)!),
       }),
       contentTargets: async ({ name }: { name: string }) => ({
-        targets: listEntries(root, collectionNamed(name)).entries.map((e: any) => ({ id: e.id, title: e.title })),
+        targets: listEntries(root, collectionNamed(name)!).entries.map((e) => ({ id: e.id, title: e.title })),
       }),
       contentCollections: async () => ({
-        collections: config.collections.map((c: any) => ({
+        collections: config.collections.map((c) => ({
           name: c.name,
           editable: c.editable,
           count: countEntries(root, c),
         })),
         covered: coveredPaths(config.collections),
       }),
-      writeContentEntry: async ({ entry, edits, body }: { entry: any; edits: any; body: any }) =>
+      writeContentEntry: async ({ entry, edits, body }: { entry: unknown; edits: unknown; body: unknown }) =>
         writeEntry(root, entry, edits, { body }),
-      validateContentEntry: async ({ collection, data }: { collection: any; data: any }) =>
+      validateContentEntry: async ({ collection, data }: { collection: ContentCollection; data: unknown }) =>
         validateEntry(source, { collection, data }),
       contentRenamePlan: async () => ({ move: { kind: 'file' }, pointers: [] }),
       renameContentEntry: async () => ({ ok: true }),
       listAssets: async () => ({ entries: [] }),
       onAssetsChanged: () => () => {},
       onCmsChanged: () => () => {},
-    };
+    });
 
     container = document.createElement('div');
     container.id = 'root';
@@ -83,8 +119,7 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
       reactRoot.unmount();
     });
     container.remove();
-    delete (window as any).avb;
-    delete (window as any).WebGLRenderingContext;
+    vi.unstubAllGlobals();
     fs.rmSync(root, { recursive: true, force: true });
     stopAllServices();
   });
@@ -92,7 +127,7 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
   const project = () => ({ path: root });
   const mount = async (name: string) => {
     await act(async () => {
-      reactRoot.render(React.createElement(ContentView, { project: project(), name, hidden: false, onClose: () => {} } as any));
+      reactRoot.render(React.createElement(asLoose(ContentView), { project: project(), name, hidden: false, onClose: () => {} }));
       await settle(60);
     });
   };
@@ -115,9 +150,9 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
     expect(all('.content-add-field').length > 0, ['blog: an absent optional field is offered, not drawn', 'every optional field was drawn as an empty box'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
-      const entry = listEntries(root, collectionNamed('blog')).entries[0];
+      const entry = listEntries(root, collectionNamed('blog')!).entries[0];
       const before = fs.readFileSync(path.join(root, entry.file), 'utf8');
-      const input = labelled('Title')!.querySelector('input') as HTMLInputElement;
+      const input = labelled('Title')!.querySelector<HTMLInputElement>('input')!;
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         setter.call(input, 'A title typed into the editor');
@@ -126,12 +161,12 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
       });
       const after = fs.readFileSync(path.join(root, entry.file), 'utf8');
       expect(frontmatter.parseData(after).title === 'A title typed into the editor', 'blog: typing saves').toBe(true);
-      expect(before.split('\n').filter((line: string, i: number) => line !== after.split('\n')[i]).length === 1, 'blog: and touches one line').toBe(true);
+      expect(before.split('\n').filter((line, i) => line !== after.split('\n')[i]).length === 1, 'blog: and touches one line').toBe(true);
       expect(frontmatter.parse(before).body === frontmatter.parse(after).body, 'blog: the body is untouched').toBe(true);
     }
 
     {
-      const input = labelled('Title')!.querySelector('input') as HTMLInputElement;
+      const input = labelled('Title')!.querySelector<HTMLInputElement>('input')!;
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         setter.call(input, 'ab');

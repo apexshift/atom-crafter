@@ -47,7 +47,7 @@ describe('SegmentedControl — base variant', () => {
 
   test('the selected button carries is-selected and aria-checked', async () => {
     await render(<SegmentedControl value="flex" options={OPTS} onChange={() => {}} />)
-    const btns = [...buttons()] as HTMLButtonElement[]
+    const btns = [...buttons()].filter((b): b is HTMLButtonElement => b instanceof HTMLButtonElement)
     const selected = btns.filter(b => b.classList.contains('is-selected'))
     expect(selected).toHaveLength(1)
     expect(selected[0].textContent).toBe('Flex')
@@ -59,8 +59,8 @@ describe('SegmentedControl — base variant', () => {
     const onChange = vi.fn()
     await render(<SegmentedControl value="block" options={OPTS} onChange={onChange} />)
     await act(async () => {
-      const btn = [...buttons()].find(b => b.textContent === 'Grid') as HTMLButtonElement
-      btn.click()
+      const btn = [...buttons()].find(b => b.textContent === 'Grid')
+      if (btn instanceof HTMLButtonElement) btn.click()
     })
     expect(onChange).toHaveBeenCalledWith('grid')
   })
@@ -69,7 +69,7 @@ describe('SegmentedControl — base variant', () => {
     await render(<SegmentedControl value="block" options={OPTS} onChange={() => {}} disabled />)
     expect(container().classList.contains('is-disabled')).toBe(true)
     for (const btn of buttons()) {
-      expect((btn as HTMLButtonElement).disabled).toBe(true)
+      if (btn instanceof HTMLButtonElement) expect(btn.disabled).toBe(true)
     }
   })
 
@@ -98,7 +98,7 @@ describe('SegmentedControl — base variant', () => {
     // never by SegmentedControl's own indicator logic — check that any call
     // comes from an element outside the segmented track.
     const indicatorCalls = spy.mock.instances.filter(
-      (el) => (el as HTMLElement).classList?.contains('u-segmented-indicator')
+      (el) => el instanceof HTMLElement && el.classList?.contains('u-segmented-indicator')
     )
     expect(indicatorCalls).toHaveLength(0)
     spy.mockRestore()
@@ -122,9 +122,9 @@ describe('SegmentedControl — field variant', () => {
   const render = (node: React.ReactNode) => act(async () => { root.render(node) })
   const container = () => host.querySelector('.u-segmented')!
   const buttons = () => host.querySelectorAll('.u-segmented-button')
-  const arrow = () => host.querySelector('.u-segmented-arrow') as HTMLButtonElement | null
+  const arrow = () => host.querySelector<HTMLButtonElement>('.u-segmented-arrow')
   const menu = () => host.querySelector('.u-segmented-menu')
-  const input = () => host.querySelector('.u-segmented-input') as HTMLInputElement | null
+  const input = () => host.querySelector<HTMLInputElement>('.u-segmented-input')
 
   function fieldControl(overrides: Partial<React.ComponentProps<typeof SegmentedControl>> = {}) {
     const onCommit = vi.fn()
@@ -138,7 +138,7 @@ describe('SegmentedControl — field variant', () => {
         busy={false}
         ariaLabel="Outline style"
         onCommit={onCommit}
-        {...(overrides as any)}
+        {...(overrides satisfies Partial<React.ComponentProps<typeof SegmentedControl>>)}
       />
     )
     return { el, onCommit }
@@ -181,8 +181,8 @@ describe('SegmentedControl — field variant', () => {
     const { el, onCommit } = fieldControl()
     await render(el)
     await act(async () => {
-      const btn = [...buttons()].find(b => b.textContent === 'Solid') as HTMLButtonElement
-      btn.click()
+      const btn = [...buttons()].find(b => b.textContent === 'Solid')
+      if (btn instanceof HTMLButtonElement) btn.click()
     })
     expect(onCommit).toHaveBeenCalledWith('solid', false)
   })
@@ -193,7 +193,8 @@ describe('SegmentedControl — field variant', () => {
     await act(async () => { arrow()!.click() })
     const customItem = [...host.querySelectorAll('.u-segmented-menu-item')].find(
       i => i.textContent === 'Custom'
-    ) as HTMLButtonElement
+    )
+    if (!(customItem instanceof HTMLButtonElement)) throw new Error('no Custom item')
     await act(async () => { customItem.click() })
     expect(onCommit).toHaveBeenCalledWith('unset', false)
   })
@@ -231,7 +232,7 @@ describe('SegmentedControl — field variant', () => {
     const { el } = fieldControl({ busy: true })
     await render(el)
     for (const btn of buttons()) {
-      expect((btn as HTMLButtonElement).disabled).toBe(true)
+      if (btn instanceof HTMLButtonElement) expect(btn.disabled).toBe(true)
     }
     expect(arrow()!.disabled).toBe(true)
   })
@@ -240,7 +241,7 @@ describe('SegmentedControl — field variant', () => {
     const { el } = fieldControl({ value: '', fallback: 'none' })
     await render(el)
     // With no canvas, useHighlight returns fallback. The 'none' button should be selected.
-    const noneBtn = [...buttons()].find(b => b.textContent === 'None') as HTMLButtonElement | undefined
+    const noneBtn = [...buttons()].find(b => b.textContent === 'None')
     expect(noneBtn?.classList.contains('is-selected')).toBe(true)
   })
 })

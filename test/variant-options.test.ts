@@ -10,11 +10,22 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.ts') as {
-  parsePropSchema: (src: string) => any;
+import type { PropSchemaEntry } from '../electron/astroParser.ts';
+type AstroParserModule = {
+  parsePropSchema: (src: string) => PropSchemaEntry[];
 };
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parsePropSchema } = requireAstroParser();
 const BUTTON = [
   '---',
   'type Emphasis = "primary" | "secondary";',
@@ -60,9 +71,16 @@ describe('variant-options — the prop that chooses the branch offers every bran
 
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+      Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value(): DOMRectList {
+        const result: unknown = { length: 0, item: () => null, [Symbol.iterator]: function* () {} };
+        if (typeof result !== 'object') throw new Error('expected object');
+        if (result === null) throw new Error('expected non-null');
+        return result as DOMRectList;
+      },
+    });
   });
 
   const str = (value: string) => ({ type: 'string', value });
@@ -71,10 +89,10 @@ describe('variant-options — the prop that chooses the branch offers every bran
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    const written: any[] = [];
+    const written: Record<string, unknown>[] = [];
     await act(async () => {
       root.render(
-        React.createElement(PropsPanel as any, {
+        React.createElement(asLoose(PropsPanel), {
           node: { id: 'n1', kind: 'component', name: 'Button', props, children: [] },
           schema,
           projectPath: '/p',
@@ -122,8 +140,11 @@ describe('variant-options — the prop that chooses the branch offers every bran
   };
 
   test('the component parses as a union', () => {
-    expect(!!schema.find((f: any) => f.unions), ['the component parses as a union', JSON.stringify(schema.map((f: any) => f.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((schema.find((f: any) => f.name === 'variant')?.options || []).join() === 'main,play,close,arrow', ['and variant knows all four values', JSON.stringify(schema.find((f: any) => f.name === 'variant')?.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!schema.find((f) => f.unions), ['the component parses as a union', JSON.stringify(schema.map((f) => f.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const variantEntry = schema.find((f) => f.name === 'variant');
+    const rawOpts = variantEntry?.options;
+    const variantOptions: string[] = Array.isArray(rawOpts) ? rawOpts.filter((x): x is string => typeof x === 'string') : [];
+    expect(variantOptions.join() === 'main,play,close,arrow', ['and variant knows all four values', JSON.stringify(variantEntry?.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a paused play button is still offered every variant', async () => {

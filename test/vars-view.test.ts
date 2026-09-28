@@ -9,7 +9,11 @@ import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { vi } from 'vitest';
 import VariablesView from '../src/panels/VariablesView.jsx';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -77,23 +81,23 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   let container: HTMLElement;
   let reactRoot: ReturnType<typeof createRoot>;
   const toasts: string[] = [];
-  const commands: any[] = [];
+  const commands: unknown[] = [];
 
   const all = (selector: string) => [...container.querySelectorAll(selector)];
-  const find = (selector: string) => container.querySelector(selector);
+  const find = <T extends Element = Element>(selector: string) => container.querySelector<T>(selector);
   const texts = (selector: string) => all(selector).map((n) => n.textContent);
   const rowNames = () => all('.vars-name-text').map((n) => n.textContent);
 
   const show = async (index: number) =>
     act(async () => {
       reactRoot.render(
-        React.createElement(VariablesView as any, {
+        React.createElement(asLoose(VariablesView), {
           project: { path: dir },
           selected: { file: 'src/styles/tokens.css', index },
           hidden: false,
           onClose: () => {},
           showToast: (m: string) => toasts.push(m),
-          onRecordUndo: (cmd: any) => commands.push(cmd),
+          onRecordUndo: (cmd: unknown) => commands.push(cmd),
         })
       );
       await settle(40);
@@ -106,7 +110,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
-    return find('.vars-name .vars-rename-input') as HTMLInputElement | null;
+    return find<HTMLInputElement>('.vars-name .vars-rename-input') ?? null;
   };
   const typeInto = async (input: HTMLInputElement | null, text: string, key = 'Enter') => {
     if (!input) { expect(false, `there is a field to type "${text}" into`).toBe(true); return; }
@@ -125,32 +129,32 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     file = path.join(dir, 'src', 'styles', 'tokens.css');
     fs.writeFileSync(file, STYLESHEET);
 
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       cssVariables: async () => cssVars.readVariables(dir),
-      addCssVariables: async ({ adds }: any) => {
-        let last = { ok: true };
+      addCssVariables: async ({ adds }: { adds: unknown[] }) => {
+        let last: { ok: boolean } = { ok: true };
         for (const a of adds) last = cssVars.addVariable(dir, a);
         return last;
       },
-      setCssVariable: async ({ projectPath, ...edit }: any) => cssVars.setVariable(dir, edit),
-      moveCssVariables: async ({ moves }: any) => {
-        let last = { ok: true };
+      setCssVariable: async ({ projectPath: _pp, ...edit }: Record<string, unknown>) => cssVars.setVariable(dir, edit),
+      moveCssVariables: async ({ moves }: { moves: Array<{ names?: unknown }> }) => {
+        let last: { ok: boolean } = { ok: true };
         for (const move of moves) {
           last = move.names ? cssVars.moveSection(dir, move) : cssVars.moveVariable(dir, move);
         }
         return last;
       },
-      renameCssVariables: async ({ renames }: any) => cssVars.renameVariables(dir, { renames }),
-      setCssSectionTitle: async ({ projectPath, ...edit }: any) => cssVars.setSectionTitle(dir, edit),
-      removeCssSection: async ({ projectPath, ...edit }: any) => cssVars.removeSection(dir, edit),
-      addCssSection: async ({ projectPath, ...edit }: any) => cssVars.addSection(dir, edit),
-      moveCssHeading: async ({ projectPath, ...edit }: any) => cssVars.moveHeading(dir, edit),
-      writeStyleFile: async ({ filePath, css }: any) => { fs.writeFileSync(String(filePath), css); return { ok: true }; },
+      renameCssVariables: async ({ renames }: { renames: unknown }) => cssVars.renameVariables(dir, { renames }),
+      setCssSectionTitle: async ({ projectPath: _pp, ...edit }: Record<string, unknown>) => cssVars.setSectionTitle(dir, edit),
+      removeCssSection: async ({ projectPath: _pp, ...edit }: Record<string, unknown>) => cssVars.removeSection(dir, edit),
+      addCssSection: async ({ projectPath: _pp, ...edit }: Record<string, unknown>) => cssVars.addSection(dir, edit),
+      moveCssHeading: async ({ projectPath: _pp, ...edit }: Record<string, unknown>) => cssVars.moveHeading(dir, edit),
+      writeStyleFile: async ({ filePath, css }: { filePath: unknown; css: unknown }) => { fs.writeFileSync(String(filePath), String(css)); return { ok: true }; },
       onCssChanged: () => () => {},
       listStyleFiles: async () => ({ files: [{ path: file, rel: 'src/styles/tokens.css', name: 'tokens.css' }] }),
       listAstroStyleFiles: async () => ({ files: [] }),
-      readStyleFile: async (p: any) => ({ css: fs.readFileSync(typeof p === 'string' ? p : file, 'utf8') }),
-    };
+      readStyleFile: async (p: unknown) => ({ css: fs.readFileSync(typeof p === 'string' ? p : file, 'utf8') }),
+    });
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -162,6 +166,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     await act(async () => { reactRoot.unmount(); });
     container.remove();
     fs.rmSync(dir, { recursive: true, force: true });
+    vi.unstubAllGlobals();
   });
 
   test('the :root group: a comment section and a family table', () => {
@@ -205,7 +210,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       const table = all('.vars-fixed .vars-name-text')[row].closest('.vars-table')!;
       const at = [...table.querySelectorAll('.vars-fixed .vars-name-text')].findIndex((n) => n.textContent === name);
       const valueRows = table.querySelectorAll('.vars-scroll .vars-row:not(.is-head):not(.vars-section)');
-      return valueRows[at]?.querySelector('.fluid-badge') as HTMLElement | null;
+      return valueRows[at]?.querySelector<HTMLElement>('.fluid-badge') ?? null;
     };
 
     const steep = badgeFor('too-steep');
@@ -232,7 +237,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!flat, 'a value with no rem part is flagged').toBe(true);
     expect(!!flat?.classList.contains('is-warning'), ['as a warning', flat?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/shrinks when increasing zoom/i.test(flat?.getAttribute('aria-label') || ''), ['with its own words', flat?.getAttribute('aria-label') ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(typeof (flat as any)?.onfocus !== 'undefined', 'shown on focus too, not only hover').toBe(true);
+    expect('onfocus' in (flat ?? {}), 'shown on focus too, not only hover').toBe(true);
     expect(flat?.getAttribute('tabindex') === '0', 'and reachable from the keyboard').toBe(true);
 
     expect(!badgeFor('fine'), 'a value that passes gets nothing').toBe(true);
@@ -241,10 +246,10 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     const table = all('.vars-fixed .vars-name-text')
       .find((n) => n.textContent === 'too-steep')!
       .closest('.vars-table')!;
-    const minInput = [...table.querySelectorAll('input.var-input')].find((n) => (n as HTMLInputElement).value === '16') as HTMLInputElement | undefined;
+    const minInput = [...table.querySelectorAll<HTMLInputElement>('input.var-input')].find((n) => n.value === '16');
     expect(!!minInput, ['the value it depends on is in the same table', 'no field holding the minimum'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const rich = minInput!.closest('.var-cell')!.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
+    const rich = minInput!.closest('.var-cell')!.querySelector<HTMLElement>('.embed-editor_varconnect-editor');
     expect(!!rich, ['the field being typed into is the rich one', 'no editor over the input'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const before = fs.readFileSync(file, 'utf8');
@@ -265,8 +270,9 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
   test('a value too long for its column opens in the bigger editor', async () => {
     await act(async () => settle(400));
-    const long = all('input.var-input').find((n) => (n as HTMLInputElement).value.includes('var(--h1-min)')) as HTMLInputElement | undefined;
-    expect(!!long, ['the long value is in the sheet', all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const allInputs = [...container.querySelectorAll<HTMLInputElement>('input.var-input')];
+    const long = allInputs.find((n) => n.value.includes('var(--h1-min)'));
+    expect(!!long, ['the long value is in the sheet', allInputs.map((n) => n.value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const cell = long!.closest('.var-cell')!;
     expect(!!cell.querySelector('[data-chip]'), ['and it is drawn as a chip, with the field behind it', cell.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!document.querySelector('.var-custom'), 'nothing is open yet').toBe(true);
@@ -291,13 +297,13 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!box, 'pressing it opens the custom value editor').toBe(true);
     expect(!!box?.textContent?.includes('Custom value'), 'titled as such').toBe(true);
     expect(!!box?.textContent?.includes('--h1'), ['naming the variable', box?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const area = box?.querySelector('.var-custom-input') as HTMLTextAreaElement | null;
+    const area = box?.querySelector<HTMLTextAreaElement>('.var-custom-input') ?? null;
     expect(area?.value === long!.value, ['with the whole value in it', area?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => settle(300));
     const chips = [...box!.querySelectorAll('[data-chip]')];
     expect(chips.length === 3, ['every reference in it is a chip', `${chips.length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(chips.map((c) => c.textContent!.trim()).join(',') === 'h1-min,h1-min,h1-max', ['each named after the variable it stands for', chips.map((c) => c.textContent!.trim()).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(chips.map((c) => (c as HTMLElement).dataset.binding).join(',') === 'var(--h1-min),var(--h1-min),var(--h1-max)', ['and each remembers its own', chips.map((c) => (c as HTMLElement).dataset.binding).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chips.map((c) => (c instanceof HTMLElement ? c.dataset.binding : '')).join(',') === 'var(--h1-min),var(--h1-min),var(--h1-max)', ['and each remembers its own', chips.map((c) => (c instanceof HTMLElement ? c.dataset.binding : '')).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
@@ -309,7 +315,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(fs.readFileSync(file, 'utf8').includes('--h1: clamp(2rem, 5vw, 5rem);'), ['Enter saves it', fs.readFileSync(file, 'utf8').slice(200, 420)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!document.querySelector('.var-custom'), 'and closes the editor').toBe(true);
 
-    const short = all('input.var-input').find((n) => (n as HTMLInputElement).value === '1') as HTMLInputElement;
+    const short = [...container.querySelectorAll<HTMLInputElement>('input.var-input')].find((n) => n.value === '1')!;
     await act(async () => {
       short.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true }));
       await settle(40);
@@ -350,7 +356,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(fs.readFileSync(file, 'utf8').includes('--h1-line-height: 1;'), 'leaving the value alone').toBe(true);
 
     const editing = all('.var-cell').find((c) => c.querySelector('.embed-editor_varconnect-editor'));
-    const field = editing?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | undefined;
+    const field = editing?.querySelector<HTMLElement>('.embed-editor_varconnect-editor') ?? undefined;
     expect(!!field, 'the cells are fields that can be measured').toBe(true);
     if (field) {
       Object.defineProperty(field, 'clientWidth', { value: 120, configurable: true });
@@ -375,7 +381,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
   test('focus belongs to the field you can see', async () => {
     const cell = all('.var-cell').find((c) => c.querySelector('.embed-editor_varconnect-editor'));
-    const editor = cell?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | undefined;
+    const editor = cell?.querySelector<HTMLElement>('.embed-editor_varconnect-editor') ?? undefined;
     expect(!!editor, 'a cell is a rich field').toBe(true);
     await act(async () => {
       editor!.focus();
@@ -394,13 +400,15 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!glyph(easeCell), ['the button draws the value\'s curve', glyph(easeCell) ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(glyph(easeCell) !== glyph(cellShowing('linear')), ['and a different curve draws differently', `${glyph(easeCell)} vs ${glyph(cellShowing('linear'))}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const sheet = (find('.vars-view') || container.querySelector('.cms-view')) as HTMLElement;
-    sheet.getBoundingClientRect = () => ({ left: 100, top: 0, width: 800, height: 600, right: 900, bottom: 600, x: 100, y: 0 } as DOMRect);
+    const sheetEl = find<HTMLElement>('.vars-view') ?? container.querySelector<HTMLElement>('.cms-view');
+    if (!sheetEl) throw new Error('no sheet element');
+    const sheet = sheetEl;
+    sheet.getBoundingClientRect = () => Object.assign(new DOMRect(), { left: 100, top: 0, width: 800, height: 600, right: 900, bottom: 600, x: 100, y: 0 });
     await act(async () => {
       easeCell!.querySelector('.var-ease')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(60);
     });
-    const modal = document.querySelector('.embed-editor_ease-modal') as HTMLElement | null;
+    const modal = document.querySelector<HTMLElement>('.embed-editor_ease-modal');
     expect(!!modal, 'pressing it opens the editor').toBe(true);
     expect(!!modal?.classList.contains('is-framed'), ['placed over the sheet', modal?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(modal?.style.width === '480px', ['sized as a dialog', `${modal?.style.left} / ${modal?.style.width}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -409,7 +417,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!modal?.textContent?.includes('cubic-bezier(0.16, 1, 0.3, 1)'), ['on this value', modal?.textContent?.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!modal?.textContent?.includes('Ease Out Expo'), ['naming the curve it recognises', modal?.textContent?.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const valueField = modal?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
+    const valueField = modal?.querySelector<HTMLElement>('.embed-editor_varconnect-editor') ?? null;
     expect(!!valueField, ['the value is an editable field', modal?.querySelector('.embed-editor_ease-value')?.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((valueField?.querySelectorAll('span').length || 0) > 1, ['with the value coloured in it', valueField?.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => {
@@ -435,14 +443,14 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(/--ease-out-expo: cubic-bezier\(0\.36, 0, 0\.66, -0\.56\)/.test(fs.readFileSync(file, 'utf8')), ['closing it writes the new curve', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!document.querySelector('.embed-editor_ease-modal'), 'and the editor is gone').toBe(true);
 
-    sheet.getBoundingClientRect = () => ({ left: 900, top: 0, width: 1600, height: 600, right: 2500, bottom: 600, x: 900, y: 0 } as DOMRect);
+    sheet.getBoundingClientRect = () => Object.assign(new DOMRect(), { left: 900, top: 0, width: 1600, height: 600, right: 2500, bottom: 600, x: 900, y: 0 });
     await act(async () => {
       cellShowing('linear')?.querySelector('.var-ease')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(60);
     });
     {
-      const box = document.querySelector('.embed-editor_ease-modal') as HTMLElement;
+      const box = document.querySelector<HTMLElement>('.embed-editor_ease-modal')!;
       const left = Number.parseFloat(box.style.left);
       const width = Number.parseFloat(box.style.width);
       expect(left >= 0 && left + width <= window.innerWidth, ['an oversized box is brought back inside the window', `${left} + ${width} in ${window.innerWidth}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -472,7 +480,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
   test('editing a cell writes the file', async () => {
     const before = fs.readFileSync(file, 'utf8');
-    const input = all('input.var-input').find((n) => (n as HTMLInputElement).value === '#c6fb50') as HTMLInputElement | undefined;
+    const input = [...container.querySelectorAll<HTMLInputElement>('input.var-input')].find((n) => n.value === '#c6fb50');
     expect(!!input, 'the value is in a field, ready to type in').toBe(true);
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -496,9 +504,11 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     const swatchRows = [...all('.vars-table')]
       .find((t) => t.textContent!.includes('Swatches'))!
       .querySelectorAll('.vars-fixed .vars-row:not(.is-head):not(.vars-section):not(.vars-add)');
-    const grip = swatchRows[2] as HTMLElement;
+    const grip = swatchRows[2];
+    if (!(grip instanceof HTMLElement)) throw new Error('grip is not an HTMLElement');
     const box = (node: Element, top: number) => {
-      (node as HTMLElement).getBoundingClientRect = () => ({ top, bottom: top + 24, height: 24, left: 0, right: 300, width: 300 } as DOMRect);
+      if (!(node instanceof HTMLElement)) return;
+      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 24, height: 24, left: 0, right: 300, width: 300 });
     };
     swatchRows.forEach((node, i) => box(node, 100 + i * 24));
 
@@ -530,13 +540,13 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     const tables = all('.vars-table').filter((t) => t.querySelector('.vars-scroll .vars-section'));
     expect(tables.length > 0 &&
         tables.every((table) => {
-          const section = table.querySelector('.vars-scroll .vars-section') as HTMLElement | null;
-          const head = table.querySelector('.vars-scroll .vars-row.is-head') as HTMLElement | null;
+          const section = table.querySelector<HTMLElement>('.vars-scroll .vars-section');
+          const head = table.querySelector<HTMLElement>('.vars-scroll .vars-row.is-head');
           return !head || section?.style.gridTemplateColumns === head.style.gridTemplateColumns;
         }), ['the heading rule runs as wide as the columns do', tables
         .map((t) => {
-          const s2 = (t.querySelector('.vars-scroll .vars-section') as HTMLElement | null)?.style.gridTemplateColumns;
-          const h = (t.querySelector('.vars-scroll .vars-row.is-head') as HTMLElement | null)?.style.gridTemplateColumns;
+          const s2 = t.querySelector<HTMLElement>('.vars-scroll .vars-section')?.style.gridTemplateColumns;
+          const h = t.querySelector<HTMLElement>('.vars-scroll .vars-row.is-head')?.style.gridTemplateColumns;
           return `${s2} vs ${h}`;
         })
         .join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -552,10 +562,12 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(addRow.querySelector('.vars-add-btn')?.previousElementSibling?.tagName === 'SPAN', ['it starts where the names do, not in the middle of the column', 'the button is not in the name track'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
-      (addRow.querySelector('.vars-add-btn') as HTMLElement).click();
+      const addBtn = addRow.querySelector<HTMLElement>('.vars-add-btn');
+      if (!addBtn) throw new Error('no .vars-add-btn');
+      addBtn.click();
       await settle(30);
     });
-    const input = swatchTable.querySelector('.vars-add-field input') as HTMLInputElement | null;
+    const input = swatchTable.querySelector<HTMLInputElement>('.vars-add-field input');
     expect(!!input, 'clicking it asks for a name').toBe(true);
 
     await act(async () => {
@@ -580,7 +592,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(texts('.vars-head').slice(0, 3).join('|') === 'Name|Theme light|Theme dark', ['the modes are columns', texts('.vars-head').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(texts('.vars-head').filter((t) => t === 'Name').length === 1, ['and the heading is written once, not per section', texts('.vars-head').join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rowNames().includes('background'), ['a name is one row across them', rowNames().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('input.var-input').filter((n) => /light-100|dark-900/.test((n as HTMLInputElement).value)).length >= 2, ['each mode has its own value', all('input.var-input').map((n) => (n as HTMLInputElement).value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const modeInputs = [...container.querySelectorAll<HTMLInputElement>('input.var-input')];
+    expect(modeInputs.filter((n) => /light-100|dark-900/.test(n.value)).length >= 2, ['each mode has its own value', modeInputs.map((n) => n.value).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(texts('.vars-section').includes('selection'), ['a shared prefix becomes a section', texts('.vars-section').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await act(async () => { await settle(400); });
     expect(all('.embed-editor_varconnect-token').length > 0, ['a reference becomes a purple chip inside the field', container.querySelector('.embed-editor_varconnect')?.outerHTML?.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -589,7 +602,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
   test('search', async () => {
     await act(async () => {
-      const search = find('.vars-search') as HTMLInputElement;
+      const search = find<HTMLInputElement>('.vars-search')!;
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(search, 'selection');
       search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -600,7 +613,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
 
   test('renaming', async () => {
     await act(async () => {
-      const search = find('.vars-search') as HTMLInputElement;
+      const search = find<HTMLInputElement>('.vars-search')!;
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(search, '');
       search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -662,7 +675,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       expect(items?.map((i) => i.textContent!.trim()).join('|') === 'Rename|Duplicate|Delete', ['offering rename, duplicate and delete', items?.map((i) => i.textContent!.trim()).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await clickItem(items, 0, 'rename');
-      const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
+      const field = find<HTMLInputElement>('.vars-section .vars-rename-input') ?? null;
       expect(field?.value === 'Heading styles', ['rename opens the heading field', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       if (field) {
         await act(async () => {
@@ -732,8 +745,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
       {
         const valueBefore = commands.length;
         const wasFile = fs.readFileSync(file, 'utf8');
-        const cell = all('.var-cell').find((c) => (c.querySelector('input.var-input') as HTMLInputElement | null)?.value === 'linear');
-        const rich = cell?.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
+        const cell = all('.var-cell').find((c) => c.querySelector<HTMLInputElement>('input.var-input')?.value === 'linear');
+        const rich = cell?.querySelector<HTMLElement>('.embed-editor_varconnect-editor') ?? null;
         if (!rich) {
           expect(false, ['there is a value field to type into', 'no rich editor over a value'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         } else {
@@ -763,7 +776,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
             adder.dispatchEvent(new MouseEvent('click', { bubbles: true }));
             await settle(20);
           });
-          await typeInto(find('.vars-add-field input') as HTMLInputElement | null, 'extra');
+          await typeInto(find<HTMLInputElement>('.vars-add-field input') ?? null, 'extra');
           expect(commands.length > addBefore, ['adding a variable is recorded', `${commands.length - addBefore} commands`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
           await act(async () => { await commands[commands.length - 1].undo(); await settle(60); });
           expect(fs.readFileSync(file, 'utf8') === wasFile, ['and undo takes it out again', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -790,7 +803,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
           heading.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(20);
         });
-        const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
+        const field = find<HTMLInputElement>('.vars-section .vars-rename-input') ?? null;
         expect(field?.value === 'Swatches', ['it opens with the heading in it', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await typeInto(field, 'Palette');
         const css = fs.readFileSync(file, 'utf8');
@@ -809,7 +822,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
           heading.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await settle(20);
         });
-        const field = find('.vars-section .vars-rename-input') as HTMLInputElement | null;
+        const field = find<HTMLInputElement>('.vars-section .vars-rename-input') ?? null;
         expect(!!field, ['the heading opens a field too', container.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await typeInto(field, 'highlight');
         const css = fs.readFileSync(file, 'utf8');
@@ -822,14 +835,14 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   test('dragging a heading', async () => {
     await show(0);
     const heads = all('.vars-fixed .vars-section');
-    const swatches = heads[0] as HTMLElement | undefined;
-    const headings = heads[1] as HTMLElement | undefined;
+    const swatches = heads[0] instanceof HTMLElement ? heads[0] : undefined;
+    const headings = heads[1] instanceof HTMLElement ? heads[1] : undefined;
     const title = swatches?.textContent!.trim();
     const firstName = () => (fs.readFileSync(file, 'utf8').match(/--[\w-]+:/) || [''])[0].replace(':', '');
     expect(!!swatches && !!headings, ['there are headings to drag', heads.map((h) => h.textContent!.trim()).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (!swatches || !headings) return;
     const box = (node: HTMLElement, top: number) => {
-      node.getBoundingClientRect = () => ({ top, bottom: top + 20, height: 20, left: 0, right: 300, width: 300 } as DOMRect);
+      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 20, height: 20, left: 0, right: 300, width: 300 });
     };
     box(swatches, 100);
     box(headings, 200);

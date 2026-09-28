@@ -10,21 +10,29 @@ const IMPORTS = "import theme from '../lib/theme.js';\n";
 
 describe('chip-edit — per chip, in the menu', () => {
   beforeAll(() => {
-    Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => new DOMRect(),
+    });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }),
+    });
   });
 
-  const mount = async (value: any) => {
+  const mount = async (value: unknown) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
     const opened: string[] = [];
     const wrote: string[] = [];
     await act(async () => {
+      function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+        if (typeof c !== 'function') throw new Error('expected component');
+        return c as React.ComponentType<Record<string, unknown>>;
+      }
       root.render(
-        React.createElement(BindField, {
+        React.createElement(asLoose(BindField), {
           value,
           placeholder: '',
           bindCtx: {},
@@ -35,7 +43,7 @@ describe('chip-edit — per chip, in the menu', () => {
             onOpenSymbol: (name: string) => opened.push(name),
           },
           onChange: () => {},
-        } as any)
+        })
       );
     });
     const chips = () => [...host.querySelectorAll('.expr-chip')];

@@ -20,13 +20,13 @@ describe('list-field — a list of things, as a list of rows', () => {
   beforeAll(() => {
     rootEl = document.createElement('div');
     document.body.appendChild(rootEl);
-    Element.prototype.getBoundingClientRect = function () {
-      if (!(this as Element).classList?.contains('list-field-row')) {
-        return { x: 0, y: 0, width: 200, height: 0, top: 0, left: 0, right: 200, bottom: 0 } as DOMRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (!this.classList?.contains('list-field-row')) {
+        return Object.assign(new DOMRect(), { x: 0, y: 0, width: 200, height: 0, top: 0, left: 0, right: 200, bottom: 0 });
       }
-      const rows = [...(this as Element).parentElement!.querySelectorAll('.list-field-row')];
-      const top = rows.indexOf(this as Element) * ROW;
-      return { x: 0, y: top, width: 200, height: ROW, top, left: 0, right: 200, bottom: top + ROW } as DOMRect;
+      const rows = [...this.parentElement!.querySelectorAll('.list-field-row')];
+      const top = rows.indexOf(this) * ROW;
+      return Object.assign(new DOMRect(), { x: 0, y: top, width: 200, height: ROW, top, left: 0, right: 200, bottom: top + ROW });
     };
   });
 
@@ -65,7 +65,7 @@ describe('list-field — a list of things, as a list of rows', () => {
     const popup = () => document.querySelector('.list-item-editor');
     const fieldNames = () => [...document.querySelectorAll('.list-item-field > span')].map((s) => s.textContent);
     const typeInto = async (text: string, at = 0) => {
-      const input = document.querySelectorAll('.list-item-editor input')[at] as HTMLInputElement;
+      const input = document.querySelectorAll<HTMLInputElement>('.list-item-editor input')[at];
       if (!input) return false;
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -96,7 +96,7 @@ describe('list-field — a list of things, as a list of rows', () => {
     return {
       host, wrote, immediate, rows, labels, render, press, typeInto, popup, fieldNames, clickAway, dragTo,
       add: () => press(host.querySelector('.list-field-add')!),
-      input: () => document.querySelector('.list-item-editor input') as HTMLInputElement | null,
+      input: () => document.querySelector<HTMLInputElement>('.list-item-editor input'),
       done: async () => { await act(async () => { root.unmount(); }); host.remove(); },
     };
   };

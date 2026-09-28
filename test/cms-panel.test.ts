@@ -49,7 +49,7 @@ function listCms(root: string) {
 if (!hasFixture) {
   test.skip(`cms-panel — skipped (no project at ${source})`);
 } else describe('cms-panel — collections from JSON and the content config', () => {
-  let config: any;
+  let config: { collections: { name: string; editable: boolean; loader: unknown; error?: string }[]; configPath: string };
   let container: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
 
@@ -69,7 +69,7 @@ if (!hasFixture) {
   });
 
   const contentCollections = async () => ({
-    collections: config.collections.map((c: any) => ({
+    collections: config.collections.map((c) => ({
       name: c.name,
       editable: c.editable,
       loader: c.loader,
@@ -81,7 +81,7 @@ if (!hasFixture) {
   });
 
   const mount = async (bridge: Record<string, unknown>) => {
-    (window as any).avb = { onCmsChanged: () => () => {}, ...bridge };
+    vi.stubGlobal('avb', { onCmsChanged: () => () => {}, ...bridge });
     await act(async () => {
       reactRoot.render(
         React.createElement(CmsPanel, {

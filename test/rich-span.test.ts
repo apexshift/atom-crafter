@@ -5,27 +5,39 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import RichContent from '../src/ui/RichContent.jsx';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('rich-span — wrapping words in a span from the formatting bubble', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 10, height: 10, top: 0, left: 0, right: 10, bottom: 10 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 1, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
-    Element.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 200, height: 20, top: 0, left: 0, right: 200, bottom: 20 } as DOMRect);
+      Object.assign(new DOMRect(), { x: 0, y: 0, width: 10, height: 10, top: 0, left: 0, right: 10, bottom: 10 });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value(): DOMRectList {
+        const result: unknown = { length: 1, item: () => null, [Symbol.iterator]: function* () {} };
+        if (typeof result !== 'object') throw new Error('expected object');
+        if (result === null) throw new Error('expected non-null');
+        return result as DOMRectList;
+      },
+    });
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return Object.assign(new DOMRect(), { x: 0, y: 0, width: 200, height: 20, top: 0, left: 0, right: 200, bottom: 20 });
+    };
   });
 
   test('wraps, and unwraps', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    let emitted: any = null;
+    type RichNode = { kind: string; value?: string; name?: string; children?: RichNode[] };
+    let emitted: RichNode[] | null = null;
     const START = [{ kind: 'text', value: 'Human-centric strategies to cut through the noise' }];
     await act(async () => {
-      root.render(React.createElement(RichContent as any, { nodes: START, onChange: (n: any) => { emitted = n; } }));
+      root.render(React.createElement(asLoose(RichContent), { nodes: START, onChange: (n: RichNode[]) => { emitted = n; } }));
     });
 
-    const field = host.querySelector('[contenteditable]') as HTMLElement | null;
+    const field = host.querySelector<HTMLElement>('[contenteditable]');
     expect(!!field, ['the field renders', host.innerHTML.slice(0, 160)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(field?.textContent === START[0].value, ['with the text in it', JSON.stringify(field?.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
@@ -81,7 +93,7 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
       expect(el?.textContent === 'through the noise', ['around exactly the words chosen', JSON.stringify(el?.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!!el && el.attributes.length === 0, ['and with nothing on it — an empty span is the useful result', el?.outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const spans = (emitted || []).filter((n: any) => n.kind === 'element' && n.name === 'span');
+      const spans = (emitted || []).filter((n: RichNode) => n.kind === 'element' && n.name === 'span');
       expect(spans.length === 1, ['the change reaches the model', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(spans[0]?.children?.[0]?.value === 'through the noise', ['carrying the words', JSON.stringify(spans[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect((emitted || [])[0]?.value === 'Human-centric strategies to cut ', ['and the text before it is untouched', JSON.stringify((emitted || [])[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -92,7 +104,7 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
         await press(again);
         expect(!field!.querySelector('span:not(.expr-chip)'), ['pressing it again unwraps', field!.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         expect(field!.textContent === START[0].value, ['and the words survive', JSON.stringify(field!.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-        const after = (emitted || []).filter((n: any) => n.kind === 'element' && n.name === 'span');
+        const after = (emitted || []).filter((n: RichNode) => n.kind === 'element' && n.name === 'span');
         expect(after.length === 0, ['with no span left in the model', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }

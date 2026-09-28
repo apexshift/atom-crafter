@@ -2,10 +2,12 @@
 // A node answers for the space it is in, not the space above it.
 // Ported from test/hover-within.js
 
-import { designHash, loadPreload, stubRects } from './loadPreload.ts';const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+import { designHash, loadPreload, stubRects, type CanvasMessage } from './loadPreload.ts';
+
+const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-within — what lights up contains the pointer', () => {
-  let sent: any[];
+  let sent: CanvasMessage[];
 
   beforeAll(async () => {
     designHash();
@@ -30,15 +32,18 @@ describe('hover-within — what lights up contains the pointer', () => {
       text: [0, 346, 900, 300],
       word: [0, 287, 300, 200],
     });
-    (document as any).elementFromPoint = (x: number, y: number) => {
-      let found: Element | null = null;
-      for (const el of document.querySelectorAll('[data-box]')) {
-        const b = el.getBoundingClientRect();
-        if (x < b.left || x > b.right || y < b.top || y > b.bottom) continue;
-        if (!found || found.contains(el)) found = el;
-      }
-      return found;
-    };
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: (x: number, y: number) => {
+        let found: Element | null = null;
+        for (const el of document.querySelectorAll('[data-box]')) {
+          const b = el.getBoundingClientRect();
+          if (x < b.left || x > b.right || y < b.top || y > b.bottom) continue;
+          if (!found || found.contains(el)) found = el;
+        }
+        return found;
+      },
+    });
 
     const loaded = loadPreload(window);
     sent = loaded.sent;
@@ -71,7 +76,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 290 }));
-    const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
     expect(msg?.path === '0', ['and a click in that gap selects what a hover showed', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -79,7 +84,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    const msg = sent.filter((m: any) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
     expect(msg?.path === '0.1', ['a click with nowhere to be still resolves', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

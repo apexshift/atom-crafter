@@ -4,11 +4,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { afterEach, vi } from 'vitest';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('section-dot — orange vs blue, right edge, closed only', () => {
+  afterEach(() => vi.unstubAllGlobals());
   test('a collapsed section carries a dot for what is inside it', async () => {
     const CSS = `
     div { align-self: center }
@@ -16,12 +18,12 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     .plain { color: red }
   `;
     const SHEET = { rel: 'src/styles/main.css', name: 'main.css', path: '/p/src/styles/main.css', size: 10 };
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       listStyleFiles: async () => ({ files: [SHEET] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),
       readStyleFile: async () => ({ css: CSS }),
-    };
+    });
 
     const NODES = [
       { id: 'n1', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } },

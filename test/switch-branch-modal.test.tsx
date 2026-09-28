@@ -67,11 +67,11 @@ describe('SwitchBranchModal — dirty branch switch', () => {
   }
 
   function dialog() {
-    return host.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement | null;
+    return host.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
   }
 
   function footerButtons() {
-    return [...host.querySelectorAll('.modal-footer button')] as HTMLButtonElement[];
+    return [...host.querySelectorAll<HTMLButtonElement>('.modal-footer button')];
   }
 
   function button(label: string) {
@@ -114,7 +114,7 @@ describe('SwitchBranchModal — dirty branch switch', () => {
 
   test('"Commit first" sends the typed message; an empty field falls back to a default', async () => {
     const typed = await mount({ from: 'main' });
-    const input = host.querySelector('.modal-body input') as HTMLInputElement;
+    const input = host.querySelector<HTMLInputElement>('.modal-body input')!;
 
     await act(async () => {
       setValue(input, '  WIP on nav  ');
@@ -140,7 +140,7 @@ describe('SwitchBranchModal — dirty branch switch', () => {
 
   test('Enter in the commit-message field triggers Commit first', async () => {
     const { onCommitFirst } = await mount({ from: 'main' });
-    const input = host.querySelector('.modal-body input') as HTMLInputElement;
+    const input = host.querySelector<HTMLInputElement>('.modal-body input')!;
 
     await act(async () => {
       setValue(input, 'Save this');

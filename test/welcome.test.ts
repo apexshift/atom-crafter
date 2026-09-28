@@ -4,8 +4,16 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { vi } from 'vitest';
 import WelcomeScreen from '../src/panels/WelcomeScreen.jsx';
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function avb(): Record<string, unknown> {
+  const a: unknown = window.avb;
+  if (typeof a !== 'object') throw new Error('no avb');
+  if (a === null) throw new Error('null avb');
+  return a as Record<string, unknown>;
+}
 
 const PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -28,10 +36,13 @@ describe('welcome — project cards and refresh queue', () => {
   ];
 
   beforeAll(() => {
-    (HTMLCanvasElement.prototype as any).getContext = () => null;
-    (window as any).WebGLRenderingContext = function WebGLRenderingContext() {};
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+    vi.stubGlobal('WebGLRenderingContext', function WebGLRenderingContext() {});
 
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       listRecents: async () => recents.map((r) => ({ ...r })),
       removeRecent: async () => ({ ok: true }),
       refreshThumb: async (projectPath: string) => {
@@ -42,7 +53,7 @@ describe('welcome — project cards and refresh queue', () => {
         inFlight--;
         return { ok: true, thumb: PIXEL, stale: false };
       },
-    };
+    });
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -52,8 +63,7 @@ describe('welcome — project cards and refresh queue', () => {
   afterAll(async () => {
     await act(async () => { reactRoot.unmount(); await settle(10); });
     container.remove();
-    delete (window as any).avb;
-    delete (window as any).WebGLRenderingContext;
+    vi.unstubAllGlobals();
   });
 
   const all = (selector: string) => [...container.querySelectorAll(selector)];
@@ -103,11 +113,11 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('Start from Lumos — folder picker then wizard', async () => {
     let folderAsked = false;
-    (window as any).avb.parentDialog = async () => {
+    avb().parentDialog = async () => {
       folderAsked = true;
       return { canceled: false, parentPath: '/tmp/sites' };
     };
-    (window as any).avb.onCreateLog = () => () => {};
+    avb().onCreateLog = () => () => {};
 
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
     expect(folderAsked, 'choosing it asks where the site should go').toBe(true);
@@ -116,16 +126,16 @@ describe('welcome — project cards and refresh queue', () => {
     expect(/Start from Lumos/.test(wizard?.textContent || ''), ['naming it Lumos', wizard?.textContent?.slice(0, 80)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!wizard?.querySelector('input') && /\/tmp\/sites\/my-site/.test(wizard?.textContent || ''), ['with a name to edit and where it will land', wizard?.textContent?.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    await act(async () => { (wizard?.querySelector('.modal-footer .ghost') as HTMLElement)?.click(); await settle(20); });
+    await act(async () => { wizard?.querySelector<HTMLElement>('.modal-footer .ghost')?.click(); await settle(20); });
     expect(!document.querySelector('.new-project-modal'), 'cancelling closes it').toBe(true);
 
-    (window as any).avb.parentDialog = async () => ({ canceled: true });
+    avb().parentDialog = async () => ({ canceled: true });
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(30); });
     expect(!document.querySelector('.new-project-modal'), 'and cancelling the folder shows nothing').toBe(true);
   });
 
   test('with no projects, starting from Lumos leads', async () => {
-    (window as any).avb.listRecents = async () => [];
+    avb().listRecents = async () => [];
     await act(async () => { reactRoot.unmount(); await settle(10); });
     reactRoot = createRoot(container);
     await act(async () => {
@@ -139,7 +149,7 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('nothing carries on after the screen closes', async () => {
     const stopped: string[] = [];
-    (window as any).avb.refreshThumb = async (projectPath: string) => {
+    avb().refreshThumb = async (projectPath: string) => {
       stopped.push(projectPath);
       return { ok: true, thumb: PIXEL, stale: false };
     };

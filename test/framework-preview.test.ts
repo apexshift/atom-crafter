@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
+import type { CanvasFrame } from '../src/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const morphSource = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
@@ -20,7 +21,9 @@ function applyFrameworkPreview(css: string) {
   const { outputText } = ts.transpileModule(morphSource.slice(start, end), {
     compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
   });
-  const fn = new Function('document', `${outputText}\nreturn applyFrameworkPreview;`)(document) as (css: string) => void;
+  const rawFn: unknown = new Function('document', `${outputText}\nreturn applyFrameworkPreview;`)(document);
+  if (typeof rawFn !== 'function') throw new Error('expected function');
+  const fn = rawFn as (css: string) => void;
   fn(css);
 }
 
@@ -51,7 +54,8 @@ describe('framework-preview — replay when the canvas is ready', () => {
     const posted: unknown[] = [];
     tellFrameworkPreview(':root { --brand: red; }');
     expect(posted).toHaveLength(0);
-    setCanvasFrame({ postMessage: (m: unknown) => posted.push(m) } as any);
+    const stub: CanvasFrame = { postMessage: (m: unknown) => { posted.push(m); } };
+    setCanvasFrame(stub);
     noteCanvasReady();
     expect(posted).toEqual([{ type: 'avb:framework-preview', css: ':root { --brand: red; }' }]);
     setCanvasFrame(null);

@@ -12,21 +12,40 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
 } = require('./loadElectronTs.cjs');
+
+type CssCell = { ref?: string; color?: string; value?: string; file?: string; valueStart?: number; valueEnd?: number; unknownColor?: boolean; name?: string };
+type CssRow = { label: string; cells: (CssCell | null)[]; name?: string };
+type CssColumn = { label: string; context?: string[]; selector?: string };
+type CssBlock = { kind?: string; title?: string | null; columns?: CssColumn[]; rows: CssRow[] };
+type CssGroup = { kind?: string; label?: string; columns: CssColumn[]; blocks: CssBlock[] };
+type CssFile = { rel?: string; count?: number; groups: CssGroup[] };
+type ReadVariablesResult = { files: CssFile[]; values?: Record<string, string> };
+type SetVariableResult = { ok: boolean; stale?: boolean };
+type DeclEntry = { kind: string; name: string };
+type DeclRow = { entries: DeclEntry[] };
+
+function requireCssVars() {
+  const _m = require('../electron/cssVars.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    readVariables: (root: string) => ReadVariablesResult;
+    setVariable: (root: string, opts: { file: string; valueStart: number; valueEnd: number; expect: string; value: string }) => SetVariableResult;
+    readDeclarations: (css: string) => DeclRow[];
+  };
+}
+
 installTsLoader();
-const { readVariables, setVariable, readDeclarations } = require('../electron/cssVars.ts') as {
-  readVariables: (root: string) => any;
-  setVariable: (root: string, opts: any) => any;
-  readDeclarations: (css: string) => any[];
-};
+const { readVariables, setVariable, readDeclarations } = requireCssVars();
 restoreTsLoader();
 const DEFAULT = path.join(os.homedir(), 'Documents', 'Projects', 'lumos-framework');
 const source = path.resolve(process.env.ATOMCRAFTER_CSS_FIXTURE || DEFAULT);
 const hasFixture = fs.existsSync(path.join(source, 'src', 'styles'));
 
-const rowLabels = (block: any) => block.rows.map((r: any) => r.label);
-const columnLabels = (block: any, group: any) =>
-  (block.kind === 'matrix' ? block.columns : group.columns).map((c: any) => c.label);
-const findBlock = (group: any, title: string) => group.blocks.find((b: any) => b.title === title);
+const rowLabels = (block: CssBlock) => block.rows.map((r) => r.label);
+const columnLabels = (block: CssBlock, group: CssGroup) =>
+  (block.kind === 'matrix' ? block.columns : group.columns)?.map((c) => c.label) ?? [];
+const findBlock = (group: CssGroup, title: string) => group.blocks.find((b) => b.title === title);
 
 const cssFiles = (root: string) => {
   const out: string[] = [];
@@ -51,9 +70,9 @@ const cssFiles = (root: string) => {
 describe('css-vars — a stylesheet written by hand', () => {
   let dir: string;
   let file: string;
-  let files: any[];
-  let groups: any[];
-  let root: any;
+  let files: CssFile[];
+  let groups: CssGroup[];
+  let root: CssGroup;
 
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-css-'));
@@ -96,7 +115,7 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a stylesheet with variables is found', () => {
-    expect(files.length === 1, ['a stylesheet with variables is found', JSON.stringify(files.map((f: any) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(files.length === 1, ['a stylesheet with variables is found', JSON.stringify(files.map((f) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('every declaration is counted', () => {
@@ -104,7 +123,7 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a rule inside @media is its own group', () => {
-    expect(groups.length === 2, ['a rule inside @media is its own group', groups.map((g: any) => `${g.label}[${g.columns.map((c: any) => c.context.join('|')).join()}]`).join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(groups.length === 2, ['a rule inside @media is its own group', groups.map((g) => `${g.label}[${g.columns.map((c) => c.context?.join('|')).join()}]`).join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('comments are section headings', () => {
@@ -116,13 +135,13 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a numbered scale becomes columns', () => {
-    const scale = root.blocks.find((b: any) => b.kind === 'matrix');
+    const scale = root.blocks.find((b) => b.kind === 'matrix');
     expect(!!scale && columnLabels(scale, root).join() === 'gap-1,gap-2,gap-3', ['a numbered scale becomes columns', JSON.stringify(scale && columnLabels(scale, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!scale && rowLabels(scale).join() === 'value,min', 'with a row for the value and one for each part').toBe(true);
   });
 
   test('a name with nothing in common stays a row', () => {
-    expect(root.blocks.some((b: any) => b.kind === 'rows' && rowLabels(b).includes('lonely')), 'a name with nothing in common stays a row').toBe(true);
+    expect(root.blocks.some((b) => b.kind === 'rows' && rowLabels(b).includes('lonely')), 'a name with nothing in common stays a row').toBe(true);
   });
 
   test('a value that is only a reference says which', () => {
@@ -160,15 +179,15 @@ describe('css-vars — a stylesheet written by hand', () => {
       path.join(dir, 'src', 'styles', 'theme.css'),
       `.light { --bg: white; --fg: black; }\n.dark { --bg: black; --fg: white; }\n`
     );
-    const themed = readVariables(dir).files.find((f: any) => f.rel.endsWith('theme.css'));
-    expect(themed.groups.length === 1 && themed.groups[0].kind === 'modes', 'rules with the same names become modes').toBe(true);
-    expect(themed.groups[0].columns.map((c: any) => c.label).join() === 'Light,Dark', 'with a column each').toBe(true);
-    expect(rowLabels(themed.groups[0].blocks[0]).join() === 'bg,fg', 'and a row per name').toBe(true);
+    const themed = readVariables(dir).files.find((f) => f.rel?.endsWith('theme.css'));
+    expect(themed?.groups.length === 1 && themed?.groups[0].kind === 'modes', 'rules with the same names become modes').toBe(true);
+    expect(themed?.groups[0].columns.map((c) => c.label).join() === 'Light,Dark', 'with a column each').toBe(true);
+    expect(themed?.groups[0].blocks[0] && rowLabels(themed.groups[0].blocks[0]).join() === 'bg,fg', 'and a row per name').toBe(true);
   });
 
   test('a stylesheet with no variables is left out', () => {
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'plain.css'), 'body { color: red; }\n');
-    expect(!readVariables(dir).files.some((f: any) => f.rel.endsWith('plain.css')), 'a stylesheet with no variables is left out').toBe(true);
+    expect(!readVariables(dir).files.some((f) => f.rel?.endsWith('plain.css')), 'a stylesheet with no variables is left out').toBe(true);
   });
 
   test('a nested rule is found', () => {
@@ -176,21 +195,21 @@ describe('css-vars — a stylesheet written by hand', () => {
       path.join(dir, 'src', 'styles', 'nested.css'),
       `.card {\n  color: red;\n  &:hover { --lift: 2px; --shadow: 0 2px 4px; }\n}\n`
     );
-    const nested = readVariables(dir).files.find((f: any) => f.rel.endsWith('nested.css'));
+    const nested = readVariables(dir).files.find((f) => f.rel?.endsWith('nested.css'));
     expect(!!nested && nested.count === 2, ['a nested rule is found', JSON.stringify(nested && nested.count)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(nested?.groups[0]?.columns[0]?.context?.includes('.card'), ['and remembers what it is nested in', JSON.stringify(nested?.groups[0]?.columns[0]?.context)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });
 
 describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
-  let files: any[];
-  let base: any;
-  let root: any;
+  let files: CssFile[];
+  let base: CssFile;
+  let root: CssGroup;
 
   beforeAll(() => {
     ({ files } = readVariables(source));
-    base = files.find((f: any) => f.rel.endsWith('base.css'));
-    root = base.groups.find((g: any) => g.label === ':root');
+    base = files.find((f) => f.rel?.endsWith('base.css'))!;
+    root = base.groups.find((g) => g.label === ':root')!;
   });
 
   test('the token stylesheet is found', () => {
@@ -202,7 +221,7 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
   });
 
   test('headings become a table', () => {
-    const headings = root.blocks.find((b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'h1'));
+    const headings = root.blocks.find((b) => b.kind === 'matrix' && b.columns?.some((c) => c.label === 'h1'));
     expect(!!headings, 'headings become a table').toBe(true);
     expect(['display', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].every((h) => columnLabels(headings, root).includes(h)), ['with a column per heading', JSON.stringify(headings && columnLabels(headings, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(['value', 'min', 'max', 'line-height', 'margin-top', 'trim-bottom', 'text-wrap'].every((r) =>
@@ -213,32 +232,32 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
 
   test('text styles are columns too', () => {
     const textStyles = root.blocks.find(
-      (b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'text-main')
+      (b) => b.kind === 'matrix' && b.columns?.some((c) => c.label === 'text-main')
     );
-    expect(!!textStyles, ['text styles are columns too', JSON.stringify(root.blocks.map((b: any) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!textStyles, ['text styles are columns too', JSON.stringify(root.blocks.map((b) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(textStyles && ['value', 'line-height', 'font-weight'].every((r) => rowLabels(textStyles).includes(r)), ['with the same properties down the side', textStyles && rowLabels(textStyles).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the spacing scale is a table', () => {
     const spacing = root.blocks.find(
-      (b: any) => b.kind === 'matrix' && b.columns.some((c: any) => c.label === 'space-1')
+      (b) => b.kind === 'matrix' && b.columns?.some((c) => c.label === 'space-1')
     );
     expect(!!spacing && columnLabels(spacing, root).length >= 8, 'the spacing scale is a table').toBe(true);
     expect(!!spacing && rowLabels(spacing).join() === 'value,min,max', 'with the fluid pair as rows').toBe(true);
   });
 
   test('the themes are one group', () => {
-    const theme = base.groups.find((g: any) => g.kind === 'modes' && g.label === 'Theme');
+    const theme = base.groups.find((g) => g.kind === 'modes' && g.label === 'Theme');
     expect(!!theme, 'the themes are one group').toBe(true);
-    expect(theme && theme.columns.map((c: any) => c.label).join() === 'Theme light,Theme dark,Theme brand', ['with a column per theme', JSON.stringify(theme && theme.columns.map((c: any) => c.label))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && theme.columns.map((c) => c.label).join() === 'Theme light,Theme dark,Theme brand', ['with a column per theme', JSON.stringify(theme && theme.columns.map((c) => c.label))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(theme?.columns[0]?.selector?.startsWith(':root'), ['the light column is named after its class, not :root', theme?.columns[0]?.selector].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(theme && theme.blocks[0].rows.every((r: any) => r.cells.length === 3 && r.cells.every(Boolean)), ['shared names are one row across the modes', JSON.stringify(theme && theme.blocks[0].rows.map((r: any) => r.cells.map((c: any) => !!c)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(theme && ['selection', 'button', 'button-2', 'link'].every((t) => theme.blocks.some((b: any) => b.title === t)), ['a family of names inside becomes a section', JSON.stringify(theme && theme.blocks.map((b: any) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(theme && findBlock(theme, 'button').rows.length === 6, ['and button-2 is not six more rows of button', JSON.stringify(theme && rowLabels(findBlock(theme, 'button')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && theme.blocks[0].rows.every((r) => r.cells.length === 3 && r.cells.every(Boolean)), ['shared names are one row across the modes', JSON.stringify(theme && theme.blocks[0].rows.map((r) => r.cells.map((c) => !!c)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && ['selection', 'button', 'button-2', 'link'].every((t) => theme.blocks.some((b) => b.title === t)), ['a family of names inside becomes a section', JSON.stringify(theme && theme.blocks.map((b) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(theme && findBlock(theme, 'button')?.rows.length === 6, ['and button-2 is not six more rows of button', JSON.stringify(theme && rowLabels(findBlock(theme, 'button')!))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(theme && rowLabels(theme.blocks[0]).includes('background-2'), ['a background is not a section of one', JSON.stringify(theme && rowLabels(theme.blocks[0]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const themeRows = theme.blocks[0].rows;
-    const background = themeRows.find((r: any) => r.label === 'background');
+    const background = themeRows.find((r) => r.label === 'background');
     const declaredColor = (name: string) => {
       for (const f of cssFiles(source)) {
         const text = fs.readFileSync(f, 'utf8');
@@ -248,14 +267,14 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
       }
       return null;
     };
-    const through = (cell: any) => {
+    const through = (cell: CssCell | null | undefined) => {
       if (!cell?.ref) return null;
       const want = declaredColor(cell.ref);
       return want ? cell.color?.toLowerCase() === want : null;
     };
     expect(through(background.cells[0]) === true, ['a swatch resolves through its reference', JSON.stringify(background.cells[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(through(background.cells[1]) === true && through(background.cells[2]) === true, ['per mode', JSON.stringify([background.cells[1], background.cells[2]])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const border = themeRows.find((r: any) => r.label === 'border');
+    const border = themeRows.find((r) => r.label === 'border');
     expect(border.cells[0].unknownColor === true && !border.cells[0].color, 'a colour nothing can compute says so').toBe(true);
   });
 
@@ -267,7 +286,7 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
 
   test('every variable in the file is shown somewhere', () => {
     const declared = readDeclarations(fs.readFileSync(path.join(source, 'src', 'styles', 'base.css'), 'utf8'))
-      .flatMap((r: any) => r.entries.filter((e: any) => e.kind === 'var').map((e: any) => e.name));
+      .flatMap((r) => r.entries.filter((e) => e.kind === 'var').map((e) => e.name));
     const shown = new Set<string>();
     for (const group of base.groups) {
       for (const block of group.blocks) for (const row of block.rows) for (const cell of row.cells) if (cell) shown.add(cell.name);
@@ -277,10 +296,10 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
   });
 
   test('a scale spread over many rules becomes columns', () => {
-    const utilities = files.find((f: any) => f.rel.endsWith('utilities.css'));
+    const utilities = files.find((f) => f.rel?.endsWith('utilities.css'));
     if (utilities) {
-      const gaps = utilities.groups.find((g: any) => g.columns.length > 3);
-      expect(!!gaps, ['a scale spread over many rules becomes columns', JSON.stringify(utilities.groups.map((g: any) => g.columns.length))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const gaps = utilities.groups.find((g) => g.columns.length > 3);
+      expect(!!gaps, ['a scale spread over many rules becomes columns', JSON.stringify(utilities.groups.map((g) => g.columns.length))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(gaps && gaps.blocks[0].rows.length === 1, 'with one row').toBe(true);
     }
   });

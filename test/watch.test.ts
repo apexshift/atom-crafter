@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Project watch as a capability: register, stamp, cleanup. The seam is the
-// three exports plus a plain Host bag — ipcMain is stubbed so register does
+// three exports plus a plain Host bag -- ipcMain is stubbed so register does
 // not throw, and is not the thing under test.
 
 import fs from 'fs';
@@ -12,7 +12,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+type NodeModule = typeof import('module') & { prototype: { require: (id: string) => unknown } };
+function requireNodeModule(): NodeModule {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as NodeModule;
+}
+const Module = requireNodeModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -26,14 +33,10 @@ const electronStub = {
   },
 };
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+Module.prototype.require = function (this: unknown, id: string) {
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
-const {
-  registerWatch,
-  cleanupWatch,
-  markSelfWrite,
-} = require('../electron/watch.ts') as {
+type WatchModule = {
   registerWatch: (bag: {
     send: (channel: string, payload?: unknown) => void;
     projectRoot: () => string | null;
@@ -42,6 +45,13 @@ const {
   cleanupWatch: () => void;
   markSelfWrite: (p: string) => void;
 };
+function requireWatch(): WatchModule {
+  const _m = require('../electron/watch.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as WatchModule;
+}
+const { registerWatch, cleanupWatch, markSelfWrite } = requireWatch();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -68,7 +78,7 @@ afterEach(() => {
   sent.length = 0;
 });
 
-describe('watch — the project’s files, as a capability', () => {
+describe("watch -- the project's files, as a capability", () => {
   test('register and cleanup do not need a window or a live project', () => {
     registerWatch(bag());
     expect(() => cleanupWatch(), 'cleanup after register does not throw').not.toThrow();
@@ -88,7 +98,9 @@ describe('watch — the project’s files, as a capability', () => {
     vi.advanceTimersByTime(1000);
     expect(sent.length === 1, ['the burst becomes one send', JSON.stringify(sent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(sent[0].channel === 'page:maybe-changed', ['on the page channel', JSON.stringify(sent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(sent[0].payload && (sent[0].payload as { external: boolean }).external === false, ['marked as the app’s own write', JSON.stringify(sent[0].payload)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const payload0 = sent[0].payload;
+    const external0 = (typeof payload0 === "object" && payload0 !== null && "external" in payload0) ? (payload0 as { external: boolean }).external : undefined;
+    expect(payload0 != null && external0 === false, ["marked as the app's own write", JSON.stringify(sent[0].payload)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!sent.some((s) => s.channel === 'cms:changed' || s.channel === 'assets:changed' || s.channel === 'css:changed' || s.channel === 'fs:changed'), ['and no other *:changed rides along', JSON.stringify(sent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -118,7 +130,7 @@ describe('watch — the project’s files, as a capability', () => {
     const watch = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.ts'), 'utf8');
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    // Every writer has since moved off the host into its own capability —
+    // Every writer has since moved off the host into its own capability --
     // main.ts no longer writes files directly, so the sibling is called from
     // Project on disk (the last one folded in) rather than from here.
     const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');

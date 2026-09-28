@@ -5,10 +5,18 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePageMarked } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { editable: boolean; model: any };
-  serializePageMarked: (model: any) => string;
+import type { PageModel } from '../electron/astroParser.ts';
+type AstroParserModule = {
+  parsePage: (src: string) => { editable: boolean; model: PageModel };
+  serializePageMarked: (model: PageModel) => string;
 };
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parsePage, serializePageMarked } = requireAstroParser();
 function indented(text: string) {
   return text
     .trimEnd()
@@ -36,7 +44,8 @@ const CASES: Record<string, string> = {
   'inline run': '---\n---\n<nav>\n  <a href="/docs">Docs</a>\n  <span>/</span>\n  <span>Here</span>\n</nav>\n',
 };
 
-type Compiler = { label: string; transform: (src: string, opts: { filename: string }) => Promise<{ code: string; diagnostics?: any[] }> };
+type Diagnostic = { severity?: string | number; text?: string };
+type Compiler = { label: string; transform: (src: string, opts: { filename: string }) => Promise<{ code: string; diagnostics?: Diagnostic[] }> };
 
 describe('markers — compile gate for the marked source the dev server serves', () => {
   let compilers: Compiler[];
@@ -77,7 +86,7 @@ describe('markers — compile gate for the marked source the dev server serves',
     for (const compiler of compilers) {
       const result = await compiler.transform(marked, { filename: '/page.astro' });
       const errors = (result.diagnostics || []).filter(
-        (d: any) => d.severity === 'error' || d.severity === 1
+        (d: Diagnostic) => d.severity === 'error' || d.severity === 1
       );
       expect(errors.length === 0, [`${label} compiles under ${compiler.label}`, errors[0]?.text + '\n' + indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const lost = [...expected].filter((m) => !result.code.includes(m));

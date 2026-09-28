@@ -4,10 +4,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { vi } from 'vitest';
 import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '../src/style-panel/lib/css.ts';
+import type { StyleRegion } from '../src/style-panel/lib/types.ts';
 import { buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { setHost } from '../src/style-panel/lib/host.js';const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+import { setHost } from '../src/style-panel/lib/host.ts';const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 
 const SHEET = `.card {
   color: red;
@@ -28,8 +30,8 @@ const SHEET = `.card {
 
 describe('query-list — the query dropdown, and editing a query from it', () => {
   test('the rewrite itself', () => {
-    const regionOf = (css: string) => {
-      const region: any = { start: 0, end: css.length, css, root: null, openTag: '<style>' };
+    const regionOf = (css: string): StyleRegion => {
+      const region: StyleRegion = { start: 0, end: css.length, css, root: null, openTag: '<style>' };
       parseRegion(region);
       return region;
     };
@@ -81,13 +83,13 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     const LATE = '@container (width > 90em) {\n  .plain { color: green }\n}\n';
     let onDisk = SHEET;
     const writes: string[] = [];
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       listStyleFiles: async () => ({ files: [FILE, OTHER] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),
       readStyleFile: async (filePath: string) => ({ css: filePath === OTHER.path ? LATE : onDisk }),
       writeStyleFile: async ({ css }: { css: string }) => { writes.push(css); onDisk = css; return { ok: true }; },
-    };
+    });
 
     setHost({
       projectPath: '/p',
@@ -97,7 +99,7 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
       astroFiles: [],
       renderedClasses: ['plain'],
       pathOf: () => '0.1',
-    } as any);
+    });
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -137,7 +139,7 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     expect(rows().length === 0, ['pressing it closes the list', `${rows().length} options still shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/Base/.test(host.querySelector('.embed-editor_context-select')?.textContent || ''), ['and does not switch the panel into that query', host.querySelector('.embed-editor_context-select')?.textContent || ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const field = host.querySelector('[aria-label="Query"]') as HTMLInputElement | null;
+    const field = host.querySelector<HTMLInputElement>('[aria-label="Query"]');
     expect(field?.value === '@media (prefers-reduced-motion: reduce)', ['a field opens holding the query', field?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const suggested = () => [...host.querySelectorAll('.embed-editor_suggest-item')].map((b) => (b.textContent || '').trim());
     expect(suggested().length > 3, ['with the whole query typed, the list still offers the others', suggested().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

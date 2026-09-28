@@ -13,32 +13,44 @@ import { createRequire } from 'module';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const require = createRequire(import.meta.url);
-const { parsePropSchema } = require('../electron/astroParser.ts') as {
-  parsePropSchema: (src: string) => any[];
-};
+function requireAstroParser() {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as { parsePropSchema: (src: string) => { name: string; type: string; doc?: string; unions?: unknown[]; [key: string]: unknown }[] };
+}
+const { parsePropSchema } = requireAstroParser();
 describe('code-prop — a prop that takes an array, typed into', () => {
   beforeAll(() => {
-    Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => new DOMRect(),
+    });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }),
+    });
   });
 
   const ARRAY = '["Designer", "Developer"]';
 
-  const mount = async (field: any, value: any) => {
+  const mount = async (field: unknown, value: unknown) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    const wrote: any[] = [];
+    const wrote: unknown[] = [];
+    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+      if (typeof c !== 'function') throw new Error('expected component');
+      return c as React.ComponentType<Record<string, unknown>>;
+    }
     await act(async () => {
       root.render(
-        React.createElement(BindField as any, {
+        React.createElement(asLoose(BindField), {
           value,
           field,
           placeholder: '',
           bindCtx: { props: [{ name: 'jobs' }] },
-          onChange: (v: any) => wrote.push(v),
+          onChange: (v: unknown) => wrote.push(v),
         })
       );
     });

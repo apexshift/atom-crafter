@@ -1,23 +1,38 @@
 // @vitest-environment node
 // Unit tests for the ipc.git.* and ipc.preview.* typed seam wrappers.
 
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc';
 import { ipcFake, makeGitFakes, makePreviewFakes } from '../src/ipcFake';
+import type { AvbBridge } from '../shared/avbBridge';
+
+function avb(): AvbBridge {
+  const w: unknown = globalThis.window;
+  if (typeof w !== 'object') throw new Error('no window');
+  if (w === null) throw new Error('null window');
+  const a: unknown = (w as Record<string, unknown>).avb;
+  if (typeof a !== 'object') throw new Error('no avb');
+  if (a === null) throw new Error('null avb');
+  return a as AvbBridge;
+}
 
 beforeEach(() => {
-  (globalThis as any).window = { avb: { ...ipcFake } };
+  vi.stubGlobal('window', { avb: { ...ipcFake } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('ipc.git — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.gitInfo = () => Promise.resolve({ isRepo: true, branch: 'main', ahead: 0 });
+    avb().gitInfo = () => Promise.resolve({ isRepo: true, branch: 'main', ahead: 0 });
     const result = await ipc.git.info('/tmp/proj');
     expect(result).toEqual({ ok: true, value: { isRepo: true, branch: 'main', ahead: 0 } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.gitInfo = () => Promise.reject(new Error('not a git repo'));
+    avb().gitInfo = () => Promise.reject(new Error('not a git repo'));
     const result = await ipc.git.info('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'not a git repo' } });
   });
@@ -25,7 +40,7 @@ describe('ipc.git — invoke normalisation', () => {
 
 describe('ipc.git — checkout error normalisation', () => {
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.gitCheckout = () => Promise.reject(new Error('checkout failed'));
+    avb().gitCheckout = () => Promise.reject(new Error('checkout failed'));
     const result = await ipc.git.checkout({ projectPath: '/tmp/proj', branch: 'main' });
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'checkout failed' } });
   });
@@ -33,13 +48,13 @@ describe('ipc.git — checkout error normalisation', () => {
 
 describe('ipc.preview — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.previewAtCommit = () => Promise.resolve({ url: 'http://localhost:4322' });
+    avb().previewAtCommit = () => Promise.resolve({ url: 'http://localhost:4322' });
     const result = await ipc.preview.atCommit(undefined);
     expect(result).toEqual({ ok: true, value: { url: 'http://localhost:4322' } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.previewAtCommit = () => Promise.reject(new Error('worktree failed'));
+    avb().previewAtCommit = () => Promise.reject(new Error('worktree failed'));
     const result = await ipc.preview.atCommit(undefined);
     expect(result).toEqual({ ok: false, error: { code: 'preview/unknown', message: 'worktree failed' } });
   });

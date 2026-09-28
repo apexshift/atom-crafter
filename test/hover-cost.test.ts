@@ -2,11 +2,11 @@
 // What moving the pointer costs the canvas.
 // Ported from test/hover-cost.js
 
-import { designHash, loadPreload, stubRects } from './loadPreload.ts';const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+import { designHash, loadPreload, stubRects, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-cost — the pointer does not pay for the page', () => {
-  let sent: any[];
-  let post: (data: any) => void;
+  let sent: CanvasMessage[];
+  let post: (data: CanvasCommand) => void;
 
   beforeAll(async () => {
     const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
@@ -76,8 +76,9 @@ describe('hover-cost — the pointer does not pay for the page', () => {
     const asksOf = async (what: () => Promise<void>) => {
       const real = document.querySelectorAll.bind(document);
       let asked = 0;
-      (document as any).querySelectorAll = (...args: any[]) => { asked++; return real(...args as [string]); };
-      try { await what(); } finally { (document as any).querySelectorAll = real; }
+      const spy = (...args: Parameters<typeof document.querySelectorAll>) => { asked++; return real(...args); };
+      Object.defineProperty(document, 'querySelectorAll', { configurable: true, value: spy });
+      try { await what(); } finally { Object.defineProperty(document, 'querySelectorAll', { configurable: true, value: real }); }
       return asked;
     };
 

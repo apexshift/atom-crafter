@@ -8,6 +8,10 @@ import {
   withoutDeclarations,
 } from '../src/frontmatterMove.js';
 
+type FmDecl = { name: string };
+type FmImport = { name: string; path: string };
+type FmStatement = { name?: string; statement: string };
+
 const FRONTMATTER = [
   "import Card from '@/components/Card.astro';",
   "import hero from '../assets/hero.png';",
@@ -64,7 +68,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
       extraFrontmatter: FRONTMATTER,
       nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
     };
-    const cardDead = unusedDeclarations(cardModel).map((d: any) => d.name).sort();
+    const cardDead = unusedDeclarations(cardModel).map((d: FmDecl) => d.name).sort();
 
     test('a const nothing reads any more is offered up', () => expect(cardDead).toContain('label'));
     test('and so is the one that only fed it', () => expect(cardDead).toContain('year'));
@@ -92,7 +96,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         extraFrontmatter: "const posts = await getCollection('blog');\nconst featured = posts[0];",
         nodes: [{ kind: 'expr', value: '{featured.data.title}' }],
       };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
+      const dead = unusedDeclarations(model).map((d: FmDecl) => d.name);
       expect(dead).not.toContain('posts');
       expect(dead.length).toBe(0);
     });
@@ -102,7 +106,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         extraFrontmatter: "const posts = await getCollection('blog');\nconst featured = posts[0];",
         nodes: [{ kind: 'element', name: 'div' }],
       };
-      const dead = unusedDeclarations(model).map((d: any) => d.name).sort();
+      const dead = unusedDeclarations(model).map((d: FmDecl) => d.name).sort();
       expect(dead.join()).toBe('featured,posts');
     });
 
@@ -115,7 +119,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
           ] },
         ],
       };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
+      const dead = unusedDeclarations(model).map((d: FmDecl) => d.name);
       expect(dead).not.toContain('other');
       expect(dead.join()).toBe('jobs');
     });
@@ -125,7 +129,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         extraFrontmatter: 'const { href = "/" } = Astro.props;\nconst used = 1;',
         nodes: [],
       };
-      const dead = unusedDeclarations(model).map((d: any) => d.name);
+      const dead = unusedDeclarations(model).map((d: FmDecl) => d.name);
       expect(dead).not.toContain('href');
     });
   });
@@ -151,23 +155,23 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
     });
 
     test('an import the markup reads comes across', () =>
-      expect(carried.imports.map((i: any) => `${i.name}=${i.path}`).sort()).toContain('hero=../assets/hero.png'));
+      expect(carried.imports.map((i: FmImport) => `${i.name}=${i.path}`).sort()).toContain('hero=../assets/hero.png'));
     test("and so does the component's own", () =>
-      expect(carried.imports.map((i: any) => `${i.name}=${i.path}`).sort()).toContain('Card=@/components/Card.astro'));
+      expect(carried.imports.map((i: FmImport) => `${i.name}=${i.path}`).sort()).toContain('Card=@/components/Card.astro'));
     test('a const it reads comes across', () =>
-      expect(carried.statements.map((s: any) => s.name)).toContain('jobs'));
+      expect(carried.statements.map((s: FmStatement) => s.name)).toContain('jobs'));
     test('and one that const reads in turn', () => {
-      const names = carried.statements.map((s: any) => s.name);
+      const names = carried.statements.map((s: FmStatement) => s.name);
       expect(names).toContain('label');
       expect(names).toContain('year');
     });
     test('in the order the file had them', () => {
-      const names = carried.statements.map((s: any) => s.name);
+      const names = carried.statements.map((s: FmStatement) => s.name);
       expect(names.indexOf('jobs')).toBeLessThan(names.indexOf('year'));
       expect(names.indexOf('year')).toBeLessThan(names.indexOf('label'));
     });
     test('nothing it does not read', () =>
-      expect(carried.statements.map((s: any) => s.name)).not.toContain('posts'));
+      expect(carried.statements.map((s: FmStatement) => s.name)).not.toContain('posts'));
 
     test('a name the page already knows is left alone', () => {
       const carried2 = neededFrontmatter({
@@ -176,7 +180,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         imports: [],
         has: (n: string) => n === 'jobs',
       });
-      expect(carried2.statements.some((s: any) => s.name === 'jobs')).toBe(false);
+      expect(carried2.statements.some((s: FmStatement) => s.name === 'jobs')).toBe(false);
     });
     test('and the rest still comes', () => {
       const carried2 = neededFrontmatter({
@@ -185,7 +189,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         imports: [],
         has: (n: string) => n === 'jobs',
       });
-      expect(carried2.statements.some((s: any) => s.name === 'label')).toBe(true);
+      expect(carried2.statements.some((s: FmStatement) => s.name === 'label')).toBe(true);
     });
   });
 

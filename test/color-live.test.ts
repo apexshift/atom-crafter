@@ -15,10 +15,11 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)
 
 describe('color-live — the number beside the swatch, while the swatch is being dragged', () => {
   beforeAll(() => {
-    (window.Element.prototype as any).getBoundingClientRect = () => ({
-      x: 0, y: 0, top: 0, left: 0, right: SIZE, bottom: SIZE, width: SIZE, height: SIZE,
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ x: 0, y: 0, top: 0, left: 0, right: SIZE, bottom: SIZE, width: SIZE, height: SIZE }),
     });
-    (window as any).avb = { listAssets: async () => ({ entries: [] }) };
+    vi.stubGlobal('avb', { listAssets: async () => ({ entries: [] }) });
   });
 
   const resolvedColor = (value: string) => ({
@@ -54,7 +55,11 @@ describe('color-live — the number beside the swatch, while the swatch is being
       onSelectSelector: () => {},
     };
 
-    await act(async () => { root.render(React.createElement(BackgroundSection, props as any)); });
+    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+      if (typeof c !== 'function') throw new Error('expected component');
+      return c as React.ComponentType<Record<string, unknown>>;
+    }
+    await act(async () => { root.render(React.createElement(asLoose(BackgroundSection), props)); });
 
     const field = () => host.querySelector<HTMLInputElement>('input[data-prop="background-color"]');
     expect(field()?.value === START, ['the colour field shows what the model resolved', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -64,7 +69,8 @@ describe('color-live — the number beside the swatch, while the swatch is being
     );
     expect(swatch != null, 'the field has a swatch').toBe(true);
 
-    await act(async () => { (swatch as HTMLElement).click(); });
+    if (!(swatch instanceof HTMLElement)) throw new Error('expected HTMLElement swatch');
+    await act(async () => { swatch.click(); });
     expect(document.querySelector('.u-color-sb') != null, 'clicking it opens the picker').toBe(true);
 
     await act(async () => { at('pointerdown', 0.8, 0.2, document.querySelector('.u-color-sb')!); });
@@ -78,7 +84,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
     const afterMove = field()?.value;
     expect(afterMove !== afterDown && afterMove === live[live.length - 1]?.split('=')[1], ['it keeps up as the drag continues', `${afterMove} vs ${live[live.length - 1]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const fillOf = () => (swatch as HTMLElement).querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
+    const fillOf = () => swatch.querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
     expect(/rgb|#/.test(fillOf()), ['the swatch shows the drag too', fillOf()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { at('pointerup', 0.2, 0.6); });
@@ -86,7 +92,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
     expect(field()?.value === committed[0].split('=')[1], ['and the field holds the colour that was picked', `${field()?.value} vs ${committed[0]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const newProps = { ...props, read: (prop: string) => prop === 'background-color' ? resolvedColor('rgb(9, 9, 9)') : undefined };
-    await act(async () => { root.render(React.createElement(BackgroundSection, newProps as any)); });
+    await act(async () => { root.render(React.createElement(asLoose(BackgroundSection), newProps)); });
     await act(async () => {});
     expect(field()?.value === 'rgb(9, 9, 9)', ['a value from the model wins over the last drag', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
@@ -100,8 +106,12 @@ describe('color-live — the number beside the swatch, while the swatch is being
     const alone = createRoot(host);
 
     const seen: string[] = [];
+    function asLooseSwatch<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+      if (typeof c !== 'function') throw new Error('expected component');
+      return c as React.ComponentType<Record<string, unknown>>;
+    }
     await act(async () => {
-      alone.render(React.createElement(ColorSwatch as any, {
+      alone.render(React.createElement(asLooseSwatch(ColorSwatch), {
         value: 'rgb(1, 2, 3)',
         ariaLabel: 'Shadow color',
         onChange: (color: string, isLive: boolean) => seen.push(`${isLive ? 'live' : 'commit'}=${color}`),
@@ -113,7 +123,8 @@ describe('color-live — the number beside the swatch, while the swatch is being
     expect(!!only, 'a swatch with no help from its row still opens').toBe(true);
     const before = fill();
 
-    await act(async () => { (only as HTMLElement).click(); });
+    if (!(only instanceof HTMLElement)) throw new Error('expected HTMLElement');
+    await act(async () => { only.click(); });
     const sbs = document.querySelectorAll('.u-color-sb');
     const box = sbs[sbs.length - 1];
 

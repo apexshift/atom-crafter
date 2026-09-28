@@ -68,21 +68,21 @@ describe('NewProjectWizard', () => {
   }
 
   function dialog() {
-    return host.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement | null;
+    return host.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
   }
 
   function templates() {
-    return [...host.querySelectorAll('.template-option')] as HTMLElement[];
+    return [...host.querySelectorAll<HTMLElement>('.template-option')];
   }
 
   function checks() {
-    return [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[];
+    return [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   }
 
   function primary() {
-    return [...host.querySelectorAll('.modal-footer button')].find((b) =>
+    return [...host.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) =>
       b.classList.contains('primary'),
-    ) as HTMLButtonElement | undefined;
+    );
   }
 
   test('shows the four templates as selectable cards with labels and hints', async () => {
@@ -169,7 +169,7 @@ describe('NewProjectWizard', () => {
       await settle(5);
     });
 
-    const pre = host.querySelector('pre.create-log') as HTMLPreElement;
+    const pre = host.querySelector<HTMLPreElement>('pre.create-log')!;
     expect(pre).toBeTruthy();
 
     Object.defineProperty(pre, 'scrollHeight', { configurable: true, get: () => 999 });
@@ -237,8 +237,8 @@ describe('NewProjectWizard', () => {
       await settle(5);
     });
 
-    for (const button of host.querySelectorAll('.modal-footer button')) {
-      expect((button as HTMLButtonElement).disabled).toBe(true);
+    for (const button of host.querySelectorAll<HTMLButtonElement>('.modal-footer button')) {
+      expect(button.disabled).toBe(true);
     }
     expect(host.querySelectorAll('.template-option').length).toBe(0);
     expect(checks().length).toBe(0);

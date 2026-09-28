@@ -4,17 +4,19 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { resolveTarget } from '../src/style-panel/lib/webflow.ts';
+import { vi } from 'vitest';
+import { resolveTarget, type EmbedScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/webflow.ts';
 import { setHost, onHostChange, getHost } from '../src/style-panel/lib/host.ts';
-import { matchSelectorList } from '../src/style-panel/lib/selectors.ts';
+import { matchSelectorList, type MatchTarget } from '../src/style-panel/lib/selectors.ts';
 import { defaultSelectorTokens, tokensToSelector } from '../src/style-panel/lib/element-tokens.ts';
+import type { ClassToken } from '../src/style-panel/components/ClassPicker.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 describe('style-target — layout, component instance, no canvas', () => {
   beforeAll(() => {
-    (window as any).avb = {};
-    setHost({ nodes: [], projectPath: '/project', files: [], astroFiles: [] } as any);
+    vi.stubGlobal('avb', {});
+    setHost({ nodes: [], projectPath: '/project', files: [], astroFiles: [] });
   });
 
   const node = {
@@ -24,21 +26,21 @@ describe('style-target — layout, component instance, no canvas', () => {
     props: { class: { type: 'string', value: 'theme-dark' } },
     children: [],
   };
-  const scan = {
+  const scan: EmbedScan = {
     parentByKey: new Map(),
     childrenByKey: new Map(),
     elementByKey: new Map([['layout', node]]),
     embeds: [],
     inComponentContext: false,
   };
-  const answer = (identity: unknown) => ({ answer: { identity, matched: {} }, askedFor: new Map() });
-  const matches = async (target: any, selector: string) => (await matchSelectorList(selector, target))[0].matched;
+  const answer = (identity: CanvasIdentity | null): CanvasAsk => ({ answer: { identity, matched: {} }, askedFor: new Map() });
+  const matches = async (target: MatchTarget, selector: string) => (await matchSelectorList(selector, target))[0].matched;
 
   test('a layout matches the tag the page rendered', async () => {
     const { target, rootSnapshot } = await resolveTarget(
       node,
-      scan as any,
-      answer({ tag: 'html', id: null, classes: ['theme-dark'], attributes: { lang: 'en' } }) as any
+      scan,
+      answer({ tag: 'html', id: null, classes: ['theme-dark'], attributes: { lang: 'en' } })
     );
     expect(rootSnapshot.tag === 'html', ['the header reads the rendered tag', rootSnapshot.tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const seen = await target.view.snapshot(target.rootKey);
@@ -56,11 +58,11 @@ describe('style-target — layout, component instance, no canvas', () => {
 
   test('a component instance matches by what it renders', async () => {
     const section = { id: 'n1', kind: 'component', name: 'Section', props: {}, children: [] };
-    const sectionScan = { ...scan, elementByKey: new Map([['n1', section]]) };
+    const sectionScan: EmbedScan = { ...scan, elementByKey: new Map([['n1', section]]) };
     const { target } = await resolveTarget(
       section,
-      sectionScan as any,
-      answer({ tag: 'section', id: null, classes: ['section'], attributes: {} }) as any
+      sectionScan,
+      answer({ tag: 'section', id: null, classes: ['section'], attributes: {} })
     );
     expect(await matches(target, 'section.section'), 'a component instance matches by what it renders').toBe(true);
     expect(await matches(target, 'section'), 'and by the tag alone').toBe(true);
@@ -68,7 +70,7 @@ describe('style-target — layout, component instance, no canvas', () => {
   });
 
   test('with no canvas the source is all there is', async () => {
-    const { target } = await resolveTarget(node, scan as any, null);
+    const { target } = await resolveTarget(node, scan, null);
     const seen = await target.view.snapshot(target.rootKey);
     expect(seen?.tag == null, ['with no answer the snapshot is the source one', JSON.stringify(seen?.tag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!(await matches(target, 'html')), 'an unverifiable tag selector does not match').toBe(true);
@@ -101,7 +103,7 @@ describe('style-target — layout, component instance, no canvas', () => {
     const tag = (name: string) => ({ name: `tag:${name}`, label: name, kind: 'tag' });
     const cls = (name: string) => ({ name: `class:${name}`, label: name, kind: 'class' });
     const attr = (name: string) => ({ name: `attr:${name}`, label: name, kind: 'attribute' });
-    const target = (tokens: any[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
+    const target = (tokens: ClassToken[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
 
     const lumos = [tag('div'), cls('layout'), cls('card'), cls('theme-dark'), cls('flex-grow'), cls('theme-brand')];
     expect(target(lumos) === '.layout', ['an element with five classes is styled through the first', target(lumos)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

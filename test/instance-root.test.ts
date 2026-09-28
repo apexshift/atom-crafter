@@ -3,15 +3,15 @@
 // Ported from test/instance-root.js
 
 import fs from 'fs';
-import { designHash, loadPreload, stubRects, PRELOAD } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, PRELOAD, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 const SELECT = 'src/components/FormSelect.astro|';
 const SECTION = 'src/components/Section.astro|';
 const LAYOUT = 'src/layouts/BaseLayout.astro|';
 const BUTTON = 'src/components/Button.astro|';
 
 describe('instance-root — where a component instance is named on the page', () => {
-  let sent: any[];
-  let post: (data: any) => void;
+  let sent: CanvasMessage[];
+  let post: (data: CanvasCommand) => void;
 
   beforeAll(async () => {
     designHash();
@@ -60,7 +60,7 @@ describe('instance-root — where a component instance is named on the page', ()
     await new Promise((r) => setTimeout(r, 60));
   });
 
-  const q = (sel: string) => document.querySelector(sel) as Element;
+  const q = (sel: string) => { const el = document.querySelector(sel); if (!el) throw new Error(`no element: ${sel}`); return el; };
   const carries = (el: Element, p: string) => (el.getAttribute('data-avb-p') || '').split(' ').includes(p);
   const boxFor = (p: string) => {
     post({ type: 'avb:track', paths: [p], scope: '', focus: '', focusOcc: 0 });

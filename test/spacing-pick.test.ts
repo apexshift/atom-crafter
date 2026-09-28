@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 vi.mock('../src/style-panel/lib/webflow', () => ({
-  streamProjectVariables: async (onAdd: (v: any) => void) => {
+  streamProjectVariables: async (onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return [];
   },
@@ -14,6 +14,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('spacing-pick — the pick lands in the field', () => {
   let rootEl: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
@@ -24,7 +27,7 @@ describe('spacing-pick — the pick lands in the field', () => {
   const origConsoleError = console.error;
 
   beforeAll(async () => {
-    console.error = (...args: any[]) => {
+    console.error = (...args: unknown[]) => {
       if (typeof args[0] === 'string' && args[0].includes('flushSync was called from inside a lifecycle')) return;
       origConsoleError(...args);
     };
@@ -35,7 +38,7 @@ describe('spacing-pick — the pick lands in the field', () => {
 
     await act(async () => {
       reactRoot.render(
-        React.createElement(SpacingEditor, {
+        React.createElement(asLoose(SpacingEditor), {
           prop: 'padding-top',
           side: 'top',
           placeholder: '0',
@@ -49,7 +52,7 @@ describe('spacing-pick — the pick lands in the field', () => {
           onSelectSelector: () => {},
           onClose: () => {},
           onSameLabelPress: () => {},
-        } as any)
+        })
       );
     });
 
@@ -62,7 +65,7 @@ describe('spacing-pick — the pick lands in the field', () => {
     console.error = origConsoleError;
   });
 
-  const field = () => rootEl.querySelector('input.embed-editor_spacing-editor') as HTMLInputElement | null;
+  const field = () => rootEl.querySelector<HTMLInputElement>('input.embed-editor_spacing-editor');
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
   test('the popover has its field and starts empty', () => {

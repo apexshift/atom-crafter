@@ -12,7 +12,13 @@ import { afterEach, describe, expect, test } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+function requireModule() {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as typeof import('module');
+}
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -31,19 +37,25 @@ const electronStub = {
 };
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
+function requireAssets() {
+  const _m = require('../electron/assets.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    registerAssets: (bag: {
+      send: (channel: string, payload?: unknown) => void;
+      projectRoot: () => string | null;
+      getWindow: () => null;
+    }) => void;
+    cleanupAssets: () => void;
+  };
+}
 const {
   registerAssets,
   cleanupAssets,
-} = require('../electron/assets.ts') as {
-  registerAssets: (bag: {
-    send: (channel: string, payload?: unknown) => void;
-    projectRoot: () => string | null;
-    getWindow: () => null;
-  }) => void;
-  cleanupAssets: () => void;
-};
+} = requireAssets();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 

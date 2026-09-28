@@ -34,15 +34,29 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 installTsLoader();
-const wt = require('../electron/previewWorktree.ts') as any;
+
+type WorktreeModule = {
+  previewPath: (projectPath: string) => string;
+  ensureWorktree: (git: unknown, opts: { projectPath: string; ref: string }) => Promise<string>;
+  removeWorktree: (git: unknown, opts: { projectPath: string }) => Promise<{ ok: boolean }>;
+  ensureExcluded: (projectPath: string) => void;
+};
+
+function requireWorktree(): WorktreeModule {
+  const m = require('../electron/previewWorktree.ts');
+  if (typeof m !== 'object') throw new Error('previewWorktree must be an object');
+  if (m === null) throw new Error('previewWorktree must be non-null');
+  return m as WorktreeModule;
+}
+
+const wt = requireWorktree();
 restoreTsLoader();
 const git = (cwd: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {
       if (err) {
-        (err as any).stdout = stdout;
-        (err as any).stderr = stderr;
-        reject(err);
+        const augmented = Object.assign(err, { stdout, stderr });
+        reject(augmented);
       } else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
   });

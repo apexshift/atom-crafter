@@ -10,9 +10,14 @@ import { fileURLToPath } from 'url';
 import { createPreviewWatch } from '../src/previewRecovery.js';
 
 const require = createRequire(import.meta.url);
-const { probeUrl } = require('../electron/devProbe.ts') as {
-  probeUrl: (url: string) => Promise<{ ok: boolean; status: number }>;
-};
+type DevProbeModule = { probeUrl: (url: string) => Promise<{ ok: boolean; status: number }> };
+function requireDevProbe(): DevProbeModule {
+  const _m = require('../electron/devProbe.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as DevProbeModule;
+}
+const { probeUrl } = requireDevProbe();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -39,7 +44,9 @@ describe('preview-recovery — getting the preview back after a compile error', 
       res.end('<html><body>the page</body></html>');
     });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-    const base = `http://127.0.0.1:${(server.address() as any).port}`;
+    const addr = server.address();
+    if (typeof addr !== 'object' || addr === null) throw new Error('no address');
+    const base = `http://127.0.0.1:${'port' in addr ? addr.port : ''}`;
     try {
       expect((await probeUrl(`${base}/`)).ok === true, 'a served page is ok').toBe(true);
       expect((await probeUrl(`${base}/`)).status === 200, 'and reports its status').toBe(true);

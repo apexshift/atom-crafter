@@ -39,8 +39,8 @@ describe('comment-region — a click that reported the comment above the thing c
     syncAnchors(live, server);
 
     const kids = [...live.childNodes];
-    const at = (data: string) => kids.findIndex((n) => n.nodeType === 8 && (n as Comment).data === data);
-    const elAt = (cls: string) => kids.findIndex((n) => n.nodeType === 1 && (n as Element).className === cls);
+    const at = (data: string) => kids.findIndex((n) => n instanceof Comment && n.data === data);
+    const elAt = (cls: string) => kids.findIndex((n) => n instanceof Element && n.className === cls);
     expect(at('avb-s:0.1') >= 0 && at('avb-e:0.1') >= 0, ['every marker is put back', live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(at('avb-e:0.1') === at('avb-s:0.1') + 1, ["the comment's markers stay together", live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(at('avb-e:0.1') < elAt('site-footer_fine'), ['and the element after it is outside them', live.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -52,10 +52,14 @@ describe('comment-region — a click that reported the comment above the thing c
     designHash();
     document.body.innerHTML = `<!--avb-s:0--><footer class="site-footer">${FOOTER}</footer><!--avb-e:0-->`;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    (window.Element.prototype as any).getBoundingClientRect = function () {
-      return { ...NO_BOX, width: 200, height: 40, right: 200, bottom: 40 };
-    };
-    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: function () { return { ...NO_BOX, width: 200, height: 40, right: 200, bottom: 40 }; },
+    });
+    Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ ...NO_BOX }),
+    });
 
     const loaded = loadPreload(window);
     const sent = loaded.sent;
