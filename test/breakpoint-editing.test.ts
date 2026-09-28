@@ -13,7 +13,7 @@ import {
 } from '../src/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
-const list: Breakpoint[] = DEFAULT_BREAKPOINTS as Breakpoint[];
+const list: Breakpoint[] = DEFAULT_BREAKPOINTS;
 
 describe('uniqueBreakpointId', () => {
   test('slugifies a label to kebab-case', () => {

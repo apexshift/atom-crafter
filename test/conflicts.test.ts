@@ -10,13 +10,20 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 installTsLoader();
-const { parseConflict, renderResolved, clashCount, threeWay, mergeInline } = require('../electron/conflicts.ts') as {
-  parseConflict: (text: any) => any[];
-  renderResolved: (parts: any, picks?: any[]) => string;
-  clashCount: (parts: any[]) => number;
-  threeWay: (base: string[], ours: string[], theirs: string[]) => any[];
-  mergeInline: (base: string | null, ours: string, theirs: string) => string | null;
-};
+type ConflictPart = { kind: string; ours?: string; theirs?: string; text?: string };
+function requireConflicts() {
+  const _m = require('../electron/conflicts.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parseConflict: (text: unknown) => ConflictPart[];
+    renderResolved: (parts: ConflictPart[] | null | undefined, picks?: string[]) => string;
+    clashCount: (parts: ConflictPart[]) => number;
+    threeWay: (base: string[], ours: string[], theirs: string[]) => ConflictPart[];
+    mergeInline: (base: string | null, ours: string, theirs: string) => string | null;
+  };
+}
+const { parseConflict, renderResolved, clashCount, threeWay, mergeInline } = requireConflicts();
 restoreTsLoader();
 const conflicted = [
   'top unchanged',

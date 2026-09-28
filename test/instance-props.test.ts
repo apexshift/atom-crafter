@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { resolveInstanceProps } from '../src/instanceProps.js';
 import { dataTree } from '../src/dataSuggest.js';
+import type { AstroNode } from '../electron/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -80,8 +81,8 @@ describe('instance-props — resolved, refused, offered', () => {
     if (!fs.existsSync(REAL)) return;
     const { parsePage } = require(path.join(__dirname, '..', 'electron', 'astroParser.ts'));
     const page = parsePage(fs.readFileSync(REAL, 'utf8'));
-    const found: { n: any; chain: any[] }[] = [];
-    const walk = (list: any[], chain: any[]) => {
+    const found: { n: AstroNode; chain: AstroNode[] }[] = [];
+    const walk = (list: AstroNode[], chain: AstroNode[]) => {
       for (const n of list) {
         if (n.kind === 'component' && n.name === 'LinkCard') found.push({ n, chain });
         if (Array.isArray(n.children)) walk(n.children, [...chain, n]);
@@ -92,11 +93,11 @@ describe('instance-props — resolved, refused, offered', () => {
       resolveInstanceProps(n, {
         frontmatter: page.model.extraFrontmatter || '',
         imports: page.model.imports || [],
-        ancestorHeads: chain.filter((c) => c.kind === 'map').map((c) => c.head),
+        ancestorHeads: chain.filter((c) => c.kind === 'map' && typeof c.head === 'string').map((c) => c.head!),
         collectionSamples: { portfolio: ENTRY },
       })
     );
     expect(found.length > 0, ['the real page has cards to read', `${found.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(resolved.some((r: any) => r?.heading === 'BloomCraft' && r?.href === '/portfolio/bloomcraft'), ['and the one in the loop knows its heading and its link', JSON.stringify(resolved)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(resolved.some((r) => r?.heading === 'BloomCraft' && r?.href === '/portfolio/bloomcraft'), ['and the one in the loop knows its heading and its link', JSON.stringify(resolved)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

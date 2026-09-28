@@ -4,6 +4,7 @@
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
+import { afterEach, vi } from 'vitest'
 import PreviewPane from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
@@ -19,22 +20,22 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    ;(window as any).avb = new Proxy(
-      { platform: 'darwin' },
-      {
-        get: (t, p) => (p in t
-          ? (t as any)[p]
-          : typeof p === 'string' && p.startsWith('on')
-            ? () => () => {}
-            : async () => null),
+    const avbBase: Record<string, unknown> = { platform: 'darwin' }
+    vi.stubGlobal('avb', new Proxy(avbBase, {
+      get: (t, p) => {
+        if (typeof p === 'symbol') return undefined
+        if (p in t) return t[p]
+        if (typeof p === 'string' && p.startsWith('on')) return () => () => {}
+        return async () => null
       },
-    )
+    }))
     setHost({ differingBreakpoints: [] })
   })
 
   afterEach(() => {
     root.unmount()
     host.remove()
+    vi.unstubAllGlobals()
     setHost({ differingBreakpoints: [] })
   })
 

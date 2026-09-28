@@ -10,8 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const COMPONENT = 'src/components/Button.astro|';
 const inside = { focusPath: '0.3.1', scope: COMPONENT };
-const act = (p: string | null, where: any = { ...inside, outside: false }) => (canvasClickAction({ path: p, ...where }) as any).kind;
-const away = (p: string | null = null) => (canvasClickAction({ path: p, outside: true, ...inside }) as any).kind;
+const act = (p: string | null, where: { focusPath: string | null; scope: string; outside: boolean } = { ...inside, outside: false }) => canvasClickAction({ path: p, ...where }).kind;
+const away = (p: string | null = null) => canvasClickAction({ path: p, outside: true, ...inside }).kind;
 
 describe('canvas-click — what a click on the canvas means', () => {
   describe('inside a component', () => {
@@ -44,7 +44,7 @@ describe('canvas-click — what a click on the canvas means', () => {
 
   describe('not in a component', () => {
     test('on a page, a mapped path selects', () => {
-      const page: any = { focusPath: null, scope: '' };
+      const page: { focusPath: null; scope: string; outside: boolean } = { focusPath: null, scope: '', outside: false };
       expect(act('0.1', page) === 'select', ['on a page, a mapped path selects', act('0.1', page)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(act(null, page) === 'layout', ['and an unmapped click selects the layout that owns it', act(null, page)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

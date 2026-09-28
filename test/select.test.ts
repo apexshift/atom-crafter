@@ -7,6 +7,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi, beforeAll, afterAll } from 'vitest';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 import Select from '../src/ui/Select.tsx';
 import { SoundHere } from '../src/ui/soundScope.jsx';
 import { setSoundEnabled } from '../src/ui/sound.js';
@@ -45,10 +48,10 @@ describe('select — merged widget', () => {
   const render = (node: React.ReactNode) =>
     act(async () => { root.render(node); await settle(20); });
 
-  const trigger = () => host.querySelector('[aria-haspopup="listbox"]') as HTMLElement | null;
-  const popup = () => host.querySelector('[role="listbox"]') as HTMLElement | null;
-  const options = () => [...host.querySelectorAll('[role="option"]')] as HTMLElement[];
-  const active = () => host.querySelector('[data-active="true"]') as HTMLElement | null;
+  const trigger = () => host.querySelector<HTMLElement>('[aria-haspopup="listbox"]');
+  const popup = () => host.querySelector<HTMLElement>('[role="listbox"]');
+  const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')];
+  const active = () => host.querySelector<HTMLElement>('[data-active="true"]');
 
   const open = async () => {
     await act(async () => {
@@ -227,7 +230,7 @@ describe('select — merged widget', () => {
       }),
     );
     await open();
-    const searchInput = host.querySelector('input') as HTMLInputElement | null;
+    const searchInput = host.querySelector<HTMLInputElement>('input');
     expect(searchInput).not.toBeNull();
 
     await act(async () => {
@@ -372,8 +375,12 @@ describe('select — merged widget', () => {
         destination = {};
         state = 'running';
         createOscillator() {
-          const osc = { ...node(), stop() {}, start() {} } as any;
-          osc.start = () => played.push(osc.frequency.value);
+          const base = node();
+          const osc = {
+            ...base,
+            stop() {},
+            start() { played.push(osc.frequency.value); },
+          };
           return osc;
         }
         createGain() { return node(); }
@@ -386,20 +393,20 @@ describe('select — merged widget', () => {
     const audio = fakeAudio();
 
     beforeAll(() => {
-      (window as any).AudioContext = audio.Ctx;
+      vi.stubGlobal('AudioContext', audio.Ctx);
     });
 
     afterAll(() => {
-      delete (window as any).AudioContext;
+      vi.unstubAllGlobals();
       setSoundEnabled(false);
     });
 
     const mount = async (inScope: boolean) => {
-      const el = React.createElement(Select, {
+      const el = React.createElement(asLoose(Select), {
         value: 'a',
         options: OPTIONS,
         onChange: () => {},
-      } as any);
+      });
       await render(inScope ? React.createElement(SoundHere, null, el) : el);
     };
 

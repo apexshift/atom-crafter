@@ -5,19 +5,27 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePage, serializePageMarked } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: any };
-  serializePage: (model: any) => string;
-  serializePageMarked: (model: any) => string;
-};
+type AstroNode = { kind: string; name?: string; children?: AstroNode[]; test?: string; value?: string; source?: unknown };
+type AstroModel = { nodes: AstroNode[] };
+function requireAstroParser() {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parsePage: (src: string) => { model: AstroModel };
+    serializePage: (model: AstroModel) => string;
+    serializePageMarked: (model: AstroModel) => string;
+  };
+}
+const { parsePage, serializePage, serializePageMarked } = requireAstroParser();
 const page = (body: string) => `---\n---\n<div>\n${body}\n</div>\n`;
-const first = (src: string) => parsePage(src).model.nodes[0].children.find((n: any) => n.kind !== 'text');
-const shape = (node: any): string => {
+const first = (src: string) => parsePage(src).model.nodes[0].children?.find((n) => n.kind !== 'text');
+const shape = (node: AstroNode | undefined | null): string => {
   if (!node) return 'nothing';
   if (node.kind === 'cond') {
-    return `cond(${(node.children || []).map((b: any) => `${b.name}:${(b.children || []).map(shape).join('+') || 'empty'}`).join(', ')})`;
+    return `cond(${(node.children || []).map((b) => `${b.name}:${(b.children || []).map(shape).join('+') || 'empty'}`).join(', ')})`;
   }
-  if (node.kind === 'element' || node.kind === 'component') return node.name;
+  if (node.kind === 'element' || node.kind === 'component') return node.name ?? node.kind;
   return node.kind;
 };
 
@@ -46,7 +54,7 @@ describe('cond-branches — a conditional whose other side is a value', () => {
     expect(serializePage(parsePage(LINK).model) === LINK, 'an untouched file is written exactly as it was').toBe(true);
 
     const edited = parsePage(LINK);
-    const node = edited.model.nodes[0].children.find((n: any) => n.kind === 'cond');
+    const node = edited.model.nodes[0].children?.find((n) => n.kind === 'cond');
     expect(!!node, ['there is a conditional to edit', 'it never became one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (node) delete node.source;
     const written = serializePage(edited.model);
@@ -68,8 +76,8 @@ describe('cond-branches — a conditional whose other side is a value', () => {
       try {
         const { transform } = require(mod);
         await transform(marked, { filename: 'LinkCard.astro' });
-      } catch (err: any) {
-        error = String(err?.message || err);
+      } catch (err: unknown) {
+        error = String(err instanceof Error ? err.message : err);
       }
       expect(error === null, [`the canvas form compiles — ${label}`, error ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }

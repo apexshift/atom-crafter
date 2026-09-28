@@ -86,8 +86,11 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
           stdio: ['ignore', 'ignore', 'pipe'],
           encoding: 'utf8',
         });
-      } catch (err: any) {
-        error = String(err.stderr || err.message).split('\n').find((l: string) => /Error/.test(l)) || 'it threw';
+      } catch (err: unknown) {
+        if (typeof err !== 'object') throw err;
+        if (err === null) throw err;
+        const e = err as { stderr?: string; message?: string };
+        error = String(e.stderr || e.message || '').split('\n').find((l) => /Error/.test(l)) || 'it threw';
       }
       expect(!error, ['the unpacked copy loads on its own', error].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     } finally {

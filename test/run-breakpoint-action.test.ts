@@ -71,7 +71,7 @@ describe('runDeleteBreakpoint — grouped undo', () => {
     const path = '/proj/src/a.css';
     const original = seedCss();
     files.set(path, original);
-    const current = DEFAULT_BREAKPOINTS as any[];
+    const current = DEFAULT_BREAKPOINTS;
     const next = deleteBreakpoint(current, TABLET);
     const result = await runDeleteBreakpoint(current, next, TABLET);
     expect(result.command).not.toBeNull();
@@ -90,7 +90,7 @@ describe('runSetBase — toast + recompile', () => {
   test('emits a toast and rewrites wider tiers to min-width', async () => {
     const path = '/proj/src/a.css';
     files.set(path, seedCss());
-    const current = DEFAULT_BREAKPOINTS as any[];
+    const current = DEFAULT_BREAKPOINTS;
     const next = setBaseBreakpoint(current, 'mobile-portrait');
     const result = await runSetBase(current, next, 'Mobile portrait');
     expect(result.toast?.msg).toMatch(/Base changed to Mobile portrait/);

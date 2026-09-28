@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { fluidCheck, resolveValue } from '../src/fluid.js';
 
-const fluid = (min: string | number, max: string | number, vpMin = 320, vpMax = 1440) =>
+const fluid = (min: string | number, max: string | number, vpMin: string | number = 320, vpMax: string | number = 1440) =>
   `clamp(${min} / 16 * 1rem, ((${min} - ((${max} - ${min}) / (${vpMax} - ${vpMin}) * ${vpMin})) / 16 * 1rem + ((${max} - ${min}) / (${vpMax} - ${vpMin})) * 100vw), ${max} / 16 * 1rem)`;
 
 describe('fluid — fluid type, and what it costs a reader who zooms', () => {
@@ -44,7 +44,7 @@ describe('fluid — fluid type, and what it costs a reader who zooms', () => {
       '--viewport-min': '320',
       '--viewport-max': '1440',
     };
-    const value = fluid('var(--site-margin-min)', 'var(--site-margin-max)', 'var(--viewport-min)' as any, 'var(--viewport-max)' as any);
+    const value = fluid('var(--site-margin-min)', 'var(--site-margin-max)', 'var(--viewport-min)', 'var(--viewport-max)');
 
     test('a clamp built out of variables reads the same as one written out', () =>
       expect(fluidCheck(resolveValue(value, values))!.status).toBe('error'));

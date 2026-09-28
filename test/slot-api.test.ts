@@ -9,21 +9,38 @@ import path from 'path';
 import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
+
 const require = createRequire(import.meta.url);
-const { parseSlots, defaultSlotInline } = require('../electron/astroParser.ts') as {
+
+type AstroParserModule = {
   parseSlots: (src: string) => string[];
   defaultSlotInline: (src: string) => boolean;
 };
+
+function requireAstroParser(): AstroParserModule {
+  const m = require('../electron/astroParser.ts');
+  if (typeof m !== 'object') throw new Error('astroParser must be an object');
+  if (m === null) throw new Error('astroParser must be non-null');
+  return m as AstroParserModule;
+}
+
+const { parseSlots, defaultSlotInline } = requireAstroParser();
 const page = (frontmatter: string, body: string) => `---\n${frontmatter}\n---\n${body}\n`;
 const slots = (fm: string, body: string) => JSON.stringify(parseSlots(page(fm, body)));
 const inline = (fm: string, body: string) => defaultSlotInline(page(fm, body));
 
 describe('slot-api — slots a component takes without ever writing <slot />', () => {
   beforeAll(() => {
-    Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 }),
+    });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }),
+    });
   });
 
   test('the old way, unchanged', () => {
@@ -119,7 +136,7 @@ describe('slot-api — slots a component takes without ever writing <slot />', (
       const root = createRoot(host);
       await act(async () => {
         root.render(
-          React.createElement(PropsPanel as any, {
+          React.createElement(asLoose(PropsPanel), {
             node: { id: 'n1', kind: 'component', name: 'Paragraph', props: {}, children: [] },
             projectPath: '/p',
             schema: [],

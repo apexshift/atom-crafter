@@ -4,10 +4,18 @@ import { createRequire } from 'module';
 import { unlinkComponent } from '../src/page/unlinkComponent.ts';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: any };
-  serializePage: (model: any) => string;
+import type { PageModel, PageImport } from '../electron/astroParser.ts';
+type AstroParserModule = {
+  parsePage: (src: string) => { model: PageModel };
+  serializePage: (model: PageModel) => string;
 };
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parsePage, serializePage } = requireAstroParser();
 
 const COMPONENT = `---
 import Icon from './Icon.astro';
@@ -38,10 +46,10 @@ const t = 'Hello';
 </main>
 `;
 
-const run = (page: string, comp: string, name: string, imports?: any[]) => {
+const run = (page: string, comp: string, name: string, imports?: PageImport[]) => {
   const pm = parsePage(page).model;
   const cm = parsePage(comp).model;
-  const id = (function find(list: any[]): string | null {
+  const id = (function find(list: PageModel['nodes']): string | null {
     for (const n of list) {
       if (n.kind === 'component' && n.name === name) return n.id;
       if (n.children) { const f = find(n.children); if (f) return f; }

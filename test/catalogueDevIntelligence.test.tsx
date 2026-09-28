@@ -172,7 +172,7 @@ describe('DevIntelligencePanel', () => {
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformancePass} propsData={{}} />,
     );
     act(() => {
-      (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click();
+      el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click();
     });
     expect(el.querySelector('.catalogue-intel-panel')).not.toBeNull();
     expect(el.querySelector('.catalogue-intel-bar')?.getAttribute('aria-expanded')).toBe('true');
@@ -182,8 +182,8 @@ describe('DevIntelligencePanel', () => {
     const el = mount(
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformancePass} propsData={{}} />,
     );
-    act(() => { (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click(); });
-    act(() => { (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click(); });
+    act(() => { el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click(); });
+    act(() => { el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click(); });
     expect(el.querySelector('.catalogue-intel-panel')).toBeNull();
   });
 
@@ -191,7 +191,7 @@ describe('DevIntelligencePanel', () => {
     const el = mount(
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformancePass} propsData={{}} />,
     );
-    act(() => { (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click(); });
+    act(() => { el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click(); });
     const importerItems = el.querySelectorAll('.catalogue-intel-importers li');
     expect(importerItems.length).toBe(3);
   });
@@ -200,7 +200,7 @@ describe('DevIntelligencePanel', () => {
     const el = mount(
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformanceFail} propsData={{}} />,
     );
-    act(() => { (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click(); });
+    act(() => { el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click(); });
     const problems = el.querySelectorAll('.catalogue-intel-problems li');
     expect(problems.length).toBe(1);
     expect(problems[0].textContent).toContain('src/ui/Foo.tsx:5');
@@ -214,7 +214,7 @@ describe('DevIntelligencePanel', () => {
     const el = mount(
       <DevIntelligencePanel entryName="Foo" usage={usage} conformance={conformancePass} propsData={propsData} />,
     );
-    act(() => { (el.querySelector('.catalogue-intel-bar') as HTMLButtonElement).click(); });
+    act(() => { el.querySelector<HTMLButtonElement>('.catalogue-intel-bar')!.click(); });
     const rows = el.querySelectorAll('.catalogue-intel-table tbody tr');
     expect(rows.length).toBe(2);
     expect(el.textContent).toContain('label');

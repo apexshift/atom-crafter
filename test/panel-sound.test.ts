@@ -4,7 +4,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { vi } from 'vitest';
 import Select from '../src/ui/Select.jsx';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 import { SoundHere } from '../src/ui/soundScope.jsx';
 import { setSoundEnabled } from '../src/ui/sound.js';
 import fs from 'fs';
@@ -34,8 +38,12 @@ function fakeAudio() {
     destination = {};
     state = 'running';
     createOscillator() {
-      const osc = { ...node(), stop() {}, start() {} } as any;
-      osc.start = () => played.push(osc.frequency.value);
+      const base = node();
+      const osc = {
+        ...base,
+        stop() {},
+        start() { played.push(osc.frequency.value); },
+      };
       return osc;
     }
     createGain() { return node(); }
@@ -57,7 +65,7 @@ describe('panel-sound — which panels answer with a sound', () => {
   let rootEl: HTMLDivElement;
 
   beforeAll(() => {
-    (window as any).AudioContext = audio.Ctx;
+    vi.stubGlobal('AudioContext', audio.Ctx);
     rootEl = document.createElement('div');
     rootEl.id = 'root';
     document.body.appendChild(rootEl);
@@ -66,19 +74,19 @@ describe('panel-sound — which panels answer with a sound', () => {
   afterAll(async () => {
     rootEl.remove();
     setSoundEnabled(false);
-    delete (window as any).AudioContext;
+    vi.unstubAllGlobals();
   });
 
   const mount = async (inScope: boolean) => {
     const host = document.createElement('div');
     rootEl.appendChild(host);
     const root = createRoot(host);
-    const field = React.createElement(Select, { value: 'a', options: OPTIONS, onChange: () => {} } as any);
+    const field = React.createElement(asLoose(Select), { value: 'a', options: OPTIONS, onChange: () => {} });
     await act(async () => {
       root.render(inScope ? React.createElement(SoundHere, null, field) : field);
     });
-    const trigger = () => host.querySelector('[aria-haspopup="listbox"]') as HTMLElement;
-    const listbox = () => host.querySelector('[role="listbox"]') as HTMLElement;
+    const trigger = () => host.querySelector<HTMLElement>('[aria-haspopup="listbox"]')!;
+    const listbox = () => host.querySelector<HTMLElement>('[role="listbox"]')!;
     const rows = () => [...document.querySelectorAll('.u-select-option')];
     return {
       host,

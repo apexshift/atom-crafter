@@ -6,6 +6,11 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
 
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
+
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ids = [
@@ -20,7 +25,7 @@ const ids = [
 
 describe('dynamic-picker — the entry picker for dynamic routes', () => {
   const all = (selector: string) => [...document.body.querySelectorAll(selector)];
-  const find = (selector: string) => document.body.querySelector(selector);
+  const find = <E extends Element = Element>(selector: string) => document.body.querySelector<E>(selector);
 
   test('the filter box, keyboard pick, and collection classes', async () => {
     const host = document.createElement('div');
@@ -31,7 +36,7 @@ describe('dynamic-picker — the entry picker for dynamic routes', () => {
     const render = (entries: string[]) =>
       act(async () => {
         reactRoot.render(
-          React.createElement(DynamicPicker as any, {
+          React.createElement(asLoose(DynamicPicker), {
             entries: entries.map((label) => ({ label })),
             index: 0,
             onPick: (i: number) => { picked = i; },
@@ -46,7 +51,7 @@ describe('dynamic-picker — the entry picker for dynamic routes', () => {
     expect(/editorial-calendar-notes/.test(find('.u-select-button .u-select-label')?.textContent || ''), 'showing the current entry').toBe(true);
 
     await act(async () => {
-      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
+      find<HTMLElement>('[aria-haspopup="listbox"]')?.click();
       await settle(20);
     });
     expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
@@ -56,7 +61,7 @@ describe('dynamic-picker — the entry picker for dynamic routes', () => {
     expect(!!find('.u-select-search-input'), 'the list has a filter box').toBe(true);
 
     await act(async () => {
-      const input = find('.u-select-search-input') as HTMLInputElement;
+      const input = find<HTMLInputElement>('.u-select-search-input')!;
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(input, 'spring');
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -74,7 +79,7 @@ describe('dynamic-picker — the entry picker for dynamic routes', () => {
 
     await render(ids.slice(0, 3));
     await act(async () => {
-      (find('[aria-haspopup="listbox"]') as HTMLElement).click();
+      find<HTMLElement>('[aria-haspopup="listbox"]')?.click();
       await settle(20);
     });
     expect(!!find('.u-select-search-input'), 'a short list has one too').toBe(true);

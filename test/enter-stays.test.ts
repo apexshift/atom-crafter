@@ -15,9 +15,9 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
   const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
 
   beforeAll(async () => {
-    (window as any).avb = { listAssets: async () => ({ entries: [] }) };
+    vi.stubGlobal('avb', { listAssets: async () => ({ entries: [] }) });
     Element.prototype.getBoundingClientRect = function () {
-      return { x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20 } as DOMRect;
+      return Object.assign(new DOMRect(), { x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20 });
     };
 
     rootEl = document.createElement('div');
@@ -34,7 +34,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
       onSelectSelector: () => {},
     };
 
-    await act(async () => { reactRoot.render(React.createElement(SizeSection, props as any)); });
+    await act(async () => { reactRoot.render(React.createElement(SizeSection, props)); });
     field = rootEl.querySelector('input[data-prop="max-width"]');
   });
 
@@ -42,7 +42,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     await act(async () => { reactRoot.unmount(); });
     rootEl.remove();
     Element.prototype.getBoundingClientRect = origGetBoundingClientRect;
-    delete (window as any).avb;
+    vi.unstubAllGlobals();
   });
 
   const type = async (text: string) => {

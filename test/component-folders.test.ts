@@ -9,8 +9,8 @@ import { fileURLToPath } from 'url';
 import { rankInsertItems } from '../src/insertRank.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const listAstroFiles = (dir: string) => {
-  if (!fs.existsSync(dir)) return [] as string[];
+const listAstroFiles = (dir: string): string[] => {
+  if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
   const walk = (d: string) => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {

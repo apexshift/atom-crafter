@@ -98,7 +98,7 @@ describe('ComponentPropertiesPanel', () => {
   }
 
   function rows() {
-    return [...host.querySelectorAll('.cpp_row')] as HTMLLIElement[];
+    return [...host.querySelectorAll<HTMLLIElement>('.cpp_row')];
   }
 
   function rowNames() {
@@ -127,25 +127,25 @@ describe('ComponentPropertiesPanel', () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     expect(nameInput.value).toBe('title');
-    const typeInput = host.querySelector('.cpp_type-field input') as HTMLInputElement;
+    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
     expect(typeInput.value).toBe('string');
-    const requiredCheckbox = host.querySelector('.cpp_check-row input') as HTMLInputElement;
+    const requiredCheckbox = host.querySelector<HTMLInputElement>('.cpp_check-row input')!;
     expect(requiredCheckbox.checked).toBe(true);
   });
 
   test('"Add property" opens PropertyEditor with an empty default', async () => {
     await mount();
     await act(async () => {
-      (host.querySelector('.cpp_head button') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
 
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     expect(nameInput.value).toBe('');
-    const typeInput = host.querySelector('.cpp_type-field input') as HTMLInputElement;
+    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
     expect(typeInput.value).toBe('string');
   });
 
@@ -163,14 +163,14 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const descriptionInput = host.querySelectorAll('.cpp_editor input')[
+    const descriptionInput = host.querySelectorAll<HTMLInputElement>('.cpp_editor input')[
       host.querySelectorAll('.cpp_editor input').length - 1
-    ] as HTMLInputElement;
+    ];
     await act(async () => {
       setValue(descriptionInput, 'Heading text');
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
       await settle(0);
@@ -192,14 +192,14 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     expect(nameInput.disabled).toBe(false);
 
     await act(async () => {
       setValue(nameInput, 'heading');
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
@@ -209,7 +209,7 @@ describe('ComponentPropertiesPanel', () => {
     expect(host.querySelector('.cpp_advanced-note')?.textContent).toMatch(/title.*heading/);
 
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
       await settle(0);
@@ -223,17 +223,17 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     await act(async () => {
       setValue(nameInput, 'heading');
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .ghost') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .ghost')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
@@ -249,7 +249,7 @@ describe('ComponentPropertiesPanel', () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
       await settle(0);
@@ -269,21 +269,21 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
-    const descriptionInput = host.querySelectorAll('.cpp_editor input')[
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
+    const descriptionInput = host.querySelectorAll<HTMLInputElement>('.cpp_editor input')[
       host.querySelectorAll('.cpp_editor input').length - 1
-    ] as HTMLInputElement;
+    ];
     await act(async () => {
       setValue(nameInput, 'heading');
       setValue(descriptionInput, 'Heading text');
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
       await settle(0);
@@ -313,20 +313,20 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ editProperties });
 
     await act(async () => {
-      (host.querySelector('.cpp_head button') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
-    const nameInput = host.querySelector('.cpp_editor input') as HTMLInputElement;
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     await act(async () => {
       setValue(nameInput, 'count');
     });
-    const typeInput = host.querySelector('.cpp_type-field input') as HTMLInputElement;
+    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
     await act(async () => {
       setValue(typeInput, 'number');
     });
     await act(async () => {
-      (host.querySelector('.cpp_editor-actions .primary') as HTMLButtonElement).dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
       await settle(0);
@@ -370,8 +370,8 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ editProperties });
 
     const [first, second] = rows();
-    const box = (node: Element, top: number) => {
-      (node as HTMLElement).getBoundingClientRect = () => ({ top, bottom: top + 24, height: 24, left: 0, right: 200, width: 200 }) as DOMRect;
+    const box = (node: HTMLElement, top: number) => {
+      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 24, height: 24, left: 0, right: 200, width: 200 });
     };
     box(first, 0);
     box(second, 24);
@@ -489,8 +489,8 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ data: advanced });
 
     expect(host.querySelector('.cpp_advanced-note')).toBeTruthy();
-    expect((host.querySelector('.cpp_head button') as HTMLButtonElement).disabled).toBe(true);
-    expect((rows()[0].querySelector('.cpp_row-delete') as HTMLButtonElement).disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('.cpp_head button')!.disabled).toBe(true);
+    expect(rows()[0].querySelector<HTMLButtonElement>('.cpp_row-delete')!.disabled).toBe(true);
 
     // Clicking a row in advanced mode does not open an editor to write from.
     await act(async () => {
@@ -512,8 +512,8 @@ describe('ComponentPropertiesPanel', () => {
     });
 
     expect(host.querySelector('.cpp_editor')).toBeTruthy();
-    for (const field of host.querySelectorAll('.cpp_editor input')) {
-      expect((field as HTMLInputElement).disabled).toBe(true);
+    for (const field of host.querySelectorAll<HTMLInputElement>('.cpp_editor input')) {
+      expect(field.disabled).toBe(true);
     }
     expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy(); // no Save button
     expect(editProperties).not.toHaveBeenCalled();

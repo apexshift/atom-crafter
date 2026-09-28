@@ -14,10 +14,17 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 installTsLoader();
-const { createStarter, STARTERS } = require('../electron/starter.ts') as {
-  createStarter: (options: any) => Promise<any>;
+type StarterModule = {
+  createStarter: (options: Record<string, unknown>) => Promise<{ ok: true; projectPath: string }>;
   STARTERS: Record<string, { create: string }>;
 };
+function requireStarter(): StarterModule {
+  const _m = require('../electron/starter.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as StarterModule;
+}
+const { createStarter, STARTERS } = requireStarter();
 restoreTsLoader();
 const git = (cwd: string, args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
@@ -55,7 +62,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
   let parent: string;
   let dir: string;
   let log: string[];
-  let result: any;
+  let result: { ok: true; projectPath: string };
 
   const calls = () => fs.readFileSync(path.join(root, 'calls.txt'), 'utf8').trim().split('\n');
 
@@ -110,12 +117,13 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
   });
 
   test('what it refuses', async () => {
-    const refuses = async (options: any) => {
+    const refuses = async (options: Record<string, unknown>) => {
       try {
         await createStarter({ npm, parentPath: parent, ...options });
         return '';
-      } catch (err: any) {
-        return err.message;
+      } catch (err: unknown) {
+        if (typeof err === 'object' && err !== null && 'message' in err) return String((err as { message: unknown }).message);
+        return String(err);
       }
     };
     expect(!!(await refuses({ name: 'my-site' })), 'a folder that exists is refused').toBe(true);
@@ -132,8 +140,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     let message = '';
     try {
       await createStarter({ npm: broken, parentPath: parent, name: 'doomed' });
-    } catch (err: any) {
-      message = err.message;
+    } catch (err: unknown) {
+      if (typeof err === 'object' && err !== null && 'message' in err) message = String((err as { message: unknown }).message);
     }
     expect(!!message, ['a scaffolder that fails fails the site', 'it returned as though it worked'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/E404 not found/.test(message), ['with what it printed', message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -143,8 +151,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     let message = '';
     try {
       await createStarter({ npm: path.join(root, 'nowhere', 'npm'), parentPath: parent, name: 'nonpm' });
-    } catch (err: any) {
-      message = err.message;
+    } catch (err: unknown) {
+      if (typeof err === 'object' && err !== null && 'message' in err) message = String((err as { message: unknown }).message);
     }
     expect(/npm could not be found\. Install Node\.js/.test(message), ['a missing npm is said in terms of what to install', message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

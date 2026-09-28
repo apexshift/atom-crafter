@@ -19,7 +19,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
 }
 
 if (typeof globalThis.requestAnimationFrame !== 'function') {
-  globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number;
+  globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => Number(setTimeout(() => cb(Date.now()), 16));
 }
 if (typeof globalThis.cancelAnimationFrame !== 'function') {
   globalThis.cancelAnimationFrame = (id: number) => clearTimeout(id);

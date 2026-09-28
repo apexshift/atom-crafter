@@ -13,6 +13,10 @@ import { ConfirmHost } from '../src/ui/ConfirmDialog.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
 
 describe('asset-delete — the ⋯ on a tile', () => {
   const FILES = [
@@ -31,13 +35,13 @@ describe('asset-delete — the ⋯ on a tile', () => {
         React.createElement(
           React.Fragment,
           null,
-          React.createElement(AssetsPanel, {
+          React.createElement(asLoose(AssetsPanel), {
             project: { path: '/p' },
             showToast: (m: string) => toasts.push(m),
             onOpenFile: () => {},
             onRecordUndo: () => {},
             ...props,
-          } as any),
+          }),
           React.createElement(ConfirmHost)
         )
       );
@@ -61,7 +65,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
   };
 
   beforeAll(async () => {
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       listAssets: async () => ({
         entries: [{ rel: 'public', name: 'public', parent: '', isDir: true }, ...FILES],
       }),
@@ -74,7 +78,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
       moveAsset: async () => ({ ok: true }),
       assetThumb: async () => ({ dataUrl: null }),
       getFilePath: () => '',
-    };
+    });
 
     container = document.createElement('div');
     container.id = 'root';
@@ -93,7 +97,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
       await settle(10);
     });
     container.remove();
-    delete (window as any).avb;
+    vi.unstubAllGlobals();
   });
 
   test('the tile has one, and only one thing in it', async () => {

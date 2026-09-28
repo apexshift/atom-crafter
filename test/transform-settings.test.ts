@@ -8,9 +8,11 @@ import {
   parseOrigin, serializeOrigin, originPreset, ORIGIN_PRESETS,
   takeSelfPerspective, withSelfPerspective,
 } from '../src/style-panel/lib/transform-settings.js';
-import { parseTransforms, serializeTransforms } from '../src/style-panel/lib/transform.js';
-import { parseHideable, serializeHideable } from '../src/style-panel/lib/hideable.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../src/style-panel/lib/transform.js';
+import { parseHideable, serializeHideable, type Hideable } from '../src/style-panel/lib/hideable.js';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {
     expect(JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['left top is the top-left corner', JSON.stringify(parseOrigin('left top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -78,7 +80,7 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
 
   test('it survives editing the layers', () => {
     const start = 'perspective(600px) translate3d(10px, 20px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(45deg)';
-    const round = (value: string, edit: (rows: any[]) => any[]) => {
+    const round = (value: string, edit: (rows: Hideable<Transform>[]) => Hideable<Transform>[]) => {
       const { distance, rest } = takeSelfPerspective(value);
       const rows = parseHideable(rest, ' ', parseTransforms);
       return withSelfPerspective(serializeHideable(edit(rows), ' ', serializeTransforms), distance);
@@ -110,7 +112,7 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
         : undefined;
     await act(async () => {
       root.render(
-        React.createElement(EffectsSection as any, {
+        React.createElement(asLoose(EffectsSection), {
           read,
           busy: false,
           setProp: (prop: string, value: string) => set.push([prop, value]),
@@ -177,12 +179,12 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
       await m.click(hidden);
       expect(m.set.some(([p, v]) => p === 'backface-visibility' && v === 'hidden'), ['Hidden writes backface-visibility', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const child = popup.querySelector('input[aria-label="Children perspective distance"]') as HTMLInputElement;
+      const child = popup.querySelector<HTMLInputElement>('input[aria-label="Children perspective distance"]')!;
       await m.type(child, '500');
       expect(m.set.some(([p, v]) => p === 'perspective' && v === '500px'), ['children perspective writes the property', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!m.set.some(([p, v]) => p === 'transform' && v.includes('perspective')) || m.set.filter(([p]) => p === 'transform').length === 0, ['and never touches the transform', JSON.stringify(m.set.filter(([p]) => p === 'transform'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const self = popup.querySelector('input[aria-label="Self perspective distance"]') as HTMLInputElement;
+      const self = popup.querySelector<HTMLInputElement>('input[aria-label="Self perspective distance"]')!;
       await m.type(self, '500');
       const wrote = m.set.filter(([p]) => p === 'transform').pop();
       expect(!!wrote, ['self perspective writes into the transform', JSON.stringify(m.set)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -212,7 +214,7 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
     expect(!!added && added[1].includes('rotateZ(45deg)'), ['with the layer that was there', JSON.stringify(added)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await e.click(e.trigger()!);
-    const field = document.querySelector('input[aria-label="Self perspective distance"]') as HTMLInputElement | null;
+    const field = document.querySelector<HTMLInputElement>('input[aria-label="Self perspective distance"]');
     expect(field && field.value === '600px', ['the popup shows the perspective already set', field && field.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     await e.done();
   });

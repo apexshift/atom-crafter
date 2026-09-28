@@ -5,10 +5,24 @@
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
+import { vi } from 'vitest'
 import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
 import { setHost } from '../src/style-panel/lib/host.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+
+function makeAvbProxy() {
+  const base: Record<string, unknown> = { platform: 'darwin' };
+  return new Proxy(base, {
+    get(t, p) {
+      if (typeof p === 'string') {
+        if (p in t) return t[p];
+        if (p.startsWith('on')) return () => () => {};
+      }
+      return async () => null;
+    },
+  });
+}
 
 // A typed width applies once the keystrokes pause.
 const WIDTH_WAIT = WIDTH_TYPING_DEBOUNCE_MS + 60
@@ -59,7 +73,7 @@ function mount(host: HTMLDivElement, root: Root, props: Partial<React.ComponentP
 }
 
 function fieldInput(host: HTMLDivElement, label: 'Width' | 'Height') {
-  return host.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement
+  return host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
 }
 
 function setValue(input: HTMLInputElement, value: string) {
@@ -76,16 +90,7 @@ describe('preview toolbar — W/H numeric fields', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    ;(window as any).avb = new Proxy(
-      { platform: 'darwin' },
-      {
-        get: (t, p) => (p in t
-          ? (t as any)[p]
-          : typeof p === 'string' && p.startsWith('on')
-            ? () => () => {}
-            : async () => null),
-      },
-    )
+    vi.stubGlobal('avb', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
 
@@ -120,7 +125,7 @@ describe('preview toolbar — W/H numeric fields', () => {
       setValue(w, '600')
       await settle(WIDTH_WAIT)
     })
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     expect(frame.style.width).toBe('600px')
     expect(device, 'typing a width claims custom, like the drag handle').toBe('custom')
   })
@@ -128,7 +133,7 @@ describe('preview toolbar — W/H numeric fields', () => {
   test('a typed width waits for a pause instead of applying on every keystroke', async () => {
     await mount(host, root)
     const w = fieldInput(host, 'Width')
-    const frame = () => host.querySelector('.frame-sized') as HTMLElement
+    const frame = () => host.querySelector<HTMLElement>('.frame-sized')!
     await act(async () => { setValue(w, '1'); await settle(0) })
     await act(async () => { setValue(w, '14'); await settle(0) })
     await act(async () => { setValue(w, '144'); await settle(0) })
@@ -146,14 +151,14 @@ describe('preview toolbar — W/H numeric fields', () => {
       w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       await settle(0)
     })
-    expect((host.querySelector('.frame-sized') as HTMLElement).style.width).toBe('700px')
+    expect((host.querySelector<HTMLElement>('.frame-sized')!).style.width).toBe('700px')
   })
 
   test('a typed width below the minimum is clamped up, and the field shows the clamp', async () => {
     await mount(host, root)
     const w = fieldInput(host, 'Width')
     await act(async () => { setValue(w, '100'); await settle(WIDTH_WAIT) })
-    expect((host.querySelector('.frame-sized') as HTMLElement).style.width).toBe(`${MIN_PREVIEW_WIDTH}px`)
+    expect((host.querySelector<HTMLElement>('.frame-sized')!).style.width).toBe(`${MIN_PREVIEW_WIDTH}px`)
     expect(w.value).toBe(String(MIN_PREVIEW_WIDTH))
     await act(async () => { setValue(w, '50'); await settle(WIDTH_WAIT) })
     expect(w.value, 'still clamped when the width did not change').toBe(String(MIN_PREVIEW_WIDTH))
@@ -166,7 +171,7 @@ describe('preview toolbar — W/H numeric fields', () => {
       setValue(h, '400')
       await settle(0)
     })
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     expect(frame.style.height).toBe('400px')
   })
 
@@ -181,7 +186,7 @@ describe('preview toolbar — W/H numeric fields', () => {
       setValue(w, '')
       await settle(WIDTH_WAIT)
     })
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     expect(frame.className).toContain('full')
     expect(w.value).toBe('')
   })
@@ -197,17 +202,17 @@ describe('preview toolbar — W/H numeric fields', () => {
       setValue(w, bad)
       await settle(WIDTH_WAIT)
     })
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     // Still showing the last committed value — the bad input never took.
     expect(frame.style.width).toBe('500px')
   })
 
   test('dragging the resize handle updates the W/H fields live (two-way sync)', async () => {
     await mount(host, root)
-    const handle = host.querySelector('.rz-e') as HTMLElement
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const handle = host.querySelector<HTMLElement>('.rz-e')!
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     Object.defineProperty(frame, 'offsetWidth', { value: 500, configurable: true })
-    const wrap = host.querySelector('.preview-frame-wrap') as HTMLElement
+    const wrap = host.querySelector<HTMLElement>('.preview-frame-wrap')!
     Object.defineProperty(wrap, 'clientWidth', { value: 2000, configurable: true })
 
     await act(async () => {
@@ -239,7 +244,7 @@ describe('preview toolbar — W/H numeric fields', () => {
     // Re-mount with device now 'tablet', as App would after onDevice fires
     // for a button click — the effect that clears customW keys off `device`.
     await mount(host, root, { device: 'tablet', onDevice })
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     const tabletWidth = DEFAULT_BREAKPOINTS.find((bp) => bp.id === 'tablet')!.maxWidth
     expect(frame.style.width).toBe(`${tabletWidth}px`)
   })
@@ -249,30 +254,32 @@ describe('preview toolbar — width lock (#218)', () => {
   let host: HTMLDivElement
   let root: Root
   let paneW = 1000
-  const RO: any[] = []
-  const OrigRO = (globalThis as any).ResizeObserver
+  type ROInstance = { cb: (entries: unknown[]) => void }
+  const RO: ROInstance[] = []
   beforeEach(() => {
     paneW = 1000
     RO.length = 0
-    ;(globalThis as any).ResizeObserver = class { cb: any; constructor(cb: any) { this.cb = cb; RO.push(this) } observe() {} disconnect() {} unobserve() {} }
+    vi.stubGlobal('ResizeObserver', class {
+      cb: (entries: unknown[]) => void;
+      constructor(cb: (entries: unknown[]) => void) { this.cb = cb; RO.push(this); }
+      observe() {} disconnect() {} unobserve() {}
+    })
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => paneW })
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
-      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
-    })
+    vi.stubGlobal('avb', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
   afterEach(() => {
     root.unmount()
     host.remove()
-    ;(globalThis as any).ResizeObserver = OrigRO
-    delete (HTMLElement.prototype as any).clientWidth
+    vi.unstubAllGlobals()
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: undefined })
   })
-  const lockBtn = () => host.querySelector('.wh-lock') as HTMLElement
+  const lockBtn = () => host.querySelector<HTMLElement>('.wh-lock')!
   const resize = (w: number) => act(async () => { paneW = w; RO.forEach((r) => r.cb()); await settle(0) })
-  const frameW = () => (host.querySelector('.frame-sized') as HTMLElement).style.width
+  const frameW = () => (host.querySelector<HTMLElement>('.frame-sized')!).style.width
   const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(0) })
 
   test('clicking W toggles a lock icon on and off', async () => {
@@ -302,7 +309,7 @@ describe('preview toolbar — width lock (#218)', () => {
     await mount(host, root)
     await click(lockBtn())
     await resize(500)
-    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
+    const zoom = host.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!
     expect(zoom.value).toBe(String(Math.round(((500) / 1000) * 100)))
   })
 
@@ -329,7 +336,7 @@ describe('preview toolbar — width lock (#218)', () => {
     await mount(host, root, { device: 'desktop' })
     const w = fieldInput(host, 'Width')
     await act(async () => { setValue(w, '1920'); await settle(WIDTH_WAIT) })
-    const zoom = () => (host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement).value
+    const zoom = () => (host.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!).value
     expect(zoom()).toBe(String(Math.round(((1000) / 1920) * 100)))
     await click(lockBtn())
     await mount(host, root, { device: 'tablet' })
@@ -376,26 +383,25 @@ describe('preview toolbar — "-" hard reset', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
-      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
-    })
+    vi.stubGlobal('avb', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
   afterEach(() => {
     root.unmount()
     host.remove()
-    delete (HTMLElement.prototype as any).clientWidth
+    vi.unstubAllGlobals()
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: undefined })
   })
   const minus = (el: HTMLElement) => act(async () => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }))
     await settle(0)
   })
-  const frame = () => host.querySelector('.frame-sized') as HTMLElement
+  const frame = () => host.querySelector<HTMLElement>('.frame-sized')!
 
   test('- in W clears the typed width and the lock', async () => {
     await mount(host, root)
     await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(WIDTH_WAIT) })
-    ;(host.querySelector('.wh-lock') as HTMLElement).click()
+    ;(host.querySelector<HTMLElement>('.wh-lock')!).click()
     await minus(fieldInput(host, 'Width'))
     expect(frame().style.width).toBe('1000px')
     expect(fieldInput(host, 'Width').className).not.toContain('is-locked')
@@ -414,7 +420,7 @@ describe('preview toolbar — "-" hard reset', () => {
     await mount(host, root)
     await act(async () => { setValue(fieldInput(host, 'Width'), '1920'); await settle(WIDTH_WAIT) })
     await act(async () => { setValue(fieldInput(host, 'Height'), '1200'); await settle(0) })
-    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
+    const zoom = host.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!
     expect(zoom.value).not.toBe('100')
     await minus(zoom)
     expect(zoom.value).toBe('100')

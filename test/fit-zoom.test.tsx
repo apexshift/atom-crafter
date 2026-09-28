@@ -33,16 +33,18 @@ describe('preview frame auto-fit', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    ;(window as any).avb = new Proxy({ platform: 'darwin' } as any, {
-      get: (t, p: any) => (p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
-    })
+    const avbBase: Record<string, unknown> = { platform: 'darwin' };
+    vi.stubGlobal('avb', new Proxy(avbBase, {
+      get: (t, p) => (typeof p === 'symbol' ? undefined : p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
+    }))
     setHost({ differingBreakpoints: [] })
   })
   afterEach(() => {
     root.unmount()
     host.remove()
-    delete (HTMLElement.prototype as any).clientWidth
-    delete (HTMLElement.prototype as any).clientHeight
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
   })
 
   test('scales an over-wide frame down, and removes it when it fits again', async () => {
@@ -60,9 +62,9 @@ describe('preview frame auto-fit', () => {
       )
       await settle()
     })
-    const w = host.querySelector('input[aria-label="Width"]') as HTMLInputElement
-    const zoom = host.querySelector('input[aria-label="Zoom"]') as HTMLInputElement
-    const frame = host.querySelector('.frame-sized') as HTMLElement
+    const w = host.querySelector<HTMLInputElement>('input[aria-label="Width"]')!
+    const zoom = host.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!
+    const frame = host.querySelector<HTMLElement>('.frame-sized')!
     const type = async (v: string) => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
       await act(async () => {
@@ -82,7 +84,7 @@ describe('preview frame auto-fit', () => {
     expect(frame.style.transform).not.toContain('scale')
 
     // Height-limited: 600 wide fits, but 1400 tall vs the full 768 → ~55%.
-    const h = host.querySelector('input[aria-label="Height"]') as HTMLInputElement
+    const h = host.querySelector<HTMLInputElement>('input[aria-label="Height"]')!
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
     await act(async () => {
       setter.call(h, '1400')

@@ -3,7 +3,7 @@
 // Ported from test/opened-class.js
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, PRELOAD, type CanvasMessage } from './loadPreload.ts';
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
 
 const BODY = `
@@ -29,12 +29,12 @@ const BODY = `
 function stubSteppingRects(win: Window) {
   const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
   let top = 0;
-  (win.Element.prototype as any).getBoundingClientRect = function () {
-    if (['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'TITLE', 'HEAD'].includes((this as Element).tagName)) return { ...NO_BOX };
+  Object.defineProperty(win.Element.prototype, 'getBoundingClientRect', { configurable: true, value: function (this: Element) {
+    if (['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'TITLE', 'HEAD'].includes(this.tagName)) return { ...NO_BOX };
     const y = (top += 50);
     return { x: 0, y, width: 200, height: 40, left: 0, top: y, right: 200, bottom: y + 40 };
-  };
-  (win.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+  } });
+  Object.defineProperty(win.Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => ({ ...NO_BOX }) });
 }
 
 function bindFrame(win: Window, loaded: ReturnType<typeof loadPreload>, markedOnLoad: string) {
@@ -123,13 +123,13 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
     test('reported classes exclude the atomcrafter-opened class', () => {
       canvas.track('0.1', 1);
       const classesFor = (p: string) => {
-        const rects = canvas.sent.filter((m: any) => m.type === 'avb:rects').pop();
+        const rects = canvas.sent.filter((m: CanvasMessage) => m.type === 'avb:rects').pop();
         const list = (rects?.classes || {})[p];
         return list ? list.flat() : [];
       };
       expect(classesFor('0.1').includes('card'), ['the marked element still reports its own class', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!classesFor('0.1').includes('atomcrafter-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      const nodeClasses = canvas.sent.filter((m: any) => m.type === 'avb:node-classes').pop();
+      const nodeClasses = canvas.sent.filter((m: CanvasMessage) => m.type === 'avb:node-classes').pop();
       expect(!JSON.stringify(nodeClasses?.classes || {}).includes('atomcrafter-'), ['nor in the classes the navigator reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });

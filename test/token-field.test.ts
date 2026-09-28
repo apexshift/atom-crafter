@@ -12,7 +12,8 @@ const chip = (text: string, name: string) => ({ text, name, type: 'size' });
 const PADDING = 'var(--space-1) var(--space-2)';
 const chips = [chip('var(--space-1)', 'space-1'), chip('var(--space-2)', 'space-2')];
 
-const draw = (value: string, list: any[], code?: boolean) => {
+type Chip = { text: string; name: string; type: string };
+const draw = (value: string, list: Chip[], code?: boolean) => {
   const host = document.createElement('div');
   host.innerHTML = buildTokenHtml(value, list, code);
   document.body.appendChild(host);
@@ -37,14 +38,14 @@ describe('token-field — chips, and the space between them', () => {
 
     test('the value round-trips', () => {
       const host = draw(PADDING, chips);
-      const back = (root: Element) => serializeTokens(root as HTMLElement, PADDING, PADDING);
+      const back = (root: Element) => { if (!(root instanceof HTMLElement)) throw new Error('expected HTMLElement'); return serializeTokens(root, PADDING, PADDING); };
       expect(back(host) === PADDING, ['the value comes back as it went in', back(host)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('same with syntax colouring on', () => {
       const host = draw(PADDING, chips, true);
       expect(host.querySelectorAll('.embed-editor_varconnect-space').length === 1, ['the same with syntax colouring on', host.innerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      const back = (root: Element) => serializeTokens(root as HTMLElement, PADDING, PADDING);
+      const back = (root: Element) => { if (!(root instanceof HTMLElement)) throw new Error('expected HTMLElement'); return serializeTokens(root, PADDING, PADDING); };
       expect(back(host) === PADDING, ['and it still round-trips', back(host)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });

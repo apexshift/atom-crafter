@@ -7,9 +7,13 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { vi } from 'vitest';
 import EmbedEditor, { SelectorPicker } from '../src/style-panel/EmbedEditor.tsx';
-import { setHost } from '../src/style-panel/lib/host.ts';
+import { setHost, type HostNode } from '../src/style-panel/lib/host.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 describe('selector-well — spinner while the scan is running', () => {
@@ -24,7 +28,7 @@ describe('selector-well — spinner while the scan is running', () => {
     const show = async (props: Record<string, unknown> = {}) =>
       act(async () => {
         reactRoot.render(
-          React.createElement(SelectorPicker as any, {
+          React.createElement(asLoose(SelectorPicker), {
             selectors: [],
             suggestions: [],
             activeSelector: '',
@@ -63,18 +67,18 @@ describe('selector-well — spinner while the scan is running', () => {
 
     const READ_MS = 250;
     const SHEET = { rel: 'src/styles/main.css', name: 'main.css', path: '/p/src/styles/main.css', size: 10 };
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       listStyleFiles: async () => ({ files: [] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),
       readStyleFile: () =>
         new Promise((r) => setTimeout(() => r({ css: 'section { margin: 0 } .card { color: red }' }), READ_MS)),
-    };
+    });
 
-    const NODES = [
+    const NODES: HostNode[] = [
       { id: 'n1', kind: 'element', name: 'section', props: {} },
       { id: 'n2', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } },
-    ] as any[];
+    ];
     setHost({
       projectPath: '/p',
       nodes: NODES,
@@ -87,7 +91,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     const panel = document.createElement('div');
     document.body.appendChild(panel);
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = false;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
     const panelRoot = createRoot(panel);
     panelRoot.render(React.createElement(EmbedEditor));
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -140,6 +144,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     panelRoot.unmount();
     panel.remove();
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.unstubAllGlobals();
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   }, 15000);
 });

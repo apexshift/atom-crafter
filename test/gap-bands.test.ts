@@ -19,21 +19,24 @@ function loadGapBandsFor(window: Window & typeof globalThis) {
   const { outputText } = ts.transpileModule(body, {
     compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
   });
+  type GapBandFn = (el: Element, cs: Record<string, string>) => Array<{ axis: string; x: number; y: number; w: number; h: number }>;
   // eslint-disable-next-line no-new-func
-  return new Function('window', `${outputText}\nreturn gapBandsFor;`)(window) as (el: Element, cs: Record<string, string>) => Array<{ axis: string; x: number; y: number; w: number; h: number }>;
+  const raw: unknown = new Function('window', `${outputText}\nreturn gapBandsFor;`)(window);
+  if (typeof raw !== 'function') throw new Error('gapBandsFor is not a function');
+  return raw as GapBandFn;
 }
 
 describe('gap-bands — where an element\'s gap actually is on the page', () => {
 
   const place = (el: Element, box: { x: number; y: number; w: number; h: number }) => {
-    (el as any).getBoundingClientRect = () => ({
+    Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => ({
       left: box.x,
       top: box.y,
       right: box.x + box.w,
       bottom: box.y + box.h,
       width: box.w,
       height: box.h,
-    });
+    }) });
   };
 
   const parentWith = (styles: Record<string, string>, kids: Array<{ x: number; y: number; w: number; h: number; display?: string }>) => {
@@ -41,10 +44,14 @@ describe('gap-bands — where an element\'s gap actually is on the page', () => 
     for (const k of kids) {
       const child = document.createElement('div');
       place(child, k);
-      (child as any).__display = k.display || 'block';
+      Object.defineProperty(child, '__display', { configurable: true, value: k.display || 'block' });
       el.appendChild(child);
     }
-    window.getComputedStyle = (node: any) => ({ display: node.__display || 'block' }) as any;
+    Object.defineProperty(window, 'getComputedStyle', { configurable: true, value: (node: Element) => {
+      const d = Object.getOwnPropertyDescriptor(node, '__display');
+      const disp = typeof d?.value === 'string' ? d.value : 'block';
+      return { display: disp };
+    } });
     return { el, cs: styles };
   };
 

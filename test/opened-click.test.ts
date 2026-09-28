@@ -2,8 +2,8 @@
 // Clicking the component you have open.
 // Ported from test/opened-click.js
 
-import { canvasClickAction } from '../src/canvasClick.js';
-import { designHash, loadPreload } from './loadPreload.ts';
+import { canvasClickAction, type CanvasClickResult } from '../src/canvasClick.ts';
+import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
@@ -12,8 +12,8 @@ const instance = (page: string, label: string) =>
   `<button data-avb-p="${ROOT_PATH} ${page}" class="button">${label}</button>`;
 
 describe('opened-click — the tag the markup came with', () => {
-  let sent: any[];
-  let post: (data: any) => void;
+  let sent: CanvasMessage[];
+  let post: (data: CanvasCommand) => void;
   let buttons: Element[];
 
   beforeAll(async () => {
@@ -28,12 +28,18 @@ describe('opened-click — the tag the markup came with', () => {
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
     const boxes = new WeakMap();
     let top = 0;
-    (window.Element.prototype as any).getBoundingClientRect = function () {
-      let b = boxes.get(this);
-      if (!b) { const y = (top += 50); b = { x: 0, y, width: 120, height: 40, left: 0, top: y, right: 120, bottom: y + 40 }; boxes.set(this, b); }
-      return b;
-    };
-    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: function (this: Element) {
+        let b = boxes.get(this);
+        if (!b) { const y = (top += 50); b = Object.assign(new DOMRect(), { x: 0, y, width: 120, height: 40, left: 0, top: y, right: 120, bottom: y + 40 }); boxes.set(this, b); }
+        return b;
+      },
+    });
+    Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => Object.assign(new DOMRect(), NO_BOX),
+    });
 
     const loaded = loadPreload(window);
     sent = loaded.sent;
@@ -50,11 +56,11 @@ describe('opened-click — the tag the markup came with', () => {
   const clickOn = (el: Element) => {
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    return sent.filter((m: any) => m.type === 'avb:click-node').pop();
+    return sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
   };
 
-  const actionFor = (msg: any, focusPath = '0.2') =>
-    msg ? (canvasClickAction({ path: msg.path, outside: !!msg.outside, focusPath, scope: SCOPE }) as any).kind : '(nothing reported)';
+  const actionFor = (msg: CanvasMessage | undefined, focusPath = '0.2'): CanvasClickResult['kind'] | '(nothing reported)' =>
+    msg ? canvasClickAction({ path: msg.path ?? null, outside: !!msg.outside, focusPath, scope: SCOPE }).kind : '(nothing reported)';
 
   test('the row rendered', () => {
     expect(buttons.length === 3, ['the row rendered', String(buttons.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

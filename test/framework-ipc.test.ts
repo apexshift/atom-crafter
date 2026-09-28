@@ -10,9 +10,19 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+declare global {
+  var window: { avb: Record<string, unknown> } | undefined;
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+function requireModule() {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as typeof import('module');
+}
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -40,16 +50,19 @@ const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
   if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
-  return realRequire.apply(this, arguments as any);
+  return realRequire.call(this, id);
 };
 
-const {
-  registerFramework,
-  cleanupFramework,
-} = require('../electron/framework.ts') as {
-  registerFramework: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
-  cleanupFramework: () => void;
-};
+function requireFramework() {
+  const _m = require('../electron/framework.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    registerFramework: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;
+    cleanupFramework: () => void;
+  };
+}
+const { registerFramework, cleanupFramework } = requireFramework();
 
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -102,9 +115,11 @@ describe('framework:read', () => {
 
   test('returns an error object when the file is malformed JSON', async () => {
     fs.writeFileSync(path.join(projectDir, 'atomcrafter.framework.json'), '{bad json', 'utf8');
-    const result = await callHandle('framework:read') as any;
+    const result = await callHandle('framework:read');
     expect(result).toHaveProperty('error');
-    expect(typeof result.error).toBe('string');
+    if (typeof result === 'object' && result !== null && 'error' in result) {
+      expect(typeof result.error).toBe('string');
+    }
   });
 });
 
@@ -230,13 +245,13 @@ describe('framework:write — first-write import injection', () => {
 
 describe('framework:write — needsManualImport', () => {
   test('returns needsManualImport: true when no src/layouts/ directory exists', async () => {
-    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' }) as any;
+    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' });
     expect(result).toMatchObject({ ok: true, needsManualImport: true });
   });
 
   test('returns needsManualImport: true when layouts dir is empty', async () => {
     fs.mkdirSync(path.join(projectDir, 'src', 'layouts'), { recursive: true });
-    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' }) as any;
+    const result = await callHandle('framework:write', { settings: { colors: [] }, css: '' });
     expect(result).toMatchObject({ ok: true, needsManualImport: true });
   });
 
@@ -292,7 +307,7 @@ describe('module registration', () => {
 describe('ipc.framework wrappers', () => {
   test('framework:read wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    globalThis.window = {
       avb: { frameworkRead: () => Promise.resolve({ colors: [] }) },
     };
     const result = await ipc.framework.read();
@@ -301,7 +316,7 @@ describe('ipc.framework wrappers', () => {
 
   test('framework:read wrapper returns error on failure', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    globalThis.window = {
       avb: { frameworkRead: () => Promise.reject(new Error('no project')) },
     };
     const result = await ipc.framework.read();
@@ -310,7 +325,7 @@ describe('ipc.framework wrappers', () => {
 
   test('framework:write wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    (globalThis as any).window = {
+    globalThis.window = {
       avb: { frameworkWrite: () => Promise.resolve({ ok: true }) },
     };
     const result = await ipc.framework.write({ settings: { colors: [] }, css: '' });

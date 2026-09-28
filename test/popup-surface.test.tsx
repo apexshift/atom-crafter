@@ -15,7 +15,9 @@ test('renders children in the popup-surface skin, keeping the consumer class, st
   await act(async () => {
     root.render(<PopupSurface ref={ref} role="menu" className="bind-menu" style={{ left: 5 }}>hi</PopupSurface>);
   });
-  const el = host.firstElementChild as HTMLElement;
+  const rawEl = host.firstElementChild;
+  if (!(rawEl instanceof HTMLElement)) throw new Error('expected HTMLElement');
+  const el = rawEl;
   expect(el.className).toBe('popup-surface bind-menu');
   expect(el.getAttribute('role')).toBe('menu');
   expect(el.style.left).toBe('5px');

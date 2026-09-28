@@ -16,15 +16,37 @@ import PalettePanel from '../src/panels/PalettePanel.jsx';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
 const require = createRequire(import.meta.url);
-const { componentFile } = require('../electron/componentFile.ts') as { componentFile: (opts: any) => any };
-const { parsePage, parsePropSchema } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: any };
-  parsePropSchema: (src: string) => { name: string }[];
-};
-const { componentUsage, countIn } = require('../electron/componentUsage.ts') as {
-  componentUsage: (opts: any) => { files: any[]; total: number };
-  countIn: (text: string, name: string) => number;
-};
+function requireComponentFile() {
+  const _m = require('../electron/componentFile.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as { componentFile: (opts: Record<string, unknown>) => { rel: string; text: string } };
+}
+const { componentFile } = requireComponentFile();
+type ParsedNode = { kind: string; name?: string; children?: ParsedNode[]; props?: Record<string, { value: string }> };
+type ParsedModel = { nodes: ParsedNode[]; imports: { name: string }[] };
+function requireAstroParser() {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    parsePage: (src: string) => { model: ParsedModel };
+    parsePropSchema: (src: string) => { name: string }[];
+  };
+}
+const { parsePage, parsePropSchema } = requireAstroParser();
+type UsageFile = { rel: string; path: string; kind: string; count: number };
+type UsageResult = { files: UsageFile[]; total: number };
+function requireComponentUsage() {
+  const _m = require('../electron/componentUsage.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    componentUsage: (opts: Record<string, unknown>) => UsageResult;
+    countIn: (text: string, name: string) => number;
+  };
+}
+const { componentUsage, countIn } = requireComponentUsage();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 describe('component-create — making a component out of what is selected', () => {
@@ -61,7 +83,7 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('what it reads from the page', () => {
-    const el = (name: string, props?: any, children?: any[]) => ({
+    const el = (name: string, props?: Record<string, unknown>, children?: unknown[]) => ({
       id: name,
       kind: 'element',
       name,
@@ -69,7 +91,7 @@ describe('component-create — making a component out of what is selected', () =
       children: children || [],
     });
     const scope = ['title', 'items', 'show', 'count', 'post', 'link'];
-    const reads = (node: any, want: string[], why: string) => {
+    const reads = (node: unknown, want: string[], why: string) => {
       const got = propsForExtraction(node, scope);
       expect(JSON.stringify(got) === JSON.stringify(want), [why, JSON.stringify(got)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     };
@@ -143,9 +165,9 @@ describe('component-create — making a component out of what is selected', () =
   describe('the file', () => {
     let project: string;
     let pagePath: string;
-    let card: any;
-    let imports: any[];
-    let made: any;
+    let card: Record<string, unknown>;
+    let imports: { name: string; path: string }[];
+    let made: { rel: string; text: string };
 
     beforeAll(() => {
       project = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-comp-'));
@@ -241,7 +263,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(made.text.indexOf('</article>') < made.text.indexOf('<style>') && made.text.indexOf('<style>') < made.text.indexOf('<script>'), ['after the markup, style before script', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(made.text.endsWith('</script>\n'), ['and the file ends cleanly', JSON.stringify(made.text.slice(-20))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const { model } = parsePage(made.text);
-      expect(model.nodes.slice(-2).map((n: any) => n.kind), 'they parse as blocks of their own').toEqual(['raw', 'raw']);
+      expect(model.nodes.slice(-2).map((n) => n.kind), 'they parse as blocks of their own').toEqual(['raw', 'raw']);
     });
 
     test('what it refuses', () => {
@@ -249,8 +271,8 @@ describe('component-create — making a component out of what is selected', () =
         let message: string | null = null;
         try {
           run();
-        } catch (e: any) {
-          message = String(e.message || e);
+        } catch (e: unknown) {
+          message = String(e instanceof Error ? e.message : e);
         }
         expect(!!message && expectRe.test(message), [what, message === null ? 'no error' : message].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       };
@@ -286,8 +308,8 @@ describe('component-create — making a component out of what is selected', () =
           (() => {
             try {
               componentFile({ projectPath: project, pagePath, name: 'Projectcard', nodes: [card] });
-            } catch (e: any) {
-              return e.message;
+            } catch (e: unknown) {
+              return e instanceof Error ? e.message : String(e);
             }
           })()
         ), ['the refusal names the file that is already there', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -295,12 +317,12 @@ describe('component-create — making a component out of what is selected', () =
 
     test('it round-trips', () => {
       const reparsed = parsePage(fs.readFileSync(made.path, 'utf8'));
-      const root = reparsed.model.nodes.find((n: any) => n.kind === 'element');
+      const root = reparsed.model.nodes.find((n: ParsedNode) => n.kind === 'element');
       expect(!!root, ['the written file parses back', JSON.stringify(reparsed.model.nodes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(root?.name === 'article', ['as the same element', root?.name].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(root?.props?.class?.value === 'project-card', ['with its classes', JSON.stringify(root?.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c: any) => c.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(reparsed.model.imports.some((i: any) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.model.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c) => c.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(reparsed.model.imports.some((i) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.model.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -332,8 +354,8 @@ describe('component-create — making a component out of what is selected', () =
       put('src/pages/decoys.astro', '<SectionList />\n<MySection />\n</Section>\n');
 
       const found = componentUsage({ projectPath: proj, name: 'Section', exclude: selfPath });
-      const byRel = Object.fromEntries(found.files.map((f: any) => [f.rel, f]));
-      expect(found.files.length === 5, ['every file holding one is listed', JSON.stringify(found.files.map((f: any) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const byRel = Object.fromEntries(found.files.map((f) => [f.rel, f]));
+      expect(found.files.length === 5, ['every file holding one is listed', JSON.stringify(found.files.map((f) => f.rel))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(byRel['src/components/Talker.astro']?.count === 1, ['a name written in the frontmatter is code talking, not an instance', JSON.stringify(byRel['src/components/Talker.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(byRel['src/pages/notes.md']?.count === 1, ['a markdown page counts — it renders components too', JSON.stringify(byRel['src/pages/notes.md'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(byRel['src/pages/index.astro']?.count === 2, ['with how many each holds', JSON.stringify(byRel['src/pages/index.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -353,7 +375,7 @@ describe('component-create — making a component out of what is selected', () =
         name: 'BaseLayout',
         exclude: path.join(proj, 'src/layouts/BaseLayout.astro'),
       });
-      const layoutBy = Object.fromEntries(layout.files.map((f: any) => [f.rel, f.count]));
+      const layoutBy = Object.fromEntries(layout.files.map((f) => [f.rel, f.count]));
       expect(layoutBy['src/pages/aliased.astro'] === 1, ['a component imported under another name still counts', JSON.stringify(layout.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(layoutBy['src/pages/relative.astro'] === 2, ['however the import is written — alias or relative path', JSON.stringify(layout.files)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(layout.total === 3, ['and the total is what the palette will show', String(layout.total)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -369,7 +391,7 @@ describe('component-create — making a component out of what is selected', () =
       const out = componentFile({ projectPath: dir, pagePath: path.join(dir, 'src/pages/index.astro'), name: 'Fresh', blank: true });
       expect(out.rel).toBe('src/components/Fresh.astro');
       const { model } = parsePage(out.text);
-      expect(model.nodes.map((n: any) => n.kind)).toEqual(['element', 'raw', 'raw']);
+      expect(model.nodes.map((n) => n.kind)).toEqual(['element', 'raw', 'raw']);
       expect(out.text).toMatch(/^<div><\/div>[\s\S]*<style>[\s\S]*<script>/);
       expect(() => componentFile({ projectPath: dir, pagePath: '', name: 'lower', blank: true })).toThrow(/capital/);
     } finally {
@@ -402,10 +424,10 @@ describe('component-create — making a component out of what is selected', () =
         );
         await new Promise((r) => setTimeout(r, 10));
       });
-      const btn = container.querySelector('button[aria-label="New component"]') as HTMLButtonElement;
+      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="New component"]')!;
       expect(btn.disabled, 'it needs no selection').toBe(false);
       await act(async () => { btn.click(); await new Promise((r) => setTimeout(r, 10)); });
-      const field = document.querySelector('.modal input') as HTMLInputElement;
+      const field = document.querySelector<HTMLInputElement>('.modal input')!;
       expect(field.value).toBe('');
       expect(document.querySelector('.modal .check-row'), 'no props offer for a blank one').toBeNull();
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -414,7 +436,7 @@ describe('component-create — making a component out of what is selected', () =
         field.dispatchEvent(new Event('input', { bubbles: true }));
         await new Promise((r) => setTimeout(r, 5));
       });
-      const create = [...document.querySelectorAll('.modal-footer button')].find((b) => /Create/.test(b.textContent || '')) as HTMLButtonElement;
+      const create = [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) => /Create/.test(b.textContent || ''))!;
       await act(async () => { create.click(); await new Promise((r) => setTimeout(r, 10)); });
       expect(blanks).toEqual(['HeroBox']);
       expect(document.querySelector('.modal')).toBeNull();
@@ -456,7 +478,7 @@ describe('component-create — making a component out of what is selected', () =
       // One group, so it starts open.
       const del = container.querySelectorAll('button.palette-delete');
       expect(del.length).toBe(2);
-      await act(async () => { (container.querySelector('button[aria-label="Delete Card"]') as HTMLButtonElement).click(); });
+      await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Delete Card"]')!.click(); });
       expect(deleted).toEqual(['Card']);
     } finally {
       root.unmount();
@@ -466,16 +488,16 @@ describe('component-create — making a component out of what is selected', () =
 
   test('the panel', async () => {
     // ShortcutTooltip reads the platform off the bridge.
-    (window as any).avb = { platform: 'darwin' };
+    vi.stubGlobal('avb', { platform: 'darwin' });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    const created: any[] = [];
+    const created: { name: string; withProps?: boolean }[] = [];
     const opened: string[] = [];
     let instancesHere: { id: string }[] = [];
-    let usageAnswer: any = { files: [] };
+    let usageAnswer: UsageResult | { error: string } = { files: [], total: 0 };
     let request = 0;
-    const render = (createFrom: any) =>
+    const render = (createFrom: { reason: string } | { name: string; label: string; props: string[] }) =>
       act(async () => {
         root.render(
           React.createElement(PalettePanel, {
@@ -488,7 +510,7 @@ describe('component-create — making a component out of what is selected', () =
             onInsert: () => {},
             onDragBegin: () => {},
             createFrom,
-            onCreateComponent: (name: string, options: any) => created.push({ name, ...options }),
+            onCreateComponent: (name: string, options: { withProps?: boolean }) => created.push({ name, ...options }),
             onCreateBlankComponent: () => {},
             onDeleteComponent: () => {},
             onUsage: async () => usageAnswer,
@@ -500,7 +522,7 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 10));
       });
 
-    const makeButton = () => [...container.querySelectorAll('.panel-header button')].pop() as HTMLButtonElement | undefined;
+    const makeButton = () => [...container.querySelectorAll<HTMLButtonElement>('.panel-header button')].pop();
 
     try {
       await render({ reason: 'Select an element on the canvas first.' });
@@ -526,11 +548,9 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 10));
       });
 
-      const field = () => document.querySelector('.modal input') as HTMLInputElement | null;
+      const field = () => document.querySelector<HTMLInputElement>('.modal input');
       const createBtn = () =>
-        [...document.querySelectorAll('.modal-footer button')].find((b) => /Create/.test(b.textContent || '')) as
-          | HTMLButtonElement
-          | undefined;
+        [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) => /Create/.test(b.textContent || ''));
       expect(!!field(), ['the name is asked for', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(field()?.value === 'ProjectCard', ['prefilled with the name the element already goes by', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(createBtn()?.disabled === true, ['a name already in use blocks Create', String(createBtn()?.disabled)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -596,7 +616,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ name: 'Card', label: '<article>', props: [] });
       expect(!!document.querySelector('.modal'), ['the shortcut asks for the name', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
+        [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));
@@ -606,7 +626,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ name: 'Card', label: '<article>', props: [] });
       expect(!!document.querySelector('.modal'), ['and pressing it again asks again', 'no dialog'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
+        [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));
@@ -635,19 +655,15 @@ describe('component-create — making a component out of what is selected', () =
       };
       await render({ reason: 'Select an element on the canvas first.' });
       const countButton = () =>
-        [...container.querySelectorAll('.palette-instances')].find((b) => /2 instances/.test(b.textContent || '')) as
-          | HTMLButtonElement
-          | undefined;
+        [...container.querySelectorAll<HTMLButtonElement>('.palette-instances')].find((b) => /2 instances/.test(b.textContent || ''));
       expect(!!countButton(), ['the count is a control, not just text', 'no button'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(([...container.querySelectorAll('.palette-instances')].find((b) => /0 instances/.test(b.textContent || '')) as
-          | HTMLButtonElement
-          | undefined)?.disabled === true, ['and a component nothing uses has nothing to open', 'enabled with no instances'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect([...container.querySelectorAll<HTMLButtonElement>('.palette-instances')].find((b) => /0 instances/.test(b.textContent || ''))?.disabled === true, ['and a component nothing uses has nothing to open', 'enabled with no instances'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
         countButton()!.click();
         await new Promise((r) => setTimeout(r, 20));
       });
-      const popup = () => document.querySelector('.instances-popup') as HTMLElement | null;
+      const popup = () => document.querySelector<HTMLElement>('.instances-popup');
       expect(!!popup(), ['clicking it opens the list', 'no popup'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const rowText = () => [...popup()!.querySelectorAll('.instances-row')].map((r) => r.textContent!.trim());
       expect(rowText().slice(0, 2).every((t) => /Button/.test(t)), ['the instances on the open file come first, one row each', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -655,7 +671,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(rowText().some((t) => t.startsWith('about')), ['a page reads as its route, not its path', rowText().join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       await act(async () => {
-        ([...popup()!.querySelectorAll('.instances-row')] as HTMLElement[]).find((r) => /about/.test(r.textContent || ''))!.click();
+        [...popup()!.querySelectorAll<HTMLElement>('.instances-row')].find((r) => /about/.test(r.textContent || ''))!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(opened.join(',') === 'src/pages/about.astro', ['clicking a file opens it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -667,29 +683,29 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 20));
       });
       await act(async () => {
-        (popup()!.querySelectorAll('.instances-row')[0] as HTMLElement).click();
+        popup()!.querySelectorAll<HTMLElement>('.instances-row')[0].click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(opened.join(',') === 'node:n1', ['clicking an instance on this page selects it', opened.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
         configurable: true,
-        get() {
-          return (this as HTMLElement).classList?.contains('instances-popup') ? 200 : 0;
+        get(this: HTMLElement) {
+          return this.classList?.contains('instances-popup') ? 200 : 0;
         },
       });
       Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
         configurable: true,
-        get() {
-          return (this as HTMLElement).classList?.contains('instances-popup') ? 260 : 0;
+        get(this: HTMLElement) {
+          return this.classList?.contains('instances-popup') ? 260 : 0;
         },
       });
-      (window as any).innerHeight = 768;
-      (window as any).innerWidth = 1200;
+      vi.stubGlobal('innerHeight', 768);
+      vi.stubGlobal('innerWidth', 1200);
       const openAt = async (rect: { left: number; top: number; bottom: number }) => {
         const btn = countButton()!;
         btn.getBoundingClientRect = () =>
-          ({ ...rect, right: rect.left + 80, width: 80, height: rect.bottom - rect.top, x: rect.left, y: rect.top, toJSON: () => {} }) as DOMRect;
+          Object.assign(new DOMRect(), { ...rect, right: rect.left + 80, width: 80, height: rect.bottom - rect.top, x: rect.left, y: rect.top });
         await act(async () => {
           btn.click();
           await new Promise((r) => setTimeout(r, 20));
@@ -698,7 +714,7 @@ describe('component-create — making a component out of what is selected', () =
       };
       const close = () =>
         act(async () => {
-          (popup()?.querySelector('.instances-head button') as HTMLElement | null)?.click();
+          popup()?.querySelector<HTMLElement>('.instances-head button')?.click();
           await new Promise((r) => setTimeout(r, 5));
         });
 
@@ -714,13 +730,13 @@ describe('component-create — making a component out of what is selected', () =
       expect(low!.style.top === '494px', ['a row near the bottom opens directly above it instead', `${low!.style.top} — should end just above the row, not float away from it`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
 
-      (window as any).innerHeight = 0;
-      (window as any).innerWidth = 0;
+      vi.stubGlobal('innerHeight', 0);
+      vi.stubGlobal('innerWidth', 0);
       const blind = await openAt({ left: 20, top: 700, bottom: 713 });
       expect(blind!.style.top === '719px', ['with no viewport to speak of it stays on its row', blind!.style.top].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
-      (window as any).innerHeight = 768;
-      (window as any).innerWidth = 1200;
+      vi.stubGlobal('innerHeight', 768);
+      vi.stubGlobal('innerWidth', 1200);
 
       usageAnswer = { error: 'no such handler' };
       await render({ reason: 'Select an element on the canvas first.' });
@@ -731,12 +747,12 @@ describe('component-create — making a component out of what is selected', () =
       expect(/couldn’t read the project/i.test(popup()?.textContent || ''), ['a failed look says it failed', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!/not used anywhere/i.test(popup()?.textContent || ''), ['and never that the component is unused', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        (popup()!.querySelector('.instances-head button') as HTMLElement)!.click();
+        popup()!.querySelector<HTMLElement>('.instances-head button')!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
 
       instancesHere = [];
-      usageAnswer = { files: [] };
+      usageAnswer = { files: [], total: 0 };
       await render({ reason: 'Select an element on the canvas first.' });
       await act(async () => {
         countButton()!.click();
@@ -744,7 +760,7 @@ describe('component-create — making a component out of what is selected', () =
       });
       expect(/not used anywhere/i.test(popup()?.textContent || ''), ['a component used nowhere says so', popup()?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        (popup()!.querySelector('.instances-head button') as HTMLElement)!.click();
+        popup()!.querySelector<HTMLElement>('.instances-head button')!.click();
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(!popup(), ['and it closes', 'still open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -756,7 +772,7 @@ describe('component-create — making a component out of what is selected', () =
       });
       expect(!document.querySelector('.modal .check-row'), ['markup that reads nothing is asked nothing', 'offered props for markup with none'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await act(async () => {
-        ([...document.querySelectorAll('.modal-footer button')] as HTMLElement[])
+        [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')]
           .find((b) => /Cancel/.test(b.textContent || ''))!
           .click();
         await new Promise((r) => setTimeout(r, 5));

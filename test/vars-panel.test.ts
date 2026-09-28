@@ -1,5 +1,5 @@
 // The variables panel: stylesheets, and what is in them.
-// Ported from test/vars-panel.js — uses Vitest jsdom + React.
+// Ported from test/vars-panel.js -- uses Vitest jsdom + React.
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,6 +9,7 @@ import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { vi, afterEach } from 'vitest';
 import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
@@ -21,7 +22,9 @@ const cssVars = require('../electron/cssVars.ts');
 restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe('vars-panel — stylesheets, and what is in them', () => {
+describe('vars-panel -- stylesheets, and what is in them', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   test('opening a stylesheet opens its first group', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-vp-'));
     fs.mkdirSync(path.join(dir, 'src', 'styles'), { recursive: true });
@@ -32,10 +35,10 @@ describe('vars-panel — stylesheets, and what is in them', () => {
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'other.css'), '.card { --lift: 2px; --shade: 4px; }\n');
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'motion.css'), ':root { --ease: linear; --duration: 200ms; }\n');
 
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       cssVariables: async () => cssVars.readVariables(dir),
       onCssChanged: () => () => {},
-    };
+    });
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -43,7 +46,7 @@ describe('vars-panel — stylesheets, and what is in them', () => {
     const all = (selector: string) => [...host.querySelectorAll(selector)];
     const names = () => all('.cms-collection-name').map((n) => n.textContent);
 
-    let selected: any = null;
+    let selected: VarsGroupSelection | null = null;
     function Host() {
       const [value, setValue] = React.useState<VarsGroupSelection | null>(null);
       selected = value;
@@ -65,7 +68,8 @@ describe('vars-panel — stylesheets, and what is in them', () => {
     expect(selected === null, 'and nothing is open yet').toBe(true);
 
     await act(async () => {
-      (all('.cms-collection')[0] as HTMLElement).click();
+      const col0 = all('.cms-collection')[0];
+      if (col0 instanceof HTMLElement) col0.click();
       await settle(30);
     });
     expect(selected?.file.endsWith('motion.css'), ['a one-group stylesheet opens straight away', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -75,7 +79,8 @@ describe('vars-panel — stylesheets, and what is in them', () => {
     expect(!all('.cms-collection')[0].querySelector('.cms-collection-chevron'), ['and no chevron promising more inside it', 'it still points further in'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
-      (all('.cms-collection')[2] as HTMLElement).click();
+      const col2 = all('.cms-collection')[2];
+      if (col2 instanceof HTMLElement) col2.click();
       await settle(30);
     });
     expect(!!selected, ['opening a stylesheet selects its first group', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

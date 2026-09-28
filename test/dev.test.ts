@@ -14,16 +14,22 @@ import { afterEach, describe, expect, test } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+function requireModule() {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as typeof import('module');
+}
+const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 
-const handlers: Record<string, (...args: any[]) => any> = {};
+const handlers: Record<string, (...args: unknown[]) => unknown> = {};
 const electronStub = {
   ipcMain: {
-    handle(channel: string, fn: (...args: any[]) => any) {
+    handle(channel: string, fn: (...args: unknown[]) => unknown) {
       handlers[channel] = fn;
     },
     on() {},
@@ -34,23 +40,30 @@ const electronStub = {
 installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
+type DevRoute = { pattern: string; route: string; origin: string; entrypoint: string; params: string[] };
+function requireDev() {
+  const _m = require('../electron/dev.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as {
+    registerDev: (bag: {
+      send: (channel: string, payload?: unknown) => void;
+      projectRoot: () => string | null;
+      getWindow: () => null;
+    }) => void;
+    cleanupDev: () => void;
+    injectedRoutes: () => DevRoute[];
+    trailingSlash: () => string;
+  };
+}
 const {
   registerDev,
   cleanupDev,
   injectedRoutes,
   trailingSlash,
-} = require('../electron/dev.ts') as {
-  registerDev: (bag: {
-    send: (channel: string, payload?: unknown) => void;
-    projectRoot: () => string | null;
-    getWindow: () => null;
-  }) => void;
-  cleanupDev: () => void;
-  injectedRoutes: () => any[];
-  trailingSlash: () => string;
-};
+} = requireDev();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -109,7 +122,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
       path.join(avbDir, 'routes.json'),
       JSON.stringify([{ pattern: '/from-a-package', origin: 'external', entrypoint: 'node_modules/thing/src/p.astro', params: [] }])
     );
-    expect(injectedRoutes().map((r: any) => r.route)).toEqual(['/from-a-package']);
+    expect(injectedRoutes().map((r) => r.route)).toEqual(['/from-a-package']);
   });
 
   test('trailingSlash() reads the project config when no server of ours has run', () => {

@@ -4,34 +4,39 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { sectionOf, groupDeclarations, groupProps } from '../src/style-panel/lib/sections.js';
+import { sectionOf, groupDeclarations, groupProps, type SectionGroup, type SectionPropGroup } from '../src/style-panel/lib/sections.js';
+import type { ParsedDeclaration } from '../src/style-panel/lib/types.ts';
+// Minimal helper — fill in required fields groupDeclarations does not read.
+function toTestDecl(prop: string, value: string): ParsedDeclaration {
+  return { prop, value, declId: '', important: false, node: null! };
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 describe('panel-sections — every declaration shows up somewhere in the panel', () => {
   test('inset is drawn under Custom properties', () => {
     const decls = [
-      { prop: 'position', value: 'absolute' },
-      { prop: 'inset', value: '0' },
-      { prop: 'content', value: '""' },
+      toTestDecl('position', 'absolute'),
+      toTestDecl('inset', '0'),
+      toTestDecl('content', '""'),
     ];
     const groups = Object.fromEntries(
-      groupDeclarations(decls as any).map((g: any) => [g.def.label, g.decls.map((d: any) => d.prop)])
+      groupDeclarations(decls).map((g: SectionGroup) => [g.def.label, g.decls.map((d) => d.prop)])
     );
     expect(Object.values(groups).flat().includes('inset'), ['inset is drawn', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((groups['Custom properties'] || []).join(',') === 'inset,content', ['under Custom properties, with the rest the panel has no control for', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((groups.Position || []).join(',') === 'position', ['and Position still has what it does draw', JSON.stringify(groups)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(groupProps(['inset', 'top']).some((g: any) => g.def.id === 'other' && g.props.includes('inset')), ['the same holds for the resolved model', JSON.stringify(groupProps(['inset', 'top']).map((g: any) => [g.def.id, g.props]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(groupProps(['inset', 'top']).some((g: SectionPropGroup) => g.def.id === 'other' && g.props.includes('inset')), ['the same holds for the resolved model', JSON.stringify(groupProps(['inset', 'top']).map((g: SectionPropGroup) => [g.def.id, g.props]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('shorthands with no control go to Custom properties', () => {
-    for (const [prop, longhand] of [
+    for (const [prop, longhand] of ([
       ['inset', 'top'],
       ['outline', 'outline-color'],
       ['border-top', 'border-top-width'],
       ['border-left', 'border-left-style'],
       ['columns', 'column-count'],
       ['column-rule', 'column-rule-width'],
-    ] as [string, string][]) {
+    ] satisfies [string, string][])) {
       expect(sectionOf(prop) === 'other', [`${prop} goes to Custom properties`, sectionOf(prop)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(sectionOf(longhand) !== 'other', [`while ${longhand} keeps its section`, sectionOf(longhand)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }

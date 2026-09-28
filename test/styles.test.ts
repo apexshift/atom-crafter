@@ -12,7 +12,31 @@ import { afterEach, describe, expect, test } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module');
+
+function requireModule(): typeof import('module') {
+  const m = require('module');
+  if (typeof m !== 'function' && typeof m !== 'object') throw new Error('module must be a function or object');
+  if (m === null) throw new Error('module must be non-null');
+  return m as typeof import('module');
+}
+
+type StylesBag = {
+  send: (channel: string, payload?: unknown) => void;
+  projectRoot: () => string | null;
+  getWindow: () => null;
+};
+type StylesModule = {
+  registerStyles: (bag: StylesBag) => void;
+  cleanupStyles: () => void;
+};
+
+function requireStyles(): StylesModule {
+  const m = require('../electron/styles.ts');
+  if (typeof m !== 'object') throw new Error('styles module must be an object');
+  if (m === null) throw new Error('styles module must be non-null');
+  return m as StylesModule;
+}
+
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
@@ -27,21 +51,13 @@ const electronStub = {
     on() {},
   },
 };
+const Module = requireModule();
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+Module.prototype.require = function (this: NodeRequire, id: string) {
+  if (id === 'electron') return electronStub;
+  return realRequire.call(this, id);
 };
-const {
-  registerStyles,
-  cleanupStyles,
-} = require('../electron/styles.ts') as {
-  registerStyles: (bag: {
-    send: (channel: string, payload?: unknown) => void;
-    projectRoot: () => string | null;
-    getWindow: () => null;
-  }) => void;
-  cleanupStyles: () => void;
-};
+const { registerStyles, cleanupStyles } = requireStyles();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 

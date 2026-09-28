@@ -4,7 +4,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import LayerPopover from '../src/style-panel/LayerPopover.js';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import LayerPopover from '../src/style-panel/LayerPopover.js';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('popover-dismiss — the press that closes a popover', () => {
   let container: HTMLDivElement;
@@ -43,7 +45,7 @@ describe('popover-dismiss — the press that closes a popover', () => {
     root.render(
       showing
         ? React.createElement(
-            LayerPopover as any,
+            asLoose(LayerPopover),
             {
               anchorEl: row,
               ariaLabel: 'Transform',

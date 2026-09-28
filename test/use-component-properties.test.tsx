@@ -30,7 +30,7 @@ function props(overrides: Partial<ComponentProperties> = {}): ComponentPropertie
 }
 
 function renderHook<T>(hook: () => T) {
-  const result: { current: T } = { current: undefined as T };
+  const result: { current: T } = { current: undefined! };
   function Harness() {
     result.current = hook();
     return null;
@@ -376,7 +376,7 @@ describe('useComponentProperties — file switched mid-save', () => {
     const readSourceB = vi.fn<ReadSource>(async () => SOURCE + '\nB');
     const editPropertiesB = vi.fn<EditProperties>(async () => ({ ok: true, value: bProps }));
 
-    const result: { current: ReturnType<typeof useComponentProperties> } = { current: undefined as never };
+    const result: { current: ReturnType<typeof useComponentProperties> } = { current: undefined! };
     function Harness({ file }: { file: string }) {
       const readProperties = file === FILE ? readPropertiesA : readPropertiesB;
       const readSource = file === FILE ? readSourceA : readSourceB;

@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../src/arrayValue.js';
-
-const texts = (src: string) => (arrayItems(src) ?? []).map((i: any) => i.text);
+const texts = (src: string) => (arrayItems(src) ?? []).map((i) => i.text);
 
 describe('array-value — a list, and what is not one', () => {
   describe('what a list can show', () => {
@@ -40,8 +39,11 @@ describe('array-value — a list, and what is not one', () => {
   describe('an item with more than one thing in it', () => {
     const items = arrayItems('[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]');
     test('an object per item is a list of rows', () => expect(items?.length).toBe(2));
-    test('with its fields, in the order they were written', () =>
-      expect((items?.[0] as any).fields.map((f: any) => `${f.key}=${f.text}`).join()).toBe('value=us,label=United States'));
+    test('with its fields, in the order they were written', () => {
+      const fields = items?.[0].fields;
+      if (!Array.isArray(fields)) throw new Error('expected object item');
+      expect(fields.map((f) => `${f.key}=${f.text}`).join()).toBe('value=us,label=United States');
+    });
     test('a row is named by the field a person reads', () => expect(itemLabel(items![0])).toBe('United States'));
     test('and it goes back as it came', () =>
       expect(arrayText(items)).toBe('[{ value: "us", label: "United States" }, { value: "ca", label: "Canada" }]'));
@@ -52,7 +54,9 @@ describe('array-value — a list, and what is not one', () => {
     });
     test('and a number value stays a number', () => {
       const numbered = arrayItems("[{ 'value': 1, name: 'One' }]");
-      expect((numbered![0] as any).fields[0].quote).toBeNull();
+      const fields = numbered?.[0].fields;
+      if (!Array.isArray(fields)) throw new Error('expected object item');
+      expect(fields[0].quote).toBeNull();
     });
     test('an object with nothing to read by falls back to its first field', () =>
       expect(itemLabel(arrayItems('[{ id: "x-1" }]')![0])).toBe('x-1'));
@@ -61,9 +65,9 @@ describe('array-value — a list, and what is not one', () => {
 
   describe('a new item takes the shape of the list', () => {
     const shaped = blankLike(arrayItems('[{ value: "us", label: "United States" }]'));
-    test('shaped like the list', () => expect((shaped as any).fields?.map((f: any) => f.key).join()).toBe('value,label'));
-    test('with nothing in it yet', () => expect((shaped as any).fields.every((f: any) => f.text === '')).toBe(true));
-    test('and in a list of words it is a word', () => expect(blankLike(arrayItems('["a"]') as any[]).text).toBe(''));
+    test('shaped like the list', () => expect(shaped.fields?.map((f) => f.key).join()).toBe('value,label'));
+    test('with nothing in it yet', () => expect(shaped.fields?.every((f) => f.text === '')).toBe(true));
+    test('and in a list of words it is a word', () => expect(blankLike(arrayItems('["a"]')).text).toBe(''));
     test('an empty list starts with a word', () => expect(blankLike([]).text).toBe(''));
   });
 
@@ -82,7 +86,7 @@ describe('array-value — a list, and what is not one', () => {
 
   describe('moving one', () => {
     const abc = arrayItems('["a", "b", "c"]')!;
-    const order = (from: number, to: number) => moveItem(abc, from, to).map((i: any) => i.text).join();
+    const order = (from: number, to: number) => moveItem(abc, from, to).map((i) => i.text).join();
     test('to the end', () => expect(order(0, 3)).toBe('b,c,a'));
     test('to the middle', () => expect(order(0, 2)).toBe('b,a,c'));
     test('backwards', () => expect(order(2, 0)).toBe('c,a,b'));
@@ -90,6 +94,6 @@ describe('array-value — a list, and what is not one', () => {
     test('and neither does the gap just after it', () => expect(order(1, 2)).toBe('a,b,c'));
     test('a row that is not there changes nothing', () => expect(order(9, 0)).toBe('a,b,c'));
     test('a gap past the end is the end', () => expect(order(0, 99)).toBe('b,c,a'));
-    test('the list it was given is not touched', () => expect(abc.map((i: any) => i.text).join()).toBe('a,b,c'));
+    test('the list it was given is not touched', () => expect(abc.map((i) => i.text).join()).toBe('a,b,c'));
   });
 });

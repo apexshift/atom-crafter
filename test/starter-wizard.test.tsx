@@ -74,13 +74,14 @@ describe('StarterWizard', () => {
   }
 
   function nameInput() {
-    return host.querySelector('input') as HTMLInputElement;
+    return host.querySelector<HTMLInputElement>('input')!;
   }
 
   function primary() {
-    return [...host.querySelectorAll('.modal-footer button')].find((b) =>
+    const found = [...host.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) =>
       b.classList.contains('primary'),
-    ) as HTMLButtonElement | undefined;
+    );
+    return found;
   }
 
   test('validates the site name and updates the resolved path live', async () => {
@@ -140,7 +141,7 @@ describe('StarterWizard', () => {
       await settle(5);
     });
 
-    const pre = host.querySelector('pre.create-log') as HTMLPreElement;
+    const pre = host.querySelector<HTMLPreElement>('pre.create-log')!;
     await act(async () => {
       logCb?.('x'.repeat(25000));
       await settle(5);
@@ -191,8 +192,8 @@ describe('StarterWizard', () => {
     });
 
     expect(nameInput().disabled).toBe(true);
-    for (const button of host.querySelectorAll('.modal-footer button')) {
-      expect((button as HTMLButtonElement).disabled).toBe(true);
+    for (const button of host.querySelectorAll<HTMLButtonElement>('.modal-footer button')) {
+      expect(button.disabled).toBe(true);
     }
 
     await act(async () => {

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { useRemovedClasses, withoutClasses } from '../src/style-panel/EmbedEditor.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
+import type { ElementSnapshot } from '../src/style-panel/lib/types.ts';
 function Probe() {
   const removed = useRemovedClasses();
   return React.createElement('div', { 'data-removed': [...removed].join(',') });
@@ -13,7 +14,7 @@ function Probe() {
 
 describe('selectors-live — snapshot pruning and removal tracking', () => {
   test('taking a class out of a snapshot, and which classes count as just-removed', async () => {
-    const snap = {
+    const snap: ElementSnapshot = {
       tag: 'div',
       webflowType: '',
       id: null,
@@ -21,11 +22,11 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
       classList: ['card', 'is-active'],
       attributes: { class: 'card is-active' },
     };
-    const pruned = withoutClasses(snap as any, new Set(['is-active']));
+    const pruned = withoutClasses(snap, new Set(['is-active']));
     expect(pruned!.classList.join(' ') === 'card', ['the class is gone from the list', pruned!.classList.join(' ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(pruned!.attributes.class === 'card', ['and from the class attribute selectors read', pruned!.attributes.class].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(snap.classList.length === 2, ['the original is left alone', `${snap.classList.length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(withoutClasses(snap as any, new Set()) === snap, 'hiding nothing returns the same object').toBe(true);
+    expect(withoutClasses(snap, new Set()) === snap, 'hiding nothing returns the same object').toBe(true);
     expect(withoutClasses(undefined, new Set(['x'])) === undefined, 'no snapshot stays no snapshot').toBe(true);
 
     const node = { id: 'n1', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card is-active' } } };
@@ -35,7 +36,7 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
     const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
-    const hidden = () => (document.querySelector('[data-removed]') as HTMLElement).dataset.removed;
+    const hidden = () => document.querySelector<HTMLElement>('[data-removed]')!.dataset.removed;
 
     await act(async () => { reactRoot.render(React.createElement(Probe)); });
     await settle();

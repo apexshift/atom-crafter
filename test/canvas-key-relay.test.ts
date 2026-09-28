@@ -7,14 +7,14 @@ import fs from 'fs';
 import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';
 
 function fire(win: Window, init: KeyboardEventInit) {
-  const KE: typeof KeyboardEvent = (win as any).KeyboardEvent ?? KeyboardEvent;
+  const KE: typeof KeyboardEvent = win.KeyboardEvent ?? KeyboardEvent;
   const e = new KE('keydown', { bubbles: true, cancelable: true, ...init });
   win.dispatchEvent(e);
   return e;
 }
 
 describe('canvas-key-relay', () => {
-  let sent: any[];
+  let sent: { type: string; [key: string]: unknown }[];
 
   beforeAll(() => {
     designHash();
@@ -28,8 +28,8 @@ describe('canvas-key-relay', () => {
 
   test('a bare key is relayed as avb:keydown with key, code, and all four modifier flags', () => {
     fire(window, { key: 'ArrowDown', code: 'ArrowDown' });
-    expect(sent.filter((m: any) => m.type === 'avb:keydown')).toHaveLength(1);
-    expect(sent.find((m: any) => m.type === 'avb:keydown')).toMatchObject({
+    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(1);
+    expect(sent.find((m) => m.type === 'avb:keydown')).toMatchObject({
       type: 'avb:keydown',
       key: 'ArrowDown',
       code: 'ArrowDown',
@@ -47,8 +47,8 @@ describe('canvas-key-relay', () => {
 
   test('a modifier combination is relayed without suppressing browser handling', () => {
     const e = fire(window, { key: 'f', code: 'KeyF', metaKey: true });
-    expect(sent.filter((m: any) => m.type === 'avb:keydown')).toHaveLength(1);
-    expect(sent.find((m: any) => m.type === 'avb:keydown')).toMatchObject({
+    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(1);
+    expect(sent.find((m) => m.type === 'avb:keydown')).toMatchObject({
       type: 'avb:keydown',
       key: 'f',
       code: 'KeyF',
@@ -62,7 +62,7 @@ describe('canvas-key-relay', () => {
 
   test('an Alt key carries its physical key (code) so Alt-bound accelerators resolve', () => {
     fire(window, { key: '√', code: 'KeyV', altKey: true });
-    const msg = sent.find((m: any) => m.type === 'avb:keydown');
+    const msg = sent.find((m) => m.type === 'avb:keydown');
     expect(msg).toBeDefined();
     expect(msg.code).toBe('KeyV');
     expect(msg.altKey).toBe(true);
@@ -74,7 +74,7 @@ describe('canvas-key-relay', () => {
     document.body.appendChild(input);
     const e = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     input.dispatchEvent(e);
-    expect(sent.filter((m: any) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
     input.remove();
   });
 
@@ -83,17 +83,17 @@ describe('canvas-key-relay', () => {
     document.body.appendChild(ta);
     const e = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     ta.dispatchEvent(e);
-    expect(sent.filter((m: any) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
     ta.remove();
   });
 
   test('the relay does not run in an interactive preview frame', () => {
     const win = iframeWindow('<body></body>', 'http://localhost:4321/');
     const preview = loadPreload(win);
-    const KE: typeof KeyboardEvent = (win as any).KeyboardEvent ?? KeyboardEvent;
+    const KE: typeof KeyboardEvent = win.KeyboardEvent ?? KeyboardEvent;
     const e = new KE('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown', code: 'ArrowDown' });
     win.dispatchEvent(e);
-    expect(preview.sent.filter((m: any) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(preview.sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
     preview.restore();
   });
 

@@ -7,6 +7,11 @@ import { act } from 'react';
 import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } from '../src/style-panel/lib/grid-template.ts';
 import GridSettings from '../src/style-panel/GridSettings.tsx';
 import fs from 'fs';
+
+function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as React.ComponentType<Record<string, unknown>>;
+}
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -48,7 +53,7 @@ describe('grid-tracks — two ways of writing the same grid', () => {
     const paint = () =>
       act(async () => {
         root.render(
-          React.createElement(GridSettings as any, {
+          React.createElement(asLoose(GridSettings), {
             read: (prop: string) =>
               prop === 'grid-template-columns'
                 ? {
@@ -82,13 +87,16 @@ describe('grid-tracks — two ways of writing the same grid', () => {
       await act(async () => { button(label)?.click(); await new Promise((r) => setTimeout(r, 10)); });
       await paint();
     };
-    const button = (label: string) =>
-      [...document.querySelectorAll('button, input, textarea')].find(
+    type ClickableEl = HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement;
+    const button = (label: string) => {
+      const found = [...document.querySelectorAll<ClickableEl>('button, input, textarea')].find(
         (el) => (el.getAttribute('aria-label') || '') === label
-      ) as HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement | undefined;
+      );
+      return found;
+    };
 
     await show('repeat(2, minmax(0, 1fr))');
-    const sw = () => button('Use repeat() for columns') as HTMLInputElement | undefined;
+    const sw = () => button('Use repeat() for columns');
     expect(!!sw(), ['the switch is there', 'no repeat() switch in the grid settings'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(sw()?.checked === true, 'and it is on for a grid written as a repeat').toBe(true);
     expect(/repeat\(\)/.test(sw()?.closest('label')?.textContent || ''), ['with the words on it', sw()?.closest('label')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -127,8 +135,8 @@ describe('grid-tracks — two ways of writing the same grid', () => {
 
     written.length = 0;
     await show('repeat(2, minmax(0, 1fr))');
-    const braces = () => button('Edit columns as an expression') as HTMLButtonElement | undefined;
-    const field = () => document.querySelector('textarea[aria-label="Columns expression"]') as HTMLTextAreaElement | null;
+    const braces = () => button('Edit columns as an expression');
+    const field = () => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Columns expression"]');
     expect(!!braces(), ['the braces are offered', 'no expression toggle'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!field(), ['and the list is what shows first', 'the expression field was already open'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

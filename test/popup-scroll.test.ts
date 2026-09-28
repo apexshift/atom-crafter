@@ -37,7 +37,7 @@ describe('popup-scroll — panel locked while a popup is open', () => {
     rootEl.remove();
   });
 
-  const host = () => rootEl.querySelector('.style-panel-host') as HTMLElement;
+  const host = () => rootEl.querySelector<HTMLElement>('.style-panel-host')!;
   const locked = () => host().className.includes('is-locked');
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 

@@ -28,7 +28,7 @@ describe('focus — who takes the caret', () => {
     away.remove();
   });
 
-  const show = async (props: Record<string, any> = {}) => {
+  const show = async (props: Record<string, unknown> = {}) => {
     const root = createRoot(host);
     await act(async () => {
       root.render(

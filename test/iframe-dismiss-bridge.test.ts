@@ -3,7 +3,7 @@ import { installIframeDismissBridge } from '../src/ui/iframeDismissBridge.js';
 describe('iframe dismiss bridge', () => {
   let off: () => void;
   let downs: string[];
-  const onDown = (e: Event) => downs.push(`${e.type}:${(e.target as Element).tagName}`);
+  const onDown = (e: Event) => downs.push(`${e.type}:${e.target instanceof Element ? e.target.tagName : 'unknown'}`);
 
   beforeEach(() => {
     downs = [];

@@ -1,17 +1,32 @@
 // @vitest-environment node
 // Unit tests for the ipc.assets.*, ipc.src.*, and ipc.style.* typed seam wrappers.
 
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc';
 import { ipcFake, makeAssetsFakes, makeSrcFakes, makeStyleFakes } from '../src/ipcFake';
+import type { AvbBridge } from '../shared/avbBridge';
+
+function avb(): AvbBridge {
+  const w: unknown = globalThis.window;
+  if (typeof w !== 'object') throw new Error('no window');
+  if (w === null) throw new Error('null window');
+  const a: unknown = (w as Record<string, unknown>).avb;
+  if (typeof a !== 'object') throw new Error('no avb');
+  if (a === null) throw new Error('null avb');
+  return a as AvbBridge;
+}
 
 beforeEach(() => {
-  (globalThis as any).window = { avb: { ...ipcFake } };
+  vi.stubGlobal('window', { avb: { ...ipcFake } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('ipc.assets — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.listAssets = () =>
+    avb().listAssets = () =>
       Promise.resolve({ entries: [{ rel: 'public/logo.png', name: 'logo.png', parent: 'public', isDir: false, size: 1024 }], missing: false });
     const result = await ipc.assets.list('/tmp/proj');
     expect(result).toEqual({
@@ -21,7 +36,7 @@ describe('ipc.assets — invoke normalisation', () => {
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.listAssets = () => Promise.reject(new Error('disk read failed'));
+    avb().listAssets = () => Promise.reject(new Error('disk read failed'));
     const result = await ipc.assets.list('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'assets/unknown', message: 'disk read failed' } });
   });
@@ -29,15 +44,15 @@ describe('ipc.assets — invoke normalisation', () => {
 
 describe('ipc.assets — sync wrapper', () => {
   test('getFilePath returns the path directly (no Result)', () => {
-    const mockFile = {} as File;
-    (window as any).avb.getFilePath = () => '/tmp/upload.png';
+    const mockFile = {};
+    avb().getFilePath = () => '/tmp/upload.png';
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBe('/tmp/upload.png');
   });
 
   test('getFilePath returns null when bridge returns null', () => {
-    const mockFile = {} as File;
-    (window as any).avb.getFilePath = () => null;
+    const mockFile = {};
+    avb().getFilePath = () => null;
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBeNull();
   });
@@ -46,7 +61,7 @@ describe('ipc.assets — sync wrapper', () => {
 describe('ipc.assets — subscription', () => {
   test('onChanged returns a callable unsubscribe function', () => {
     let unsubCalled = false;
-    (window as any).avb.onAssetsChanged = () => () => { unsubCalled = true; };
+    avb().onAssetsChanged = () => () => { unsubCalled = true; };
     const off = ipc.assets.onChanged(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -56,13 +71,13 @@ describe('ipc.assets — subscription', () => {
 
 describe('ipc.src — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.readSourceText = () => Promise.resolve('const x = 1;');
+    avb().readSourceText = () => Promise.resolve('const x = 1;');
     const result = await ipc.src.readText(undefined);
     expect(result).toEqual({ ok: true, value: 'const x = 1;' });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.readSourceText = () => Promise.reject(new Error('file missing'));
+    avb().readSourceText = () => Promise.reject(new Error('file missing'));
     const result = await ipc.src.readText(undefined);
     expect(result).toEqual({ ok: false, error: { code: 'src/unknown', message: 'file missing' } });
   });
@@ -70,13 +85,13 @@ describe('ipc.src — invoke normalisation', () => {
 
 describe('ipc.style — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    (window as any).avb.readStyleFile = () => Promise.resolve({ css: 'body { color: red; }' });
+    avb().readStyleFile = () => Promise.resolve({ css: 'body { color: red; }' });
     const result = await ipc.style.readFile('/tmp/proj/styles.css');
     expect(result).toEqual({ ok: true, value: { css: 'body { color: red; }' } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    (window as any).avb.readStyleFile = () => Promise.reject(new Error('style not found'));
+    avb().readStyleFile = () => Promise.reject(new Error('style not found'));
     const result = await ipc.style.readFile('/tmp/proj/styles.css');
     expect(result).toEqual({ ok: false, error: { code: 'style/unknown', message: 'style not found' } });
   });

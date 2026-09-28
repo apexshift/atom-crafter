@@ -6,14 +6,23 @@ import fs from 'fs';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { decodeEntities, encodeText } = require('../electron/htmlText.ts') as {
-  decodeEntities: (raw: string) => string;
-  encodeText: (chars: string) => string;
-};
-const { parsePage, serializePage } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { model: any };
-  serializePage: (model: any) => string;
-};
+import type { AstroNode, PageModel } from '../electron/astroParser.ts';
+type HtmlTextModule = { decodeEntities: (raw: string) => string; encodeText: (chars: string) => string };
+function requireHtmlText(): HtmlTextModule {
+  const _m = require('../electron/htmlText.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as HtmlTextModule;
+}
+type AstroParserModule = { parsePage: (src: string) => { model: PageModel }; serializePage: (model: PageModel) => string };
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { decodeEntities, encodeText } = requireHtmlText();
+const { parsePage, serializePage } = requireAstroParser();
 const page = (body: string) => `---\nconst SITE_NAME = "Remarkable";\n---\n${body}\n`;
 
 describe('html-text — characters in the panel, spelling in the file', () => {
@@ -50,8 +59,8 @@ describe('html-text — characters in the panel, spelling in the file', () => {
     const FOOTER = page('<p class="footer_copyright">&copy;<span>2026</span>&#160;{SITE_NAME}</p>');
     const parsed = parsePage(FOOTER);
     const kids = parsed.model.nodes[0].children;
-    expect(kids[0]?.value === '©', ['the copyright sign is a copyright sign', JSON.stringify(kids.map((k: any) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(kids[2]?.value === ' ', ['and the hard space is a space', JSON.stringify(kids.map((k: any) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(kids[0]?.value === '©', ['the copyright sign is a copyright sign', JSON.stringify(kids.map((k: AstroNode) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(kids[2]?.value === ' ', ['and the hard space is a space', JSON.stringify(kids.map((k: AstroNode) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(serializePage(parsePage(FOOTER).model) === FOOTER, 'an untouched page is written back exactly').toBe(true);
     for (const body of [
       '<p>&copy;&#160;{SITE_NAME}</p>',
@@ -88,7 +97,7 @@ describe('html-text — characters in the panel, spelling in the file', () => {
     const src = fs.readFileSync(REAL, 'utf8');
     const model = parsePage(src).model;
     const values: string[] = [];
-    const walk = (list: any[]) => {
+    const walk = (list: AstroNode[]) => {
       for (const n of list) {
         if (n.kind === 'text') values.push(n.value);
         if (Array.isArray(n.children)) walk(n.children);

@@ -4,7 +4,7 @@
 
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { usePageModel } from '../../src/page/usePageModel';
+import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
@@ -29,7 +29,8 @@ function editable(model: PageModel) {
 }
 
 function renderHook<T>(hook: () => T) {
-  const result: { current: T } = { current: undefined as T };
+  // result.current is filled synchronously inside act before any assertion runs.
+  const result: { current: T | null } = { current: null };
   function Harness() {
     result.current = hook();
     return null;
@@ -50,7 +51,7 @@ function renderHook<T>(hook: () => T) {
 }
 
 function mount(insertables: Insertable[] = []) {
-  const persistPage = vi.fn(async () => {});
+  const persistPage = vi.fn<PersistPage>(async () => {});
   const persistSource = vi.fn(async () => {});
   const showToast = vi.fn();
   const view = renderHook(() =>
@@ -165,7 +166,7 @@ describe('usePageModel — persistPage', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
-    const undone = (persistPage.mock.calls as any)[0][1] as PageModel;
+    const undone = persistPage.mock.calls[0][1];
     expect(undone.nodes[0].props).toEqual({});
     unmount();
   });
@@ -454,7 +455,7 @@ describe('usePageModel — persistPage on redo', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
-    const redone = (persistPage.mock.calls as any)[0][1] as PageModel;
+    const redone = persistPage.mock.calls[0][1];
     expect(redone.nodes[0].props).toEqual({ id: str('hero') });
     unmount();
   });

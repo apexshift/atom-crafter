@@ -5,6 +5,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { afterAll, beforeAll, vi } from 'vitest';
 import {
   soundEnabled,
   setSoundEnabled,
@@ -26,10 +27,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 // Enough of Web Audio to build one note and see where it went.
 function fakeAudio() {
+  type FakeNode = ReturnType<typeof node>;
   const played: number[] = [];
   const tones: { cutoff: number; gain: number; wave: string; attack?: number; decay?: number }[] = [];
-  let lastFilter: any = null;
-  let lastGain: any = null;
+  let lastFilter: FakeNode | null = null;
+  let lastGain: FakeNode | null = null;
   const nodes = { oscillators: 0, gains: 0, filters: 0 };
 
   const node = (kind: string) => ({
@@ -80,17 +82,17 @@ function fakeAudio() {
 }
 
 // Alias so the name matches the original test's style.
-const noteToneFor = _noteToneFor as (verticalFraction: number | undefined) => { cutoff: number; gain: number; attack: number; decay: number };
+const noteToneFor = _noteToneFor;
 
 const audio = fakeAudio();
 
 beforeAll(() => {
-  (window as any).AudioContext = audio.Ctx;
+  vi.stubGlobal('AudioContext', audio.Ctx);
 });
 
 afterAll(() => {
   setSoundEnabled(false);
-  delete (window as any).AudioContext;
+  vi.unstubAllGlobals();
 });
 
 describe('sound — muted synth, silent by default', () => {
@@ -257,7 +259,7 @@ describe('sound — muted synth, silent by default', () => {
           'div',
           {
             onClick: (e: React.MouseEvent) => {
-              if ((e.target as Element).closest('button')) heard += 1;
+              if (e.target instanceof Element && e.target.closest('button')) heard += 1;
             },
           },
           React.createElement('button', { id: 'in-panel' }, 'grid'),

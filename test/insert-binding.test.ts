@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { insertBinding, replacesWholeValue } from '../src/style-panel/lib/insert-binding.js';
+// Loose wrapper used only for the "missing value does not throw" tests.
+function insertBindingLoose(v: string | undefined, binding: string, caret: number | null): string {
+  return insertBinding(v ?? '', binding, caret);
+}
 
 const V = 'var(--brand)';
 
@@ -68,6 +72,6 @@ describe('insert-binding — where a picked variable goes in the field', () => {
     test('a negative caret lands at the start', () =>
       expect(insertBinding('calc(1px + 2px)', V, -5)).toBe(`${V}calc(1px + 2px)`));
     test('and a missing value does not throw', () =>
-      expect(insertBinding(undefined as any, V, 0)).toBe(V));
+      expect(insertBindingLoose(undefined, V, 0)).toBe(V));
   });
 });

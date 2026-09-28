@@ -5,6 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PositionSection from '../src/style-panel/PositionSection.tsx';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('inset-presets — pinning to a corner, an edge, or the whole box', () => {
   const mount = async (decls: Record<string, string>) => {
     const host = document.createElement('div');
@@ -24,7 +26,7 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
         : undefined;
     await act(async () => {
       root.render(
-        React.createElement(PositionSection as any, {
+        React.createElement(asLoose(PositionSection), {
           read,
           busy: false,
           setProp: (prop: string, value: string) => set.push([prop, value]),

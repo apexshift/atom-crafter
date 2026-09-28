@@ -24,7 +24,7 @@ describe('BreakpointManagerPopover', () => {
   let anchor: HTMLButtonElement;
   let host: HTMLDivElement;
   let root: Root;
-  let changes: any[][];
+  let changes: { id: string; label: string; maxWidth?: number; icon?: string; base?: boolean }[][];
   let closes: number;
   let setBases: string[];
   let pauses: Array<{ id: string; paused: boolean }>;
@@ -55,7 +55,7 @@ describe('BreakpointManagerPopover', () => {
         React.createElement(BreakpointManagerPopover, {
           anchorEl: anchor,
           breakpoints,
-          onChange: (next: any[]) => changes.push(next),
+          onChange: (next: typeof changes[0]) => changes.push(next),
           onSetBase: opts.engine ? (id: string) => { setBases.push(id); } : undefined,
           onPause: opts.engine ? (id: string, paused: boolean) => { pauses.push({ id, paused }); } : undefined,
           onDelete: opts.engine ? (id: string) => { deletes.push(id); } : undefined,
@@ -75,7 +75,7 @@ describe('BreakpointManagerPopover', () => {
 
   test('renaming a breakpoint commits on blur, not on every keystroke', async () => {
     await mount();
-    const input = document.querySelector('.bp-manager_label') as HTMLInputElement;
+    const input = document.querySelector<HTMLInputElement>('.bp-manager_label')!;
     expect(input.value).toBe('Desktop');
     input.focus();
     await act(async () => {
@@ -92,7 +92,7 @@ describe('BreakpointManagerPopover', () => {
 
   test('changing width commits on blur and keeps the id/icon', async () => {
     await mount();
-    const widthInput = document.querySelectorAll('.bp-manager_width')[0] as HTMLInputElement;
+    const widthInput = document.querySelectorAll<HTMLInputElement>('.bp-manager_width')[0];
     widthInput.focus();
     await act(async () => {
       setValue(widthInput, '900');
@@ -101,13 +101,13 @@ describe('BreakpointManagerPopover', () => {
       widthInput.blur();
     });
     expect(changes.length).toBe(1);
-    const tablet = changes[0].find((bp: any) => bp.id === 'tablet');
+    const tablet = changes[0].find((bp) => bp.id === 'tablet');
     expect(tablet.maxWidth).toBe(900);
   });
 
   test('clearing the width field and retyping does not snap back to the old value', async () => {
     await mount();
-    const widthInput = document.querySelectorAll('.bp-manager_width')[0] as HTMLInputElement;
+    const widthInput = document.querySelectorAll<HTMLInputElement>('.bp-manager_width')[0];
     widthInput.focus();
     await act(async () => {
       setValue(widthInput, ''); // fully cleared mid-edit
@@ -120,7 +120,7 @@ describe('BreakpointManagerPopover', () => {
     await act(async () => {
       widthInput.blur();
     });
-    const tablet = changes.at(-1)!.find((bp: any) => bp.id === 'tablet');
+    const tablet = changes.at(-1)!.find((bp) => bp.id === 'tablet');
     expect(tablet.maxWidth).toBe(9);
   });
 
@@ -140,7 +140,7 @@ describe('BreakpointManagerPopover', () => {
 
   test('adding a breakpoint appends a new entry and commits immediately', async () => {
     await mount();
-    const addBtn = document.querySelector('.bp-manager_add') as HTMLButtonElement;
+    const addBtn = document.querySelector<HTMLButtonElement>('.bp-manager_add')!;
     await act(async () => {
       addBtn.click();
       await settle(0);
@@ -155,13 +155,13 @@ describe('BreakpointManagerPopover', () => {
 
   test('opening the icon picker and choosing an icon commits the new icon', async () => {
     await mount();
-    const iconBtn = document.querySelector('.bp-manager_icon-btn') as HTMLButtonElement;
+    const iconBtn = document.querySelector<HTMLButtonElement>('.bp-manager_icon-btn')!;
     await act(async () => {
       iconBtn.click();
     });
     const grid = document.querySelector('.bp-manager_icon-grid');
     expect(grid).toBeTruthy();
-    const option = grid!.querySelector('[aria-label="layout"]') as HTMLButtonElement;
+    const option = grid!.querySelector<HTMLButtonElement>('[aria-label="layout"]')!;
     expect(option).toBeTruthy();
     await act(async () => {
       option.click();
@@ -187,7 +187,7 @@ describe('BreakpointManagerPopover', () => {
       rows[2].dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
     });
     expect(changes.length).toBe(1);
-    expect(changes[0].map((bp: any) => bp.id)).toEqual(['tablet', 'mobile-landscape', 'desktop', 'mobile-portrait']);
+    expect(changes[0].map((bp) => bp.id)).toEqual(['tablet', 'mobile-landscape', 'desktop', 'mobile-portrait']);
   });
 
   test('Escape closes the popover', async () => {
@@ -211,7 +211,7 @@ describe('BreakpointManagerPopover', () => {
 
   test('Set as base fires onSetBase for a non-base row, with no confirmation', async () => {
     await mount(DEFAULT_BREAKPOINTS, { engine: true });
-    const btn = document.querySelector('[aria-label="Set Tablet portrait as base"]') as HTMLButtonElement;
+    const btn = document.querySelector<HTMLButtonElement>('[aria-label="Set Tablet portrait as base"]')!;
     expect(btn).toBeTruthy();
     await act(async () => { btn.click(); });
     expect(setBases).toEqual(['tablet']);
@@ -221,8 +221,8 @@ describe('BreakpointManagerPopover', () => {
 
   test('pause toggles fire onPause; base cannot be paused', async () => {
     await mount(DEFAULT_BREAKPOINTS, { engine: true });
-    const pauseTablet = document.querySelector('[aria-label="Pause Tablet portrait"]') as HTMLButtonElement;
-    const pauseDesktop = document.querySelector('[aria-label="Pause Desktop"]') as HTMLButtonElement;
+    const pauseTablet = document.querySelector<HTMLButtonElement>('[aria-label="Pause Tablet portrait"]')!;
+    const pauseDesktop = document.querySelector<HTMLButtonElement>('[aria-label="Pause Desktop"]')!;
     expect(pauseDesktop.disabled).toBe(true);
     await act(async () => { pauseTablet.click(); });
     expect(pauses).toEqual([{ id: 'tablet', paused: true }]);
@@ -230,8 +230,8 @@ describe('BreakpointManagerPopover', () => {
 
   test('delete fires onDelete for a non-base row and is disabled on base', async () => {
     await mount(DEFAULT_BREAKPOINTS, { engine: true });
-    const delDesktop = document.querySelector('[aria-label="Delete Desktop"]') as HTMLButtonElement;
-    const delTablet = document.querySelector('[aria-label="Delete Tablet portrait"]') as HTMLButtonElement;
+    const delDesktop = document.querySelector<HTMLButtonElement>('[aria-label="Delete Desktop"]')!;
+    const delTablet = document.querySelector<HTMLButtonElement>('[aria-label="Delete Tablet portrait"]')!;
     expect(delDesktop.disabled).toBe(true);
     await act(async () => { delTablet.click(); });
     expect(deletes).toEqual(['tablet']);

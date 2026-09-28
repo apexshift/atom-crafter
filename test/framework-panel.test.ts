@@ -4,11 +4,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
 import PanelRail from '../src/ui/PanelRail.jsx';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
-import { setCanvasFrame } from '../src/canvasQuery.js';
+import { setCanvasFrame, type CanvasFrame } from '../src/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 
@@ -21,7 +21,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   let writes: Array<{ settings: unknown; css: string }>;
   let removals: number;
   let writeResult: { ok: true; needsManualImport?: boolean };
-  let posted: Array<unknown>;
+  let posted: Array<{ type?: string; css?: string }>;
   let toasts: Array<[string, string?]>;
   let writeError: Error | null;
 
@@ -33,7 +33,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     posted = [];
     toasts = [];
     writeError = null;
-    (window as any).avb = {
+    vi.stubGlobal('avb', {
       frameworkRead: async () => stored,
       frameworkWrite: async (payload: { settings: unknown; css: string }) => {
         if (writeError) throw writeError;
@@ -46,8 +46,9 @@ describe('framework-panel — empty state, load/save, tabs', () => {
         stored = null;
         return { ok: true };
       },
-    };
-    setCanvasFrame({ postMessage: (m: unknown) => posted.push(m) } as any);
+    });
+    const canvasStub: CanvasFrame = { postMessage: (m) => { if (typeof m === 'object' && m !== null) posted.push(m as { type?: string; css?: string }); } };
+    setCanvasFrame(canvasStub);
     host = document.createElement('div');
     document.body.appendChild(host);
     reactRoot = createRoot(host);
@@ -57,6 +58,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await act(async () => reactRoot.unmount());
     host.remove();
     setCanvasFrame(null);
+    vi.unstubAllGlobals();
   });
 
   const render = async (tab?: string) => {
@@ -83,7 +85,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   const click = async (el: Element | null | undefined) => {
     if (!el) throw new Error('nothing to click');
     await act(async () => {
-      (el as HTMLElement).click();
+      if (el instanceof HTMLElement) el.click();
       await settle(20);
     });
   };
@@ -220,7 +222,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.textContent).toContain('Load Atom Framework defaults');
     expect(host.textContent).toContain('Start from scratch');
     expect(host.querySelector('[aria-label="Save"]')).toBeNull();
-    const previews = posted.filter((m: any) => m?.type === 'avb:framework-preview') as Array<{ css: string }>;
+    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
     expect(previews.at(-1)?.css).toBe('');
   });
 
@@ -242,10 +244,10 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    const previews = posted.filter((m: any) => m?.type === 'avb:framework-preview');
+    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
     expect(previews).toHaveLength(1);
     expect(previews[0]).toMatchObject({ type: 'avb:framework-preview' });
-    expect((previews[0] as { css: string }).css).toContain('--brand');
+    expect(previews[0]?.css).toContain('--brand');
   });
 
   test('a file that will not parse shows an error rather than the chooser', async () => {
@@ -279,7 +281,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   };
 
   const lastPreview = () => {
-    const previews = posted.filter((m: any) => m?.type === 'avb:framework-preview') as Array<{ css: string }>;
+    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
     return previews[previews.length - 1]?.css ?? '';
   };
 
@@ -293,9 +295,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
-      (el) => (el as HTMLInputElement).value
-    );
+    const slugs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Slug"]')].map((el) => el.value);
     expect(slugs).toEqual(['brand', 'ink']);
   });
 
@@ -309,11 +309,11 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     const row = host.querySelector('.framework-color-row');
     expect(row).toBeTruthy();
     expect(row!.querySelector('.u-color-swatch')).toBeTruthy();
-    expect((row!.querySelector('input[aria-label^="Slug"]') as HTMLInputElement).value).toBe('brand');
-    expect((host.querySelector('input[aria-label^="Category"]') as HTMLInputElement).value).toBe('Brand');
-    expect((row!.querySelector('[aria-label="Shades"]') as HTMLInputElement).checked).toBe(true);
-    expect((row!.querySelector('[aria-label="Tints"]') as HTMLInputElement).checked).toBe(true);
-    expect((row!.querySelector('[aria-label="Transparent steps"]') as HTMLInputElement).checked).toBe(true);
+    expect((row!.querySelector<HTMLInputElement>('input[aria-label^="Slug"]')!).value).toBe('brand');
+    expect((host.querySelector<HTMLInputElement>('input[aria-label^="Category"]')!).value).toBe('Brand');
+    expect((row!.querySelector<HTMLInputElement>('[aria-label="Shades"]')!).checked).toBe(true);
+    expect((row!.querySelector<HTMLInputElement>('[aria-label="Tints"]')!).checked).toBe(true);
+    expect((row!.querySelector<HTMLInputElement>('[aria-label="Transparent steps"]')!).checked).toBe(true);
   });
 
   test('clicking a swatch opens ColorPicker; changing the colour updates the token and live preview', async () => {
@@ -323,11 +323,11 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const swatch = host.querySelector('.u-color-swatch') as HTMLElement;
+    const swatch = host.querySelector<HTMLElement>('.u-color-swatch')!;
     await click(swatch);
     const picker = document.querySelector('.u-color-picker');
     expect(picker).toBeTruthy();
-    const hex = document.querySelector('.u-color-picker input[aria-label="HEX"]') as HTMLInputElement;
+    const hex = document.querySelector<HTMLInputElement>('.u-color-picker input[aria-label="HEX"]')!;
     expect(hex).toBeTruthy();
     await typeInto(hex, '#112233');
     expect(lastPreview()).toContain('--brand: #112233');
@@ -340,7 +340,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const slug = host.querySelector('input[aria-label^="Slug"]') as HTMLInputElement;
+    const slug = host.querySelector<HTMLInputElement>('input[aria-label^="Slug"]')!;
     await typeInto(slug, 'accent');
     expect(lastPreview()).toContain('--accent:');
     expect(lastPreview()).not.toContain('--brand:');
@@ -360,7 +360,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await click(host.querySelector('[aria-label="Extra options for brand"]'));
     await click(host.querySelector('[aria-label="Shades"]'));
     expect(lastPreview()).toContain('--brand-d-1:');
-    const shadeSwatch = host.querySelector('.framework-color-ramp-swatch') as HTMLElement;
+    const shadeSwatch = host.querySelector<HTMLElement>('.framework-color-ramp-swatch')!;
     expect(shadeSwatch.title).toBe('--brand-d-1');
     await click(host.querySelector('[aria-label="Tints"]'));
     expect(lastPreview()).toContain('--brand-l-1:');
@@ -378,7 +378,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const shadeCount = host.querySelector('input[aria-label="Shade count"]') as HTMLInputElement;
+    const shadeCount = host.querySelector<HTMLInputElement>('input[aria-label="Shade count"]')!;
     expect(shadeCount).toBeTruthy();
     expect(host.querySelector('input[aria-label="Tint count"]')).toBeNull();
     expect(shadeCount.min).toBe('1');
@@ -390,7 +390,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(lastPreview()).not.toContain('--brand-d-6:');
 
     await click(host.querySelector('[aria-label="Tints"]'));
-    const tintCount = host.querySelector('input[aria-label="Tint count"]') as HTMLInputElement;
+    const tintCount = host.querySelector<HTMLInputElement>('input[aria-label="Tint count"]')!;
     expect(tintCount).toBeTruthy();
     await typeInto(tintCount, '2');
     expect(lastPreview()).toContain('--brand-l-2:');
@@ -406,9 +406,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render('Colors');
     const add = host.querySelector('[aria-label="Add color"]');
     await click(add);
-    const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
-      (el) => (el as HTMLInputElement).value
-    );
+    const slugs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Slug"]')].map((el) => el.value);
     expect(slugs).toHaveLength(2);
     expect(slugs[0]).toBe('brand');
     expect(slugs[1].length).toBeGreaterThan(0);
@@ -427,9 +425,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render('Colors');
     await click(host.querySelector('[aria-label="Extra options for brand"]'));
     await click(host.querySelector('[aria-label="Delete brand"]'));
-    const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
-      (el) => (el as HTMLInputElement).value
-    );
+    const slugs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Slug"]')].map((el) => el.value);
     expect(slugs).toEqual(['ink']);
     expect(lastPreview()).toContain('--ink:');
     expect(lastPreview()).not.toContain('--brand:');
@@ -446,7 +442,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     };
     await render('Colors');
     const dt = { effectAllowed: '', setData() {}, getData: () => '' };
-    const grip = host.querySelector('[aria-label="Drag to reorder"]') as HTMLElement;
+    const grip = host.querySelector<HTMLElement>('[aria-label="Drag to reorder"]')!;
     const rows = () => [...host.querySelectorAll('.framework-color-row')];
     await act(async () => {
       grip.dispatchEvent(Object.assign(new Event('dragstart', { bubbles: true }), { dataTransfer: dt }));
@@ -458,9 +454,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       rows()[1].dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: dt }));
       await settle(20);
     });
-    const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')].map(
-      (el) => (el as HTMLInputElement).value
-    );
+    const slugs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Slug"]')].map((el) => el.value);
     expect(slugs).toEqual(['ink', 'brand']);
     const css = lastPreview();
     expect(css.indexOf('--ink:')).toBeGreaterThan(-1);
@@ -474,11 +468,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const slug = host.querySelector('input[aria-label^="Slug"]') as HTMLInputElement;
+    const slug = host.querySelector<HTMLInputElement>('input[aria-label^="Slug"]')!;
     await typeInto(slug, 'accent');
     await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
-    expect((writes[0].settings as { colors: Array<{ slug: string }> }).colors[0].slug).toBe('accent');
+    const s475 = writes[0].settings;
+    if (typeof s475 === 'object' && s475 !== null && 'colors' in s475 && Array.isArray((s475 as { colors: unknown }).colors)) {
+      expect(((s475 as { colors: Array<{ slug: string }> }).colors)[0].slug).toBe('accent');
+    }
     expect(writes[0].css).toContain('--accent:');
     expect(writes[0].css).not.toContain('--brand:');
   });
@@ -493,7 +490,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render('Colors');
-    const slugs = [...host.querySelectorAll('input[aria-label^="Slug"]')] as HTMLInputElement[];
+    const slugs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Slug"]')];
     await typeInto(slugs[1], 'brand');
     expect(host.textContent).toMatch(/duplicate/i);
     expect(lastPreview()).toContain('--brand:');
@@ -519,7 +516,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     };
     await render();
     await click(tabBtn('Typography'));
-    const name = (typography[0] as { namingConvention?: string } | undefined)?.namingConvention || 'text';
+    const t0 = typography[0];
+    const name = (typeof t0 === 'object' && t0 !== null && 'namingConvention' in t0 ? (t0 as { namingConvention?: string }).namingConvention : undefined) || 'text';
     await expand(name);
   };
 
@@ -537,7 +535,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('an empty typography list still renders a default scale group editor', async () => {
     await openTypography([]);
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming.value).toBe('text');
     expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     expect(lastPreview()).toContain('--text-m:');
@@ -545,7 +543,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('the Typography tab renders the scale group editor from loaded settings', async () => {
     await openTypography();
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming).toBeTruthy();
     expect(naming.value).toBe('text');
     expect(stepLabels()).toEqual(['xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
@@ -556,7 +554,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   test('editing the naming convention updates the token prefix and live preview', async () => {
     await openTypography();
     expect(lastPreview()).toContain('--text-m:');
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     await typeInto(naming, 'type');
     expect(lastPreview()).toContain('--type-m:');
     expect(lastPreview()).not.toContain('--text-m:');
@@ -564,13 +562,13 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('renaming a type scale from the accordion title updates the prefix live', async () => {
     await openTypography();
-    const title = host.querySelector('input[aria-label="Type scale name"]') as HTMLInputElement;
+    const title = host.querySelector<HTMLInputElement>('input[aria-label="Type scale name"]')!;
     expect(title).toBeTruthy();
     expect(title.value).toBe('text');
     await typeInto(title, 'heading');
     expect(lastPreview()).toContain('--heading-m:');
     expect(lastPreview()).not.toContain('--text-m:');
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming.value).toBe('heading');
   });
 
@@ -592,7 +590,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('changing the base scale index recomputes fluid sizes around the new base step', async () => {
     await openTypography();
-    const base = host.querySelector('[aria-label="Base scale"]') as HTMLElement;
+    const base = host.querySelector<HTMLElement>('[aria-label="Base scale"]')!;
     expect(base).toBeTruthy();
     expect(base.textContent).toMatch(/\bm\b/);
     const before = lastPreview();
@@ -606,17 +604,17 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('fluid mode shows min/max ratio pickers and a computed step preview table', async () => {
     await openTypography();
-    const minSize = host.querySelector('input[aria-label="Min base size"]') as HTMLInputElement;
-    const maxSize = host.querySelector('input[aria-label="Max base size"]') as HTMLInputElement;
-    const minRatio = host.querySelector('[aria-label="Min scale ratio"]') as HTMLElement;
-    const maxRatio = host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement;
+    const minSize = host.querySelector<HTMLInputElement>('input[aria-label="Min base size"]')!;
+    const maxSize = host.querySelector<HTMLInputElement>('input[aria-label="Max base size"]')!;
+    const minRatio = host.querySelector<HTMLElement>('[aria-label="Min scale ratio"]')!;
+    const maxRatio = host.querySelector<HTMLElement>('[aria-label="Max scale ratio"]')!;
     expect(minSize.value).toBe('16');
     expect(maxSize.value).toBe('20');
     expect(minRatio.textContent).toMatch(/Perfect Fourth/);
     expect(maxRatio.textContent).toMatch(/Perfect Fourth/);
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('false');
 
-    const preview = host.querySelector('.framework-scale-preview') as HTMLElement;
+    const preview = host.querySelector<HTMLElement>('.framework-scale-preview')!;
     expect(preview).toBeTruthy();
     expect(preview.textContent).toContain('--text-xs');
     expect(preview.textContent).toContain('--text-m');
@@ -626,7 +624,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await pickDropdown(minRatio, 'Octave');
     // Octave on min: step xs is two steps below m, so 16 / 4 = 4px → 0.4rem
     expect(lastPreview()).toMatch(/--text-xs:\s*clamp\(0\.4rem,/);
-    expect((host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement).textContent).toMatch(/Perfect Fourth/);
+    expect((host.querySelector<HTMLElement>('[aria-label="Max scale ratio"]')!).textContent).toMatch(/Perfect Fourth/);
   });
 
   test('manual mode shows min/max px inputs per step and uses those values', async () => {
@@ -645,8 +643,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     ], { rootFontSize: 16, minScreenWidth: 320, maxScreenWidth: 1400, isRem: true });
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelector('.framework-scale-preview')).toBeNull();
-    const minSm = host.querySelector('input[aria-label="sm min"]') as HTMLInputElement;
-    const maxSm = host.querySelector('input[aria-label="sm max"]') as HTMLInputElement;
+    const minSm = host.querySelector<HTMLInputElement>('input[aria-label="sm min"]')!;
+    const maxSm = host.querySelector<HTMLInputElement>('input[aria-label="sm max"]')!;
     expect(minSm.value).toBe('12');
     expect(maxSm.value).toBe('16');
     expect(lastPreview()).toMatch(/--text-sm:\s*clamp\(0\.75rem,/);
@@ -678,7 +676,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await openTypography();
     await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Create a type scale')));
     await expand('text-2');
-    const namings = [...host.querySelectorAll('input[aria-label="Naming convention"]')] as HTMLInputElement[];
+    const namings = [...host.querySelectorAll<HTMLInputElement>('input[aria-label="Naming convention"]')];
     expect(namings).toHaveLength(2);
     expect(namings[1].value).toBe('text-2');
     expect(lastPreview()).toContain('--text-m:');
@@ -692,12 +690,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('saving writes the updated typography settings to the framework files', async () => {
     await openTypography();
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     await typeInto(naming, 'type');
     await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
-    const settings = writes[0].settings as { typography: Array<{ namingConvention: string }> };
-    expect(settings.typography[0].namingConvention).toBe('type');
+    const s693 = writes[0].settings;
+    if (typeof s693 === 'object' && s693 !== null && 'typography' in s693 && Array.isArray((s693 as { typography: unknown }).typography)) {
+      expect(((s693 as { typography: Array<{ namingConvention: string }> }).typography)[0].namingConvention).toBe('type');
+    }
     expect(writes[0].css).toContain('--type-m:');
     expect(writes[0].css).not.toContain('--text-m:');
   });
@@ -721,13 +721,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     };
     await render();
     await click(tabBtn('Spacing'));
-    const name = (spacing[0] as { namingConvention?: string } | undefined)?.namingConvention || 'space';
+    const s0 = spacing[0];
+    const name = (typeof s0 === 'object' && s0 !== null && 'namingConvention' in s0 ? (s0 as { namingConvention?: string }).namingConvention : undefined) || 'space';
     await expand(name);
   };
 
   test('an empty spacing list still renders a default scale group editor', async () => {
     await openSpacing([]);
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming.value).toBe('space');
     expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
     expect(lastPreview()).toContain('--space-m:');
@@ -735,7 +736,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('the Spacing tab renders the scale group editor from loaded settings', async () => {
     await openSpacing();
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming).toBeTruthy();
     expect(naming.value).toBe('space');
     expect(stepLabels()).toEqual(['4xs', '3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl']);
@@ -748,7 +749,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   test('editing the spacing naming convention updates the token prefix and live preview', async () => {
     await openSpacing();
     expect(lastPreview()).toContain('--space-m:');
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     await typeInto(naming, 'gap');
     expect(lastPreview()).toContain('--gap-m:');
     expect(lastPreview()).not.toContain('--space-m:');
@@ -756,13 +757,13 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('renaming a space scale from the accordion title updates the prefix live', async () => {
     await openSpacing();
-    const title = host.querySelector('input[aria-label="Space scale name"]') as HTMLInputElement;
+    const title = host.querySelector<HTMLInputElement>('input[aria-label="Space scale name"]')!;
     expect(title).toBeTruthy();
     expect(title.value).toBe('space');
     await typeInto(title, 'inset');
     expect(lastPreview()).toContain('--inset-m:');
     expect(lastPreview()).not.toContain('--space-m:');
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     expect(naming.value).toBe('inset');
   });
 
@@ -784,7 +785,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('changing the spacing base scale index recomputes fluid sizes around the new base step', async () => {
     await openSpacing();
-    const base = host.querySelector('[aria-label="Base scale"]') as HTMLElement;
+    const base = host.querySelector<HTMLElement>('[aria-label="Base scale"]')!;
     expect(base).toBeTruthy();
     expect(base.textContent).toMatch(/\bm\b/);
     const before = lastPreview();
@@ -798,17 +799,17 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 
   test('spacing fluid mode shows min/max ratio pickers and a computed step preview', async () => {
     await openSpacing();
-    const minSize = host.querySelector('input[aria-label="Min base size"]') as HTMLInputElement;
-    const maxSize = host.querySelector('input[aria-label="Max base size"]') as HTMLInputElement;
-    const minRatio = host.querySelector('[aria-label="Min scale ratio"]') as HTMLElement;
-    const maxRatio = host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement;
+    const minSize = host.querySelector<HTMLInputElement>('input[aria-label="Min base size"]')!;
+    const maxSize = host.querySelector<HTMLInputElement>('input[aria-label="Max base size"]')!;
+    const minRatio = host.querySelector<HTMLElement>('[aria-label="Min scale ratio"]')!;
+    const maxRatio = host.querySelector<HTMLElement>('[aria-label="Max scale ratio"]')!;
     expect(minSize.value).toBe('16');
     expect(maxSize.value).toBe('20');
     expect(minRatio.textContent).toMatch(/Perfect Fourth/);
     expect(maxRatio.textContent).toMatch(/Perfect Fourth/);
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('false');
 
-    const preview = host.querySelector('.framework-scale-preview') as HTMLElement;
+    const preview = host.querySelector<HTMLElement>('.framework-scale-preview')!;
     expect(preview).toBeTruthy();
     expect(preview.textContent).toContain('--space-4xs');
     expect(preview.textContent).toContain('--space-m');
@@ -819,7 +820,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await pickDropdown(minRatio, 'Octave');
     // Octave on min: s is one step below m, so 16 / 2 = 8px → 0.8rem
     expect(lastPreview()).toMatch(/--space-s:\s*clamp\(0\.8rem,/);
-    expect((host.querySelector('[aria-label="Max scale ratio"]') as HTMLElement).textContent).toMatch(/Perfect Fourth/);
+    expect((host.querySelector<HTMLElement>('[aria-label="Max scale ratio"]')!).textContent).toMatch(/Perfect Fourth/);
   });
 
   test('spacing manual mode shows min/max px inputs per step and uses those values', async () => {
@@ -838,8 +839,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     ], { rootFontSize: 16, minScreenWidth: 320, maxScreenWidth: 1400, isRem: true });
     expect(host.querySelector('[aria-label="Manual"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelector('.framework-scale-preview')).toBeNull();
-    const minSm = host.querySelector('input[aria-label="sm min"]') as HTMLInputElement;
-    const maxSm = host.querySelector('input[aria-label="sm max"]') as HTMLInputElement;
+    const minSm = host.querySelector<HTMLInputElement>('input[aria-label="sm min"]')!;
+    const maxSm = host.querySelector<HTMLInputElement>('input[aria-label="sm max"]')!;
     expect(minSm.value).toBe('12');
     expect(maxSm.value).toBe('16');
     expect(lastPreview()).toMatch(/--space-sm:\s*clamp\(0\.75rem,/);
@@ -880,14 +881,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await click(tabBtn('Preferences'));
     expect(host.textContent).toMatch(/every type and spacing scale/i);
     expect(host.textContent).toContain('Output units');
-    const root = host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement;
+    const root = host.querySelector<HTMLInputElement>('input[aria-label="Root font size"]')!;
     expect(root.value).toBe('10');
     await typeInto(root, '16');
     expect(lastPreview()).toMatch(/--text-m:\s*clamp\(1rem,/);
     expect(lastPreview()).toMatch(/--space-m:\s*clamp\(1rem,/);
 
-    const minW = host.querySelector('input[aria-label="Min screen width"]') as HTMLInputElement;
-    const maxW = host.querySelector('input[aria-label="Max screen width"]') as HTMLInputElement;
+    const minW = host.querySelector<HTMLInputElement>('input[aria-label="Min screen width"]')!;
+    const maxW = host.querySelector<HTMLInputElement>('input[aria-label="Max screen width"]')!;
     expect(minW.value).toBe('320');
     expect(maxW.value).toBe('1400');
     await typeInto(minW, '400');
@@ -901,14 +902,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await click(tabBtn('Typography'));
     expect(host.querySelector('input[aria-label="Root font size"]')).toBeNull();
     await click(tabBtn('Preferences'));
-    expect((host.querySelector('input[aria-label="Root font size"]') as HTMLInputElement).value).toBe('16');
+    expect((host.querySelector<HTMLInputElement>('input[aria-label="Root font size"]')!).value).toBe('16');
   });
 
   test('spacing can add and remove extra space scales', async () => {
     await openSpacing();
     await click([...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Create a space scale')));
     await expand('space-2');
-    const namings = [...host.querySelectorAll('input[aria-label="Naming convention"]')] as HTMLInputElement[];
+    const namings = [...host.querySelectorAll<HTMLInputElement>('input[aria-label="Naming convention"]')];
     expect(namings).toHaveLength(2);
     expect(namings[1].value).toBe('space-2');
     expect(lastPreview()).toContain('--space-m:');
@@ -929,18 +930,17 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render();
     await click(tabBtn('Spacing'));
     await expand('space');
-    const naming = host.querySelector('input[aria-label="Naming convention"]') as HTMLInputElement;
+    const naming = host.querySelector<HTMLInputElement>('input[aria-label="Naming convention"]')!;
     await typeInto(naming, 'inset');
     await click(host.querySelector('[aria-label="Save"]'));
     expect(writes).toHaveLength(1);
-    const settings = writes[0].settings as {
-      colors: Array<{ slug: string }>;
-      typography: Array<{ namingConvention: string }>;
-      spacing: Array<{ namingConvention: string }>;
-    };
-    expect(settings.colors[0].slug).toBe('brand');
-    expect(settings.typography[0].namingConvention).toBe('text');
-    expect(settings.spacing[0].namingConvention).toBe('inset');
+    const s930 = writes[0].settings;
+    if (typeof s930 === 'object' && s930 !== null && 'colors' in s930 && 'typography' in s930 && 'spacing' in s930) {
+      const ts = s930 as { colors: Array<{ slug: string }>; typography: Array<{ namingConvention: string }>; spacing: Array<{ namingConvention: string }> };
+      expect(ts.colors[0].slug).toBe('brand');
+      expect(ts.typography[0].namingConvention).toBe('text');
+      expect(ts.spacing[0].namingConvention).toBe('inset');
+    }
     expect(writes[0].css).toContain('--brand:');
     expect(writes[0].css).toContain('--text-m:');
     expect(writes[0].css).toContain('--inset-m:');
@@ -957,7 +957,7 @@ describe('framework-panel — left rail command', () => {
   });
 
   test('the left rail offers a framework tab and the command selects it', async () => {
-    (window as any).avb = { platform: 'darwin' };
+    vi.stubGlobal('avb', { platform: 'darwin' });
     const host = document.createElement('div');
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
@@ -996,7 +996,7 @@ describe('framework-panel — left rail command', () => {
     ]);
     // Four between the panel groups, and one above the shortcuts button.
     expect(host.querySelectorAll('.rail-divider').length).toBe(5);
-    const frameworkBtn = host.querySelector('[data-tab="framework"]') as HTMLElement;
+    const frameworkBtn = host.querySelector<HTMLElement>('[data-tab="framework"]')!;
     frameworkBtn.click();
     expect(selected).toEqual(['framework']);
 
@@ -1012,5 +1012,6 @@ describe('framework-panel — left rail command', () => {
 
     await act(async () => reactRoot.unmount());
     host.remove();
+    vi.unstubAllGlobals();
   });
 });

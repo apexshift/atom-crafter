@@ -10,7 +10,13 @@ import { describe, test, expect } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-const { openingBounds, MIN_WIDTH, MIN_HEIGHT } = require('../electron/windowBounds.ts') as typeof import('../electron/windowBounds.ts');
+function requireWindowBounds() {
+  const _m = require('../electron/windowBounds.ts');
+  if (typeof _m !== 'object') throw new Error('expected module');
+  if (_m === null) throw new Error('expected module');
+  return _m as typeof import('../electron/windowBounds.ts');
+}
+const { openingBounds, MIN_WIDTH, MIN_HEIGHT } = requireWindowBounds();
 describe('window-bounds', () => {
   // A 16" laptop: the menu bar is off the top, the Dock off the bottom.
   const laptop = { x: 0, y: 38, width: 1728, height: 1079 };

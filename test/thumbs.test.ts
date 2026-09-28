@@ -11,9 +11,14 @@ import http from 'http';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const Module = require('module') as typeof import('module') & {
-  prototype: { require: (...args: any[]) => any };
-};
+type NodeModule = typeof import('module') & { prototype: { require: (id: string) => unknown } };
+function requireModule(): NodeModule {
+  const _m = require('module');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as NodeModule;
+}
+const Module = requireModule();
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -31,7 +36,7 @@ class MockWebContents {
     this.#listeners.set(event, list);
   }
 
-  emit(event: string, ...args: any[]) {
+  emit(event: string, ...args: unknown[]) {
     const list = this.#listeners.get(event) || [];
     this.#listeners.set(event, []);
     for (const fn of list) fn(...args);
@@ -78,15 +83,22 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 installTsLoader();
 const electronStub = { BrowserWindow, app: { on() {}, whenReady: async () => {} }, nativeImage: {} };
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (id: string) {
-  return id === 'electron' ? electronStub : realRequire.apply(this, arguments as any);
+Module.prototype.require = function (this: unknown, id: string) {
+  return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
-const thumbs = require('../electron/thumbs.ts') as {
+type ThumbsModule = {
   capture: (userData: string, projectDir: string, url: string) => Promise<{ ok: boolean; error?: string }>;
   isStale: (userData: string, projectDir: string) => boolean;
   forget: (userData: string, projectDir: string) => void;
   thumbPathFor: (userData: string, projectDir: string) => string;
 };
+function requireThumbs(): ThumbsModule {
+  const _m = require('../electron/thumbs.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as ThumbsModule;
+}
+const thumbs = requireThumbs();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 const HERO = { r: 220, g: 40, b: 60 };

@@ -7,10 +7,8 @@ import { act } from 'react';
 import { CustomValue, isLong, doesNotFit, withBinding } from '../src/ui/CustomValueEditor.jsx';
 describe('custom-value — deciding when a value has outgrown its field', () => {
   beforeAll(() => {
-    Range.prototype.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect);
-    Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList);
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 }) });
+    Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }) });
   });
 
   const fieldWith = (clientWidth: number, scrollWidth: number, cls = 'var-input') => {
@@ -108,7 +106,7 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
             anchor: { left: 10, top: 10, bottom: 40, right: 200, width: 190, height: 30 },
             onSave: (v: string) => saved.push(v),
             onCancel: () => saved.push('CANCELLED'),
-          } as any)
+          })
         );
       });
       await settle();
@@ -119,9 +117,9 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
         const chip = rich.querySelector('[data-chip]');
         expect(!!chip, ['the variable draws as a chip', rich.innerHTML.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await act(async () => {
-          (rich as HTMLElement).focus();
+          if (rich instanceof HTMLElement) rich.focus();
           const findParen = (n: Node): Text | null => {
-            if (n.nodeType === 3 && n.textContent?.includes(')')) return n as Text;
+            if (n.nodeType === 3 && n.textContent?.includes(')')) return n instanceof Text ? n : null;
             for (const c of n.childNodes) {
               const found = findParen(c);
               if (found) return found;
@@ -134,7 +132,7 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
           rich.dispatchEvent(new Event('input', { bubbles: true }));
         });
         await settle();
-        expect((document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value === 'calc(2rem + var(--nav-height))', ['every keystroke reaches the value behind the field', (document.querySelector('.var-custom-input') as HTMLTextAreaElement | null)?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        expect(document.querySelector<HTMLTextAreaElement>('.var-custom-input')?.value === 'calc(2rem + var(--nav-height))', ['every keystroke reaches the value behind the field', document.querySelector<HTMLTextAreaElement>('.var-custom-input')?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         await act(async () => {
           document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         });

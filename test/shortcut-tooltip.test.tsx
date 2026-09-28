@@ -25,9 +25,10 @@ import { FloatingDelayGroup } from '../src/ui/Tooltip.tsx';
 // ---------------------------------------------------------------------------
 // Bridge stub — ShortcutTooltip reads ipc.platform
 // ---------------------------------------------------------------------------
+const FAKE_BRIDGE_BASE: Record<string, unknown> = { platform: 'darwin' };
 const FAKE_BRIDGE = new Proxy(
-  { platform: 'darwin' },
-  { get: (t, p) => (p in t ? (t as any)[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null) },
+  FAKE_BRIDGE_BASE,
+  { get: (t, p) => (typeof p === 'string' && p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null) },
 );
 
 // ---------------------------------------------------------------------------
@@ -77,7 +78,7 @@ describe('ShortcutTooltip', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    (window as any).avb = FAKE_BRIDGE;
+    vi.stubGlobal('avb', FAKE_BRIDGE);
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -87,7 +88,7 @@ describe('ShortcutTooltip', () => {
     vi.useRealTimers();
     await act(async () => { root.unmount(); });
     host.remove();
-    delete (window as any).avb;
+    vi.unstubAllGlobals();
   });
 
   const render = (node: React.ReactNode) => act(async () => { root.render(node); });
@@ -191,7 +192,7 @@ describe('ShortcutTooltip', () => {
       </ShortcutTooltip>
     );
 
-    const btn = document.getElementById('btn') as HTMLElement;
+    const btn = document.getElementById('btn')!;
     await focus(btn);
     // No timer advance needed — focus opens immediately.
     await act(async () => { vi.advanceTimersByTime(0); });

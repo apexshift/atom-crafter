@@ -7,11 +7,19 @@ import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 
-const require = createRequire(import.meta.url);
-const { readInjectedRoutes, packageOf } = require('../electron/injectedRoutes.ts') as {
-  readInjectedRoutes: (dir: string) => any[];
+type InjectedRoute = { route: string; from: string; params: string[] };
+type InjectedRoutesModule = {
+  readInjectedRoutes: (dir: string) => InjectedRoute[];
   packageOf: (entrypoint: string) => string | null;
 };
+const require = createRequire(import.meta.url);
+function requireInjectedRoutes(): InjectedRoutesModule {
+  const _m = require('../electron/injectedRoutes.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as InjectedRoutesModule;
+}
+const { readInjectedRoutes, packageOf } = requireInjectedRoutes();
 const ASTRO_ROUTES = [
   { pattern: '/', origin: 'external', entrypoint: 'node_modules/@fivedogs/presencia-core/src/paginas/index.astro', params: [] },
   { pattern: '/contacto', origin: 'external', entrypoint: 'node_modules/@fivedogs/presencia-core/src/paginas/contacto.astro', params: [] },
@@ -42,10 +50,10 @@ describe('injected-routes — pages that aren\'t files here', () => {
     fs.writeFileSync(path.join(avbDir, 'routes.json'), JSON.stringify(ASTRO_ROUTES));
     const routes = read(dir);
     expect(routes.length === 3, ['the injected pages are found', `${routes.length} routes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(routes.map((r: any) => r.route).join(',') === '/,/contacto,/blog/[...id]', ['and are the ones the library ships', routes.map((r: any) => r.route).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!routes.some((r: any) => r.route === '/404'), ["Astro's own internals are left out", JSON.stringify(routes.map((r: any) => r.route))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!routes.some((r: any) => r.route.startsWith('/__avb')), "and so are AtomCrafter's own endpoints").toBe(true);
-    expect(routes.every((r: any) => r.from === '@fivedogs/presencia-core'), ['each says which package it came from', JSON.stringify(routes.map((r: any) => r.from))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(routes.map((r) => r.route).join(',') === '/,/contacto,/blog/[...id]', ['and are the ones the library ships', routes.map((r) => r.route).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!routes.some((r) => r.route === '/404'), ["Astro's own internals are left out", JSON.stringify(routes.map((r) => r.route))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!routes.some((r) => r.route.startsWith('/__avb')), "and so are AtomCrafter's own endpoints").toBe(true);
+    expect(routes.every((r) => r.from === '@fivedogs/presencia-core'), ['each says which package it came from', JSON.stringify(routes.map((r) => r.from))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(routes[2].params.join(',') === 'id', ['a dynamic one keeps its params', JSON.stringify(routes[2].params)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

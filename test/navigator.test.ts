@@ -4,23 +4,28 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.js';
-import StructurePanel from '../src/panels/StructurePanel.jsx';
+import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.ts';
+import StructurePanel from '../src/panels/StructurePanel.tsx';
+import type { Node } from '../src/page/pageModel.ts';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const el = (id: string, name: string, children: any[] = []) => ({
+const el = (id: string, name: string, children: Node[] = []): Node => ({
   id,
   kind: 'element',
   name,
   props: { class: { type: 'string', value: id } },
   children,
 });
-const branch = (id: string, name: string, children: any[]) => ({ id, kind: 'branch', name, children });
+const branch = (id: string, name: string, children: Node[]): Node => ({ id, kind: 'branch', name, children });
 
 const AND = {
   id: 'if-and',
@@ -51,7 +56,7 @@ const VALUE_ELSE = {
 };
 const WORDS = el('words', 'p', [{ id: 'w-text', kind: 'expr', value: '{heading}' }]);
 
-const panelProps = (nodes: any[], extra: Record<string, unknown> = {}) => ({
+const panelProps = (nodes: Node[], extra: Record<string, unknown> = {}) => ({
   pageState: { editable: true, model: { nodes, imports: [] } },
   layouts: [],
   currentLayoutName: '',
@@ -78,8 +83,8 @@ describe('navigator — the rows for a condition', () => {
     expect(rowHost(AND)?.id === 'and-then', 'and a drop on the condition lands in the branch').toBe(true);
     expect(rowHost(TERNARY)?.id === 't-then', 'so does one with an else beside it').toBe(true);
 
-    expect(rowChildren(TERNARY)[0]?.id === 'signed-in', ['a condition with an else shows its then inline', JSON.stringify(rowChildren(TERNARY).map((n: any) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(rowChildren(TERNARY)[1]?.id === 't-else', ['and the else after it, as a row of its own', JSON.stringify(rowChildren(TERNARY).map((n: any) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowChildren(TERNARY)[0]?.id === 'signed-in', ['a condition with an else shows its then inline', JSON.stringify(rowChildren(TERNARY).map((n) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(rowChildren(TERNARY)[1]?.id === 't-else', ['and the else after it, as a row of its own', JSON.stringify(rowChildren(TERNARY).map((n) => n.id))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rowChildren(TERNARY).length === 2, ['two rows, not three', `${rowChildren(TERNARY).length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rowChildren(elseBranch(TERNARY))[0]?.id === 'signed-out', 'the else keeps its own children').toBe(true);
     expect(elseBranch(AND) === null, 'and there is none to draw without one').toBe(true);
@@ -95,24 +100,24 @@ describe('navigator — the rows for a condition', () => {
     document.body.appendChild(container);
     const reactRoot = createRoot(container);
     const rows = () =>
-      [...container.querySelectorAll('.structure-node')]
+      [...container.querySelectorAll<HTMLElement>('.structure-node')]
         .filter((r) => !r.classList.contains('frontmatter-node'))
         .map((r) => ({
           label: r.querySelector('.label')?.textContent || '',
-          indent: parseInt((r as HTMLElement).style.paddingLeft, 10) || 0,
+          indent: parseInt(r.style.paddingLeft, 10) || 0,
           node: r.getAttribute('data-node-id'),
         }));
     const rowFor = (id: string) => container.querySelector(`.structure-node[data-node-id="${id}"]`);
     const at = (id: string) => rows().find((r) => r.node === id);
 
-    const selected: any[] = [];
-    const dropped: any[] = [];
-    const render = (nodes: any[], extra: Record<string, unknown> = {}) =>
+    const selected: string[] = [];
+    const dropped: Record<string, unknown>[] = [];
+    const render = (nodes: Node[], extra: Record<string, unknown> = {}) =>
       act(async () => {
         reactRoot.render(
-          React.createElement(StructurePanel as any, panelProps(nodes, {
+          React.createElement(asLoose(StructurePanel), panelProps(nodes, {
             onSelect: (id: string) => selected.push(id),
-            onDropComponent: (name: string, target: any) => dropped.push({ name, ...target }),
+            onDropComponent: (name: string, target: Record<string, unknown>) => dropped.push({ name, ...target }),
             ...extra,
           }))
         );
@@ -120,7 +125,7 @@ describe('navigator — the rows for a condition', () => {
       });
     const expandAll = async () =>
       act(async () => {
-        (container.querySelector('.panel-header button') as HTMLElement).click();
+        container.querySelector<HTMLElement>('.panel-header button')!.click();
         await settle(20);
       });
 
@@ -172,7 +177,7 @@ describe('navigator — the rows for a condition', () => {
         selected.length = 0;
         await act(async () => {
           reactRoot.render(
-            React.createElement(StructurePanel as any, panelProps(
+            React.createElement(asLoose(StructurePanel), panelProps(
               [el('section', 'section', [AND, TERNARY])],
               { selectedId: from, onSelect: (id: string) => selected.push(id) }
             ))
@@ -246,14 +251,14 @@ describe('navigator — the context menu', () => {
       await settle(10);
     });
   const item = (label: RegExp) =>
-    [...document.querySelectorAll('.ctx-menu-item')].find((i) => label.test(i.textContent || '')) as HTMLElement | undefined;
+    [...document.querySelectorAll<HTMLElement>('.ctx-menu-item')].find((i) => label.test(i.textContent || ''));
 
   const setup = async (extra: Record<string, unknown>) => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(StructurePanel as any, panelProps([el('card', 'div'), el('other', 'section')], extra)));
+      root.render(React.createElement(asLoose(StructurePanel), panelProps([el('card', 'div'), el('other', 'section')], extra)));
       await settle(20);
     });
     return { container, root };
@@ -295,14 +300,14 @@ describe('navigator — the context menu', () => {
 describe('navigator — unlinking a component', () => {
   const comp = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
   // ShortcutTooltip reads the platform off the bridge.
-  beforeEach(() => { (window as any).avb = { platform: 'darwin' }; });
-  afterEach(() => { delete (window as any).avb; });
+  beforeEach(() => { vi.stubGlobal('avb', { platform: 'darwin' }); });
+  afterEach(() => { vi.unstubAllGlobals(); });
   const setup = async (extra: Record<string, unknown>) => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(StructurePanel as any, panelProps([el('wrap', 'div', [comp])], extra)));
+      root.render(React.createElement(asLoose(StructurePanel), panelProps([el('wrap', 'div', [comp])], extra)));
       await settle(20);
     });
     return { container, root };
@@ -317,8 +322,8 @@ describe('navigator — unlinking a component', () => {
     });
     try {
       // The row is inside a collapsed parent until expanded.
-      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
-      const btn = container.querySelector('button[aria-label="Unlink component"]') as HTMLButtonElement;
+      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Unlink component"]')!;
       expect(!!btn, 'the selected component has the button').toBe(true);
       await act(async () => { btn.click(); await settle(5); });
       expect(unlinked).toEqual(['btn']);
@@ -335,7 +340,7 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
       expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
     } finally {
       root.unmount();
@@ -350,13 +355,13 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { (container.querySelector('.panel-header button') as HTMLElement).click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
       await act(async () => {
         container.querySelector('.structure-node[data-node-id="btn"]')!
           .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
         await settle(10);
       });
-      const item = [...document.querySelectorAll('.ctx-menu-item')].find((i) => /unlink component/i.test(i.textContent || '')) as HTMLElement;
+      const item = [...document.querySelectorAll<HTMLElement>('.ctx-menu-item')].find((i) => /unlink component/i.test(i.textContent || ''))!;
       expect(item.classList.contains('disabled')).toBe(false);
       await act(async () => { item.click(); await settle(5); });
       expect(unlinked).toEqual(['btn']);

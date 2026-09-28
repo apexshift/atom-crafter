@@ -45,13 +45,13 @@ describe('canvas device → panel edit context', () => {
   test('switching the canvas to tablet selects the tablet context in the panel', async () => {
     const CSS = `.card { width: 400px; }`
     const FILE = { rel: 'src/styles/main-bpsync.css', name: 'main-bpsync.css', path: '/p/src/styles/main-bpsync.css', size: 10 }
-    ;(window as any).avb = {
+    vi.stubGlobal('avb', {
       listStyleFiles: async () => ({ files: [FILE] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),
       readStyleFile: async () => ({ css: CSS }),
       writeStyleFile: async () => ({ ok: true }),
-    }
+    })
     setHost({
       projectPath: '/p',
       nodes: [{ id: 'n-bpsync', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } }],
@@ -61,7 +61,7 @@ describe('canvas device → panel edit context', () => {
       astroFiles: [],
       renderedClasses: ['card'],
       pathOf: () => '0.1',
-    } as any)
+    })
 
     const host = document.createElement('div')
     document.body.appendChild(host)

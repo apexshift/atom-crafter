@@ -17,13 +17,13 @@ describe('close-project — a project you can leave', () => {
   const closed: (string | null)[] = [];
   const opened: string[] = [];
   let dialogAnswer: { projectPath: string } | null = { projectPath: '/projects/next' };
-  const menu = new Map<string, (...args: any[]) => any>();
+  const menu = new Map<string, (...args: unknown[]) => unknown>();
   const noop = async () => null;
 
   let container: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
 
-  const fire = async (channel: string, ...args: any[]) => {
+  const fire = async (channel: string, ...args: unknown[]) => {
     const cb = menu.get(channel);
     if (!cb) return false;
     await act(async () => {
@@ -35,20 +35,20 @@ describe('close-project — a project you can leave', () => {
   const welcome = () => !!container.querySelector('.welcome-mode, .welcome');
 
   beforeAll(async () => {
-    (HTMLCanvasElement.prototype as any).getContext = () => null;
-    (window as any).WebGLRenderingContext = (window as any).WebGLRenderingContext || function WebGLRenderingContext() {};
-    (window as any).WebGL2RenderingContext = (window as any).WebGL2RenderingContext || function WebGL2RenderingContext() {};
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => null });
+    vi.stubGlobal('WebGLRenderingContext', window.WebGLRenderingContext || function WebGLRenderingContext() {});
+    vi.stubGlobal('WebGL2RenderingContext', window.WebGL2RenderingContext || function WebGL2RenderingContext() {});
     if (!window.matchMedia) {
-      window.matchMedia = (() => ({
+      vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener() {},
         removeEventListener() {},
-      })) as any;
+      }));
     }
 
     const bridge = new Proxy(
       {
-        onMenu: (channel: string, cb: (...args: any[]) => any) => {
+        onMenu: (channel: string, cb: (...args: unknown[]) => unknown) => {
           menu.set(channel, cb);
           return () => menu.delete(channel);
         },
@@ -71,18 +71,18 @@ describe('close-project — a project you can leave', () => {
         gitStatus: async () => [],
         recentProjects: async () => [],
         onCssChanged: () => () => {},
-      } as Record<string, any>,
+      },
       {
-        get: (target: Record<string, any>, prop: string | symbol) =>
+        get: (target: Record<string, unknown>, prop: string | symbol) =>
           typeof prop === 'symbol' ? noop :
           prop in target
             ? target[prop]
-            : prop.startsWith('on')
+            : typeof prop === 'string' && prop.startsWith('on')
               ? () => () => {}
               : noop,
       }
     );
-    (window as any).avb = bridge;
+    vi.stubGlobal('avb', bridge);
 
     container = document.createElement('div');
     container.id = 'root';
@@ -100,7 +100,7 @@ describe('close-project — a project you can leave', () => {
       await settle(10);
     });
     container.remove();
-    delete (window as any).avb;
+    vi.unstubAllGlobals();
   });
 
   test('the menu is there to be asked', () => {

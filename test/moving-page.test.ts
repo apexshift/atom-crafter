@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { hoverIsSelection } from '../src/outlineBoxes.js';
-import { designHash, loadPreload } from './loadPreload.ts';
+import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -35,8 +35,8 @@ describe('moving-page — an outline on a page that moves', () => {
   const MOVES = new Set(['track', 'panel-one', 'text-one', 'icon-one', 'panel-two', 'text-two', 'icon-two']);
   const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
 
-  let sent: any[];
-  let post: (data: any) => void;
+  let sent: CanvasMessage[];
+  let post: (data: CanvasCommand) => void;
   const ICON = '0.1.1';
   const lastRects = () => (sent.filter((m) => m.type === 'avb:rects').pop()?.rects || {})[ICON] || [];
 
@@ -45,13 +45,19 @@ describe('moving-page — an outline on a page that moves', () => {
     document.body.innerHTML = `
       <!--avb-s:0.1--><div data-box="wrap"><div data-box="track">${panel('one')}${panel('two')}</div></div><!--avb-e:0.1-->
     `;
-    (window.Element.prototype as any).getBoundingClientRect = function () {
-      const name = (this as Element).getAttribute('data-box');
-      const [x, y, w, h] = boxes[name || ''] || [0, 0, 0, 0];
-      const at = MOVES.has(name || '') ? x + travelled : x;
-      return { x: at, y, width: w, height: h, left: at, top: y, right: at + w, bottom: y + h };
-    };
-    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: function (this: Element) {
+        const name = this.getAttribute('data-box');
+        const [x, y, w, h] = boxes[name || ''] || [0, 0, 0, 0];
+        const at = MOVES.has(name || '') ? x + travelled : x;
+        return Object.assign(new DOMRect(), { x: at, y, width: w, height: h, left: at, top: y, right: at + w, bottom: y + h });
+      },
+    });
+    Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: function () { return Object.assign(new DOMRect(), NO_BOX); },
+    });
 
     const loaded = loadPreload(window);
     sent = loaded.sent;
@@ -66,7 +72,7 @@ describe('moving-page — an outline on a page that moves', () => {
   test('both copies are places', () => {
     const drawn = lastRects();
     expect(drawn.length === 2, ['the strip and its copy are two boxes', JSON.stringify(drawn)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(drawn.map((r: any) => r.x).join(',') === '300,1500', ['in the order they are across the page', JSON.stringify(drawn.map((r: any) => r.x))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(drawn.map((r) => r.x).join(',') === '300,1500', ['in the order they are across the page', JSON.stringify(drawn.map((r) => r.x))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const clickOn = (name: string) => {
       const el = document.querySelector(`[data-box="${name}"]`)!;
       sent.length = 0;

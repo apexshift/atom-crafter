@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { setCanvasFrame, tellCanvas } from '../src/canvasQuery.js';
+import { setCanvasFrame, tellCanvas, type CanvasFrame } from '../src/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 20) => new Promise<void>((r) => setTimeout(r, ms));
@@ -24,10 +24,10 @@ describe('outside-edit — an edit the app did not make', () => {
       document.body.innerHTML = '<h1 id="probe">probe one</h1>';
       served = PAGE('one');
       fetches = 0;
-      const fetchStub = (async () => {
+      const fetchStub: typeof fetch = async () => {
         fetches++;
-        return { ok: true, status: 200, text: async () => served } as Response;
-      }) as typeof fetch;
+        return new Response(served, { status: 200 });
+      };
       window.fetch = fetchStub;
       globalThis.fetch = fetchStub;
       await import('../electron/morphClient.ts');
@@ -39,7 +39,7 @@ describe('outside-edit — an edit the app did not make', () => {
     });
 
     test('a page told to patch shows what the file says now', async () => {
-      const say = async (message: any) => {
+      const say = async (message: Record<string, unknown>) => {
         window.dispatchEvent(new MessageEvent('message', { data: message }));
         await settle(40);
       };
@@ -59,8 +59,9 @@ describe('outside-edit — an edit the app did not make', () => {
   });
 
   test('a word to the canvas that needs no answer', () => {
-    const posted: any[] = [];
-    setCanvasFrame({ postMessage: (m: any) => posted.push(m) } as any);
+    const posted: Record<string, unknown>[] = [];
+    const stub: CanvasFrame = { postMessage: (m: unknown) => { if (typeof m === 'object' && m !== null) posted.push(m as Record<string, unknown>); } };
+    setCanvasFrame(stub);
     expect(tellCanvas({ type: 'avb:patch-now' }) === true, 'what the app says reaches the frame').toBe(true);
     expect(posted[0]?.type === 'avb:patch-now', ['as the message the client is listening for', JSON.stringify(posted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     setCanvasFrame(null);

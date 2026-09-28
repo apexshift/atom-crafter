@@ -6,10 +6,18 @@ import { createRequire } from 'module';
 import { designHash, loadPreload } from './loadPreload.ts';
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePageMarked } = require('../electron/astroParser.ts') as {
-  parsePage: (src: string) => { editable: boolean; reason?: string; model: any };
-  serializePageMarked: (model: any, prefix?: string) => string;
-};const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import type { PageModel } from '../electron/astroParser.ts';
+type AstroParserModule = {
+  parsePage: (src: string) => { editable: boolean; reason?: string; model: PageModel };
+  serializePageMarked: (model: PageModel, prefix?: string) => string;
+};
+function requireAstroParser(): AstroParserModule {
+  const _m = require('../electron/astroParser.ts');
+  if (typeof _m !== 'object') throw new Error('expected object');
+  if (_m === null) throw new Error('expected non-null');
+  return _m as AstroParserModule;
+}
+const { parsePage, serializePageMarked } = requireAstroParser();const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('slot-markers — markers that survive a component reading its own slot', () => {
   test('what the serializer writes', () => {
@@ -99,10 +107,10 @@ describe('slot-markers — markers that survive a component reading its own slot
         <!--avb-e:0-->
       `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    (window.Element.prototype as any).getBoundingClientRect = function () {
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', { configurable: true, value: function () {
       return { ...NO_BOX, width: 100, height: 20, right: 100, bottom: 20 };
-    };
-    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+    } });
+    Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => ({ ...NO_BOX }) });
 
     const loaded = loadPreload(window);
     const sent = loaded.sent;

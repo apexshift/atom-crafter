@@ -454,7 +454,10 @@ describe('devOnly commands', () => {
   });
 
   test('devOnly commands do not resolve when DEV is false', () => {
-    const env = import.meta.env as { DEV: boolean };
+    const rawEnv: unknown = import.meta.env;
+    if (typeof rawEnv !== 'object') throw new Error('no env');
+    if (rawEnv === null) throw new Error('no env');
+    const env = rawEnv as { DEV: boolean };
     const savedDev = env.DEV;
     env.DEV = false;
     try {

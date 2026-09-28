@@ -48,11 +48,10 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
   let reactRoot: ReturnType<typeof createRoot>;
 
   beforeAll(() => {
-    (HTMLCanvasElement.prototype as any).getContext = () => null;
-    (window as any).WebGLRenderingContext = function WebGLRenderingContext() {};
-    (window as any).WebGL2RenderingContext = function WebGL2RenderingContext() {};
-    window.matchMedia = () =>
-      ({ matches: false, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => null });
+    vi.stubGlobal('WebGLRenderingContext', function WebGLRenderingContext() {});
+    vi.stubGlobal('WebGL2RenderingContext', function WebGL2RenderingContext() {});
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
     const noop = async () => null;
     const bridge = new Proxy(
@@ -65,15 +64,14 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
         onCssChanged: () => () => {},
       },
       {
-        get: (target, prop) =>
-          prop in target
-            ? (target as any)[prop]
-            : typeof prop === 'string' && prop.startsWith('on')
-              ? () => () => {}
-              : noop,
+        get: (target, prop) => {
+          if (prop in target) return Reflect.get(target, prop);
+          if (typeof prop === 'string' && prop.startsWith('on')) return () => () => {};
+          return noop;
+        },
       }
     );
-    (window as any).avb = bridge;
+    vi.stubGlobal('avb', bridge);
 
     container = document.createElement('div');
     container.id = 'root';
@@ -86,16 +84,14 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
       reactRoot.unmount();
     });
     container.remove();
-    delete (window as any).avb;
-    delete (window as any).WebGLRenderingContext;
-    delete (window as any).WebGL2RenderingContext;
+    vi.unstubAllGlobals();
   });
 
   test('the app renders without throwing', async () => {
     const errors: string[] = [];
     const realError = console.error;
-    console.error = (...args: any[]) => {
-      errors.push(args.map((a) => (a && a.stack) || String(a)).join(' '));
+    console.error = (...args: unknown[]) => {
+      errors.push(args.map((a) => (a && typeof a === 'object' && 'stack' in a ? String((a as { stack: unknown }).stack) : String(a))).join(' '));
     };
 
     let threw: unknown = null;
@@ -109,7 +105,7 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
       console.error = realError;
     }
 
-    expect(!threw, ['the app renders without throwing', threw ? ((threw as Error).stack || String(threw)) : undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!threw, ['the app renders without throwing', threw ? (threw instanceof Error ? threw.stack : String(threw)) : undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const tdz = errors.find((e) => /before initialization/.test(e));
     expect(!tdz, ['no hook reads something declared later in the component', tdz && `${tdz.split('\n').slice(0, 3).join('\n    ')}\n    → move that hook below the declaration it names`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

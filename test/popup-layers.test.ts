@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 vi.mock('../src/style-panel/lib/webflow', () => ({
-  streamProjectVariables: (onAdd: (v: any) => void) => {
+  streamProjectVariables: (onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return Promise.resolve([]);
   },
@@ -16,6 +16,9 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
 import fs from 'fs';
+
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -37,12 +40,25 @@ describe('popup-layers — ownership, chains, wiring', () => {
         <div id="colour"><button id="hex">HEX</button></div>
         <div id="elsewhere"><button id="other">x</button></div>
       `;
-      popover = document.getElementById('popover') as HTMLDivElement;
-      dot = document.getElementById('dot') as HTMLSpanElement;
-      swatch = document.getElementById('swatch') as HTMLDivElement;
-      picker = document.getElementById('picker') as HTMLDivElement;
-      colour = document.getElementById('colour') as HTMLDivElement;
-      elsewhere = document.getElementById('elsewhere') as HTMLDivElement;
+      const popoverEl = document.getElementById('popover');
+      const dotEl = document.getElementById('dot');
+      const swatchEl = document.getElementById('swatch');
+      const pickerEl = document.getElementById('picker');
+      const colourEl = document.getElementById('colour');
+      const elsewhereEl = document.getElementById('elsewhere');
+      if (!popoverEl || !dotEl || !swatchEl || !pickerEl || !colourEl || !elsewhereEl) throw new Error('missing element');
+      if (!(popoverEl instanceof HTMLDivElement)) throw new Error('expected HTMLDivElement');
+      if (!(dotEl instanceof HTMLSpanElement)) throw new Error('expected HTMLSpanElement');
+      if (!(swatchEl instanceof HTMLDivElement)) throw new Error('expected HTMLDivElement');
+      if (!(pickerEl instanceof HTMLDivElement)) throw new Error('expected HTMLDivElement');
+      if (!(colourEl instanceof HTMLDivElement)) throw new Error('expected HTMLDivElement');
+      if (!(elsewhereEl instanceof HTMLDivElement)) throw new Error('expected HTMLDivElement');
+      popover = popoverEl;
+      dot = dotEl;
+      swatch = swatchEl;
+      picker = pickerEl;
+      colour = colourEl;
+      elsewhere = elsewhereEl;
     });
 
     afterAll(() => {
@@ -105,7 +121,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
     const origConsoleError = console.error;
 
     beforeAll(async () => {
-      console.error = (...args: any[]) => {
+      console.error = (...args: unknown[]) => {
         if (typeof args[0] === 'string' && args[0].includes('flushSync was called from inside a lifecycle')) return;
         origConsoleError(...args);
       };
@@ -117,7 +133,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
       const value = 'calc(2rem + )';
       await act(async () => {
         reactRoot.render(
-          React.createElement(SpacingEditor, {
+          React.createElement(asLoose(SpacingEditor), {
             prop: 'padding-bottom',
             side: 'bottom',
             placeholder: '0',
@@ -131,7 +147,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
             onSelectSelector: () => {},
             onClose: () => { closes += 1; },
             onSameLabelPress: () => {},
-          } as any)
+          })
         );
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
@@ -176,9 +192,9 @@ describe('popup-layers — ownership, chains, wiring', () => {
 
     test('= opens the big editor without closing the spacing editor', async () => {
       const rich = popover()?.querySelector('.embed-editor_varconnect-editor');
-      if (rich) {
+      if (rich instanceof HTMLElement) {
         await act(async () => {
-          (rich as HTMLElement).focus();
+          rich.focus();
           rich.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }));
         });
         await settle();

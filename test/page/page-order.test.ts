@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { comparePageNames, leadsFolders, pageRank } from '../../src/page/pageOrder.js';
 import PagesPanel from '../../src/panels/PagesPanel.jsx';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('page-order — the front door is not filed under the furniture', () => {
   test('the rule', () => {
     expect(leadsFolders('index.astro') === true, 'the folder’s own page leads').toBe(true);
@@ -43,7 +45,7 @@ describe('page-order — the front door is not filed under the furniture', () =>
     const root = createRoot(container);
     await act(async () => {
       root.render(
-        React.createElement(PagesPanel as any, {
+        React.createElement(asLoose(PagesPanel), {
           scan,
           currentPage: null,
           injectedRoutes: [],

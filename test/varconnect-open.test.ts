@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 vi.mock('../src/style-panel/lib/webflow', () => ({
-  streamProjectVariables: async (onAdd: (v: any) => void) => {
+  streamProjectVariables: async (onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' });
     return [];
   },
@@ -14,6 +14,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import VariableConnect from '../src/style-panel/VariableConnect.tsx';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }
 describe('varconnect-open — which press opens what, on a style-panel field', () => {
   const setOverflow = (root: Element, over: boolean) => {
     for (const el of root.querySelectorAll('input, .embed-editor_varconnect-editor')) {
@@ -39,7 +41,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     await act(async () => {
       root.render(
         React.createElement(
-          VariableConnect as any,
+          asLoose(VariableConnect),
           { onPick: (v: string) => picked.push(v), ariaLabel: 'Height', prop: 'height', ...opts },
           React.createElement('input', { className: 'u-input', value, onChange() {} })
         )
@@ -134,7 +136,7 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
   test('the caret survives the press on the dot', async () => {
     const { host, picked, done } = await mount('calc(2rem + 10px)');
     setOverflow(host, false);
-    const input = host.querySelector('input') as HTMLInputElement;
+    const input = host.querySelector<HTMLInputElement>('input')!;
 
     const at = 'calc(2rem + '.length;
     input.setSelectionRange(at, at);
@@ -145,7 +147,8 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
     const dot = host.querySelector('.embed-editor_varconnect-dot')!;
     input.focus();
     await act(async () => { press(dot); });
-    expect(document.activeElement === input, ['the press on the dot does not move focus off the field', `focus went to ${(document.activeElement as HTMLElement | null)?.className}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const activeClass = document.activeElement instanceof HTMLElement ? document.activeElement.className : '';
+    expect(document.activeElement === input, ['the press on the dot does not move focus off the field', `focus went to ${activeClass}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => {
       dot.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
@@ -196,7 +199,8 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
 
   test('the field is ahead of the prop', async () => {
     const { host, picked, done } = await mount('70rem', { code: true });
-    const rich = host.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
+    const richRaw = host.querySelector('.embed-editor_varconnect-editor');
+    const rich = richRaw instanceof HTMLElement ? richRaw : null;
     expect(!!rich, 'the rich field is the one on screen').toBe(true);
 
     rich!.textContent = 'calc(2rem + )';
@@ -235,10 +239,11 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
 
   test('where a picked variable lands', async () => {
     const { host, picked, done } = await mount('calc(2rem + )', { code: true });
-    const field = host.querySelector('.embed-editor_varconnect-editor') as HTMLElement | null;
+    const fieldRaw = host.querySelector('.embed-editor_varconnect-editor');
+    const field = fieldRaw instanceof HTMLElement ? fieldRaw : null;
     expect(!!field, 'the value edits in the rich field').toBe(true);
     const findParen = (n: Node): Text | null => {
-      if (n.nodeType === 3 && n.textContent?.includes(')')) return n as Text;
+      if (n instanceof Text && n.textContent?.includes(')')) return n;
       for (const c of n.childNodes) {
         const r = findParen(c);
         if (r) return r;

@@ -6,7 +6,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
-import { designHash, loadPreload } from './loadPreload.ts';const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+import { designHash, loadPreload } from './loadPreload.ts';
+type LooseComponent = React.ComponentType<Record<string, unknown>>;
+function asLoose(C: LooseComponent): LooseComponent { return C; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('node-states — hidden and inert on the page and in the tree', () => {
   test('the page reports what it computed', async () => {
@@ -25,10 +27,10 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
         ${marked('3', '<p id="both" class="gone inert">both</p>')}
       `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
-    (window.Element.prototype as any).getBoundingClientRect = function () {
+    Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', { configurable: true, value: function () {
       return { ...NO_BOX, width: 100, height: 20, right: 100, bottom: 20 };
-    };
-    (window.Range.prototype as any).getBoundingClientRect = () => ({ ...NO_BOX });
+    } });
+    Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => ({ ...NO_BOX }) });
 
     const loaded = loadPreload(window);
     const sent = loaded.sent;
@@ -62,7 +64,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     const root = createRoot(host);
     await act(async () => {
       root.render(
-        React.createElement(StructurePanel as any, {
+        React.createElement(asLoose(StructurePanel), {
           pageState: { editable: true, model: { nodes: [el('plain'), el('gone'), el('inert'), el('both')], imports: [] } },
           layouts: [],
           currentLayoutName: '',
@@ -98,7 +100,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
 
     await act(async () => {
       root.render(
-        React.createElement(StructurePanel as any, {
+        React.createElement(asLoose(StructurePanel), {
           pageState: { editable: true, model: { nodes: [el('plain')], imports: [] } },
           layouts: [], currentLayoutName: '', selectedId: null,
           emptyNodeIds: new Set(['plain']),
