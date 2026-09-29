@@ -1,8 +1,7 @@
-// Entry point for the component-authoring side of Settings (see docs/adr —
-// Variant E, #261): loading / error / ready states around
-// PropertyPanelContent. Wires useComponentProperties to the real IPC bridge;
-// every IO argument can be overridden, which is how the tests drive it
-// without touching the bridge.
+// Entry point for prop schema editing on the left Prop Schema rail (#393):
+// loading / error / ready states around PropertyPanelContent. Wires
+// useComponentProperties to the real IPC bridge; every IO argument can be
+// overridden, which is how the tests drive it without touching the bridge.
 
 import React from 'react';
 import {
