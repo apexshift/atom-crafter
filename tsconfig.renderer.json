@@ -28,6 +28,7 @@
   "exclude": [
     "src/prototypes/merge-conflict/**",
     "src/prototypes/component-props/**",
+    "src/prototypes/props-gate/**",
     "src/prototypes/token-stack/**",
     "node_modules",
     "dist",

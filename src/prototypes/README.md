@@ -37,6 +37,13 @@ narrow, deliberate exception (see `animations/` below), not the norm.
   commit that resolved this one says the files are being **kept intentionally**
   as an implementation reference, not slated for deletion.
 
+- **[`props-gate/`](./props-gate)** — answers #385 (Stacki-parity props gate
+  in Atom Crafter chrome: no Props|Content toggle; prop schema only while
+  drilled into a component/layout; instance props on Settings; nested case).
+  Four variants (A faithful Stacki, B–D improvements). Run with
+  `pnpm props-gate:proto` → `props-gate.html`. Excluded from TS checking;
+  throws if imported in a prod build. Verdict goes in [`NOTES.md`](./props-gate/NOTES.md).
+
 - **[`token-stack/index.html`](./token-stack/index.html)** — a single
   self-contained HTML file (no build step, no React) answering #238: does a
   three-tier primitive → semantic → component CSS variable chain feel right
@@ -51,19 +58,19 @@ narrow, deliberate exception (see `animations/` below), not the norm.
   once a variant is chosen. Read that comment before the code — it tells you
   whether the directory is still "live" or is dead weight waiting to be
   deleted.
-- Multi-variant prototypes (`component-props`, `merge-conflict`, and
-  `animations`'s original harness) follow the same shape: a `*Prototype.jsx`
+- Multi-variant prototypes (`component-props`, `merge-conflict`, `props-gate`,
+  and `animations`'s original harness) follow the same shape: a `*Prototype.jsx`
   entry that mounts a `Switcher` and swaps between `VariantA.jsx`,
-  `VariantB.jsx`, etc., all reading one shared `model.js`. `component-props`
-  and `merge-conflict` guard their entry with
+  `VariantB.jsx`, etc., all reading one shared `model.js`. `component-props`,
+  `merge-conflict`, and `props-gate` guard their entry with
   `if (import.meta.env.PROD) throw new Error(...)` so a prod build fails
   loudly if one is ever left wired in; `animations`'s harness checks
   `import.meta.env.PROD` inline instead.
-- `tsconfig.renderer.json` excludes `merge-conflict`, `component-props`, and
-  `token-stack` entirely from type checking — those directories are pure
-  JS/HTML scratch work, not held to the app's `strict` TS settings.
-  `animations` is deliberately *not* excluded, because `boundary.ts` (typed)
-  is a real import path from `App.tsx`.
+- `tsconfig.renderer.json` excludes `merge-conflict`, `component-props`,
+  `props-gate`, and `token-stack` entirely from type checking — those
+  directories are pure JS/HTML scratch work, not held to the app's `strict`
+  TS settings. `animations` is deliberately *not* excluded, because
+  `boundary.ts` (typed) is a real import path from `App.tsx`.
 - Don't assume a directory is unused just because there's no top-level
   export used elsewhere — check whether `App.tsx`/`App.jsx` history ever
   mounted the `*Prototype.jsx` entry point directly (`git log -- <dir>` shows
