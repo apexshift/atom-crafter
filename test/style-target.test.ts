@@ -100,9 +100,9 @@ describe('style-target — layout, component instance, no canvas', () => {
   });
 
   test('what a newly selected element is styled through', () => {
-    const tag = (name: string) => ({ name: `tag:${name}`, label: name, kind: 'tag' });
-    const cls = (name: string) => ({ name: `class:${name}`, label: name, kind: 'class' });
-    const attr = (name: string) => ({ name: `attr:${name}`, label: name, kind: 'attribute' });
+    const tag = (name: string): ClassToken => ({ name: `tag:${name}`, label: name, kind: 'tag' });
+    const cls = (name: string): ClassToken => ({ name: `class:${name}`, label: name, kind: 'class' });
+    const attr = (name: string): ClassToken => ({ name: `attr:${name}`, label: name, kind: 'attribute' });
     const target = (tokens: ClassToken[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
 
     const lumos = [tag('div'), cls('layout'), cls('card'), cls('theme-dark'), cls('flex-grow'), cls('theme-brand')];

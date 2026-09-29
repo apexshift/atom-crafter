@@ -126,19 +126,18 @@ describe('SegmentedControl — field variant', () => {
   const menu = () => host.querySelector('.u-segmented-menu')
   const input = () => host.querySelector<HTMLInputElement>('.u-segmented-input')
 
-  function fieldControl(overrides: Partial<React.ComponentProps<typeof SegmentedControl>> = {}) {
+  function fieldControl(overrides: { value?: string; important?: boolean; busy?: boolean; fallback?: string } = {}) {
     const onCommit = vi.fn()
     const el = (
       <SegmentedControl
         variant="field"
-        value=""
-        important={false}
+        value={overrides.value ?? ''}
+        important={overrides.important ?? false}
         options={FIELD_OPTS}
-        fallback="none"
-        busy={false}
+        fallback={overrides.fallback ?? 'none'}
+        busy={overrides.busy ?? false}
         ariaLabel="Outline style"
         onCommit={onCommit}
-        {...(overrides satisfies Partial<React.ComponentProps<typeof SegmentedControl>>)}
       />
     )
     return { el, onCommit }

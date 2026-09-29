@@ -9,7 +9,7 @@ import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi, beforeAll, afterAll } from 'vitest';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 import Select from '../src/ui/Select.tsx';
 import { SoundHere } from '../src/ui/soundScope.jsx';
 import { setSoundEnabled } from '../src/ui/sound.js';

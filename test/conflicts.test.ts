@@ -10,7 +10,8 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('./loadElectronTs.cjs');
 installTsLoader();
-type ConflictPart = { kind: string; ours?: string; theirs?: string; text?: string };
+type ConflictPart = { kind: string; ours?: string; theirs?: string; text?: string; changedBy?: string; merged?: string };
+type DiffRun = { common: string[]; ours?: undefined; theirs?: undefined } | { ours: string[]; theirs: string[]; common?: undefined; changedBy?: string };
 function requireConflicts() {
   const _m = require('../electron/conflicts.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
@@ -19,7 +20,7 @@ function requireConflicts() {
     parseConflict: (text: unknown) => ConflictPart[];
     renderResolved: (parts: ConflictPart[] | null | undefined, picks?: string[]) => string;
     clashCount: (parts: ConflictPart[]) => number;
-    threeWay: (base: string[], ours: string[], theirs: string[]) => ConflictPart[];
+    threeWay: (base: string[], ours: string[], theirs: string[]) => DiffRun[];
     mergeInline: (base: string | null, ours: string, theirs: string) => string | null;
   };
 }
@@ -113,6 +114,7 @@ describe('conflicts — reading a conflicted file and putting it back together',
     const parts = parseConflict(diff3);
     expect(clashCount(parts) === 1, ['diff3 markers still give one disagreement', JSON.stringify(parts)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const clash = parts.find((p) => p.kind === 'clash');
+    if (!clash) throw new Error('clash not found');
     expect(clash.ours === 'mine', ["with this branch's side", JSON.stringify(clash.ours)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clash.theirs === 'theirs', ['and the incoming side', JSON.stringify(clash.theirs)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!JSON.stringify(clash).includes('the original'), ['and the ancestor offered as neither', JSON.stringify(clash)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -157,7 +159,9 @@ describe('conflicts — reading a conflicted file and putting it back together',
     ].join('\n');
     const parts = parseConflict(src);
     expect(clashCount(parts) === 1, ['one line both changed is one decision', JSON.stringify(parts)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(parts.find((p) => p.kind === 'clash').changedBy === 'both', 'and is marked as a real disagreement').toBe(true);
+    const bothClash = parts.find((p) => p.kind === 'clash');
+    if (!bothClash) throw new Error('clash not found');
+    expect(bothClash.changedBy === 'both', 'and is marked as a real disagreement').toBe(true);
   });
 
   test('the ancestor is never offered as a version', () => {
@@ -207,6 +211,7 @@ describe('conflicts — reading a conflicted file and putting it back together',
     ].join('\n');
     const parts = parseConflict(src);
     const clash = parts.find((p) => p.kind === 'clash');
+    if (!clash) throw new Error('clash not found');
     expect(clash.merged != null, ['a combinable clash carries the combined text', JSON.stringify(clash)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clash.merged === '  <h2 class="title">Heading 3</h2>', ['holding both edits', JSON.stringify(clash.merged)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clash.changedBy === 'both', 'and it is still marked as both having changed').toBe(true);
@@ -217,6 +222,7 @@ describe('conflicts — reading a conflicted file and putting it back together',
     const plain = parseConflict(
       ['<<<<<<< HEAD', 'aaa', '||||||| base', 'bbb', '=======', 'ccc', '>>>>>>> f'].join('\n')
     ).find((p) => p.kind === 'clash');
+    if (!plain) throw new Error('plain clash not found');
     expect(plain.merged === undefined, ['an uncombinable clash has no combined version', JSON.stringify(plain)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(renderResolved([plain], ['merged']) === 'aaa', ['and asking for one falls back to your side', JSON.stringify(renderResolved([plain], ['merged']))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

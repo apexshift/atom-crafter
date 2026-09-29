@@ -28,7 +28,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+    function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
       if (typeof c !== 'function') throw new Error('expected component');
       return c as React.ComponentType<Record<string, unknown>>;
     }

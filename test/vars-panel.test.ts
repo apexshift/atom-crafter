@@ -10,7 +10,7 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
-import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.jsx';
+import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.tsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -46,10 +46,10 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     const all = (selector: string) => [...host.querySelectorAll(selector)];
     const names = () => all('.cms-collection-name').map((n) => n.textContent);
 
-    let selected: VarsGroupSelection | null = null;
+    const sel: { value: VarsGroupSelection | null } = { value: null };
     function Host() {
       const [value, setValue] = React.useState<VarsGroupSelection | null>(null);
-      selected = value;
+      sel.value = value;
       return React.createElement(VariablesPanel, {
         project: { path: dir },
         selected: value,
@@ -65,14 +65,14 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     await render();
     expect(names().join('|') === 'motion.css|other.css|tokens.css', ['stylesheets are listed', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(all('.cms-collection-count').map((n) => n.textContent).join('|') === '2 variables|2 variables|4 variables', ['with what each one holds', all('.cms-collection-count').map((n) => n.textContent).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(selected === null, 'and nothing is open yet').toBe(true);
+    expect(sel.value === null, 'and nothing is open yet').toBe(true);
 
     await act(async () => {
       const col0 = all('.cms-collection')[0];
       if (col0 instanceof HTMLElement) col0.click();
       await settle(30);
     });
-    expect(selected?.file.endsWith('motion.css'), ['a one-group stylesheet opens straight away', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sel.value?.file.endsWith('motion.css'), ['a one-group stylesheet opens straight away', JSON.stringify(sel.value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(names().join('|') === 'motion.css|other.css|tokens.css', ['and the list stays where it was', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(all('.cms-collection.on').length === 1 &&
         all('.cms-collection.on')[0].textContent!.includes('motion.css'), ['with that stylesheet marked as the open one', all('.cms-collection').map((n) => n.className).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -83,8 +83,8 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
       if (col2 instanceof HTMLElement) col2.click();
       await settle(30);
     });
-    expect(!!selected, ['opening a stylesheet selects its first group', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(selected?.index === 0 && selected.file.endsWith('tokens.css'), ['which is the first one', JSON.stringify(selected)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!sel.value, ['opening a stylesheet selects its first group', JSON.stringify(sel.value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(sel.value?.index === 0 && sel.value.file.endsWith('tokens.css'), ['which is the first one', JSON.stringify(sel.value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(names().join('|') === ':root|Light', ['and the groups inside are listed', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(all('.cms-collection.on').length === 1 && all('.cms-collection.on')[0].textContent!.includes(':root'), ['the open one is marked', all('.cms-collection').map((n) => n.className).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -94,7 +94,7 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
       host.querySelector('.cms-crumb button')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(30);
     });
-    expect(selected === null, 'backing out closes the sheet').toBe(true);
+    expect(sel.value === null, 'backing out closes the sheet').toBe(true);
     expect(names().join('|') === 'motion.css|other.css|tokens.css', ['and shows the stylesheets again', names().join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => reactRoot.unmount());

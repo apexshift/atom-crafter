@@ -8,7 +8,7 @@ import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } fro
 import GridSettings from '../src/style-panel/GridSettings.tsx';
 import fs from 'fs';
 
-function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }
@@ -95,8 +95,9 @@ describe('grid-tracks — two ways of writing the same grid', () => {
       return found;
     };
 
+    const asInput = (el: ClickableEl | undefined) => (el instanceof HTMLInputElement ? el : undefined);
     await show('repeat(2, minmax(0, 1fr))');
-    const sw = () => button('Use repeat() for columns');
+    const sw = () => asInput(button('Use repeat() for columns'));
     expect(!!sw(), ['the switch is there', 'no repeat() switch in the grid settings'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(sw()?.checked === true, 'and it is on for a grid written as a repeat').toBe(true);
     expect(/repeat\(\)/.test(sw()?.closest('label')?.textContent || ''), ['with the words on it', sw()?.closest('label')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

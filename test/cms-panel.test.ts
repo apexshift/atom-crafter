@@ -49,7 +49,7 @@ function listCms(root: string) {
 if (!hasFixture) {
   test.skip(`cms-panel — skipped (no project at ${source})`);
 } else describe('cms-panel — collections from JSON and the content config', () => {
-  let config: { collections: { name: string; editable: boolean; loader: unknown; error?: string }[]; configPath: string };
+  let config: { collections: { name: string; editable: boolean; loader: unknown; error?: string }[]; configPath: string; error?: string };
   let container: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
 

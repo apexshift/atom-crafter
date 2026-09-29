@@ -1,14 +1,16 @@
 // @vitest-environment node
 // Unit tests for the ipc.page.* and ipc.component.* typed seam wrappers.
 
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc';
 import { ipcFake, makePageFakes } from '../src/ipcFake';
-import type { AvbBridge } from '../shared/avbBridge';
-declare global { var window: { avb: AvbBridge & Record<string, unknown> } | undefined; }
 
 beforeEach(() => {
-  globalThis.window = { avb: { ...ipcFake } };
+  vi.stubGlobal('window', { avb: { ...ipcFake } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('ipc.page — invoke normalisation', () => {

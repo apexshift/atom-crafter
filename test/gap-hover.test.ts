@@ -7,7 +7,7 @@ import { act } from 'react';
 import GapControl from '../src/style-panel/GapControl.js';
 import { setHost } from '../src/style-panel/lib/host.js';
 
-function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }

@@ -26,10 +26,10 @@ const schemaFor = (doc: string) =>
     `---\ninterface Props {\n  /** ${doc} */\n  thing?: string;\n}\nconst { thing } = Astro.props;\n---\n<div>{thing}</div>\n`
   );
 
-const field = (doc: string) => {
+const field = (doc: string): Partial<SchemaField> => {
   const schema = schemaFor(doc);
   const list = Array.isArray(schema) ? schema : [...(schema?.values?.() ?? [])];
-  return list.find((f) => f.name === 'thing') || {};
+  return list.find((f) => f.name === 'thing') ?? {};
 };
 
 describe('doc-defaults — what a doc comment is allowed to promise a field', () => {
@@ -84,12 +84,13 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const unionList = Array.isArray(union) ? union : [...(union?.values?.() ?? [])];
-    const labelField = unionList.find((f) => f.name === 'label') || {};
-    const table = (labelField.unions || []).find((u) => u.names.includes('label'));
+    const labelField: Partial<SchemaField> = unionList.find((f) => f.name === 'label') ?? {};
+    const table = (labelField.unions ?? []).find((u: SchemaUnion) => u.names.includes('label'));
 
     expect(labelField.default === undefined, ['the field claims no default of its own', JSON.stringify(labelField.default)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!table, ['the union is reported', JSON.stringify(labelField.unions)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const byVariant: Record<string, unknown> = {};
+    if (!table) throw new Error('table not found');
     for (const b of table.branches) {
       const pinned = (b.pins.variant || [])[0];
       if (pinned) byVariant[pinned] = b.defaults?.label;
@@ -122,6 +123,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
     };
 
     const named = ruleFor('What it says. Defaults to `Next`, or `Previous` when direction is `back`.');
+    if (!named) throw new Error('named rule not found');
     expect(!!named, ['a named condition becomes a rule', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(named.prop === 'direction', ['the rule reads its prop', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(named.is === 'back', ['the rule reads the value it turns on', JSON.stringify(named)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -155,7 +157,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const sharedList = Array.isArray(shared) ? shared : [...shared.values()];
-    const sharedLabel = sharedList.find((f) => f.name === 'label') || {};
+    const sharedLabel: Partial<SchemaField> = sharedList.find((f) => f.name === 'label') ?? {};
     expect(sharedLabel.doc === 'What it says.', ['the tip keeps what every branch says', JSON.stringify(sharedLabel.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -173,7 +175,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const singleList = Array.isArray(single) ? single : [...single.values()];
-    const only = singleList.find((f) => f.name === 'format') || {};
+    const only: Partial<SchemaField> = singleList.find((f) => f.name === 'format') ?? {};
     expect(only.doc === 'Output format. Defaults to `webp`.', ['a prop declared once keeps its whole doc', JSON.stringify(only.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -191,14 +193,14 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
       ].join('\n')
     );
     const narrowedList = Array.isArray(narrowed) ? narrowed : [...narrowed.values()];
-    const emphasis = narrowedList.find((f) => f.name === 'emphasis') || {};
-    const emTable = (emphasis.unions || []).find((u) => u.names.includes('emphasis'));
+    const emphasis: Partial<SchemaField> = narrowedList.find((f) => f.name === 'emphasis') ?? {};
+    const emTable = (emphasis.unions ?? []).find((u: SchemaUnion) => u.names.includes('emphasis'));
     const pinFor = (v: string) =>
-      (emTable?.branches || []).find((b) => (b.pins.variant || []).includes(v))?.pins?.emphasis;
+      (emTable?.branches ?? []).find((b: SchemaBranch) => (b.pins.variant ?? []).includes(v))?.pins?.emphasis;
 
     expect((emphasis.options || []).length === 3, ['every value is still offered by the prop', JSON.stringify(emphasis.options)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!pinFor('close'), ['an alias behind a branch still pins it', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(pinFor('close') && !pinFor('close').includes('link'), ['the narrow branch drops link', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pinFor('close') && !pinFor('close')?.includes('link'), ['the narrow branch drops link', JSON.stringify(pinFor('close'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((pinFor('main') || []).includes('link'), ['the wide branch keeps link', JSON.stringify(pinFor('main'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

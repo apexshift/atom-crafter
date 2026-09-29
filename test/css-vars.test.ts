@@ -19,7 +19,7 @@ type CssColumn = { label: string; context?: string[]; selector?: string };
 type CssBlock = { kind?: string; title?: string | null; columns?: CssColumn[]; rows: CssRow[] };
 type CssGroup = { kind?: string; label?: string; columns: CssColumn[]; blocks: CssBlock[] };
 type CssFile = { rel?: string; count?: number; groups: CssGroup[] };
-type ReadVariablesResult = { files: CssFile[]; values?: Record<string, string> };
+type ReadVariablesResult = { files: CssFile[]; values: Record<string, string> };
 type SetVariableResult = { ok: boolean; stale?: boolean };
 type DeclEntry = { kind: string; name: string };
 type DeclRow = { entries: DeclEntry[] };
@@ -131,7 +131,9 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a comment section keeps its variables', () => {
-    expect(rowLabels(findBlock(root, 'Brand')).join() === 'blue,ink', 'a comment section keeps its variables').toBe(true);
+    const brand = findBlock(root, 'Brand');
+    if (!brand) throw new Error('Brand block not found');
+    expect(rowLabels(brand).join() === 'blue,ink', 'a comment section keeps its variables').toBe(true);
   });
 
   test('a numbered scale becomes columns', () => {
@@ -145,14 +147,25 @@ describe('css-vars — a stylesheet written by hand', () => {
   });
 
   test('a value that is only a reference says which', () => {
-    const cell = findBlock(root, 'Brand').rows[1].cells[0];
+    const brandBlock = findBlock(root, 'Brand');
+    if (!brandBlock) throw new Error('Brand block not found');
+    const cell = brandBlock.rows[1].cells[0];
+    if (!cell) throw new Error('cell not found');
     expect(cell.ref === '--blue', ['a value that is only a reference says which', JSON.stringify(cell)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(cell.color === '#0af', ['and resolves through it', JSON.stringify(cell)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a value can be written back', () => {
     const before = fs.readFileSync(file, 'utf8');
-    const target = findBlock(root, 'Brand').rows[0].cells[0];
+    const brandBlock = findBlock(root, 'Brand');
+    if (!brandBlock) throw new Error('Brand block not found');
+    const target = brandBlock.rows[0].cells[0];
+    if (target === undefined) throw new Error('cell not found');
+    if (target === null) throw new Error('cell is null');
+    if (target.file === undefined) throw new Error('cell.file missing');
+    if (target.valueStart === undefined) throw new Error('cell.valueStart missing');
+    if (target.valueEnd === undefined) throw new Error('cell.valueEnd missing');
+    if (target.value === undefined) throw new Error('cell.value missing');
     const written = setVariable(dir, {
       file: target.file,
       valueStart: target.valueStart,
@@ -223,7 +236,8 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
   test('headings become a table', () => {
     const headings = root.blocks.find((b) => b.kind === 'matrix' && b.columns?.some((c) => c.label === 'h1'));
     expect(!!headings, 'headings become a table').toBe(true);
-    expect(['display', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].every((h) => columnLabels(headings, root).includes(h)), ['with a column per heading', JSON.stringify(headings && columnLabels(headings, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (!headings) throw new Error('headings block not found');
+    expect(['display', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].every((h) => columnLabels(headings, root).includes(h)), ['with a column per heading', JSON.stringify(columnLabels(headings, root))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(['value', 'min', 'max', 'line-height', 'margin-top', 'trim-bottom', 'text-wrap'].every((r) =>
         rowLabels(headings).includes(r)
       ), ['and every property as a row', rowLabels(headings).join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -256,6 +270,7 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
     expect(theme && findBlock(theme, 'button')?.rows.length === 6, ['and button-2 is not six more rows of button', JSON.stringify(theme && rowLabels(findBlock(theme, 'button')!))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(theme && rowLabels(theme.blocks[0]).includes('background-2'), ['a background is not a section of one', JSON.stringify(theme && rowLabels(theme.blocks[0]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
+    if (!theme) throw new Error('theme group not found');
     const themeRows = theme.blocks[0].rows;
     const background = themeRows.find((r) => r.label === 'background');
     const declaredColor = (name: string) => {
@@ -272,10 +287,12 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
       const want = declaredColor(cell.ref);
       return want ? cell.color?.toLowerCase() === want : null;
     };
+    if (!background) throw new Error('background row not found');
     expect(through(background.cells[0]) === true, ['a swatch resolves through its reference', JSON.stringify(background.cells[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(through(background.cells[1]) === true && through(background.cells[2]) === true, ['per mode', JSON.stringify([background.cells[1], background.cells[2]])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const border = themeRows.find((r) => r.label === 'border');
-    expect(border.cells[0].unknownColor === true && !border.cells[0].color, 'a colour nothing can compute says so').toBe(true);
+    if (!border) throw new Error('border row not found');
+    expect(border.cells[0] && border.cells[0].unknownColor === true && !border.cells[0].color, 'a colour nothing can compute says so').toBe(true);
   });
 
   test('every variable is in the resolution map', () => {
@@ -289,7 +306,7 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
       .flatMap((r) => r.entries.filter((e) => e.kind === 'var').map((e) => e.name));
     const shown = new Set<string>();
     for (const group of base.groups) {
-      for (const block of group.blocks) for (const row of block.rows) for (const cell of row.cells) if (cell) shown.add(cell.name);
+      for (const block of group.blocks) for (const row of block.rows) for (const cell of row.cells) if (cell && cell.name) shown.add(cell.name);
     }
     const missing = [...new Set(declared)].filter((n) => !shown.has(n));
     expect(missing.length === 0, ['every variable in the file is shown somewhere', missing.slice(0, 8).join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

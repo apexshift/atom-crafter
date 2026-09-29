@@ -13,7 +13,7 @@ import { ConfirmHost } from '../src/ui/ConfirmDialog.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
-function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }

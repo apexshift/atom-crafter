@@ -61,7 +61,7 @@ function fakeAudio() {
       const osc = node('oscillator');
       osc.start = () => {
         played.push(osc.frequency.value);
-        tones.push({ cutoff: lastFilter?.frequency.value, gain: lastGain?.gain.value, wave: osc.type });
+        tones.push({ cutoff: lastFilter?.frequency.value ?? 0, gain: lastGain?.gain.value ?? 0, wave: osc.type });
       };
       return osc;
     }

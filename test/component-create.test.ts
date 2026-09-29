@@ -12,6 +12,7 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { toComponentName, componentNameError } from '../src/componentName.js';
 import { propsForExtraction, propsDestructure } from '../src/extractProps.js';
+import type { Node, PropValue } from '../src/page/pageModel.ts';
 import PalettePanel from '../src/panels/PalettePanel.jsx';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
@@ -20,7 +21,7 @@ function requireComponentFile() {
   const _m = require('../electron/componentFile.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
-  return _m as { componentFile: (opts: Record<string, unknown>) => { rel: string; text: string } };
+  return _m as { componentFile: (opts: Record<string, unknown>) => { rel: string; path: string; text: string } };
 }
 const { componentFile } = requireComponentFile();
 type ParsedNode = { kind: string; name?: string; children?: ParsedNode[]; props?: Record<string, { value: string }> };
@@ -83,7 +84,7 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('what it reads from the page', () => {
-    const el = (name: string, props?: Record<string, unknown>, children?: unknown[]) => ({
+    const el = (name: string, props?: Record<string, PropValue | undefined>, children?: Node[]): Node => ({
       id: name,
       kind: 'element',
       name,
@@ -91,7 +92,7 @@ describe('component-create — making a component out of what is selected', () =
       children: children || [],
     });
     const scope = ['title', 'items', 'show', 'count', 'post', 'link'];
-    const reads = (node: unknown, want: string[], why: string) => {
+    const reads = (node: Node, want: string[], why: string) => {
       const got = propsForExtraction(node, scope);
       expect(JSON.stringify(got) === JSON.stringify(want), [why, JSON.stringify(got)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     };
@@ -167,7 +168,7 @@ describe('component-create — making a component out of what is selected', () =
     let pagePath: string;
     let card: Record<string, unknown>;
     let imports: { name: string; path: string }[];
-    let made: { rel: string; text: string };
+    let made: { rel: string; path: string; text: string };
 
     beforeAll(() => {
       project = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-comp-'));
@@ -311,6 +312,7 @@ describe('component-create — making a component out of what is selected', () =
             } catch (e: unknown) {
               return e instanceof Error ? e.message : String(e);
             }
+            return '';
           })()
         ), ['the refusal names the file that is already there', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
@@ -652,6 +654,7 @@ describe('component-create — making a component out of what is selected', () =
           { rel: 'src/pages/about.astro', path: '/p/src/pages/about.astro', kind: 'page', count: 4 },
           { rel: 'src/components/Hero.astro', path: '/p/src/components/Hero.astro', kind: 'component', count: 1 },
         ],
+        total: 5,
       };
       await render({ reason: 'Select an element on the canvas first.' });
       const countButton = () =>
@@ -718,7 +721,7 @@ describe('component-create — making a component out of what is selected', () =
           await new Promise((r) => setTimeout(r, 5));
         });
 
-      usageAnswer = { files: [{ rel: 'src/pages/a.astro', path: '/p/a', kind: 'page', count: 1 }] };
+      usageAnswer = { files: [{ rel: 'src/pages/a.astro', path: '/p/a', kind: 'page', count: 1 }], total: 1 };
       await render({ reason: 'Select an element on the canvas first.' });
 
       const high = await openAt({ left: 20, top: 90, bottom: 103 });
