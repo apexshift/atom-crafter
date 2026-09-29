@@ -4639,6 +4639,7 @@ export default function App() {
                   <ComponentPropertiesPanel
                     projectPath={project.path}
                     file={propSchemaFile}
+                    flushPendingWrites={flushSave}
                   />
                 )}
                 {leftTab === "layouts" && (

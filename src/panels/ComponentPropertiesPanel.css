@@ -57,6 +57,13 @@
   line-height: 1.4;
 }
 
+.cpp_saving {
+  margin: 0 var(--space-4) var(--space-2);
+  padding: var(--space-2) 0 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+}
+
 .cpp_empty {
   padding: var(--space-5) var(--space-4);
   text-align: center;
@@ -107,9 +114,18 @@
 .cpp_grip {
   display: flex;
   align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
   color: var(--cpp-grip-color);
   cursor: grab;
   flex-shrink: 0;
+}
+.cpp_grip:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .cpp_row-type-icon {

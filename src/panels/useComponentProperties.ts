@@ -41,20 +41,27 @@ export type UseComponentPropertiesArgs = {
    *  panel falls back to disabling the name field, same as before this). */
   renameProperty?: RenameProperty;
   onFilesChanged: SubscribeFilesChanged;
-  /** Flushes any pending style-panel writes to this file before `save` reads
-   *  the disk lock — a debounced style edit landing between our read and our
-   *  write would otherwise look exactly like an external change. Defaults to
-   *  a no-op; the host that owns the style panel's write queue wires it in. */
+  /** Flushes any pending style-panel / page writes to this file before an
+   *  initial prop-schema read or before a prop-schema write — a debounced
+   *  edit landing between our read and our write would otherwise look
+   *  exactly like an external change. Defaults to a no-op; the host that
+   *  owns the write queues wires it in. External refreshes deliberately
+   *  skip the flush so a stale in-memory model cannot overwrite newer disk
+   *  text. */
   flushPendingWrites?: () => Promise<void>;
 };
 
 export type ComponentPropertiesStatus = 'loading' | 'ready' | 'error';
+type LoadReason = 'initial' | 'external';
 
 export type UseComponentPropertiesResult = {
   status: ComponentPropertiesStatus;
   data: ComponentProperties | null;
   error: string | null;
   busy: boolean;
+  /** Bumps when an external refresh (or conflict reload) sees a different
+   *  on-disk source, so the panel can remount and discard an open draft. */
+  revision: number;
   reload: () => Promise<void>;
   save: (change: PropertyChange) => Promise<boolean>;
   rename: (rename: { from: string; to: string }) => Promise<boolean>;
@@ -74,6 +81,7 @@ export function useComponentProperties({
   const [data, setData] = useState<ComponentProperties | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   // The exact on-disk text as of the last read — sent back as the next
   // save's optimistic lock.
@@ -87,7 +95,7 @@ export function useComponentProperties({
   // newer one (e.g. `file` changed while the first read was in flight).
   const seqRef = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (reason: LoadReason = 'initial') => {
     // Every load — the initial one, a file switch, an external-change
     // refresh, or a reload save() triggers on itself — starts a fresh
     // generation: nothing is "in flight" for what's about to be shown yet.
@@ -106,24 +114,35 @@ export function useComponentProperties({
     const seq = ++seqRef.current;
     setStatus((s) => (s === 'ready' ? s : 'loading'));
     try {
+      // Flush only on the first read for a selection. External refreshes must
+      // not push a stale in-memory model over newer disk text.
+      if (reason === 'initial' && flushPendingWrites) await flushPendingWrites();
+      if (seq !== seqRef.current) return;
       const [props, source] = await Promise.all([
         readProperties(projectPath, file),
         readSource(projectPath, file),
       ]);
       if (seq !== seqRef.current) return;
+      const previousSource = sourceRef.current;
       sourceRef.current = source;
       setData(props);
       setStatus('ready');
       setError(null);
+      // Remount panel content when on-disk text moves out from under an open
+      // draft. Same-source touches (and incidental re-loads) keep the draft;
+      // file switches remount via the panel's `file` key.
+      if (previousSource != null && previousSource !== source) {
+        setRevision((n) => n + 1);
+      }
     } catch (e) {
       if (seq !== seqRef.current) return;
       setStatus('error');
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [projectPath, file, readProperties, readSource]);
+  }, [projectPath, file, readProperties, readSource, flushPendingWrites]);
 
   useEffect(() => {
-    load();
+    void load('initial');
   }, [load]);
 
   useEffect(() => {
@@ -134,7 +153,7 @@ export function useComponentProperties({
         coalescedRef.current = true;
         return;
       }
-      load();
+      void load('external');
     });
   }, [file, onFilesChanged, load]);
 
@@ -173,7 +192,7 @@ export function useComponentProperties({
             // rather than leave the next write comparing against pre-edit
             // text (which would read back as a spurious conflict).
             if (current()) {
-              await load();
+              await load('external');
               seq = seqRef.current;
             }
           }
@@ -183,7 +202,7 @@ export function useComponentProperties({
           // The refresh itself clears `error` on success (see `load`) — put
           // the conflict message back so it stays up after the data does.
           if (current()) {
-            await load();
+            await load('external');
             seq = seqRef.current;
           }
         }
@@ -201,7 +220,7 @@ export function useComponentProperties({
           setBusy(false);
           if (coalescedRef.current) {
             coalescedRef.current = false;
-            load();
+            void load('external');
           }
         }
       }
@@ -223,5 +242,14 @@ export function useComponentProperties({
     [mutate, renameProperty, projectPath, file]
   );
 
-  return { status, data, error, busy, reload: load, save, rename };
+  return {
+    status,
+    data,
+    error,
+    busy,
+    revision,
+    reload: () => load('initial'),
+    save,
+    rename,
+  };
 }

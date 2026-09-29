@@ -62,7 +62,7 @@ export default function ComponentPropertiesPanel({
   renameProperty = renameComponentProperty,
   onFilesChanged = defaultOnFilesChanged,
 }: ComponentPropertiesPanelProps) {
-  const { status, data, error, busy, save, rename } = useComponentProperties({
+  const { status, data, error, busy, revision, save, rename } = useComponentProperties({
     projectPath,
     file,
     readProperties,
@@ -92,7 +92,19 @@ export default function ComponentPropertiesPanel({
 
   return (
     <div className="cpp_panel">
-      <PropertyPanelContent data={data} busy={busy} error={error} save={save} rename={rename} />
+      {busy && (
+        <div className="cpp_saving" role="status">
+          Saving props…
+        </div>
+      )}
+      <PropertyPanelContent
+        key={`${file ?? ''}:${revision}`}
+        data={data}
+        busy={busy}
+        error={error}
+        save={save}
+        rename={rename}
+      />
     </div>
   );
 }

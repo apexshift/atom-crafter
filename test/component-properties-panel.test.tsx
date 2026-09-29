@@ -262,6 +262,70 @@ describe('ComponentPropertiesPanel', () => {
     );
   });
 
+  test('rename refusal surfaces as an actionable panel alert and keeps the draft open (#397)', async () => {
+    const renameProperty = vi.fn<RenameProperty>(async () => ({
+      ok: false,
+      error: {
+        code: 'spread',
+        message:
+          'An instance uses a dynamic prop spread. Make its props explicit before renaming this prop.',
+      },
+    }));
+    await mount({ renameProperty });
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      setValue(host.querySelector<HTMLInputElement>('.cpp_editor input')!, 'heading');
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+    await act(async () => {
+      host.querySelectorAll<HTMLButtonElement>('.cpp_editor-actions .primary')[0].dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(renameProperty).toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/dynamic prop spread/i);
+    // Draft stays open so the author can adjust and retry.
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+  });
+
+  test('rename conflict surfaces the disk message as a panel alert (#397)', async () => {
+    const renameProperty = vi.fn<RenameProperty>(async () => ({
+      ok: false,
+      error: {
+        code: 'conflict',
+        message: 'This component changed on disk. Reload before saving.',
+      },
+    }));
+    await mount({ renameProperty });
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      setValue(host.querySelector<HTMLInputElement>('.cpp_editor input')!, 'heading');
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+    await act(async () => {
+      host.querySelectorAll<HTMLButtonElement>('.cpp_editor-actions .primary')[0].dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/changed on disk/i);
+  });
+
   test('renaming while other fields are also edited saves them first, under the old name, then renames', async () => {
     const { editProperties, renameProperty } = await mount();
     await act(async () => {
@@ -396,6 +460,67 @@ describe('ComponentPropertiesPanel', () => {
     expect(rowNames()).toEqual(['disabled', 'title']);
   });
 
+  test('ArrowDown / ArrowUp on the grip reorder with the same gap semantics as drag (#397)', async () => {
+    const swapped: ComponentProperties = {
+      ...baseProps(),
+      props: [baseProps().props[1], baseProps().props[0]],
+    };
+    const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+      ok: true,
+      value: swapped,
+    }));
+    await mount({ editProperties });
+
+    const titleGrip = host.querySelector<HTMLButtonElement>('[aria-label="Reorder title"]')!;
+    expect(titleGrip).toBeTruthy();
+    expect(titleGrip.getAttribute('title')).toMatch(/arrow keys/i);
+
+    await act(async () => {
+      titleGrip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await settle(0);
+    });
+    expect(editProperties).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, {
+      kind: 'order',
+      names: ['disabled', 'title'],
+    });
+    expect(rowNames()).toEqual(['disabled', 'title']);
+
+    editProperties.mockClear();
+    editProperties.mockImplementation(async () => ({
+      ok: true,
+      value: baseProps(),
+    }));
+    const titleGripAfter = host.querySelector<HTMLButtonElement>('[aria-label="Reorder title"]')!;
+    await act(async () => {
+      titleGripAfter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      await settle(0);
+    });
+    expect(editProperties).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, {
+      kind: 'order',
+      names: ['title', 'disabled'],
+    });
+    expect(rowNames()).toEqual(['title', 'disabled']);
+  });
+
+  test('grip Arrow keys are inert when reorder is disabled (#397)', async () => {
+    const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+      ok: true,
+      value: baseProps(),
+    }));
+    await mount({
+      data: { ...baseProps(), advanced: true },
+      editProperties,
+    });
+
+    const grip = host.querySelector<HTMLButtonElement>('[aria-label="Reorder title"]')!;
+    expect(grip.disabled).toBe(true);
+    await act(async () => {
+      grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await settle(0);
+    });
+    expect(editProperties).not.toHaveBeenCalled();
+  });
+
   test('an external file change refreshes the panel without a reload', async () => {
     const first = baseProps();
     const second: ComponentProperties = {
@@ -435,6 +560,71 @@ describe('ComponentPropertiesPanel', () => {
     });
 
     expect(rowNames()).toEqual(['title', 'disabled', 'variant']);
+  });
+
+  test('external source change discards an open settings draft; unchanged source keeps it (#397)', async () => {
+    const first = baseProps();
+    const second: ComponentProperties = {
+      ...first,
+      props: [
+        { name: 'title', type: 'string', optional: false, readonly: false, editing: 'editable', description: 'from disk' },
+        first.props[1],
+      ],
+    };
+    let propsCall = 0;
+    let sourceCall = 0;
+    const readProperties = vi.fn(async () => (propsCall++ === 0 ? first : second));
+    const readSource = vi.fn(async () => (sourceCall++ === 0 ? SOURCE : `${SOURCE}\n<!-- external -->`));
+    const listeners: Array<(files: string[]) => void> = [];
+    const onFilesChanged = (cb: (files: string[]) => void) => {
+      listeners.push(cb);
+      return () => {};
+    };
+
+    const editProperties = vi.fn<EditProperties>(async () => ({ ok: true as const, value: first }));
+    const renameProperty = vi.fn<RenameProperty>(async () => ({ ok: true as const, value: first }));
+
+    await act(async () => {
+      root.render(
+        React.createElement(ComponentPropertiesPanel, {
+          projectPath: PROJECT,
+          file: FILE,
+          readProperties,
+          readSource,
+          editProperties,
+          renameProperty,
+          onFilesChanged,
+        })
+      );
+    });
+    await act(async () => {
+      await settle(0);
+    });
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+
+    await act(async () => {
+      listeners.forEach((cb) => cb([FILE]));
+      await settle(0);
+    });
+    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+    expect(rowNames()).toEqual(['title', 'disabled']);
+
+    // Re-open, then notify with the same source — draft stays.
+    readProperties.mockImplementation(async () => second);
+    readSource.mockImplementation(async () => `${SOURCE}\n<!-- external -->`);
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+    await act(async () => {
+      listeners.forEach((cb) => cb([FILE]));
+      await settle(0);
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
   });
 
   test('a conflict error shows an inline message and refreshes the data', async () => {
@@ -1153,6 +1343,79 @@ describe('ComponentPropertiesPanel', () => {
     expect(fields.every((field) => field.disabled || field.readOnly)).toBe(true);
     expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy();
     expect(editProperties).not.toHaveBeenCalled();
+  });
+
+  test('outside mousedown and canvas postMessage dismiss property settings; saving blocks dismiss (#397)', async () => {
+    let resolveEdit!: (r: Result<ComponentProperties, AppError>) => void;
+    const editProperties = vi.fn(
+      () =>
+        new Promise<Result<ComponentProperties, AppError>>((resolve) => {
+          resolveEdit = resolve;
+        })
+    );
+    await mount({ editProperties });
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+
+    // Nested chrome inside the editor must not dismiss it.
+    await act(async () => {
+      host.querySelector('.cpp_editor')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'avb:click-node', path: '0' } })
+      );
+    });
+    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'avb:open-node', path: '0' } })
+      );
+    });
+    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+
+    // While a save is in flight, dismiss listeners stand down.
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      setValue(host.querySelector<HTMLTextAreaElement>('.cpp_editor textarea')!, 'Busy save');
+    });
+    let saveClick!: Promise<void>;
+    await act(async () => {
+      saveClick = Promise.resolve(
+        host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.click()
+      );
+      await settle(0);
+    });
+    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/Saving props/i);
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+
+    await act(async () => {
+      resolveEdit({ ok: true, value: baseProps() });
+      await saveClick;
+      await settle(0);
+    });
   });
 
   test('override props keep non-name fields editable, lock rename/delete, and show reason help (#396)', async () => {

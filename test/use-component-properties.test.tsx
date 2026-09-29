@@ -227,12 +227,33 @@ describe('useComponentProperties — save', () => {
       return { ok: true, value: props() };
     });
     const { result } = await mount({ editProperties, flushPendingWrites });
+    // Initial load also flushes — isolate the save-path ordering.
+    order.length = 0;
 
     await act(async () => {
       await result.current.save({ kind: 'remove', name: 'title' });
     });
 
     expect(order).toEqual(['flush', 'edit']);
+  });
+
+  test('flushPendingWrites runs before the initial read (#397)', async () => {
+    const order: string[] = [];
+    const flushPendingWrites = vi.fn(async () => {
+      order.push('flush');
+    });
+    const readProperties = vi.fn<ReadProperties>(async () => {
+      order.push('read');
+      return props();
+    });
+    const readSource = vi.fn<ReadSource>(async () => {
+      order.push('source');
+      return SOURCE;
+    });
+    await mount({ readProperties, readSource, flushPendingWrites });
+    expect(order[0]).toBe('flush');
+    expect(order).toContain('read');
+    expect(order).toContain('source');
   });
 });
 
@@ -331,6 +352,56 @@ describe('useComponentProperties — external changes', () => {
     });
 
     expect(readProperties).not.toHaveBeenCalled();
+  });
+
+  test('external refresh does not flush pending writes (#397)', async () => {
+    const order: string[] = [];
+    const flushPendingWrites = vi.fn(async () => {
+      order.push('flush');
+    });
+    const readProperties = vi.fn<ReadProperties>(async () => {
+      order.push('read');
+      return props();
+    });
+    const { listeners } = await mount({ readProperties, flushPendingWrites });
+    order.length = 0;
+    flushPendingWrites.mockClear();
+
+    await act(async () => {
+      listeners.forEach((cb) => cb([FILE]));
+      await Promise.resolve();
+    });
+
+    expect(flushPendingWrites).not.toHaveBeenCalled();
+    expect(order).toEqual(['read']);
+  });
+
+  test('revision bumps when external refresh sees a different source (#397)', async () => {
+    let sourceCall = 0;
+    const readSource = vi.fn<ReadSource>(async () =>
+      sourceCall++ === 0 ? SOURCE : `${SOURCE}\n<!-- external -->`
+    );
+    const { result, listeners } = await mount({ readSource });
+    expect(result.current.revision).toBe(0);
+
+    await act(async () => {
+      listeners.forEach((cb) => cb([FILE]));
+      await Promise.resolve();
+    });
+
+    expect(result.current.revision).toBe(1);
+  });
+
+  test('revision stays put when external refresh sees the same source (#397)', async () => {
+    const { result, listeners } = await mount();
+    expect(result.current.revision).toBe(0);
+
+    await act(async () => {
+      listeners.forEach((cb) => cb([FILE]));
+      await Promise.resolve();
+    });
+
+    expect(result.current.revision).toBe(0);
   });
 
   test('a change that lands mid-save is coalesced into a reload once the save settles', async () => {

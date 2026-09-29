@@ -4,7 +4,7 @@
 // forcing a fresh mount (and fresh draft) whenever the selection changes.
 // Option reorder on an existing prop commits immediately via onCommitOptions.
 
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import type { ComponentProperty, PropertyChange } from '../../shared/componentProperties.ts';
 import {
   MAX_PROP_DESCRIPTION_LENGTH,
@@ -12,6 +12,7 @@ import {
   propEditingReason,
 } from '../../shared/componentProperties.ts';
 import { bareOptionValues, optionLabel } from '../propertyOptions.ts';
+import useDismiss from '../ui/useDismiss.js';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
 import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
@@ -75,6 +76,7 @@ export default function PropertyEditor({
   onDelete,
   onCancel,
 }: PropertyEditorProps) {
+  const editorRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(prop.name);
   const [type, setType] = useState(prop.type);
   const [required, setRequired] = useState(!prop.optional);
@@ -83,6 +85,13 @@ export default function PropertyEditor({
   const [description, setDescription] = useState(prop.description ?? '');
   const [confirmingRename, setConfirmingRename] = useState<string | null>(null);
   const [nameError, setNameError] = useState('');
+
+  // Stand down while a write is in flight so a stray outside click cannot
+  // drop the draft mid-save (checklist: dismiss inactive when access=saving).
+  const dismiss = useCallback(() => {
+    if (!busy) onCancel();
+  }, [busy, onCancel]);
+  useDismiss(editorRef, !busy, dismiss);
 
   const restricted = !isNew && prop.editing === 'restricted';
   const inheritedOverride = !isNew && prop.editing === 'override';
@@ -174,7 +183,7 @@ export default function PropertyEditor({
 
   if (confirmingRename != null) {
     return (
-      <div className="cpp_editor">
+      <div className="cpp_editor" ref={editorRef}>
         <div className="cpp_advanced-note" role="alert">
           Rename <code>{prop.name}</code> to <code>{confirmingRename}</code> everywhere it’s used? This
           updates the component and every file that references it.
@@ -199,7 +208,7 @@ export default function PropertyEditor({
       : undefined;
 
   return (
-    <div className="cpp_editor">
+    <div className="cpp_editor" ref={editorRef}>
       <header className="cpp_editor-header">
         <strong className="cpp_editor-title">{isNew ? 'New property' : 'Property settings'}</strong>
         <button
