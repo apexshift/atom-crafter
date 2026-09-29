@@ -79,7 +79,14 @@ export default function PropertyList({
             {...reorder.rowProps(i)}
             onClick={() => !busy && onSelect(prop.name)}
           >
-            <PropertyGrip disabled={cannotReorder} disabledTitle={reorderDisabledTitle} />
+            <PropertyGrip
+              label={prop.name}
+              index={i}
+              count={props.length}
+              disabled={cannotReorder}
+              disabledTitle={reorderDisabledTitle}
+              onMove={onMove}
+            />
             <PropertyTypeIcon type={prop.type} className="cpp_row-type-icon" />
             <span className="cpp_row-name">{prop.name}</span>
             <span className="cpp_row-required">{prop.optional ? '' : '*'}</span>
