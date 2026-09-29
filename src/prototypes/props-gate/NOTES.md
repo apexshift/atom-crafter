@@ -32,4 +32,10 @@ pnpm props-gate:proto
 
 ## Verdict
 
-_Waiting on human reaction: keep / adjust / reject (and which variant or mash-up)._
+**Keep mash-up: B + C trail/CTA.**
+
+- **B** — Properties rail tab unlocks only while drilled into a component/layout; drill-in **auto-selects** Properties; leaving the definition restores the prior left tab.
+- **C** — Settings shows a `definition › instance` trail for nested selections, plus an **Open … schema** CTA that drills into the selection’s definition.
+- Settings remains instance-props only (no Props | Content toggle). Prop schema never appears for a page-selected instance without drill-in.
+
+Recorded on [#385](https://github.com/apexshift/atom-crafter/issues/385).
