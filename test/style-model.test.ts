@@ -48,6 +48,8 @@ function makeParsedRule(rule: Rule): ParsedRule {
     node: rule,
     selectorText: rule.selector,
     declarations: [],
+    atContext: [],
+    selectors: [],
   }
 }
 

@@ -27,8 +27,8 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     const props = {
       read: () => undefined,
       busy: false,
-      setProp: (prop: string, value: string) => committed.push(`${prop}=${value}`),
-      clearProp: (prop: string) => committed.push(`${prop}=cleared`),
+      setProp: (prop: string, value: string): void => { committed.push(`${prop}=${value}`); },
+      clearProp: (prop: string | string[]): void => { committed.push(`${prop}=cleared`); },
       liveSetProp: () => {},
       onProvenance: () => {},
       onSelectSelector: () => {},

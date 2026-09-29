@@ -313,7 +313,10 @@ describe('project on disk — create/install, as a capability', () => {
     });
     try {
       registerProject(bag({ projectRoot: () => dir }));
-      const result = await handlers['project:scan'](null, '/a-different-path-entirely');
+      const rawResult = await handlers['project:scan'](null, '/a-different-path-entirely');
+      if (typeof rawResult !== 'object') throw new Error('expected scan result object');
+      if (rawResult === null) throw new Error('expected non-null scan result');
+      const result = rawResult as { pages: unknown[]; trailingSlash: unknown };
       expect(result.pages).toEqual([expect.objectContaining({ name: 'index.astro', route: '/fake-route' })]);
       expect(result.trailingSlash).toBe('never');
       expect(calls).toEqual(['pages', 'dev']);

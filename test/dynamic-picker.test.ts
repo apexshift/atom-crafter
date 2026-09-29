@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import DynamicPicker from '../src/ui/DynamicPicker.jsx';
 
-function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }

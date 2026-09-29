@@ -122,14 +122,15 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(typeof serialize).toBe('function');
     expect(typeof parse).toBe('function');
 
-    const parseEvent: { returnValue?: unknown } = {};
+    type ParseResult = { ok: boolean; value?: { clean?: boolean; nodes?: Array<{ name?: string }> } };
+    const parseEvent: { returnValue?: ParseResult } = {};
     parse(parseEvent, '<div class="x">hi</div>');
     expect(parseEvent.returnValue?.ok).toBe(true);
     expect(parseEvent.returnValue?.value?.clean).toBe(true);
     expect(parseEvent.returnValue?.value?.nodes?.[0]?.name).toBe('div');
 
-    const serEvent: { returnValue?: unknown } = {};
-    serialize(serEvent, parseEvent.returnValue.value.nodes);
+    const serEvent: { returnValue?: { ok?: boolean; value?: string } } = {};
+    serialize(serEvent, parseEvent.returnValue?.value?.nodes);
     expect(serEvent.returnValue?.ok).toBe(true);
     expect(serEvent.returnValue?.value).toContain('<div');
     expect(serEvent.returnValue?.value).toContain('class="x"');

@@ -140,7 +140,9 @@ describe('hideable — turning a layer off without throwing it away', () => {
       filter: 'blur(5px) invert(100%) grayscale(50%)',
       transform: 'translate3d(10px, 20px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(45deg) scale3d(2, 2, 1)',
     };
-    for (const [prop, start] of Object.entries(STARTS)) {
+    const kinds: Kind[] = ['filter', 'transform', 'transition', 'box-shadow', 'text-shadow'];
+    for (const prop of kinds) {
+      const start = STARTS[prop];
       const rows = rowsOf(prop, start);
       expect(rows.length === 3, [`${prop}: three layers to work with`, JSON.stringify(rows.map((r) => r.item))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }

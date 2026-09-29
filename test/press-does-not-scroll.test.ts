@@ -94,9 +94,11 @@ describe('press-does-not-scroll — a press selects, it does not travel', () => 
     post({ type: 'avb:scroll-to', path: '0', occ: 0 });
     await settle(30);
     const last = scrolls[scrolls.length - 1];
-    expect(last && typeof last.left === 'number', ['asking for a node off to the side scrolls sideways to it', JSON.stringify(scrolls)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(last && last.left < 1200 && last.left >= 0, ['far enough to put it on screen', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(last && typeof last.top === 'number', ['and it says where vertically too, in the same move', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (!last) throw new Error('no scroll recorded');
+    expect(typeof last.left === 'number', ['asking for a node off to the side scrolls sideways to it', JSON.stringify(scrolls)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    const lastLeft = last.left ?? 0;
+    expect(lastLeft < 1200 && lastLeft >= 0, ['far enough to put it on screen', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(typeof last.top === 'number', ['and it says where vertically too, in the same move', JSON.stringify(last)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('source checks', () => {

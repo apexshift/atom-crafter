@@ -30,9 +30,12 @@ const SHEET = `.card {
 
 describe('query-list — the query dropdown, and editing a query from it', () => {
   test('the rewrite itself', () => {
-    const regionOf = (css: string): StyleRegion => {
+    type RegionWithRoot = StyleRegion & { root: NonNullable<StyleRegion['root']> };
+    function isRegionWithRoot(r: StyleRegion): r is RegionWithRoot { return r.root != null; }
+    const regionOf = (css: string): RegionWithRoot => {
       const region: StyleRegion = { start: 0, end: css.length, css, root: null, openTag: '<style>' };
       parseRegion(region);
+      if (!isRegionWithRoot(region)) throw new Error('parseRegion did not set root');
       return region;
     };
 

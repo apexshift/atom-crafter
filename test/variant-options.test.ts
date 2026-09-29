@@ -11,7 +11,7 @@ import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -67,7 +67,7 @@ const BUTTON = [
 
 describe('variant-options — the prop that chooses the branch offers every branch', () => {
   const parsed = parsePropSchema(BUTTON);
-  const schema = Array.isArray(parsed) ? parsed : [...parsed.values()];
+  const schema: PropSchemaEntry[] = Array.isArray(parsed) ? parsed : [];
 
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -98,7 +98,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
           projectPath: '/p',
           filePath: '/p/src/pages/index.astro',
           onSetProp: (name: string, value: unknown) => written.push({ [name]: value }),
-          onSetProps: (_id: string, patch: unknown) => written.push(patch),
+          onSetProps: (_id: string, patch: Record<string, unknown>) => written.push(patch),
           onRenameProp: () => {},
           onOpenCode: () => {},
           onSetText: () => {},
@@ -207,7 +207,9 @@ describe('variant-options — the prop that chooses the branch offers every bran
           close.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         const patch = m.written[m.written.length - 1] || {};
-        expect(patch.variant?.value === 'close', ['picking close writes close', JSON.stringify(patch)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+        const pv = patch.variant;
+        const patchVariant = (typeof pv === 'object' && pv !== null) ? pv as { value?: string } : undefined;
+        expect(patchVariant?.value === 'close', ['picking close writes close', JSON.stringify(patch)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
         expect('pressed' in patch && patch.pressed === undefined, ['and takes pressed with it, in the same edit', JSON.stringify(patch)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }

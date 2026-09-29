@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import BreakpointManagerPopover from '../src/panels/BreakpointManagerPopover.tsx';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../shared/breakpoints.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -24,7 +24,7 @@ describe('BreakpointManagerPopover', () => {
   let anchor: HTMLButtonElement;
   let host: HTMLDivElement;
   let root: Root;
-  let changes: { id: string; label: string; maxWidth?: number; icon?: string; base?: boolean }[][];
+  let changes: Breakpoint[][];
   let closes: number;
   let setBases: string[];
   let pauses: Array<{ id: string; paused: boolean }>;
@@ -102,6 +102,7 @@ describe('BreakpointManagerPopover', () => {
     });
     expect(changes.length).toBe(1);
     const tablet = changes[0].find((bp) => bp.id === 'tablet');
+    if (!tablet) throw new Error('tablet breakpoint not found');
     expect(tablet.maxWidth).toBe(900);
   });
 
@@ -120,7 +121,8 @@ describe('BreakpointManagerPopover', () => {
     await act(async () => {
       widthInput.blur();
     });
-    const tablet = changes.at(-1)!.find((bp) => bp.id === 'tablet');
+    const tablet = changes.at(-1)?.find((bp) => bp.id === 'tablet');
+    if (!tablet) throw new Error('tablet breakpoint not found');
     expect(tablet.maxWidth).toBe(9);
   });
 
@@ -148,6 +150,7 @@ describe('BreakpointManagerPopover', () => {
     expect(changes.length).toBe(1);
     expect(changes[0]).toHaveLength(DEFAULT_BREAKPOINTS.length + 1);
     const added = changes[0].at(-1);
+    if (!added) throw new Error('added breakpoint not found');
     expect(added.label).toBe('New breakpoint');
     expect(added.base).toBeUndefined();
     expect(document.querySelectorAll('.bp-manager_row').length).toBe(DEFAULT_BREAKPOINTS.length + 1);

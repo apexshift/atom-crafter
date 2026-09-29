@@ -15,7 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import VariableConnect from '../src/style-panel/VariableConnect.tsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('varconnect-open — which press opens what, on a style-panel field', () => {
   const setOverflow = (root: Element, over: boolean) => {
     for (const el of root.querySelectorAll('input, .embed-editor_varconnect-editor')) {

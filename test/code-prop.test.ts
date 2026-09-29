@@ -38,8 +38,8 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    const wrote: unknown[] = [];
-    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+    const wrote: { type?: string; value?: unknown; [k: string]: unknown }[] = [];
+    function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
       if (typeof c !== 'function') throw new Error('expected component');
       return c as React.ComponentType<Record<string, unknown>>;
     }
@@ -50,7 +50,9 @@ describe('code-prop — a prop that takes an array, typed into', () => {
           field,
           placeholder: '',
           bindCtx: { props: [{ name: 'jobs' }] },
-          onChange: (v: unknown) => wrote.push(v),
+          onChange: (v: unknown) => {
+            if (typeof v === 'object' && v !== null) wrote.push(v as typeof wrote[number]);
+          },
         })
       );
     });
@@ -116,7 +118,7 @@ describe('code-prop — a prop that takes an array, typed into', () => {
   test('the type has to be read before any of this can happen', () => {
     const withType = (decl: string) => {
       const src = `---\ninterface Props {\n  ${decl}\n}\nconst { items } = Astro.props;\n---\n<div/>\n`;
-      return (parsePropSchema(src).find((p) => p.name === 'items') || {}).type;
+      return parsePropSchema(src).find((p) => p.name === 'items')?.type;
     };
     expect(withType('items?: { title: string; text: string }[];') === 'code', ['an array of objects, written the way TypeScript writes one', withType('items?: { title: string; text: string }[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(withType('items?: { title: string, text: string }[];') === 'code', ['and with commas, which always worked', withType('items?: { title: string, text: string }[];')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -125,17 +127,21 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     expect(withType('items?: Record<string, { a: string; b: number }>;') === 'attrs', ['a Record with a shape in it is still attributes', withType('items?: Record<string, { a: string; b: number }>;')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const many = `---\ninterface Props {\n  /** The rows. */\n  items?: { title: string; text: string }[];\n  variant?: "stack" | "row";\n  count?: number;\n}\nconst { items } = Astro.props;\n---\n<div/>\n`;
     const schema = parsePropSchema(many);
-    const type = (n: string) => (schema.find((p) => p.name === n) || {}).type;
+    const type = (n: string) => schema.find((p) => p.name === n)?.type;
     expect(type('variant') === 'enum', ['the prop after it is still read', type('variant')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(type('count') === 'number', ['and the one after that', type('count')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/The rows/.test((schema.find((p) => p.name === 'items') || {}).doc || ''), ['and the note above it is still its own', JSON.stringify((schema.find((p) => p.name === 'items') || {}).doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/The rows/.test(schema.find((p) => p.name === 'items')?.doc || ''), ['and the note above it is still its own', JSON.stringify(schema.find((p) => p.name === 'items')?.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a union of shapes still knows the array member', () => {
     const src = `---\ntype Props =\n  | { variant: "list"; items: { title: string; text: string }[] }\n  | { variant: "plain"; text: string };\nconst { variant } = Astro.props as Props;\n---\n<div/>\n`;
     const schema = parsePropSchema(src);
-    const union = (schema.find((p) => p.unions) || {}).unions || [];
-    const names = union[0] ? union[0].names : [];
+    const unionEntry = schema.find((p) => p.unions);
+    const rawUnions = unionEntry?.unions;
+    if (!Array.isArray(rawUnions)) throw new Error('no unions found');
+    const union = rawUnions as { names: string[] }[];
+    const firstUnion = union[0];
+    const names: string[] = firstUnion ? firstUnion.names : [];
     expect(names.includes('items'), ['a branch knows the array member it declares', JSON.stringify(names)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(names.includes('variant') && names.includes('text'), ['beside the ones it always knew', JSON.stringify(names)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

@@ -10,7 +10,7 @@ import { createRequire } from 'module';
 import PropsPanel from '../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const require = createRequire(import.meta.url);
 

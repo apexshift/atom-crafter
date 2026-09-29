@@ -10,9 +10,6 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-declare global {
-  var window: { avb: Record<string, unknown> } | undefined;
-}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -307,27 +304,23 @@ describe('module registration', () => {
 describe('ipc.framework wrappers', () => {
   test('framework:read wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    globalThis.window = {
-      avb: { frameworkRead: () => Promise.resolve({ colors: [] }) },
-    };
+    vi.stubGlobal('window', { avb: { frameworkRead: () => Promise.resolve({ colors: [] }) } });
     const result = await ipc.framework.read();
     expect(result).toEqual({ ok: true, value: { colors: [] } });
   });
 
   test('framework:read wrapper returns error on failure', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    globalThis.window = {
-      avb: { frameworkRead: () => Promise.reject(new Error('no project')) },
-    };
+    vi.stubGlobal('window', {
+      avb: { frameworkRead: () => Promise.reject(new Error('no project')) }
+    });
     const result = await ipc.framework.read();
     expect(result).toEqual({ ok: false, error: { code: 'framework/unknown', message: 'no project' } });
   });
 
   test('framework:write wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    globalThis.window = {
-      avb: { frameworkWrite: () => Promise.resolve({ ok: true }) },
-    };
+    vi.stubGlobal('window', { avb: { frameworkWrite: () => Promise.resolve({ ok: true }) } });
     const result = await ipc.framework.write({ settings: { colors: [] }, css: '' });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });

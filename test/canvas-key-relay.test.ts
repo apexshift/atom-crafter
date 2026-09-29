@@ -4,17 +4,23 @@
 // modifier flags, so the app can replay it through its own listeners.
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, PRELOAD } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, PRELOAD, type CanvasMessage } from './loadPreload.ts';
+
+function getKeyboardEventCtor(win: Window): typeof KeyboardEvent {
+  const ctor: unknown = Reflect.get(win, 'KeyboardEvent');
+  if (typeof ctor === 'function') return ctor as typeof KeyboardEvent;
+  return KeyboardEvent;
+}
 
 function fire(win: Window, init: KeyboardEventInit) {
-  const KE: typeof KeyboardEvent = win.KeyboardEvent ?? KeyboardEvent;
+  const KE = getKeyboardEventCtor(win);
   const e = new KE('keydown', { bubbles: true, cancelable: true, ...init });
   win.dispatchEvent(e);
   return e;
 }
 
 describe('canvas-key-relay', () => {
-  let sent: { type: string; [key: string]: unknown }[];
+  let sent: CanvasMessage[];
 
   beforeAll(() => {
     designHash();
@@ -64,6 +70,7 @@ describe('canvas-key-relay', () => {
     fire(window, { key: '√', code: 'KeyV', altKey: true });
     const msg = sent.find((m) => m.type === 'avb:keydown');
     expect(msg).toBeDefined();
+    if (!msg) throw new Error('msg not found');
     expect(msg.code).toBe('KeyV');
     expect(msg.altKey).toBe(true);
     expect(msg.key).toBe('√');
@@ -72,7 +79,7 @@ describe('canvas-key-relay', () => {
   test('a keypress inside an input is not relayed', () => {
     const input = document.createElement('input');
     document.body.appendChild(input);
-    const e = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
+    const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     input.dispatchEvent(e);
     expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
     input.remove();
@@ -81,7 +88,7 @@ describe('canvas-key-relay', () => {
   test('a keypress inside a textarea is not relayed', () => {
     const ta = document.createElement('textarea');
     document.body.appendChild(ta);
-    const e = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
+    const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     ta.dispatchEvent(e);
     expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
     ta.remove();
@@ -90,7 +97,7 @@ describe('canvas-key-relay', () => {
   test('the relay does not run in an interactive preview frame', () => {
     const win = iframeWindow('<body></body>', 'http://localhost:4321/');
     const preview = loadPreload(win);
-    const KE: typeof KeyboardEvent = win.KeyboardEvent ?? KeyboardEvent;
+    const KE = getKeyboardEventCtor(win);
     const e = new KE('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown', code: 'ArrowDown' });
     win.dispatchEvent(e);
     expect(preview.sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);

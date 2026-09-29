@@ -13,7 +13,7 @@ import StructurePanel from '../src/panels/StructurePanel.tsx';
 import type { Node } from '../src/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));

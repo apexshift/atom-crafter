@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { resolveInstanceProps } from '../src/instanceProps.js';
+import { resolveInstanceProps, type InstanceNode } from '../src/instanceProps.js';
 import { dataTree } from '../src/dataSuggest.js';
 import type { AstroNode } from '../electron/astroParser.ts';
 
@@ -89,8 +89,13 @@ describe('instance-props — resolved, refused, offered', () => {
       }
     };
     walk(page.model.nodes, []);
+    function asInstanceNode(n: unknown): InstanceNode {
+      if (typeof n !== 'object') throw new Error('expected object');
+      if (n === null) throw new Error('expected non-null');
+      return n as InstanceNode;
+    }
     const resolved = found.map(({ n, chain }) =>
-      resolveInstanceProps(n, {
+      resolveInstanceProps(asInstanceNode(n), {
         frontmatter: page.model.extraFrontmatter || '',
         imports: page.model.imports || [],
         ancestorHeads: chain.filter((c) => c.kind === 'map' && typeof c.head === 'string').map((c) => c.head!),

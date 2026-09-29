@@ -34,7 +34,7 @@ describe('insert-target — inside, or beside', () => {
       { id: 'hr', kind: 'element', name: 'hr', props: {}, children: null },
     ],
   };
-  const DIV = { type: 'element', tag: 'div' };
+  const DIV = { type: 'element' as const, tag: 'div' };
   const insertables = [
     { name: 'Section', slots: ['default', 'background'], renderTag: { tag: 'section' } },
     { name: 'ContentWrapper', slots: ['default', 'column2'], renderTag: { tag: 'div' } },

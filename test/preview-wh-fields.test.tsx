@@ -72,8 +72,10 @@ function mount(host: HTMLDivElement, root: Root, props: Partial<React.ComponentP
   })
 }
 
-function fieldInput(host: HTMLDivElement, label: 'Width' | 'Height') {
-  return host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+function fieldInput(host: HTMLDivElement, label: 'Width' | 'Height'): HTMLInputElement {
+  const el = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+  if (!el) throw new Error(`${label} field not found`);
+  return el;
 }
 
 function setValue(input: HTMLInputElement, value: string) {
@@ -112,8 +114,8 @@ describe('preview toolbar — W/H numeric fields', () => {
 
   test('the W/H cluster does not render in canvas ("All") view', async () => {
     await mount(host, root, { device: 'canvas' })
-    expect(fieldInput(host, 'Width'), 'no width field in canvas view').toBeFalsy()
-    expect(fieldInput(host, 'Height'), 'no height field in canvas view').toBeFalsy()
+    expect(host.querySelector('input[aria-label="Width"]'), 'no width field in canvas view').toBeFalsy()
+    expect(host.querySelector('input[aria-label="Height"]'), 'no height field in canvas view').toBeFalsy()
   })
 
   test('typing a positive integer into W resizes the frame live and switches device to custom', async () => {
@@ -278,7 +280,7 @@ describe('preview toolbar — width lock (#218)', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: undefined })
   })
   const lockBtn = () => host.querySelector<HTMLElement>('.wh-lock')!
-  const resize = (w: number) => act(async () => { paneW = w; RO.forEach((r) => r.cb()); await settle(0) })
+  const resize = (w: number) => act(async () => { paneW = w; RO.forEach((r) => r.cb([])); await settle(0) })
   const frameW = () => (host.querySelector<HTMLElement>('.frame-sized')!).style.width
   const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(0) })
 

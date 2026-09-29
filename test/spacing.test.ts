@@ -16,7 +16,7 @@ import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/spacingBan
 import { setHost, setModifiers, type SpacingHover } from '../src/style-panel/lib/host.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -102,7 +102,7 @@ describe('spacing — dragging a side of the spacing box', () => {
   const band = (side: string) => container.querySelector(`.embed-editor_spacing-tri.is-${side}`)!;
   const number = (side: string) => container.querySelector(`.embed-editor_spacing-${side}`)!;
   const props = (list: [string, string | null][]) => list.map(([prop]) => prop).sort().join(' ');
-  const value = (list: [string, string | null][]) => list[0]?.[1];
+  const value = (list: [string, string | null][]) => list[0]?.[1] ?? '';
 
   beforeAll(() => {
     Element.prototype.setPointerCapture = function setPointerCapture() {};

@@ -27,7 +27,7 @@ describe('chip-edit — per chip, in the menu', () => {
     const opened: string[] = [];
     const wrote: string[] = [];
     await act(async () => {
-      function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+      function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
         if (typeof c !== 'function') throw new Error('expected component');
         return c as React.ComponentType<Record<string, unknown>>;
       }

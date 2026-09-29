@@ -103,10 +103,12 @@ export interface CanvasMessage {
 export interface CanvasCommand {
   type: string;
   on?: boolean;
+  path?: string;
   paths?: string[];
   scope?: string;
   focus?: string;
   focusOcc?: number;
+  occ?: number;
 }
 
 export function loadPreload(win: Window = window) {

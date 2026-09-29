@@ -13,7 +13,7 @@ import { vi } from 'vitest';
 import VariablesView from '../src/panels/VariablesView.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -81,7 +81,8 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
   let container: HTMLElement;
   let reactRoot: ReturnType<typeof createRoot>;
   const toasts: string[] = [];
-  const commands: unknown[] = [];
+  interface UndoCmd { undo(): void | Promise<void>; redo(): void | Promise<void>; label?: string }
+  const commands: UndoCmd[] = [];
 
   const all = (selector: string) => [...container.querySelectorAll(selector)];
   const find = <T extends Element = Element>(selector: string) => container.querySelector<T>(selector);
@@ -97,7 +98,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
           hidden: false,
           onClose: () => {},
           showToast: (m: string) => toasts.push(m),
-          onRecordUndo: (cmd: unknown) => commands.push(cmd),
+          onRecordUndo: (cmd: UndoCmd) => commands.push(cmd),
         })
       );
       await settle(40);

@@ -229,7 +229,7 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('a name already in use is refused', () => {
       const dir = project();
       const taken = renameVariables(dir, { renames: [{ from: '--max-width-small', to: '--radius-main' }] });
-      expect(taken.ok === false && /already exists/.test(taken.error), ['a name already in use is refused', JSON.stringify(taken)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(taken.ok === false && /already exists/.test(taken.error || ''), ['a name already in use is refused', JSON.stringify(taken)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(read(dir, 'src/styles/base.css').includes('--max-width-small: 50rem'), 'and nothing is written').toBe(true);
 
       const empty = renameVariables(dir, { renames: [{ from: '--max-width-small', to: '--' }] });
@@ -244,7 +244,7 @@ describe('css-vars-rename — names, groups, headings', () => {
           { from: '--max-width-main', to: '--size' },
         ],
       });
-      expect(clash.ok === false && /both be called/.test(clash.error), ['two renames onto one name are refused', JSON.stringify(clash)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(clash.ok === false && /both be called/.test(clash.error || ''), ['two renames onto one name are refused', JSON.stringify(clash)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(read(dir, 'src/styles/base.css').includes('--max-width-main: calc('), 'and that batch writes nothing either').toBe(true);
     });
   });
@@ -267,6 +267,8 @@ describe('css-vars-rename — names, groups, headings', () => {
         readVariables(dir).files[0].groups[0].blocks.find((b: CssBlock) => b.title === title);
 
       const swatches = blockFor('Swatches');
+      if (!swatches) throw new Error('swatches block not found');
+      if (swatches.titleStart === undefined || swatches.titleEnd === undefined) throw new Error('swatches titleStart/titleEnd missing');
       expect(typeof swatches.titleStart === 'number', ['the heading knows where it is written', JSON.stringify(swatches.titleStart)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const out = setSectionTitle(dir, {
@@ -284,6 +286,8 @@ describe('css-vars-rename — names, groups, headings', () => {
       expect(!!blockFor('Palette'), ['the panel reads the new heading back', readVariables(dir).files[0].groups[0].blocks.map((b: CssBlock) => b.title).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const radius = blockFor('Radius');
+      if (!radius) throw new Error('radius block not found');
+      if (radius.titleStart === undefined || radius.titleEnd === undefined) throw new Error('radius titleStart/titleEnd missing');
       const broken = setSectionTitle(dir, {
         file: 'src/styles/tokens.css',
         start: radius.titleStart,
@@ -324,6 +328,8 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('deleting a heading takes the comment', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const radius = blockFor(dir, 'Radius');
+      if (!radius) throw new Error('radius block not found');
+      if (radius.titleStart === undefined || radius.titleEnd === undefined) throw new Error('radius titleStart/titleEnd missing');
       const out = removeSection(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Radius' });
       const css = read(dir, 'src/styles/tokens.css');
       expect(out.ok && !css.includes('/* Radius */'), ['deleting a heading takes the comment', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -336,6 +342,8 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('the first heading can go too', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const swatches = blockFor(dir, 'Swatches');
+      if (!swatches) throw new Error('swatches block not found');
+      if (swatches.titleStart === undefined || swatches.titleEnd === undefined) throw new Error('swatches titleStart/titleEnd missing');
       removeSection(dir, { file: 'src/styles/tokens.css', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches' });
       const after = titles(dir);
       expect(after[0] == null && after[1] === 'Radius', ['the first heading can go too', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -350,13 +358,19 @@ describe('css-vars-rename — names, groups, headings', () => {
       expect(/\/\* Radius copy \*\/\n\s*--radius-round/.test(css), ['above the variable it was given', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/\n  \/\* Radius copy \*\//.test(css), ['indented like the line under it', JSON.stringify(css.slice(css.indexOf('Radius copy') - 8, css.indexOf('Radius copy') + 4))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(titles(dir).join('|') === 'Swatches|Radius|Radius copy', ['and the sheet reads it as a group of its own', titles(dir).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(blockFor(dir, 'Radius copy').rows.map((r: CssRow) => r.name).join() === '--radius-round', ['with the variable under it', JSON.stringify(blockFor(dir, 'Radius copy').rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(blockFor(dir, 'Radius').rows.map((r: CssRow) => r.name).join() === '--radius-small,--radius-main', ['and the rest left in the first', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const radiusCopy = blockFor(dir, 'Radius copy');
+      if (!radiusCopy) throw new Error('radius copy block not found');
+      expect(radiusCopy.rows.map((r: CssRow) => r.name).join() === '--radius-round', ['with the variable under it', JSON.stringify(radiusCopy.rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const radiusBlock = blockFor(dir, 'Radius');
+      if (!radiusBlock) throw new Error('radius block not found');
+      expect(radiusBlock.rows.map((r: CssRow) => r.name).join() === '--radius-small,--radius-main', ['and the rest left in the first', JSON.stringify(radiusBlock.rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('an empty heading can be written above another', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const radius = blockFor(dir, 'Radius');
+      if (!radius) throw new Error('radius block not found');
+      if (radius.titleStart === undefined) throw new Error('radius titleStart missing');
       const out = addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: 'Radius copy', at: radius.titleStart });
       const css = read(dir, 'src/styles/tokens.css');
       expect(out.ok === true, ['an empty heading can be written above another', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -373,6 +387,8 @@ describe('css-vars-rename — names, groups, headings', () => {
     test('a heading can be moved on its own', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const radius = blockFor(dir, 'Radius');
+      if (!radius) throw new Error('radius block not found');
+      if (radius.titleStart === undefined || radius.titleEnd === undefined) throw new Error('radius titleStart/titleEnd missing');
       const out = moveHeading(dir, {
         file: 'src/styles/tokens.css',
         selector: ':root',
@@ -385,19 +401,27 @@ describe('css-vars-rename — names, groups, headings', () => {
       expect(out.ok === true, ['a heading can be moved on its own', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/\/\* Radius \*\/\n\s*--dark-900/.test(css), ['to sit above the variable it was dropped on', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/--light-100:[^\n]*\n\s*--dark-900/.test(css.replace(/\/\* Radius \*\/\n\s*/, '')), ['and every variable stays where it was', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(blockFor(dir, 'Radius').rows.map((r: CssRow) => r.name).join() === '--dark-900,--radius-small,--radius-main,--radius-round', ['so the ones below it are now its own', JSON.stringify(blockFor(dir, 'Radius').rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(blockFor(dir, 'Swatches').rows.map((r: CssRow) => r.name).join() === '--light-100', ['and the group above it keeps the rest', JSON.stringify(blockFor(dir, 'Swatches').rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const radiusAfterMove = blockFor(dir, 'Radius');
+      if (!radiusAfterMove) throw new Error('radius block not found after move');
+      expect(radiusAfterMove.rows.map((r: CssRow) => r.name).join() === '--dark-900,--radius-small,--radius-main,--radius-round', ['so the ones below it are now its own', JSON.stringify(radiusAfterMove.rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const swatchesAfterMove = blockFor(dir, 'Swatches');
+      if (!swatchesAfterMove) throw new Error('swatches block not found after move');
+      expect(swatchesAfterMove.rows.map((r: CssRow) => r.name).join() === '--light-100', ['and the group above it keeps the rest', JSON.stringify(swatchesAfterMove.rows.map((r: CssRow) => r.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect((css.match(/\/\* Radius \*\//g) || []).length === 1, ['the comment itself is unchanged', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('a heading can be moved to the end', () => {
       const dir = project({ 'src/styles/tokens.css': SHEET });
       const swatches = blockFor(dir, 'Swatches');
+      if (!swatches) throw new Error('swatches block not found');
+      if (swatches.titleStart === undefined || swatches.titleEnd === undefined) throw new Error('swatches titleStart/titleEnd missing');
       const out = moveHeading(dir, { file: 'src/styles/tokens.css', selector: ':root', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches', before: null });
       const css = read(dir, 'src/styles/tokens.css');
       expect(out.ok === true, ['a heading can be moved to the end', JSON.stringify(out)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/--radius-round: 100vw;\n\s*\/\* Swatches \*\//.test(css), ['landing after the last variable', css].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(blockFor(dir, 'Swatches').rows.length === 0, ['where it heads nothing', JSON.stringify(blockFor(dir, 'Swatches').rows.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const swatchesAtEnd = blockFor(dir, 'Swatches');
+      if (!swatchesAtEnd) throw new Error('swatches block not found at end');
+      expect(swatchesAtEnd.rows.length === 0, ['where it heads nothing', JSON.stringify(swatchesAtEnd.rows.length)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(readVariables(dir).files[0].groups[0].blocks[0].title == null, ['and what it used to head is now the untitled run', JSON.stringify(readVariables(dir).files[0].groups[0].blocks.map((b: CssBlock) => b.title))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const stale = moveHeading(dir, { file: 'src/styles/tokens.css', selector: ':root', start: swatches.titleStart, end: swatches.titleEnd, expect: 'Swatches', before: '--radius-main' });
@@ -410,6 +434,8 @@ describe('css-vars-rename — names, groups, headings', () => {
       expect(addSection(dir, { file: 'src/styles/tokens.css', selector: ':root', title: '  ', before: '--radius-main' }).ok === false, 'an empty one is refused').toBe(true);
       expect(addSection(dir, { file: 'src/styles/tokens.css', selector: '.gone', title: 'x', before: null }).ok === false, 'and a rule that is not there is refused').toBe(true);
       const radius = blockFor(dir, 'Radius');
+      if (!radius) throw new Error('radius block not found');
+      if (radius.titleStart === undefined || radius.titleEnd === undefined) throw new Error('radius titleStart/titleEnd missing');
       const stale = removeSection(dir, { file: 'src/styles/tokens.css', start: radius.titleStart, end: radius.titleEnd, expect: 'Something else' });
       expect(stale.ok === false && stale.stale === true, ['deleting a heading that moved under us is refused', JSON.stringify(stale)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(read(dir, 'src/styles/tokens.css') === SHEET, ['and the file is whole', read(dir, 'src/styles/tokens.css')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -7,7 +7,7 @@ import { act } from 'react';
 import RichContent from '../src/ui/RichContent.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('rich-span — wrapping words in a span from the formatting bubble', () => {
   beforeAll(() => {
     Range.prototype.getBoundingClientRect = () =>
@@ -93,10 +93,11 @@ describe('rich-span — wrapping words in a span from the formatting bubble', ()
       expect(el?.textContent === 'through the noise', ['around exactly the words chosen', JSON.stringify(el?.textContent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(!!el && el.attributes.length === 0, ['and with nothing on it — an empty span is the useful result', el?.outerHTML].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const spans = (emitted || []).filter((n: RichNode) => n.kind === 'element' && n.name === 'span');
+      const spans: RichNode[] = (emitted || []).filter((n: RichNode) => n.kind === 'element' && n.name === 'span');
       expect(spans.length === 1, ['the change reaches the model', JSON.stringify(emitted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(spans[0]?.children?.[0]?.value === 'through the noise', ['carrying the words', JSON.stringify(spans[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((emitted || [])[0]?.value === 'Human-centric strategies to cut ', ['and the text before it is untouched', JSON.stringify((emitted || [])[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const emittedNodes: RichNode[] = emitted || [];
+      expect(emittedNodes[0]?.value === 'Human-centric strategies to cut ', ['and the text before it is untouched', JSON.stringify(emittedNodes[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const again = bubbleBtn('Wrap in a span');
       expect(!!again, 'the button is still there to press again').toBe(true);

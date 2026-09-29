@@ -67,14 +67,14 @@ describe('ipc.dev — canProbe', () => {
   });
 
   test('returns false when probeDevPage is missing', () => {
-    avb().probeDevPage = undefined;
+    Reflect.deleteProperty(avb(), 'probeDevPage');
     avb().onPageMaybeChanged = (cb: () => void) => () => {};
     expect(ipc.dev.canProbe()).toBe(false);
   });
 
   test('returns false when onPageMaybeChanged is missing', () => {
     avb().probeDevPage = () => Promise.resolve({ ok: true });
-    avb().onPageMaybeChanged = undefined;
+    Reflect.deleteProperty(avb(), 'onPageMaybeChanged');
     expect(ipc.dev.canProbe()).toBe(false);
   });
 });

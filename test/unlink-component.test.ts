@@ -2,9 +2,10 @@
 
 import { createRequire } from 'module';
 import { unlinkComponent } from '../src/page/unlinkComponent.ts';
+import type { PageModel } from '../src/page/pageModel.ts';
+import type { PageImport } from '../electron/astroParser.ts';
 
 const require = createRequire(import.meta.url);
-import type { PageModel, PageImport } from '../electron/astroParser.ts';
 type AstroParserModule = {
   parsePage: (src: string) => { model: PageModel };
   serializePage: (model: PageModel) => string;

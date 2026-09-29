@@ -29,10 +29,9 @@ function editable(model: PageModel) {
 }
 
 function renderHook<T>(hook: () => T) {
-  // result.current is filled synchronously inside act before any assertion runs.
-  const result: { current: T | null } = { current: null };
+  let captured: T | undefined;
   function Harness() {
-    result.current = hook();
+    captured = hook();
     return null;
   }
   const container = document.createElement('div');
@@ -40,6 +39,13 @@ function renderHook<T>(hook: () => T) {
   act(() => {
     root.render(React.createElement(Harness));
   });
+  // Filled synchronously inside act before any assertion runs.
+  const result = {
+    get current(): T {
+      if (captured === undefined) throw new Error('renderHook: not yet rendered');
+      return captured;
+    },
+  };
   return {
     result,
     unmount() {

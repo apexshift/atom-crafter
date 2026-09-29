@@ -59,6 +59,7 @@ describe('html-text — characters in the panel, spelling in the file', () => {
     const FOOTER = page('<p class="footer_copyright">&copy;<span>2026</span>&#160;{SITE_NAME}</p>');
     const parsed = parsePage(FOOTER);
     const kids = parsed.model.nodes[0].children;
+    if (!kids) throw new Error('children not set');
     expect(kids[0]?.value === '©', ['the copyright sign is a copyright sign', JSON.stringify(kids.map((k: AstroNode) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(kids[2]?.value === ' ', ['and the hard space is a space', JSON.stringify(kids.map((k: AstroNode) => k.value))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(serializePage(parsePage(FOOTER).model) === FOOTER, 'an untouched page is written back exactly').toBe(true);
@@ -75,14 +76,17 @@ describe('html-text — characters in the panel, spelling in the file', () => {
 
   test('an edit writes the characters and makes markup-safe entities', () => {
     const model = parsePage(page('<p>&copy; 2026</p>')).model;
-    const text = model.nodes[0].children[0];
+    const children78 = model.nodes[0].children;
+    if (!children78) throw new Error("children not set");
+    const text = children78[0];
+    if (!text) throw new Error("text node not found");
     text.value = '© 2026 Remarkable & Co';
     delete text.source;
     delete model.nodes[0].source;
     const out = serializePage(model);
     expect(/© 2026 Remarkable/.test(out), ['an edit writes the characters', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/&amp; Co/.test(out), ['with the ampersand made safe', out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(parsePage(out).model.nodes[0].children[0].value === '© 2026 Remarkable & Co', ['and it reads back as what was typed', JSON.stringify(parsePage(out).model.nodes[0].children[0].value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parsePage(out).model.nodes[0].children?.[0]?.value === '© 2026 Remarkable & Co', ['and it reads back as what was typed', JSON.stringify(parsePage(out).model.nodes[0].children?.[0]?.value)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a wrapped run with an entity keeps its lines', () => {
@@ -99,7 +103,7 @@ describe('html-text — characters in the panel, spelling in the file', () => {
     const values: string[] = [];
     const walk = (list: AstroNode[]) => {
       for (const n of list) {
-        if (n.kind === 'text') values.push(n.value);
+        if (n.kind === 'text' && n.value !== undefined) values.push(n.value);
         if (Array.isArray(n.children)) walk(n.children);
       }
     };

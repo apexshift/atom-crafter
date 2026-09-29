@@ -16,7 +16,7 @@ import { act } from 'react';
 import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('spacing-pick — the pick lands in the field', () => {
   let rootEl: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;

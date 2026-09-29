@@ -9,7 +9,10 @@ import PropsPanel from '../src/panels/PropsPanel.tsx';
 import type { PageModel, AstroNode } from '../electron/astroParser.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(c: unknown): LooseComponent {
+  if (typeof c !== 'function') throw new Error('expected component');
+  return c as LooseComponent;
+}
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = {
@@ -52,6 +55,7 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     const START = '---\n---\n<div>\n  <style>\n    .x { color: red }\n  </style>\n</div>\n';
     const model = parsePage(START).model;
     const raw = findRaw(model.nodes);
+    if (!raw) throw new Error('raw node not found');
     expect(JSON.stringify(raw.props) === '{}', ['a bare <style> parses with no attributes', JSON.stringify(raw.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     raw.props = {
@@ -66,18 +70,24 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     expect(tag.includes('define:vars={{ c }}'), ['an expression keeps its braces', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const again = findRaw(parsePage(out).model.nodes);
+    if (!again) throw new Error('again node not found');
+    if (!again.props) throw new Error('again.props not set');
     expect(Object.keys(again.props).join(',') === 'is:global,class,define:vars', ['and all three read back', JSON.stringify(again.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(again.props['is:global'].type === 'bare', ['bare reads back as bare', JSON.stringify(again.props['is:global'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(again.props['define:vars'].type === 'expr', ['the expression reads back as an expression', JSON.stringify(again.props['define:vars'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(again.props['is:global']?.type === 'bare', ['bare reads back as bare', JSON.stringify(again.props['is:global'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(again.props['define:vars']?.type === 'expr', ['the expression reads back as an expression', JSON.stringify(again.props['define:vars'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(again.inner === raw.inner, ['and the CSS inside is untouched', JSON.stringify(again.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const sModel = parsePage('---\n---\n<script>console.log(1)</script>\n').model;
     const script = findRaw(sModel.nodes);
+    if (!script) throw new Error('script node not found');
     script.props = { 'is:inline': { type: 'bare' }, type: { type: 'string', value: 'module' } };
     const sOut = serializePage(sModel);
     expect(/<script is:inline type="module">/.test(sOut), ['a script keeps its attributes too', sOut.trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const sBack = findRaw(parsePage(sOut).model.nodes);
+    if (!sBack) throw new Error('sBack node not found');
+    if (!sBack.props) throw new Error('sBack.props not set');
     expect(Object.keys(sBack.props).join(',') === 'is:inline,type', ['and they read back', JSON.stringify(sBack.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (sBack.inner === undefined) throw new Error('sBack.inner not set');
     expect(sBack.inner.includes('console.log(1)'), ['with the script body intact', JSON.stringify(sBack.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

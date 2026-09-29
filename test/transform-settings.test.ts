@@ -12,7 +12,7 @@ import { parseTransforms, serializeTransforms, type Transform } from '../src/sty
 import { parseHideable, serializeHideable, type Hideable } from '../src/style-panel/lib/hideable.js';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {
     expect(JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['left top is the top-left corner', JSON.stringify(parseOrigin('left top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -9,7 +9,7 @@ import {
 } from '../src/frontmatterMove.js';
 
 type FmDecl = { name: string };
-type FmImport = { name: string; path: string };
+type FmImport = { name: string; path: string | undefined };
 type FmStatement = { name?: string; statement: string };
 
 const FRONTMATTER = [

@@ -55,7 +55,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
       onSelectSelector: () => {},
     };
 
-    function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+    function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
       if (typeof c !== 'function') throw new Error('expected component');
       return c as React.ComponentType<Record<string, unknown>>;
     }
@@ -106,7 +106,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
     const alone = createRoot(host);
 
     const seen: string[] = [];
-    function asLooseSwatch<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+    function asLooseSwatch(c: unknown): React.ComponentType<Record<string, unknown>> {
       if (typeof c !== 'function') throw new Error('expected component');
       return c as React.ComponentType<Record<string, unknown>>;
     }

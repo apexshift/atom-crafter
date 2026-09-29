@@ -45,7 +45,7 @@ function requireAstroParser() {
 }
 const astro = requireAstroParser();
 const J = JSON.stringify;
-function asLoose<C extends React.ComponentType>(c: C): React.ComponentType<Record<string, unknown>> {
+function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }
@@ -453,6 +453,7 @@ describe('binding — values, chips, and the picker', () => {
       expect(chipsNow()[0].full === null, 'a chip that is a whole path in itself needs no second reading').toBe(true);
 
       await act(async () => {
+        if (!api.current) throw new Error('api ref is null');
         api.current.replace(host.querySelectorAll('.expr-chip')[1], 'featured.data.description');
       });
       expect(written() === 'featured?.data.description', ['repointing under the same value keeps the chain', written()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -460,6 +461,7 @@ describe('binding — values, chips, and the picker', () => {
 
       await draw('featured?.data.title');
       await act(async () => {
+        if (!api.current) throw new Error('api ref is null');
         api.current.replace(host.querySelectorAll('.expr-chip')[1], 'posts[0].title');
       });
       expect(written() === 'posts[0].title', ['repointing elsewhere takes the chain with it', written()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

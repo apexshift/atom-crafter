@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import Select from '../src/ui/Select.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: LooseComponent): LooseComponent { return C; }
+function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 import { SoundHere } from '../src/ui/soundScope.jsx';
 import { setSoundEnabled } from '../src/ui/sound.js';
 import fs from 'fs';
