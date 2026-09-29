@@ -30,8 +30,9 @@ function baseProps(): ComponentProperties {
   };
 }
 
-function setValue(el: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+function setValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const proto = el instanceof HTMLTextAreaElement ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!;
   setter.call(el, value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -162,11 +163,9 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    const descriptionInput = host.querySelectorAll<HTMLInputElement>('.cpp_editor input')[
-      host.querySelectorAll('.cpp_editor input').length - 1
-    ];
+    const tooltip = host.querySelector<HTMLTextAreaElement>('.cpp_editor textarea')!;
     await act(async () => {
-      setValue(descriptionInput, 'Heading text');
+      setValue(tooltip, 'Heading text');
     });
     await act(async () => {
       host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
@@ -269,12 +268,10 @@ describe('ComponentPropertiesPanel', () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
-    const descriptionInput = host.querySelectorAll<HTMLInputElement>('.cpp_editor input')[
-      host.querySelectorAll('.cpp_editor input').length - 1
-    ];
+    const tooltip = host.querySelector<HTMLTextAreaElement>('.cpp_editor textarea')!;
     await act(async () => {
       setValue(nameInput, 'heading');
-      setValue(descriptionInput, 'Heading text');
+      setValue(tooltip, 'Heading text');
     });
     await act(async () => {
       host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
@@ -505,24 +502,47 @@ describe('ComponentPropertiesPanel', () => {
     expect(host.querySelector('.cpp_editor')).toBeFalsy();
   });
 
-  test('a readonly prop opens as view-only — saving it would silently drop the readonly modifier', async () => {
+  test('Readonly is an editable checkbox that round-trips on save', async () => {
     const data: ComponentProperties = {
       ...baseProps(),
+      props: [{ name: 'id', type: 'string', optional: false, readonly: false, editing: 'editable' }],
+    };
+    const updated: ComponentProperties = {
+      ...data,
       props: [{ name: 'id', type: 'string', optional: false, readonly: true, editing: 'editable' }],
     };
-    const editProperties = vi.fn<EditProperties>();
+    const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+      ok: true,
+      value: updated,
+    }));
     await mount({ data, editProperties });
 
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(host.querySelector('.cpp_editor')).toBeTruthy();
-    for (const field of host.querySelectorAll<HTMLInputElement>('.cpp_editor input')) {
-      expect(field.disabled).toBe(true);
-    }
-    expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy(); // no Save button
-    expect(editProperties).not.toHaveBeenCalled();
+    const readonlyBox = [...host.querySelectorAll<HTMLInputElement>('.cpp_check-row input')].find(
+      (input) => input.parentElement?.textContent?.includes('Readonly')
+    )!;
+    expect(readonlyBox.checked).toBe(false);
+    expect(readonlyBox.disabled).toBe(false);
+
+    await act(async () => {
+      readonlyBox.click();
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(editProperties).toHaveBeenCalledWith(
+      PROJECT,
+      FILE,
+      SOURCE,
+      expect.objectContaining({ kind: 'save', name: 'id', readonly: true })
+    );
   });
 
   // ── Type catalogue, braces toggle, literal-union Options (#394) ─────────
@@ -668,12 +688,8 @@ describe('ComponentPropertiesPanel', () => {
       document.querySelector<HTMLButtonElement>('.list-item-editor [title="Close"]')!.click();
     });
 
-    // Default is a text input for string unions — value should track the rename.
-    const defaultField = [...host.querySelectorAll('.cpp_field')].find((el) =>
-      el.textContent?.startsWith('Default')
-    );
-    const defaultValueInput = defaultField?.querySelector('input');
-    expect(defaultValueInput?.value).toBe('"solid"');
+    // Literal-union defaults use the searchable default Select — label tracks the rename.
+    expect(host.querySelector('.cpp_default .u-select-label')?.textContent).toBe('solid');
   });
 
   test('option reorder on an existing prop persists via options change without waiting on Save', async () => {
@@ -834,5 +850,172 @@ describe('ComponentPropertiesPanel', () => {
     } finally {
       Element.prototype.getBoundingClientRect = origRect;
     }
+  });
+
+  // ── Draft chrome, validation, readonly, tooltip, default toggles (#395) ─
+
+  test('opening edit replaces list chrome with a titled Property settings draft and hides +', async () => {
+    await mount();
+    expect(host.querySelector('.cpp_head button')).toBeTruthy();
+    expect(rows()).toHaveLength(2);
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(host.querySelector('.cpp_editor-title')?.textContent).toMatch(/Property settings/);
+    expect(host.querySelector('[aria-label="Close property settings"]')).toBeTruthy();
+    expect(host.querySelector('.cpp_head button')).toBeFalsy();
+    expect(rows()).toHaveLength(0);
+    expect(host.querySelector('.cpp_list')).toBeFalsy();
+  });
+
+  test('Add property opens a New property draft and hides +', async () => {
+    await mount();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_head button')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+
+    expect(host.querySelector('.cpp_editor-title')?.textContent).toMatch(/New property/);
+    expect(host.querySelector('.cpp_head button')).toBeFalsy();
+    expect(host.querySelector('.cpp_list')).toBeFalsy();
+  });
+
+  test('deleting from the settings draft removes the prop', async () => {
+    const updated: ComponentProperties = {
+      ...baseProps(),
+      props: [{ name: 'disabled', type: 'boolean', optional: true, readonly: false, editing: 'editable' }],
+    };
+    const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+      ok: true,
+      value: updated,
+    }));
+    await mount({ editProperties });
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Delete title"]')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(editProperties).toHaveBeenCalledWith(
+      PROJECT,
+      FILE,
+      SOURCE,
+      expect.objectContaining({ kind: 'remove', name: 'title' })
+    );
+    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+    expect(rowNames()).toEqual(['disabled']);
+  });
+
+  test('invalid identifiers are refused client-side with guidance before IPC', async () => {
+    const { editProperties } = await mount();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_head button')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
+    await act(async () => {
+      setValue(nameInput, '1bad');
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    });
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(
+      /Use a name such as title, imageUrl, or isVisible/
+    );
+    expect(editProperties).not.toHaveBeenCalled();
+  });
+
+  test('Tooltip is a multiline description field with author-oriented placeholder', async () => {
+    await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const tooltip = host.querySelector<HTMLTextAreaElement>('.cpp_editor textarea')!;
+    expect(tooltip.rows).toBe(5);
+    expect(tooltip.placeholder).toBe('Describe how to use this property…');
+  });
+
+  test('simple types offer literal vs expression default toggles; expression uses bind surface', async () => {
+    await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    // string with no default opens in literal mode
+    expect(host.querySelector('[aria-label="Default text"]')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Write a default expression"]')?.getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Write a default expression"]')!.click();
+    });
+    expect(host.querySelector('.cpp_expression-binding')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Insert data"]')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Use the default value control"]')?.getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+  });
+
+  test('non-literal defaults open in expression mode; boolean literals use a searchable default dropdown', async () => {
+    await mount({
+      data: {
+        ...baseProps(),
+        props: [
+          {
+            name: 'count',
+            type: 'number',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+            defaultValue: 'items.length',
+          },
+          {
+            name: 'disabled',
+            type: 'boolean',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+            defaultValue: 'false',
+          },
+        ],
+      },
+    });
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_expression-binding')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Use the default value control"]')?.getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Close property settings"]')!.click();
+    });
+    await act(async () => {
+      rows()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_default .u-select-button')).toBeTruthy();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_default .u-select-button')!.click();
+    });
+    expect(document.querySelector('.u-select-search-input')?.getAttribute('placeholder')).toBe(
+      'Search defaults…'
+    );
   });
 });

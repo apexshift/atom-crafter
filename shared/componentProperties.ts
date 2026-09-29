@@ -4,6 +4,8 @@
 export const MAX_PROP_NAME_LENGTH = 64;
 export const MAX_PROP_TYPE_LENGTH = 256;
 export const MAX_PROP_DESCRIPTION_LENGTH = 512;
+/** Cap for default value expressions / literal text (independent of tooltip length). */
+export const MAX_PROP_DEFAULT_LENGTH = 2048;
 export const MAX_PROP_COUNT = 64;
 
 /** editable: full prop editing; override: value only; restricted: display only. */
@@ -39,7 +41,16 @@ export interface PropertyOptionRename {
 }
 
 export type PropertyChange =
-  | { kind: 'save'; name: string; type: string; optional: boolean; defaultValue?: string; description?: string }
+  | {
+      kind: 'save';
+      name: string;
+      type: string;
+      optional: boolean;
+      /** TypeScript `readonly` modifier on the prop — omitted means leave unchanged / false on add. */
+      readonly?: boolean;
+      defaultValue?: string;
+      description?: string;
+    }
   | { kind: 'remove'; name: string }
   | { kind: 'order'; names: string[] }
   | { kind: 'options'; name: string; options: string[] }
@@ -80,6 +91,7 @@ function parseSaveChange(raw: Record<string, unknown>): Extract<PropertyChange, 
   const type = requireString(raw['type'], 'type');
   const optional = requireBoolean(raw['optional'], 'optional');
   const result: Extract<PropertyChange, { kind: 'save' }> = { kind: 'save', name, type, optional };
+  if (raw['readonly'] !== undefined) result.readonly = requireBoolean(raw['readonly'], 'readonly');
   if (raw['defaultValue'] !== undefined) result.defaultValue = requireString(raw['defaultValue'], 'defaultValue');
   if (raw['description'] !== undefined) result.description = requireString(raw['description'], 'description');
   return result;

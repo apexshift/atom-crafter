@@ -43,6 +43,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
       !!original &&
       (change.type !== original.type ||
         change.optional !== original.optional ||
+        change.readonly !== original.readonly ||
         (change.defaultValue ?? '') !== (original.defaultValue ?? '') ||
         (change.description ?? '') !== (original.description ?? ''));
 
@@ -54,6 +55,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
         name: change.from,
         type: change.type,
         optional: change.optional,
+        readonly: change.readonly,
         defaultValue: change.defaultValue,
         description: change.description,
       });
@@ -76,22 +78,27 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
     change: Extract<PropertyChange, { kind: 'options' } | { kind: 'save' }>
   ) => save(change);
 
+  const drafting = selectedProp != null;
+
   return (
     <div className="cpp_content">
-      <div className="cpp_head">
-        Props
-        <button
-          type="button"
-          className="ghost"
-          title="Add prop"
-          disabled={advanced || busy}
-          onClick={() => setSelected('new')}
-        >
-          <PlusIcon size={12} />
-        </button>
-      </div>
+      {!drafting && (
+        <div className="cpp_head">
+          Props
+          <button
+            type="button"
+            className="ghost"
+            title="Add property"
+            aria-label="Add property"
+            disabled={advanced || busy}
+            onClick={() => setSelected('new')}
+          >
+            <PlusIcon size={12} />
+          </button>
+        </div>
+      )}
 
-      {advanced && (
+      {advanced && !drafting && (
         <div className="cpp_advanced-note">
           This Props type is too complex to edit here — edit it in source.
         </div>
@@ -103,29 +110,37 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
         </div>
       )}
 
-      <PropertyList
-        props={data.props}
-        selected={selected === 'new' ? null : selected}
-        disabled={advanced || busy}
-        onSelect={(name) => setSelected(name)}
-        onDelete={handleDelete}
-        onReorder={handleReorder}
-      />
-
-      {selectedProp ? (
+      {drafting ? (
         <PropertyEditor
           key={selected ?? 'new'}
           prop={selectedProp}
           isNew={selected === 'new'}
-          readOnly={selected !== 'new' && selectedProp.readonly}
           busy={busy}
+          frontmatter={data.frontmatter}
           onSave={handleSave}
           onCommitOptions={selected === 'new' ? undefined : handleCommitOptions}
           onRename={rename ? handleRename : undefined}
+          onDelete={
+            selected !== 'new' && selectedProp.editing === 'editable'
+              ? () => void handleDelete(selectedProp.name)
+              : undefined
+          }
           onCancel={() => setSelected(null)}
         />
       ) : (
-        <div className="cpp_form-none">Select a prop to edit it, or add a new one.</div>
+        <>
+          <PropertyList
+            props={data.props}
+            selected={null}
+            disabled={advanced || busy}
+            onSelect={(name) => setSelected(name)}
+            onDelete={handleDelete}
+            onReorder={handleReorder}
+          />
+          {data.props.length > 0 && (
+            <div className="cpp_form-none">Select a prop to edit it, or add a new one.</div>
+          )}
+        </>
       )}
     </div>
   );

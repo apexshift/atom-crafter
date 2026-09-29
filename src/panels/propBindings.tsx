@@ -268,6 +268,94 @@ export function BindHandle({
   );
 }
 
+/** Expression default editor for prop schema: ExprInput chips + bind handle
+ *  scoped to the open definition's frontmatter (Stacki ExpressionBindingField). */
+export function ExpressionBindingField({
+  value,
+  placeholder,
+  bindCtx,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  placeholder?: string;
+  bindCtx: BindCtx;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [pick, setPick] = useState<{
+    chip: ExprChipRange | null;
+    pos: PopupPos;
+  } | null>(null);
+  const apiRef = useRef<ExprInputApi | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const scope = scopeCompletions(bindCtx || {});
+  const scopeNames = new Set(scope.map((item) => item.label.split('.')[0] ?? ''));
+  const chipsOf = (text: string) => scopeChips(text, scopeNames);
+  const open = (chip: ExprChipRange | null): void => {
+    if (disabled) return;
+    const rectangle = wrapRef.current?.getBoundingClientRect();
+    if (!rectangle) return;
+    setPick({
+      chip,
+      pos: {
+        left: rectangle.left,
+        top: Math.min(rectangle.bottom + 4, Math.max(60, window.innerHeight - 340)),
+        width: Math.max(rectangle.width, 240),
+      },
+    });
+  };
+
+  if (disabled) {
+    return (
+      <input
+        aria-label="Default expression"
+        value={value}
+        disabled
+        readOnly
+        placeholder={placeholder}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="cpp_expression-binding attr-value-field props-field" ref={wrapRef}>
+        <ExprInput
+          value={value}
+          syncValue={value}
+          placeholder={placeholder}
+          multiline
+          wrap={false}
+          completions={scope}
+          apiRef={apiRef}
+          chipsOf={chipsOf}
+          onChipClick={open}
+          onChange={onChange}
+        />
+        <BindHandle active={!!pick} onOpen={() => (pick ? setPick(null) : open(null))} />
+      </div>
+      {pick ? (
+        <FieldDataPicker
+          pos={pick.pos}
+          bindCtx={bindCtx}
+          current={pick.chip?.path ?? null}
+          onPick={(path) => {
+            const chip = pick.chip;
+            setPick(null);
+            if (chip) {
+              apiRef.current?.replaceRange(chip.from, chip.to, path);
+            } else {
+              apiRef.current?.insert(path);
+            }
+          }}
+          onClose={() => setPick(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 // The picker, over a field. Positioned against whatever the handle belongs to
 // rather than against the handle itself, so it lines up with the field's edge.
 export function FieldDataPicker({

@@ -6,10 +6,14 @@
 
 import React, { useState } from 'react';
 import type { ComponentProperty, PropertyChange } from '../../shared/componentProperties.ts';
+import { MAX_PROP_DESCRIPTION_LENGTH, MAX_PROP_NAME_LENGTH } from '../../shared/componentProperties.ts';
 import { bareOptionValues, optionLabel } from '../propertyOptions.ts';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
 import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
+import { TrashIcon } from '../icons/index.ts';
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 export const EMPTY_PROPERTY: ComponentProperty = {
   name: '',
@@ -23,13 +27,9 @@ export type PropertyEditorProps = {
   prop: ComponentProperty;
   /** True for "Add property" — false for an existing row. */
   isNew?: boolean;
-  /** The prop's own `readonly` TypeScript modifier — distinct from `advanced`
-   *  (the whole file being too complex). `saveDefinition`'s rewrite has no
-   *  way to re-emit `readonly` (shared/componentProperties.ts's `save`
-   *  change carries no such field), so saving any edit here would silently
-   *  drop it. The form stays view-only until that round-trips. */
-  readOnly?: boolean;
   busy?: boolean;
+  /** Frontmatter of the open definition — scopes expression default chips. */
+  frontmatter?: string;
   onSave: (change: Extract<PropertyChange, { kind: 'save' }>) => void;
   /** Immediate option reorder for an existing prop — does not close the editor.
    *  Prefer `{ kind: 'options' }`; falls back to `{ kind: 'save' }` when the
@@ -45,6 +45,8 @@ export type PropertyEditorProps = {
    *  type/required/default/description in the same sitting, and the host is
    *  the one that can sequence "save those, then rename" without losing them. */
   onRename?: (rename: PropertyRename) => void;
+  /** Delete from inside the settings draft when the prop is removable. */
+  onDelete?: () => void;
   onCancel: () => void;
 };
 
@@ -53,6 +55,7 @@ export type PropertyRename = {
   to: string;
   type: string;
   optional: boolean;
+  readonly: boolean;
   defaultValue?: string;
   description?: string;
 };
@@ -60,46 +63,59 @@ export type PropertyRename = {
 export default function PropertyEditor({
   prop,
   isNew,
-  readOnly,
   busy,
+  frontmatter = '',
   onSave,
   onCommitOptions,
   onRename,
+  onDelete,
   onCancel,
 }: PropertyEditorProps) {
   const [name, setName] = useState(prop.name);
   const [type, setType] = useState(prop.type);
   const [required, setRequired] = useState(!prop.optional);
+  const [readonlyFlag, setReadonlyFlag] = useState(prop.readonly);
   const [defaultValue, setDefaultValue] = useState(prop.defaultValue ?? '');
   const [description, setDescription] = useState(prop.description ?? '');
   const [confirmingRename, setConfirmingRename] = useState<string | null>(null);
+  const [nameError, setNameError] = useState('');
 
   const canRename = !isNew && !!onRename;
-  const fieldsDisabled = !!busy || !!readOnly || confirmingRename !== null;
+  const fieldsDisabled = !!busy || confirmingRename !== null;
   const nameDisabled = fieldsDisabled || (!isNew && !canRename);
   const trimmedName = name.trim();
   const renaming = !isNew && trimmedName !== prop.name;
-  const canSave = !readOnly && trimmedName.length > 0 && type.trim().length > 0 && !busy && !(renaming && !canRename);
+  const canSave =
+    trimmedName.length > 0 && type.trim().length > 0 && !busy && !(renaming && !canRename);
   const otherFieldsChanged =
     type.trim() !== prop.type ||
     required === prop.optional ||
+    readonlyFlag !== prop.readonly ||
     defaultValue.trim() !== (prop.defaultValue ?? '') ||
     description.trim() !== (prop.description ?? '');
 
+  const draftSave = (): Extract<PropertyChange, { kind: 'save' }> => ({
+    kind: 'save',
+    name: isNew ? trimmedName : prop.name,
+    type: type.trim(),
+    optional: !required,
+    readonly: readonlyFlag,
+    defaultValue: defaultValue.trim() || undefined,
+    description: description.trim() || undefined,
+  });
+
   const save = () => {
     if (!canSave) return;
+    if (!IDENTIFIER.test(trimmedName)) {
+      setNameError('Use a name such as title, imageUrl, or isVisible.');
+      return;
+    }
+    setNameError('');
     if (renaming) {
       setConfirmingRename(trimmedName);
       return;
     }
-    onSave({
-      kind: 'save',
-      name: isNew ? trimmedName : prop.name,
-      type: type.trim(),
-      optional: !required,
-      defaultValue: defaultValue.trim() || undefined,
-      description: description.trim() || undefined,
-    });
+    onSave(draftSave());
   };
 
   const confirmRename = () => {
@@ -109,6 +125,7 @@ export default function PropertyEditor({
       to: confirmingRename,
       type: type.trim(),
       optional: !required,
+      readonly: readonlyFlag,
       defaultValue: defaultValue.trim() || undefined,
       description: description.trim() || undefined,
     });
@@ -129,12 +146,10 @@ export default function PropertyEditor({
       const commit = options
         ? onCommitOptions({ kind: 'options', name: prop.name, options })
         : onCommitOptions({
-            kind: 'save',
+            ...draftSave(),
             name: prop.name,
             type: change.type,
-            optional: !required,
             defaultValue: nextDefault.trim() || undefined,
-            description: description.trim() || undefined,
           });
       void commit.then((saved) => {
         if (!saved) {
@@ -167,67 +182,112 @@ export default function PropertyEditor({
 
   return (
     <div className="cpp_editor">
-      {readOnly && (
-        <div className="cpp_advanced-note">
-          This prop is declared <code>readonly</code> — edit it in source.
-        </div>
-      )}
+      <header className="cpp_editor-header">
+        <strong className="cpp_editor-title">{isNew ? 'New property' : 'Property settings'}</strong>
+        <button
+          type="button"
+          className="ghost"
+          aria-label="Close property settings"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          ×
+        </button>
+      </header>
 
       <label className="cpp_field">
         Name
         <input
           value={name}
           disabled={nameDisabled}
-          title={!isNew && !canRename ? 'Renaming a prop everywhere it’s used isn’t available for this component.' : undefined}
+          maxLength={MAX_PROP_NAME_LENGTH}
+          title={
+            !isNew && !canRename
+              ? 'Renaming a prop everywhere it’s used isn’t available for this component.'
+              : undefined
+          }
           autoFocus={isNew}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (nameError) setNameError('');
+          }}
         />
       </label>
+      {renaming && (
+        <p className="cpp_field-help">
+          Renaming updates this component’s prop references and its instances across the website.
+        </p>
+      )}
+      {nameError && (
+        <p className="cpp_error" role="alert">
+          {nameError}
+        </p>
+      )}
 
       <div className="cpp_field">
-        <PropertyType
-          value={type}
-          onChange={setType}
-          disabled={fieldsDisabled}
-        />
+        <PropertyType value={type} onChange={setType} disabled={fieldsDisabled} />
       </div>
 
       <PropertyOptions type={type} disabled={fieldsDisabled} onChange={changeOptions} />
 
-      <label className="cpp_check-row">
-        <input
-          type="checkbox"
-          checked={required}
-          disabled={fieldsDisabled}
-          onChange={(e) => setRequired(e.target.checked)}
-        />
-        Required
-      </label>
+      <div className="cpp_flags">
+        <label className="cpp_check-row">
+          <input
+            type="checkbox"
+            checked={required}
+            disabled={fieldsDisabled}
+            onChange={(e) => setRequired(e.target.checked)}
+          />
+          Required
+        </label>
+        <label className="cpp_check-row">
+          <input
+            type="checkbox"
+            checked={readonlyFlag}
+            disabled={fieldsDisabled}
+            onChange={(e) => setReadonlyFlag(e.target.checked)}
+          />
+          Readonly
+        </label>
+      </div>
+
+      <PropertyDefault
+        key={type}
+        type={type}
+        value={defaultValue}
+        frontmatter={frontmatter}
+        onChange={setDefaultValue}
+        disabled={fieldsDisabled}
+      />
 
       <label className="cpp_field">
-        Default
-        <PropertyDefault type={type} value={defaultValue} onChange={setDefaultValue} disabled={fieldsDisabled} />
-      </label>
-
-      <label className="cpp_field">
-        Description
-        <input
+        Tooltip
+        <textarea
           value={description}
           disabled={fieldsDisabled}
-          placeholder="Optional JSDoc description"
+          rows={5}
+          maxLength={MAX_PROP_DESCRIPTION_LENGTH}
+          placeholder="Describe how to use this property…"
           onChange={(e) => setDescription(e.target.value)}
         />
       </label>
 
       <div className="cpp_editor-actions">
-        <button type="button" className="ghost" disabled={busy} onClick={onCancel}>
-          Cancel
-        </button>
-        {!readOnly && (
-          <button type="button" className="primary" disabled={!canSave} onClick={save}>
-            {renaming ? 'Rename…' : 'Save'}
+        {!isNew && onDelete && (
+          <button
+            type="button"
+            className="ghost danger"
+            aria-label={`Delete ${prop.name}`}
+            title="Delete property"
+            disabled={busy}
+            onClick={onDelete}
+          >
+            <TrashIcon size={12} />
           </button>
         )}
+        <button type="button" className="primary" disabled={!canSave} onClick={save}>
+          {renaming ? 'Rename…' : 'Save property'}
+        </button>
       </div>
     </div>
   );
