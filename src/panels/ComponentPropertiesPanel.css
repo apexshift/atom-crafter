@@ -182,37 +182,64 @@
   border-top: 1px solid var(--color-border-default);
 }
 
-/* ── PropertyType autocomplete ────────────────────────────────────────── */
+/* ── PropertyType catalogue + braces toggle ───────────────────────────── */
 
 .cpp_type-field {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
-.cpp_type-suggestions {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 10;
-  background: var(--cpp-suggestions-bg);
-  border: 1px solid var(--color-border-default);
-  border-radius: 4px;
+.cpp_type-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.cpp_type-braces {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-1);
-  max-height: 140px;
-  overflow-y: auto;
+  border: 1px solid transparent;
+  border-radius: var(--space-2);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  opacity: 0;
+  cursor: pointer;
+}
+.cpp_type-field:hover .cpp_type-braces:not(.is-on):not(:disabled),
+.cpp_type-braces.is-on,
+.cpp_type-braces:focus-visible {
+  opacity: 1;
+}
+.cpp_type-braces.is-on {
+  color: var(--color-text-primary);
+  background: var(--color-bg-active);
+  border-color: var(--color-border-default);
+}
+.cpp_type-braces:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
-.cpp_type-suggestion {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 3px;
-  font-size: 11px;
-  background: transparent;
+/* ── Literal-union Options ────────────────────────────────────────────── */
+
+.cpp_options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
-.cpp_type-suggestion:hover {
-  background: var(--color-bg-hover);
+
+.cpp_options .list-field-items {
+  max-height: min(180px, 30vh);
+  overflow-y: auto;
 }
 
 /* ── PropertyDefault boolean toggle ───────────────────────────────────── */

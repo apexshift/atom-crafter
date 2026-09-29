@@ -71,6 +71,11 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
     save({ kind: 'order', names });
   };
 
+  /** Option reorder persists without closing the editor or waiting on Save. */
+  const handleCommitOptions = (
+    change: Extract<PropertyChange, { kind: 'options' } | { kind: 'save' }>
+  ) => save(change);
+
   return (
     <div className="cpp_content">
       <div className="cpp_head">
@@ -115,6 +120,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
           readOnly={selected !== 'new' && selectedProp.readonly}
           busy={busy}
           onSave={handleSave}
+          onCommitOptions={selected === 'new' ? undefined : handleCommitOptions}
           onRename={rename ? handleRename : undefined}
           onCancel={() => setSelected(null)}
         />

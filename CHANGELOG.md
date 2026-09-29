@@ -11,6 +11,12 @@ AtomCrafter.
 
 ### Added
 
+- **Prop schema type catalogue, braces toggle, and Options (#394).** Prop Schema’s
+  type field is a searchable curated catalogue with a braces toggle into a free
+  type expression (custom types open in expression mode). Literal-union props
+  get an Options list (add/edit/remove/reorder; last option kept; renaming the
+  current default updates it; option reorder on an existing prop persists
+  without waiting on Save).
 - **Prop Schema left-rail gate (#393).** While a component or layout definition
   is open, a Prop Schema tab appears in its own group between Navigator and
   Layouts (`K` / `togglePropSchemaPanel`, stands down while typing). Drill-in

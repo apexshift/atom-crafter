@@ -1,7 +1,7 @@
 {
   "src/base.css": 8,
   "src/panels/BreakpointManagerPopover.css": 23,
-  "src/panels/ComponentPropertiesPanel.css": 11,
+  "src/panels/ComponentPropertiesPanel.css": 10,
   "src/panels/SettingsPane.css": 7,
   "src/prototypes/animations/prototype.css": 53,
   "src/prototypes/component-props/prototype.css": 94,
