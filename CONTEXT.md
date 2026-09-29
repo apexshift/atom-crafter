@@ -253,10 +253,16 @@ _Avoid_: property, field, attribute (when naming the declared slot)
 **Prop schema**:
 The ordered set of **prop** declarations on a component or layout's definition file —
 the shape that file accepts. Edited only while that definition is open (drilled-in).
-_Avoid_: properties, prop definitions, Content (the old Settings mode label for the
-other side), Props (as a mode name for this side alone)
+_Avoid_: properties, prop definitions, Content (that names the node's children), Props
+(as a mode name for this side alone)
 
 **Instance props**:
 The values and bindings supplied for a **prop schema**'s slots on one placed usage of a
-component or layout. Attribute/bindings only — not the node's children or inline body.
+component or layout. Attribute/bindings only — not the node's **Content**.
 _Avoid_: Content (as a name for this side), prop values, properties, prop definitions
+
+**Content**:
+A node's children — text, marks, and nested elements in its element body or default
+slot. Distinct from **instance props**, which are attribute/bindings only. Still edited
+in Settings alongside instance props.
+_Avoid_: children, inline body, body
