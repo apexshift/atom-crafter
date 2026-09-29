@@ -76,9 +76,10 @@
 .cpp_list {
   list-style: none;
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   display: flex;
   flex-direction: column;
+  border-bottom: var(--border-width-default) solid var(--color-border-default);
 }
 
 .cpp_row {
@@ -262,19 +263,21 @@
 }
 
 .cpp_type-legend {
-  margin: var(--space-1);
-  padding: var(--space-4);
-  border: var(--border-width-default) solid var(--color-border-default);
+  margin: var(--space-2);
+  padding: 0;
+  border: var(--border-width-default) solid var(--color-info-border);
   border-radius: var(--radius-sm);
-  color: var(--color-text-tertiary);
+  background: var(--color-info-bg);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 .cpp_type-legend-head {
   display: flex;
   align-items: center;
+  padding: var(--space-4);
+  border-bottom: var(--border-width-default) solid var(--color-info-border);
 }
 .cpp_type-legend-title {
   margin: 0;
@@ -282,12 +285,12 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
+  color: var(--color-info);
 }
 .cpp_type-legend-body {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
