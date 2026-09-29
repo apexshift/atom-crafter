@@ -182,10 +182,12 @@ describe('parsePropertyChange — valid payloads', () => {
       name: 'title',
       type: 'string',
       optional: true,
+      readonly: true,
       defaultValue: "'Hello'",
       description: 'The title',
     });
     if (change.kind === 'save') {
+      expect(change.readonly).toBe(true);
       expect(change.defaultValue).toBe("'Hello'");
       expect(change.description).toBe('The title');
     }
@@ -287,6 +289,38 @@ const { title = 'Hi' } = Astro.props;`);
     expect(title.optional).toBe(true);
     expect(title.defaultValue).toBe("'Hello'");
     expect(title.description).toBe('New docs');
+  });
+
+  test('writes and clears the readonly modifier on save', () => {
+    const src = astro(`interface Props {
+  id: string;
+}
+const { id } = Astro.props;`);
+    const madeReadonly = editPropertyDefinition(src, {
+      kind: 'save',
+      name: 'id',
+      type: 'string',
+      optional: false,
+      readonly: true,
+    });
+    expect(madeReadonly.ok).toBe(true);
+    if (!madeReadonly.ok) return;
+    expect(madeReadonly.value).toMatch(/readonly\s+id:\s*string/);
+    expect(readComponentProperties(madeReadonly.value).props.find((p) => p.name === 'id')!.readonly).toBe(
+      true
+    );
+
+    const cleared = editPropertyDefinition(madeReadonly.value, {
+      kind: 'save',
+      name: 'id',
+      type: 'string',
+      optional: false,
+      readonly: false,
+    });
+    expect(cleared.ok).toBe(true);
+    if (!cleared.ok) return;
+    expect(cleared.value).not.toMatch(/readonly\s+id/);
+    expect(readComponentProperties(cleared.value).props.find((p) => p.name === 'id')!.readonly).toBe(false);
   });
 
   test('retains the authored type alias when the type string is unchanged', () => {

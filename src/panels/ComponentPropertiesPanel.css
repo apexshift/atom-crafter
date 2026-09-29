@@ -146,7 +146,19 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
-  border-top: 1px solid var(--color-border-default);
+}
+
+.cpp_editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cpp_editor-title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .cpp_field {
@@ -158,6 +170,28 @@
   color: var(--color-text-secondary);
 }
 
+.cpp_field textarea {
+  resize: vertical;
+  min-height: 5.5em;
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-text-primary);
+}
+
+.cpp_field-help {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+
+.cpp_flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
 .cpp_check-row {
   display: flex;
   align-items: center;
@@ -166,12 +200,36 @@
   color: var(--color-text-secondary);
 }
 
+.cpp_default {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cpp_default-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.cpp_expression-binding {
+  position: relative;
+}
+
 .cpp_editor-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: var(--space-3);
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border-default);
+}
+
+.cpp_editor-actions .danger {
+  margin-right: auto;
 }
 
 .cpp_form-none {

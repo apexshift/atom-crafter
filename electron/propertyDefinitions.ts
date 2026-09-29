@@ -157,6 +157,7 @@ function toSaveChange(p: {
   name: string;
   type: string;
   optional: boolean;
+  readonly?: boolean;
   defaultValue?: string;
   description?: string;
 }): Extract<PropertyChange, { kind: 'save' }> {
@@ -166,18 +167,24 @@ function toSaveChange(p: {
     type: p.type,
     optional: p.optional,
   };
+  if (p.readonly !== undefined) change.readonly = p.readonly;
   if (p.defaultValue !== undefined) change.defaultValue = p.defaultValue;
   if (p.description !== undefined) change.description = p.description;
   return change;
 }
 
-function renderDefinition(change: Extract<PropertyChange, { kind: 'save' }>, typeText: string): string {
+function renderDefinition(
+  change: Extract<PropertyChange, { kind: 'save' }>,
+  typeText: string,
+  readonly: boolean
+): string {
   const doc = change.description?.trim() ?? '';
   const description = doc
     ? `  /** ${doc.replace(/\*\//g, '* /').replace(/\n/g, '\n   * ')} */\n`
     : '';
+  const readonlyPrefix = readonly ? 'readonly ' : '';
   return (
-    `\n${description}  ${change.name}` +
+    `\n${description}  ${readonlyPrefix}${change.name}` +
     `${change.optional ? '?' : ''}: ${typeText};`
   );
 }
@@ -194,6 +201,8 @@ function saveDefinition(
   if (!existing && snapshot.props.length >= MAX_PROP_COUNT) {
     return err({ code: 'limit', message: 'The component property limit has been reached.' });
   }
+  // Explicit `readonly` on the change wins; otherwise keep the existing modifier.
+  const readonly = change.readonly ?? existing?.readonly ?? false;
 
   const member = definitions.members.find((item) => memberName(item) === change.name);
   const edits: SourceEdit[] = [];
@@ -206,18 +215,18 @@ function saveDefinition(
     edits.push({
       start: member.getFullStart(),
       end: member.end,
-      replacement: renderDefinition(change, typeText),
+      replacement: renderDefinition(change, typeText, readonly),
     });
   } else if (definitions.container) {
     edits.push({
       start: definitions.container.end - 1,
       end: definitions.container.end - 1,
-      replacement: renderDefinition(change, change.type) + '\n',
+      replacement: renderDefinition(change, change.type, readonly) + '\n',
     });
   } else {
     const fields = snapshot.props;
     const rendered = [...fields.map((p) => toSaveChange(p)), change]
-      .map((p) => renderDefinition(p, p.type))
+      .map((p) => renderDefinition(p, p.type, p.readonly ?? false))
       .join('');
     edits.push({
       start: 0,
@@ -308,7 +317,7 @@ function reorderDefinitions(definitions: Definitions, names: readonly string[]):
 
   const chunks = new Map(fields.map((field) => [
     field.name,
-    renderDefinition(toSaveChange(field), field.type),
+    renderDefinition(toSaveChange(field), field.type, field.readonly),
   ]));
   for (const member of definitions.members) {
     const name = memberName(member);
