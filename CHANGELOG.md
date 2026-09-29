@@ -11,6 +11,11 @@ AtomCrafter.
 
 ### Added
 
+- **Component Props chrome and type catalogue legend (#399).** The left-rail
+  schema surface is titled **Component Props** (panel heading, rail tooltip /
+  shortcut label and description) for both components and layouts. When the
+  prop list is visible, a legend of the full curated type catalogue sits
+  between the list and the “Select a prop…” prompt.
 - **Prop schema override, restricted, and advanced degrade paths (#396).** Per-prop
   editable / override / restricted modes drive list and draft affordances:
   restricted props open read-only settings with reason copy; inherited override

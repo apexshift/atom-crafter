@@ -46,7 +46,7 @@ export default function SettingsPane({
                 onOpenSchema();
               }}
             >
-              Open {nestedTrail.instanceLabel} prop schema
+              Open {nestedTrail.instanceLabel} Component Props
             </button>
           )}
         </div>

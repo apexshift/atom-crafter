@@ -122,6 +122,39 @@ describe('ComponentPropertiesPanel', () => {
     expect(disabled.querySelector('.cpp_row-required')?.textContent).toBe(''); // optional
   });
 
+  test('panel heading is Component Props and list shows a curated type legend (#399)', async () => {
+    await mount();
+    expect(host.querySelector('.cpp_head')?.textContent).toMatch(/Component Props/);
+
+    const legend = host.querySelector('.cpp_type-legend');
+    expect(legend).toBeTruthy();
+    expect(legend?.getAttribute('aria-label')).toMatch(/type catalogue/i);
+    // Full curated catalogue — not only the four list-row glyphs.
+    expect(legend?.textContent).toMatch(/string/);
+    expect(legend?.textContent).toMatch(/Options \(union\)/);
+    expect(legend?.textContent).toMatch(/Promise/);
+    expect(legend?.textContent).toMatch(/any/);
+    // Sits between the list and the select prompt.
+    const list = host.querySelector('.cpp_list');
+    const prompt = host.querySelector('.cpp_form-none');
+    expect(list && legend && prompt).toBeTruthy();
+    expect(
+      !!(list && legend && prompt) &&
+        Boolean(list.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        Boolean(legend.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+  });
+
+  test('type legend hides while a settings draft is open (#399)', async () => {
+    await mount();
+    expect(host.querySelector('.cpp_type-legend')).toBeTruthy();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_type-legend')).toBeFalsy();
+    expect(host.querySelector('.cpp_head')).toBeFalsy();
+  });
+
   test('clicking a row opens PropertyEditor pre-filled with its current values', async () => {
     await mount();
     await act(async () => {

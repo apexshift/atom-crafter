@@ -69,7 +69,7 @@ describe('SettingsPane — instance-only Settings (#393)', () => {
     expect(trail?.textContent).toMatch(/›/);
 
     const cta = host.querySelector('button.settings-open-schema');
-    expect(cta?.textContent).toMatch(/Open Icon prop schema/i);
+    expect(cta?.textContent).toMatch(/Open Icon Component Props/i);
 
     await act(async () => {
       cta!.dispatchEvent(new MouseEvent('click', { bubbles: true }));

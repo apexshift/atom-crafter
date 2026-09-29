@@ -62,7 +62,8 @@ describe('Prop Schema rail (#393)', () => {
   test('togglePropSchemaPanel is a leftRail command on K', () => {
     expect(BY_ID.togglePropSchemaPanel.category).toBe('leftRail');
     expect(BY_ID.togglePropSchemaPanel.keys[0]).toBe('K');
-    expect(BY_ID.togglePropSchemaPanel.label).toBe('Prop Schema');
+    expect(BY_ID.togglePropSchemaPanel.label).toBe('Component Props');
+    expect(BY_ID.togglePropSchemaPanel.description).toMatch(/Component Props/);
     expect(BY_ID.togglePropSchemaPanel.scope).toEqual(
       expect.arrayContaining(['not-in-text-field', 'not-in-code-editor']),
     );
