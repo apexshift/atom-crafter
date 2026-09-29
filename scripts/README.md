@@ -45,6 +45,9 @@ app's runtime.
   `docs/theme-api/*.md` from `src/tokens/components/*.css`. Deterministic —
   re-running on unchanged CSS produces identical output — so a diff here
   means the token set actually changed, not that the generator drifted.
+- [props-gate-proto.mjs](./props-gate-proto.mjs) (`pnpm props-gate:proto`) —
+  opens the throwaway #385 props-gate prototype (`props-gate.html`). Reuses an
+  already-running Vite on :5173 when present; otherwise starts `vite --open`.
 - [fix-node-pty-permissions.js](./fix-node-pty-permissions.js) (`postinstall`)
   — `node-pty`'s prebuilt `spawn-helper` ships without the execute bit (npm
   extracts it as `0644`), which makes every `pty.spawn` throw
