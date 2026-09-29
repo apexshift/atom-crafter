@@ -703,12 +703,14 @@ describe('component-create — making a component out of what is selected', () =
           return this.classList?.contains('instances-popup') ? 260 : 0;
         },
       });
-      vi.stubGlobal('innerHeight', 768);
-      vi.stubGlobal('innerWidth', 1200);
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
       const openAt = async (rect: { left: number; top: number; bottom: number }) => {
         const btn = countButton()!;
-        btn.getBoundingClientRect = () =>
-          Object.assign(new DOMRect(), { ...rect, right: rect.left + 80, width: 80, height: rect.bottom - rect.top, x: rect.left, y: rect.top });
+        btn.getBoundingClientRect = () => {
+          const r: DOMRect = { x: rect.left, y: rect.top, width: 80, height: rect.bottom - rect.top, left: rect.left, top: rect.top, right: rect.left + 80, bottom: rect.bottom, toJSON: () => ({}) };
+          return r;
+        };
         await act(async () => {
           btn.click();
           await new Promise((r) => setTimeout(r, 20));
@@ -733,13 +735,13 @@ describe('component-create — making a component out of what is selected', () =
       expect(low!.style.top === '494px', ['a row near the bottom opens directly above it instead', `${low!.style.top} — should end just above the row, not float away from it`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
 
-      vi.stubGlobal('innerHeight', 0);
-      vi.stubGlobal('innerWidth', 0);
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 0 });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 0 });
       const blind = await openAt({ left: 20, top: 700, bottom: 713 });
       expect(blind!.style.top === '719px', ['with no viewport to speak of it stays on its row', blind!.style.top].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       await close();
-      vi.stubGlobal('innerHeight', 768);
-      vi.stubGlobal('innerWidth', 1200);
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
 
       usageAnswer = { error: 'no such handler' };
       await render({ reason: 'Select an element on the canvas first.' });

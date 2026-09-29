@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 function requireModule() {
   const _m = require('module');
-  if (typeof _m !== 'object') throw new Error('expected module');
+  if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as typeof import('module');
 }
@@ -52,7 +52,7 @@ Module.prototype.require = function (id: string) {
 
 function requireFramework() {
   const _m = require('../electron/framework.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
+  if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
     registerFramework: (bag: { send: () => void; projectRoot: () => string | null; getWindow: () => null }) => void;

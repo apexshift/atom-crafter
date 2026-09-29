@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 type NodeModule = typeof import('module') & { prototype: { require: (id: string) => unknown } };
 function requireNodeModule(): NodeModule {
   const _m = require('module');
-  if (typeof _m !== 'object') throw new Error('expected object');
+  if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as NodeModule;
 }
@@ -47,7 +47,7 @@ type WatchModule = {
 };
 function requireWatch(): WatchModule {
   const _m = require('../electron/watch.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
+  if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as WatchModule;
 }

@@ -7,11 +7,13 @@ import { act } from 'react';
 import RichContent from '../src/ui/RichContent.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
 describe('rich-span — wrapping words in a span from the formatting bubble', () => {
   beforeAll(() => {
-    Range.prototype.getBoundingClientRect = () =>
-      Object.assign(new DOMRect(), { x: 0, y: 0, width: 10, height: 10, top: 0, left: 0, right: 10, bottom: 10 });
+    Range.prototype.getBoundingClientRect = () => {
+      const r: DOMRect = { x: 0, y: 0, width: 10, height: 10, left: 0, top: 0, right: 10, bottom: 10, toJSON: () => ({}) };
+      return r;
+    };
     Object.defineProperty(Range.prototype, 'getClientRects', {
       configurable: true,
       value(): DOMRectList {

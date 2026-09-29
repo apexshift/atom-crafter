@@ -33,7 +33,7 @@ describe('moving-page — an outline on a page that moves', () => {
     travelled += by;
   };
   const MOVES = new Set(['track', 'panel-one', 'text-one', 'icon-one', 'panel-two', 'text-two', 'icon-two']);
-  const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
+  const NO_BOX: DOMRect = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0, toJSON: () => ({}) };
 
   let sent: CanvasMessage[];
   let post: (data: CanvasCommand) => void;
@@ -51,12 +51,13 @@ describe('moving-page — an outline on a page that moves', () => {
         const name = this.getAttribute('data-box');
         const [x, y, w, h] = boxes[name || ''] || [0, 0, 0, 0];
         const at = MOVES.has(name || '') ? x + travelled : x;
-        return Object.assign(new DOMRect(), { x: at, y, width: w, height: h, left: at, top: y, right: at + w, bottom: y + h });
+        const r: DOMRect = { x: at, y, width: w, height: h, left: at, top: y, right: at + w, bottom: y + h, toJSON: () => ({}) };
+        return r;
       },
     });
     Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', {
       configurable: true,
-      value: function () { return Object.assign(new DOMRect(), NO_BOX); },
+      value: function () { return NO_BOX; },
     });
 
     const loaded = loadPreload(window);
