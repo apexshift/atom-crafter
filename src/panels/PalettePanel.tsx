@@ -233,7 +233,7 @@ export default function PalettePanel({
             delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
             timeoutMs={TOOLTIP_WARMUP_MS}
           >
-            <Tooltip content={tipBody('New component')} placement="bottom">
+            <Tooltip content={tipBody('New component')} side="bottom">
               <span className="tip-anchor">
                 <button
                   className="ghost"
@@ -245,13 +245,13 @@ export default function PalettePanel({
               </span>
             </Tooltip>
             {canCreate ? (
-              <ShortcutTooltip commandId="makeComponent" placement="bottom">
+              <ShortcutTooltip commandId="makeComponent" side="bottom">
                 <span className="tip-anchor">{convertButton}</span>
               </ShortcutTooltip>
             ) : (
               <Tooltip
                 content={tipBody(createFrom?.reason || 'Convert to component')}
-                placement="bottom"
+                side="bottom"
               >
                 <span className="tip-anchor">{convertButton}</span>
               </Tooltip>

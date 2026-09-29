@@ -26,7 +26,7 @@ interface IconTipProps {
 function IconTip({ label, children }: IconTipProps) {
   return (
     <Tooltip
-      placement="bottom"
+      side="bottom"
       content={
         <div className="s-tooltip-body">
           <div className="s-tooltip-row">

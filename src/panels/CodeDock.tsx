@@ -234,7 +234,7 @@ export default function CodeDock({
           delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
           timeoutMs={TOOLTIP_WARMUP_MS}
         >
-          <ShortcutTooltip commandId="toggleCodeFullscreen" label={fullscreen ? 'Restore Dock' : 'Full Screen'} placement="bottom">
+          <ShortcutTooltip commandId="toggleCodeFullscreen" label={fullscreen ? 'Restore Dock' : 'Full Screen'} side="bottom">
             <button
               type="button"
               className="ghost"
@@ -244,7 +244,7 @@ export default function CodeDock({
               {fullscreen ? <RestoreDockIcon size={13} /> : <MaximizeIcon size={13} />}
             </button>
           </ShortcutTooltip>
-          <ShortcutTooltip commandId="toggleCodeDock" label="Hide Code" placement="bottom">
+          <ShortcutTooltip commandId="toggleCodeDock" label="Hide Code" side="bottom">
             <button type="button" className="ghost" aria-label="Hide Code" onClick={onClose}>
               <ChevronDownIcon size={13} />
             </button>

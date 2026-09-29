@@ -108,7 +108,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
 
   if (!active) {
     return (
-      <Tooltip content={tipContent} placement="top-center">
+      <Tooltip content={tipContent} side="top" align="center">
         {/* A dim caption is normally click-through (it can sit over the field it
             labels); one with a tooltip takes pointer events so it can be hovered.
             `scrubProps` is the drag that changes the value it labels. */}
@@ -141,7 +141,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   }
 
   return (
-    <Tooltip content={tipContent} placement="top-center">
+    <Tooltip content={tipContent} side="top" align="center">
     <span
       ref={rootRef}
       className={['u-field-label-wrap', className].filter(Boolean).join(' ')}

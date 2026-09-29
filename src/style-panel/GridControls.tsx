@@ -648,7 +648,7 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
             <CountField value={rows} busy={busy} ariaLabel="Grid rows" onCommit={(n) => setProp('grid-template-rows', repeatTracks(n, NEW_ROW), false)} />
             <GroupLabel label="Rows" props={['grid-template-rows']} read={read} busy={busy} onClear={() => clearProp('grid-template-rows')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
           </div>
-          <Tooltip content="Configure grid" placement="top-center">
+          <Tooltip content="Configure grid" side="top" align="center">
             <Button className="embed-editor_grid-gear" active={customTracks}
               disabled={busy}
               aria-label="Configure grid"

@@ -237,7 +237,7 @@ function SaveIndicator({ busy, error, pending }: { busy: boolean; error: string 
         ? { cls: 'is-unsaved', tip: pending, icon: <UnsavedIcon /> }
         : { cls: 'is-saved', tip: 'All changes saved', icon: <CheckIcon /> }
   const node = (
-    <Tooltip content={state.tip} placement="bottom" delay={0}>
+    <Tooltip content={state.tip} side="bottom" delay={0}>
       <span className={`embed-editor_save ${state.cls}`} tabIndex={0} aria-label={state.tip}>
         {state.icon}
       </span>

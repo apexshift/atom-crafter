@@ -7,7 +7,7 @@ import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
 import { ipc } from '../ipc.ts';
 import KeycapChip from './KeycapChip.tsx';
-import Tooltip, { type TooltipSource, type TooltipPlacement } from '../ui/Tooltip.tsx';
+import Tooltip, { type TooltipSource, type TooltipSide, type TooltipAlign } from '../ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
@@ -20,13 +20,15 @@ interface ShortcutTooltipProps {
   children: React.ReactElement;
   /** Override the registry label — use when button text differs from menu text. */
   label?: string;
-  /** Tooltip placement. Defaults to 'right-start' (vertical rails). Use 'bottom' for horizontal toolbars. */
-  placement?: TooltipPlacement;
+  /** Which side to show the tooltip on. Defaults to 'right' (vertical rails). */
+  side?: TooltipSide;
+  /** Alignment along the side axis. Defaults to 'start'. */
+  align?: TooltipAlign;
 }
 
 type Stage = 0 | 1 | 2;
 
-export default function ShortcutTooltip({ commandId, children, label, placement }: ShortcutTooltipProps) {
+export default function ShortcutTooltip({ commandId, children, label, side, align }: ShortcutTooltipProps) {
   const command = BY_ID[commandId];
   if (!command) {
     throw new Error(`ShortcutTooltip: unknown command id "${commandId}"`);
@@ -74,7 +76,8 @@ export default function ShortcutTooltip({ commandId, children, label, placement 
     <Tooltip
       id={commandId}
       content={content}
-      placement={placement}
+      side={side}
+      align={align}
       delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
       onOpenChange={handleOpenChange}
     >

@@ -58,7 +58,7 @@ export default function FluidBadge({ fluid }: FluidBadgeProps): React.JSX.Elemen
   );
 
   return (
-    <Tooltip content={tipContent} placement="left" delay={0}>
+    <Tooltip content={tipContent} side="left" align="center" delay={0}>
       {badge}
     </Tooltip>
   );

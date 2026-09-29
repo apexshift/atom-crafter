@@ -338,7 +338,7 @@ export default function StructurePanel({
     <div className="panel-section grow">
       <div className="panel-header">
         <h2>Navigator</h2>
-        <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} placement="bottom-center">
+        <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
           <button className="ghost" onClick={toggleAll}>
             {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
           </button>
@@ -783,7 +783,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           </span>
         )}
         {selectedId === node.id && onUnlinkNode && canUnlinkNode?.(node.id) && (
-          <ShortcutTooltip commandId="unlinkComponent" placement="bottom">
+          <ShortcutTooltip commandId="unlinkComponent" side="bottom">
             <button
               type="button"
               className="ghost row-action"

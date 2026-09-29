@@ -58,16 +58,14 @@ export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelay
 // ---------------------------------------------------------------------------
 
 export type TooltipSource = 'hover' | 'focus';
-// `top-center` / `bottom-center` centre the tooltip on the anchor; `top` / `bottom`
-// align its left edge with the anchor's.
-export type TooltipPlacement =
-  | 'right-start' | 'right' | 'left-start' | 'left'
-  | 'bottom' | 'top' | 'bottom-center' | 'top-center';
+export type TooltipSide  = 'top' | 'right' | 'bottom' | 'left';
+export type TooltipAlign = 'start' | 'center' | 'end';
 
 interface TooltipProps {
   children: ReactElement;
   content: ReactNode;
-  placement?: TooltipPlacement;
+  side?: TooltipSide;
+  align?: TooltipAlign;
   delay?: number | { open: number; close: number };
   onOpenChange?: (open: boolean, source: TooltipSource) => void;
   id?: string;
@@ -76,7 +74,8 @@ interface TooltipProps {
 export default function Tooltip({
   children,
   content,
-  placement = 'right-start',
+  side = 'right',
+  align = 'start',
   delay,
   onOpenChange: onChangeProp,
 }: TooltipProps) {
@@ -116,29 +115,32 @@ export default function Tooltip({
       top: r.top - GAP - MARGIN,
       bottom: vh - r.bottom - GAP - MARGIN,
     };
-    const need = (side: Side) => (side === 'left' || side === 'right' ? tw : th);
+    const need = (s: Side) => (s === 'left' || s === 'right' ? tw : th);
 
-    let side = placement.split('-')[0] as Side;
-    if (room[side] < need(side)) {
-      const flipped = opposite[side];
-      if (room[flipped] >= need(side) || room[flipped] > room[side]) side = flipped;
+    let resolvedSide: Side = side;
+    if (room[resolvedSide] < need(resolvedSide)) {
+      const flipped = opposite[resolvedSide];
+      if (room[flipped] >= need(resolvedSide) || room[flipped] > room[resolvedSide]) resolvedSide = flipped;
     }
 
-    const centred = placement === 'left';
     let left: number;
     let top: number;
-    if (side === 'left' || side === 'right') {
-      left = side === 'right' ? r.right + GAP : r.left - GAP - tw;
-      top = centred ? r.top + r.height / 2 - th / 2 : r.top;
+    if (resolvedSide === 'left' || resolvedSide === 'right') {
+      left = resolvedSide === 'right' ? r.right + GAP : r.left - GAP - tw;
+      top = align === 'center' ? r.top + r.height / 2 - th / 2
+          : align === 'end'    ? r.bottom - th
+          : r.top;
     } else {
-      top = side === 'bottom' ? r.bottom + GAP : r.top - GAP - th;
-      left = placement.endsWith('-center') ? r.left + r.width / 2 - tw / 2 : r.left;
+      top = resolvedSide === 'bottom' ? r.bottom + GAP : r.top - GAP - th;
+      left = align === 'center' ? r.left + r.width / 2 - tw / 2
+           : align === 'end'    ? r.right - tw
+           : r.left;
     }
     left = Math.max(MARGIN, Math.min(left, vw - MARGIN - tw));
     top = Math.max(MARGIN, Math.min(top, vh - MARGIN - th));
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
-  }, [placement]);
+  }, [side, align]);
 
   useLayoutEffect(() => {
     if (!open) return;

@@ -521,7 +521,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
               </div>
             )}
 
-            <ShortcutTooltip commandId="gitCommit" placement="top">
+            <ShortcutTooltip commandId="gitCommit" side="top">
               <button
                 className="primary"
                 disabled={working || !info.dirty || (picking && !(picked || []).length)}

@@ -13,7 +13,7 @@ export default function PropDocHint({ text }: PropDocHintProps): React.JSX.Eleme
   if (!text) return null;
 
   return (
-    <Tooltip content={text} placement="right-start" delay={120}>
+    <Tooltip content={text} side="right" delay={120}>
       <span
         className="prop-tip-icon"
         tabIndex={0}
