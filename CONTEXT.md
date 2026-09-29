@@ -241,3 +241,22 @@ _Avoid_: widget (reserve it for the independent, reusable unit)
 The dev-only view that lists every widget so a developer can find one before building
 another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
 _Avoid_: component registry, component library, storybook, gallery
+
+### Component props
+
+**Prop**:
+One named slot a component or layout declares — its name, type, default, and whether it
+is required. The shared atom behind both the schema and the values a placement supplies.
+Distinct from the React props a **widget** receives.
+_Avoid_: property, field, attribute (when naming the declared slot)
+
+**Prop schema**:
+The ordered set of **prop** declarations on a component or layout's definition file —
+the shape that file accepts. Edited only while that definition is open (drilled-in).
+_Avoid_: properties, prop definitions, Content (the old Settings mode label for the
+other side), Props (as a mode name for this side alone)
+
+**Instance props**:
+The values and bindings supplied for a **prop schema**'s slots on one placed usage of a
+component or layout. Attribute/bindings only — not the node's children or inline body.
+_Avoid_: Content (as a name for this side), prop values, properties, prop definitions
