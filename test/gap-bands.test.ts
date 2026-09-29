@@ -20,7 +20,6 @@ function loadGapBandsFor(window: Window & typeof globalThis) {
     compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
   });
   type GapBandFn = (el: Element, cs: Record<string, string>) => Array<{ axis: string; x: number; y: number; w: number; h: number }>;
-  // eslint-disable-next-line no-new-func
   const raw: unknown = new Function('window', `${outputText}\nreturn gapBandsFor;`)(window);
   if (typeof raw !== 'function') throw new Error('gapBandsFor is not a function');
   return raw as GapBandFn;

@@ -2,11 +2,11 @@
 // Ported from test/hideable.js — helpers imported directly; browser probe skipped.
 
 import { parseHideable, serializeHideable, allHidden, type Hideable } from '../src/style-panel/lib/hideable.js';
-import { parseFilters, serializeFilters } from '../src/style-panel/lib/filter.js';
-import { parseTransforms, serializeTransforms } from '../src/style-panel/lib/transform.js';
-import { parseTransitions, serializeTransitions } from '../src/style-panel/lib/transition.js';
-import { parseBoxShadows, serializeBoxShadows } from '../src/style-panel/lib/box-shadow.js';
-import { parseShadows, serializeShadows } from '../src/style-panel/lib/text-shadow.js';
+import { parseFilters, serializeFilters, type Filter } from '../src/style-panel/lib/filter.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../src/style-panel/lib/transform.js';
+import { parseTransitions, serializeTransitions, type Transition } from '../src/style-panel/lib/transition.js';
+import { parseBoxShadows, serializeBoxShadows, type BoxShadow } from '../src/style-panel/lib/box-shadow.js';
+import { parseShadows, serializeShadows, type Shadow } from '../src/style-panel/lib/text-shadow.js';
 
 // Each kind has its own pair of rowsOf/textOf helpers that keep the item type
 // within the closure — no cross-kind casts needed.
@@ -28,8 +28,8 @@ const TEXT_SHADOW = makeKind(',', parseShadows, serializeShadows);
 
 type Kind = 'filter' | 'transform' | 'transition' | 'box-shadow' | 'text-shadow';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyRow = Hideable<any>;
+type AnyItem = Filter | Transform | Transition | BoxShadow | Shadow;
+type AnyRow = Hideable<AnyItem>;
 
 function rowsOf(kind: Kind, value: string): AnyRow[] {
   if (kind === 'filter') return FILTER.rows(value);
@@ -39,11 +39,12 @@ function rowsOf(kind: Kind, value: string): AnyRow[] {
   return TEXT_SHADOW.rows(value);
 }
 function textOf(kind: Kind, rows: AnyRow[]): string {
-  if (kind === 'filter') return FILTER.text(rows);
-  if (kind === 'transform') return TRANSFORM.text(rows);
-  if (kind === 'transition') return TRANSITION.text(rows);
-  if (kind === 'box-shadow') return BOX_SHADOW.text(rows);
-  return TEXT_SHADOW.text(rows);
+  if (!Array.isArray(rows)) return '';
+  if (kind === 'filter') return FILTER.text(rows as Hideable<Filter>[]);
+  if (kind === 'transform') return TRANSFORM.text(rows as Hideable<Transform>[]);
+  if (kind === 'transition') return TRANSITION.text(rows as Hideable<Transition>[]);
+  if (kind === 'box-shadow') return BOX_SHADOW.text(rows as Hideable<BoxShadow>[]);
+  return TEXT_SHADOW.text(rows as Hideable<Shadow>[]);
 }
 const setHidden = (rows: AnyRow[], i: number, hidden: boolean): AnyRow[] => rows.map((r, j) => (j === i ? { ...r, hidden } : r));
 
@@ -93,13 +94,17 @@ describe('hideable — turning a layer off without throwing it away', () => {
   });
 
   test('a layer that is several CSS functions', () => {
-    const rows = rowsOf('transform', 'translate3d(10px, 20px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(45deg)');
+    const rawRows = rowsOf('transform', 'translate3d(10px, 20px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(45deg)');
+    if (!Array.isArray(rawRows)) throw new Error('rowsOf must return an array');
+    const rows = rawRows as Hideable<Transform>[];
     expect(rows.length === 2, ['a rotate stays one layer', JSON.stringify(rows.map((r) => r.item.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(rows.map((r) => r.item.type).join(',') === 'move,rotate', ['a move and a rotate', JSON.stringify(rows.map((r) => r.item.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const off = textOf('transform', setHidden(rows, 1, true));
     expect((off.match(/\/\*/g) || []).length === 1, ['hiding it wraps all three functions in one comment', off].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const back = rowsOf('transform', off);
+    const rawBack = rowsOf('transform', off);
+    if (!Array.isArray(rawBack)) throw new Error('rowsOf must return an array');
+    const back = rawBack as Hideable<Transform>[];
     expect(back.length === 2, ['and it reads back as one hidden layer', JSON.stringify(back.map((r) => r.item.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(back[1].item.type === 'rotate' && back[1].hidden === true, ['still a rotate', JSON.stringify(back[1])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(back[1].item.z === '45deg', ['with its angle intact', JSON.stringify(back[1].item)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
