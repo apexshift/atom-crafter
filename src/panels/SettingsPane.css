@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 
-.settings-mode {
+.settings-nested-chrome {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,90 +16,48 @@
   flex-shrink: 0;
 }
 
-.settings-mode-subject {
+.settings-nested-trail {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.settings-mode-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.settings-mode-dot.is-props { background: var(--color-component-tag); }
-.settings-mode-dot.is-content { background: var(--color-selection-bg); }
-
-.settings-mode-name {
   font-size: 10px;
   font-family: var(--font-family-mono, ui-monospace, Menlo, monospace);
   color: var(--color-text-tertiary);
+}
+
+.settings-nested-def,
+.settings-nested-inst {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.settings-mode-toggle {
-  display: flex;
-  flex-shrink: 0;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 5px;
-  background: var(--color-bg-inset);
+.settings-nested-def {
+  color: var(--color-component-tag);
 }
 
-.settings-mode-toggle button {
+.settings-nested-sep {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+.settings-open-schema {
+  flex-shrink: 0;
   padding: 2px 9px;
   border-radius: 3px;
-  background: transparent;
-  color: var(--color-text-tertiary);
+  background: var(--color-bg-inset);
+  color: var(--color-text-secondary);
   font-size: 10.5px;
   font-weight: 500;
 }
-.settings-mode-toggle button:hover:not(:disabled):not(.on) {
-  background: transparent;
-  color: var(--color-text-secondary);
-}
-.settings-mode-toggle button.on,
-.settings-mode-toggle button.on:hover:not(:disabled) {
-  background: var(--color-bg-surface);
+
+.settings-open-schema:hover:not(:disabled) {
   color: var(--color-text-primary);
-  box-shadow: 0 1px 2px var(--color-shadow, rgba(0, 0, 0, 0.18));
+  background: var(--color-bg-surface);
 }
 
-.settings-mode-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: var(--space-3) var(--space-4);
-  padding: var(--space-3);
-  flex-shrink: 0;
-  border: 1px solid var(--color-info-border);
-  border-radius: 6px;
-  background: var(--color-info-bg);
-  color: var(--color-text-secondary);
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-
-.settings-mode-note-mark {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
-  border-radius: 50%;
-  border: 1px solid var(--color-info-border);
-  color: var(--color-info);
-  font-size: 9px;
-  font-weight: 600;
-  font-style: italic;
-  line-height: 12px;
-  text-align: center;
-}
-
-.settings-mode-body {
+.settings-pane-body {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -107,8 +65,7 @@
   overflow: hidden;
 }
 
-.settings-mode-body > .cpp_panel,
-.settings-mode-body > .panel-section {
+.settings-pane-body > .panel-section {
   flex: 1;
   min-height: 0;
 }

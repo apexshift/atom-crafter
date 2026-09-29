@@ -11,6 +11,13 @@ AtomCrafter.
 
 ### Added
 
+- **Prop Schema left-rail gate (#393).** While a component or layout definition
+  is open, a Prop Schema tab appears in its own group between Navigator and
+  Layouts (`K` / `togglePropSchemaPanel`, stands down while typing). Drill-in
+  auto-opens it; leaving the definition restores the prior left tab. Right
+  Settings is instance props + Content only — the Props | Content toggle is
+  gone — and nested selection while drilled in shows a `definition › instance`
+  trail with an Open schema CTA.
 - **TypeScript conversion, end to end.** Every renderer and main-process
   source file was converted from `.js`/`.jsx` to `.ts`/`.tsx`, in dependency
   order, with a typecheck/lint gate added first so each conversion PR had to

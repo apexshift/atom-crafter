@@ -278,6 +278,14 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'togglePropSchemaPanel',
+    label: 'Prop Schema',
+    description: 'Show or hide the Prop Schema panel while a component or layout definition is open.',
+    keys: ['K'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'toggleLayoutsPanel',
     label: 'Layouts',
     description: 'Show or hide the Layouts panel.',

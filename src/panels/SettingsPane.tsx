@@ -1,118 +1,57 @@
-// Settings tab context from wayfinder #261 (Variant E): one tab, two modes.
-// Props edits the component's interface. Content is the instance panel
-// (the existing PropsPanel, passed in as children). The bar is omitted when
-// there is no component file to author — a plain element has nothing to define.
+// Settings hosts instance props + Content only (#393). Prop schema lives on
+// the left Prop Schema rail while a definition is open. Nested selection
+// while drilled in gets a definition › instance trail and Open schema CTA.
 
-import React, { useRef, useState } from 'react';
-import ComponentPropertiesPanel from './ComponentPropertiesPanel.tsx';
-import type {
-  EditProperties,
-  ReadProperties,
-  ReadSource,
-  RenameProperty,
-  SubscribeFilesChanged,
-} from './useComponentProperties.ts';
+import React from 'react';
 import { clickNote } from '../ui/sound.js';
 import './SettingsPane.css';
 
-export type SettingsMode = 'props' | 'content';
-
-const COPY: Record<SettingsMode, string> = {
-  props:
-    "Define the props this component accepts — name, type, default, and whether they're required.",
-  content: 'Set the values passed to this component on the current page.',
+export type NestedTrail = {
+  /** Open definition file label, e.g. Button.astro. */
+  definitionLabel: string;
+  /** Nested instance name, e.g. Icon. */
+  instanceLabel: string;
 };
 
 export type SettingsPaneProps = {
-  /** Absolute or project-relative path of the component whose interface Props is edited. */
-  propsFile: string | null;
-  projectPath: string | null;
-  /** Drilled into that component's own file — start on Props. A selected instance starts on Content. */
-  authoring: boolean;
-  /** Filename shown while Props is active, e.g. Button.astro. */
-  fileLabel: string;
-  /** Usage sketch shown while Content is active, e.g. <Button>. */
-  contentLabel: string;
+  /** Present while drilled into a definition with a nested instance selected. */
+  nestedTrail?: NestedTrail | null;
+  /** Drill into the nested instance's definition (Open schema). */
+  onOpenSchema?: () => void;
   children: React.ReactNode;
-  readProperties?: ReadProperties;
-  readSource?: ReadSource;
-  editProperties?: EditProperties;
-  renameProperty?: RenameProperty;
-  onFilesChanged?: SubscribeFilesChanged;
 };
 
 export default function SettingsPane({
-  propsFile,
-  projectPath,
-  authoring,
-  fileLabel,
-  contentLabel,
+  nestedTrail = null,
+  onOpenSchema,
   children,
-  readProperties,
-  readSource,
-  editProperties,
-  renameProperty,
-  onFilesChanged,
 }: SettingsPaneProps) {
-  const contextKey = propsFile ? `${propsFile}:${authoring ? 'author' : 'usage'}` : '';
-  const [mode, setMode] = useState<SettingsMode>(authoring && propsFile ? 'props' : 'content');
-  const seen = useRef(contextKey);
-  if (seen.current !== contextKey) {
-    seen.current = contextKey;
-    setMode(authoring && propsFile ? 'props' : 'content');
-  }
-
-  const showProps = !!propsFile && mode === 'props';
-  const subject = showProps ? fileLabel : contentLabel || fileLabel;
-
   return (
     <div className="settings-pane">
-      {propsFile && (
-        <>
-          <div className="settings-mode">
-            <div className="settings-mode-subject">
-              <span className={`settings-mode-dot is-${mode}`} />
-              <span className="settings-mode-name">{subject}</span>
-            </div>
-            <div className="settings-mode-toggle" role="group" aria-label="Settings context">
-              {(['props', 'content'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={mode === id}
-                  className={mode === id ? 'on' : ''}
-                  onClick={() => {
-                    if (mode === id) return;
-                    clickNote();
-                    setMode(id);
-                  }}
-                >
-                  {id === 'props' ? 'Props' : 'Content'}
-                </button>
-              ))}
-            </div>
+      {nestedTrail && (
+        <div className="settings-nested-chrome">
+          <div className="settings-nested-trail" aria-label="Definition and instance">
+            <span className="settings-nested-def">{nestedTrail.definitionLabel}</span>
+            <span className="settings-nested-sep" aria-hidden="true">
+              ›
+            </span>
+            <span className="settings-nested-inst">{nestedTrail.instanceLabel} instance</span>
           </div>
-          <div className="settings-mode-note">
-            <span className="settings-mode-note-mark" aria-hidden="true">i</span>
-            <span>{COPY[mode]}</span>
-          </div>
-        </>
+          {onOpenSchema && (
+            <button
+              type="button"
+              className="settings-open-schema"
+              onClick={() => {
+                clickNote();
+                onOpenSchema();
+              }}
+            >
+              Open {nestedTrail.instanceLabel} prop schema
+            </button>
+          )}
+        </div>
       )}
-      <div className="settings-mode-body">
-        {showProps ? (
-          <ComponentPropertiesPanel
-            projectPath={projectPath}
-            file={propsFile}
-            readProperties={readProperties}
-            readSource={readSource}
-            editProperties={editProperties}
-            renameProperty={renameProperty}
-            onFilesChanged={onFilesChanged}
-          />
-        ) : (
-          children
-        )}
-      </div>
+      <div className="settings-pane-body">{children}</div>
     </div>
   );
 }

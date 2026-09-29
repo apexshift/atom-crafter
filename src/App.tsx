@@ -28,6 +28,7 @@ import { createPreviewWatch, type PreviewProbeResult } from "./previewRecovery.j
 import { tellCanvas } from "./canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
 import SettingsPane from "./panels/SettingsPane.tsx";
+import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
 import GitChip from "./panels/GitChip.jsx";
@@ -38,6 +39,11 @@ import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
 import PanelRail from "./ui/PanelRail.jsx";
+import {
+  PROP_SCHEMA_TAB,
+  onPropSchemaGateEnter,
+  onPropSchemaGateLeave,
+} from "./panels/propSchemaGate.ts";
 import CodeWindow from "./ui/CodeWindow.jsx";
 import PageSwitcher from "./ui/PageSwitcher.jsx";
 import DynamicPicker from "./ui/DynamicPicker.jsx";
@@ -837,7 +843,14 @@ export default function App() {
   const sampleAskedRef = useRef<Set<string>>(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<string | null>("navigator"); // pages | navigator | layouts | components | assets | cms | variables | framework | history | null
+  const [leftTab, setLeftTab] = useState<string | null>("navigator"); // pages | navigator | prop-schema | layouts | components | assets | cms | variables | framework | history | null
+  const leftTabRef = useRef<string | null>(leftTab);
+  leftTabRef.current = leftTab;
+  const propSchemaRestoreRef = useRef<string | null>("navigator");
+  const definitionGateRef = useRef<{ open: boolean; path: string | null }>({
+    open: false,
+    path: null,
+  });
   const [cmsRel, setCmsRel] = useState<string | null>(null); // JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
@@ -1637,6 +1650,30 @@ export default function App() {
     setEditStack(next);
     await openFile(next[next.length - 1]);
   }, [openFile]);
+
+  // Prop Schema rail gate (#393): unlock + auto-open on definition drill-in;
+  // restore the prior left tab when leaving back to a page.
+  const definitionOpen =
+    currentPage?.kind === "component" && !!currentPage.path;
+  const definitionPath =
+    definitionOpen && currentPage?.path ? currentPage.path : null;
+  useEffect(() => {
+    const prev = definitionGateRef.current;
+    const open = definitionOpen;
+    const path = definitionPath;
+    definitionGateRef.current = { open, path };
+    if (open && !prev.open) {
+      const { leftTab: next, restoreTab } = onPropSchemaGateEnter(
+        leftTabRef.current,
+      );
+      propSchemaRestoreRef.current = restoreTab;
+      setLeftTab(next);
+    } else if (open && prev.open && path && path !== prev.path) {
+      setLeftTab(PROP_SCHEMA_TAB);
+    } else if (!open && prev.open) {
+      setLeftTab(onPropSchemaGateLeave(propSchemaRestoreRef.current));
+    }
+  }, [definitionOpen, definitionPath]);
 
   // ----------------------------------------------------------------
   // Undo / redo
@@ -4273,29 +4310,39 @@ export default function App() {
   const oldVersionUrl =
     previewInfo && pageUrlPath ? previewInfo.url + pageUrlPath : null;
 
-  // Props | Content (#261). Drilling into a component authors that file.
-  // On a page, the selected component instance (or the page's layout) is
-  // the file. Anything else has no interface to define, so the bar stays off.
-  const authoringComponent = currentPage?.kind === "component" && !!currentPage.path;
-  const selectedDefinition = authoringComponent
-    ? null
-    : selectedId === "layout"
+  // Prop schema vs instance props (#393). Schema is edited on the left Prop
+  // Schema rail for the open definition only. Settings stays on instance props
+  // + Content; nested selection while drilled in gets a trail + Open schema CTA.
+  const propSchemaFile = definitionPath;
+  const propSchemaFileLabel = propSchemaFile
+    ? (String(propSchemaFile).split("/").pop() ?? "")
+    : "";
+  const nestedInstanceDefinition =
+    definitionOpen && selectedId === "layout"
       ? scan.layouts.find((l) => l.name === currentLayoutName) || null
-      : selectedNode?.kind === "component" && model
+      : definitionOpen && selectedNode?.kind === "component" && model
         ? definitionOf(model, selectedNode, insertables)
         : null;
-  const propsFile =
-    authoringComponent && currentPage?.path
-      ? currentPage.path
-      : selectedDefinition?.path || null;
-  const propsFileLabel = propsFile
-    ? (String(propsFile).split("/").pop() ?? "")
-    : "";
-  const contentSubject = !selectedNode
-    ? ""
-    : selectedId === "layout"
-      ? `<${currentLayoutName || selectedNode.name}>`
-      : `<${selectedNode.name}>`;
+  const nestedTrail =
+    definitionOpen && nestedInstanceDefinition
+      ? {
+          definitionLabel: propSchemaFileLabel || currentPage?.name || "definition",
+          instanceLabel:
+            selectedId === "layout"
+              ? currentLayoutName || nestedInstanceDefinition.name
+              : selectedNode?.name || nestedInstanceDefinition.name,
+        }
+      : null;
+  const openNestedSchema = () => {
+    if (!nestedTrail) return;
+    if (selectedId === "layout" && currentLayoutName) {
+      void openComponent(currentLayoutName, pathFor("layout"));
+      return;
+    }
+    if (selectedNode?.kind === "component" && selectedNode.name && selectedId) {
+      void openComponent(selectedNode.name, pathFor(selectedId));
+    }
+  };
 
   return (
     <AppModeContext.Provider value={appMode}>
@@ -4523,6 +4570,7 @@ export default function App() {
               shortcutsOpen={shortcutsOpen}
               onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
               active={leftTab}
+              definitionOpen={definitionOpen}
               onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
             />
 
@@ -4585,6 +4633,12 @@ export default function App() {
                     onPasteNode={pasteNode}
                     hasClipboard={() => !!nodeClipboardRef.current}
                     onRawChange={setRawSource}
+                  />
+                )}
+                {leftTab === PROP_SCHEMA_TAB && propSchemaFile && (
+                  <ComponentPropertiesPanel
+                    projectPath={project.path}
+                    file={propSchemaFile}
                   />
                 )}
                 {leftTab === "layouts" && (
@@ -5147,11 +5201,8 @@ export default function App() {
                   }}
                 >
                   <SettingsPane
-                    propsFile={propsFile}
-                    projectPath={project.path}
-                    authoring={authoringComponent}
-                    fileLabel={propsFileLabel}
-                    contentLabel={contentSubject}
+                    nestedTrail={nestedTrail}
+                    onOpenSchema={nestedTrail ? openNestedSchema : undefined}
                   >
                   <PropsPanel
                     node={asPropsNode(selectedNode)}

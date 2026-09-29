@@ -46,12 +46,13 @@ App — so not all data flow goes through the top-level state tree.
 - [CanvasView.tsx](./CanvasView.tsx) — the "all breakpoints side by side" freeform pan/zoom mode; frames are view-only, sized from the project's own breakpoint list.
 - [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's device button, independent of whether the Framework panel is in use.
 
-## Instance props (right panel) vs. component definition (Settings)
+## Instance props (Settings) vs. prop schema (left Prop Schema rail)
 
-Two different things both live under "props," and it's easy to conflate them:
+Two different things both live under "props," and it's easy to conflate them
+(glossary: **instance props** vs **prop schema** in `CONTEXT.md`):
 
-- **PropsPanel and friends edit an *instance*** — the props already set on the
-  selected node in the current page. [PropsPanel.tsx](./PropsPanel.tsx) is the
+- **PropsPanel and friends edit *instance props*** — the values already set on
+  the selected node in the current file. [PropsPanel.tsx](./PropsPanel.tsx) is the
   dispatcher (per node `kind`); [PropField.tsx](./PropField.tsx) renders one
   field per schema entry; [propAttributes.tsx](./propAttributes.tsx) handles
   free-form HTML attributes and object-shaped props;
@@ -59,13 +60,14 @@ Two different things both live under "props," and it's easy to conflate them:
   field to page data (`BindField`, the data picker, expression editing);
   [propNodeEditors.tsx](./propNodeEditors.tsx) covers node-kind-specific
   editors (loop head, tag switcher); [ListField.tsx](./ListField.tsx) edits
-  array-valued props as a reorderable list.
-- **ComponentPropertiesPanel and the `Property*` family edit the *component's
-  own interface*** — the `interface Props` / destructured props a `.astro`
-  component declares, i.e. what schema PropsPanel later reads. This is the
-  "Variant E, #261" settings surface: [SettingsPane.tsx](./SettingsPane.tsx) is
-  the tab shell switching between "Props" (definition) and "Content"
-  (instance, i.e. PropsPanel passed in as children).
+  array-valued props as a reorderable list. [SettingsPane.tsx](./SettingsPane.tsx)
+  hosts that instance/Content surface only (#393). While drilled into a
+  definition with a nested instance selected, it shows a `definition › instance`
+  trail and an Open schema CTA.
+- **ComponentPropertiesPanel and the `Property*` family edit the *prop schema*** —
+  the `interface Props` / destructured props a `.astro` component or layout
+  declares, i.e. what schema PropsPanel later reads. Mounted on the left-rail
+  **Prop Schema** tab, which exists only while a definition is open (#393).
   [ComponentPropertiesPanel.tsx](./ComponentPropertiesPanel.tsx) wires
   [useComponentProperties.ts](./useComponentProperties.ts) (the load/edit/save
   hook — IO is injected so tests don't touch `window.avb`) to
@@ -106,7 +108,8 @@ App (`clampDockHeight`).
 ## Other
 
 - [StylePanel.tsx](./StylePanel.tsx) — host adapter feeding app state (selected node, breakpoints, project stylesheets) into the imported style-panel package via `lib/host.ts`; the panel UI itself is not implemented here.
-- [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props vs. component definition" above.
+- [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props (Settings) vs. prop schema" above.
+- [propSchemaGate.ts](./propSchemaGate.ts) — pure enter/leave helpers for the Prop Schema rail tab (#393).
 - [ComponentPropertiesPanel.css](./ComponentPropertiesPanel.css) — styles for the `Property*` cluster.
 
 ## Conventions / gotchas
