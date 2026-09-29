@@ -128,7 +128,9 @@ describe('ComponentPropertiesPanel', () => {
 
     const legend = host.querySelector('.cpp_type-legend');
     expect(legend).toBeTruthy();
-    expect(legend?.getAttribute('aria-label')).toMatch(/type catalogue/i);
+    expect(host.querySelector('.cpp_type-legend-title')?.textContent).toMatch(/Type legend/);
+    expect(host.querySelector('.cpp_type-legend-head')).toBeTruthy();
+    expect(host.querySelector('.cpp_type-legend-body')).toBeTruthy();
     // Full curated catalogue — not only the four list-row glyphs.
     expect(legend?.textContent).toMatch(/string/);
     expect(legend?.textContent).toMatch(/Options \(union\)/);
