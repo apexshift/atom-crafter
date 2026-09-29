@@ -483,7 +483,7 @@ describe('ComponentPropertiesPanel', () => {
     expect(rowNames()).toEqual(['title']);
   });
 
-  test('advanced mode: the list is read-only and add/reorder are disabled', async () => {
+  test('advanced mode: add/reorder are disabled; restricted props still open read-only settings (#396)', async () => {
     const advanced: ComponentProperties = {
       props: [{ name: 'title', type: 'string', optional: false, readonly: false, editing: 'restricted' }],
       frontmatter: '',
@@ -492,14 +492,27 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ data: advanced });
 
     expect(host.querySelector('.cpp_advanced-note')).toBeTruthy();
-    expect(host.querySelector<HTMLButtonElement>('.cpp_head button')!.disabled).toBe(true);
+    const add = host.querySelector<HTMLButtonElement>('.cpp_head button')!;
+    expect(add.disabled).toBe(true);
+    expect(add.getAttribute('title')).toMatch(/combined type in source/i);
     expect(rows()[0].querySelector<HTMLButtonElement>('.cpp_row-delete')!.disabled).toBe(true);
+    expect(rows()[0].querySelector('.cpp_grip')?.getAttribute('title')).toMatch(
+      /Add or reorder declarations in this combined type in source/
+    );
 
-    // Clicking a row in advanced mode does not open an editor to write from.
     await act(async () => {
       rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(host.querySelector('.cpp_editor')).toBeFalsy();
+    expect(host.querySelector('.cpp_editor')).toBeTruthy();
+    expect(host.querySelector('.cpp_editor [aria-label="Component TypeScript source"]')).toBeFalsy();
+    expect(host.querySelector('.cpp_editing-reason')?.textContent).toMatch(/Edit this prop/);
+    const fields = [
+      ...host.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.cpp_editor input, .cpp_editor textarea'),
+    ];
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.every((field) => field.disabled || field.readOnly)).toBe(true);
+    expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy();
+    expect(host.querySelector('.cpp_editor-actions .danger')).toBeFalsy();
   });
 
   test('Readonly is an editable checkbox that round-trips on save', async () => {
@@ -1016,6 +1029,192 @@ describe('ComponentPropertiesPanel', () => {
     });
     expect(document.querySelector('.u-select-search-input')?.getAttribute('placeholder')).toBe(
       'Search defaults…'
+    );
+  });
+
+  test('empty list explains that adding a prop defines instance customization (#396)', async () => {
+    await mount({
+      data: { props: [], frontmatter: '', advanced: false },
+    });
+    expect(host.querySelector('.cpp_empty')?.textContent).toMatch(
+      /No props yet\. Add a prop to define what each instance can customize\./
+    );
+    expect(host.querySelector<HTMLButtonElement>('.cpp_head button')!.disabled).toBe(false);
+  });
+
+  test('advanced empty: add stays disabled with source-oriented title (#396)', async () => {
+    await mount({
+      data: { props: [], frontmatter: '', advanced: true },
+    });
+    expect(host.querySelector('.cpp_advanced-note')).toBeTruthy();
+    expect(host.querySelector('.cpp_empty')?.textContent).toMatch(/No props yet/);
+    const add = host.querySelector<HTMLButtonElement>('.cpp_head button')!;
+    expect(add.disabled).toBe(true);
+    expect(add.getAttribute('title')).toMatch(/combined type in source/i);
+  });
+
+  test('load error shows an alert message (#396)', async () => {
+    const readProperties = vi.fn(async () => {
+      throw new Error('File missing');
+    });
+    const readSource = vi.fn(async () => SOURCE);
+
+    await act(async () => {
+      root.render(
+        React.createElement(ComponentPropertiesPanel, {
+          projectPath: PROJECT,
+          file: FILE,
+          readProperties,
+          readSource,
+          editProperties: vi.fn<EditProperties>(async () => ({ ok: true, value: baseProps() })),
+          renameProperty: vi.fn<RenameProperty>(async () => ({ ok: true, value: baseProps() })),
+          onFilesChanged: () => () => {},
+        })
+      );
+    });
+    await act(async () => {
+      await settle(0);
+    });
+
+    const error = host.querySelector('.cpp_panel--error');
+    expect(error?.getAttribute('role')).toBe('alert');
+    expect(error?.textContent).toMatch(/File missing|Could not read/);
+  });
+
+  test('loading state shows a loading message (#396)', async () => {
+    let resolveRead: (value: ComponentProperties) => void = () => {};
+    const readProperties = vi.fn(
+      () =>
+        new Promise<ComponentProperties>((resolve) => {
+          resolveRead = resolve;
+        })
+    );
+    const readSource = vi.fn(async () => SOURCE);
+    const listeners: Array<(files: string[]) => void> = [];
+
+    await act(async () => {
+      root.render(
+        React.createElement(ComponentPropertiesPanel, {
+          projectPath: PROJECT,
+          file: FILE,
+          readProperties,
+          readSource,
+          editProperties: vi.fn<EditProperties>(async () => ({ ok: true, value: baseProps() })),
+          renameProperty: vi.fn<RenameProperty>(async () => ({ ok: true, value: baseProps() })),
+          onFilesChanged: (cb: (files: string[]) => void) => {
+            listeners.push(cb);
+            return () => {};
+          },
+        })
+      );
+    });
+
+    expect(host.querySelector('.cpp_panel--loading')?.textContent).toMatch(/Loading props/);
+
+    await act(async () => {
+      resolveRead(baseProps());
+      await settle(0);
+    });
+    expect(host.querySelector('.cpp_panel--loading')).toBeFalsy();
+    expect(rowNames()).toEqual(['title', 'disabled']);
+  });
+
+  test('restricted props open read-only settings with reason copy and never a TS source editor (#396)', async () => {
+    const data: ComponentProperties = {
+      props: [
+        {
+          name: 'theme',
+          type: 'Theme',
+          optional: true,
+          readonly: false,
+          editing: 'restricted',
+          editingReason: 'This prop is inherited or imported. Edit its declaration in source.',
+        },
+      ],
+      frontmatter: '',
+      advanced: false,
+    };
+    const editProperties = vi.fn<EditProperties>(async () => ({ ok: true, value: data }));
+    await mount({ data, editProperties });
+
+    expect(rows()[0].querySelector<HTMLButtonElement>('.cpp_row-delete')!.disabled).toBe(true);
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(host.querySelector('.cpp_editor-title')?.textContent).toMatch(/Property settings/);
+    expect(host.querySelector('[aria-label="Component TypeScript source"]')).toBeFalsy();
+    expect(host.querySelector('.cpp_editing-reason')?.textContent).toMatch(/inherited or imported/);
+    const fields = [
+      ...host.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.cpp_editor input, .cpp_editor textarea'),
+    ];
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.every((field) => field.disabled || field.readOnly)).toBe(true);
+    expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy();
+    expect(editProperties).not.toHaveBeenCalled();
+  });
+
+  test('override props keep non-name fields editable, lock rename/delete, and show reason help (#396)', async () => {
+    const data: ComponentProperties = {
+      props: [
+        {
+          name: 'class',
+          type: 'string',
+          optional: true,
+          readonly: false,
+          editing: 'override',
+          editingReason: 'This HTML attribute will be declared locally when you save it.',
+          description: 'CSS class',
+        },
+        { name: 'title', type: 'string', optional: false, readonly: false, editing: 'editable' },
+      ],
+      frontmatter: '',
+      advanced: false,
+    };
+    const updated: ComponentProperties = {
+      ...data,
+      props: [
+        { ...data.props[0], description: 'Class names' },
+        data.props[1],
+      ],
+    };
+    const editProperties = vi.fn<EditProperties>(async () => ({ ok: true, value: updated }));
+    await mount({ data, editProperties });
+
+    expect(rows()[0].querySelector<HTMLButtonElement>('.cpp_row-delete')!.disabled).toBe(true);
+    expect(rows()[0].querySelector('.cpp_row-delete')?.getAttribute('title')).toMatch(
+      /Inherited HTML attributes cannot be deleted/
+    );
+    expect(rows()[1].querySelector<HTMLButtonElement>('.cpp_row-delete')!.disabled).toBe(false);
+
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(host.querySelector('.cpp_editing-reason')?.textContent).toMatch(/declared locally/);
+    const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
+    expect(nameInput.disabled).toBe(true);
+    expect(nameInput.getAttribute('title')).toMatch(/cannot be renamed/i);
+    expect(host.querySelector('.cpp_editor-actions .danger')).toBeFalsy();
+
+    const tooltip = host.querySelector<HTMLTextAreaElement>('.cpp_editor textarea')!;
+    expect(tooltip.disabled).toBe(false);
+    await act(async () => {
+      setValue(tooltip, 'Class names');
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+      await settle(0);
+    });
+
+    expect(editProperties).toHaveBeenCalledWith(
+      PROJECT,
+      FILE,
+      SOURCE,
+      expect.objectContaining({ kind: 'save', name: 'class', description: 'Class names' })
     );
   });
 });
