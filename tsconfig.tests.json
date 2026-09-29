@@ -5,17 +5,17 @@
     "moduleResolution": "bundler",
     "allowJs": true,
     "checkJs": false,
-    "strict": true,
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["vitest/globals"],
+    "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
     "incremental": true,
-    "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tsbuildinfo",
+    "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tests.tsbuildinfo",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "allowImportingTsExtensions": true,
-    "types": ["vitest/globals"]
+    "allowImportingTsExtensions": true
   },
   "include": ["shared/**/*", "src/**/*", "electron/**/*", "test/**/*"],
   "exclude": ["node_modules", "dist", "release"]

@@ -1,19 +1,13 @@
 #!/usr/bin/env node
-// The gate for #290 (TS-first conversion of AtomCrafter): today there is one
-// root tsconfig.json, so plain `tsc` type-checks it. Once a later ticket
-// splits that into the six locked project-reference programs, tsconfig.json
-// grows a top-level `references` array — at that point this script switches
-// to `tsc -b`, which builds every referenced project, without needing an
-// edit here.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+// The gate for #290 (TS-first conversion of AtomCrafter): runs tsc against
+// tsconfig.tests.json, which is the tests program of the six-program split
+// and covers shared, src, electron, and test. The per-program configs
+// (tsconfig.shared.json, tsconfig.renderer.json, tsconfig.main.json, etc.)
+// gate their own programs at build time; this script covers the type-check
+// gate for the full source tree using the tests program as the umbrella.
 import { spawnSync } from 'node:child_process';
 
-const tsconfigPath = fileURLToPath(new URL('../tsconfig.json', import.meta.url));
-const tsconfig = JSON.parse(readFileSync(tsconfigPath, 'utf8'));
-const hasProjectReferences = Array.isArray(tsconfig.references) && tsconfig.references.length > 0;
-
-const args = hasProjectReferences ? ['tsc', '-b', 'tsconfig.json'] : ['tsc', '-p', 'tsconfig.json'];
-
-const result = spawnSync('pnpm', ['exec', ...args], { stdio: 'inherit' });
+const result = spawnSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.tests.json'], {
+  stdio: 'inherit',
+});
 process.exit(result.status ?? 1);
