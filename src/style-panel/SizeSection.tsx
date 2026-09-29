@@ -750,7 +750,7 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
               />
             ) : undefined}
           />
-          <Tooltip content={posOpen ? null : 'Object position settings'} placement="top-center">
+          <Tooltip content={posOpen ? null : 'Object position settings'} side="top" align="center">
             <Button className="embed-editor_imgfit-more" active={posSet}
               disabled={busy}
               aria-haspopup="dialog"

@@ -116,4 +116,30 @@ describe('Tooltip', () => {
     await wait(0);
     expect(seen[0]).toEqual([true, 'focus']);
   });
+
+  // Props-seam: side + align — coordinates are unobservable in jsdom so we
+  // only verify each combination renders a tooltip without throwing.
+  test.each([
+    ['right',  'start'],
+    ['right',  'center'],
+    ['right',  'end'],
+    ['left',   'start'],
+    ['left',   'center'],
+    ['left',   'end'],
+    ['top',    'start'],
+    ['top',    'center'],
+    ['top',    'end'],
+    ['bottom', 'start'],
+    ['bottom', 'center'],
+    ['bottom', 'end'],
+  ] as const)('side=%s align=%s renders without error', async (side, align) => {
+    await render(
+      <Tooltip content="Hi" side={side} align={align} delay={0}>
+        <button id="btn">x</button>
+      </Tooltip>,
+    );
+    await fire(btn(), 'pointerenter');
+    await wait(0);
+    expect(tip()).not.toBeNull();
+  });
 });

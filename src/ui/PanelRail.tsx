@@ -107,7 +107,7 @@ export default function PanelRail({ active, onSelect, shortcutsOpen, onToggleSho
           <React.Fragment key={group[0].id}>
             {gi > 0 ? <div className="rail-divider" role="separator" /> : null}
             {group.map(({ id, commandId, Icon }) => (
-              <ShortcutTooltip key={id} commandId={commandId} placement="left">
+              <ShortcutTooltip key={id} commandId={commandId} side="left" align="center">
                 <button
                   className={`rail-btn ${active === id ? 'on' : ''}`}
                   data-tab={id}
@@ -121,7 +121,7 @@ export default function PanelRail({ active, onSelect, shortcutsOpen, onToggleSho
         ))}
         <span className="rail-spacer" />
         <div className="rail-divider" role="separator" />
-        <ShortcutTooltip commandId="showShortcuts" placement="left">
+        <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
           <button
             className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
             aria-label="Keyboard Shortcuts"

@@ -4306,7 +4306,7 @@ export default function App() {
           <span className="app-title">{project.name}</span>
           <span className="spacer" />
           {editStack.length > 1 ? (
-            <ShortcutTooltip commandId="backOutOfComponent" placement="bottom">
+            <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
               <button
                 className="page-switch-btn comp-back"
                 aria-label={BY_ID["backOutOfComponent"].label}
@@ -4338,7 +4338,7 @@ export default function App() {
               className={`status-dot ${devStatus === "on" ? "on" : devStatus === "starting" ? "starting" : "off"}`}
               title={`Dev server: ${devStatus}`}
             />
-            <ShortcutTooltip commandId="reloadPreview" placement="bottom">
+            <ShortcutTooltip commandId="reloadPreview" side="bottom">
               <button
                 className="ghost"
                 disabled={!liveUrl}
@@ -4402,7 +4402,7 @@ export default function App() {
               <ShortcutTooltip
                 commandId="toggleCodeDock"
                 label={codeOpen ? "Hide Code" : "Show Code"}
-                placement="bottom"
+                side="bottom"
               >
                 <button
                   className={`titlebar-btn ${codeOpen ? "on" : ""}`}
@@ -4423,7 +4423,7 @@ export default function App() {
               <ShortcutTooltip
                 commandId="toggleTerminal"
                 label={termOpen ? "Hide Terminal" : "Show Terminal"}
-                placement="bottom"
+                side="bottom"
               >
                 <button
                   className={`titlebar-btn ${termOpen ? "on" : ""}`}
@@ -4442,7 +4442,7 @@ export default function App() {
                 </button>
               </ShortcutTooltip>
               {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-              <Tooltip content="Animations (prototype)" placement="bottom">
+              <Tooltip content="Animations (prototype)" side="bottom">
                 <button
                   className={`titlebar-btn ${animOpen ? "on" : ""}`}
                   aria-label="Animations"
@@ -4472,7 +4472,7 @@ export default function App() {
                     ? "Exit preview"
                     : undefined
               }
-              placement="bottom"
+              side="bottom"
             >
               <button
                 className={`titlebar-btn preview-btn ${inPreview || previewRef ? "on" : ""}`}
@@ -4495,7 +4495,7 @@ export default function App() {
                 <PreviewIcon size={15} />
               </button>
             </ShortcutTooltip>
-            <ShortcutTooltip commandId="openInBrowser" placement="bottom">
+            <ShortcutTooltip commandId="openInBrowser" side="bottom">
               <button
                 className="titlebar-btn"
                 aria-label="Open in Browser"
@@ -5086,7 +5086,7 @@ export default function App() {
                     <ShortcutTooltip
                       key={t.id}
                       commandId={t.commandId}
-                      placement="bottom"
+                      side="bottom"
                     >
                       <button
                         ref={(el) => {

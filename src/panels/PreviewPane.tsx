@@ -877,13 +877,13 @@ export default function PreviewPane({
               // tooltip instead of ShortcutTooltip, which throws on an
               // unknown id.
               const tip = hasCommand ? (
-                <ShortcutTooltip key={key} commandId={commandId} placement="bottom">
+                <ShortcutTooltip key={key} commandId={commandId} side="bottom">
                   {btn}
                 </ShortcutTooltip>
               ) : (
                 <Tooltip
                   key={key}
-                  placement="bottom"
+                  side="bottom"
                   content={
                     <div className="s-tooltip-body">
                       <div className="s-tooltip-row">

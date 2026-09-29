@@ -265,7 +265,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
         />
       ) : (
         options.map((option, index) => (
-          <Tooltip key={option.value} content={option.tooltip ?? null} placement="top-center">
+          <Tooltip key={option.value} content={option.tooltip ?? null} side="top" align="center">
             <button
               ref={(el) => { buttonsRef.current[index] = el }}
               type="button"

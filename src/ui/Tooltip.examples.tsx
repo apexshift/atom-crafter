@@ -10,7 +10,7 @@ const entry: CatalogueEntry = {
     {
       label: 'Right of the anchor',
       render: () => (
-        <Tooltip content="Shown after a short hover" placement="right-start">
+        <Tooltip content="Shown after a short hover" side="right">
           <button type="button">Hover me</button>
         </Tooltip>
       ),
@@ -18,7 +18,7 @@ const entry: CatalogueEntry = {
     {
       label: 'Long content',
       render: () => (
-        <Tooltip content={'A longer note that wraps. '.repeat(8)} placement="bottom-center" delay={0}>
+        <Tooltip content={'A longer note that wraps. '.repeat(8)} side="bottom" align="center" delay={0}>
           <button type="button">Wraps</button>
         </Tooltip>
       ),
@@ -27,13 +27,13 @@ const entry: CatalogueEntry = {
       label: 'Delay group',
       render: () => (
         <FloatingDelayGroup delay={{ open: 600, close: 200 }} timeoutMs={400}>
-          <Tooltip content="First" placement="bottom-center">
+          <Tooltip content="First" side="bottom" align="center">
             <button type="button">A</button>
           </Tooltip>
-          <Tooltip content="Second" placement="bottom-center">
+          <Tooltip content="Second" side="bottom" align="center">
             <button type="button">B</button>
           </Tooltip>
-          <Tooltip content="Third" placement="bottom-center">
+          <Tooltip content="Third" side="bottom" align="center">
             <button type="button">C</button>
           </Tooltip>
         </FloatingDelayGroup>

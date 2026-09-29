@@ -653,7 +653,7 @@ export function SpacingLabel({
 
   return (
     <Tooltip
-      placement="top-center"
+      side="top" align="center"
       content={hasValue ? (
         <span className="embed-editor_spacing-tooltip">
           <span className={variableFullName ? 'embed-editor_spacing-tooltip-meta' : 'embed-editor_spacing-tooltip-value'}>

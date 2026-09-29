@@ -43,7 +43,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
   note?: ReactNode
 }) {
   return (
-    <Tooltip content={<PropertyLabelTip props={props} note={note} />} placement="top-center">
+    <Tooltip content={<PropertyLabelTip props={props} note={note} />} side="top" align="center">
       <button
         type="button"
         className={`${className} embed-editor_prop-orange`}

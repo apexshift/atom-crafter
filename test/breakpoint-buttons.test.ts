@@ -95,7 +95,7 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
     // The breakpoint buttons are a horizontal row — tooltips must not open to
     // the right (the left-rail default) but below, where there is space.
     const deviceBtnsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
-    expect(deviceBtnsBlock).toContain('placement="bottom"');
+    expect(deviceBtnsBlock).toContain('side="bottom"');
   });
 
   test('the keydown matcher does not treat "no shortcut matched" as a hit', () => {

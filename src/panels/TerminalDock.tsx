@@ -322,7 +322,7 @@ export default function TerminalDock({
               store(MODE_KEY, v);
             }}
           />
-          <ShortcutTooltip commandId="toggleTerminal" label="Hide Terminal" placement="bottom">
+          <ShortcutTooltip commandId="toggleTerminal" label="Hide Terminal" side="bottom">
             <button className="ghost" aria-label="Hide Terminal" onClick={onClose}>
               <ChevronDownIcon size={13} />
             </button>

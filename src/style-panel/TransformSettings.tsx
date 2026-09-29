@@ -62,7 +62,7 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
         {title}
       </FieldLabel>
       {note ? (
-        <Tooltip content={<PropertyLabelTip props={props} note={note} />} placement="top-center">
+        <Tooltip content={<PropertyLabelTip props={props} note={note} />} side="top" align="center">
           <span className="embed-editor_tsettings-help" aria-label={note} role="img">
             <HelpCircleIcon size={14} />
           </span>
