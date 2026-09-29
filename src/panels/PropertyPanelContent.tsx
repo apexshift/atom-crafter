@@ -79,6 +79,13 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
   ) => save(change);
 
   const drafting = selectedProp != null;
+  const addTitle = advanced
+    ? 'Add declarations to this combined type in source'
+    : 'Add property';
+  const canRenameSelected =
+    !!rename && selected !== 'new' && selectedProp?.editing === 'editable';
+  const canDeleteSelected =
+    selected !== 'new' && selectedProp?.editing === 'editable';
 
   return (
     <div className="cpp_content">
@@ -88,7 +95,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
           <button
             type="button"
             className="ghost"
-            title="Add property"
+            title={addTitle}
             aria-label="Add property"
             disabled={advanced || busy}
             onClick={() => setSelected('new')}
@@ -118,13 +125,13 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
           busy={busy}
           frontmatter={data.frontmatter}
           onSave={handleSave}
-          onCommitOptions={selected === 'new' ? undefined : handleCommitOptions}
-          onRename={rename ? handleRename : undefined}
-          onDelete={
-            selected !== 'new' && selectedProp.editing === 'editable'
-              ? () => void handleDelete(selectedProp.name)
-              : undefined
+          onCommitOptions={
+            selected === 'new' || selectedProp.editing === 'restricted'
+              ? undefined
+              : handleCommitOptions
           }
+          onRename={canRenameSelected ? handleRename : undefined}
+          onDelete={canDeleteSelected ? () => void handleDelete(selectedProp.name) : undefined}
           onCancel={() => setSelected(null)}
         />
       ) : (
@@ -132,7 +139,8 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
           <PropertyList
             props={data.props}
             selected={null}
-            disabled={advanced || busy}
+            busy={busy}
+            reorderDisabled={advanced}
             onSelect={(name) => setSelected(name)}
             onDelete={handleDelete}
             onReorder={handleReorder}

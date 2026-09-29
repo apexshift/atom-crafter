@@ -8,7 +8,7 @@ export const MAX_PROP_DESCRIPTION_LENGTH = 512;
 export const MAX_PROP_DEFAULT_LENGTH = 2048;
 export const MAX_PROP_COUNT = 64;
 
-/** editable: full prop editing; override: value only; restricted: display only. */
+/** editable: full settings; override: inherited HTML (name locked); restricted: read-only. */
 export type PropertyEditing = 'editable' | 'override' | 'restricted';
 
 export interface ComponentProperty {
@@ -19,6 +19,19 @@ export interface ComponentProperty {
   defaultValue?: string;
   description?: string;
   editing: PropertyEditing;
+  /** Why override/restricted — shown in settings; falls back to checklist defaults. */
+  editingReason?: string;
+}
+
+const OVERRIDE_REASON = 'This HTML attribute will be declared locally when you save it.';
+const RESTRICTED_REASON = 'Edit this prop’s declaration in source.';
+
+/** Author-facing reason for override/restricted props (checklist fallbacks when unset). */
+export function propEditingReason(prop: ComponentProperty): string | undefined {
+  if (prop.editing === 'editable') return undefined;
+  const custom = prop.editingReason?.trim();
+  if (custom) return custom;
+  return prop.editing === 'override' ? OVERRIDE_REASON : RESTRICTED_REASON;
 }
 
 /** Result of reading a component's props from source. */

@@ -11,6 +11,12 @@ AtomCrafter.
 
 ### Added
 
+- **Prop schema override, restricted, and advanced degrade paths (#396).** Per-prop
+  editable / override / restricted modes drive list and draft affordances:
+  restricted props open read-only settings with reason copy; inherited override
+  props keep non-name fields editable while blocking rename/delete; advanced
+  contracts disable add/reorder with source-oriented titles without dead-clicking
+  rows. Empty, loading, and load-error chrome align with the parity checklist.
 - **Prop schema type catalogue, braces toggle, and Options (#394).** Prop Schema’s
   type field is a searchable curated catalogue with a braces toggle into a free
   type expression (custom types open in expression mode). Literal-union props

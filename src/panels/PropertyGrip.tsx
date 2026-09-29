@@ -9,11 +9,17 @@ import { DragIcon } from '../icons/index.ts';
 
 export type PropertyGripProps = {
   disabled?: boolean;
+  /** Shown when disabled — e.g. advanced contracts that refuse reorder. */
+  disabledTitle?: string;
 };
 
-export default function PropertyGrip({ disabled }: PropertyGripProps) {
+export default function PropertyGrip({ disabled, disabledTitle }: PropertyGripProps) {
   return (
-    <span className="cpp_grip" title={disabled ? undefined : 'Drag to reorder'} aria-hidden="true">
+    <span
+      className="cpp_grip"
+      title={disabled ? disabledTitle : 'Drag to reorder'}
+      aria-hidden="true"
+    >
       <DragIcon size={10} />
     </span>
   );

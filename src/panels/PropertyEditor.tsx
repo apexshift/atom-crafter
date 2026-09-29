@@ -6,7 +6,11 @@
 
 import React, { useState } from 'react';
 import type { ComponentProperty, PropertyChange } from '../../shared/componentProperties.ts';
-import { MAX_PROP_DESCRIPTION_LENGTH, MAX_PROP_NAME_LENGTH } from '../../shared/componentProperties.ts';
+import {
+  MAX_PROP_DESCRIPTION_LENGTH,
+  MAX_PROP_NAME_LENGTH,
+  propEditingReason,
+} from '../../shared/componentProperties.ts';
 import { bareOptionValues, optionLabel } from '../propertyOptions.ts';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
@@ -80,13 +84,21 @@ export default function PropertyEditor({
   const [confirmingRename, setConfirmingRename] = useState<string | null>(null);
   const [nameError, setNameError] = useState('');
 
-  const canRename = !isNew && !!onRename;
-  const fieldsDisabled = !!busy || confirmingRename !== null;
-  const nameDisabled = fieldsDisabled || (!isNew && !canRename);
+  const restricted = !isNew && prop.editing === 'restricted';
+  const inheritedOverride = !isNew && prop.editing === 'override';
+  const editingReason = !isNew ? propEditingReason(prop) : undefined;
+  const canRename = !isNew && !!onRename && !inheritedOverride && !restricted;
+  const fieldsDisabled = !!busy || confirmingRename !== null || restricted;
+  const nameDisabled =
+    fieldsDisabled || inheritedOverride || (!isNew && !canRename);
   const trimmedName = name.trim();
   const renaming = !isNew && trimmedName !== prop.name;
   const canSave =
-    trimmedName.length > 0 && type.trim().length > 0 && !busy && !(renaming && !canRename);
+    !restricted &&
+    trimmedName.length > 0 &&
+    type.trim().length > 0 &&
+    !busy &&
+    !(renaming && !canRename);
   const otherFieldsChanged =
     type.trim() !== prop.type ||
     required === prop.optional ||
@@ -180,6 +192,12 @@ export default function PropertyEditor({
     );
   }
 
+  const nameTitle = inheritedOverride
+    ? 'Inherited HTML attributes cannot be renamed.'
+    : !isNew && !canRename
+      ? 'Renaming a prop everywhere it’s used isn’t available for this component.'
+      : undefined;
+
   return (
     <div className="cpp_editor">
       <header className="cpp_editor-header">
@@ -195,18 +213,20 @@ export default function PropertyEditor({
         </button>
       </header>
 
+      {editingReason && (
+        <p className="cpp_editing-reason" role="note">
+          {editingReason}
+        </p>
+      )}
+
       <label className="cpp_field">
         Name
         <input
           value={name}
           disabled={nameDisabled}
           maxLength={MAX_PROP_NAME_LENGTH}
-          title={
-            !isNew && !canRename
-              ? 'Renaming a prop everywhere it’s used isn’t available for this component.'
-              : undefined
-          }
-          autoFocus={isNew}
+          title={nameTitle}
+          autoFocus={isNew && !inheritedOverride}
           onChange={(e) => {
             setName(e.target.value);
             if (nameError) setNameError('');
@@ -285,9 +305,11 @@ export default function PropertyEditor({
             <TrashIcon size={12} />
           </button>
         )}
-        <button type="button" className="primary" disabled={!canSave} onClick={save}>
-          {renaming ? 'Rename…' : 'Save property'}
-        </button>
+        {!restricted && (
+          <button type="button" className="primary" disabled={!canSave} onClick={save}>
+            {renaming ? 'Rename…' : 'Save property'}
+          </button>
+        )}
       </div>
     </div>
   );
