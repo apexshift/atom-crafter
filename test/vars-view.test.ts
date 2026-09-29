@@ -13,7 +13,7 @@ import { vi } from 'vitest';
 import VariablesView from '../src/panels/VariablesView.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -404,7 +404,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     const sheetEl = find<HTMLElement>('.vars-view') ?? container.querySelector<HTMLElement>('.cms-view');
     if (!sheetEl) throw new Error('no sheet element');
     const sheet = sheetEl;
-    sheet.getBoundingClientRect = () => Object.assign(new DOMRect(), { left: 100, top: 0, width: 800, height: 600, right: 900, bottom: 600, x: 100, y: 0 });
+    sheet.getBoundingClientRect = () => { const r: DOMRect = { x: 100, y: 0, width: 800, height: 600, left: 100, top: 0, right: 900, bottom: 600, toJSON: () => ({}) }; return r; };
     await act(async () => {
       easeCell!.querySelector('.var-ease')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(60);
@@ -444,7 +444,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(/--ease-out-expo: cubic-bezier\(0\.36, 0, 0\.66, -0\.56\)/.test(fs.readFileSync(file, 'utf8')), ['closing it writes the new curve', fs.readFileSync(file, 'utf8').slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!document.querySelector('.embed-editor_ease-modal'), 'and the editor is gone').toBe(true);
 
-    sheet.getBoundingClientRect = () => Object.assign(new DOMRect(), { left: 900, top: 0, width: 1600, height: 600, right: 2500, bottom: 600, x: 900, y: 0 });
+    sheet.getBoundingClientRect = () => { const r: DOMRect = { x: 900, y: 0, width: 1600, height: 600, left: 900, top: 0, right: 2500, bottom: 600, toJSON: () => ({}) }; return r; };
     await act(async () => {
       cellShowing('linear')?.querySelector('.var-ease')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -509,7 +509,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     if (!(grip instanceof HTMLElement)) throw new Error('grip is not an HTMLElement');
     const box = (node: Element, top: number) => {
       if (!(node instanceof HTMLElement)) return;
-      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 24, height: 24, left: 0, right: 300, width: 300 });
+      node.getBoundingClientRect = () => { const r: DOMRect = { x: 0, y: top, width: 300, height: 24, left: 0, top, right: 300, bottom: top + 24, toJSON: () => ({}) }; return r; };
     };
     swatchRows.forEach((node, i) => box(node, 100 + i * 24));
 
@@ -843,7 +843,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     expect(!!swatches && !!headings, ['there are headings to drag', heads.map((h) => h.textContent!.trim()).join('|')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (!swatches || !headings) return;
     const box = (node: HTMLElement, top: number) => {
-      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 20, height: 20, left: 0, right: 300, width: 300 });
+      node.getBoundingClientRect = () => { const r: DOMRect = { x: 0, y: top, width: 300, height: 20, left: 0, top, right: 300, bottom: top + 20, toJSON: () => ({}) }; return r; };
     };
     box(swatches, 100);
     box(headings, 200);

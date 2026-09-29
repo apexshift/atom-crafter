@@ -13,7 +13,7 @@ import { setHost, type HostNode } from '../src/style-panel/lib/host.ts';
 import { setCanvasFrame } from '../src/canvasQuery.js';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 describe('selector-well — spinner while the scan is running', () => {
@@ -91,7 +91,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     const panel = document.createElement('div');
     document.body.appendChild(panel);
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
     const panelRoot = createRoot(panel);
     panelRoot.render(React.createElement(EmbedEditor));
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -145,6 +145,6 @@ describe('selector-well — spinner while the scan is running', () => {
     panelRoot.unmount();
     panel.remove();
     vi.unstubAllGlobals();
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   }, 15000);
 });

@@ -22,11 +22,13 @@ describe('list-field — a list of things, as a list of rows', () => {
     document.body.appendChild(rootEl);
     Element.prototype.getBoundingClientRect = function (this: Element) {
       if (!this.classList?.contains('list-field-row')) {
-        return Object.assign(new DOMRect(), { x: 0, y: 0, width: 200, height: 0, top: 0, left: 0, right: 200, bottom: 0 });
+        const r: DOMRect = { x: 0, y: 0, width: 200, height: 0, left: 0, top: 0, right: 200, bottom: 0, toJSON: () => ({}) };
+        return r;
       }
       const rows = [...this.parentElement!.querySelectorAll('.list-field-row')];
       const top = rows.indexOf(this) * ROW;
-      return Object.assign(new DOMRect(), { x: 0, y: top, width: 200, height: ROW, top, left: 0, right: 200, bottom: top + ROW });
+      const r: DOMRect = { x: 0, y: top, width: 200, height: ROW, left: 0, top, right: 200, bottom: top + ROW, toJSON: () => ({}) };
+      return r;
     };
   });
 

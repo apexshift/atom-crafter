@@ -46,7 +46,8 @@ function requireAstroParser() {
 const astro = requireAstroParser();
 const J = JSON.stringify;
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
-  if (typeof c !== 'function') throw new Error('expected component');
+  if (c == null) throw new Error('expected component');
+  if (typeof c !== 'function' && typeof c !== 'object') throw new Error('expected component');
   return c as React.ComponentType<Record<string, unknown>>;
 }
 function round(parts: readonly CodePart[], opts?: Parameters<typeof valueFromParts>[1]) {

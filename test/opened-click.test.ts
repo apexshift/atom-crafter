@@ -25,20 +25,20 @@ describe('opened-click — the tag the markup came with', () => {
           ${instance('0.3', 'three')}
         </div>
       `;
-    const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
+    const NO_BOX: DOMRect = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0, toJSON: () => ({}) };
     const boxes = new WeakMap();
     let top = 0;
     Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
       configurable: true,
       value: function (this: Element) {
         let b = boxes.get(this);
-        if (!b) { const y = (top += 50); b = Object.assign(new DOMRect(), { x: 0, y, width: 120, height: 40, left: 0, top: y, right: 120, bottom: y + 40 }); boxes.set(this, b); }
+        if (!b) { const y = (top += 50); const nb: DOMRect = { x: 0, y, width: 120, height: 40, left: 0, top: y, right: 120, bottom: y + 40, toJSON: () => ({}) }; b = nb; boxes.set(this, b); }
         return b;
       },
     });
     Object.defineProperty(window.Range.prototype, 'getBoundingClientRect', {
       configurable: true,
-      value: () => Object.assign(new DOMRect(), NO_BOX),
+      value: () => NO_BOX,
     });
 
     const loaded = loadPreload(window);

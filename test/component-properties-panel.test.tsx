@@ -371,7 +371,7 @@ describe('ComponentPropertiesPanel', () => {
 
     const [first, second] = rows();
     const box = (node: HTMLElement, top: number) => {
-      node.getBoundingClientRect = () => Object.assign(new DOMRect(), { top, bottom: top + 24, height: 24, left: 0, right: 200, width: 200 });
+      node.getBoundingClientRect = () => { const r: DOMRect = { x: 0, y: top, width: 200, height: 24, left: 0, top, right: 200, bottom: top + 24, toJSON: () => ({}) }; return r; };
     };
     box(first, 0);
     box(second, 24);
