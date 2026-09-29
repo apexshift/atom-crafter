@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
 import PropertyList from './PropertyList.tsx';
 import PropertyEditor, { EMPTY_PROPERTY, type PropertyRename } from './PropertyEditor.tsx';
+import PropertyTypeLegend from './PropertyTypeLegend.tsx';
 import { PlusIcon } from '../icons/index.ts';
 
 export type PropertyPanelContentProps = {
@@ -91,7 +92,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
     <div className="cpp_content">
       {!drafting && (
         <div className="cpp_head">
-          Props
+          Component Props
           <button
             type="button"
             className="ghost"
@@ -107,7 +108,7 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
 
       {advanced && !drafting && (
         <div className="cpp_advanced-note">
-          This Props type is too complex to edit here — edit it in source.
+          This component’s prop types are too complex to edit here — edit them in source.
         </div>
       )}
 
@@ -146,7 +147,10 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
             onReorder={handleReorder}
           />
           {data.props.length > 0 && (
-            <div className="cpp_form-none">Select a prop to edit it, or add a new one.</div>
+            <>
+              <PropertyTypeLegend />
+              <div className="cpp_form-none">Select a prop to edit it, or add a new one.</div>
+            </>
           )}
         </>
       )}

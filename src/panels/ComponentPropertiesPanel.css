@@ -261,6 +261,43 @@
   border-top: 1px solid var(--color-border-default);
 }
 
+.cpp_type-legend {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+}
+.cpp_type-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cpp_type-legend-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--cpp-type-icon-color);
+}
+.cpp_type-legend-label {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+.cpp_type-legend-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── PropertyType catalogue + braces toggle ───────────────────────────── */
 
 .cpp_type-field {
