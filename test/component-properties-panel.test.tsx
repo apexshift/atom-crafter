@@ -129,8 +129,8 @@ describe('ComponentPropertiesPanel', () => {
 
     const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     expect(nameInput.value).toBe('title');
-    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
-    expect(typeInput.value).toBe('string');
+    // Catalogue types open in dropdown mode — trigger shows the current type.
+    expect(host.querySelector('.cpp_type-field .u-select-label')?.textContent).toBe('string');
     const requiredCheckbox = host.querySelector<HTMLInputElement>('.cpp_check-row input')!;
     expect(requiredCheckbox.checked).toBe(true);
   });
@@ -145,8 +145,7 @@ describe('ComponentPropertiesPanel', () => {
 
     const nameInput = host.querySelector<HTMLInputElement>('.cpp_editor input')!;
     expect(nameInput.value).toBe('');
-    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
-    expect(typeInput.value).toBe('string');
+    expect(host.querySelector('.cpp_type-field .u-select-label')?.textContent).toBe('string');
   });
 
   test('saving a valid edit fires editComponentProperties and updates the list in place', async () => {
@@ -321,9 +320,16 @@ describe('ComponentPropertiesPanel', () => {
     await act(async () => {
       setValue(nameInput, 'count');
     });
-    const typeInput = host.querySelector<HTMLInputElement>('.cpp_type-field input')!;
+    // Pick number from the searchable type catalogue.
     await act(async () => {
-      setValue(typeInput, 'number');
+      host.querySelector<HTMLButtonElement>('.cpp_type-field .u-select-button')!.click();
+    });
+    const search = document.querySelector<HTMLInputElement>('.u-select-search-input')!;
+    await act(async () => {
+      setValue(search, 'number');
+    });
+    await act(async () => {
+      document.querySelector<HTMLElement>('.u-select-option')!.click();
     });
     await act(async () => {
       host.querySelector<HTMLButtonElement>('.cpp_editor-actions .primary')!.dispatchEvent(
@@ -517,5 +523,316 @@ describe('ComponentPropertiesPanel', () => {
     }
     expect(host.querySelector('.cpp_editor-actions .primary')).toBeFalsy(); // no Save button
     expect(editProperties).not.toHaveBeenCalled();
+  });
+
+  // ── Type catalogue, braces toggle, literal-union Options (#394) ─────────
+
+  test('type field offers a searchable curated catalogue', async () => {
+    await mount();
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.cpp_type-field .u-select-button')!.click();
+    });
+    const search = document.querySelector<HTMLInputElement>('.u-select-search-input')!;
+    expect(search.placeholder).toBe('Search types…');
+
+    await act(async () => {
+      setValue(search, 'boolean');
+    });
+    const options = [...document.querySelectorAll('.u-select-option')];
+    expect(options).toHaveLength(1);
+    expect(options[0].textContent).toMatch(/boolean/);
+
+    await act(async () => {
+      options[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(host.querySelector('.cpp_type-field .u-select-label')?.textContent).toBe('boolean');
+  });
+
+  test('braces toggle switches between catalogue and free type expression; custom types open in expression mode', async () => {
+    await mount({
+      data: {
+        ...baseProps(),
+        props: [
+          { name: 'theme', type: 'typeof designTheme', optional: true, readonly: false, editing: 'editable' },
+        ],
+      },
+    });
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    // Unsupported/custom types open directly in expression mode.
+    const expr = host.querySelector<HTMLInputElement>('input[aria-label="Type expression"]')!;
+    expect(expr.value).toBe('typeof designTheme');
+    expect(host.querySelector('[aria-label="Use the type dropdown"]')?.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Use the type dropdown"]')!.click();
+    });
+    expect(host.querySelector('.cpp_type-field .u-select-label')?.textContent).toMatch(/typeof designTheme/);
+    expect(host.querySelector('input[aria-label="Type expression"]')).toBeFalsy();
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Write a type expression"]')!.click();
+    });
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Type expression"]')!.value).toBe(
+      'typeof designTheme'
+    );
+  });
+
+  test('literal-union types expose Options list UX; last option cannot be removed', async () => {
+    await mount({
+      data: {
+        ...baseProps(),
+        props: [
+          {
+            name: 'variant',
+            type: '"primary" | "ghost"',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+            defaultValue: '"primary"',
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const options = host.querySelector('.cpp_options')!;
+    expect(options).toBeTruthy();
+    const labels = [...options.querySelectorAll('.list-field-text')].map((el) => el.textContent);
+    expect(labels).toEqual(['primary', 'ghost']);
+
+    // Add a third option.
+    await act(async () => {
+      options.querySelector<HTMLButtonElement>('.list-field-add')!.click();
+    });
+    const addInput = document.querySelector<HTMLInputElement>('.list-item-field input')!;
+    await act(async () => {
+      setValue(addInput, 'outline');
+      addInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect([...options.querySelectorAll('.list-field-text')].map((el) => el.textContent)).toEqual([
+      'primary',
+      'ghost',
+      'outline',
+    ]);
+
+    // Remove down to one — last remove stays disabled.
+    const removeButtons = () => [...options.querySelectorAll<HTMLButtonElement>('.list-field-remove')];
+    await act(async () => {
+      removeButtons().at(-1)!.click();
+    });
+    await act(async () => {
+      removeButtons().at(-1)!.click();
+    });
+    expect([...options.querySelectorAll('.list-field-text')].map((el) => el.textContent)).toEqual(['primary']);
+    expect(removeButtons()[0].disabled).toBe(true);
+  });
+
+  test('renaming an option that is the current default updates the default with it', async () => {
+    await mount({
+      data: {
+        ...baseProps(),
+        props: [
+          {
+            name: 'variant',
+            type: '"primary" | "ghost"',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+            defaultValue: '"primary"',
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const options = host.querySelector('.cpp_options')!;
+    await act(async () => {
+      options.querySelectorAll<HTMLButtonElement>('.list-field-text')[0].click();
+    });
+    const input = document.querySelector<HTMLInputElement>('.list-item-field input')!;
+    await act(async () => {
+      setValue(input, 'solid');
+    });
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('.list-item-editor [title="Close"]')!.click();
+    });
+
+    // Default is a text input for string unions — value should track the rename.
+    const defaultField = [...host.querySelectorAll('.cpp_field')].find((el) =>
+      el.textContent?.startsWith('Default')
+    );
+    const defaultValueInput = defaultField?.querySelector('input');
+    expect(defaultValueInput?.value).toBe('"solid"');
+  });
+
+  test('option reorder on an existing prop persists via options change without waiting on Save', async () => {
+    const ROW = 30;
+    const origRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (!this.classList?.contains('list-field-row')) {
+        return origRect.call(this);
+      }
+      const list = [...(this.parentElement?.querySelectorAll('.list-field-row') ?? [])];
+      const top = list.indexOf(this) * ROW;
+      return {
+        x: 0,
+        y: top,
+        width: 200,
+        height: ROW,
+        left: 0,
+        top,
+        right: 200,
+        bottom: top + ROW,
+        toJSON: () => ({}),
+      } as DOMRect;
+    };
+
+    try {
+      const data: ComponentProperties = {
+        ...baseProps(),
+        props: [
+          {
+            name: 'variant',
+            type: '"primary" | "ghost" | "outline"',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+          },
+        ],
+      };
+      const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+        ok: true,
+        value: {
+          ...data,
+          props: [{ ...data.props[0], type: '"ghost" | "primary" | "outline"' }],
+        },
+      }));
+      await mount({ data, editProperties });
+
+      await act(async () => {
+        rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      const optionsRoot = host.querySelector('.cpp_options')!;
+      const optionRows = () => [...optionsRoot.querySelectorAll<HTMLElement>('.list-field-row')];
+      const dt = { effectAllowed: '', setData() {}, getData: () => '' };
+      // Drag primary (0) onto the bottom half of ghost (1) → gap 2 → ghost, primary, outline.
+      await act(async () => {
+        optionRows()[0].dispatchEvent(
+          Object.assign(new Event('dragstart', { bubbles: true }), { dataTransfer: dt })
+        );
+      });
+      await act(async () => {
+        const at = optionRows()[1].getBoundingClientRect();
+        optionRows()[1].dispatchEvent(
+          Object.assign(new Event('dragover', { bubbles: true }), {
+            dataTransfer: dt,
+            clientY: at.top + ROW - 4,
+          })
+        );
+      });
+      await act(async () => {
+        optionRows()[1].dispatchEvent(
+          Object.assign(new Event('drop', { bubbles: true }), { dataTransfer: dt })
+        );
+        await settle(0);
+      });
+
+      expect(editProperties).toHaveBeenCalledWith(
+        PROJECT,
+        FILE,
+        SOURCE,
+        expect.objectContaining({
+          kind: 'options',
+          name: 'variant',
+          options: ['ghost', 'primary', 'outline'],
+        })
+      );
+      // Editor stays open — reorder does not require Save.
+      expect(host.querySelector('.cpp_editor')).toBeTruthy();
+    } finally {
+      Element.prototype.getBoundingClientRect = origRect;
+    }
+  });
+
+  test('failed option reorder restores the prior options in the draft', async () => {
+    const ROW = 30;
+    const origRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (!this.classList?.contains('list-field-row')) return origRect.call(this);
+      const list = [...(this.parentElement?.querySelectorAll('.list-field-row') ?? [])];
+      const top = list.indexOf(this) * ROW;
+      return {
+        x: 0, y: top, width: 200, height: ROW, left: 0, top, right: 200, bottom: top + ROW, toJSON: () => ({}),
+      } as DOMRect;
+    };
+
+    try {
+      const data: ComponentProperties = {
+        ...baseProps(),
+        props: [
+          {
+            name: 'variant',
+            type: '"primary" | "ghost" | "outline"',
+            optional: true,
+            readonly: false,
+            editing: 'editable',
+          },
+        ],
+      };
+      const editProperties = vi.fn(async (): Promise<Result<ComponentProperties, AppError>> => ({
+        ok: false,
+        error: { code: 'conflict', message: 'This component changed on disk. Reload before saving.' },
+      }));
+      await mount({ data, editProperties });
+
+      await act(async () => {
+        rows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+      const optionsRoot = host.querySelector('.cpp_options')!;
+      const optionRows = () => [...optionsRoot.querySelectorAll<HTMLElement>('.list-field-row')];
+      const labels = () => [...optionsRoot.querySelectorAll('.list-field-text')].map((el) => el.textContent);
+      expect(labels()).toEqual(['primary', 'ghost', 'outline']);
+
+      const dt = { effectAllowed: '', setData() {}, getData: () => '' };
+      await act(async () => {
+        optionRows()[0].dispatchEvent(
+          Object.assign(new Event('dragstart', { bubbles: true }), { dataTransfer: dt })
+        );
+      });
+      await act(async () => {
+        const at = optionRows()[1].getBoundingClientRect();
+        optionRows()[1].dispatchEvent(
+          Object.assign(new Event('dragover', { bubbles: true }), {
+            dataTransfer: dt,
+            clientY: at.top + ROW - 4,
+          })
+        );
+      });
+      await act(async () => {
+        optionRows()[1].dispatchEvent(
+          Object.assign(new Event('drop', { bubbles: true }), { dataTransfer: dt })
+        );
+        await settle(0);
+      });
+
+      expect(editProperties).toHaveBeenCalled();
+      // Draft rolls back to the pre-reorder order.
+      expect(labels()).toEqual(['primary', 'ghost', 'outline']);
+    } finally {
+      Element.prototype.getBoundingClientRect = origRect;
+    }
   });
 });

@@ -45,7 +45,12 @@ function ItemEditor({ item, pos, onChange, onClose }: ItemEditorProps) {
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
+      if (!(e.target instanceof Node) || !ref.current) return;
+      if (ref.current.contains(e.target)) return;
+      // The open row's own click toggles close via openAt — skip dismiss so
+      // pointerdown here does not close-then-reopen on the same click.
+      if (e.target instanceof Element && e.target.closest('.list-field-row.is-open')) return;
+      onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); onClose() }
@@ -101,13 +106,28 @@ function ItemEditor({ item, pos, onChange, onClose }: ItemEditorProps) {
   );
 }
 
+export type ListFieldChange =
+  | { kind: 'edit'; index: number }
+  | { kind: 'add' }
+  | { kind: 'remove'; index: number }
+  | { kind: 'move'; index: number; gap: number };
+
 export interface ListFieldProps {
   value?: string;
   placeholder?: string;
-  onChange: (text: string, immediate: boolean) => void;
+  onChange: (text: string, immediate: boolean, change?: ListFieldChange) => void;
+  disabled?: boolean;
+  /** Soft floor — remove is disabled at or below this count. Default 0. */
+  itemsMin?: number;
 }
 
-export default function ListField({ value, placeholder, onChange }: ListFieldProps) {
+export default function ListField({
+  value,
+  placeholder,
+  onChange,
+  disabled = false,
+  itemsMin = 0,
+}: ListFieldProps) {
   const items = arrayItems(value) || [];
   const [open, setOpen] = useState<{ index: number; pos: EditorPos } | null>(null);
   const [dragging, setDragging] = useState<number | null>(null); // the row being dragged
@@ -121,9 +141,19 @@ export default function ListField({ value, placeholder, onChange }: ListFieldPro
   // typing in a popup is live so the canvas keeps up, and the edit lands as one
   // when the popup closes. Without that, an item renamed letter by letter would
   // be a dozen edits to undo.
-  const write = (next: ArrayItem[], immediate = true) => onChange(arrayText(next), immediate);
+  const write = (next: ArrayItem[], immediate = true, change?: ListFieldChange) => {
+    if (disabled) return;
+    onChange(arrayText(next), immediate, change);
+  };
 
   const openAt = (event: React.MouseEvent<HTMLElement>, index: number | null, item: ArrayItem) => {
+    if (disabled) return;
+    // Re-clicking the open row closes and commits (Stacki Options parity).
+    if (index != null && open?.index === index) {
+      write(items, true, { kind: 'edit', index });
+      setOpen(null);
+      return;
+    }
     const row = event.currentTarget.closest('.list-field-row') || event.currentTarget;
     const r = row.getBoundingClientRect();
     const width = Math.max(r.width, 220);
@@ -143,12 +173,17 @@ export default function ListField({ value, placeholder, onChange }: ListFieldPro
     const said = held.item.fields
       ? held.item.fields.some((f) => String(f.text).trim())
       : String(held.item.text).trim();
-    if (said) write([...items, held.item]);
+    if (said) write([...items, held.item], true, { kind: 'add' });
   };
 
   const remove = (at: number) => {
+    if (disabled || items.length <= itemsMin) return;
     setOpen(null);
-    write(items.filter((_, i) => i !== at));
+    write(
+      items.filter((_, i) => i !== at),
+      true,
+      { kind: 'remove', index: at }
+    );
   };
 
   const drop = () => {
@@ -157,7 +192,9 @@ export default function ListField({ value, placeholder, onChange }: ListFieldPro
       // A row dropped where it already sits has not moved, and writing the same
       // array back would be an edit — an undo step, a save, a canvas patch —
       // for a drag that did nothing.
-      if (next.some((it, i) => it !== items[i])) write(next);
+      if (next.some((it, i) => it !== items[i])) {
+        write(next, true, { kind: 'move', index: dragging, gap });
+      }
     }
     setDragging(null);
     setGap(null);
@@ -170,52 +207,61 @@ export default function ListField({ value, placeholder, onChange }: ListFieldPro
     return event.clientY - box.top < box.height / 2 ? index : index + 1;
   };
 
+  const removeDisabled = disabled || items.length <= itemsMin;
+
   return (
     <div className="list-field" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
       {items.length === 0 ? (
         <div className="list-field-empty">{placeholder || 'No items yet'}</div>
       ) : null}
-      {items.map((item, i) => (
-        <div
-          key={i}
-          className={`list-field-row ${dragging === i ? 'is-dragging' : ''} ${
-            gap === i ? 'is-before' : ''
-          } ${gap === i + 1 ? 'is-after' : ''} ${open?.index === i ? 'is-open' : ''}`}
-          draggable
-          onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
-            setDragging(i);
-            setOpen(null);
-            e.dataTransfer.effectAllowed = 'move';
-            // Firefox refuses to start a drag without one.
-            try { e.dataTransfer.setData('text/plain', String(i)) } catch { /* not needed */ }
-          }}
-          onDragEnd={() => { setDragging(null); setGap(null) }}
-          onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
-            if (dragging == null) return;
-            e.preventDefault();
-            setGap(gapFor(e, i));
-          }}
-          onDrop={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); drop() }}
-        >
-          <span className="list-field-grip" aria-hidden="true">
-            <DragIcon size={12} />
-          </span>
-          <button type="button" className="list-field-text" onClick={(e) => openAt(e, i, item)}>
-            {itemLabel(item) || <span className="list-field-blank">Empty</span>}
-          </button>
-          <button
-            type="button"
-            className="ghost list-field-remove"
-            title="Remove"
-            onClick={() => remove(i)}
-          >
-            <TrashIcon size={12} />
-          </button>
+      {items.length > 0 ? (
+        <div className="list-field-items">
+          {items.map((item, i) => (
+            <div
+              key={i}
+              className={`list-field-row ${dragging === i ? 'is-dragging' : ''} ${
+                gap === i ? 'is-before' : ''
+              } ${gap === i + 1 ? 'is-after' : ''} ${open?.index === i ? 'is-open' : ''}`}
+              draggable={!disabled}
+              onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
+                if (disabled) return;
+                setDragging(i);
+                setOpen(null);
+                e.dataTransfer.effectAllowed = 'move';
+                // Firefox refuses to start a drag without one.
+                try { e.dataTransfer.setData('text/plain', String(i)) } catch { /* not needed */ }
+              }}
+              onDragEnd={() => { setDragging(null); setGap(null) }}
+              onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
+                if (dragging == null || disabled) return;
+                e.preventDefault();
+                setGap(gapFor(e, i));
+              }}
+              onDrop={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); drop() }}
+            >
+              <span className="list-field-grip" aria-hidden="true">
+                <DragIcon size={12} />
+              </span>
+              <button type="button" className="list-field-text" disabled={disabled} onClick={(e) => openAt(e, i, item)}>
+                {itemLabel(item) || <span className="list-field-blank">Empty</span>}
+              </button>
+              <button
+                type="button"
+                className="ghost list-field-remove"
+                title="Remove"
+                disabled={removeDisabled}
+                onClick={() => remove(i)}
+              >
+                <TrashIcon size={12} />
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
+      ) : null}
       <button
         type="button"
         className="list-field-add"
+        disabled={disabled}
         onClick={(e) => openAt(e, null, blankLike(items))}
       >
         <PlusIcon size={12} />
@@ -225,11 +271,17 @@ export default function ListField({ value, placeholder, onChange }: ListFieldPro
         <ItemEditor
           item={items[open.index]}
           pos={open.pos}
-          onChange={(next) => write(items.map((it, i) => (i === open.index ? next : it)), false)}
+          onChange={(next) =>
+            write(
+              items.map((it, i) => (i === open.index ? next : it)),
+              false,
+              { kind: 'edit', index: open.index }
+            )
+          }
           onClose={() => {
             // The same value again, as the edit: what was live becomes what was
             // done, in one step.
-            write(items, true);
+            write(items, true, { kind: 'edit', index: open.index });
             setOpen(null);
           }}
         />

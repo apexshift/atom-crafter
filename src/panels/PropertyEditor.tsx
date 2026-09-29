@@ -2,11 +2,14 @@
 // Uncontrolled from the parent's perspective: it holds its own draft and
 // only reports upward on Save, via `key={selection}` in PropertyPanelContent
 // forcing a fresh mount (and fresh draft) whenever the selection changes.
+// Option reorder on an existing prop commits immediately via onCommitOptions.
 
 import React, { useState } from 'react';
 import type { ComponentProperty, PropertyChange } from '../../shared/componentProperties.ts';
+import { bareOptionValues, optionLabel } from '../propertyOptions.ts';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
+import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
 
 export const EMPTY_PROPERTY: ComponentProperty = {
   name: '',
@@ -28,6 +31,12 @@ export type PropertyEditorProps = {
   readOnly?: boolean;
   busy?: boolean;
   onSave: (change: Extract<PropertyChange, { kind: 'save' }>) => void;
+  /** Immediate option reorder for an existing prop — does not close the editor.
+   *  Prefer `{ kind: 'options' }`; falls back to `{ kind: 'save' }` when the
+   *  union cannot round-trip through the options IPC (e.g. boolean literals). */
+  onCommitOptions?: (
+    change: Extract<PropertyChange, { kind: 'options' } | { kind: 'save' }>
+  ) => Promise<boolean>;
   /** Renames an existing prop everywhere in the project (#274) — the
    *  definition file and every consumer's call site. Omit to leave an
    *  existing prop's name fixed, e.g. when the host hasn't wired the
@@ -48,7 +57,16 @@ export type PropertyRename = {
   description?: string;
 };
 
-export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, onRename, onCancel }: PropertyEditorProps) {
+export default function PropertyEditor({
+  prop,
+  isNew,
+  readOnly,
+  busy,
+  onSave,
+  onCommitOptions,
+  onRename,
+  onCancel,
+}: PropertyEditorProps) {
   const [name, setName] = useState(prop.name);
   const [type, setType] = useState(prop.type);
   const [required, setRequired] = useState(!prop.optional);
@@ -96,6 +114,37 @@ export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, on
     });
   };
 
+  const changeOptions = (change: PropertyOptionChange) => {
+    const previousType = type;
+    const previousDefault = defaultValue;
+    const nextDefault =
+      change.kind === 'draft' && change.rename
+        ? defaultAfterOptionRename(defaultValue, change.rename.from, change.rename.to)
+        : defaultValue;
+    setType(change.type);
+    if (nextDefault !== defaultValue) setDefaultValue(nextDefault);
+
+    if (change.kind === 'reorder' && !isNew && onCommitOptions) {
+      const options = bareOptionValues(change.type);
+      const commit = options
+        ? onCommitOptions({ kind: 'options', name: prop.name, options })
+        : onCommitOptions({
+            kind: 'save',
+            name: prop.name,
+            type: change.type,
+            optional: !required,
+            defaultValue: nextDefault.trim() || undefined,
+            description: description.trim() || undefined,
+          });
+      void commit.then((saved) => {
+        if (!saved) {
+          setType((current) => (current === change.type ? previousType : current));
+          setDefaultValue((current) => (current === nextDefault ? previousDefault : current));
+        }
+      });
+    }
+  };
+
   if (confirmingRename != null) {
     return (
       <div className="cpp_editor">
@@ -135,10 +184,15 @@ export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, on
         />
       </label>
 
-      <label className="cpp_field">
-        Type
-        <PropertyType value={type} onChange={setType} disabled={fieldsDisabled} />
-      </label>
+      <div className="cpp_field">
+        <PropertyType
+          value={type}
+          onChange={setType}
+          disabled={fieldsDisabled}
+        />
+      </div>
+
+      <PropertyOptions type={type} disabled={fieldsDisabled} onChange={changeOptions} />
 
       <label className="cpp_check-row">
         <input
@@ -176,5 +230,22 @@ export default function PropertyEditor({ prop, isNew, readOnly, busy, onSave, on
         )}
       </div>
     </div>
+  );
+}
+
+/** When an option that is the current default is renamed, keep the default in sync. */
+function defaultAfterOptionRename(defaultValue: string, from: string, to: string): string {
+  const trimmed = defaultValue.trim();
+  if (!trimmed) return defaultValue;
+  if (trimmed === from) return to;
+  if (optionLabel(trimmed) === optionLabel(from) && looksLikeLiteral(trimmed)) return to;
+  return defaultValue;
+}
+
+function looksLikeLiteral(value: string): boolean {
+  return (
+    /^(?:".*"|'.*'|-?\d+(?:\.\d+)?|true|false)$/.test(value) ||
+    // bare identifier-ish defaults that match an unquoted option label
+    /^[\w.-]+$/.test(value)
   );
 }
