@@ -8,6 +8,7 @@ import { BracesIcon } from '../icons/index.ts';
 import { literalOptions } from '../propertyOptions.ts';
 import { ExpressionBindingField } from './propBindings.tsx';
 import { MAX_PROP_DEFAULT_LENGTH } from '../../shared/componentProperties.ts';
+import PropDocHint from '../ui/PropDocHint.tsx';
 
 export type PropertyDefaultProps = {
   type: string;
@@ -33,13 +34,13 @@ export default function PropertyDefault({
   const action = expression ? 'Use the default value control' : 'Write a default expression';
 
   return (
-    <div className="cpp_default" role="group" aria-label="Default value">
-      <div className="cpp_default-heading">
-        <span>Default value</span>
+    <div className="prop-default" role="group" aria-label="Default value">
+      <div className="prop-default-heading">
+        <span>Default value<PropDocHint text="The fallback value used when this prop is not explicitly passed." /></span>
         {simple && (
           <button
             type="button"
-            className={`cpp_type-braces${expression ? ' is-on' : ''}`}
+            className={`prop-type-braces${expression ? ' is-on' : ''}`}
             title={action}
             aria-label={action}
             aria-pressed={expression}

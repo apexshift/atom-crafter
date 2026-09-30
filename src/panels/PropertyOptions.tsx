@@ -53,7 +53,7 @@ export default function PropertyOptions({ type, disabled = false, onChange }: Pr
   };
 
   return (
-    <div className="cpp_options">
+    <div className="prop-options">
       <span>Options</span>
       <ListField value={value} onChange={change} disabled={disabled} itemsMin={1} />
     </div>

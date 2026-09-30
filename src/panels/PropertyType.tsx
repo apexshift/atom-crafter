@@ -4,10 +4,11 @@
 
 import React, { useState } from 'react';
 import Select, { type SelectOption } from '../ui/Select.tsx';
-import { BracesIcon, CodeIcon } from '../icons/index.ts';
+import { BracesIcon, CodeIcon, HelpCircleIcon } from '../icons/index.ts';
 import { literalOptions, UNION_TYPE_SEED } from '../propertyOptions.ts';
 import { PROPERTY_TYPE_CHOICES } from '../propertyTypeCatalogue.ts';
 import { MAX_PROP_TYPE_LENGTH } from '../../shared/componentProperties.ts';
+import PropertyTypeLegend from './PropertyTypeLegend.tsx';
 
 export type PropertyTypeProps = {
   value: string;
@@ -20,24 +21,37 @@ export default function PropertyType({ value, onChange, disabled }: PropertyType
     PROPERTY_TYPE_CHOICES.some((option) => option.value === value) ||
     literalOptions(value) !== undefined;
   const [mode, setMode] = useState<'dropdown' | 'expression'>(supported ? 'dropdown' : 'expression');
+  const [showLegend, setShowLegend] = useState(false);
   const expression = mode === 'expression';
   const action = expression ? 'Use the type dropdown' : 'Write a type expression';
 
   return (
-    <div className="cpp_type-field" role="group" aria-label="Type expression">
-      <div className="cpp_type-heading">
+    <div className="prop-type-field" role="group" aria-label="Type expression">
+      <div className="prop-type-heading">
         <span>Type</span>
-        <button
-          type="button"
-          className={`cpp_type-braces${expression ? ' is-on' : ''}`}
-          aria-label={action}
-          title={action}
-          aria-pressed={expression}
-          disabled={disabled}
-          onClick={() => setMode(expression ? 'dropdown' : 'expression')}
-        >
-          <BracesIcon size={12} />
-        </button>
+        <div className="prop-type-actions">
+          <button
+            type="button"
+            className={`prop-type-braces${showLegend ? ' is-on' : ''}`}
+            aria-label="Type legend"
+            title="Type legend"
+            aria-pressed={showLegend}
+            onClick={() => setShowLegend((v) => !v)}
+          >
+            <HelpCircleIcon size={12} />
+          </button>
+          <button
+            type="button"
+            className={`prop-type-braces${expression ? ' is-on' : ''}`}
+            aria-label={action}
+            title={action}
+            aria-pressed={expression}
+            disabled={disabled}
+            onClick={() => setMode(expression ? 'dropdown' : 'expression')}
+          >
+            <BracesIcon size={12} />
+          </button>
+        </div>
       </div>
       {expression ? (
         <input
@@ -61,6 +75,7 @@ export default function PropertyType({ value, onChange, disabled }: PropertyType
           ariaLabel="Type"
         />
       )}
+      {showLegend && <PropertyTypeLegend />}
     </div>
   );
 }

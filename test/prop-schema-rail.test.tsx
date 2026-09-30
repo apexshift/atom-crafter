@@ -99,16 +99,16 @@ describe('Prop Schema rail (#393)', () => {
     expect(selected).toEqual([]);
   });
 
-  test('Prop Schema sits in its own group between Navigator and Layouts', async () => {
+  test('Prop Schema leads the rail in its own group at the top', async () => {
     const selected: string[] = [];
     await mount(true, (id) => selected.push(id));
     const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
+      'prop-schema',
       'pages',
       'navigator',
-      'prop-schema',
       'layouts',
       'components',
       'templates',
@@ -118,8 +118,8 @@ describe('Prop Schema rail (#393)', () => {
       'cms',
       'history',
     ]);
-    // Own group between Navigator and Layouts: one more inter-group divider
-    // than the closed rail (4 → 5), plus the foot divider above Shortcuts (6).
+    // Prop Schema is the first group, followed by Nav and the rest — same
+    // total group count (6 groups → 5 inter-group dividers + 1 foot = 6).
     expect(host.querySelectorAll('.rail-divider').length).toBe(6);
     const propBtn = host.querySelector<HTMLElement>('[data-tab="prop-schema"]')!;
     expect(propBtn).toBeTruthy();
