@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { TOURS } from '../../shared/tours/tours.ts';
 import PopupSurface from './PopupSurface.tsx';
 
@@ -5,11 +6,12 @@ interface ToursMenuProps {
   completedIds: ReadonlySet<string>;
   onStart: (tourId: string) => void;
   onReset: () => void;
+  style?: CSSProperties;
 }
 
-export default function ToursMenu({ completedIds, onStart, onReset }: ToursMenuProps) {
+export default function ToursMenu({ completedIds, onStart, onReset, style }: ToursMenuProps) {
   return (
-    <PopupSurface className="tours-menu">
+    <PopupSurface className="tours-menu" style={style}>
       <h3 className="tours-menu__header">Tours</h3>
       <ul className="tours-menu__list">
         {TOURS.map((tour) => {

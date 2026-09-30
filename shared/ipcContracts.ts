@@ -329,7 +329,7 @@ export type StyleReadResult = { css: string };
 
 export type StyleWriteRequest = { filePath: string; css: string };
 
-export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert' | 'showShortcuts';
+export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert' | 'showShortcuts' | 'showTours';
 
 export type FrameworkWriteRequest = {
   settings: FrameworkSettings;

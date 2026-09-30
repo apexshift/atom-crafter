@@ -447,6 +447,15 @@ export const SHORTCUTS: Shortcut[] = [
     // dialog is open because it toggles one. Refusing to open on top of another
     // dialog is an applicability condition in the handler, not a scope term.
   },
+  {
+    id: 'showTours',
+    label: 'Open Tours Menu',
+    description: 'Open the Tours menu to start or continue a guided tour.',
+    keys: ['Shift+CmdOrCtrl+T'],
+    category: 'help',
+    // No scope terms — same reasoning as showShortcuts: must be reachable
+    // everywhere, including while a modal is open.
+  },
 
   // `developer` — menu-delivered, and installed only in dev builds. `devOnly`
   // is a visibility flag and never a scope one: these accelerators are reserved

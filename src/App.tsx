@@ -59,6 +59,9 @@ import {
 } from "./asset/astroAssets.js";
 import InsertSearch from "./ui/InsertSearch.jsx";
 import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
+import ToursMenu from "./ui/ToursMenu.tsx";
+import { localTourCompletionStore } from "./tourCompletion.ts";
+import { TOURS } from "../shared/tours/tours.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
 import CmsPanel from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
@@ -202,6 +205,7 @@ import {
   CodeIcon,
   PlayIcon,
   ComponentPropertiesIcon,
+  CompassIcon,
 } from "./icons/index.ts";
 
 // ---------------------------------------------------------------------------
@@ -2577,6 +2581,13 @@ export default function App() {
   const shortcutsOpenRef = useRef(false);
   shortcutsOpenRef.current = shortcutsOpen;
 
+  const [toursOpen, setToursOpen] = useState(false);
+  const toursOpenRef = useRef(false);
+  toursOpenRef.current = toursOpen;
+  const [completedTourIds, setCompletedTourIds] = useState<ReadonlySet<string>>(new Set());
+  const tourStoreRef = useRef(localTourCompletionStore());
+  const compassButtonRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
@@ -2601,6 +2612,38 @@ export default function App() {
         setShortcutsOpen(false);
       } else if (!document.querySelector(MODAL_SELECTOR)) {
         setShortcutsOpen(true);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (matchEvent(e, appModeRef.current) !== "showTours") return;
+      e.preventDefault();
+      if (toursOpenRef.current) {
+        setToursOpen(false);
+      } else if (!document.querySelector(MODAL_SELECTOR)) {
+        setCompletedTourIds(
+          new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
+        );
+        setToursOpen(true);
+      }
+    };
+    // global-shortcut: showTours (⇧⌘T) — dispatches through the matcher;
+    // showTours declares no scope terms so it matches regardless of modal state.
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    return ipc.menu.on("showTours", () => {
+      if (toursOpenRef.current) {
+        setToursOpen(false);
+      } else if (!document.querySelector(MODAL_SELECTOR)) {
+        setCompletedTourIds(
+          new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
+        );
+        setToursOpen(true);
       }
     });
   }, []);
@@ -4619,6 +4662,29 @@ export default function App() {
               />
             )}
           </div>
+          <ShortcutTooltip commandId="showTours" side="bottom">
+            <button
+              ref={compassButtonRef}
+              className={`titlebar-btn ${toursOpen ? "on" : ""}`}
+              aria-label="Tours"
+              onClick={() => {
+                if (toursOpen) {
+                  setToursOpen(false);
+                } else {
+                  setCompletedTourIds(
+                    new Set(
+                      TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map(
+                        (t) => t.id
+                      )
+                    )
+                  );
+                  setToursOpen(true);
+                }
+              }}
+            >
+              <CompassIcon size={14} />
+            </button>
+          </ShortcutTooltip>
           <span className="spacer" />
           {/* Both ways of viewing the site, kept together. */}
           <div className="titlebar-actions">
@@ -5708,6 +5774,21 @@ export default function App() {
         {shortcutsOpen && (
           <ShortcutsPanel onClose={() => setShortcutsOpen(false)} />
         )}
+
+        {toursOpen && compassButtonRef.current && (() => {
+          const rect = compassButtonRef.current!.getBoundingClientRect();
+          return (
+            <ToursMenu
+              style={{ top: rect.bottom + 4, left: rect.left }}
+              completedIds={completedTourIds}
+              onStart={() => setToursOpen(false)}
+              onReset={() => {
+                tourStoreRef.current.resetAll();
+                setCompletedTourIds(new Set());
+              }}
+            />
+          );
+        })()}
 
         {busy && <BusyOverlay message={busy} />}
         {toast && <Toast toast={toast} />}
