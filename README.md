@@ -12,25 +12,33 @@ MIT licensed — fork it, build on it, ship your own version.
 - **Layouts** — choose which layout from `src/layouts` wraps each page, and edit the layout's props (e.g. `title`).
 - **Components** — every component in `src/components` appears in the palette. Drag one into the page structure (or double-click to append), drag to reorder, click ✕ to remove.
 - **Props** — the props panel reads each component's `interface Props` / `Astro.props` destructure and generates typed fields (text, number, checkbox). Defaults are shown as placeholders.
+- **Prop schema editor** — rename props, change their type, add/remove/reorder options, and have every call site updated automatically across the project.
 - **Live preview** — the app runs `astro dev` for the opened project and embeds it. Edits are auto-saved (300 ms debounce), so Astro's hot reload updates the preview as you type.
 - **Git & GitHub** — the branch chip in the title bar shows the current branch and dirty state. From its dropdown you can switch branches, create branches, commit, push, or publish a brand-new repo to GitHub (via the `gh` CLI).
 - **Tell an AI what's selected** — **⇧⌘C** copies whatever the canvas has selected as the trail of `file:line-range` pointers that leads to it: the page, each component drilled into on the way down, then the node itself. Paste that into Claude Code or any AI chat that can read the project and it knows exactly which markup you mean.
 - **Code fallback** — pages with markup too complex for the visual model open in a code editor instead, still with live preview.
 - **New project** — "New Project…" scaffolds a minimal Astro starter (layout + 5 components + home page) and runs `npm install` for you.
 
+## Requirements
+
+- [Node.js](https://nodejs.org) 20+
+- [pnpm](https://pnpm.io) (`npm install -g pnpm`)
+- `git` for version control features
+- [GitHub CLI](https://cli.github.com) (`gh`), authenticated via `gh auth login`, for "Publish to GitHub"
+
 ## Running in development
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-`npm run dev` starts Vite (renderer hot reload) and launches Electron against it.
+`pnpm dev` starts Vite (renderer hot reload) and launches Electron against it.
 
 To run against a production build of the UI:
 
 ```bash
-npm start
+pnpm start
 ```
 
 ## Packaging installers
@@ -39,17 +47,17 @@ If you're building for yourself or from a fork, use the unsigned build — it
 needs no Apple Developer account and no certificates:
 
 ```bash
-npm run dist:mac:unsigned   # .dmg + .zip, no signing (build on macOS)
-npm run dist:win            # NSIS installer (build on Windows)
+pnpm dist:mac:unsigned   # .dmg + .zip, no signing (build on macOS)
+pnpm dist:win            # NSIS installer (build on Windows)
 ```
 
 Output lands in `release/`. macOS will warn the first time you open an
 unsigned build; right-click the app and choose Open to get past Gatekeeper.
 
-The signed variants are for maintainers with the release certificates:
+The signed variant is for maintainers with the release certificates:
 
 ```bash
-npm run dist:mac   # requires a Developer ID cert + notarization credentials
+pnpm dist:mac   # requires a Developer ID cert + notarization credentials
 ```
 
 ## Releases
@@ -119,17 +127,11 @@ don't collide with the official update feed.
 
 Issues and pull requests are welcome. A few notes:
 
-- `npm run dev` is all you need for day-to-day work — no credentials required.
+- `pnpm dev` is all you need for day-to-day work — no credentials required.
 - Please don't add workflows that use `pull_request_target`, or any workflow
   that exposes secrets to code from a fork.
 - Report security issues privately to the maintainer rather than opening a
   public issue.
-
-## Requirements
-
-- Node.js 18+ and npm (the app shells out to `npm install` / `astro dev` for opened projects)
-- `git` for version control features
-- [GitHub CLI](https://cli.github.com) (`gh`), authenticated via `gh auth login`, for "Publish to GitHub"
 
 ## How editing works
 

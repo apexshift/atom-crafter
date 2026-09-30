@@ -4,10 +4,13 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-09-30
+
 The largest single stretch of work in the project's history: the entire
 codebase moved from JavaScript to TypeScript, the design system was rebuilt
 on a token architecture, and the app was rebranded from Stacki to
-AtomCrafter.
+AtomCrafter. Also includes a complete overhaul of the release pipeline and
+several packaging fixes.
 
 ### Added
 
@@ -139,6 +142,34 @@ AtomCrafter.
 - Numerous smaller UI fixes accumulated alongside the token migration
   (segmented-control active indicator visibility, lowercase hex in new
   token additions, and others).
+
+### Infrastructure
+
+- **Release pipeline rebuilt end to end.** A `pnpm release [patch|minor|major|x.y.z]`
+  script handles version bump, commit, tag, and push in one step, with guards
+  that refuse to run on a dirty tree, wrong branch, or behind `origin/main`.
+  The CI workflow now pre-creates a single shared draft release before both
+  platform jobs start, eliminating a race condition where Mac and Windows each
+  created their own draft and the publish job only ever saw one platform's
+  assets.
+- **Mac builds no longer require an Apple Developer account.** The CI workflow
+  auto-detects whether signing secrets are present: if `MAC_CSC_LINK` and
+  `MAC_CSC_KEY_PASSWORD` are set it produces a signed and notarized build;
+  otherwise it falls back to an unsigned DMG with a one-time Gatekeeper
+  prompt on first launch. No workflow change needed when a certificate is
+  added — setting the secrets is enough.
+- **`@astrojs/compiler` bundled correctly in packaged app.** The package was
+  in `devDependencies` and excluded by electron-builder. Moving it to
+  `dependencies` alone wasn't sufficient because pnpm's lockfile still
+  classified it as dev; a `pnpm install` to regenerate the lockfile was also
+  required. The package is also listed explicitly in electron-builder's
+  `files` array and `asarUnpack` so the WASM file it loads via `readFileSync`
+  is accessible from the real filesystem rather than inside the asar archive.
+- **Auto-updater no longer shows an error dialog for bare 404 responses.**
+  The expected-error guard previously required both `"404"` and `".yml"` in
+  the error message; a 404 on a releases repo with no published releases yet
+  produces `HttpError: 404` with no `.yml`, which slipped through to the
+  user-facing dialog. Widened to treat any 404 as a silent no-op.
 
 ## [0.1.23] - 2026-08-26
 
