@@ -75,15 +75,15 @@ export default function ComponentPropertiesPanel({
 
   if (status === 'error' || (status === 'ready' && !data)) {
     return (
-      <div className="cpp_panel cpp_panel--error" role="alert">
-        {error ?? 'Could not read this component’s props.'}
+      <div className="panel-section grow panel-error" role="alert">
+        {error ?? "Could not read this component’s props."}
       </div>
     );
   }
 
   if (status === 'loading' || !data) {
     return (
-      <div className="cpp_panel cpp_panel--loading">
+      <div className="panel-section grow panel-loading">
         <span className="mini-spinner" />
         <span>Loading props…</span>
       </div>
@@ -91,20 +91,13 @@ export default function ComponentPropertiesPanel({
   }
 
   return (
-    <div className="cpp_panel">
-      {busy && (
-        <div className="cpp_saving" role="status">
-          Saving props…
-        </div>
-      )}
-      <PropertyPanelContent
-        key={`${file ?? ''}:${revision}`}
-        data={data}
-        busy={busy}
-        error={error}
-        save={save}
-        rename={rename}
-      />
-    </div>
+    <PropertyPanelContent
+      key={`${file ?? ''}:${revision}`}
+      data={data}
+      busy={busy}
+      error={error}
+      save={save}
+      rename={rename}
+    />
   );
 }

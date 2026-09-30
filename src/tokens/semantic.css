@@ -15,7 +15,6 @@
  */
 
 :root {
-
   /* ── 1. COLOUR ROLES ─────────────────────────────────────────────────────── */
 
   /* Surfaces — separation comes from tone, not strokes. Each step is a
@@ -27,202 +26,250 @@
    *   raised      — lifted two steps (hover, secondary surfaces)
    *   overlay     — top of stack (popovers, dropdowns)
    */
-  --color-bg-inset:           var(--primitive-gray-1000);
-  --color-bg-page:            var(--primitive-gray-855);
-  --color-bg-surface:         var(--primitive-gray-830);
-  --color-bg-surface-raised:  var(--primitive-gray-755);
-  --color-bg-surface-high:    var(--primitive-gray-735);
+  --color-bg-inset: var(--primitive-gray-1000);
+  --color-bg-page: var(--primitive-gray-855);
+  --color-bg-surface: var(--primitive-gray-830);
+  --color-bg-surface-raised: var(--primitive-gray-755);
+  --color-bg-surface-high: var(--primitive-gray-735);
   /* Popover/menu surface. Aliased to `raised` so the ramp has one fewer
      near-duplicate grey. */
   --color-bg-surface-overlay: var(--color-bg-surface-raised);
-  --color-bg-hover:           var(--primitive-white-08);
-  --color-bg-active:          var(--primitive-white-14);
+  --color-bg-hover: var(--primitive-white-08);
+  --color-bg-active: var(--primitive-white-14);
 
   /* Surface context aliases — controls read these rather than hardcoding a
    * surface step, so they lift one visible level above their container.
    * A container declares its surface with a .u-surface-* class (utilities.css),
    * which re-points these variables. Root is the page surface (the app canvas). */
-  --surface:               var(--color-bg-page);
-  --surface-control:       var(--color-bg-surface);
+  --surface: var(--color-bg-page);
+  --surface-control: var(--color-bg-surface);
   --surface-control-hover: var(--color-bg-surface-raised);
-  --surface-inset:         var(--color-bg-inset);
-  --surface-inset-hover:   var(--primitive-gray-820);
-  --surface-overlay:       var(--color-bg-surface-raised);
+  --surface-inset: var(--color-bg-inset);
+  --surface-inset-hover: var(--primitive-gray-820);
+  --surface-overlay: var(--color-bg-surface-raised);
 
   /* Borders — used sparingly. Default look has no border; reserve strokes for
    * focus states, semantic accents (error/success), and explicit dividers. */
-  --color-border-subtle:  var(--primitive-white-04);
+  --color-border-subtle: var(--primitive-white-04);
   --color-border-default: var(--primitive-gray-720);
-  --color-border-strong:  var(--primitive-white-16);
-  --color-border-focus:   var(--primitive-blue-450-70);
+  --color-border-strong: var(--primitive-white-16);
+  --color-border-focus: var(--primitive-blue-450-70);
 
   /* Text (high → low emphasis) */
-  --color-text-primary:   var(--primitive-gray-155);
+  --color-text-primary: var(--primitive-gray-155);
   --color-text-secondary: var(--primitive-gray-220);
-  --color-text-tertiary:  var(--primitive-gray-300);
-  --color-text-disabled:  var(--primitive-gray-560);
-  --color-text-inverse:   var(--primitive-gray-790);
+  --color-text-tertiary: var(--primitive-gray-300);
+  --color-text-disabled: var(--primitive-gray-560);
+  --color-text-inverse: var(--primitive-gray-790);
 
   /* Accent */
-  --color-accent:         var(--primitive-gray-0);
+  --color-accent: var(--primitive-gray-0);
   --color-accent-inverse: var(--primitive-gray-950);
 
   /* Semantic states */
-  --color-success:        var(--primitive-green-400);
-  --color-success-bg:     var(--primitive-green-400-10);
+  --color-success: var(--primitive-green-400);
+  --color-success-bg: var(--primitive-green-400-10);
   --color-success-border: var(--primitive-green-400-30);
 
-  --color-danger:         var(--primitive-red-400);
-  --color-danger-bg:      var(--primitive-red-400-10);
-  --color-danger-border:  var(--primitive-red-400-30);
+  --color-danger: var(--primitive-red-400);
+  --color-danger-bg: var(--primitive-red-400-10);
+  --color-danger-border: var(--primitive-red-400-30);
 
-  --color-warning:        var(--primitive-amber-400);
-  --color-warning-bg:     var(--primitive-amber-400-10);
+  --color-warning: var(--primitive-amber-400);
+  --color-warning-bg: var(--primitive-amber-400-10);
   --color-warning-border: var(--primitive-amber-400-30);
 
-  --color-info:           var(--primitive-blue-450);
-  --color-info-bg:        var(--primitive-blue-300-10);
-  --color-info-border:    var(--primitive-blue-300-30);
+  --color-info: var(--primitive-blue-450);
+  --color-info-bg: var(--primitive-blue-300-10);
+  --color-info-border: var(--primitive-blue-300-30);
 
   /* Selection / focus */
-  --color-selection-bg:   var(--primitive-blue-455);
+  --color-selection-bg: var(--primitive-blue-455);
 
   /* Tag colours */
-  --color-class-tag-bg:   var(--primitive-blue-550);
-  --color-tag-bg:         var(--primitive-fuchsia-600);
+  --color-class-tag-bg: var(--primitive-blue-550);
+  --color-tag-bg: var(--primitive-fuchsia-600);
 
-  --color-component-tag:          var(--primitive-green-300);
-  --color-component-tag-bg:       var(--primitive-green-500-25);
+  --color-component-tag: var(--primitive-green-300);
+  --color-component-tag-bg: var(--primitive-green-500-25);
   --color-component-tag-bg-hover: var(--primitive-green-500-40);
 
   /* Provenance label — a property set through another selector (Embed Editor). */
-  --color-prop-orange:          var(--primitive-orange-300);
-  --color-prop-orange-bg:       var(--primitive-orange-600-20);
+  --color-prop-orange: var(--primitive-orange-300);
+  --color-prop-orange-bg: var(--primitive-orange-600-20);
   --color-prop-orange-bg-hover: var(--primitive-orange-600-30);
 
   /* New role tokens */
-  --color-collection:    var(--primitive-purple-300);    /* collection route page labels */
-  --color-loop-tag:      var(--primitive-purple-500);    /* loop/map navigator node tags */
-  --color-loop-tag-bg:   var(--primitive-purple-400-32); /* loop/map selected background */
+  --color-collection: var(
+    --primitive-purple-300
+  ); /* collection route page labels */
+  --color-loop-tag: var(
+    --primitive-purple-500
+  ); /* loop/map navigator node tags */
+  --color-loop-tag-bg: var(
+    --primitive-purple-400-32
+  ); /* loop/map selected background */
 
   /* Binding / data-expression accent (style panel expression chips, bind handles) */
-  --color-binding:               var(--primitive-purple-400);
-  --color-binding-text:          var(--primitive-purple-300);
-  --color-binding-text-muted:    var(--primitive-purple-250);
-  --color-binding-text-hover:    var(--primitive-purple-200);
-  --color-binding-fill:          var(--primitive-purple-400);
-  --color-binding-dark-bg:       var(--primitive-purple-800);
-  --color-binding-bg:            color-mix(in srgb, var(--primitive-purple-400) 16%, transparent);
-  --color-binding-bg-mid:        color-mix(in srgb, var(--primitive-purple-400) 22%, transparent);
-  --color-binding-bg-hover:      color-mix(in srgb, var(--primitive-purple-400) 28%, transparent);
-  --color-binding-bg-emphasis:   color-mix(in srgb, var(--primitive-purple-400) 42%, transparent);
-  --color-binding-border:        color-mix(in srgb, var(--primitive-purple-400) 40%, transparent);
-  --color-binding-border-strong: color-mix(in srgb, var(--primitive-purple-400) 45%, transparent);
+  --color-binding: var(--primitive-purple-400);
+  --color-binding-text: var(--primitive-purple-300);
+  --color-binding-text-muted: var(--primitive-purple-250);
+  --color-binding-text-hover: var(--primitive-purple-200);
+  --color-binding-fill: var(--primitive-purple-400);
+  --color-binding-dark-bg: var(--primitive-purple-800);
+  --color-binding-bg: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 16%,
+    transparent
+  );
+  --color-binding-bg-mid: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 22%,
+    transparent
+  );
+  --color-binding-bg-hover: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 28%,
+    transparent
+  );
+  --color-binding-bg-emphasis: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 42%,
+    transparent
+  );
+  --color-binding-border: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 40%,
+    transparent
+  );
+  --color-binding-border-strong: color-mix(
+    in srgb,
+    var(--primitive-purple-400) 45%,
+    transparent
+  );
 
   /* Var-connect token accent (embed editor variable links) */
-  --color-varconnect:            var(--primitive-purple-450);
-  --color-varconnect-text:       var(--primitive-purple-250);
-  --color-varconnect-bg:         color-mix(in srgb, var(--primitive-purple-450) 18%, transparent);
-  --color-varconnect-bg-hover:   color-mix(in srgb, var(--primitive-purple-450) 28%, transparent);
-  --color-varconnect-bg-active:  color-mix(in srgb, var(--primitive-purple-450) 42%, transparent);
+  --color-varconnect: var(--primitive-purple-450);
+  --color-varconnect-text: var(--primitive-purple-250);
+  --color-varconnect-bg: color-mix(
+    in srgb,
+    var(--primitive-purple-450) 18%,
+    transparent
+  );
+  --color-varconnect-bg-hover: color-mix(
+    in srgb,
+    var(--primitive-purple-450) 28%,
+    transparent
+  );
+  --color-varconnect-bg-active: color-mix(
+    in srgb,
+    var(--primitive-purple-450) 42%,
+    transparent
+  );
 
   /* Canvas overlay — bound-node outline */
-  --color-bound-outline:         var(--primitive-purple-500);
-  --color-bound-tag-hover:       var(--primitive-purple-350);
+  --color-bound-outline: var(--primitive-purple-500);
+  --color-bound-tag-hover: var(--primitive-purple-350);
 
   /* Accent button hover / active */
-  --color-accent-hover:          var(--primitive-gray-95);
-  --color-accent-active:         var(--primitive-gray-120);
+  --color-accent-hover: var(--primitive-gray-95);
+  --color-accent-active: var(--primitive-gray-120);
 
   /* Danger hover bg (stronger than danger-bg at rest) */
-  --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-400) 18%, transparent);
+  --color-danger-bg-hover: color-mix(
+    in srgb,
+    var(--primitive-red-400) 18%,
+    transparent
+  );
 
   /* Inline expression editor syntax (embed-editor cx-* classes) */
-  --color-cx-number:   var(--primitive-purple-200);
-  --color-cx-unit:     var(--primitive-purple-320);
+  --color-cx-number: var(--primitive-purple-200);
+  --color-cx-unit: var(--primitive-purple-320);
   --color-cx-function: var(--primitive-cyan-300);
-  --color-cx-string:   var(--primitive-green-220);
+  --color-cx-string: var(--primitive-green-220);
 
   /* Code dock (ui/CodeEditor.jsx) — Material-Ocean palette, dark defaults */
-  --color-code-keyword:     var(--primitive-purple-260);
-  --color-code-property:    var(--primitive-teal-300);
-  --color-code-tag:         var(--primitive-amber-300);
-  --color-code-string:      var(--primitive-green-260);
-  --color-code-number:      var(--primitive-orange-340);
-  --color-code-function:    var(--primitive-blue-260);
+  --color-code-keyword: var(--primitive-purple-260);
+  --color-code-property: var(--primitive-teal-300);
+  --color-code-tag: var(--primitive-amber-300);
+  --color-code-string: var(--primitive-green-260);
+  --color-code-number: var(--primitive-orange-340);
+  --color-code-function: var(--primitive-blue-260);
   --color-code-punctuation: var(--primitive-cyan-300);
   --color-code-active-line: var(--primitive-white-03);
   --color-text-on-selection: var(--primitive-gray-0);
 
   /* Shadows */
-  --shadow-xs:    none;
-  --shadow-sm:    none;
-  --shadow-md:    none;
-  --shadow-lg:    none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
   --shadow-focus: 0 0 0 2px var(--color-border-focus);
-
 
   /* ── 2. NON-COLOUR SCALES ────────────────────────────────────────────────── */
 
   /* Typography */
-  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
-  --font-family-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --font-family-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    system-ui, sans-serif;
+  --font-family-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   --font-size-2xs: 10px;
-  --font-size-xs:  11px;
-  --font-size-sm:  12px;
-  --font-size-md:  13px;
-  --font-size-lg:  15px;
-  --font-size-xl:  18px;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 15px;
+  --font-size-xl: 18px;
   --font-size-2xl: 22px;
   --font-size-3xl: 28px;
   --font-size-4xl: 36px;
 
-  --font-weight-regular:  400;
-  --font-weight-medium:   500;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-weight-bold:     700;
+  --font-weight-bold: 700;
 
-  --line-height-tight:   1.2;
-  --line-height-normal:  1.45;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.45;
   --line-height-relaxed: 1.6;
 
   --letter-spacing-tighter: -0.03em;
-  --letter-spacing-tight:   -0.015em;
-  --letter-spacing-normal:  0;
-  --letter-spacing-wide:    0.04em;
-  --letter-spacing-wider:   0.08em;
+  --letter-spacing-tight: -0.015em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.04em;
+  --letter-spacing-wider: 0.08em;
 
   /* Spacing — 4px base scale; step number maps to position, not pixel count. */
-  --space-0:  0;
-  --space-1:  2px;
-  --space-2:  4px;
-  --space-3:  6px;
-  --space-4:  8px;
-  --space-5:  12px;
-  --space-6:  16px;
-  --space-7:  20px;
-  --space-8:  24px;
-  --space-9:  32px;
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
   --space-10: 40px;
   --space-11: 48px;
   --space-12: 64px;
   --space-13: 80px;
 
   /* Border radius */
-  --radius-xs:   4px;
-  --radius-sm:   4px;
-  --radius-md:   4px;
-  --radius-lg:   4px;
-  --radius-xl:   4px;
-  --radius-2xl:  4px;
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
   --radius-pill: 4px;
   --radius-input: var(--radius-md);
 
   /* Border width */
-  --border-width-thin:    1px;
+  --border-width-thin: 1px;
   --border-width-default: 1px;
-  --border-width-thick:   2px;
+  --border-width-thick: 2px;
 
   /* Sizing */
   --size-control-xs: 24px;
@@ -243,23 +290,21 @@
   --size-tooltip-reading: 240px;
 
   /* Transitions */
-  --ui-anim-duration: 300ms;
-  --ui-anim-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ui-anim-duration: 200ms;
+  --ui-anim-ease: cubic-bezier(0.87, 0, 0.13, 1);
   --ui-anim: var(--ui-anim-duration) var(--ui-anim-ease);
 
-  --transition-fast:   120ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow:   320ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: calc(var(--ui-anim-duration) * 0.6) var(--ui-anim-ease);
+  --transition-normal: var(--ui-anim);
+  --transition-slow: calc(var(--ui-anim-duration) * 1.6) var(--ui-anim-ease);
 
   /* Z-index layers */
-  --z-base:    1;
-  --z-raised:  10;
+  --z-base: 1;
+  --z-raised: 10;
   --z-overlay: 100;
-  --z-modal:   1000;
+  --z-modal: 1000;
   --z-tooltip: 10000;
-
 }
-
 
 /* ── 3. LIGHT OVERRIDE ───────────────────────────────────────────────────────
  * Every --color-* token gets a light-mode value.
@@ -269,115 +314,159 @@
 @media (prefers-color-scheme: light) {
   :root {
     /* Surfaces */
-    --color-bg-inset:           var(--primitive-gray-0);
-    --color-bg-page:            var(--primitive-gray-28);
-    --color-bg-surface:         var(--primitive-gray-87);
-    --color-bg-surface-raised:  var(--primitive-gray-83);
-    --color-bg-surface-high:    var(--primitive-gray-160);
+    --color-bg-inset: var(--primitive-gray-0);
+    --color-bg-page: var(--primitive-gray-28);
+    --color-bg-surface: var(--primitive-gray-87);
+    --color-bg-surface-raised: var(--primitive-gray-83);
+    --color-bg-surface-high: var(--primitive-gray-160);
     --color-bg-surface-overlay: var(--color-bg-surface-raised);
-    --color-bg-hover:           var(--primitive-black-08);
-    --color-bg-active:          var(--primitive-black-14);
+    --color-bg-hover: var(--primitive-black-08);
+    --color-bg-active: var(--primitive-black-14);
 
     /* Borders */
-    --color-border-subtle:  var(--primitive-gray-75);
+    --color-border-subtle: var(--primitive-gray-75);
     --color-border-default: var(--primitive-gray-100);
-    --color-border-strong:  var(--primitive-black-16);
-    --color-border-focus:   var(--color-selection-bg);
+    --color-border-strong: var(--primitive-black-16);
+    --color-border-focus: var(--color-selection-bg);
 
     /* Text */
-    --color-text-primary:   var(--primitive-gray-808);
+    --color-text-primary: var(--primitive-gray-808);
     --color-text-secondary: var(--primitive-gray-420);
-    --color-text-tertiary:  var(--primitive-gray-400);
-    --color-text-disabled:  var(--primitive-gray-178);
-    --color-text-inverse:   var(--primitive-gray-75);
+    --color-text-tertiary: var(--primitive-gray-400);
+    --color-text-disabled: var(--primitive-gray-178);
+    --color-text-inverse: var(--primitive-gray-75);
 
     /* Accent */
-    --color-accent:         var(--primitive-gray-1000);
+    --color-accent: var(--primitive-gray-1000);
     --color-accent-inverse: var(--primitive-gray-50);
 
     /* Semantic states */
-    --color-success:        var(--primitive-green-700);
-    --color-success-bg:     var(--primitive-green-700-12);
+    --color-success: var(--primitive-green-700);
+    --color-success-bg: var(--primitive-green-700-12);
     --color-success-border: var(--primitive-green-700-35);
 
-    --color-danger:         var(--primitive-red-700);
-    --color-danger-bg:      var(--primitive-red-700-12);
-    --color-danger-border:  var(--primitive-red-700-35);
+    --color-danger: var(--primitive-red-700);
+    --color-danger-bg: var(--primitive-red-700-12);
+    --color-danger-border: var(--primitive-red-700-35);
 
-    --color-warning:        var(--primitive-amber-800);
-    --color-warning-bg:     var(--primitive-amber-800-12);
+    --color-warning: var(--primitive-amber-800);
+    --color-warning-bg: var(--primitive-amber-800-12);
     --color-warning-border: var(--primitive-amber-800-35);
 
-    --color-info:           var(--primitive-blue-600);
-    --color-info-bg:        var(--primitive-blue-700-12);
-    --color-info-border:    var(--primitive-blue-700-35);
+    --color-info: var(--primitive-blue-600);
+    --color-info-bg: var(--primitive-blue-700-12);
+    --color-info-border: var(--primitive-blue-700-35);
 
     /* Selection / focus */
-    --color-selection-bg:   var(--primitive-blue-600);
+    --color-selection-bg: var(--primitive-blue-600);
 
     /* Tag colours */
-    --color-class-tag-bg:   var(--primitive-blue-650);
-    --color-tag-bg:         var(--primitive-fuchsia-700);
+    --color-class-tag-bg: var(--primitive-blue-650);
+    --color-tag-bg: var(--primitive-fuchsia-700);
 
-    --color-component-tag:          var(--primitive-green-800);
-    --color-component-tag-bg:       var(--primitive-green-800-15);
+    --color-component-tag: var(--primitive-green-800);
+    --color-component-tag-bg: var(--primitive-green-800-15);
     --color-component-tag-bg-hover: var(--primitive-green-800-25);
 
-    --color-prop-orange:          var(--primitive-orange-800);
-    --color-prop-orange-bg:       var(--primitive-orange-800-12);
+    --color-prop-orange: var(--primitive-orange-800);
+    --color-prop-orange-bg: var(--primitive-orange-800-12);
     --color-prop-orange-bg-hover: var(--primitive-orange-800-20);
 
     /* New role tokens */
-    --color-collection:  var(--primitive-purple-700);
-    --color-loop-tag:    var(--primitive-purple-700);
+    --color-collection: var(--primitive-purple-700);
+    --color-loop-tag: var(--primitive-purple-700);
     --color-loop-tag-bg: var(--primitive-purple-700-15);
 
     /* Binding */
-    --color-binding:               var(--primitive-purple-700);
-    --color-binding-text:          var(--primitive-purple-700);
-    --color-binding-text-muted:    var(--primitive-purple-700);
-    --color-binding-text-hover:    var(--primitive-purple-700);
-    --color-binding-fill:          var(--primitive-purple-700);
-    --color-binding-dark-bg:       color-mix(in srgb, var(--primitive-purple-700) 12%, transparent);
-    --color-binding-bg:            color-mix(in srgb, var(--primitive-purple-700) 10%, transparent);
-    --color-binding-bg-mid:        color-mix(in srgb, var(--primitive-purple-700) 14%, transparent);
-    --color-binding-bg-hover:      color-mix(in srgb, var(--primitive-purple-700) 20%, transparent);
-    --color-binding-bg-emphasis:   color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
-    --color-binding-border:        color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
-    --color-binding-border-strong: color-mix(in srgb, var(--primitive-purple-700) 38%, transparent);
+    --color-binding: var(--primitive-purple-700);
+    --color-binding-text: var(--primitive-purple-700);
+    --color-binding-text-muted: var(--primitive-purple-700);
+    --color-binding-text-hover: var(--primitive-purple-700);
+    --color-binding-fill: var(--primitive-purple-700);
+    --color-binding-dark-bg: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 12%,
+      transparent
+    );
+    --color-binding-bg: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 10%,
+      transparent
+    );
+    --color-binding-bg-mid: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 14%,
+      transparent
+    );
+    --color-binding-bg-hover: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 20%,
+      transparent
+    );
+    --color-binding-bg-emphasis: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 30%,
+      transparent
+    );
+    --color-binding-border: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 30%,
+      transparent
+    );
+    --color-binding-border-strong: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 38%,
+      transparent
+    );
 
     /* Varconnect */
-    --color-varconnect:            var(--primitive-purple-700);
-    --color-varconnect-text:       var(--primitive-purple-700);
-    --color-varconnect-bg:         color-mix(in srgb, var(--primitive-purple-700) 10%, transparent);
-    --color-varconnect-bg-hover:   color-mix(in srgb, var(--primitive-purple-700) 20%, transparent);
-    --color-varconnect-bg-active:  color-mix(in srgb, var(--primitive-purple-700) 30%, transparent);
+    --color-varconnect: var(--primitive-purple-700);
+    --color-varconnect-text: var(--primitive-purple-700);
+    --color-varconnect-bg: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 10%,
+      transparent
+    );
+    --color-varconnect-bg-hover: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 20%,
+      transparent
+    );
+    --color-varconnect-bg-active: color-mix(
+      in srgb,
+      var(--primitive-purple-700) 30%,
+      transparent
+    );
 
     /* Bound outline */
-    --color-bound-outline:         var(--primitive-purple-700);
-    --color-bound-tag-hover:       var(--primitive-purple-700);
+    --color-bound-outline: var(--primitive-purple-700);
+    --color-bound-tag-hover: var(--primitive-purple-700);
 
     /* Accent hover */
-    --color-accent-hover:          var(--primitive-gray-900);
-    --color-accent-active:         var(--primitive-gray-800);
+    --color-accent-hover: var(--primitive-gray-900);
+    --color-accent-active: var(--primitive-gray-800);
 
     /* Danger hover */
-    --color-danger-bg-hover:       color-mix(in srgb, var(--primitive-red-700) 18%, transparent);
+    --color-danger-bg-hover: color-mix(
+      in srgb,
+      var(--primitive-red-700) 18%,
+      transparent
+    );
 
     /* Inline expression editor syntax — AA-compliant on light bg */
-    --color-cx-number:   var(--primitive-purple-700);   /* 6.0:1 on white */
-    --color-cx-unit:     var(--primitive-purple-700);   /* 6.0:1 on white */
-    --color-cx-function: var(--primitive-cyan-700);     /* 4.9:1 on white */
-    --color-cx-string:   var(--primitive-green-700);    /* 4.6:1 on white */
+    --color-cx-number: var(--primitive-purple-700); /* 6.0:1 on white */
+    --color-cx-unit: var(--primitive-purple-700); /* 6.0:1 on white */
+    --color-cx-function: var(--primitive-cyan-700); /* 4.9:1 on white */
+    --color-cx-string: var(--primitive-green-700); /* 4.6:1 on white */
 
     /* Code dock — AA-compliant overrides for light bg */
-    --color-code-keyword:     var(--primitive-purple-700);   /* 6.0:1 */
-    --color-code-property:    var(--primitive-cyan-700);     /* 4.9:1 */
-    --color-code-tag:         var(--primitive-amber-800);    /* 6.4:1 */
-    --color-code-string:      var(--primitive-green-700);    /* 4.6:1 */
-    --color-code-number:      var(--primitive-orange-800);   /* 6.7:1 */
-    --color-code-function:    var(--primitive-blue-700);     /* 6.1:1 */
-    --color-code-punctuation: var(--primitive-blue-600);     /* 4.9:1 */
+    --color-code-keyword: var(--primitive-purple-700); /* 6.0:1 */
+    --color-code-property: var(--primitive-cyan-700); /* 4.9:1 */
+    --color-code-tag: var(--primitive-amber-800); /* 6.4:1 */
+    --color-code-string: var(--primitive-green-700); /* 4.6:1 */
+    --color-code-number: var(--primitive-orange-800); /* 6.7:1 */
+    --color-code-function: var(--primitive-blue-700); /* 6.1:1 */
+    --color-code-punctuation: var(--primitive-blue-600); /* 4.9:1 */
     --color-code-active-line: var(--primitive-black-04);
     --color-text-on-selection: var(--primitive-gray-0);
   }

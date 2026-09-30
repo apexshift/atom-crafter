@@ -17,6 +17,7 @@ import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
 import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
 import { TrashIcon } from '../icons/index.ts';
+import PropDocHint from '../ui/PropDocHint.tsx';
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
@@ -183,13 +184,13 @@ export default function PropertyEditor({
 
   if (confirmingRename != null) {
     return (
-      <div className="cpp_editor" ref={editorRef}>
-        <div className="cpp_advanced-note" role="alert">
-          Rename <code>{prop.name}</code> to <code>{confirmingRename}</code> everywhere it’s used? This
+      <div className="prop-editor" ref={editorRef}>
+        <div className="prop-note" role="alert">
+          Rename <code>{prop.name}</code> to <code>{confirmingRename}</code> everywhere it's used? This
           updates the component and every file that references it.
           {otherFieldsChanged && ' Your other changes to this prop are saved along with the rename.'}
         </div>
-        <div className="cpp_editor-actions">
+        <div className="prop-editor-actions">
           <button type="button" className="ghost" disabled={busy} onClick={() => setConfirmingRename(null)}>
             Cancel
           </button>
@@ -204,13 +205,13 @@ export default function PropertyEditor({
   const nameTitle = inheritedOverride
     ? 'Inherited HTML attributes cannot be renamed.'
     : !isNew && !canRename
-      ? 'Renaming a prop everywhere it’s used isn’t available for this component.'
+      ? "Renaming a prop everywhere it's used isn't available for this component."
       : undefined;
 
   return (
-    <div className="cpp_editor" ref={editorRef}>
-      <header className="cpp_editor-header">
-        <strong className="cpp_editor-title">{isNew ? 'New property' : 'Property settings'}</strong>
+    <div className="prop-editor" ref={editorRef}>
+      <header className="prop-editor-header">
+        <strong className="prop-editor-title">{isNew ? 'New property' : 'Property settings'}</strong>
         <button
           type="button"
           className="ghost"
@@ -223,13 +224,13 @@ export default function PropertyEditor({
       </header>
 
       {editingReason && (
-        <p className="cpp_editing-reason" role="note">
+        <p className="prop-note" role="note">
           {editingReason}
         </p>
       )}
 
-      <label className="cpp_field">
-        Name
+      <label className="prop-field">
+        <span>Name<PropDocHint text="A valid JavaScript identifier used in JSX, e.g. title, imageUrl, or isVisible." /></span>
         <input
           value={name}
           disabled={nameDisabled}
@@ -243,41 +244,47 @@ export default function PropertyEditor({
         />
       </label>
       {renaming && (
-        <p className="cpp_field-help">
-          Renaming updates this component’s prop references and its instances across the website.
+        <p className="prop-field-help">
+          Renaming updates this component's prop references and its instances across the website.
         </p>
       )}
       {nameError && (
-        <p className="cpp_error" role="alert">
+        <p className="prop-error" role="alert">
           {nameError}
         </p>
       )}
 
-      <div className="cpp_field">
+      <div className="prop-field">
         <PropertyType value={type} onChange={setType} disabled={fieldsDisabled} />
       </div>
 
       <PropertyOptions type={type} disabled={fieldsDisabled} onChange={changeOptions} />
 
-      <div className="cpp_flags">
-        <label className="cpp_check-row">
-          <input
-            type="checkbox"
-            checked={required}
-            disabled={fieldsDisabled}
-            onChange={(e) => setRequired(e.target.checked)}
-          />
-          Required
-        </label>
-        <label className="cpp_check-row">
-          <input
-            type="checkbox"
-            checked={readonlyFlag}
-            disabled={fieldsDisabled}
-            onChange={(e) => setReadonlyFlag(e.target.checked)}
-          />
-          Readonly
-        </label>
+      <div className="prop-flags">
+        <div className="prop-check-row">
+          <label>
+            <input
+              type="checkbox"
+              checked={required}
+              disabled={fieldsDisabled}
+              onChange={(e) => setRequired(e.target.checked)}
+            />
+            Required
+          </label>
+          <PropDocHint text="When checked, callers must always provide a value for this prop." />
+        </div>
+        <div className="prop-check-row">
+          <label>
+            <input
+              type="checkbox"
+              checked={readonlyFlag}
+              disabled={fieldsDisabled}
+              onChange={(e) => setReadonlyFlag(e.target.checked)}
+            />
+            Readonly
+          </label>
+          <PropDocHint text="When checked, this prop can be read but not changed at runtime." />
+        </div>
       </div>
 
       <PropertyDefault
@@ -289,8 +296,8 @@ export default function PropertyEditor({
         disabled={fieldsDisabled}
       />
 
-      <label className="cpp_field">
-        Tooltip
+      <label className="prop-field">
+        <span>Tooltip<PropDocHint text="A short description shown to designers when they hover this prop in the editor." /></span>
         <textarea
           value={description}
           disabled={fieldsDisabled}
@@ -301,7 +308,7 @@ export default function PropertyEditor({
         />
       </label>
 
-      <div className="cpp_editor-actions">
+      <div className="prop-editor-actions">
         {!isNew && onDelete && (
           <button
             type="button"

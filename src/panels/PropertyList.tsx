@@ -54,14 +54,14 @@ export default function PropertyList({
 
   if (props.length === 0) {
     return (
-      <div className="cpp_empty">
+      <div className="prop-empty">
         No props yet. Add a prop to define what each instance can customize.
       </div>
     );
   }
 
   return (
-    <ul className="cpp_list" role="listbox" aria-label="Component props">
+    <ul className="prop-list" role="listbox" aria-label="Component props">
       {props.map((prop, i) => {
         const removable = prop.editing === 'editable';
         const deleteTitle =
@@ -75,7 +75,7 @@ export default function PropertyList({
             key={prop.name}
             role="option"
             aria-selected={selected === prop.name}
-            className={`cpp_row${selected === prop.name ? ' is-selected' : ''} ${reorder.rowClass(i)}`.trim()}
+            className={`prop-row${selected === prop.name ? ' is-selected' : ''} ${reorder.rowClass(i)}`.trim()}
             {...reorder.rowProps(i)}
             onClick={() => !busy && onSelect(prop.name)}
           >
@@ -87,12 +87,12 @@ export default function PropertyList({
               disabledTitle={reorderDisabledTitle}
               onMove={onMove}
             />
-            <PropertyTypeIcon type={prop.type} className="cpp_row-type-icon" />
-            <span className="cpp_row-name">{prop.name}</span>
-            <span className="cpp_row-required">{prop.optional ? '' : '*'}</span>
+            <PropertyTypeIcon type={prop.type} className="prop-row-type-icon" />
+            <span className="prop-row-name">{prop.name}</span>
+            <span className="prop-row-required">{prop.optional ? '' : '*'}</span>
             <button
               type="button"
-              className="ghost danger cpp_row-delete"
+              className="ghost danger prop-row-delete"
               aria-label={`Delete ${prop.name}`}
               title={deleteTitle}
               disabled={!!busy || !removable}
