@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
-import { parse } from 'react-docgen-typescript';
 import { fileURLToPath } from 'node:url';
 import { writeWidgetUsage } from './scripts/widget-usage.mjs';
 
@@ -55,10 +54,11 @@ const cataloguePropsPlugin = {
   resolveId(id) {
     if (id.startsWith('virtual:props/')) return VIRTUAL_PROPS_PREFIX + id.slice('virtual:props/'.length);
   },
-  load(id) {
+  async load(id) {
     if (!id.startsWith(VIRTUAL_PROPS_PREFIX)) return;
     const file = id.slice(VIRTUAL_PROPS_PREFIX.length);
     const absFile = file.startsWith('/') ? file : `${rootDir}${file}`;
+    const { parse } = await import('react-docgen-typescript');
     const parsed = parse(absFile, {
       propFilter: (prop) => prop.parent == null || !prop.parent.fileName.includes('node_modules'),
     });
