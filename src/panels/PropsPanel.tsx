@@ -142,6 +142,8 @@ export default function PropsPanel({
   onToggleElse,
   projectPath,
   filePath,
+  hideSchemaProps = false,
+  hideSettings = false,
 }: {
   node: PropsNode | null | undefined;
   focusClass?: unknown;
@@ -176,6 +178,11 @@ export default function PropsPanel({
   onToggleElse?: (hasElse: boolean) => void;
   projectPath?: string;
   filePath?: string;
+  /** Show only the structural Settings group; suppress the instance prop fields.
+   *  Used by the Settings tab so component props don't appear in two places. */
+  hideSchemaProps?: boolean;
+  /** Hide the Settings group entirely — used by the Props tab so settings don't appear in two places. */
+  hideSettings?: boolean;
 }) {
   // What an expression field here can name — this file's props, its frontmatter
   // values, the item of any loop around the selection. Offered as you type, so a
@@ -837,7 +844,7 @@ export default function PropsPanel({
   // have no settings at all. The panel returns early for those (a condition, a
   // text node), and a render that calls no hooks throws away the hook state of
   // the ones that did: the group came back closed after every such visit.
-  const [settingsOpen, setSettingsOpenState] = useState(settingsGroupOpen);
+  const [settingsOpen, setSettingsOpenState] = useState(hideSchemaProps || settingsGroupOpen);
   const setSettingsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     settingsGroupOpen = typeof next === 'function' ? next(settingsGroupOpen) : next;
     setSettingsOpenState(settingsGroupOpen);
@@ -1050,7 +1057,7 @@ export default function PropsPanel({
             />
           </div>
         )}
-        {schema
+        {!hideSchemaProps && schema
           .filter(appliesNow)
           .filter((f) => f.name !== 'class' && !(styleField && f.name === 'style'))
           .map((field) => (
@@ -1069,7 +1076,7 @@ export default function PropsPanel({
             onChange={(v, immediate) => setPropCascading(field.name, v, immediate)}
           />
         ))}
-        {extraProps
+        {!hideSchemaProps && extraProps
           .filter((name) => name !== 'class' && !(styleField && name === 'style'))
           .map((name) => (
           <PropField
@@ -1090,7 +1097,7 @@ export default function PropsPanel({
             every node, and they're the ones you reach for least — folded away
             behind one heading so a component's own props are what the panel
             opens on. Shut by default; the choice sticks while the app is up. */}
-        {hasSettings && (
+        {hasSettings && !hideSettings && (
           <div className={`props-group ${settingsOpen ? 'open' : ''}`}>
             <button
               type="button"
@@ -1108,7 +1115,7 @@ export default function PropsPanel({
             </button>
           </div>
         )}
-        {hasSettings && settingsOpen && (
+        {hasSettings && !hideSettings && settingsOpen && (
         <>
         {/* First in Settings, and on every node: the tag is what the node IS,
             and it's how a <div> becomes a component (or a component becomes a

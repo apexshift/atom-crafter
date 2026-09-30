@@ -1,4 +1,4 @@
-// consumer: the icon rail; specific chrome with one caller, a relocation candidate.
+// consumer: the left nav rail; wraps Rail with its groups, keyboard shortcuts, and the footer shortcuts button.
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import type { ComponentType } from 'react';
 import {
@@ -18,28 +18,23 @@ import {
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import { FloatingDelayGroup } from './Tooltip.tsx';
-import {
-  TOOLTIP_OPEN_DELAY,
-  TOOLTIP_CLOSE_DELAY,
-  TOOLTIP_WARMUP_MS,
-} from '../shortcuts/tooltipTimings.ts';
+import Rail, { type RailTab } from './Rail.tsx';
 import { PROP_SCHEMA_TAB } from '../panels/propSchemaGate.ts';
 
 type RailIcon = ComponentType<{ size?: number }>;
 
-type RailTab = {
+type LeftRailTab = {
   id: string;
   commandId: string;
   Icon: RailIcon;
 };
 
-const NAV_GROUP: RailTab[] = [
+const NAV_GROUP: LeftRailTab[] = [
   { id: 'pages', commandId: 'togglePagesPanel', Icon: PagePanelIcon },
   { id: 'navigator', commandId: 'toggleNavigatorPanel', Icon: NavigatorIcon },
 ];
 
-const PROP_SCHEMA_GROUP: RailTab[] = [
+const PROP_SCHEMA_GROUP: LeftRailTab[] = [
   {
     id: PROP_SCHEMA_TAB,
     commandId: 'togglePropSchemaPanel',
@@ -47,31 +42,31 @@ const PROP_SCHEMA_GROUP: RailTab[] = [
   },
 ];
 
-const LIBRARY_GROUP: RailTab[] = [
+const LIBRARY_GROUP: LeftRailTab[] = [
   { id: 'layouts', commandId: 'toggleLayoutsPanel', Icon: LayoutIcon },
   { id: 'components', commandId: 'toggleComponentsPanel', Icon: ComponentFillIcon },
   { id: 'templates', commandId: 'toggleTemplatesPanel', Icon: TemplateIcon },
 ];
 
-const DESIGN_GROUP: RailTab[] = [
+const DESIGN_GROUP: LeftRailTab[] = [
   { id: 'framework', commandId: 'toggleFrameworkPanel', Icon: FrameworkIcon },
   { id: 'variables', commandId: 'toggleVariablesPanel', Icon: VariableIcon },
 ];
 
-const MEDIA_GROUP: RailTab[] = [
+const MEDIA_GROUP: LeftRailTab[] = [
   { id: 'assets', commandId: 'toggleAssetsPanel', Icon: AssetManagerIcon },
   { id: 'cms', commandId: 'toggleCmsPanel', Icon: CmsIcon },
 ];
 
-const HISTORY_GROUP: RailTab[] = [
+const HISTORY_GROUP: LeftRailTab[] = [
   { id: 'history', commandId: 'toggleHistoryPanel', Icon: HistoryIcon },
 ];
 
-/** Left-rail groups. Prop Schema is its own group between Navigator and Layouts. */
+/** Left-rail groups. Prop Schema leads when a component/layout definition is open. */
 export function railGroups(definitionOpen: boolean): RailTab[][] {
   return [
-    NAV_GROUP,
     ...(definitionOpen ? [PROP_SCHEMA_GROUP] : []),
+    NAV_GROUP,
     LIBRARY_GROUP,
     DESIGN_GROUP,
     MEDIA_GROUP,
@@ -165,40 +160,26 @@ export default function PanelRail({
     return () => window.removeEventListener('keydown', onKey);
   }, [onSelect]);
 
-  return (
-    <div className="rail">
-      <FloatingDelayGroup
-        delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
-        timeoutMs={TOOLTIP_WARMUP_MS}
+  const footer = (
+    <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
+      <button
+        className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
+        aria-label="Keyboard Shortcuts"
+        onClick={onToggleShortcuts}
       >
-        {groups.map((group, gi) => (
-          <React.Fragment key={group[0].id}>
-            {gi > 0 ? <div className="rail-divider" role="separator" /> : null}
-            {group.map(({ id, commandId, Icon }) => (
-              <ShortcutTooltip key={id} commandId={commandId} side="left" align="center">
-                <button
-                  className={`rail-btn ${active === id ? 'on' : ''}`}
-                  data-tab={id}
-                  onClick={() => onSelect(id)}
-                >
-                  <Icon size={20} />
-                </button>
-              </ShortcutTooltip>
-            ))}
-          </React.Fragment>
-        ))}
-        <span className="rail-spacer" />
-        <div className="rail-divider" role="separator" />
-        <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
-          <button
-            className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
-            aria-label="Keyboard Shortcuts"
-            onClick={onToggleShortcuts}
-          >
-            <KeyboardIcon size={20} />
-          </button>
-        </ShortcutTooltip>
-      </FloatingDelayGroup>
-    </div>
+        <KeyboardIcon size={20} />
+      </button>
+    </ShortcutTooltip>
+  );
+
+  return (
+    <Rail
+      groups={groups}
+      active={active}
+      onSelect={onSelect}
+      side="left"
+      footer={footer}
+      className="managers"
+    />
   );
 }
