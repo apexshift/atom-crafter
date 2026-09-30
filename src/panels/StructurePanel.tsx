@@ -51,6 +51,7 @@ type CurrentPageInfo = {
 type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'delete';
 
 interface StructurePanelProps {
+  'data-tour'?: string;
   pageState: EditorPageState;
   currentPage?: CurrentPageInfo | null;
   /** Passed by App; unused in this panel (layouts live in LayoutsPanel). */
@@ -112,6 +113,7 @@ interface TreeCtx {
 //  - reordering/reparenting existing nodes (avb/node) the same way
 //  - collapse/expand for nodes with children
 export default function StructurePanel({
+  'data-tour': dataTour,
   pageState,
   currentPage,
   layouts: _layouts,
@@ -244,7 +246,7 @@ export default function StructurePanel({
     // beats an empty panel that reads as something being broken.
     const injected = currentPage?.kind === 'route';
     return (
-      <div className="panel-section grow">
+      <div className="panel-section grow" data-tour={dataTour}>
         <div className="panel-header">
           <h2>Navigator</h2>
         </div>
@@ -266,7 +268,7 @@ export default function StructurePanel({
 
   if (!pageState.editable) {
     return (
-      <div className="panel-section grow">
+      <div className="panel-section grow" data-tour={dataTour}>
         <div className="panel-header">
           <h2>Code</h2>
         </div>
@@ -288,7 +290,7 @@ export default function StructurePanel({
   const model = pageState.model;
   if (!model) {
     return (
-      <div className="panel-section grow">
+      <div className="panel-section grow" data-tour={dataTour}>
         <div className="panel-header">
           <h2>Navigator</h2>
         </div>
@@ -335,7 +337,7 @@ export default function StructurePanel({
   };
 
   return (
-    <div className="panel-section grow">
+    <div className="panel-section grow" data-tour={dataTour}>
       <div className="panel-header">
         <h2>Navigator</h2>
         <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">

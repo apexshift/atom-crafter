@@ -33,6 +33,7 @@ function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; s
 }
 
 export interface StylePanelProps {
+  'data-tour'?: string;
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
@@ -51,6 +52,7 @@ export interface StylePanelProps {
 }
 
 export default function StylePanel({
+  'data-tour': dataTour,
   project,
   model,
   node,
@@ -172,6 +174,7 @@ export default function StylePanel({
     <SoundHere>
     <div
       className={`style-panel-host ${popupOpen ? 'is-locked' : ''}`}
+      data-tour={dataTour}
       ref={hostRef}
       onClick={(event: React.MouseEvent<HTMLDivElement>) => {
         const button = event.target instanceof Element ? event.target.closest('button') : null;

@@ -60,8 +60,10 @@ import {
 import InsertSearch from "./ui/InsertSearch.jsx";
 import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
 import ToursMenu from "./ui/ToursMenu.tsx";
+import CoachMark from "./ui/CoachMark.tsx";
 import { localTourCompletionStore } from "./tourCompletion.ts";
-import { TOURS } from "../shared/tours/tours.ts";
+import { TOURS, BY_ID as TOUR_BY_ID } from "../shared/tours/tours.ts";
+import { resolveStep, isFirstLaunch } from "./tourEngine.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
 import CmsPanel from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
@@ -2587,6 +2589,13 @@ export default function App() {
   const [completedTourIds, setCompletedTourIds] = useState<ReadonlySet<string>>(new Set());
   const tourStoreRef = useRef(localTourCompletionStore());
   const compassButtonRef = useRef<HTMLButtonElement>(null);
+  const [tourRunning, setTourRunning] = useState(false);
+  const [activeTourId, setActiveTourId] = useState<string | null>(null);
+  const activeTourIdRef = useRef<string | null>(null);
+  activeTourIdRef.current = activeTourId;
+  const [tourStepIndex, setTourStepIndex] = useState(0);
+  const tourStepIndexRef = useRef(0);
+  tourStepIndexRef.current = tourStepIndex;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -2646,6 +2655,61 @@ export default function App() {
         setToursOpen(true);
       }
     });
+  }, []);
+
+  const tourQueryFn = useCallback((selector: string): Element | null => {
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    return (rect.width > 0 || rect.height > 0) ? el : null;
+  }, []);
+
+  const finishTour = useCallback(() => {
+    setTourRunning(false);
+    setActiveTourId(null);
+    setTourStepIndex(0);
+    setCompletedTourIds(
+      new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
+    );
+  }, []);
+
+  const startTour = useCallback((tourId: string) => {
+    setActiveTourId(tourId);
+    setTourStepIndex(0);
+    setTourRunning(true);
+    setToursOpen(false);
+  }, []);
+
+  const dismissTour = useCallback(() => {
+    setTourRunning(false);
+    setActiveTourId(null);
+    setTourStepIndex(0);
+  }, []);
+
+  const handleTourNext = useCallback(() => {
+    const tourId = activeTourIdRef.current;
+    if (!tourId) return;
+    const tour = TOUR_BY_ID[tourId];
+    if (!tour) return;
+    const nextIndex = tourStepIndexRef.current + 1;
+    const resolution = resolveStep(tour, nextIndex, tourQueryFn, tourStoreRef.current);
+    if (resolution.kind === 'complete') {
+      finishTour();
+    } else {
+      setTourStepIndex(nextIndex);
+    }
+  }, [tourQueryFn, finishTour]);
+
+  const handleTourPrev = useCallback(() => {
+    setTourStepIndex((i) => Math.max(0, i - 1));
+  }, []);
+
+  // Auto-start Getting Started tour on first launch.
+  useEffect(() => {
+    if (isFirstLaunch(tourStoreRef.current)) {
+      startTour('gettingStarted');
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Open requests from the app menu (⌘E accelerator) and from canvas
@@ -4665,7 +4729,7 @@ export default function App() {
           <ShortcutTooltip commandId="showTours" side="bottom">
             <button
               ref={compassButtonRef}
-              className={`titlebar-btn ${toursOpen ? "on" : ""}`}
+              className={`titlebar-btn ${toursOpen || tourRunning ? "on" : ""}`}
               aria-label="Tours"
               onClick={() => {
                 if (toursOpen) {
@@ -4698,6 +4762,7 @@ export default function App() {
                 side="bottom"
               >
                 <button
+                  data-tour="code-dock-trigger"
                   className={`titlebar-btn ${codeOpen ? "on" : ""}`}
                   aria-label={codeOpen ? "Hide Code" : "Show Code"}
                   onClick={() => {
@@ -4823,6 +4888,7 @@ export default function App() {
             <div className={`panel__pane${leftTab ? '' : ' is-collapsed'}`}>
                 {leftTab === "pages" && (
                   <PagesPanel
+                    data-tour="pages-panel"
                     scan={scan}
                     currentPage={
                       currentPage?.path && typeof currentPage.route === "string"
@@ -4847,6 +4913,7 @@ export default function App() {
                 )}
                 {leftTab === "navigator" && (
                   <StructurePanel
+                    data-tour="navigator-panel"
                     pageState={pageState}
                     currentPage={currentPage}
                     layouts={scan.layouts}
@@ -5158,7 +5225,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="preview">
+          <div className="preview" data-tour="canvas">
             <PreviewPane
               spacingHover={spacingHover}
               devUrl={devUrl}
@@ -5394,6 +5461,7 @@ export default function App() {
                       }}
                     >
                       <StylePanel
+                        data-tour="style-panel"
                         project={project}
                         model={asHostModel(model)}
                         node={selectedNode}
@@ -5781,11 +5849,31 @@ export default function App() {
             <ToursMenu
               style={{ top: rect.bottom + 4, left: rect.left }}
               completedIds={completedTourIds}
-              onStart={() => setToursOpen(false)}
+              onStart={startTour}
               onReset={() => {
                 tourStoreRef.current.resetAll();
                 setCompletedTourIds(new Set());
               }}
+            />
+          );
+        })()}
+
+        {tourRunning && activeTourId && (() => {
+          const tour = TOUR_BY_ID[activeTourId];
+          if (!tour || tourStepIndex >= tour.steps.length) return null;
+          const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
+          if (resolution.kind === 'complete') return null;
+          const resolvedIndex = tour.steps.indexOf(resolution.step);
+          return (
+            <CoachMark
+              step={resolution.step}
+              stepIndex={resolvedIndex >= 0 ? resolvedIndex : tourStepIndex}
+              totalSteps={tour.steps.length}
+              reference={resolution.kind === 'anchored' ? resolution.element : null}
+              {...(resolution.kind === 'unanchored' && { fallback: resolution.message })}
+              onPrev={handleTourPrev}
+              onNext={handleTourNext}
+              onDismiss={dismissTour}
             />
           );
         })()}
