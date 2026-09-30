@@ -35,3 +35,14 @@ from here") — with no settings surface to change that.
 
 Revisit if users actually ask for the other modes, or for a per-property
 dot on the style panel.
+
+## Tour step body — Markdown renderer
+
+From the UI Tour wayfinding effort (#401). `TourStep.body` is a plain string.
+The six orientation tours need no formatting beyond what a plain sentence provides.
+
+If a future tour step needs inline emphasis (e.g. **⌘E**) or a link, swap the
+engine's renderer from a plain text node to a Markdown renderer — the data
+contract stays identical (`body` remains a `string`).
+
+Revisit if a tour step genuinely needs inline formatting that plain text can't express.
