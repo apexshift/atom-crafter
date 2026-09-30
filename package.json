@@ -92,7 +92,8 @@
       "!dist/*.tsbuildinfo",
       "scripts/fix-node-pty-permissions.js",
       "package.json",
-      "node_modules/node-pty/**/*"
+      "node_modules/node-pty/**/*",
+      "node_modules/@astrojs/compiler/**/*"
     ],
     "asarUnpack": [
       "dist/electron/astroParser.js",
