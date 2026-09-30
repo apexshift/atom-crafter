@@ -6,7 +6,26 @@ on:
       - 'v*'
 
 jobs:
+  # Creates the draft release on atom-crafter-releases before either build
+  # job starts. Without this, both jobs race to create the draft and end up
+  # uploading to separate releases — the publish job then sees only one
+  # platform's assets and refuses to go live.
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --repo apexshift/atom-crafter-releases \
+            --title "${TAG#v}" \
+            --draft \
+            --notes ""
+
   build-mac:
+    needs: create-release
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,11 +58,6 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           EP_PRE_RELEASE: false
-          # Upload into a draft. A release that is visible before every
-          # platform has uploaded becomes "latest" with only some of its
-          # assets, and the other platform's updater 404s on its missing
-          # channel file. The publish job below flips the draft once both
-          # builds have landed.
           EP_DRAFT: true
         run: |
           if [ -n "$MAC_CSC_LINK" ] && [ -n "$MAC_CSC_KEY_PASSWORD" ]; then
@@ -60,6 +74,7 @@ jobs:
           fi
 
   build-windows:
+    needs: create-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
