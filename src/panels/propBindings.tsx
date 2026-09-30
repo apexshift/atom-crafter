@@ -320,7 +320,7 @@ export function ExpressionBindingField({
 
   return (
     <>
-      <div className="cpp_expression-binding attr-value-field props-field" ref={wrapRef}>
+      <div className="prop-expression-binding attr-value-field props-field" ref={wrapRef}>
         <ExprInput
           value={value}
           syncValue={value}

@@ -148,7 +148,8 @@
       "Bash(grep -v \"\\\\.examples\\\\.tsx$\")",
       "Skill(diagnosing-bugs)",
       "Bash(npx tsx -e ' *)",
-      "Bash(pnpm eslint *)"
+      "Bash(pnpm eslint *)",
+      "Bash(awk -F: '$2~/panel inspectors/{found=NR; line=$1} found && NR>found && $1>5303{print; if\\(++count>=30\\) exit}')"
     ]
   }
 }

@@ -89,20 +89,20 @@
   /* ── ComponentPropertiesPanel ────────────────────────────────────────────── */
 
   /* Selected-row background in the prop list. */
-  --cpp-row-bg-selected: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  --prop-row-bg-selected: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
   /* Drag handle icon color. */
-  --cpp-grip-color: var(--color-text-tertiary);
+  --prop-grip-color: var(--color-text-tertiary);
   /* Type icon color in a list row. */
-  --cpp-type-icon-color: var(--color-text-tertiary);
+  --prop-type-icon-color: var(--color-text-tertiary);
   /* Required-marker (*) color. */
-  --cpp-required-color: var(--color-warning);
+  --prop-required-color: var(--color-warning);
   /* Insertion line drawn on the row a dragged prop would land above. */
-  --cpp-drop-line-color: var(--color-selection-bg);
+  --prop-drop-line-color: var(--color-selection-bg);
   /* Background of the "too complex to edit" advanced-mode note. */
-  --cpp-advanced-note-bg: var(--color-bg-inset);
+  --prop-note-bg: var(--color-bg-inset);
   /* Inline error text color. */
-  --cpp-error-color: var(--color-danger);
+  --prop-error-color: var(--color-danger);
   /* Autocomplete suggestions dropdown background. */
-  --cpp-suggestions-bg: var(--color-bg-surface);
+  --prop-suggestions-bg: var(--color-bg-surface);
 
 }

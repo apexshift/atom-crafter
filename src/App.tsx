@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -24,7 +23,10 @@ import {
   rendersOwnElement,
 } from "./class/liveClasses.js";
 import { setSoundEnabled } from "./ui/sound.js";
-import { createPreviewWatch, type PreviewProbeResult } from "./previewRecovery.js";
+import {
+  createPreviewWatch,
+  type PreviewProbeResult,
+} from "./previewRecovery.js";
 import { tellCanvas } from "./canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
 import SettingsPane from "./panels/SettingsPane.tsx";
@@ -34,7 +36,11 @@ import PreviewPane from "./panels/PreviewPane.jsx";
 import GitChip from "./panels/GitChip.jsx";
 import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
 import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
-import { mergeBranchAction, deleteBranchAction, tidyUp } from "./git/gitActions.js";
+import {
+  mergeBranchAction,
+  deleteBranchAction,
+  tidyUp,
+} from "./git/gitActions.js";
 import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
@@ -67,7 +73,10 @@ import {
   VOID_TAGS,
   canContainTag,
 } from "./schema/elementSchemas.js";
-import { insertTargetFor as placeInsert, type InsertItem } from "./insertTarget.js";
+import {
+  insertTargetFor as placeInsert,
+  type InsertItem,
+} from "./insertTarget.js";
 import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
 import type { CollectionInfo } from "./dataSuggest.js";
 import { isInlineOnly } from "./ui/RichContent.jsx";
@@ -92,11 +101,22 @@ import { usePageModel, type EditorPageState } from "./page/usePageModel";
 import type { GitInfo, GitResolveMergeRequest } from "./ipc";
 import type { PaneId, DockSelection } from "./code-dock/codeDockBinding.ts";
 import type { Breakpoint } from "./breakpointEditing.ts";
-import type { WireConflictResult, WireMergeClash, ConflictChoices } from "./panels/gitConflictModel.ts";
+import type {
+  WireConflictResult,
+  WireMergeClash,
+  ConflictChoices,
+} from "./panels/gitConflictModel.ts";
 import type { MergeConflictPayload } from "./git/gitActions.js";
 import type { AssetPickRequest } from "./asset/assetPick.ts";
-import type { ScanPage, ScanLayout, InjectedRoute } from "./panels/PagesPanel.tsx";
-import type { PaletteComponent, ComponentUsageResult } from "./panels/PalettePanel.tsx";
+import type {
+  ScanPage,
+  ScanLayout,
+  InjectedRoute,
+} from "./panels/PagesPanel.tsx";
+import type {
+  PaletteComponent,
+  ComponentUsageResult,
+} from "./panels/PalettePanel.tsx";
 import type { SpacingBand } from "./spacingBands.ts";
 import {
   localDockHeightStore,
@@ -119,6 +139,7 @@ import { isInTextField } from "./shortcuts/focus-context";
 import { AppModeContext } from "./shortcuts/appModeContext";
 import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
 import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
+import InspectorRail, { type InspectorTab } from "./ui/InspectorRail.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,
@@ -137,6 +158,7 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
+  serializeImportLines,
   type Node,
   type PageModel,
   type Insertable,
@@ -182,7 +204,6 @@ import {
   ComponentPropertiesIcon,
 } from "./icons/index.ts";
 
-
 // ---------------------------------------------------------------------------
 // App-local types (pragmatic shapes for root typecheck)
 // ---------------------------------------------------------------------------
@@ -197,22 +218,24 @@ type AppSpacingHover = {
 
 type AppCrumb = { id: string; label: string };
 
-type ScanComponent = PaletteComponent & Insertable & {
-  props?: unknown;
-  rest?: boolean;
-  htmlBase?: string;
-  [key: string]: unknown;
-};
+type ScanComponent = PaletteComponent &
+  Insertable & {
+    props?: unknown;
+    rest?: boolean;
+    htmlBase?: string;
+    [key: string]: unknown;
+  };
 
-type ScanLayoutEntry = ScanLayout & Insertable & {
-  slots?: string[];
-  slotText?: boolean;
-  hasRest?: boolean;
-  props?: unknown;
-  htmlBase?: string;
-  rest?: boolean;
-  [key: string]: unknown;
-};
+type ScanLayoutEntry = ScanLayout &
+  Insertable & {
+    slots?: string[];
+    slotText?: boolean;
+    hasRest?: boolean;
+    props?: unknown;
+    htmlBase?: string;
+    rest?: boolean;
+    [key: string]: unknown;
+  };
 
 type ProjectScan = {
   pages: ScanPage[];
@@ -240,18 +263,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
 }
 
-
-
-function asHostModel(value: unknown): { nodes?: import("./style-panel/lib/host.ts").HostNode[] } | null | undefined {
+function asHostModel(
+  value: unknown,
+):
+  | { nodes?: import("./style-panel/lib/host.ts").HostNode[] }
+  | null
+  | undefined {
   if (value == null) return value;
   if (!isRecord(value)) return null;
   return value as { nodes?: import("./style-panel/lib/host.ts").HostNode[] };
 }
 
-function asPropsNode(value: unknown): import("./panels/PropsPanel.tsx").PropsNode | null | undefined {
+function asPropsNode(
+  value: unknown,
+): import("./panels/PropsPanel.tsx").PropsNode | null | undefined {
   if (value == null) return value;
   if (!isRecord(value)) return null;
-  if (typeof value.id !== "string" || typeof value.kind !== "string") return null;
+  if (typeof value.id !== "string" || typeof value.kind !== "string")
+    return null;
   const node: import("./panels/PropsPanel.tsx").PropsNode = {
     id: value.id,
     kind: value.kind,
@@ -261,12 +290,21 @@ function asPropsNode(value: unknown): import("./panels/PropsPanel.tsx").PropsNod
   if (typeof value.test === "string") node.test = value.test;
   if (typeof value.head === "string") node.head = value.head;
   if (typeof value.astroAsset === "boolean") node.astroAsset = value.astroAsset;
-  if (isRecord(value.props)) node.props = value.props as import("./panels/PropsPanel.tsx").PropsNode["props"];
-  if (Array.isArray(value.children)) node.children = (value.children as unknown[]).map(asPropsNode).filter((n): n is NonNullable<ReturnType<typeof asPropsNode>> => n != null) as import("./panels/PropsPanel.tsx").PropsNode["children"];
+  if (isRecord(value.props))
+    node.props =
+      value.props as import("./panels/PropsPanel.tsx").PropsNode["props"];
+  if (Array.isArray(value.children))
+    node.children = (value.children as unknown[])
+      .map(asPropsNode)
+      .filter(
+        (n): n is NonNullable<ReturnType<typeof asPropsNode>> => n != null,
+      ) as import("./panels/PropsPanel.tsx").PropsNode["children"];
   return node;
 }
 
-function asBindCtx(value: unknown): import("./panels/propBindings.tsx").BindCtx | undefined {
+function asBindCtx(
+  value: unknown,
+): import("./panels/propBindings.tsx").BindCtx | undefined {
   if (value == null) return undefined;
   if (!isRecord(value)) return undefined;
   return value as import("./panels/propBindings.tsx").BindCtx;
@@ -294,9 +332,11 @@ function isCreatedComponent(value: unknown): value is CreatedComponent {
 }
 
 function isComponentUsage(value: unknown): value is ComponentUsage {
-  return value == null || (isRecord(value) && (value.files == null || Array.isArray(value.files)));
+  return (
+    value == null ||
+    (isRecord(value) && (value.files == null || Array.isArray(value.files)))
+  );
 }
-
 
 type EditStackEntry = {
   kind: string;
@@ -334,15 +374,22 @@ type CodeWin = {
 
 type DockNudge = { pane: PaneId; seq: number };
 
-type PreviewInfo = { url: string; subject?: string; when?: string | number; [key: string]: unknown };
-
-type RightTabInd = { left: number; width: number };
+type PreviewInfo = {
+  url: string;
+  subject?: string;
+  when?: string | number;
+  [key: string]: unknown;
+};
 
 type VarsGroup = { file: string; index: number };
 
 type BranchSwitch = { from: string; branch: string; files: string[] };
 
-type NodeStatesMap = { hidden?: Iterable<string>; inert?: Iterable<string>; [key: string]: unknown } | null;
+type NodeStatesMap = {
+  hidden?: Iterable<string>;
+  inert?: Iterable<string>;
+  [key: string]: unknown;
+} | null;
 type NodeClassesMap = Record<string, string[] | undefined> | null;
 type RenderedPathsSet = ReadonlySet<string> | string[] | null;
 
@@ -359,9 +406,12 @@ function isWireMergeClash(value: unknown): value is WireMergeClash {
 }
 
 /** Narrow a merge-conflict IPC payload to the shape MergeConflictModal expects. */
-function asWireConflict(value: MergeConflictPayload): WireConflictResult | null {
+function asWireConflict(
+  value: MergeConflictPayload,
+): WireConflictResult | null {
   if (value.conflicted !== true) return null;
-  if (typeof value.branch !== "string" || typeof value.from !== "string") return null;
+  if (typeof value.branch !== "string" || typeof value.from !== "string")
+    return null;
   const filesUnknown: unknown = Reflect.get(value, "files");
   if (!Array.isArray(filesUnknown)) return null;
   const files: WireMergeClash[] = [];
@@ -400,12 +450,17 @@ function asResolveMergeChoices(
 
 function isProjectScan(value: unknown): value is ProjectScan {
   if (!isRecord(value)) return false;
-  return Array.isArray(value.pages) && Array.isArray(value.layouts) && Array.isArray(value.components);
+  return (
+    Array.isArray(value.pages) &&
+    Array.isArray(value.layouts) &&
+    Array.isArray(value.components)
+  );
 }
 
 function asPageNode(value: unknown): Node | null {
   if (!isRecord(value)) return null;
-  if (typeof value.id !== "string" || typeof value.kind !== "string") return null;
+  if (typeof value.id !== "string" || typeof value.kind !== "string")
+    return null;
   return value as Node;
 }
 
@@ -454,7 +509,10 @@ const DEFAULT_TEXT = {
 // Tree helpers (model.nodes is a tree of {id, kind, name?, props?, children?})
 // ---------------------------------------------------------------------------
 
-function countInstancesOf(nodes: Node[] | null | undefined, name: string): number {
+function countInstancesOf(
+  nodes: Node[] | null | undefined,
+  name: string,
+): number {
   let n = 0;
   for (const node of nodes || []) {
     if (node.kind === "component" && node.name === name) n++;
@@ -464,7 +522,10 @@ function countInstancesOf(nodes: Node[] | null | undefined, name: string): numbe
   return n;
 }
 
-function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
+function findNodeById(
+  nodes: Node[] | null | undefined,
+  id: string,
+): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
     if (Array.isArray(node.children)) {
@@ -515,7 +576,11 @@ function isDescendantOf(candidateParent: Node, id: string): boolean {
 
 // Position (index trail) of a node in the tree, for re-selecting the
 // equivalent node after an external reload regenerates ids.
-function pathOfNode(nodes: Node[], id: string, trail: number[] = []): number[] | null {
+function pathOfNode(
+  nodes: Node[],
+  id: string,
+  trail: number[] = [],
+): number[] | null {
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (n.id === id) return [...trail, i];
@@ -528,18 +593,28 @@ function pathOfNode(nodes: Node[], id: string, trail: number[] = []): number[] |
 }
 
 // Ancestor chain (root → … → node) for breadcrumbs.
-function ancestorChain(nodes: Node[], id: string, trail: Node[] = []): Node[] | null {
+function ancestorChain(
+  nodes: Node[],
+  id: string,
+  trail: Node[] = [],
+): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
     if (Array.isArray(node.children)) {
-      const r: Node[] | null = ancestorChain(node.children, id, [...trail, node]);
+      const r: Node[] | null = ancestorChain(node.children, id, [
+        ...trail,
+        node,
+      ]);
       if (r) return r;
     }
   }
   return null;
 }
 
-function nodeAtPath(nodes: Node[] | null | undefined, trail: number[]): Node | null {
+function nodeAtPath(
+  nodes: Node[] | null | undefined,
+  trail: number[],
+): Node | null {
   let list: Node[] | null | undefined = nodes;
   let node: Node | null = null;
   for (const i of trail) {
@@ -606,7 +681,9 @@ function definitionOf(
 const MAP_HEAD_RE =
   /^([\s\S]+?)\.map\(\s*\(\s*([\w$]+)\s*(?:,\s*([\w$]+)\s*)?\)\s*=>\s*\($/;
 
-function splitMapHead(head: unknown): { data: string; item: string; index: string } | null {
+function splitMapHead(
+  head: unknown,
+): { data: string; item: string; index: string } | null {
   const m = String(head).trim().match(MAP_HEAD_RE);
   return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
 }
@@ -669,7 +746,10 @@ function renameLoopVar(nodes: Node[], from: string, to: string): void {
 // First element with this tag, depth-first. Used to land the selection on a
 // layout's <body> when it is opened: the html/head wrapper above it is not
 // what anyone came to edit, and <body> is the page's real root.
-function findElementByTag(nodes: Node[] | null | undefined, tag: string): Node | null {
+function findElementByTag(
+  nodes: Node[] | null | undefined,
+  tag: string,
+): Node | null {
   for (const n of nodes || []) {
     if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
     if (Array.isArray(n.children)) {
@@ -707,7 +787,10 @@ function outermostNode(nodes: Node[] | null | undefined): Node | null {
 // different thing: Astro's dev server serves exactly one of those spellings,
 // and answers the other with a 404 help page. So the project's trailingSlash
 // is applied on the way from one to the other, never before.
-function routeToPath(route: string | null | undefined, trailingSlash: string): string {
+function routeToPath(
+  route: string | null | undefined,
+  trailingSlash: string,
+): string {
   if (!route || route === "/") return route || "/";
   // An extension means a file, not a directory-style route: /rss.xml keeps
   // its shape under every setting, which is also how Astro checks it.
@@ -738,7 +821,9 @@ function chooseImportPath(
 
 // `data.map((item[, index]) => (` → its pieces, or null when the head is
 // hand-written code the loop editor can't model.
-function parseLoopHead(head: unknown): { data: string; item: string; index: string } | null {
+function parseLoopHead(
+  head: unknown,
+): { data: string; item: string; index: string } | null {
   const m = String(head || "").match(
     /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/,
   );
@@ -788,7 +873,11 @@ function holdsInlineText(node: Node | null | undefined): boolean {
 
 export default function App() {
   const [project, setProject] = useState<ProjectRef | null>(null); // {path, name}
-  const [scan, setScan] = useState<ProjectScan>({ pages: [], layouts: [], components: [] });
+  const [scan, setScan] = useState<ProjectScan>({
+    pages: [],
+    layouts: [],
+    components: [],
+  });
   const [projectClasses, setProjectClasses] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState<CurrentPage | null>(null); // active file {path, name, route?, kind}
   // Drill-down trail: [page, component, nested component, …]. The last entry
@@ -836,7 +925,9 @@ export default function App() {
   // One sampled entry per collection the open file reads by name, for the
   // binding picker. Keyed by collection; a name present with a null value has
   // been asked for and has no answer, which stops it being asked again.
-  const [collectionSamples, setCollectionSamples] = useState<Record<string, unknown>>({});
+  const [collectionSamples, setCollectionSamples] = useState<
+    Record<string, unknown>
+  >({});
   // Every collection the project has, so data anywhere in the site is
   // reachable from the picker — not only what this page already reads.
   const [collections, setCollections] = useState<CollectionInfo[]>([]);
@@ -896,7 +987,8 @@ export default function App() {
   // atomcrafter.breakpoints.json, and the single source both the canvas buttons
   // and the style panel's breakpoint list render from, so a breakpoint
   // resolves to the same width in both.
-  const [breakpoints, setBreakpoints] = useState<Breakpoint[]>(DEFAULT_BREAKPOINTS);
+  const [breakpoints, setBreakpoints] =
+    useState<Breakpoint[]>(DEFAULT_BREAKPOINTS);
   useEffect(() => {
     if (!project?.path) return undefined;
     let live = true;
@@ -925,7 +1017,9 @@ export default function App() {
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
   const [revealTick, setRevealTick] = useState(0);
-  const [rightTab, setRightTab] = useState("style"); // style | settings
+  const [rightTab, setRightTab] = useState<
+    "style" | "settings" | "props" | null
+  >("style");
   // ⌘Enter asks the props panel to open Settings and take the caret into the
   // class field — a counter, so pressing it again re-focuses.
   // Git state, read here so the History panel and the title-bar chip cannot
@@ -939,10 +1033,6 @@ export default function App() {
   const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // {url, subject, when}
   const [classFocus, setClassFocus] = useState(0);
   const [contentFocus, setContentFocus] = useState(0);
-  // Sliding highlight behind the active Style/Settings tab, measured from the
-  // buttons so it tracks their real geometry (and any panel resize).
-  const rightTabRefs = useRef<Record<string, HTMLElement | null>>({});
-  const [rightTabInd, setRightTabInd] = useState<RightTabInd | null>(null);
   // The asset request a field is waiting on, and the tab to go back to once
   // it's answered — "Choose Image…" borrows the left panel rather than
   // opening a window over the canvas.
@@ -952,7 +1042,9 @@ export default function App() {
   const [createRequest, setCreateRequest] = useState(0);
   // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
   const [commitRequest, setCommitRequest] = useState(0);
-  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>(null);
+  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>(
+    null,
+  );
   // Branch switch refused because uncommitted work cannot come along —
   // { from, branch, files }. Same question the chip asks; History opens it too.
   const [branchSwitch, setBranchSwitch] = useState<BranchSwitch | null>(null);
@@ -969,7 +1061,10 @@ export default function App() {
   );
 
   const devLogRef = useRef("");
-  const pageStateRef = useRef<PageStateMirror>({ currentPage: null, pageState: null });
+  const pageStateRef = useRef<PageStateMirror>({
+    currentPage: null,
+    pageState: null,
+  });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedIdRef = useRef<string | null>(null);
 
@@ -1057,14 +1152,20 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const persistPage = useCallback(async (pagePath: string, model: PageModel) => {
-    const r = await ipc.page.write({ pagePath, model });
-    if (!r.ok) throw new Error(r.error.message);
-  }, []);
-  const persistSource = useCallback(async (pagePath: string, source: string) => {
-    const r = await ipc.page.writeRaw({ pagePath, source });
-    if (!r.ok) throw new Error(r.error.message);
-  }, []);
+  const persistPage = useCallback(
+    async (pagePath: string, model: PageModel) => {
+      const r = await ipc.page.write({ pagePath, model });
+      if (!r.ok) throw new Error(r.error.message);
+    },
+    [],
+  );
+  const persistSource = useCallback(
+    async (pagePath: string, source: string) => {
+      const r = await ipc.page.writeRaw({ pagePath, source });
+      if (!r.ok) throw new Error(r.error.message);
+    },
+    [],
+  );
 
   const {
     pageState,
@@ -1179,7 +1280,8 @@ export default function App() {
       setBusy(typeof message === "string" ? message : null);
     });
     const offExit = ipc.dev.onExit((data: unknown) => {
-      const log = isRecord(data) && typeof data.log === "string" ? data.log : null;
+      const log =
+        isRecord(data) && typeof data.log === "string" ? data.log : null;
       setDevStatus("off");
       setDevUrl(null);
       if (log) {
@@ -1258,20 +1360,26 @@ export default function App() {
   // Project lifecycle
   // ----------------------------------------------------------------
 
-  const rescan = useCallback(async (projectPath: string): Promise<ProjectScan | null> => {
-    const r = await ipc.project.scan(projectPath);
-    const result = r.ok && isProjectScan(r.value) ? r.value : null;
-    if (result) setScan(result);
-    if (result?.trailingSlash) setTrailingSlash(String(result.trailingSlash));
-    ipc.project
-      .listClasses(projectPath)
-      .then((rc) => {
-        const classes = rc.ok && Array.isArray(rc.value) ? rc.value.filter((c): c is string => typeof c === "string") : [];
-        setProjectClasses(classes);
-      })
-      .catch(() => {});
-    return result;
-  }, []);
+  const rescan = useCallback(
+    async (projectPath: string): Promise<ProjectScan | null> => {
+      const r = await ipc.project.scan(projectPath);
+      const result = r.ok && isProjectScan(r.value) ? r.value : null;
+      if (result) setScan(result);
+      if (result?.trailingSlash) setTrailingSlash(String(result.trailingSlash));
+      ipc.project
+        .listClasses(projectPath)
+        .then((rc) => {
+          const classes =
+            rc.ok && Array.isArray(rc.value)
+              ? rc.value.filter((c): c is string => typeof c === "string")
+              : [];
+          setProjectClasses(classes);
+        })
+        .catch(() => {});
+      return result;
+    },
+    [],
+  );
 
   const startPreview = useCallback(
     async (projectPath: string) => {
@@ -1293,7 +1401,10 @@ export default function App() {
       const value = isRecord(result.value) ? result.value : {};
       const url = typeof value.url === "string" ? value.url : "";
       const external = Boolean(value.external);
-      const resolved = typeof value.trailingSlash === "string" ? value.trailingSlash : undefined;
+      const resolved =
+        typeof value.trailingSlash === "string"
+          ? value.trailingSlash
+          : undefined;
       setDevUrl(url);
       if (resolved) setTrailingSlash(resolved);
       setDevStatus("on");
@@ -1317,7 +1428,8 @@ export default function App() {
 
   const loadProject = useCallback(
     async (projectPath: string) => {
-      const name = projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
+      const name =
+        projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
       setProject({ path: projectPath, name });
       setLeftTab("navigator");
       // Every project opens on its base breakpoint — a breakpoint left over
@@ -1395,7 +1507,8 @@ export default function App() {
     });
     const offOpen = ipc.menu.on("openProject", async () => {
       const openResult = await ipc.project.openDialog();
-      const picked = openResult.ok && isRecord(openResult.value) ? openResult.value : null;
+      const picked =
+        openResult.ok && isRecord(openResult.value) ? openResult.value : null;
       const nextRaw = picked?.projectPath || picked?.path || null;
       const next = typeof nextRaw === "string" ? nextRaw : null;
       if (!next) return;
@@ -1543,7 +1656,12 @@ export default function App() {
   // stack remembers what to come back to (pages and components alike, so
   // nesting works to any depth).
   const openComponent = useCallback(
-    async (name: string, hostPath: string | null | undefined, hostOcc = 0, filePath: string | null = null) => {
+    async (
+      name: string,
+      hostPath: string | null | undefined,
+      hostOcc = 0,
+      filePath: string | null = null,
+    ) => {
       // A tag is only a local binding — `import Layout from
       // '@/layouts/BaseLayout.astro'` renders as <Layout> — so follow the
       // page's own import first, and fall back to matching by filename.
@@ -1571,7 +1689,9 @@ export default function App() {
           spec,
         });
         const file =
-          resolveResult.ok && isRecord(resolveResult.value) && typeof resolveResult.value.path === "string"
+          resolveResult.ok &&
+          isRecord(resolveResult.value) &&
+          typeof resolveResult.value.path === "string"
             ? resolveResult.value.path
             : null;
         if (file && /\.astro$/i.test(file)) {
@@ -1695,7 +1815,11 @@ export default function App() {
   // disposable checkout, so anything typed into them would be thrown away the
   // moment the preview ends, with nothing to say it had happened.
   const previewCommit = useCallback(
-    async (commit: { hash: string; subject?: string; when?: string | number }) => {
+    async (commit: {
+      hash: string;
+      subject?: string;
+      when?: string | number;
+    }) => {
       if (!project) return;
       setBusy("Getting that version ready…");
       try {
@@ -1818,21 +1942,28 @@ export default function App() {
   const projectRef = useRef<ProjectRef | null>(null);
   projectRef.current = project;
 
-  const resolveImportPath = useCallback(async (targetPath: string): Promise<ImportPaths> => {
-    const page = pageStateRef.current.currentPage;
-    if (!page?.path) throw new Error("No page open");
-    const pr = await ipc.page.importPathFor({
-      pagePath: page.path,
-      targetPath,
-      projectPath: projectRef.current?.path,
-    });
-    if (!pr.ok) throw new Error(pr.error.message);
-    if (!isRecord(pr.value)) return {};
-    return {
-      relative: typeof pr.value.relative === "string" ? pr.value.relative : undefined,
-      srcRelative: typeof pr.value.srcRelative === "string" ? pr.value.srcRelative : undefined,
-    };
-  }, []);
+  const resolveImportPath = useCallback(
+    async (targetPath: string): Promise<ImportPaths> => {
+      const page = pageStateRef.current.currentPage;
+      if (!page?.path) throw new Error("No page open");
+      const pr = await ipc.page.importPathFor({
+        pagePath: page.path,
+        targetPath,
+        projectPath: projectRef.current?.path,
+      });
+      if (!pr.ok) throw new Error(pr.error.message);
+      if (!isRecord(pr.value)) return {};
+      return {
+        relative:
+          typeof pr.value.relative === "string" ? pr.value.relative : undefined,
+        srcRelative:
+          typeof pr.value.srcRelative === "string"
+            ? pr.value.srcRelative
+            : undefined,
+      };
+    },
+    [],
+  );
 
   // target: {parentId: string|null, index: number} | null (append at end)
   const addComponent = useCallback(
@@ -1883,20 +2014,23 @@ export default function App() {
   // Where a component is used, for the palette's instance count. Asked of the
   // project (not the open file) so it covers pages and components alike; the
   // component's own file is left out — a file is not one of its own users.
-  const componentUsage = useCallback(async (comp: PaletteComponent): Promise<ComponentUsageResult> => {
-    if (!projectRef.current?.path) return { files: [] };
-    // Reported, never swallowed into an empty list: "we couldn't look" and
-    // "it isn't used anywhere" are opposite answers, and the second one is
-    // the sort of thing somebody acts on.
-    const r = await ipc.component.usage({
-      projectPath: projectRef.current.path,
-      name: comp.name,
-      exclude: typeof comp.path === "string" ? comp.path : undefined,
-    });
-    if (!r.ok) return { error: r.error.message };
-    if (isComponentUsage(r.value)) return r.value ?? { files: [] };
-    return { files: [] };
-  }, []);
+  const componentUsage = useCallback(
+    async (comp: PaletteComponent): Promise<ComponentUsageResult> => {
+      if (!projectRef.current?.path) return { files: [] };
+      // Reported, never swallowed into an empty list: "we couldn't look" and
+      // "it isn't used anywhere" are opposite answers, and the second one is
+      // the sort of thing somebody acts on.
+      const r = await ipc.component.usage({
+        projectPath: projectRef.current.path,
+        name: comp.name,
+        exclude: typeof comp.path === "string" ? comp.path : undefined,
+      });
+      if (!r.ok) return { error: r.error.message };
+      if (isComponentUsage(r.value)) return r.value ?? { files: [] };
+      return { files: [] };
+    },
+    [],
+  );
 
   // Ask the Components panel to open its convert dialog for the current
   // selection. The panel may not be mounted yet (this is often pressed from the
@@ -2072,7 +2206,10 @@ export default function App() {
     async (comp: ScanComponent) => {
       const usage = await componentUsage(comp);
       const files = Array.isArray(usage?.files) ? usage.files : [];
-      const total = files.reduce((n: number, f: { count?: number }) => n + (f.count || 0), 0);
+      const total = files.reduce(
+        (n: number, f: { count?: number }) => n + (f.count || 0),
+        0,
+      );
       const body = usage.error
         ? `Couldn't check where <${comp.name}> is used, so pages using it may break. This removes the file from disk.`
         : total
@@ -2130,7 +2267,10 @@ export default function App() {
   // edit to two files, and the component file is written first: a page that
   // imports a file that isn't there yet is a broken page, however briefly.
   const createComponentFromSelection = useCallback(
-    async (name: string, { withProps = true }: { withProps?: boolean } = {}) => {
+    async (
+      name: string,
+      { withProps = true }: { withProps?: boolean } = {},
+    ) => {
       const page = pageStateRef.current.currentPage;
       const model = pageStateRef.current.pageState?.model;
       const node =
@@ -2162,12 +2302,19 @@ export default function App() {
         targetPath: created.path,
         projectPath: projectRef.current?.path,
       });
-      const paths: ImportPaths | null = pr.ok && isRecord(pr.value)
-        ? {
-            relative: typeof pr.value.relative === "string" ? pr.value.relative : undefined,
-            srcRelative: typeof pr.value.srcRelative === "string" ? pr.value.srcRelative : undefined,
-          }
-        : null;
+      const paths: ImportPaths | null =
+        pr.ok && isRecord(pr.value)
+          ? {
+              relative:
+                typeof pr.value.relative === "string"
+                  ? pr.value.relative
+                  : undefined,
+              srcRelative:
+                typeof pr.value.srcRelative === "string"
+                  ? pr.value.srcRelative
+                  : undefined,
+            }
+          : null;
       // The instance passes each value straight back in under its own name.
       // That's what reconnects it: `title` meant the page's title where this
       // markup used to sit, and it still does, one level out.
@@ -2226,7 +2373,9 @@ export default function App() {
       const proj = projectRef.current;
       if (proj) await rescan(proj.path);
       await openComponent(name, undefined, 0, created.path);
-      showToast(`Created ${typeof created.rel === "string" ? created.rel : name}`);
+      showToast(
+        `Created ${typeof created.rel === "string" ? created.rel : name}`,
+      );
     },
     [openComponent, rescan, showToast],
   );
@@ -2330,7 +2479,11 @@ export default function App() {
             toPagePath: toPage,
             spec: imp.path,
           });
-          if (rb.ok && isRecord(rb.value) && typeof rb.value.path === "string") {
+          if (
+            rb.ok &&
+            isRecord(rb.value) &&
+            typeof rb.value.path === "string"
+          ) {
             nextPath = rb.value.path;
           }
         }
@@ -2357,7 +2510,9 @@ export default function App() {
     applyMutation(
       (model) => {
         const inScope = loopVarsAt(model.nodes, clone.id);
-        const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
+        const lost = (clip.vars || []).filter(
+          (v: string) => !inScope.includes(v),
+        );
         return stripBindingsAt(model, clone.id, lost);
       },
       { immediate: true },
@@ -2510,12 +2665,21 @@ export default function App() {
   // "why did that land next to the section instead of in it?" answer can be
   // read, and tested, without a running app.
   const insertTargetFor = useCallback(
-    (model: PageModel, selId: string | null | undefined, item: InsertItem | InsertSearchItem) => {
+    (
+      model: PageModel,
+      selId: string | null | undefined,
+      item: InsertItem | InsertSearchItem,
+    ) => {
       let insertItemArg: InsertItem = null;
-      if (item != null && item.type === "component" && typeof item.name === "string") {
+      if (
+        item != null &&
+        item.type === "component" &&
+        typeof item.name === "string"
+      ) {
         insertItemArg = { type: "component", name: item.name };
       } else if (item != null && item.type === "element") {
-        const tag = "tag" in item && typeof item.tag === "string" ? item.tag : null;
+        const tag =
+          "tag" in item && typeof item.tag === "string" ? item.tag : null;
         if (tag) insertItemArg = { type: "element", tag };
       }
       // Non element/component insertables are placed with a null item hint —
@@ -2695,16 +2859,6 @@ export default function App() {
           if (openCodeDockRef.current?.()) e.preventDefault();
           return;
         }
-        case "showStylePanel": {
-          e.preventDefault();
-          setRightTab("style");
-          return;
-        }
-        case "showSettingsPanel": {
-          e.preventDefault();
-          setRightTab("settings");
-          return;
-        }
         case "deleteElement": {
           const selId = selectedIdRef.current;
           if (!selId || selId === "frontmatter") return;
@@ -2724,8 +2878,8 @@ export default function App() {
       }
     };
     // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
-    // makeComponent, editCodeForSelection, focusClassField, showStylePanel,
-    // showSettingsPanel — dispatched through the matcher.
+    // makeComponent, editCodeForSelection, focusClassField — dispatched through the matcher.
+    // showStylePanel, showSettingsPanel, showPropsPanel — owned by InspectorRail.
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [removeNode, duplicateNode, redo]);
@@ -2803,8 +2957,7 @@ export default function App() {
           projectPath: projectRef.current?.path,
           keys: selectionKeysRef.current,
         });
-        const copied =
-          res.ok && isRecord(res.value) && res.value.ok === true;
+        const copied = res.ok && isRecord(res.value) && res.value.ok === true;
         if (copied) showToast("Selection copied — paste it into your AI chat.");
         else showToast("Nothing selected to copy.", "error");
       }),
@@ -2934,9 +3087,13 @@ export default function App() {
     }
     let live = true;
     ipc.project.injectedRoutes({ projectPath: project.path }).then((r) => {
-      if (live) setInjectedRoutes(
+      if (live)
+        setInjectedRoutes(
           r.ok && isRecord(r.value) && Array.isArray(r.value.routes)
-            ? r.value.routes.filter((x): x is { route: string; from?: string } => isRecord(x) && typeof x.route === "string")
+            ? r.value.routes.filter(
+                (x): x is { route: string; from?: string } =>
+                  isRecord(x) && typeof x.route === "string",
+              )
             : [],
         );
     });
@@ -2971,14 +3128,17 @@ export default function App() {
           return;
         }
         const entries =
-        isRecord(r.value) && Array.isArray(r.value.entries)
-          ? r.value.entries.filter((x): x is DynamicEntry => isRecord(x))
-          : [];
-      setDynamicPaths(entries);
+          isRecord(r.value) && Array.isArray(r.value.entries)
+            ? r.value.entries.filter((x): x is DynamicEntry => isRecord(x))
+            : [];
+        setDynamicPaths(entries);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list.
         setDynamicIndex((i) => (i < entries.length ? i : 0));
-        const dynErr = isRecord(r.value) && typeof r.value.error === "string" ? r.value.error : null;
+        const dynErr =
+          isRecord(r.value) && typeof r.value.error === "string"
+            ? r.value.error
+            : null;
         if (dynErr) setDynamicError(dynErr);
         else setDynamicError(null);
       });
@@ -3008,51 +3168,45 @@ export default function App() {
   useEffect(() => {
     if (!project?.path) return undefined;
     let live = true;
-    ipc.content
-      .collections(project.path)
-      .then(
-        (r) => {
-          if (!live) return;
-          const cols =
-            (() => {
-              const emptyCols: CollectionInfo[] = [];
-              if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))) return emptyCols;
-              const cols: CollectionInfo[] = [];
-              for (const c of r.value.collections) {
-                if (!isRecord(c) || typeof c.name !== "string") continue;
-                cols.push({
-                  name: c.name,
-                  count: typeof c.count === "number" ? c.count : undefined,
-                });
-              }
-              return cols;
-            })();
-          setCollections(cols);
-        },
-      );
+    ipc.content.collections(project.path).then((r) => {
+      if (!live) return;
+      const cols = (() => {
+        const emptyCols: CollectionInfo[] = [];
+        if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections)))
+          return emptyCols;
+        const cols: CollectionInfo[] = [];
+        for (const c of r.value.collections) {
+          if (!isRecord(c) || typeof c.name !== "string") continue;
+          cols.push({
+            name: c.name,
+            count: typeof c.count === "number" ? c.count : undefined,
+          });
+        }
+        return cols;
+      })();
+      setCollections(cols);
+    });
     const off = ipc.cms.onChanged(() => {
-      ipc.content
-        .collections(project.path)
-        .then(
-          (r) => {
-          if (!live) return;
-          const cols =
-            (() => {
-              const emptyCols: CollectionInfo[] = [];
-              if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))) return emptyCols;
-              const cols: CollectionInfo[] = [];
-              for (const c of r.value.collections) {
-                if (!isRecord(c) || typeof c.name !== "string") continue;
-                cols.push({
-                  name: c.name,
-                  count: typeof c.count === "number" ? c.count : undefined,
-                });
-              }
-              return cols;
-            })();
-          setCollections(cols);
-        },
-        );
+      ipc.content.collections(project.path).then((r) => {
+        if (!live) return;
+        const cols = (() => {
+          const emptyCols: CollectionInfo[] = [];
+          if (
+            !(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))
+          )
+            return emptyCols;
+          const cols: CollectionInfo[] = [];
+          for (const c of r.value.collections) {
+            if (!isRecord(c) || typeof c.name !== "string") continue;
+            cols.push({
+              name: c.name,
+              count: typeof c.count === "number" ? c.count : undefined,
+            });
+          }
+          return cols;
+        })();
+        setCollections(cols);
+      });
     });
     return () => {
       live = false;
@@ -3088,7 +3242,7 @@ export default function App() {
           })
           .then((r) => [
             w.key,
-            r.ok && isRecord(r.value) ? r.value.entry ?? null : null,
+            r.ok && isRecord(r.value) ? (r.value.entry ?? null) : null,
           ]),
       ),
     )
@@ -3201,9 +3355,9 @@ export default function App() {
         return;
       }
       const abs =
-      typeof picked.abs === "string"
-        ? picked.abs
-        : `${projectRef.current?.path || ""}/${picked.rel}`;
+        typeof picked.abs === "string"
+          ? picked.abs
+          : `${projectRef.current?.path || ""}/${picked.rel}`;
       const ipr = await ipc.page.importPathFor({
         pagePath: page.path,
         targetPath: abs,
@@ -3211,8 +3365,14 @@ export default function App() {
       });
       if (!ipr.ok || !isRecord(ipr.value)) return;
       const paths: ImportPaths = {
-        relative: typeof ipr.value.relative === "string" ? ipr.value.relative : undefined,
-        srcRelative: typeof ipr.value.srcRelative === "string" ? ipr.value.srcRelative : undefined,
+        relative:
+          typeof ipr.value.relative === "string"
+            ? ipr.value.relative
+            : undefined,
+        srcRelative:
+          typeof ipr.value.srcRelative === "string"
+            ? ipr.value.srcRelative
+            : undefined,
       };
       // Reuse the binding if this file is already imported — importing the
       // same asset twice under two names is just noise. Picking a second
@@ -3248,7 +3408,10 @@ export default function App() {
         nodeId,
         name,
         paths
-          ? { importPath: chooseImportPath(state.model, paths) || paths.relative || "" }
+          ? {
+              importPath:
+                chooseImportPath(state.model, paths) || paths.relative || "",
+            }
           : undefined,
       );
       return true;
@@ -3273,7 +3436,11 @@ export default function App() {
         if (seq !== layoutSeq.current) return;
         applyChangeLayout(
           layoutName && layout
-            ? { name: layout.name, importPath: rel || "", relativePath: rel || "" }
+            ? {
+                name: layout.name,
+                importPath: rel || "",
+                relativePath: rel || "",
+              }
             : null,
         );
         return;
@@ -3485,7 +3652,7 @@ export default function App() {
   // matching how the file is serialized).
   const frontmatterCode = model
     ? [
-        ...model.imports.map((i) => `import ${i.name} from '${i.path}';`),
+        ...serializeImportLines(model.imports),
         ...(model.extraFrontmatter ? ["", model.extraFrontmatter] : []),
       ].join("\n")
     : "";
@@ -3499,7 +3666,7 @@ export default function App() {
     ipc.content.sampleEntry({ devUrl, name }).then((r) =>
       setCollectionSamples((prev) => ({
         ...prev,
-        [name]: r.ok && isRecord(r.value) ? r.value.entry ?? null : null,
+        [name]: r.ok && isRecord(r.value) ? (r.value.entry ?? null) : null,
       })),
     );
   };
@@ -3541,7 +3708,9 @@ export default function App() {
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
   useEffect(() => {
-    if (selectedId && selectsComponentOrLayout) setRightTab("settings");
+    if (!selectedId) return;
+    if (selectsComponentOrLayout) setRightTab("props");
+    else setRightTab((t) => (t === "props" ? "settings" : t));
   }, [selectedId, selectsComponentOrLayout]);
 
   // Navigator selection as the code dock binding understands it.
@@ -3638,14 +3807,22 @@ export default function App() {
   })();
   // A component whose Props extends HTMLAttributes<"tag"> also accepts that
   // element's built-in attributes — merge them in after its own props.
-  const schemaFor = (entry: unknown): { name: string; [key: string]: unknown }[] => {
+  const schemaFor = (
+    entry: unknown,
+  ): { name: string; [key: string]: unknown }[] => {
     if (!isRecord(entry)) return [];
     const ownRaw = entry.schema;
-    const own: { name: string; [key: string]: unknown }[] = Array.isArray(ownRaw)
-      ? ownRaw.filter((f): f is { name: string; [key: string]: unknown } => isRecord(f) && typeof f.name === "string")
+    const own: { name: string; [key: string]: unknown }[] = Array.isArray(
+      ownRaw,
+    )
+      ? ownRaw.filter(
+          (f): f is { name: string; [key: string]: unknown } =>
+            isRecord(f) && typeof f.name === "string",
+        )
       : [];
     const ownNames = new Set(own.map((f) => f.name));
-    const extendsTag = typeof entry.extendsTag === "string" ? entry.extendsTag : null;
+    const extendsTag =
+      typeof entry.extendsTag === "string" ? entry.extendsTag : null;
     const inherited = extendsTag
       ? getElementSchema(extendsTag).filter((f) => !ownNames.has(f.name))
       : [];
@@ -3706,7 +3883,9 @@ export default function App() {
           scan.layouts.find((l) => l.name === currentLayoutName)?.slots || null;
       } else if (parent.kind === "component") {
         const slots = insertables.find((c) => c.name === parent.name)?.slots;
-        slotOptions = Array.isArray(slots) ? slots.filter((s): s is string => typeof s === "string") : null;
+        slotOptions = Array.isArray(slots)
+          ? slots.filter((s): s is string => typeof s === "string")
+          : null;
       }
     }
   }
@@ -3736,7 +3915,10 @@ export default function App() {
   // field showing `{heading}` could not say what heading was. The instance
   // says: it is in the file this one was opened from, at the focused path, and
   // the page's own scope is what its expressions come to.
-  const [instanceProps, setInstanceProps] = useState<Record<string, unknown> | null>(null);
+  const [instanceProps, setInstanceProps] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
   const focusOf =
     currentPage?.kind === "component" ? currentPage.focusPath : null;
   const hostFile = editStack.length > 1 ? editStack[0] : null;
@@ -3752,7 +3934,9 @@ export default function App() {
         const hostModel =
           rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
         if (dropped || !hostModel) return;
-        const trail = (String(focusOf).split("|").pop() || "0").split(".").map(Number);
+        const trail = (String(focusOf).split("|").pop() || "0")
+          .split(".")
+          .map(Number);
         const instance = nodeAtPath(hostModel.nodes, trail);
         if (!instance) {
           setInstanceProps(null);
@@ -3887,7 +4071,10 @@ export default function App() {
       if (!project) return;
       const ra = await ipc.assets.readText({ projectPath: project.path, rel });
       if (!ra.ok || !isRecord(ra.value) || typeof ra.value.text !== "string") {
-        showToast(ra.ok ? "Couldn't read that file." : ra.error.message, "error");
+        showToast(
+          ra.ok ? "Couldn't read that file." : ra.error.message,
+          "error",
+        );
         return;
       }
       const text = ra.value.text;
@@ -3925,7 +4112,12 @@ export default function App() {
         return false;
       }
       const r = isRecord(rr.value) ? rr.value : null;
-      if (!r || r.ok !== true || typeof r.text !== "string" || typeof r.rel !== "string") {
+      if (
+        !r ||
+        r.ok !== true ||
+        typeof r.text !== "string" ||
+        typeof r.rel !== "string"
+      ) {
         showToast(
           r && r.reason === "too-large"
             ? "That file is too large to edit in the app."
@@ -3960,8 +4152,8 @@ export default function App() {
       if (fileSaveTimer.current != null) clearTimeout(fileSaveTimer.current);
       fileSaveTimer.current = setTimeout(() => {
         const proj = project;
-      if (!proj) return;
-      write({ projectPath: proj.path, rel, text }).then((r) => {
+        if (!proj) return;
+        write({ projectPath: proj.path, rel, text }).then((r) => {
           if (!r.ok) showToast(`Save failed: ${r.error.message}`, "error");
         });
       }, 300);
@@ -4002,7 +4194,8 @@ export default function App() {
 
   // A marker path may arrive namespaced (src/…/Card.astro|0.1). The index trail
   // after the pipe is what addresses a node in the open file's tree.
-  const trailOf = (p: string) => String(p).split("|").pop()!.split(".").map(Number);
+  const trailOf = (p: string) =>
+    String(p).split("|").pop()!.split(".").map(Number);
   // An edit renumbers paths, so a report from before it describes nodes that
   // have since moved. Drop it and show nothing until the page has re-rendered
   // and said so again — a marker on the wrong row is worse than none.
@@ -4014,7 +4207,9 @@ export default function App() {
 
   // What the spacing box is pointing at, drawn over the selected element on the
   // canvas — see spacingBands.js.
-  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>(null);
+  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>(
+    null,
+  );
 
   const crumbs: AppCrumb[] = [];
   if (currentPage)
@@ -4117,7 +4312,7 @@ export default function App() {
   }, [nodeStates, model, editedRel]);
 
   const pathFor = (id: string | null | undefined) => {
-      if (!id) return null;
+    if (!id) return null;
     if (!model || !id) return null;
     const trail = pathOfNode(model.nodes, id);
     if (!trail) return null;
@@ -4163,23 +4358,6 @@ export default function App() {
             ? `${openRel}#${leafTrail.join(".")}`
             : `${openRel}#`,
       ];
-
-  // Position the Style/Settings highlight: on tab change, when the panel first
-  // appears, and whenever the tab strip's width changes.
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = rightTabRefs.current[rightTab];
-      setRightTabInd(
-        el ? { left: el.offsetLeft, width: el.offsetWidth } : null,
-      );
-    };
-    measure();
-    const strip = rightTabRefs.current[rightTab]?.parentElement;
-    if (!strip || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(strip);
-    return () => ro.disconnect();
-  }, [rightTab, pageState?.editable]);
 
   const overlayInfo = (p: string) => {
     if (!model || !p) return null;
@@ -4284,7 +4462,8 @@ export default function App() {
         ? {
             index: dynamicIndex,
             count: dynamicPaths.length,
-            label: typeof dynamicEntry?.label === "string" ? dynamicEntry.label : "",
+            label:
+              typeof dynamicEntry?.label === "string" ? dynamicEntry.label : "",
             onStep: (dir: number) =>
               setDynamicIndex(
                 (i) => (i + dir + dynamicPaths.length) % dynamicPaths.length,
@@ -4326,7 +4505,8 @@ export default function App() {
   const nestedTrail =
     definitionOpen && nestedInstanceDefinition
       ? {
-          definitionLabel: propSchemaFileLabel || currentPage?.name || "definition",
+          definitionLabel:
+            propSchemaFileLabel || currentPage?.name || "definition",
           instanceLabel:
             selectedId === "layout"
               ? currentLayoutName || nestedInstanceDefinition.name
@@ -4565,7 +4745,7 @@ export default function App() {
         </div>
 
         <div className="main">
-          <div className="panel left">
+          <div className="panel managers">
             <PanelRail
               shortcutsOpen={shortcutsOpen}
               onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
@@ -4574,8 +4754,7 @@ export default function App() {
               onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
             />
 
-            {leftTab && (
-              <div className="panel__pane">
+            <div className={`panel__pane${leftTab ? '' : ' is-collapsed'}`}>
                 {leftTab === "pages" && (
                   <PagesPanel
                     scan={scan}
@@ -4676,7 +4855,10 @@ export default function App() {
                         void selectPage(page);
                         return;
                       }
-                      const base = entry.rel?.split("/").pop() ?? entry.path.split("/").pop() ?? "";
+                      const base =
+                        entry.rel?.split("/").pop() ??
+                        entry.path.split("/").pop() ??
+                        "";
                       const name = base.replace(/\.astro$/, "");
                       void openComponent(name, undefined, 0, entry.path);
                     }}
@@ -4907,11 +5089,10 @@ export default function App() {
                     onRecordUndo={pushCommand}
                   />
                 )}
-              </div>
-            )}
+            </div>
           </div>
 
-          <div className="center">
+          <div className="preview">
             <PreviewPane
               spacingHover={spacingHover}
               devUrl={devUrl}
@@ -4980,7 +5161,9 @@ export default function App() {
                   return;
                 }
                 if (Array.isArray(paths)) {
-                  setRenderedPaths(paths.filter((p): p is string => typeof p === "string"));
+                  setRenderedPaths(
+                    paths.filter((p): p is string => typeof p === "string"),
+                  );
                 }
               }}
               onNodeStates={(states: unknown) => {
@@ -4997,7 +5180,8 @@ export default function App() {
                 }
                 const next: Record<string, string[] | undefined> = {};
                 for (const [k, v] of Object.entries(classes)) {
-                  if (Array.isArray(v) && v.every((x) => typeof x === "string")) next[k] = v;
+                  if (Array.isArray(v) && v.every((x) => typeof x === "string"))
+                    next[k] = v;
                   else if (v == null) next[k] = undefined;
                 }
                 setNodeClasses(next);
@@ -5009,7 +5193,8 @@ export default function App() {
                 // matching what a single click there selects.
                 if (!p) {
                   if (layoutNode)
-                    if (layoutNode.name) openComponent(layoutNode.name, pathFor("layout"));
+                    if (layoutNode.name)
+                      openComponent(layoutNode.name, pathFor("layout"));
                   return;
                 }
                 const n = model && nodeAtPath(model.nodes, trailOf(p));
@@ -5096,9 +5281,10 @@ export default function App() {
             <div className="preview-mode old-version">
               <div className="preview-banner">
                 <span className="preview-banner-text">
-                  You’re looking at <strong>{String(previewInfo.subject ?? "")}</strong> — how
-                  the site was {relativeTime(String(previewInfo.when ?? ""))}. This is a look,
-                  not a place to work.
+                  You’re looking at{" "}
+                  <strong>{String(previewInfo.subject ?? "")}</strong> — how the
+                  site was {relativeTime(String(previewInfo.when ?? ""))}. This
+                  is a look, not a place to work.
                 </span>
                 <button
                   className="preview-banner-exit"
@@ -5114,193 +5300,293 @@ export default function App() {
             </div>
           )}
 
-          <div className={`panel right${pageState?.editable && !previewRef ? "" : " is-pending"}`}>
-            {pageState?.editable && !previewRef && (
+          <div
+            className={`panel inspectors${pageState?.editable && !previewRef ? "" : " is-pending"}`}
+          >
+            {pageState?.editable && !previewRef ? (
               <>
-              {animOpen && <AnimationsInspector s={anim} />}
-              <div style={{ display: animOpen ? "none" : "contents" }}>
-                <div className="right-tabs">
-                  {rightTabInd && (
-                    <span
-                      className="right-tabs-indicator"
-                      style={rightTabInd}
-                    />
-                  )}
-                  {[
-                    {
-                      id: "settings",
-                      label: "Settings",
-                      commandId: "showSettingsPanel",
-                    },
-                    {
-                      id: "style",
-                      label: "Style",
-                      commandId: "showStylePanel",
-                    },
-                  ].map((t) => (
-                    <ShortcutTooltip
-                      key={t.id}
-                      commandId={t.commandId}
-                      side="bottom"
-                    >
-                      <button
-                        ref={(el) => {
-                    rightTabRefs.current[t.id] = el;
-                  }}
-                        className={rightTab === t.id ? "on" : ""}
-                        onClick={() => setRightTab(t.id)}
-                      >
-                        {t.label}
-                      </button>
-                    </ShortcutTooltip>
-                  ))}
-                </div>
-                {/* Stay mounted (hidden) like Settings: the canvas breakpoint
-                buttons read differingBreakpoints from the style panel host. */}
-                <div
-                  style={{
-                    display: rightTab === "style" ? "contents" : "none",
-                  }}
-                >
-                  <StylePanel
-                    project={project}
-                    model={asHostModel(model)}
-                    node={selectedNode}
-                    device={device}
-                    breakpoints={breakpoints}
-                    onWriteStyleNode={(nodeId, css, immediate) => {
-                      // Editing a component: a <style> block of the PAGE is not in
-                      // the model this writes into, and mutating nothing would look
-                      // like a save. Report it instead — the panel holds the edit
-                      // and writes it when the component closes.
-                      const model = pageStateRef.current.pageState?.model;
-                      if (!model || !findNodeById(model.nodes, nodeId))
-                        return false;
-                      setNodeText(nodeId, css, undefined, immediate || "live");
-                      return true;
-                    }}
-                    onSelectNode={setSelectedId}
-                    onRecordUndo={pushCommand}
-                    onAddClass={(name) => {
-                if (selectedId) addClassToNode(selectedId, name);
-              }}
-                    onSpacingHover={setSpacingHover}
-                    pathOf={pathFor}
-                    renderedClasses={selectedClasses}
-                    projectClasses={projectClasses}
-                    historyTick={historyTick}
-                    openFilePath={
-                      editStack[editStack.length - 1]?.path ||
-                      currentPage?.path ||
-                      null
+                {animOpen && <AnimationsInspector s={anim} />}
+                <div style={{ display: animOpen ? "none" : "contents" }}>
+                  <InspectorRail
+                    active={rightTab}
+                    onSelect={(id) =>
+                      setRightTab((t) =>
+                        t === id ? null : (id as InspectorTab),
+                      )
                     }
+                    propsEnabled={selectsComponentOrLayout}
                   />
-                </div>
-                <div
-                  style={{
-                    display: rightTab === "settings" ? "contents" : "none",
-                  }}
-                >
-                  <SettingsPane
-                    nestedTrail={nestedTrail}
-                    onOpenSchema={nestedTrail ? openNestedSchema : undefined}
+
+                  {/* Stay mounted: the canvas breakpoint buttons read
+                    differingBreakpoints from the style panel host. */}
+                  <div
+                    className={`panel__pane${rightTab ? "" : " is-collapsed"}`}
                   >
-                  <PropsPanel
-                    node={asPropsNode(selectedNode)}
-                    focusClass={classFocus}
-                    focusContent={contentFocus}
-                    isLayout={selectedId === "layout"}
-                    layouts={scan.layouts}
-                    currentLayoutName={currentLayoutName}
-                    onChangeLayout={(layout: unknown) => {
-                      if (typeof layout === "string") void changeLayout(layout);
-                      else if (layout == null) void changeLayout("");
-                    }}
-                    schema={selectedSchema}
-                    slotOptions={slotOptions ?? undefined}
-                    // Whether this component takes default slot content — the same
-                    // test used to decide what an insert or paste can go inside.
-                    takesSlotText={
-                      selectedNode?.kind === "component" &&
-                      (
-                        insertables.find((c) => c.name === selectedNode.name)
-                          ?.slots || []
-                      ).includes("default")
-                    }
-                    loopContext={asBindCtx(loopContext)}
-                    bindContext={asBindCtx(bindContext)}
-                    linkContext={linkContext}
-                    projectClasses={projectClasses}
-                    allowAttrs={
-                      selectedNode?.kind === "element" ||
-                      // A dynamic tag renders a real element, so it takes attributes
-                      // even though it has no component file behind it.
-                      !!selectedNode?.dynamicTag ||
-                      (selectedNode?.kind === "component" &&
-                        !!insertables.find((c) => c.name === selectedNode.name)
-                          ?.hasRest)
-                    }
-                    comment={
-                      model && selectedId
-                        ? noteText(commentAbove(model, selectedId)?.value)
-                        : undefined
-                    }
-                    onSetComment={(text) => {
-                      if (selectedId) setComment(selectedId, text);
-                    }}
-                    onSetProp={(propName, value, immediate) => {
-                      if (selectedId) setProp(selectedId, propName, value, immediate);
-                    }}
-                    onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
-                    onSetAssetProp={(nodeId, propName, picked) =>
-                      setAssetProp(nodeId, propName, picked)
-                    }
-                    onRenameProp={(oldName, newName) => {
-                      if (selectedId) renameProp(selectedId, oldName, newName);
-                    }}
-                    // A capital is a component name; anything else is a tag. The
-                    // component path answers whether the name resolves, so the
-                    // field can put the old value back when it doesn't.
-                    onChangeTag={async (tag) => {
-                      if (!selectedId) return false;
-                      if (/^[A-Z]/.test(tag)) return changeNodeKind(selectedId, tag);
-                      await changeElementTag(selectedId, tag);
-                      return true;
-                    }}
-                    tagOptions={tagOptions}
-                    onSetText={(value, renames) => {
-                      if (selectedId === "frontmatter") setFrontmatter(value);
-                      else if (selectedId) setNodeText(selectedId, value, renames);
-                    }}
-                    onSetContent={(value) => {
-                      if (selectedId) setNodeContent(selectedId, value);
-                    }}
-                    onSetInline={(kids) => {
-                      if (!selectedId) return;
-                      const asNodes: Node[] = [];
-                      for (const k of kids) {
-                        const node = asPageNode(k);
-                        if (node) asNodes.push(node);
-                      }
-                      setNodeInline(selectedId, asNodes);
-                    }}
-                    onOpenCode={openOrFocusCodeDock}
-                    onSetFrontmatter={setExtraFrontmatter}
-                    frontmatterSource={frontmatterCode}
-                    onOpenSymbol={openSymbolFile}
-                    onToggleElse={(want) => {
-                      if (selectedId) toggleElseBranch(selectedId, want);
-                    }}
-                    projectPath={project.path}
-                    filePath={
-                      editStack[editStack.length - 1]?.path ||
-                      currentPage?.path ||
-                      undefined
-                    }
-                  />
-                  </SettingsPane>
+                    <div
+                      style={{
+                        display: rightTab === "style" ? "contents" : "none",
+                      }}
+                    >
+                      <StylePanel
+                        project={project}
+                        model={asHostModel(model)}
+                        node={selectedNode}
+                        device={device}
+                        breakpoints={breakpoints}
+                        onWriteStyleNode={(nodeId, css, immediate) => {
+                          // Editing a component: a <style> block of the PAGE is not in
+                          // the model this writes into, and mutating nothing would look
+                          // like a save. Report it instead — the panel holds the edit
+                          // and writes it when the component closes.
+                          const model = pageStateRef.current.pageState?.model;
+                          if (!model || !findNodeById(model.nodes, nodeId))
+                            return false;
+                          setNodeText(
+                            nodeId,
+                            css,
+                            undefined,
+                            immediate || "live",
+                          );
+                          return true;
+                        }}
+                        onSelectNode={setSelectedId}
+                        onRecordUndo={pushCommand}
+                        onAddClass={(name) => {
+                          if (selectedId) addClassToNode(selectedId, name);
+                        }}
+                        onSpacingHover={setSpacingHover}
+                        pathOf={pathFor}
+                        renderedClasses={selectedClasses}
+                        projectClasses={projectClasses}
+                        historyTick={historyTick}
+                        openFilePath={
+                          editStack[editStack.length - 1]?.path ||
+                          currentPage?.path ||
+                          null
+                        }
+                      />
+                    </div>
+                    {rightTab === "settings" && (
+                      <SettingsPane
+                        nestedTrail={nestedTrail}
+                        onOpenSchema={
+                          nestedTrail ? openNestedSchema : undefined
+                        }
+                      >
+                        <PropsPanel
+                          node={asPropsNode(selectedNode)}
+                          focusClass={classFocus}
+                          focusContent={contentFocus}
+                          hideSchemaProps={selectsComponentOrLayout}
+                          isLayout={selectedId === "layout"}
+                          layouts={scan.layouts}
+                          currentLayoutName={currentLayoutName}
+                          onChangeLayout={(layout: unknown) => {
+                            if (typeof layout === "string")
+                              void changeLayout(layout);
+                            else if (layout == null) void changeLayout("");
+                          }}
+                          schema={selectedSchema}
+                          slotOptions={slotOptions ?? undefined}
+                          // Whether this component takes default slot content — the same
+                          // test used to decide what an insert or paste can go inside.
+                          takesSlotText={
+                            selectedNode?.kind === "component" &&
+                            (
+                              insertables.find(
+                                (c) => c.name === selectedNode.name,
+                              )?.slots || []
+                            ).includes("default")
+                          }
+                          loopContext={asBindCtx(loopContext)}
+                          bindContext={asBindCtx(bindContext)}
+                          linkContext={linkContext}
+                          projectClasses={projectClasses}
+                          allowAttrs={
+                            selectedNode?.kind === "element" ||
+                            // A dynamic tag renders a real element, so it takes attributes
+                            // even though it has no component file behind it.
+                            !!selectedNode?.dynamicTag ||
+                            (selectedNode?.kind === "component" &&
+                              !!insertables.find(
+                                (c) => c.name === selectedNode.name,
+                              )?.hasRest)
+                          }
+                          comment={
+                            model && selectedId
+                              ? noteText(commentAbove(model, selectedId)?.value)
+                              : undefined
+                          }
+                          onSetComment={(text) => {
+                            if (selectedId) setComment(selectedId, text);
+                          }}
+                          onSetProp={(propName, value, immediate) => {
+                            if (selectedId)
+                              setProp(selectedId, propName, value, immediate);
+                          }}
+                          onSetProps={(nodeId, patch) =>
+                            setProps(nodeId, patch)
+                          }
+                          onSetAssetProp={(nodeId, propName, picked) =>
+                            setAssetProp(nodeId, propName, picked)
+                          }
+                          onRenameProp={(oldName, newName) => {
+                            if (selectedId)
+                              renameProp(selectedId, oldName, newName);
+                          }}
+                          // A capital is a component name; anything else is a tag. The
+                          // component path answers whether the name resolves, so the
+                          // field can put the old value back when it doesn't.
+                          onChangeTag={async (tag) => {
+                            if (!selectedId) return false;
+                            if (/^[A-Z]/.test(tag))
+                              return changeNodeKind(selectedId, tag);
+                            await changeElementTag(selectedId, tag);
+                            return true;
+                          }}
+                          tagOptions={tagOptions}
+                          onSetText={(value, renames) => {
+                            if (selectedId === "frontmatter")
+                              setFrontmatter(value);
+                            else if (selectedId)
+                              setNodeText(selectedId, value, renames);
+                          }}
+                          onSetContent={(value) => {
+                            if (selectedId) setNodeContent(selectedId, value);
+                          }}
+                          onSetInline={(kids) => {
+                            if (!selectedId) return;
+                            const asNodes: Node[] = [];
+                            for (const k of kids) {
+                              const node = asPageNode(k);
+                              if (node) asNodes.push(node);
+                            }
+                            setNodeInline(selectedId, asNodes);
+                          }}
+                          onOpenCode={openOrFocusCodeDock}
+                          onSetFrontmatter={setExtraFrontmatter}
+                          frontmatterSource={frontmatterCode}
+                          onOpenSymbol={openSymbolFile}
+                          onToggleElse={(want) => {
+                            if (selectedId) toggleElseBranch(selectedId, want);
+                          }}
+                          projectPath={project.path}
+                          filePath={
+                            editStack[editStack.length - 1]?.path ||
+                            currentPage?.path ||
+                            undefined
+                          }
+                        />
+                      </SettingsPane>
+                    )}
+                    {rightTab === "props" && selectsComponentOrLayout && (
+                      <PropsPanel
+                        node={asPropsNode(selectedNode)}
+                        focusClass={classFocus}
+                        focusContent={contentFocus}
+                        hideSettings
+                        isLayout={selectedId === "layout"}
+                        layouts={scan.layouts}
+                        currentLayoutName={currentLayoutName}
+                        onChangeLayout={(layout: unknown) => {
+                          if (typeof layout === "string")
+                            void changeLayout(layout);
+                          else if (layout == null) void changeLayout("");
+                        }}
+                        schema={selectedSchema}
+                        slotOptions={slotOptions ?? undefined}
+                        takesSlotText={
+                          selectedNode?.kind === "component" &&
+                          (
+                            insertables.find(
+                              (c) => c.name === selectedNode.name,
+                            )?.slots || []
+                          ).includes("default")
+                        }
+                        loopContext={asBindCtx(loopContext)}
+                        bindContext={asBindCtx(bindContext)}
+                        linkContext={linkContext}
+                        projectClasses={projectClasses}
+                        allowAttrs={
+                          selectedNode?.kind === "element" ||
+                          !!selectedNode?.dynamicTag ||
+                          (selectedNode?.kind === "component" &&
+                            !!insertables.find(
+                              (c) => c.name === selectedNode.name,
+                            )?.hasRest)
+                        }
+                        comment={
+                          model && selectedId
+                            ? noteText(commentAbove(model, selectedId)?.value)
+                            : undefined
+                        }
+                        onSetComment={(text) => {
+                          if (selectedId) setComment(selectedId, text);
+                        }}
+                        onSetProp={(propName, value, immediate) => {
+                          if (selectedId)
+                            setProp(selectedId, propName, value, immediate);
+                        }}
+                        onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
+                        onSetAssetProp={(nodeId, propName, picked) =>
+                          setAssetProp(nodeId, propName, picked)
+                        }
+                        onRenameProp={(oldName, newName) => {
+                          if (selectedId)
+                            renameProp(selectedId, oldName, newName);
+                        }}
+                        onChangeTag={async (tag) => {
+                          if (!selectedId) return false;
+                          if (/^[A-Z]/.test(tag))
+                            return changeNodeKind(selectedId, tag);
+                          await changeElementTag(selectedId, tag);
+                          return true;
+                        }}
+                        tagOptions={tagOptions}
+                        onSetText={(value, renames) => {
+                          if (selectedId === "frontmatter")
+                            setFrontmatter(value);
+                          else if (selectedId)
+                            setNodeText(selectedId, value, renames);
+                        }}
+                        onSetContent={(value) => {
+                          if (selectedId) setNodeContent(selectedId, value);
+                        }}
+                        onSetInline={(kids) => {
+                          if (!selectedId) return;
+                          const asNodes: Node[] = [];
+                          for (const k of kids) {
+                            const node = asPageNode(k);
+                            if (node) asNodes.push(node);
+                          }
+                          setNodeInline(selectedId, asNodes);
+                        }}
+                        onOpenCode={openOrFocusCodeDock}
+                        onSetFrontmatter={setExtraFrontmatter}
+                        frontmatterSource={frontmatterCode}
+                        onOpenSymbol={openSymbolFile}
+                        onToggleElse={(want) => {
+                          if (selectedId) toggleElseBranch(selectedId, want);
+                        }}
+                        projectPath={project.path}
+                        filePath={
+                          editStack[editStack.length - 1]?.path ||
+                          currentPage?.path ||
+                          undefined
+                        }
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
+              </>
+            ) : (
+              <>
+                <div className="rail" aria-hidden="true" />
+                <div className="panel__pane">
+                  <div className="panel-pending">
+                    <div className="spinner" />
+                  </div>
+                </div>
               </>
             )}
           </div>
@@ -5388,7 +5674,8 @@ export default function App() {
               // Persist is debounced 300ms; style nudge is +150ms. Reload modules
               // after both so the canvas picks up the written CSS without a
               // manual refresh (styles panel already reads the in-memory model).
-              if (cssCanvasReloadRef.current != null) clearTimeout(cssCanvasReloadRef.current);
+              if (cssCanvasReloadRef.current != null)
+                clearTimeout(cssCanvasReloadRef.current);
               cssCanvasReloadRef.current = setTimeout(() => {
                 tellCanvas({ type: "avb:reload-styles" });
               }, 500);
@@ -5436,7 +5723,8 @@ export default function App() {
                   branch: mergeConflict.branch,
                   choices: asResolveMergeChoices(choices),
                 });
-                if (!resolveResult.ok) throw new Error(resolveResult.error.message);
+                if (!resolveResult.ok)
+                  throw new Error(resolveResult.error.message);
                 const r = resolveResult.value;
                 if (mergeConflict.deleteAfter) {
                   await tidyUp({
@@ -5447,13 +5735,16 @@ export default function App() {
                     showToast,
                   });
                 } else {
-                  showToast(`Merged ${mergeConflict.branch} into ${r.into}`, 'success');
+                  showToast(
+                    `Merged ${mergeConflict.branch} into ${r.into}`,
+                    "success",
+                  );
                 }
                 setMergeConflict(null);
                 await refreshGit();
                 await reloadFromDisk();
               } catch (err) {
-                showToast(cleanError(err), 'error');
+                showToast(cleanError(err), "error");
               }
             }}
           />
@@ -5480,8 +5771,13 @@ export default function App() {
                 await refreshGit();
                 await reloadFromDisk();
                 if (r?.error) showToast(r.error, "error");
-                else if (r?.restored) showToast(`Picked your changes back up on ${to}`, "success");
-                else showToast(`On ${to} — your changes are waiting on ${from}`, "success");
+                else if (r?.restored)
+                  showToast(`Picked your changes back up on ${to}`, "success");
+                else
+                  showToast(
+                    `On ${to} — your changes are waiting on ${from}`,
+                    "success",
+                  );
               } catch (err) {
                 showToast(cleanError(err), "error");
               } finally {

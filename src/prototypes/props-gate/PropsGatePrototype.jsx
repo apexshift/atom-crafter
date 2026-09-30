@@ -40,6 +40,7 @@ function Switcher({ current, onPick }) {
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'ArrowRight') go(1);
     };
+    // widget-local: prototype variant switcher — arrow keys cycle throwaway chrome, not an app command.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });

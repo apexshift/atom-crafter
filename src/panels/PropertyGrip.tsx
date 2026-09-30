@@ -28,7 +28,7 @@ export default function PropertyGrip({
   return (
     <button
       type="button"
-      className="cpp_grip"
+      className="prop-grip"
       data-drag-through
       aria-label={`Reorder ${label}`}
       title={

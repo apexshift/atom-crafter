@@ -5,6 +5,7 @@ import type { Node, PageModel, PropValue } from '../../src/page/pageModel';
 import {
   applyPane,
   paneViews,
+  frontmatterSource,
   routeSelectionToPane,
   type DockSelection,
   type TemplateCodec,
@@ -119,8 +120,54 @@ describe('code dock binding — Frontmatter', () => {
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.model.imports).toEqual([{ name: 'Hero', path: '../components/Hero.astro' }]);
+    expect(result.model.imports).toEqual([{ name: 'Hero', path: '../components/Hero.astro', quote: "'" }]);
     expect(result.model.extraFrontmatter).toBe('const n = 1;');
+  });
+
+  test('frontmatterSource emits braces for named imports', () => {
+    const model = page([], {
+      imports: [{
+        name: 'buildBreadcrumbs',
+        imported: 'buildBreadcrumbs',
+        path: '../lib/breadcrumbs.ts',
+        quote: "'",
+        named: true,
+      }],
+    });
+    expect(frontmatterSource(model)).toBe("import { buildBreadcrumbs } from '../lib/breadcrumbs.ts';");
+  });
+
+  test('frontmatterSource groups multiple named specifiers onto one line', () => {
+    const model = page([], {
+      imports: [
+        { name: 'Image', imported: 'Image', path: 'astro:assets', quote: "'", named: true },
+        { name: 'getImage', imported: 'getImage', path: 'astro:assets', quote: "'", named: true },
+      ],
+    });
+    expect(frontmatterSource(model)).toBe("import { Image, getImage } from 'astro:assets';");
+  });
+
+  test('applyPane round-trip preserves named import braces', () => {
+    const model = page([], {
+      imports: [{
+        name: 'buildBreadcrumbs',
+        imported: 'buildBreadcrumbs',
+        path: '../lib/breadcrumbs.ts',
+        quote: "'",
+        named: true,
+      }],
+    });
+    const source = frontmatterSource(model);
+    const result = applyPane(model, 'frontmatter', source, { type: 'none' }, codec);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.model.imports).toEqual([{
+      name: 'buildBreadcrumbs',
+      imported: 'buildBreadcrumbs',
+      path: '../lib/breadcrumbs.ts',
+      quote: "'",
+      named: true,
+    }]);
   });
 });
 

@@ -8,6 +8,7 @@ import type { ComponentProperties, PropertyChange } from '../../shared/component
 import PropertyList from './PropertyList.tsx';
 import PropertyEditor, { EMPTY_PROPERTY, type PropertyRename } from './PropertyEditor.tsx';
 import { PlusIcon } from '../icons/index.ts';
+import PanelPane from '../ui/PanelPane.tsx';
 
 export type PropertyPanelContentProps = {
   data: ComponentProperties;
@@ -87,32 +88,33 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
   const canDeleteSelected =
     selected !== 'new' && selectedProp?.editing === 'editable';
 
-  return (
-    <div className="cpp_content">
-      {!drafting && (
-        <div className="cpp_head">
-          Props
-          <button
-            type="button"
-            className="ghost"
-            title={addTitle}
-            aria-label="Add property"
-            disabled={advanced || busy}
-            onClick={() => setSelected('new')}
-          >
-            <PlusIcon size={12} />
-          </button>
-        </div>
-      )}
+  const addButton = (
+    <button
+      type="button"
+      className="ghost"
+      title={addTitle}
+      aria-label="Add property"
+      disabled={advanced || busy}
+      onClick={() => setSelected('new')}
+    >
+      <PlusIcon size={12} />
+    </button>
+  );
 
+  return (
+    <PanelPane
+      title={!drafting ? 'Component Props' : undefined}
+      actions={!drafting ? addButton : undefined}
+      notice={busy ? 'Saving props…' : undefined}
+    >
       {advanced && !drafting && (
-        <div className="cpp_advanced-note">
-          This Props type is too complex to edit here — edit it in source.
+        <div className="prop-note">
+          This component&apos;s prop types are too complex to edit here — edit them in source.
         </div>
       )}
 
       {error && (
-        <div className="cpp_error" role="alert">
+        <div className="prop-error" role="alert">
           {error}
         </div>
       )}
@@ -136,20 +138,34 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
         />
       ) : (
         <>
-          <PropertyList
-            props={data.props}
-            selected={null}
-            busy={busy}
-            reorderDisabled={advanced}
-            onSelect={(name) => setSelected(name)}
-            onDelete={handleDelete}
-            onReorder={handleReorder}
-          />
+          {data.props.length > 0 ? (
+            <div className="prop-list-container">
+              <PropertyList
+                props={data.props}
+                selected={null}
+                busy={busy}
+                reorderDisabled={advanced}
+                onSelect={(name) => setSelected(name)}
+                onDelete={handleDelete}
+                onReorder={handleReorder}
+              />
+            </div>
+          ) : (
+            <PropertyList
+              props={data.props}
+              selected={null}
+              busy={busy}
+              reorderDisabled={advanced}
+              onSelect={(name) => setSelected(name)}
+              onDelete={handleDelete}
+              onReorder={handleReorder}
+            />
+          )}
           {data.props.length > 0 && (
-            <div className="cpp_form-none">Select a prop to edit it, or add a new one.</div>
+            <div className="prop-form-none">Select a prop to edit it, or add a new one.</div>
           )}
         </>
       )}
-    </div>
+    </PanelPane>
   );
 }
