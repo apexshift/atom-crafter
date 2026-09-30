@@ -1651,8 +1651,8 @@
 
 .main {
   display: grid;
-  grid-template-areas: "left main right";
-  grid-template-columns: 260px 1fr 260px;
+  grid-template-areas: "zone1 preview zone2";
+  grid-template-columns: auto 1fr auto;
   gap: var(--space-2);
   min-height: 0;
   height: inherit;
@@ -1666,7 +1666,6 @@
   width: 40px;
   flex-shrink: 0;
   background: var(--color-bg-surface);
-  border-left: 1px solid var(--rail-border);
   order: 4;
   display: flex;
   flex-direction: column;
@@ -1674,6 +1673,15 @@
   gap: var(--space-2);
   padding-top: var(--space-2);
 }
+
+.rail.inspectors {
+  border-right: 1px solid var(--rail-border);
+}
+
+.rail.managers {
+  border-left: 1px solid var(--rail-border);
+}
+
 .rail-spacer {
   flex: 1;
 }
@@ -1712,30 +1720,62 @@
   min-height: 0;
   overflow: hidden;
 }
-.panel.left {
-  grid-area: right;
-  display: grid;
-  grid-template-columns: 1fr 40px;
+.panel.managers {
+  grid-area: zone2;
+  display: flex;
+  flex-direction: row;
   order: 3;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
-.panel.right {
-  flex-shrink: 0;
+.panel.managers > .rail {
+  margin-left: auto;
+}
+.panel.inspectors {
+  grid-area: zone1;
   order: 1;
+  display: flex;
+  flex-direction: row-reverse;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
-/* Reserve the grid column before page state loads — prevents layout jump. */
-.panel.right.is-pending {
-  border-color: transparent;
-  background: transparent;
+.panel.inspectors > .rail {
+  border-left: none;
+  border-right: 1px solid var(--rail-border);
+  order: 0;
+}
+/* Hold the grid column while the page state loads — prevents layout jump. */
+.panel.inspectors.is-pending {
   pointer-events: none;
+}
+.panel-pending {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .panel .panel__pane {
   display: flex;
-  width: 100%;
+  flex: 0 0 218px;
+  min-width: 0;
+  overflow: hidden;
+}
+.panel .panel__pane.is-collapsed {
+  flex-basis: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel .panel__pane {
+    transition:
+      flex-basis var(--ui-anim),
+      visibility 0s;
+  }
+  .panel .panel__pane.is-collapsed {
+    transition:
+      flex-basis var(--ui-anim),
+      visibility 0s linear var(--ui-anim-duration);
+  }
 }
 
 .panel-section {
@@ -1755,7 +1795,7 @@
   align-items: center;
   justify-content: space-between;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
 }
@@ -1789,8 +1829,7 @@
      the fold used to jog sideways as it appeared and vanished — worst while
      typing in a field that grows. The gutter is always there instead. */
   scrollbar-gutter: stable both-edges;
-  padding: 2px 8px 12px;
-  padding-top: var(--space-4) !important;
+  padding: var(--space-3);
 }
 
 .framework-header-actions {
@@ -1805,6 +1844,14 @@
   align-items: center;
   gap: 2px;
 }
+.panel-notice {
+  padding: var(--space-1) var(--space-5);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
 .panel-header .titlebar-btn,
 .section-block-header .titlebar-btn {
   padding: 0;
@@ -2445,7 +2492,8 @@
   gap: 8px;
 }
 
-.center {
+.preview {
+  grid-area: preview;
   order: 2;
   flex: 1;
   display: flex;
@@ -2703,49 +2751,6 @@ body > .embed-editor_provenance {
      and without this the whole tab jogs sideways when the bar appears — and
      again when switching tabs, since the two would disagree by 8px. */
   scrollbar-gutter: stable;
-}
-
-/* Props / Style switch at the top of the right panel. */
-.right-tabs {
-  position: relative;
-  display: flex;
-  gap: var(--space-2);
-  flex-shrink: 0;
-  align-items: center;
-  height: 40px;
-  padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--color-border-default);
-}
-.right-tabs button {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  padding: 5px 0;
-  background: transparent;
-  border-radius: 4px;
-  color: var(--color-text-tertiary);
-  font-size: 11.5px;
-}
-/* The sliding indicator is the only background here — hovering just lifts
-   the label, so nothing competes with the indicator as it travels. */
-.right-tabs button:hover:not(:disabled) {
-  background: transparent;
-  color: var(--color-text-primary);
-}
-.right-tabs button.on {
-  background: transparent;
-  color: var(--color-text-primary);
-}
-.right-tabs-indicator {
-  position: absolute;
-  top: var(--space-2);
-  bottom: var(--space-2);
-  border-radius: var(--space-2);
-  background: var(--color-bg-active);
-  transition:
-    left 0.25s cubic-bezier(0.3, 0.7, 0.3, 1),
-    width 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
-  pointer-events: none;
 }
 
 /* {expression} chips in the content editor — the same purple the navigator
@@ -3046,7 +3051,6 @@ body > .embed-editor_provenance {
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
-
 
 /* Assets panel while a field is waiting for a pick. */
 .asset-picking {
@@ -3614,7 +3618,6 @@ body > .embed-editor_provenance {
 .dd-option.highlight .dd-icon {
   color: rgba(255, 255, 255, 0.85);
 }
-
 
 /* A generated route is purple wherever it appears — the Pages panel, the title
    bar, and here, where every option is one page a collection makes. */
@@ -4312,10 +4315,10 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
   transition:
-    width 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
-    top 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
-    bottom 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
-    border-radius 0.3s cubic-bezier(0.3, 0.7, 0.3, 1);
+    width var(--ui-anim),
+    top var(--ui-anim),
+    bottom var(--ui-anim),
+    border-radius var(--ui-anim);
 }
 .frame-sized.full {
   top: 0;
@@ -7241,8 +7244,12 @@ body > .embed-editor_provenance {
   scrollbar-gutter: stable;
 }
 /* FolderTree inside FileBrowser — depth indentation via ul nesting */
-.fb-list .folder-tree { padding-left: 6px; }
-.fb-list .folder-tree ul { padding-left: 13px; }
+.fb-list .folder-tree {
+  padding-left: 6px;
+}
+.fb-list .folder-tree ul {
+  padding-left: 13px;
+}
 .fb-empty {
   padding: 10px 6px;
   font-size: 11.5px;

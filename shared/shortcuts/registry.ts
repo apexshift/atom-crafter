@@ -248,6 +248,14 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'showPropsPanel',
+    label: 'Show Props Panel',
+    description: 'Switch the right panel to Props (component/layout nodes only).',
+    keys: ['A'],
+    category: 'rightPanel',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'focusClassField',
     label: 'Focus Class Field',
     description: 'Switch to the Settings panel and focus the class input.',
