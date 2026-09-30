@@ -150,7 +150,10 @@
       "Bash(npx tsx -e ' *)",
       "Bash(pnpm eslint *)",
       "Bash(awk -F: '$2~/panel inspectors/{found=NR; line=$1} found && NR>found && $1>5303{print; if\\(++count>=30\\) exit}')",
-      "Bash(npx asar *)"
+      "Bash(npx asar *)",
+      "Bash(npx --yes @electron/asar list /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar)",
+      "Read(//private/tmp/**)",
+      "Bash(npx --yes @electron/asar extract /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar asar-extracted)"
     ]
   }
 }
