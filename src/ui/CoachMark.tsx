@@ -23,6 +23,42 @@ interface CoachMarkProps {
   onDismiss: () => void;
 }
 
+interface ContentProps {
+  step: TourStep;
+  stepIndex: number;
+  totalSteps: number;
+  fallbackMessage?: string;
+  arrowRef?: React.Ref<HTMLDivElement>;
+  onPrev: () => void;
+  onNext: () => void;
+  onDismiss: () => void;
+}
+
+function CoachMarkContent({
+  step,
+  stepIndex,
+  totalSteps,
+  fallbackMessage,
+  arrowRef,
+  onPrev,
+  onNext,
+  onDismiss,
+}: ContentProps) {
+  return (
+    <PopupSurface>
+      {fallbackMessage && <p className="coach-mark__fallback-message">{fallbackMessage}</p>}
+      <h3 className="coach-mark__title">{step.title}</h3>
+      <p className="coach-mark__body">{step.body}</p>
+      <div className="coach-mark__controls">
+        {stepIndex > 0 && <Button onClick={onPrev}>Prev</Button>}
+        {stepIndex < totalSteps - 1 && <Button onClick={onNext}>Next</Button>}
+        <Button onClick={onDismiss}>Dismiss</Button>
+      </div>
+      {arrowRef && <div ref={arrowRef} className="coach-mark__arrow" />}
+    </PopupSurface>
+  );
+}
+
 export default function CoachMark({
   step,
   stepIndex,
@@ -44,28 +80,23 @@ export default function CoachMark({
       shift({ padding: 8 }),
       arrow({ element: arrowRef }),
     ],
-    whileElementsMounted: autoUpdate,
+    whileElementsMounted: reference ? autoUpdate : undefined,
   });
 
   if (!reference && !fallback) return null;
 
-  const controls = (
-    <>
-      {stepIndex > 0 && <Button onClick={onPrev}>Prev</Button>}
-      {stepIndex < totalSteps - 1 && <Button onClick={onNext}>Next</Button>}
-      <Button onClick={onDismiss}>Dismiss</Button>
-    </>
-  );
-
   if (!reference) {
     return (
       <div role="dialog" className="coach-mark coach-mark--fallback">
-        <PopupSurface>
-          <p className="coach-mark__fallback-message">{fallback}</p>
-          <h3 className="coach-mark__title">{step.title}</h3>
-          <p className="coach-mark__body">{step.body}</p>
-          <div className="coach-mark__controls">{controls}</div>
-        </PopupSurface>
+        <CoachMarkContent
+          step={step}
+          stepIndex={stepIndex}
+          totalSteps={totalSteps}
+          fallbackMessage={fallback}
+          onPrev={onPrev}
+          onNext={onNext}
+          onDismiss={onDismiss}
+        />
       </div>
     );
   }
@@ -77,12 +108,15 @@ export default function CoachMark({
       className="coach-mark"
       style={floatingStyles}
     >
-      <PopupSurface>
-        <h3 className="coach-mark__title">{step.title}</h3>
-        <p className="coach-mark__body">{step.body}</p>
-        <div className="coach-mark__controls">{controls}</div>
-        <div ref={arrowRef} className="coach-mark__arrow" />
-      </PopupSurface>
+      <CoachMarkContent
+        step={step}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        arrowRef={arrowRef}
+        onPrev={onPrev}
+        onNext={onNext}
+        onDismiss={onDismiss}
+      />
     </div>,
     document.body,
   );
