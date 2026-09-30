@@ -54,17 +54,62 @@ npm run dist:mac   # requires a Developer ID cert + notarization credentials
 
 ## Releases
 
-Official builds are published by CI, not from anyone's laptop. Pushing a
-`v*` tag runs `.github/workflows/release.yml`, which builds a signed and
-notarized macOS universal build plus a Windows installer, uploads them to
-the `atom-crafter-releases` repo, and only makes the release visible once both
-platforms have landed. Shipped apps auto-update from that feed via
-`electron-updater`.
+### Publishing a new version
 
-Signing and notarization credentials live in GitHub Actions secrets. They
-are never in this repository, and GitHub does not expose them to workflows
-triggered from forks — so a fork can build and run everything here, but
-cannot produce a build signed with the official identity. That's intended.
+One command handles the version bump, commit, tag, and push:
+
+```bash
+pnpm release patch   # 0.1.24 → 0.1.25  (bug fixes)
+pnpm release minor   # 0.1.24 → 0.2.0   (new features, backwards-compatible)
+pnpm release major   # 0.1.24 → 1.0.0   (breaking changes)
+pnpm release 0.2.1   # explicit version
+```
+
+The script guards against common mistakes before touching anything — it
+will refuse to run if you're not on `main`, the working tree is dirty, or
+local `main` is behind `origin/main`. If the push fails for any reason,
+the local commit and tag are rolled back automatically.
+
+Pushing the tag triggers `.github/workflows/release.yml`, which:
+
+1. Pre-creates a single draft release on `atom-crafter-releases`
+2. Builds a macOS universal DMG and a Windows NSIS installer in parallel
+3. Uploads both platforms' assets into that shared draft
+4. Publishes the release only once every required asset (`latest-mac.yml`,
+   `latest.yml`) is present — ensuring the auto-updater never sees a
+   half-complete release
+
+Shipped apps pick up the new version automatically via `electron-updater`.
+
+### Mac signing
+
+The macOS build automatically uses signed + notarized builds when the
+`MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, and Apple notarization secrets are
+present in GitHub Actions. Without them it falls back to an unsigned DMG —
+users see a one-time Gatekeeper prompt (right-click → Open) on first
+launch.
+
+To enable signing, add these secrets to the repository:
+
+| Secret | What it contains |
+|---|---|
+| `MAC_CSC_LINK` | Base64-encoded Developer ID `.p12` certificate |
+| `MAC_CSC_KEY_PASSWORD` | Password for that `.p12` |
+| `APPLE_ID` | Apple ID email |
+| `APPLE_APP_SPECIFIC_PASSWORD` | App-specific password from appleid.apple.com |
+| `APPLE_TEAM_ID` | 10-character Apple Developer Team ID |
+
+### Required secrets
+
+| Secret | Purpose |
+|---|---|
+| `GH_TOKEN` | Uploads release assets to `atom-crafter-releases` |
+| `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` | Windows code signing (optional) |
+
+Signing and notarization credentials are never stored in this repository.
+GitHub does not expose them to workflows triggered from forks — so a fork
+can build and run everything here, but cannot produce a build signed with
+the official identity. That's intended.
 
 If you fork this and publish your own builds, change `build.appId` and
 `build.publish` in `package.json` to your own identifiers so your releases
