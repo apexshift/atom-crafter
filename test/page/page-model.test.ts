@@ -28,6 +28,7 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery,
+  serializeImportLines,
   type PageModel,
   type Node,
 } from '../../src/page/pageModel';
@@ -223,8 +224,60 @@ describe('pageModel — setFrontmatter', () => {
       model,
       `import Card from '@/components/Card.astro';\nconst year = 2026;`
     );
-    expect(next.imports).toEqual([{ name: 'Card', path: '@/components/Card.astro' }]);
+    expect(next.imports).toEqual([{ name: 'Card', path: '@/components/Card.astro', quote: "'" }]);
     expect(next.extraFrontmatter).toBe('const year = 2026;');
+  });
+
+  test('re-extracts named imports preserving named:true', () => {
+    const model = page([], { extraFrontmatter: '' });
+    const { model: next } = setFrontmatter(
+      model,
+      `import { buildBreadcrumbs } from '../lib/breadcrumbs.ts';`
+    );
+    expect(next.imports).toEqual([{
+      name: 'buildBreadcrumbs',
+      imported: 'buildBreadcrumbs',
+      path: '../lib/breadcrumbs.ts',
+      quote: "'",
+      named: true,
+    }]);
+    expect(next.extraFrontmatter).toBe('');
+  });
+
+  test('re-extracts multiple named specifiers from one line', () => {
+    const model = page([], { extraFrontmatter: '' });
+    const { model: next } = setFrontmatter(
+      model,
+      `import { Image, getImage } from 'astro:assets';`
+    );
+    expect(next.imports).toEqual([
+      { name: 'Image', imported: 'Image', path: 'astro:assets', quote: "'", named: true },
+      { name: 'getImage', imported: 'getImage', path: 'astro:assets', quote: "'", named: true },
+    ]);
+  });
+
+  test('leaves import type { … } in extraFrontmatter', () => {
+    const model = page([], { extraFrontmatter: '' });
+    const { model: next } = setFrontmatter(
+      model,
+      `import type { BreadcrumbItem } from '../lib/breadcrumbs.ts';`
+    );
+    expect(next.imports).toEqual([]);
+    expect(next.extraFrontmatter).toBe(`import type { BreadcrumbItem } from '../lib/breadcrumbs.ts';`);
+  });
+
+  test('round-trips: serializeImportLines → setFrontmatter preserves named:true', () => {
+    const original = [{
+      name: 'buildBreadcrumbs',
+      imported: 'buildBreadcrumbs',
+      path: '../lib/breadcrumbs.ts',
+      quote: "'",
+      named: true as const,
+    }];
+    const source = serializeImportLines(original).join('\n');
+    const model = page([], { extraFrontmatter: '' });
+    const { model: next } = setFrontmatter(model, source);
+    expect(next.imports).toEqual(original);
   });
 });
 

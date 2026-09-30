@@ -450,18 +450,83 @@ export function setComment(model: PageModel, nodeId: string, text: string): SetC
   };
 }
 
+const DEFAULT_IMPORT_RE = /import\s+(\w+)\s+from\s+(['"])([^'"]+)\2;?/g;
+const NAMED_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2;?/g;
+
+/** Serialize a list of PageImports to import statement strings.
+ *  Groups named specifiers that share a path onto one line; preserves quote style. */
+export function serializeImportLines(imports: PageImport[]): string[] {
+  const lines: string[] = [];
+  const done = new Set<PageImport>();
+  for (const imp of imports) {
+    if (done.has(imp)) continue;
+    const q = imp.quote === '"' ? '"' : "'";
+    if (!imp.named) {
+      lines.push(`import ${imp.name} from ${q}${imp.path}${q};`);
+      continue;
+    }
+    const group = imports.filter((i) => i.named && i.path === imp.path);
+    for (const g of group) done.add(g);
+    const specs = group.map((g) => {
+      const base = g.imported && g.imported !== g.name ? `${g.imported} as ${g.name}` : g.name;
+      return g.typeOnly ? `type ${base}` : base;
+    });
+    lines.push(`import { ${specs.join(', ')} } from ${q}${imp.path}${q};`);
+  }
+  return lines;
+}
+
 export function setFrontmatter(model: PageModel, code: string): SetFrontmatterResult {
   return {
     model: producePageModel(model, (draft) => {
-      const importRe = /import\s+(\w+)\s+from\s+['"]([^'"]+)['"];?/g;
-      const imports: PageImport[] = [];
-      let extra = code;
+      const withPos: Array<{ imp: PageImport; at: number }> = [];
+      const cuts: Array<[number, number]> = [];
       let m: RegExpExecArray | null;
-      while ((m = importRe.exec(code)) !== null) {
-        imports.push({ name: m[1], path: m[2] });
-        extra = extra.replace(m[0], '');
+
+      DEFAULT_IMPORT_RE.lastIndex = 0;
+      while ((m = DEFAULT_IMPORT_RE.exec(code)) !== null) {
+        const [, name, quote, path] = m;
+        if (!name || !path || !quote) continue;
+        withPos.push({ imp: { name, path, quote }, at: m.index });
+        cuts.push([m.index, m.index + m[0].length]);
       }
-      draft.imports = imports;
+
+      NAMED_IMPORT_RE.lastIndex = 0;
+      while ((m = NAMED_IMPORT_RE.exec(code)) !== null) {
+        // `import type { … }` — type-only block; leave it in extraFrontmatter
+        if (/import\s+type\s*\{/.test(m[0])) continue;
+        const [, namedBody, quote, path] = m;
+        if (!namedBody || !path || !quote) continue;
+        const specs = namedBody.split(',').map((s) => s.trim()).filter(Boolean);
+        for (const spec of specs) {
+          const typeOnly = /^type\s/.test(spec);
+          const parts = spec.replace(/^type\s+/, '').split(/\s+as\s+/).map((s) => s.trim());
+          const imported = parts[0];
+          const local = parts[1];
+          if (!imported) continue;
+          withPos.push({
+            imp: { name: local || imported, imported, path, quote, named: true, ...(typeOnly ? { typeOnly: true } : {}) },
+            at: m.index,
+          });
+        }
+        cuts.push([m.index, m.index + m[0].length]);
+      }
+
+      withPos.sort((a, b) => a.at - b.at);
+      cuts.sort((a, b) => a[0] - b[0]);
+
+      // Remove matched import lines from the source to obtain extraFrontmatter.
+      let extra = code;
+      let offset = 0;
+      for (const [start, end] of cuts) {
+        const s = start - offset;
+        const e = end - offset;
+        const trailingNl = extra[e] === '\n' ? 1 : 0;
+        extra = extra.slice(0, s) + extra.slice(e + trailingNl);
+        offset += e + trailingNl - s;
+      }
+
+      draft.imports = withPos.map((x) => x.imp);
       draft.extraFrontmatter = extra.trim();
     }),
   };
