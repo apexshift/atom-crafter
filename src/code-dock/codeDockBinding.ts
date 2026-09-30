@@ -6,6 +6,7 @@ import {
   setFrontmatter,
   setNodeText,
   replaceSubtree,
+  serializeImportLines,
   type Node,
   type PageModel,
 } from '../page/pageModel';
@@ -53,7 +54,7 @@ export const EMPTY = {
 
 export function frontmatterSource(model: PageModel): string {
   return [
-    ...model.imports.map((i) => `import ${i.name} from '${i.path}';`),
+    ...serializeImportLines(model.imports),
     ...(model.extraFrontmatter ? ['', model.extraFrontmatter] : []),
   ].join('\n');
 }
