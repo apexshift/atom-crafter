@@ -153,7 +153,8 @@
       "Bash(npx asar *)",
       "Bash(npx --yes @electron/asar list /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar)",
       "Read(//private/tmp/**)",
-      "Bash(npx --yes @electron/asar extract /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar asar-extracted)"
+      "Bash(npx --yes @electron/asar extract /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar asar-extracted)",
+      "Bash(gh secret *)"
     ]
   }
 }
