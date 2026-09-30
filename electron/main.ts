@@ -407,10 +407,9 @@ function isExpectedAutoUpdateNetworkError(error: unknown): boolean {
 
   // A release whose other platform published first: the channel file is
   // briefly absent, which surfaces as a 404 on latest-mac.yml / latest.yml.
-  if (
-    message.includes('cannot find latest') ||
-    (message.includes('404') && message.includes('.yml'))
-  ) {
+  // A bare 404 (error.message === "404") means no releases exist yet in the
+  // releases repo — equally expected and not actionable by the user.
+  if (message.includes('cannot find latest') || message.includes('404')) {
     return true;
   }
 
