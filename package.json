@@ -1,7 +1,7 @@
 {
   "name": "atomcrafter",
   "productName": "AtomCrafter",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "description": "AtomCrafter — a visual builder for Astro projects — pages, layouts, components, props, live preview, and GitHub publishing.",
   "main": "dist/electron/main.js",
   "author": "Timothy Ricks <hello@timothyricks.com>",
