@@ -30,22 +30,11 @@ jobs:
             ${{ runner.os }}-electron-
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
-      - name: Validate mac signing secrets
-        run: |
-          test -n "$MAC_CSC_LINK" || { echo "MAC_CSC_LINK is missing"; exit 1; }
-          test -n "$MAC_CSC_KEY_PASSWORD" || { echo "MAC_CSC_KEY_PASSWORD is missing"; exit 1; }
+      # Unsigned build — no Apple Developer account required. Users will see a
+      # one-time Gatekeeper prompt on first launch (right-click → Open).
+      - run: pnpm exec electron-builder --mac --publish always -c.mac.forceCodeSigning=false -c.mac.notarize=false -c.mac.identity=null
         env:
-          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-      - run: pnpm exec electron-builder --mac --publish always
-        env:
-          DEBUG: electron-osx-sign*,electron-builder
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          CSC_LINK: "data:application/x-pkcs12;base64,${{ secrets.MAC_CSC_LINK }}"
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           EP_PRE_RELEASE: false
           # Upload into a draft. A release that is visible before every
           # platform has uploaded becomes "latest" with only some of its
