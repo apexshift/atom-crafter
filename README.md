@@ -6,17 +6,44 @@ A Mac & Windows desktop app for editing [Astro](https://astro.build) projects vi
 
 MIT licensed — fork it, build on it, ship your own version.
 
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+
 ## Features
 
-- **Pages** — browse every page in `src/pages`, create new pages (including nested routes like `blog/post-1`), and delete pages.
-- **Layouts** — choose which layout from `src/layouts` wraps each page, and edit the layout's props (e.g. `title`).
-- **Components** — every component in `src/components` appears in the palette. Drag one into the page structure (or double-click to append), drag to reorder, click ✕ to remove.
-- **Props** — the props panel reads each component's `interface Props` / `Astro.props` destructure and generates typed fields (text, number, checkbox). Defaults are shown as placeholders.
-- **Prop schema editor** — rename props, change their type, add/remove/reorder options, and have every call site updated automatically across the project.
+### Editing
+
+- **Pages** — browse every page in `src/pages`, create new ones (including nested routes like `blog/post-1`), and delete them.
+- **Layouts** — choose which layout from `src/layouts` wraps each page and edit its props.
+- **Components** — every component in `src/components` appears in the palette. Drag to insert or reorder, double-click to append, click ✕ to remove. New Component creates a file from scratch; "Convert to component" wraps any selection and renames the new file.
+- **Props** — the props panel reads each component's `interface Props` / `Astro.props` destructure and generates typed fields (text, number, checkbox, enum dropdowns, boolean toggles, array lists). Defaults are shown as placeholders.
+- **Prop schema editor** — while a component definition is open, a dedicated Prop Schema rail tab lets you rename props (every call site across the project updates automatically), change their type from a curated catalogue, add/remove/reorder literal-union options, and mark props as restricted or advanced.
+- **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables.
+- **Code dock** — a workspace for editing a component's frontmatter, CSS, JS, and HTML as live, bound panes. Edits apply immediately and invalidate the affected modules in the preview.
+- **Code fallback** — pages with markup too complex for the visual model open in a built-in code editor, still with live preview.
+
+### Preview & Responsive
+
 - **Live preview** — the app runs `astro dev` for the opened project and embeds it. Edits are auto-saved (300 ms debounce), so Astro's hot reload updates the preview as you type.
-- **Git & GitHub** — the branch chip in the title bar shows the current branch and dirty state. From its dropdown you can switch branches, create branches, commit, push, or publish a brand-new repo to GitHub (via the `gh` CLI).
-- **Tell an AI what's selected** — **⇧⌘C** copies whatever the canvas has selected as the trail of `file:line-range` pointers that leads to it: the page, each component drilled into on the way down, then the node itself. Paste that into Claude Code or any AI chat that can read the project and it knows exactly which markup you mean.
-- **Code fallback** — pages with markup too complex for the visual model open in a code editor instead, still with live preview.
+- **Breakpoints** — a breakpoint manager lets you add, rename, reorder, and assign icons to breakpoints. The preview toolbar has W/H/% numeric fields, a width-lock toggle, and auto-fit zoom for over-wide frames. Style-panel fields show a responsive indicator when a breakpoint owns a value.
+- **Patch-based preview updates** — most edits diff and patch the live DOM in place rather than reloading the iframe, preserving scroll position, open dropdowns, and running animations.
+
+### Content & Assets
+
+- **CMS panel** — browse and edit JSON collections, with reference tracking to keep bindings pointed at the right entries.
+- **Assets panel** — browse and manage media under both `public/` and `src/assets`. Assets can be deleted (moved to trash with confirmation) from their tile.
+- **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
+- **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
+
+### Git & Collaboration
+
+- **Git & GitHub** — the branch chip shows the current branch and dirty state. Switch or create branches, commit, push, or publish a brand-new repo to GitHub (via the `gh` CLI) from the same dropdown.
+- **Merge conflict resolution** — a modal for resolving conflicts when switching branches with uncommitted changes, instead of failing silently.
+- **Tell an AI what's selected** — **⇧⌘C** copies the canvas selection as a trail of `file:line-range` pointers. Paste into Claude Code or any AI chat that can read the project and it knows exactly which markup you mean.
+
+### Shell
+
+- **Terminal** — an embedded terminal (**⌘J**) powered by node-pty and xterm, so you can run Astro CLI commands, install packages, or run scripts without leaving the app.
+- **Keyboard shortcuts** — every bound command is listed in a Shortcuts panel and the Help menu, with accelerator chips and scope labels.
 - **New project** — "New Project…" scaffolds a minimal Astro starter (layout + 5 components + home page) and runs `npm install` for you.
 
 ## Requirements
