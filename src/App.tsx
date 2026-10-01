@@ -2712,17 +2712,32 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // When a tour step resolves to its altTarget (panel is closed), click the
-  // altTarget element to open the panel so the card can re-anchor to the real
-  // target on the next render.
+  // When a tour step resolves to its altTarget (panel is closed), fire the
+  // step's shortcut so the panel or modal opens and the card can re-anchor to
+  // the real target on the next render.
   useEffect(() => {
     if (!tourRunning || !activeTourId) return;
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) return;
     const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
-    if (resolution.kind === 'anchored' && resolution.hint) {
-      (resolution.element as HTMLElement).click?.();
-    }
+    if (resolution.kind !== 'anchored' || !resolution.hint) return;
+    const shortcutId = resolution.step.shortcutId;
+    if (!shortcutId) return;
+    const entry = BY_ID[shortcutId];
+    if (!entry?.keys.length) return;
+    const parts = entry.keys[0].split('+');
+    const rawKey = parts[parts.length - 1];
+    const mods = parts.slice(0, -1);
+    const isMac = ipc.platform === 'darwin';
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: rawKey.length === 1 ? rawKey.toLowerCase() : rawKey,
+      bubbles: true,
+      cancelable: true,
+      metaKey: mods.some((m) => m === 'Cmd' || (m === 'CmdOrCtrl' && isMac)),
+      ctrlKey: mods.some((m) => m === 'Ctrl' || (m === 'CmdOrCtrl' && !isMac)),
+      shiftKey: mods.includes('Shift'),
+      altKey: mods.includes('Alt'),
+    }));
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
 
   // Open requests from the app menu (⌘E accelerator) and from canvas
