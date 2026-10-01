@@ -1,20 +1,52 @@
-/* Coach mark — floating tour card, same placement logic as Tooltip.tsx. */
+/* Coach mark — floating tour card + target highlight ring. */
+
+/* ── Animated gradient border ring ─────────────────────────────────────────── */
+
+@property --tour-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes tour-spin {
+  to { --tour-angle: 360deg; }
+}
+
+.tour-highlight {
+  position: fixed;
+  pointer-events: none;
+  z-index: 498;
+  border-radius: 6px;
+  /* Rotating conic gradient visible only through the border strip.
+     The -webkit-mask trick punches a transparent hole in the centre
+     so the ring doesn't cover the element underneath. */
+  background: conic-gradient(
+    from var(--tour-angle),
+    transparent 0%,
+    var(--color-info) 20%,
+    #8b5cf6 40%,
+    var(--color-info) 60%,
+    transparent 80%
+  );
+  animation: tour-spin 2.4s linear infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 2px;
+}
+
+/* ── Card positioning ───────────────────────────────────────────────────────── */
 
 .coach-mark--anchored {
   position: fixed;
   z-index: 500;
-  /* top/left set by useCoachMarkPlacement */
   top: 0;
   left: 0;
 }
 
-.coach-mark--fallback {
-  position: fixed;
-  z-index: 500;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
+/* ── Card surface ───────────────────────────────────────────────────────────── */
 
 .coach-mark__card {
   width: 300px;
@@ -63,15 +95,53 @@
   color: var(--color-text-primary);
 }
 
-.coach-mark__fallback {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+/* ── Hint banner (shown when anchored to altTarget) ─────────────────────────── */
+
+.coach-mark__hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   background: var(--color-info-bg);
   border: 1px solid var(--color-info-border);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-4);
+  margin-bottom: var(--space-5);
 }
+
+.coach-mark__hint-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.coach-mark__hint-keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.coach-mark__keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-2);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  font-style: normal;
+  color: var(--color-info);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-info-border);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 var(--color-info-border);
+  line-height: 1;
+}
+
+/* ── Title and body ─────────────────────────────────────────────────────────── */
 
 .coach-mark__title {
   font-size: var(--font-size-md);
@@ -87,6 +157,8 @@
   line-height: 1.55;
   margin: 0 0 var(--space-6);
 }
+
+/* ── Controls ───────────────────────────────────────────────────────────────── */
 
 .coach-mark__controls {
   display: flex;
@@ -133,7 +205,8 @@
   color: var(--color-text-primary);
 }
 
-/* Arrow: rotated square; top/bottom side toggled via data-side on the parent. */
+/* ── Arrow ──────────────────────────────────────────────────────────────────── */
+
 .coach-mark__arrow {
   position: absolute;
   width: 10px;
@@ -141,17 +214,14 @@
   background: var(--color-bg-surface-overlay);
   border: 1px solid var(--color-border-strong);
   transform: rotate(45deg);
-  /* left is set by placement; vertical side is handled below */
 }
 
-/* Arrow below card → points up at anchor above */
 .coach-mark--anchored[data-side='bottom'] .coach-mark__arrow {
   top: -6px;
   border-right-color: transparent;
   border-bottom-color: transparent;
 }
 
-/* Arrow above card → points down at anchor below */
 .coach-mark--anchored[data-side='top'] .coach-mark__arrow {
   bottom: -6px;
   border-left-color: transparent;

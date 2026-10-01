@@ -109,27 +109,24 @@ describe('CoachMark', () => {
     expect(labels).toContain('✕');
   });
 
-  test('fallback card renders (unanchored, centred) when reference is null and fallback provided', async () => {
+  test('hint banner renders with fallback message when provided', async () => {
     await render(
       <CoachMark
         step={MID_STEP}
         stepIndex={0}
         totalSteps={3}
-        reference={null}
-        fallback="Open a project page to see the canvas."
+        reference={anchor}
+        fallback="Open the Pages panel to continue."
         onPrev={() => {}}
         onNext={() => {}}
         onDismiss={() => {}}
       />,
     );
     expect(document.body.textContent).toContain('Your canvas');
-    expect(document.body.textContent).toContain('Click any element to select it.');
-    expect(document.body.textContent).toContain('Open a project page to see the canvas.');
-    const dialog = host.querySelector('[role="dialog"]');
-    expect(dialog).not.toBeNull();
+    expect(document.body.textContent).toContain('Open the Pages panel to continue.');
   });
 
-  test('renders nothing when reference is null and no fallback message', async () => {
+  test('renders nothing when reference is null', async () => {
     await render(
       <CoachMark
         step={MID_STEP}

@@ -1,6 +1,9 @@
 import React, { useRef, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { TourStep } from '../../shared/tours/tours.ts';
+import { acceleratorFor } from '../../shared/shortcuts/registry.ts';
+import { acceleratorParts } from '../shortcuts/acceleratorParts.ts';
+import { ipc } from '../ipc.ts';
 import './CoachMark.css';
 
 interface CoachMarkProps {
@@ -8,51 +11,14 @@ interface CoachMarkProps {
   stepIndex: number;
   totalSteps: number;
   reference: Element | null;
+  /** Shown in the hint banner when anchored to altTarget. */
   fallback?: string;
   onPrev: () => void;
   onNext: () => void;
   onDismiss: () => void;
 }
 
-interface ContentProps {
-  step: TourStep;
-  stepIndex: number;
-  totalSteps: number;
-  fallbackMessage?: string;
-  onPrev: () => void;
-  onNext: () => void;
-  onDismiss: () => void;
-}
-
-function CoachMarkContent({ step, stepIndex, totalSteps, fallbackMessage, onPrev, onNext, onDismiss }: ContentProps) {
-  return (
-    <>
-      <div className="coach-mark__header">
-        <span className="coach-mark__step">Step {stepIndex + 1} of {totalSteps}</span>
-        <button className="coach-mark__dismiss-x" onClick={onDismiss} aria-label="Dismiss tour">✕</button>
-      </div>
-      {fallbackMessage && <p className="coach-mark__fallback">{fallbackMessage}</p>}
-      <h3 className="coach-mark__title">{step.title}</h3>
-      <p className="coach-mark__body">{step.body}</p>
-      <div className="coach-mark__controls">
-        {stepIndex > 0 && (
-          <button className="coach-mark__btn coach-mark__btn--ghost" onClick={onPrev}>← Prev</button>
-        )}
-        <div className="coach-mark__controls-right">
-          {stepIndex < totalSteps - 1 ? (
-            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onNext}>Next →</button>
-          ) : (
-            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onDismiss}>Done</button>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
-
-// Same placement algorithm as Tooltip.tsx: getBoundingClientRect, side-flip,
-// viewport clamp. Avoids floating-ui for elements that fill the viewport
-// (e.g. canvas) where flip/shift middleware both fail simultaneously.
+// Placement: same getBoundingClientRect + side-flip + clamp algorithm as Tooltip.tsx.
 function useCoachMarkPlacement(
   reference: Element | null,
   cardRef: React.RefObject<HTMLDivElement | null>,
@@ -73,8 +39,6 @@ function useCoachMarkPlacement(
 
     const roomBelow = vh - r.bottom - GAP - MARGIN;
     const roomAbove = r.top - GAP - MARGIN;
-
-    // Prefer below; flip to above when there's more room there.
     const side: 'top' | 'bottom' = roomAbove > roomBelow && roomAbove >= ch ? 'top' : 'bottom';
 
     let top = side === 'bottom' ? r.bottom + GAP : r.top - GAP - ch;
@@ -87,7 +51,6 @@ function useCoachMarkPlacement(
     card.style.top  = `${top}px`;
     card.dataset.side = side;
 
-    // Arrow: centred on the edge facing the anchor.
     const arrow = arrowRef.current;
     if (arrow) {
       const arrowLeft = Math.max(8, Math.min(r.left + r.width / 2 - left - 6, cw - 20));
@@ -110,31 +73,124 @@ function useCoachMarkPlacement(
   }, [reference, place, cardRef]);
 }
 
+// Tracks the target element's bounding rect and keeps the highlight ring in sync.
+function useHighlightPlacement(
+  reference: Element | null,
+  ringRef: React.RefObject<HTMLDivElement | null>,
+) {
+  const place = useCallback(() => {
+    const anchor = reference;
+    const ring = ringRef.current;
+    if (!anchor || !ring) return;
+    const r = anchor.getBoundingClientRect();
+    ring.style.left   = `${r.left   - 3}px`;
+    ring.style.top    = `${r.top    - 3}px`;
+    ring.style.width  = `${r.width  + 6}px`;
+    ring.style.height = `${r.height + 6}px`;
+  }, [reference, ringRef]);
+
+  useLayoutEffect(() => {
+    if (!reference) return;
+    place();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    ro?.observe(reference);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [reference, place]);
+}
+
+function HintBanner({ message, shortcutId }: { message: string; shortcutId?: string }) {
+  const keys = shortcutId ? acceleratorParts(acceleratorFor(shortcutId) ?? '', ipc.platform) : [];
+  return (
+    <div className="coach-mark__hint">
+      <span className="coach-mark__hint-text">{message}</span>
+      {keys.length > 0 && (
+        <span className="coach-mark__hint-keys">
+          {keys.map((k, i) => <kbd key={i} className="coach-mark__keycap">{k}</kbd>)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function CoachMarkContent({
+  step,
+  stepIndex,
+  totalSteps,
+  fallback,
+  onPrev,
+  onNext,
+  onDismiss,
+}: {
+  step: TourStep;
+  stepIndex: number;
+  totalSteps: number;
+  fallback?: string;
+  onPrev: () => void;
+  onNext: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <>
+      <div className="coach-mark__header">
+        <span className="coach-mark__step">Step {stepIndex + 1} of {totalSteps}</span>
+        <button className="coach-mark__dismiss-x" onClick={onDismiss} aria-label="Dismiss tour">✕</button>
+      </div>
+      {fallback && <HintBanner message={fallback} shortcutId={step.shortcutId} />}
+      <h3 className="coach-mark__title">{step.title}</h3>
+      <p className="coach-mark__body">{step.body}</p>
+      <div className="coach-mark__controls">
+        {stepIndex > 0 && (
+          <button className="coach-mark__btn coach-mark__btn--ghost" onClick={onPrev}>← Prev</button>
+        )}
+        <div className="coach-mark__controls-right">
+          {stepIndex < totalSteps - 1 ? (
+            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onNext}>Next →</button>
+          ) : (
+            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onDismiss}>Done</button>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function CoachMark({ step, stepIndex, totalSteps, reference, fallback, onPrev, onNext, onDismiss }: CoachMarkProps) {
   const cardRef  = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
+  const ringRef  = useRef<HTMLDivElement>(null);
 
   useCoachMarkPlacement(reference, cardRef, arrowRef);
+  useHighlightPlacement(reference, ringRef);
 
-  if (!reference && !fallback) return null;
-
-  if (!reference) {
-    return (
-      <div role="dialog" className="coach-mark coach-mark--fallback">
-        <div className="coach-mark__card">
-          <CoachMarkContent step={step} stepIndex={stepIndex} totalSteps={totalSteps} fallbackMessage={fallback} onPrev={onPrev} onNext={onNext} onDismiss={onDismiss} />
-        </div>
-      </div>
-    );
-  }
+  if (!reference) return null;
 
   return createPortal(
-    <div ref={cardRef} role="dialog" className="coach-mark coach-mark--anchored">
-      <div className="coach-mark__card">
-        <CoachMarkContent step={step} stepIndex={stepIndex} totalSteps={totalSteps} onPrev={onPrev} onNext={onNext} onDismiss={onDismiss} />
+    <>
+      {/* Animated gradient highlight ring around the target element */}
+      <div ref={ringRef} className="tour-highlight" aria-hidden="true" />
+
+      {/* Floating coach mark card */}
+      <div ref={cardRef} role="dialog" className="coach-mark coach-mark--anchored">
+        <div className="coach-mark__card">
+          <CoachMarkContent
+            step={step}
+            stepIndex={stepIndex}
+            totalSteps={totalSteps}
+            fallback={fallback}
+            onPrev={onPrev}
+            onNext={onNext}
+            onDismiss={onDismiss}
+          />
+        </div>
+        <div ref={arrowRef} className="coach-mark__arrow" />
       </div>
-      <div ref={arrowRef} className="coach-mark__arrow" />
-    </div>,
+    </>,
     document.body,
   );
 }

@@ -8,6 +8,8 @@ export interface TourStep {
   altTarget?: string;
   /** Hint shown inside the card when anchored to altTarget instead of the primary target. */
   fallback?: string;
+  /** Registry command id whose accelerator is displayed in the hint banner. */
+  shortcutId?: string;
 }
 
 export interface Tour {
@@ -32,30 +34,34 @@ export const TOURS: readonly Tour[] = [
       {
         target: 'pages-panel',
         altTarget: '[data-tab="pages"]',
+        shortcutId: 'togglePagesPanel',
         title: 'Your pages',
         body: 'Every page in your project lives here. Switch between them and the canvas updates instantly.',
-        fallback: 'Press P to open the Pages panel.',
+        fallback: 'Open the Pages panel to continue.',
       },
       {
         target: 'insert-trigger',
         altTarget: '[data-tour="canvas"]',
+        shortcutId: 'insert',
         title: 'Adding elements',
         body: 'This is how you build — open the insert palette to drop in headings, images, components, and more.',
-        fallback: 'Press ⌘E to open the insert palette.',
+        fallback: 'Open the insert palette to continue.',
       },
       {
         target: 'navigator-panel',
         altTarget: '[data-tab="navigator"]',
+        shortcutId: 'toggleNavigatorPanel',
         title: 'The navigator',
         body: "The navigator shows your page's element tree. It's the fastest way to find and select deeply nested elements.",
-        fallback: 'Press Z to open the Navigator panel.',
+        fallback: 'Open the Navigator panel to continue.',
       },
       {
         target: 'style-panel',
         altTarget: '[data-tab="style"]',
+        shortcutId: 'showStylePanel',
         title: 'Styling',
         body: 'The style panel is where you shape how things look — colours, spacing, typography, and layout, without writing CSS.',
-        fallback: 'Press S to open the Style panel.',
+        fallback: 'Open the Style panel to continue.',
       },
       {
         target: 'code-dock-trigger',
