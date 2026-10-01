@@ -239,9 +239,6 @@ export default function PropsPanel({
   onOpenNestedSchema?: () => void;
 }) {
   // What an expression field here can name — this file's props, its frontmatter
-  const hideSchemaProps = mode === 'settings';
-  const hideSettings = mode === 'props';
-
   // values, the item of any loop around the selection. Offered as you type, so a
   // name doesn't have to be remembered (or spelled right) to be used.
   const scope = scopeCompletions(bindContext || loopContext || {});
@@ -258,15 +255,6 @@ export default function PropsPanel({
     onSetFrontmatter,
     onOpenSymbol,
   });
-
-  // PropField's own control (a dropdown, a toggle, a number field…) only ever
-  // writes 'string' or 'expr' — 'bare' is what a hand-typed attribute with no
-  // value becomes. It still means something, though (an attribute standing
-  // for `true`, same as instanceProps.js reads it) — dropping it to undefined
-  // would make a boolean field show OFF for a prop that is actually set, so
-  // it round-trips as the expression a toggle would have written for "on".
-  const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
-    v && v.type === 'bare' ? { type: 'expr', value: 'true' } : v;
 
   usePanelViewHead(node ? propsNodeTitle(node, isLayout, currentLayoutName) : undefined);
 
@@ -520,6 +508,135 @@ export default function PropsPanel({
       </div>,
     );
   }
+
+  return (
+    <>
+      {nestedChrome}
+      <PropsPanelHostFields
+        key={node.id}
+        node={node}
+        focusClass={focusClass}
+        focusContent={focusContent}
+        isLayout={isLayout}
+        layouts={layouts}
+        currentLayoutName={currentLayoutName}
+        onChangeLayout={onChangeLayout}
+        schema={schema}
+        slotOptions={slotOptions}
+        takesSlotText={takesSlotText}
+        tagOptions={tagOptions}
+        projectClasses={projectClasses}
+        allowAttrs={allowAttrs}
+        comment={comment}
+        onSetComment={onSetComment}
+        loopContext={loopContext}
+        bindContext={bindContext}
+        linkContext={linkContext}
+        onSetProp={onSetProp}
+        onSetProps={onSetProps}
+        onSetAssetProp={onSetAssetProp}
+        onRenameProp={onRenameProp}
+        onChangeTag={onChangeTag}
+        onSetText={onSetText}
+        onSetContent={onSetContent}
+        onSetInline={onSetInline}
+        onOpenCode={onOpenCode}
+        onSetFrontmatter={onSetFrontmatter}
+        frontmatterSource={frontmatterSource}
+        onOpenSymbol={onOpenSymbol}
+        projectPath={projectPath}
+        filePath={filePath}
+        mode={mode}
+      />
+    </>
+  );
+}
+
+
+/** Element/component inspector body. Owns hooks that must not sit behind
+ *  PropsPanel's kind early-returns (always-mounted Panel views). */
+function PropsPanelHostFields({
+  node,
+  focusClass,
+  focusContent,
+  isLayout,
+  layouts,
+  currentLayoutName,
+  onChangeLayout,
+  schema,
+  slotOptions,
+  takesSlotText,
+  tagOptions,
+  projectClasses,
+  allowAttrs,
+  comment,
+  onSetComment,
+  loopContext,
+  bindContext,
+  linkContext,
+  onSetProp,
+  onSetProps,
+  onSetAssetProp,
+  onRenameProp,
+  onChangeTag,
+  onSetText,
+  onSetContent,
+  onSetInline,
+  onOpenCode,
+  onSetFrontmatter,
+  frontmatterSource,
+  onOpenSymbol,
+  projectPath,
+  filePath,
+  mode = 'all' as const,
+}: {
+  node: PropsNode;
+  focusClass?: unknown;
+  focusContent?: unknown;
+  isLayout?: boolean;
+  layouts?: LayoutOption[];
+  currentLayoutName?: string;
+  onChangeLayout?: (name: string) => void;
+  schema: SchemaField[];
+  slotOptions?: string[];
+  takesSlotText?: boolean;
+  tagOptions?: TagOption[];
+  projectClasses?: string[];
+  allowAttrs?: boolean;
+  comment?: string;
+  onSetComment?: (text: string) => void;
+  loopContext?: BindCtx;
+  bindContext?: BindCtx;
+  linkContext?: LinkFieldContext;
+  onSetProp: (name: string, value: AttrValue | undefined, commit?: boolean) => void;
+  onSetProps?: (id: string, patch: Record<string, AttrValue | undefined>) => void;
+  onSetAssetProp?: (id: string, name: string, picked: unknown) => void;
+  onRenameProp: (oldName: string, newName: string) => void;
+  onChangeTag?: (name: string) => boolean | undefined | Promise<boolean | undefined>;
+  onSetText: (text: string, renames?: { from: string; to: string }[]) => void;
+  onSetContent: (text: string) => void;
+  onSetInline: (next: PropsNode[]) => void;
+  onOpenCode: () => void;
+  onSetFrontmatter?: (code: string) => void;
+  frontmatterSource?: string;
+  onOpenSymbol?: (name: string) => void;
+  projectPath?: string;
+  filePath?: string;
+  mode?: 'all' | 'props' | 'settings';
+}) {
+  const hideSchemaProps = mode === 'settings';
+  const hideSettings = mode === 'props';
+  const scope = scopeCompletions(bindContext || loopContext || {});
+  const scopeNames = new Set(scope.map((c) => c.label.split('.')[0]));
+  const chipsInScope = (text: string) => scopeChips(text, scopeNames);
+  const buildDataCtx = () => ({
+    frontmatter: loopContext?.frontmatter || '',
+    imports: frontmatterSource || '',
+    onSetFrontmatter,
+    onOpenSymbol,
+  });
+  const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
+    v && v.type === 'bare' ? { type: 'expr', value: 'true' } : v;
 
   const schemaNames = new Set(schema.map((s: SchemaField) => s.name));
 
@@ -998,9 +1115,7 @@ export default function PropsPanel({
     // rendered it; SoundHere is what carries the same fact to the menus, which
     // cannot be reached by a DOM ancestor at all. Silent unless the setting is
     // on.
-    <>
-      {nestedChrome}
-      <SoundHere>
+    <SoundHere>
       <div
         className="panel__body__view"
         style={{ padding: 0 }}
@@ -1239,9 +1354,9 @@ export default function PropsPanel({
           )}
       </div>
     </SoundHere>
-    </>
   );
 }
+
 
 // The HTML comment directly above this node — the note the navigator shows
 // beside its name. Written as you type, so that label keeps up with the field:
