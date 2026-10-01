@@ -5043,7 +5043,7 @@ export default function App() {
                     onRawChange={setRawSource}
                   />
             </Panel.View>
-            <Panel.View id={PROP_SCHEMA_TAB}>
+            <Panel.View id={PROP_SCHEMA_TAB} title={<h2>Component Props</h2>}>
                   {propSchemaFile && (
                   <ComponentPropertiesPanel
                     projectPath={project.path}
