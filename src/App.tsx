@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -62,7 +63,7 @@ import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
 import ToursMenu from "./ui/ToursMenu.tsx";
 import CoachMark from "./ui/CoachMark.tsx";
 import { localTourCompletionStore } from "./tourCompletion.ts";
-import { TOURS, BY_ID as TOUR_BY_ID } from "../shared/tours/tours.ts";
+import { TOURS, BY_ID as TOUR_BY_ID, type TourStep } from "../shared/tours/tours.ts";
 import { resolveStep, isFirstLaunch } from "./tourEngine.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
 import CmsPanel from "./panels/CmsPanel.jsx";
@@ -2597,6 +2598,17 @@ export default function App() {
   const tourStepIndexRef = useRef(0);
   tourStepIndexRef.current = tourStepIndex;
 
+  // Resolved tour target — computed post-commit via useLayoutEffect so DOM
+  // queries see dynamically-mounted elements (e.g. the insert palette).
+  const [tourResolved, setTourResolved] = useState<{
+    step: TourStep;
+    stepIndex: number;
+    totalSteps: number;
+    element: Element;
+    ringElement: Element;
+    hint?: string;
+  } | null>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
@@ -2663,6 +2675,30 @@ export default function App() {
     const rect = el.getBoundingClientRect();
     return (rect.width > 0 || rect.height > 0) ? el : null;
   }, []);
+
+  // Resolve the active tour step post-commit so DOM queries see dynamically-
+  // mounted elements (e.g. the insert palette). insertOpen in deps ensures we
+  // re-resolve once the palette is in the DOM.
+  useLayoutEffect(() => {
+    if (!tourRunning || !activeTourId) { setTourResolved(null); return; }
+    const tour = TOUR_BY_ID[activeTourId];
+    if (!tour || tourStepIndex >= tour.steps.length) { setTourResolved(null); return; }
+    const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
+    if (resolution.kind === 'complete') { setTourResolved(null); return; }
+    const resolvedIndex = tour.steps.indexOf(resolution.step);
+    const ringEl = resolution.step.ringTarget
+      ? (tourQueryFn(resolution.step.ringTarget) ?? resolution.element)
+      : resolution.element;
+    setTourResolved({
+      step: resolution.step,
+      stepIndex: resolvedIndex >= 0 ? resolvedIndex : tourStepIndex,
+      totalSteps: tour.steps.length,
+      element: resolution.element,
+      ringElement: ringEl,
+      hint: resolution.hint,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen]);
 
   const finishTour = useCallback(() => {
     setTourRunning(false);
@@ -5895,29 +5931,19 @@ export default function App() {
           );
         })()}
 
-        {tourRunning && activeTourId && (() => {
-          const tour = TOUR_BY_ID[activeTourId];
-          if (!tour || tourStepIndex >= tour.steps.length) return null;
-          const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
-          if (resolution.kind === 'complete') return null;
-          const resolvedIndex = tour.steps.indexOf(resolution.step);
-          const ringEl = resolution.step.ringTarget
-            ? (tourQueryFn(resolution.step.ringTarget) ?? resolution.element)
-            : resolution.element;
-          return (
+        {tourResolved && (
             <CoachMark
-              step={resolution.step}
-              stepIndex={resolvedIndex >= 0 ? resolvedIndex : tourStepIndex}
-              totalSteps={tour.steps.length}
-              reference={resolution.element}
-              ringReference={ringEl}
-              {...(resolution.hint && { fallback: resolution.hint })}
+              step={tourResolved.step}
+              stepIndex={tourResolved.stepIndex}
+              totalSteps={tourResolved.totalSteps}
+              reference={tourResolved.element}
+              ringReference={tourResolved.ringElement}
+              {...(tourResolved.hint && { fallback: tourResolved.hint })}
               onPrev={handleTourPrev}
               onNext={handleTourNext}
               onDismiss={dismissTour}
             />
-          );
-        })()}
+          )}
 
         {busy && <BusyOverlay message={busy} />}
         {toast && <Toast toast={toast} />}
