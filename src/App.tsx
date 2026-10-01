@@ -45,7 +45,9 @@ import {
 import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
-import PanelRail from "./ui/PanelRail.jsx";
+import Panel from "./ui/Panel.tsx";
+import { railGroups } from "./ui/managerGroups.ts";
+import { usePanelStore, selectPanelView } from "./store/panels.ts";
 import {
   PROP_SCHEMA_TAB,
   onPropSchemaGateEnter,
@@ -209,6 +211,7 @@ import {
   PlayIcon,
   ComponentPropertiesIcon,
   CompassIcon,
+  KeyboardIcon,
 } from "./icons/index.ts";
 
 // ---------------------------------------------------------------------------
@@ -941,7 +944,8 @@ export default function App() {
   const sampleAskedRef = useRef<Set<string>>(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<string | null>("navigator"); // pages | navigator | prop-schema | layouts | components | assets | cms | variables | framework | history | null
+  const leftTab = usePanelStore(selectPanelView('manager'));
+  const setManagerView = usePanelStore((s) => s.setView);
   const leftTabRef = useRef<string | null>(leftTab);
   leftTabRef.current = leftTab;
   const propSchemaRestoreRef = useRef<string | null>("navigator");
@@ -1116,16 +1120,9 @@ export default function App() {
   const endAssetPick = useCallback((picked?: boolean | Event) => {
     clearAssetRequest();
     setAssetPick(null);
-    setLeftTab((t) => {
-      if (t !== "assets") return t;
-      // Answering the field ends the errand: show the element it belongs to
-      // rather than leaving the user parked in the asset browser — including
-      // when the browser is where they started, which used to strand them.
-      // Cancelling changed nothing, so that goes back where they came from.
-      return picked === true
-        ? "navigator"
-        : tabBeforePick.current || "navigator";
-    });
+    if (usePanelStore.getState().manager.view === "assets") {
+      setManagerView("manager", picked === true ? "navigator" : tabBeforePick.current || "navigator");
+    }
     tabBeforePick.current = null;
     // The navigator opens on the element that was just given an asset, not
     // wherever it happened to be scrolled.
@@ -1144,10 +1141,9 @@ export default function App() {
           endAssetPick(true);
         },
       });
-      setLeftTab((t) => {
-        if (t !== "assets") tabBeforePick.current = t;
-        return "assets";
-      });
+      const currentView = usePanelStore.getState().manager.view;
+      if (currentView !== "assets") tabBeforePick.current = currentView;
+      setManagerView("manager", "assets");
     });
   }, [endAssetPick]);
 
@@ -1438,7 +1434,7 @@ export default function App() {
       const name =
         projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
       setProject({ path: projectPath, name });
-      setLeftTab("navigator");
+      setManagerView("manager", "navigator");
       // Every project opens on its base breakpoint — a breakpoint left over
       // from the last project isn't a choice the user made about this one.
       // 'desktop' is a placeholder until the breakpoints-read effect below
@@ -1782,6 +1778,7 @@ export default function App() {
   // restore the prior left tab when leaving back to a page.
   const definitionOpen =
     currentPage?.kind === "component" && !!currentPage.path;
+  const managerGroups = useMemo(() => railGroups(definitionOpen), [definitionOpen]);
   const definitionPath =
     definitionOpen && currentPage?.path ? currentPage.path : null;
   useEffect(() => {
@@ -1794,11 +1791,11 @@ export default function App() {
         leftTabRef.current,
       );
       propSchemaRestoreRef.current = restoreTab;
-      setLeftTab(next);
+      setManagerView("manager", next);
     } else if (open && prev.open && path && path !== prev.path) {
-      setLeftTab(PROP_SCHEMA_TAB);
+      setManagerView("manager", PROP_SCHEMA_TAB);
     } else if (!open && prev.open) {
-      setLeftTab(onPropSchemaGateLeave(propSchemaRestoreRef.current));
+      setManagerView("manager", onPropSchemaGateLeave(propSchemaRestoreRef.current));
     }
   }, [definitionOpen, definitionPath]);
 
@@ -2044,7 +2041,7 @@ export default function App() {
   // Navigator), and it only notices a request that arrives after it has
   // mounted — so the bump waits a tick for the tab to switch.
   const requestConvert = useCallback(() => {
-    setLeftTab("components");
+    setManagerView("manager", "components");
     setTimeout(() => setCreateRequest((n) => n + 1), 0);
   }, []);
   const requestConvertRef = useRef(requestConvert);
@@ -4971,17 +4968,22 @@ export default function App() {
         </div>
 
         <div className="main">
-          <div className="panel managers">
-            <PanelRail
-              shortcutsOpen={shortcutsOpen}
-              onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
-              active={leftTab}
-              definitionOpen={definitionOpen}
-              onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
+          <Panel name="manager">
+            <Panel.Rail
+              groups={managerGroups}
+              footer={
+                <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
+                  <button
+                    className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
+                    aria-label="Keyboard Shortcuts"
+                    onClick={() => setShortcutsOpen((v) => !v)}
+                  >
+                    <KeyboardIcon size={20} />
+                  </button>
+                </ShortcutTooltip>
+              }
             />
-
-            <div className={`panel__pane${leftTab ? '' : ' is-collapsed'}`}>
-                {leftTab === "pages" && (
+            <Panel.View id="pages">
                   <PagesPanel
                     data-tour="pages-panel"
                     scan={scan}
@@ -5005,8 +5007,8 @@ export default function App() {
                     onRenameFolder={renamePageFolder}
                     onDeleteFolder={deletePageFolder}
                   />
-                )}
-                {leftTab === "navigator" && (
+            </Panel.View>
+            <Panel.View id="navigator">
                   <StructurePanel
                     data-tour="navigator-panel"
                     pageState={pageState}
@@ -5041,27 +5043,29 @@ export default function App() {
                     hasClipboard={() => !!nodeClipboardRef.current}
                     onRawChange={setRawSource}
                   />
-                )}
-                {leftTab === PROP_SCHEMA_TAB && propSchemaFile && (
+            </Panel.View>
+            <Panel.View id={PROP_SCHEMA_TAB}>
+                  {propSchemaFile && (
                   <ComponentPropertiesPanel
                     projectPath={project.path}
                     file={propSchemaFile}
                     flushPendingWrites={flushSave}
                   />
-                )}
-                {leftTab === "layouts" && (
+                  )}
+            </Panel.View>
+            <Panel.View id="layouts">
                   <LayoutsPanel
                     layouts={scan.layouts}
                     onInsert={(name) => addComponent(name, null)}
-                    onDragBegin={() => setLeftTab("navigator")}
+                    onDragBegin={() => setManagerView("manager", "navigator")}
                   />
-                )}
-                {leftTab === "components" && (
+            </Panel.View>
+            <Panel.View id="components">
                   <PalettePanel
                     components={scan.components}
                     devUrl={devUrl}
                     onInsert={(name) => addComponent(name, null)}
-                    onDragBegin={() => setLeftTab("navigator")}
+                    onDragBegin={() => setManagerView("manager", "navigator")}
                     createFrom={createFrom}
                     createRequest={createRequest}
                     onCreateComponent={createComponentFromSelection}
@@ -5070,7 +5074,7 @@ export default function App() {
                     onUsage={componentUsage}
                     pageInstances={pageInstancesOf}
                     onSelectInstance={(id) => {
-                      setLeftTab("navigator");
+                      setManagerView("manager", "navigator");
                       setSelectedId(id);
                     }}
                     onOpenUsage={(entry) => {
@@ -5091,8 +5095,8 @@ export default function App() {
                       void openComponent(name, undefined, 0, entry.path);
                     }}
                   />
-                )}
-                {leftTab === "cms" && (
+            </Panel.View>
+            <Panel.View id="cms">
                   <CmsPanel
                     project={project}
                     selectedRel={cmsRel}
@@ -5121,15 +5125,15 @@ export default function App() {
                     }}
                     showToast={showToast}
                   />
-                )}
-                {leftTab === "variables" && (
+            </Panel.View>
+            <Panel.View id="variables">
                   <VariablesPanel
                     project={project}
                     selected={varsGroup}
                     onSelect={setVarsGroup}
                   />
-                )}
-                {leftTab === "templates" && (
+            </Panel.View>
+            <Panel.View id="templates">
                   <div className="panel-section grow">
                     <div className="panel-header">
                       <h2>Templates</h2>
@@ -5140,11 +5144,11 @@ export default function App() {
                       </p>
                     </div>
                   </div>
-                )}
-                {leftTab === "framework" && (
+            </Panel.View>
+            <Panel.View id="framework">
                   <FrameworkPanel project={project} showToast={showToast} />
-                )}
-                {leftTab === "history" && (
+            </Panel.View>
+            <Panel.View id="history">
                   <HistoryPanel
                     project={project}
                     gitInfo={gitInfo}
@@ -5306,8 +5310,8 @@ export default function App() {
                       })
                     }
                   />
-                )}
-                {leftTab === "assets" && (
+            </Panel.View>
+            <Panel.View id="assets">
                   <AssetsPanel
                     project={project}
                     showToast={showToast}
@@ -5316,9 +5320,8 @@ export default function App() {
                     onPickCancel={endAssetPick}
                     onRecordUndo={pushCommand}
                   />
-                )}
-            </div>
-          </div>
+            </Panel.View>
+          </Panel>
 
           <div className="preview" data-tour="canvas">
             <PreviewPane
@@ -5356,7 +5359,7 @@ export default function App() {
                   if (!node) return;
                   setSelectedId(node.id);
                   // Selecting from the canvas jumps to the node in the tree.
-                  setLeftTab("navigator");
+                  setManagerView("manager", "navigator");
                   setRevealTick((t) => t + 1);
                 };
                 const { kind } = canvasClickAction({

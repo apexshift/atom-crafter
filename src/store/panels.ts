@@ -1,3 +1,4 @@
+// consumer: panel visibility store — used by the Panel compound component and App.tsx.
 import { create } from 'zustand';
 
 export type ViewName = string;
@@ -11,6 +12,7 @@ export type PanelSlices = Record<PanelName, PanelEntry>;
 
 interface PanelStore extends PanelSlices {
   toggleView: (panel: PanelName, view: ViewName) => void;
+  setView: (panel: PanelName, view: ViewName | null) => void;
 }
 
 export const PANEL_SIDE: Record<PanelName, 'left' | 'right'> = {
@@ -23,10 +25,13 @@ export function selectPanelView(panel: PanelName) {
 }
 
 export const usePanelStore = create<PanelStore>((set, get) => ({
-  manager: { view: null },
+  manager: { view: 'navigator' },
   inspector: { view: null },
   toggleView(panel, view) {
     const current = get()[panel].view;
     set((state) => ({ [panel]: { ...state[panel], view: current === view ? null : view } }));
+  },
+  setView(panel, view) {
+    set((state) => ({ [panel]: { ...state[panel], view } }));
   },
 }));

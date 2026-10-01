@@ -6,7 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
-import PanelRail from '../src/ui/PanelRail.jsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
+import { railGroups } from '../src/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import { setCanvasFrame, type CanvasFrame } from '../src/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.ts';
@@ -958,10 +960,10 @@ describe('framework-panel — left rail command', () => {
 
   test('the left rail offers a framework tab and the command selects it', async () => {
     vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
     const host = document.createElement('div');
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
-    const selected: string[] = [];
     await act(async () => {
       reactRoot.render(
         React.createElement(
@@ -975,12 +977,11 @@ describe('framework-panel — left rail command', () => {
               drilledIn: false,
             },
           },
-          React.createElement(PanelRail, {
-            active: 'navigator',
-            onSelect: (id: string) => selected.push(id),
-            shortcutsOpen: false,
-            onToggleShortcuts: () => {},
-          })
+          React.createElement(
+            Panel,
+            { name: 'manager', available: true },
+            React.createElement(Panel.Rail, { groups: railGroups(false) }),
+          ),
         )
       );
       await settle(0);
@@ -994,21 +995,26 @@ describe('framework-panel — left rail command', () => {
       'assets', 'cms',
       'history',
     ]);
-    // Four between the panel groups, and one above the shortcuts button.
-    expect(host.querySelectorAll('.rail-divider').length).toBe(5);
+    // Four inter-group dividers (5 groups, no footer).
+    expect(host.querySelectorAll('.rail-divider').length).toBe(4);
     const frameworkBtn = host.querySelector<HTMLElement>('[data-tab="framework"]')!;
-    frameworkBtn.click();
-    expect(selected).toEqual(['framework']);
-
-    const e = new KeyboardEvent('keydown', {
-      key: 'f',
-      code: 'KeyF',
-      altKey: true,
-      bubbles: true,
-      cancelable: true,
+    await act(async () => {
+      frameworkBtn.click();
     });
-    window.dispatchEvent(e);
-    expect(selected).toEqual(['framework', 'framework']);
+    expect(usePanelStore.getState().manager.view).toBe('framework');
+
+    await act(async () => {
+      const e = new KeyboardEvent('keydown', {
+        key: 'f',
+        code: 'KeyF',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(e);
+    });
+    // Second Alt+F toggles framework off (it was already active)
+    expect(usePanelStore.getState().manager.view).toBeNull();
 
     await act(async () => reactRoot.unmount());
     host.remove();

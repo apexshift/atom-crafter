@@ -33,7 +33,7 @@ describe('catalogue folder tree', () => {
     // None of them have .examples.tsx siblings, so entryByPath should not
     // contain their base paths.
     const paths = [...entryByPath.keys()];
-    const consumerNames = ['BranchActions', 'PanelRail', 'FileStatus', 'PageSwitcher', 'DynamicPicker', 'soundScope', 'LinkField', 'WelcomeBackground'];
+    const consumerNames = ['BranchActions', 'Panel', 'FileStatus', 'PageSwitcher', 'DynamicPicker', 'soundScope', 'LinkField', 'WelcomeBackground'];
     for (const name of consumerNames) {
       expect(paths.some((p) => p.endsWith(`/${name}`))).toBe(false);
     }

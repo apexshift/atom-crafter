@@ -645,7 +645,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(/case 'makeComponent':/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/requestConvertRef\.current\(\)/.test(binding), ['and asks for the convert dialog', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const convertFn = appSource.slice(appSource.indexOf('const requestConvert = useCallback'), appSource.indexOf('const requestConvertRef'));
-      expect(/setLeftTab\('components'\)/.test(convertFn), ['which takes you to the Components panel', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/setManagerView\('manager',\s*'components'\)/.test(convertFn), ['which takes you to the Components panel', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/setCreateRequest/.test(convertFn), ['and sends the request this panel answers', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       instancesHere = [{ id: 'n1' }, { id: 'n2' }];

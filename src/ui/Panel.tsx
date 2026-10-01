@@ -1,3 +1,4 @@
+// consumer: Panel compound component — used by App.tsx for the manager and inspector panels.
 // compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
 import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
@@ -46,6 +47,7 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
         }
       }
     };
+    // global-shortcut: panel tab toggles — dispatches togglePagesPanel, toggleNavigatorPanel, etc. through the matcher.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [name, toggleView]);
@@ -69,7 +71,7 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
 
 export interface PanelViewProps {
   id: string;
-  title: ReactNode;
+  title?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
