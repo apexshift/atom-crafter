@@ -1,19 +1,22 @@
-/* Coach mark — floating tour card, anchored to a data-tour element via floating-ui. */
+/* Coach mark — floating tour card, same placement logic as Tooltip.tsx. */
 
-.coach-mark {
+.coach-mark--anchored {
+  position: fixed;
   z-index: 500;
-  /* floating-ui injects position/top/left via style prop */
+  /* top/left set by useCoachMarkPlacement */
+  top: 0;
+  left: 0;
 }
 
 .coach-mark--fallback {
   position: fixed;
+  z-index: 500;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
 }
 
 .coach-mark__card {
-  position: relative;
   width: 300px;
   background: var(--color-bg-surface-overlay);
   border: 1px solid var(--color-border-strong);
@@ -67,8 +70,7 @@
   border: 1px solid var(--color-info-border);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-  margin-top: 0;
+  margin: 0 0 var(--space-4);
 }
 
 .coach-mark__title {
@@ -131,7 +133,7 @@
   color: var(--color-text-primary);
 }
 
-/* Floating arrow — a rotated square that clips into a triangle. */
+/* Arrow: rotated square; top/bottom side toggled via data-side on the parent. */
 .coach-mark__arrow {
   position: absolute;
   width: 10px;
@@ -139,5 +141,19 @@
   background: var(--color-bg-surface-overlay);
   border: 1px solid var(--color-border-strong);
   transform: rotate(45deg);
-  /* staticSide overrides bottom via inline style */
+  /* left is set by placement; vertical side is handled below */
+}
+
+/* Arrow below card → points up at anchor above */
+.coach-mark--anchored[data-side='bottom'] .coach-mark__arrow {
+  top: -6px;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/* Arrow above card → points down at anchor below */
+.coach-mark--anchored[data-side='top'] .coach-mark__arrow {
+  bottom: -6px;
+  border-left-color: transparent;
+  border-top-color: transparent;
 }

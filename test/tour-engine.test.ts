@@ -16,10 +16,12 @@ function memoryStore(): TourCompletionStore {
   };
 }
 
+// Accepts data-tour names (e.g. 'step-a') and raw selectors (e.g. '[data-tab="pages"]').
 function mockQuery(present: string[]): QueryFn {
   return (selector: string) => {
-    const match = selector.match(/\[data-tour="([^"]+)"\]/);
-    if (match && present.includes(match[1])) return {} as Element;
+    if (present.includes(selector)) return {} as Element;
+    const tourMatch = selector.match(/\[data-tour="([^"]+)"\]/);
+    if (tourMatch && present.includes(tourMatch[1])) return {} as Element;
     return null;
   };
 }
@@ -29,7 +31,7 @@ const tour: Tour = {
   label: 'Test Tour',
   steps: [
     { target: 'step-a', title: 'Step A', body: 'First step.' },
-    { target: 'step-b', title: 'Step B', body: 'Second step.', fallback: 'Step B fallback.' },
+    { target: 'step-b', altTarget: '[data-tab="step-b-btn"]', title: 'Step B', body: 'Second step.', fallback: 'Step B fallback.' },
     { target: 'step-c', title: 'Step C', body: 'Third step.' },
   ],
 };
@@ -42,22 +44,34 @@ describe('resolveStep', () => {
     if (result.kind === 'anchored') {
       expect(result.step).toBe(tour.steps[0]);
       expect(result.element).toBeTruthy();
+      expect(result.hint).toBeUndefined();
     }
   });
 
-  test('target-absent + fallback-present returns unanchored with fallback message', () => {
+  test('target-absent + altTarget-present returns anchored to altTarget with hint', () => {
     const store = memoryStore();
-    const result = resolveStep(tour, 1, mockQuery([]), store);
-    expect(result.kind).toBe('unanchored');
-    if (result.kind === 'unanchored') {
+    const result = resolveStep(tour, 1, mockQuery(['[data-tab="step-b-btn"]']), store);
+    expect(result.kind).toBe('anchored');
+    if (result.kind === 'anchored') {
       expect(result.step).toBe(tour.steps[1]);
-      expect(result.message).toBe('Step B fallback.');
+      expect(result.element).toBeTruthy();
+      expect(result.hint).toBe('Step B fallback.');
     }
   });
 
-  test('target-absent + no fallback skips the step and advances to next', () => {
+  test('target-absent + altTarget-absent skips the step', () => {
     const store = memoryStore();
-    // step-a target absent, no fallback → skip to step 1
+    // step-b primary and altTarget both absent → skips to step-c
+    const result = resolveStep(tour, 1, mockQuery(['step-c']), store);
+    expect(result.kind).toBe('anchored');
+    if (result.kind === 'anchored') {
+      expect(result.step).toBe(tour.steps[2]);
+    }
+  });
+
+  test('target-absent + no altTarget + no fallback skips the step and advances to next', () => {
+    const store = memoryStore();
+    // step-a target absent, no altTarget → skip to step 1
     // step-b target present
     const result = resolveStep(tour, 0, mockQuery(['step-b', 'step-c']), store);
     expect(result.kind).toBe('anchored');
@@ -66,14 +80,14 @@ describe('resolveStep', () => {
     }
   });
 
-  test('skips multiple consecutive steps without targets or fallbacks', () => {
+  test('skips multiple consecutive steps without targets or altTargets', () => {
     const skipTour: Tour = {
       id: 'skipTour',
       label: 'Skip Tour',
       steps: [
         { target: 'gone-1', title: 'Gone 1', body: 'No fallback.' },
         { target: 'gone-2', title: 'Gone 2', body: 'No fallback either.' },
-        { target: 'present', title: 'Present', body: 'I exist.', fallback: 'fallback' },
+        { target: 'present', title: 'Present', body: 'I exist.' },
       ],
     };
     const store = memoryStore();
@@ -86,7 +100,6 @@ describe('resolveStep', () => {
 
   test('completing the final step marks the tour complete via the store', () => {
     const store = memoryStore();
-    // All targets absent, no fallbacks → skips all → complete
     const allGoneTour: Tour = {
       id: 'allGoneTour',
       label: 'All Gone',
@@ -101,13 +114,10 @@ describe('resolveStep', () => {
 
   test('advancing past the final step marks the tour complete', () => {
     const store = memoryStore();
-    // step-c is the last step and its target is present
     const result = resolveStep(tour, 2, mockQuery(['step-c']), store);
-    // step 2 is anchored; no completion yet
     expect(result.kind).toBe('anchored');
     expect(store.hasCompleted('testTour')).toBe(false);
 
-    // Now advance past the end
     const done = resolveStep(tour, 3, mockQuery(['step-c']), store);
     expect(done.kind).toBe('complete');
     expect(store.hasCompleted('testTour')).toBe(true);

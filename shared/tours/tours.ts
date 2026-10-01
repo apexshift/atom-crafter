@@ -4,6 +4,9 @@ export interface TourStep {
   target: string;
   title: string;
   body: string;
+  /** CSS selector for a persistent UI control to anchor to when target is not in the DOM. */
+  altTarget?: string;
+  /** Hint shown inside the card when anchored to altTarget instead of the primary target. */
   fallback?: string;
 }
 
@@ -28,27 +31,31 @@ export const TOURS: readonly Tour[] = [
       },
       {
         target: 'pages-panel',
+        altTarget: '[data-tab="pages"]',
         title: 'Your pages',
         body: 'Every page in your project lives here. Switch between them and the canvas updates instantly.',
-        fallback: 'Open the Pages panel (P) to see your project’s pages.',
+        fallback: 'Press P to open the Pages panel.',
       },
       {
         target: 'insert-trigger',
+        altTarget: '[data-tour="canvas"]',
         title: 'Adding elements',
         body: 'This is how you build — open the insert palette to drop in headings, images, components, and more.',
-        fallback: 'Press ⌘E to open the insert palette and start adding elements.',
+        fallback: 'Press ⌘E to open the insert palette.',
       },
       {
         target: 'navigator-panel',
+        altTarget: '[data-tab="navigator"]',
         title: 'The navigator',
-        body: 'The navigator shows your page’s element tree. It’s the fastest way to find and select deeply nested elements.',
-        fallback: 'Open the Navigator panel (Z) to see your page structure.',
+        body: "The navigator shows your page's element tree. It's the fastest way to find and select deeply nested elements.",
+        fallback: 'Press Z to open the Navigator panel.',
       },
       {
         target: 'style-panel',
+        altTarget: '[data-tab="style"]',
         title: 'Styling',
         body: 'The style panel is where you shape how things look — colours, spacing, typography, and layout, without writing CSS.',
-        fallback: 'Select an element and open the Style panel (S) to start styling.',
+        fallback: 'Press S to open the Style panel.',
       },
       {
         target: 'code-dock-trigger',

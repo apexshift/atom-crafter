@@ -4,8 +4,7 @@ import { type TourCompletionStore } from './tourCompletion.ts';
 export type QueryFn = (selector: string) => Element | null;
 
 export type StepResolution =
-  | { kind: 'anchored'; step: TourStep; element: Element }
-  | { kind: 'unanchored'; step: TourStep; message: string }
+  | { kind: 'anchored'; step: TourStep; element: Element; hint?: string }
   | { kind: 'complete' };
 
 export function resolveStep(
@@ -26,10 +25,15 @@ export function resolveStep(
     return { kind: 'anchored', step, element };
   }
 
-  if (step.fallback !== undefined) {
-    return { kind: 'unanchored', step, message: step.fallback };
+  // Primary not found — try the persistent UI control (rail button etc.)
+  if (step.altTarget !== undefined) {
+    const altElement = queryFn(step.altTarget);
+    if (altElement) {
+      return { kind: 'anchored', step, element: altElement, hint: step.fallback };
+    }
   }
 
+  // Neither target nor altTarget in DOM — skip this step silently
   return resolveStep(tour, index + 1, queryFn, store);
 }
 

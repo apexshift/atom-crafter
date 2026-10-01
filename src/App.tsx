@@ -5869,8 +5869,8 @@ export default function App() {
               step={resolution.step}
               stepIndex={resolvedIndex >= 0 ? resolvedIndex : tourStepIndex}
               totalSteps={tour.steps.length}
-              reference={resolution.kind === 'anchored' ? resolution.element : null}
-              {...(resolution.kind === 'unanchored' && { fallback: resolution.message })}
+              reference={resolution.element}
+              {...(resolution.hint && { fallback: resolution.hint })}
               onPrev={handleTourPrev}
               onNext={handleTourNext}
               onDismiss={dismissTour}
