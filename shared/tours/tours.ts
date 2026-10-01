@@ -48,6 +48,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: 'insert-trigger',
         altTarget: '[data-tour="canvas"]',
+        cardSide: 'bottom',
         shortcutId: 'insert',
         title: 'Adding elements',
         body: 'This is how you build — open the insert palette to drop in headings, images, components, and more.',
