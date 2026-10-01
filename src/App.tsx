@@ -5525,19 +5525,15 @@ export default function App() {
             </div>
           )}
 
+          <div className="inspector-slot">
           <Panel
             name="inspector"
             available={!!(pageState?.editable && !previewRef)}
           >
-            {animOpen ? (
-              <AnimationsInspector s={anim} />
-            ) : (
-              <>
               <Panel.Rail
                 groups={inspectorRailGroups(selectsComponentOrLayout)}
               />
               <Panel.View id="style" title={<h2>Style</h2>} data-tour="inspector-pane">
-                <div className="panel__body__view">
                 <StylePanel
                   data-tour="style-panel"
                   project={project}
@@ -5577,30 +5573,15 @@ export default function App() {
                     null
                   }
                 />
-                </div>
               </Panel.View>
-              <Panel.View id="settings" title={<h2>Settings</h2>}>
-                {nestedTrail && (
-                  <div className="settings-nested-chrome">
-                    <div className="settings-nested-trail" aria-label="Definition and instance">
-                      <span className="settings-nested-def">{nestedTrail.definitionLabel}</span>
-                      <span className="settings-nested-sep" aria-hidden="true">›</span>
-                      <span className="settings-nested-inst">{nestedTrail.instanceLabel} instance</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="settings-open-schema"
-                      onClick={() => { clickNote(); openNestedSchema(); }}
-                    >
-                      Open {nestedTrail.instanceLabel} Component Props
-                    </button>
-                  </div>
-                )}
+              <Panel.View id="settings">
                 <PropsPanel
                     node={asPropsNode(selectedNode)}
                     focusClass={classFocus}
                     focusContent={contentFocus}
                     mode={selectsComponentOrLayout ? 'settings' : 'all'}
+                    nestedTrail={nestedTrail}
+                    onOpenNestedSchema={openNestedSchema}
                     isLayout={selectedId === "layout"}
                     layouts={scan.layouts}
                     currentLayoutName={currentLayoutName}
@@ -5702,7 +5683,7 @@ export default function App() {
                   />
               </Panel.View>
               {selectsComponentOrLayout && (
-                <Panel.View id="props" title={<h2>Props</h2>}>
+                <Panel.View id="props">
                   <PropsPanel
                     node={asPropsNode(selectedNode)}
                     focusClass={classFocus}
@@ -5800,9 +5781,13 @@ export default function App() {
                   />
                 </Panel.View>
               )}
-              </>
-            )}
           </Panel>
+          {animOpen ? (
+            <div className="inspector-anim-overlay" role="region" aria-label="Animations">
+              <AnimationsInspector s={anim} />
+            </div>
+          ) : null}
+          </div>
         </div>
 
         {/* Below `.main`, so it spans the full window rather than being boxed in

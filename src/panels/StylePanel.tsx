@@ -171,22 +171,24 @@ export default function StylePanel({
     // rendered it, so the colour picker and the modals are covered here too —
     // and nothing outside this panel is, since they hang off other trees.
     // Silent unless the setting is on.
-    <SoundHere>
-    <div
-      className={`style-panel-host ${popupOpen ? 'is-locked' : ''}`}
-      data-tour={dataTour}
-      ref={hostRef}
-      onClick={(event: React.MouseEvent<HTMLDivElement>) => {
-        const button = event.target instanceof Element ? event.target.closest('button') : null;
-        if (button && !button.disabled) clickNote();
-      }}
-    >
-      {!node ? (
-        <div className="props-empty">Select an element to style it.</div>
-      ) : (
-        <EmbedEditor />
-      )}
+    <div className="panel__body__view" style={{ padding: 0 }}>
+      <SoundHere>
+        <div
+          className={`style-panel-host ${popupOpen ? 'is-locked' : ''}`}
+          data-tour={dataTour}
+          ref={hostRef}
+          onClick={(event: React.MouseEvent<HTMLDivElement>) => {
+            const button = event.target instanceof Element ? event.target.closest('button') : null;
+            if (button && !button.disabled) clickNote();
+          }}
+        >
+          {!node ? (
+            <div className="props-empty">Select an element to style it.</div>
+          ) : (
+            <EmbedEditor />
+          )}
+        </div>
+      </SoundHere>
     </div>
-    </SoundHere>
   );
 }

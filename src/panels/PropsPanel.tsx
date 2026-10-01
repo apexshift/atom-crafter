@@ -194,6 +194,8 @@ export default function PropsPanel({
   projectPath,
   filePath,
   mode = 'all' as const,
+  nestedTrail = null,
+  onOpenNestedSchema,
 }: {
   node: PropsNode | null | undefined;
   focusClass?: unknown;
@@ -232,6 +234,9 @@ export default function PropsPanel({
    *  'settings': suppress schema props — used by the Settings tab.
    *  'props': suppress the Settings group — used by the Props tab. */
   mode?: 'all' | 'props' | 'settings';
+  /** When editing a nested definition, trail + CTA sit above the scroll body. */
+  nestedTrail?: { definitionLabel: string; instanceLabel: string } | null;
+  onOpenNestedSchema?: () => void;
 }) {
   // What an expression field here can name — this file's props, its frontmatter
   const hideSchemaProps = mode === 'settings';
@@ -265,15 +270,45 @@ export default function PropsPanel({
 
   usePanelViewHead(node ? propsNodeTitle(node, isLayout, currentLayoutName) : undefined);
 
+  const nestedChrome =
+    nestedTrail && onOpenNestedSchema ? (
+      <div className="settings-nested-chrome">
+        <div className="settings-nested-trail" aria-label="Definition and instance">
+          <span className="settings-nested-def">{nestedTrail.definitionLabel}</span>
+          <span className="settings-nested-sep" aria-hidden="true">
+            ›
+          </span>
+          <span className="settings-nested-inst">{nestedTrail.instanceLabel} instance</span>
+        </div>
+        <button
+          type="button"
+          className="settings-open-schema"
+          onClick={() => {
+            clickNote();
+            onOpenNestedSchema();
+          }}
+        >
+          Open {nestedTrail.instanceLabel} Component Props
+        </button>
+      </div>
+    ) : null;
+
+  const viewBody = (body: React.ReactNode) => (
+    <>
+      {nestedChrome}
+      <div className="panel__body__view">{body}</div>
+    </>
+  );
+
   if (!node) {
-    return (
-      <div className="props-empty">Select a component to edit its props.</div>
+    return viewBody(
+      <div className="props-empty">Select a component to edit its props.</div>,
     );
   }
 
   // The page frontmatter (imports, consts, data) opens in the code dock.
   if (node.kind === 'frontmatter') {
-    return (
+    return viewBody(
       <div className="props-field" style={{ marginTop: 4 }}>
         <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
           <CodeIcon size={13} /> Edit code
@@ -282,13 +317,13 @@ export default function PropsPanel({
           Imports, constants, and data for this page. Opens the Frontmatter
           pane in the code dock.
         </div>
-      </div>
+      </div>,
     );
   }
 
   // Expression nodes ({items.map(...)}) get a raw code editor.
   if (node.kind === 'expr') {
-    return (
+    return viewBody(
       <div className="props-field" style={{ marginTop: 8 }}>
         <label onClick={noLabelActivation}>
           <span className="prop-label">Code</span>
@@ -300,7 +335,7 @@ export default function PropsPanel({
           completions={scope}
           onCommit={(v) => v !== node.value && onSetText(v)}
         />
-      </div>
+      </div>,
     );
   }
 
@@ -309,7 +344,7 @@ export default function PropsPanel({
   // component render and claimed to "declare no props".
   if (node.kind === 'raw-line') {
     const isDoctype = /^<!doctype/i.test(node.value || '');
-    return (
+    return viewBody(
       <div className="props-field" style={{ marginTop: 8 }}>
         <label onClick={noLabelActivation}>
           <span className="prop-label">
@@ -330,14 +365,14 @@ export default function PropsPanel({
             ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
             : 'Written out verbatim, exactly as typed.'}
         </div>
-      </div>
+      </div>,
     );
   }
 
   // Map/loop nodes: friendly Data/Item/Index fields when the head fits the
   // simple `data.map((item[, index]) => (` shape; raw code otherwise.
   if (node.kind === 'map') {
-    return (
+    return viewBody(
       <MapEditor
         key={node.id}
         node={{ head: node.head || '' }}
@@ -345,14 +380,14 @@ export default function PropsPanel({
         bindCtx={bindContext || loopContext}
         dataCtx={buildDataCtx()}
         onSetText={onSetText}
-      />
+      />,
     );
   }
 
   // Conditions: the test is the whole node, and it's JavaScript.
   if (node.kind === 'cond') {
     const hasElse = (node.children || []).length > 1;
-    return (
+    return viewBody(
       <>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
@@ -388,7 +423,7 @@ export default function PropsPanel({
             </button>
           </div>
         )}
-      </>
+      </>,
     );
   }
 
@@ -396,18 +431,18 @@ export default function PropsPanel({
   // is beats an empty panel.
   if (node.kind === 'branch') {
     const isElse = node.name === 'else';
-    return (
+    return viewBody(
       <div className="props-empty">
         {isElse
           ? 'Rendered when the condition is false.'
           : 'Rendered when the condition is true.'}
-      </div>
+      </div>,
     );
   }
 
   // Comment nodes get a single text editor.
   if (node.kind === 'comment') {
-    return (
+    return viewBody(
       <div className="props-field" style={{ marginTop: 8 }}>
         <label onClick={noLabelActivation}>
           <span className="prop-label">
@@ -420,7 +455,7 @@ export default function PropsPanel({
           value={node.value || ''}
           onChange={(e) => onSetText(e.target.value)}
         />
-      </div>
+      </div>,
     );
   }
 
@@ -435,7 +470,7 @@ export default function PropsPanel({
   if (node.kind === 'raw') {
     const language = node.name === 'style' ? 'css' : 'javascript';
     const attrs = Object.keys(node.props || {});
-    return (
+    return viewBody(
       <>
         <div style={{ flexShrink: 0 }}>
           {/* `class` is not filtered out the way it is for an element: an
@@ -463,13 +498,13 @@ export default function PropsPanel({
             </div>
           </div>
         )}
-      </>
+      </>,
     );
   }
 
   // Text nodes get a single content editor.
   if (node.kind === 'text') {
-    return (
+    return viewBody(
       <div className="props-field" style={{ marginTop: 8 }}>
         <label onClick={noLabelActivation}>
           <span className="prop-label">
@@ -482,7 +517,7 @@ export default function PropsPanel({
           value={node.value || ''}
           onChange={(e) => onSetText(e.target.value)}
         />
-      </div>
+      </div>,
     );
   }
 
@@ -963,7 +998,9 @@ export default function PropsPanel({
     // rendered it; SoundHere is what carries the same fact to the menus, which
     // cannot be reached by a DOM ancestor at all. Silent unless the setting is
     // on.
-    <SoundHere>
+    <>
+      {nestedChrome}
+      <SoundHere>
       <div
         className="panel__body__view"
         style={{ padding: 0 }}
@@ -1202,6 +1239,7 @@ export default function PropsPanel({
           )}
       </div>
     </SoundHere>
+    </>
   );
 }
 

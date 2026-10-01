@@ -1,5 +1,6 @@
 // PROTOTYPE (throwaway) — the A+B combination the user picked:
-//  - B's inspector takes over the right panel while animations is open;
+//  - B's inspector overlays the right panel slot while animations is open
+//    (Panel.Rail + Views stay mounted underneath);
 //  - A's timeline is a real bottom dock (same slot/styling as terminal + code).
 // Both read one shared model (useAnimations, lifted into App).
 import React from 'react';
