@@ -105,11 +105,12 @@ function useHighlightPlacement(
   }, [reference, place]);
 }
 
-function HintBanner({ message, shortcutId }: { message: string; shortcutId?: string }) {
+function HintBanner({ message, shortcutId }: { message?: string; shortcutId?: string }) {
   const parts = shortcutId ? acceleratorParts(acceleratorFor(shortcutId) ?? '', ipc.platform) : [];
+  if (!message && parts.length === 0) return null;
   return (
     <div className="coach-mark__hint">
-      <span className="coach-mark__hint-text">{message}</span>
+      {message && <span className="coach-mark__hint-text">{message}</span>}
       {parts.length > 0 && <KeycapChip parts={parts} />}
     </div>
   );
@@ -138,7 +139,7 @@ function CoachMarkContent({
         <span className="coach-mark__step">Step {stepIndex + 1} of {totalSteps}</span>
         <button className="coach-mark__dismiss-x" onClick={onDismiss} aria-label="Dismiss tour">✕</button>
       </div>
-      {fallback && <HintBanner message={fallback} shortcutId={step.shortcutId} />}
+      {(fallback || step.shortcutId) && <HintBanner message={fallback} shortcutId={step.shortcutId} />}
       <h3 className="coach-mark__title">{step.title}</h3>
       <p className="coach-mark__body">{step.body}</p>
       <div className="coach-mark__controls">

@@ -2723,6 +2723,12 @@ export default function App() {
     if (resolution.kind !== 'anchored' || !resolution.hint) return;
     const shortcutId = resolution.step.shortcutId;
     if (!shortcutId) return;
+    // Insert palette is controlled by React state — synthetic key events won't
+    // pass commandIsActive() scope checks, so open it directly.
+    if (shortcutId === 'insert') {
+      setInsertOpen(true);
+      return;
+    }
     const entry = BY_ID[shortcutId];
     if (!entry?.keys.length) return;
     const parts = entry.keys[0].split('+');
