@@ -201,3 +201,15 @@
   border-left-color: transparent;
   border-top-color: transparent;
 }
+
+.coach-mark--anchored[data-side='right'] .coach-mark__arrow {
+  left: -6px;
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.coach-mark--anchored[data-side='left'] .coach-mark__arrow {
+  right: -6px;
+  border-right-color: transparent;
+  border-top-color: transparent;
+}

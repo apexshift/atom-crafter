@@ -5901,12 +5901,16 @@ export default function App() {
           const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
           if (resolution.kind === 'complete') return null;
           const resolvedIndex = tour.steps.indexOf(resolution.step);
+          const ringEl = resolution.step.ringTarget
+            ? (tourQueryFn(resolution.step.ringTarget) ?? resolution.element)
+            : resolution.element;
           return (
             <CoachMark
               step={resolution.step}
               stepIndex={resolvedIndex >= 0 ? resolvedIndex : tourStepIndex}
               totalSteps={tour.steps.length}
               reference={resolution.element}
+              ringReference={ringEl}
               {...(resolution.hint && { fallback: resolution.hint })}
               onPrev={handleTourPrev}
               onNext={handleTourNext}

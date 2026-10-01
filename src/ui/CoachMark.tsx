@@ -12,6 +12,8 @@ interface CoachMarkProps {
   stepIndex: number;
   totalSteps: number;
   reference: Element | null;
+  /** Element that receives the gradient ring (defaults to reference). */
+  ringReference?: Element | null;
   /** Shown in the hint banner when anchored to altTarget. */
   fallback?: string;
   onPrev: () => void;
@@ -19,11 +21,13 @@ interface CoachMarkProps {
   onDismiss: () => void;
 }
 
-// Placement: same getBoundingClientRect + side-flip + clamp algorithm as Tooltip.tsx.
+// Placement: same getBoundingClientRect + side-flip + clamp algorithm as Tooltip.tsx,
+// extended with left/right axis support for panel-adjacent cards.
 function useCoachMarkPlacement(
   reference: Element | null,
   cardRef: React.RefObject<HTMLDivElement | null>,
   arrowRef: React.RefObject<HTMLDivElement | null>,
+  preferSide?: TourStep['cardSide'],
 ) {
   const place = useCallback(() => {
     const anchor = reference;
@@ -38,12 +42,27 @@ function useCoachMarkPlacement(
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
-    const roomBelow = vh - r.bottom - GAP - MARGIN;
-    const roomAbove = r.top - GAP - MARGIN;
-    const side: 'top' | 'bottom' = roomAbove > roomBelow && roomAbove >= ch ? 'top' : 'bottom';
+    let side: 'top' | 'bottom' | 'left' | 'right';
+    let top: number;
+    let left: number;
 
-    let top = side === 'bottom' ? r.bottom + GAP : r.top - GAP - ch;
-    let left = r.left + r.width / 2 - cw / 2;
+    if (preferSide === 'left' || preferSide === 'right') {
+      const roomRight = vw - r.right - GAP - MARGIN;
+      const roomLeft  = r.left - GAP - MARGIN;
+      if (preferSide === 'right') {
+        side = roomRight >= cw ? 'right' : (roomLeft >= cw ? 'left' : 'right');
+      } else {
+        side = roomLeft >= cw ? 'left' : (roomRight >= cw ? 'right' : 'left');
+      }
+      left = side === 'right' ? r.right + GAP : r.left - GAP - cw;
+      top  = r.top + r.height / 2 - ch / 2;
+    } else {
+      const roomBelow = vh - r.bottom - GAP - MARGIN;
+      const roomAbove = r.top - GAP - MARGIN;
+      side = (preferSide === 'top' || (roomAbove > roomBelow && roomAbove >= ch)) ? 'top' : 'bottom';
+      top  = side === 'bottom' ? r.bottom + GAP : r.top - GAP - ch;
+      left = r.left + r.width / 2 - cw / 2;
+    }
 
     left = Math.max(MARGIN, Math.min(left, vw - MARGIN - cw));
     top  = Math.max(MARGIN, Math.min(top,  vh - MARGIN - ch));
@@ -54,10 +73,17 @@ function useCoachMarkPlacement(
 
     const arrow = arrowRef.current;
     if (arrow) {
-      const arrowLeft = Math.max(8, Math.min(r.left + r.width / 2 - left - 6, cw - 20));
-      arrow.style.left = `${arrowLeft}px`;
+      if (side === 'left' || side === 'right') {
+        arrow.style.left = '';
+        const arrowTop = Math.max(8, Math.min(r.top + r.height / 2 - top - 6, ch - 20));
+        arrow.style.top = `${arrowTop}px`;
+      } else {
+        arrow.style.top = '';
+        const arrowLeft = Math.max(8, Math.min(r.left + r.width / 2 - left - 6, cw - 20));
+        arrow.style.left = `${arrowLeft}px`;
+      }
     }
-  }, [reference, cardRef, arrowRef]);
+  }, [reference, cardRef, arrowRef, preferSide]);
 
   useLayoutEffect(() => {
     if (!reference) return;
@@ -158,13 +184,13 @@ function CoachMarkContent({
   );
 }
 
-export default function CoachMark({ step, stepIndex, totalSteps, reference, fallback, onPrev, onNext, onDismiss }: CoachMarkProps) {
+export default function CoachMark({ step, stepIndex, totalSteps, reference, ringReference, fallback, onPrev, onNext, onDismiss }: CoachMarkProps) {
   const cardRef  = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
   const ringRef  = useRef<HTMLDivElement>(null);
 
-  useCoachMarkPlacement(reference, cardRef, arrowRef);
-  useHighlightPlacement(reference, ringRef);
+  useCoachMarkPlacement(reference, cardRef, arrowRef, step.cardSide);
+  useHighlightPlacement(ringReference ?? reference, ringRef);
 
   if (!reference) return null;
 

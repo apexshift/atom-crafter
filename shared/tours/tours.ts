@@ -10,6 +10,10 @@ export interface TourStep {
   fallback?: string;
   /** Registry command id whose accelerator is displayed in the hint banner. */
   shortcutId?: string;
+  /** CSS selector for the element that always receives the gradient ring (overrides card anchor). */
+  ringTarget?: string;
+  /** Preferred side for the card relative to its anchor element. */
+  cardSide?: 'top' | 'bottom' | 'left' | 'right';
 }
 
 export interface Tour {
@@ -34,6 +38,8 @@ export const TOURS: readonly Tour[] = [
       {
         target: 'pages-panel',
         altTarget: '[data-tab="pages"]',
+        ringTarget: '[data-tab="pages"]',
+        cardSide: 'right',
         shortcutId: 'togglePagesPanel',
         title: 'Your pages',
         body: 'Every page in your project lives here. Switch between them and the canvas updates instantly.',
