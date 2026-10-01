@@ -147,8 +147,8 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
   };
 
   return (
-    <div className="insert-overlay" data-tour="insert-trigger" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="insert-palette" role="dialog" aria-modal="true" aria-label="Insert element" onKeyDown={onKeyDown}>
+    <div className="insert-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="insert-palette" data-tour="insert-trigger" role="dialog" aria-modal="true" aria-label="Insert element" onKeyDown={onKeyDown}>
         <div className="insert-search-row">
           <SearchIcon size={14} />
           <input

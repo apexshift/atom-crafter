@@ -15,7 +15,7 @@
 .tour-highlight {
   position: fixed;
   pointer-events: none;
-  z-index: 498;
+  z-index: 560;
   border-radius: 6px;
   /* Rotating conic gradient visible only through the border strip.
      The -webkit-mask trick punches a transparent hole in the centre
@@ -41,7 +41,7 @@
 
 .coach-mark--anchored {
   position: fixed;
-  z-index: 500;
+  z-index: 570;
   top: 0;
   left: 0;
 }
