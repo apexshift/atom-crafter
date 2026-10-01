@@ -57,6 +57,8 @@ export const TOURS: readonly Tour[] = [
       {
         target: 'navigator-panel',
         altTarget: '[data-tab="navigator"]',
+        ringTarget: '[data-tab="navigator"]',
+        cardSide: 'right',
         shortcutId: 'toggleNavigatorPanel',
         title: 'The navigator',
         body: "The navigator shows your page's element tree. It's the fastest way to find and select deeply nested elements.",
