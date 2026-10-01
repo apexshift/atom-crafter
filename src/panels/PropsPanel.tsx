@@ -957,7 +957,7 @@ export default function PropsPanel({
           {isLayout ? currentLayoutName || node.name : node.name}
         </span>
       } />
-      <div className="panel-body" style={{ padding: 0 }}>
+      <div className="panel__body__view" style={{ padding: 0 }}>
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}
 

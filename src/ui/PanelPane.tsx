@@ -1,6 +1,6 @@
-// consumer: shared layout shell for all rail-triggered panels; encodes the panel-section > panel-header + panel-body structure.
+// consumer: shared layout shell for all rail-triggered panels; encodes the panel-section > panel-header + panel__body__view structure.
 // Shared layout shell for rail-triggered panels. Renders the standard
-// panel-section > panel-header + panel-body structure so each panel gets
+// panel-section > panel-header + panel__body__view structure so each panel gets
 // a consistent heading, optional action buttons, an optional notice strip,
 // and a scrollable body without repeating the chrome.
 
@@ -42,7 +42,7 @@ export default function PanelPane({
           {notice}
         </div>
       )}
-      <div className="panel-body">{children}</div>
+      <div className="panel__body__view">{children}</div>
     </div>
   );
 }

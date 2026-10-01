@@ -162,7 +162,8 @@
       "Bash(grep -v \"node_modules\\\\|\\\\.js$\")",
       "Bash(grep -v \".js$\\\\|\\\\.test\\\\.\\\\|node_modules\")",
       "Bash(grep -n \"^export default\\\\|return \\(\\\\|return \\($\\\\|className.*pages\\\\|panel-host\" /Users/aaron/Sites/apex/atom-crafter/src/panels/PagesPanel.tsx)",
-      "Bash(pnpm dev *)"
+      "Bash(pnpm dev *)",
+      "Bash(xxd)"
     ]
   }
 }

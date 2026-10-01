@@ -359,7 +359,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       </div>
 
       <div
-        className={`panel-body asset-body ${dragTarget === cwd ? 'drop' : ''}`}
+        className={`panel__body__view asset-body ${dragTarget === cwd ? 'drop' : ''}`}
         onDragOver={dragOverInto(cwd)}
         onDragLeave={(e) => {
           if (e.target === e.currentTarget) setDragTarget(null);

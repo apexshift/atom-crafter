@@ -1918,7 +1918,7 @@
   display: inline-flex;
 }
 
-.panel-body {
+.panel__body__view {
   flex: 1;
   min-height: 0;
   overflow-y: visible;
@@ -3268,17 +3268,17 @@ body > .embed-editor_provenance {
    Defaults match the style panel's visual weight; the embed-editor overrides
    only the token-variable names and border direction. */
 
-/* Sections inside .panel-body need to bleed past its 8px side padding so
+/* Sections inside .panel__body__view need to bleed past its 8px side padding so
    their borders run edge-to-edge like the style panel. Header and body
    content get the 8px back as their own padding. */
-.panel-body .section-block {
+.panel__body__view .section-block {
   margin: 0 -8px;
 }
-.panel-body .section-block-header {
+.panel__body__view .section-block-header {
   padding-left: 8px;
   padding-right: 8px;
 }
-.panel-body .section-block-body {
+.panel__body__view .section-block-body {
   padding-left: 8px;
   padding-right: 8px;
 }

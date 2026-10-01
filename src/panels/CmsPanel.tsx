@@ -254,7 +254,7 @@ export default function CmsPanel({
         </button>
       </div>
 
-      <div className="panel-body">
+      <div className="panel__body__view">
         {creating && (
           <div className="cms-collection">
             <CmsIcon size={14} />

@@ -5132,7 +5132,7 @@ export default function App() {
                   />
             </Panel.View>
             <Panel.View id="templates" title={<h2>Templates</h2>}>
-                  <div className="panel-body">
+                  <div className="panel__body__view">
                     <p style={{ color: "var(--color-text-tertiary)" }}>
                       Templates are coming soon.
                     </p>
@@ -5536,6 +5536,7 @@ export default function App() {
                 groups={inspectorRailGroups(selectsComponentOrLayout)}
               />
               <Panel.View id="style" title={<h2>Style</h2>} data-tour="inspector-pane">
+                <div className="panel__body__view">
                 <StylePanel
                   data-tour="style-panel"
                   project={project}
@@ -5575,6 +5576,7 @@ export default function App() {
                     null
                   }
                 />
+                </div>
               </Panel.View>
               <Panel.View id="settings" title={<h2>Settings</h2>}>
                 {nestedTrail && (

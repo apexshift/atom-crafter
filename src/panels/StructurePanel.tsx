@@ -343,7 +343,7 @@ export default function StructurePanel({
           </Tooltip>
         }
       />
-      <div className="panel-body" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
+      <div className="panel__body__view" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}
           style={{ paddingLeft: 6 }}

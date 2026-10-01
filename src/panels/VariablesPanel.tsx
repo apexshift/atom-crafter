@@ -113,7 +113,7 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
           </div>
         }
       />
-      <div className="panel-body">
+      <div className="panel__body__view">
         {!open &&
           files.map((file) => (
             <div

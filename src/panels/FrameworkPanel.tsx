@@ -204,7 +204,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
           </div>
         )}
       />
-      <div className="panel-body">
+      <div className="panel__body__view">
         {loaded && loadError && (
           <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
         )}

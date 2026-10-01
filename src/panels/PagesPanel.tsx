@@ -365,7 +365,7 @@ export default function PagesPanel({
       </div>
 
       <div
-        className={`panel-body ${dropDir === '' ? 'pages-root-drop' : ''}`}
+        className={`panel__body__view ${dropDir === '' ? 'pages-root-drop' : ''}`}
         onDragLeave={(e) => {
           if (e.currentTarget === e.target) setDropDir(null);
         }}
