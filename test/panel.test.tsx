@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Panel compound component (#434). Seam: Panel root + Panel.View + Panel.Foot + panel store.
+// Panel compound component (#434/#435). Seam: Panel root + Panel.View + Panel.Foot + panel store.
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -91,7 +91,7 @@ describe('Panel root (#426/#434)', () => {
   });
 });
 
-describe('Panel.View (#426/#434)', () => {
+describe('Panel.View (#426/#434/#435)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -134,23 +134,32 @@ describe('Panel.View (#426/#434)', () => {
     });
   }
 
-  test('only the active view renders its children', async () => {
+  test('active view is visible; inactive views stay mounted with [hidden]', async () => {
     await mountWithView('pages');
-    expect(host.querySelector('[data-panel-view="pages"]')).toBeTruthy();
-    expect(host.querySelector('[data-panel-view="navigator"]')).toBeNull();
+    const pages = host.querySelector('[data-panel-view="pages"]');
+    const navigator = host.querySelector('[data-panel-view="navigator"]');
+    expect(pages).toBeTruthy();
+    expect(navigator).toBeTruthy();
+    expect(pages?.hasAttribute('hidden')).toBe(false);
+    expect(navigator?.hasAttribute('hidden')).toBe(true);
     expect(host.textContent).toContain('pages content');
-    expect(host.textContent).not.toContain('nav content');
+    expect(host.textContent).toContain('nav content');
   });
 
-  test('no view renders when store view is null', async () => {
+  test('all views mount with [hidden] when store view is null', async () => {
     await mountWithView(null);
-    expect(host.querySelector('[data-panel-view]')).toBeNull();
+    const views = host.querySelectorAll('[data-panel-view]');
+    expect(views.length).toBe(2);
+    for (const view of views) {
+      expect(view.hasAttribute('hidden')).toBe(true);
+    }
   });
 
-  test('data-panel-view reflects the active view id', async () => {
+  test('data-panel-view reflects each view id; active view has no hidden', async () => {
     await mountWithView('navigator');
-    const pane = host.querySelector('[data-panel-view]');
-    expect(pane?.getAttribute('data-panel-view')).toBe('navigator');
+    const active = host.querySelector('[data-panel-view="navigator"]');
+    expect(active).toBeTruthy();
+    expect(active?.hasAttribute('hidden')).toBe(false);
   });
 
   test('active view title appears in panel__head after registration settles', async () => {

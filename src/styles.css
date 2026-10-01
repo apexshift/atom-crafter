@@ -1835,16 +1835,21 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
+  position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 .panel__body__view-root {
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Scrollbar takes layout space; keep the gutter so content does not jog
+     sideways when it crosses the fold (worst while typing in a growing field). */
+  scrollbar-gutter: stable both-edges;
+}
+[hidden] {
+  display: none !important;
 }
 .panel__foot {
   flex-shrink: 0;
@@ -1938,15 +1943,10 @@
   display: inline-flex;
 }
 
+/* Inner content/padding wrapper inside Panel.View's scroll container.
+   Scroll lives on .panel__body__view-root; this class is content-sized. */
 .panel__body__view {
-  flex: 1;
-  min-height: 0;
-  overflow-y: visible;
-  overflow-x: auto;
-  /* The 8px scrollbar takes layout space, so a panel whose content crosses
-     the fold used to jog sideways as it appeared and vanished — worst while
-     typing in a field that grows. The gutter is always there instead. */
-  scrollbar-gutter: stable both-edges;
+  min-width: 0;
   padding: var(--space-3);
 }
 

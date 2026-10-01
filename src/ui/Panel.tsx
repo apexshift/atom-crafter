@@ -145,17 +145,16 @@ export interface PanelViewProps {
   children?: ReactNode;
 }
 
-function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element | null {
+function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element {
   const { panelId, registerView, deregisterView } = usePanelContext();
   const name = usePanelName();
   const activeView = usePanelStore(selectPanelView(name));
+  const isActive = activeView === id;
 
   useLayoutEffect(() => {
     registerView(id, pickDefined({ title, actions, foot }), 'view');
     return () => deregisterView(id, 'view');
   }, [id, title, actions, foot, registerView, deregisterView]);
-
-  if (activeView !== id) return null;
 
   return (
     <PanelViewIdContext.Provider value={id}>
@@ -167,6 +166,7 @@ function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }
         id={`${panelId}-view-${id}`}
         aria-labelledby={`${panelId}-tab-${id}`}
         tabIndex={0}
+        hidden={!isActive}
       >
         {children}
       </div>
