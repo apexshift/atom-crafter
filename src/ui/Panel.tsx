@@ -342,6 +342,8 @@ function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.
   const footFallback =
     foots.length > 0 ? (foots[0] as ReactElement<PanelFootProps>).props.children : null;
 
+  const collapsed = activeView == null;
+
   return (
     <PanelContext.Provider value={ctx}>
       <div
@@ -352,22 +354,27 @@ function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.
         aria-labelledby={`${panelId}-head`}
       >
         {rails}
-        <PanelHead
-          panelId={panelId}
-          activeView={activeView}
-          registryRef={registryRef}
-          subscribe={subscribeRegistry}
-        />
-        <div className="panel__body">
-          {views}
-          {rest}
+        <div
+          className={`panel__main${collapsed ? ' is-collapsed' : ''}`}
+          aria-hidden={collapsed || undefined}
+        >
+          <PanelHead
+            panelId={panelId}
+            activeView={activeView}
+            registryRef={registryRef}
+            subscribe={subscribeRegistry}
+          />
+          <div className="panel__body">
+            {views}
+            {rest}
+          </div>
+          <PanelFootSlot
+            activeView={activeView}
+            registryRef={registryRef}
+            subscribe={subscribeRegistry}
+            fallback={footFallback}
+          />
         </div>
-        <PanelFootSlot
-          activeView={activeView}
-          registryRef={registryRef}
-          subscribe={subscribeRegistry}
-          fallback={footFallback}
-        />
       </div>
     </PanelContext.Provider>
   );

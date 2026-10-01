@@ -155,6 +155,21 @@ describe('Panel.View (#426/#434/#435)', () => {
     }
   });
 
+  test('panel__main is collapsed when store view is null', async () => {
+    await mountWithView(null);
+    const main = host.querySelector('.panel__main');
+    expect(main).toBeTruthy();
+    expect(main?.classList.contains('is-collapsed')).toBe(true);
+    expect(main?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  test('panel__main is expanded when a view is active', async () => {
+    await mountWithView('pages');
+    const main = host.querySelector('.panel__main');
+    expect(main?.classList.contains('is-collapsed')).toBe(false);
+    expect(main?.hasAttribute('aria-hidden')).toBe(false);
+  });
+
   test('data-panel-view reflects each view id; active view has no hidden', async () => {
     await mountWithView('navigator');
     const active = host.querySelector('[data-panel-view="navigator"]');
