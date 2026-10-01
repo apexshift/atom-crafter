@@ -2712,6 +2712,19 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // When a tour step resolves to its altTarget (panel is closed), click the
+  // altTarget element to open the panel so the card can re-anchor to the real
+  // target on the next render.
+  useEffect(() => {
+    if (!tourRunning || !activeTourId) return;
+    const tour = TOUR_BY_ID[activeTourId];
+    if (!tour || tourStepIndex >= tour.steps.length) return;
+    const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
+    if (resolution.kind === 'anchored' && resolution.hint) {
+      (resolution.element as HTMLElement).click?.();
+    }
+  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
+
   // Open requests from the app menu (⌘E accelerator) and from canvas
   // Interface sound. The menu owns the setting, so the app reads it once on
   // load and takes the menu's word for it afterwards; nothing in here decides
