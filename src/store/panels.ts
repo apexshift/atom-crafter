@@ -1,15 +1,16 @@
 import { create } from 'zustand';
 
-type PanelName = 'manager' | 'inspector';
+export type ViewName = string;
+export type PanelName = 'manager' | 'inspector';
 
-interface PanelEntry {
-  view: string | null;
+export interface PanelEntry {
+  view: ViewName | null;
 }
 
-interface PanelStore {
-  manager: PanelEntry;
-  inspector: PanelEntry;
-  toggleView: (panel: PanelName, view: string) => void;
+type PanelSlices = Record<PanelName, PanelEntry>;
+
+interface PanelStore extends PanelSlices {
+  toggleView: (panel: PanelName, view: ViewName) => void;
 }
 
 export const usePanelStore = create<PanelStore>((set, get) => ({
@@ -17,6 +18,6 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   inspector: { view: null },
   toggleView(panel, view) {
     const current = get()[panel].view;
-    set({ [panel]: { view: current === view ? null : view } });
+    set((state) => ({ [panel]: { ...state[panel], view: current === view ? null : view } }));
   },
 }));

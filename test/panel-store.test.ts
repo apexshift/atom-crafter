@@ -1,7 +1,9 @@
 // @vitest-environment node
 
 import { describe, expect, test, beforeEach } from 'vitest';
-import { usePanelStore } from '../src/store/panels';
+import { usePanelStore, type PanelName } from '../src/store/panels';
+
+const view = (panel: PanelName) => usePanelStore.getState()[panel].view;
 
 beforeEach(() => {
   usePanelStore.setState({
@@ -12,11 +14,11 @@ beforeEach(() => {
 
 describe('usePanelStore — initial state', () => {
   test('manager starts with null view', () => {
-    expect(usePanelStore.getState().manager.view).toBeNull();
+    expect(view('manager')).toBeNull();
   });
 
   test('inspector starts with null view', () => {
-    expect(usePanelStore.getState().inspector.view).toBeNull();
+    expect(view('inspector')).toBeNull();
   });
 
   test('available is not part of the store shape', () => {
@@ -29,18 +31,18 @@ describe('usePanelStore — initial state', () => {
 describe('usePanelStore — toggleView sets the view', () => {
   test('toggleView sets the view when currently null', () => {
     usePanelStore.getState().toggleView('manager', 'properties');
-    expect(usePanelStore.getState().manager.view).toBe('properties');
+    expect(view('manager')).toBe('properties');
   });
 
   test('toggleView switches to a different view', () => {
     usePanelStore.getState().toggleView('inspector', 'styles');
     usePanelStore.getState().toggleView('inspector', 'events');
-    expect(usePanelStore.getState().inspector.view).toBe('events');
+    expect(view('inspector')).toBe('events');
   });
 
   test('toggleView does not affect the other panel', () => {
     usePanelStore.getState().toggleView('manager', 'layers');
-    expect(usePanelStore.getState().inspector.view).toBeNull();
+    expect(view('inspector')).toBeNull();
   });
 });
 
@@ -48,13 +50,13 @@ describe('usePanelStore — toggleView collapses on same view', () => {
   test('toggling the same view collapses it to null', () => {
     usePanelStore.getState().toggleView('manager', 'properties');
     usePanelStore.getState().toggleView('manager', 'properties');
-    expect(usePanelStore.getState().manager.view).toBeNull();
+    expect(view('manager')).toBeNull();
   });
 
   test('collapsing one panel does not affect the other', () => {
     usePanelStore.getState().toggleView('manager', 'layers');
     usePanelStore.getState().toggleView('inspector', 'styles');
     usePanelStore.getState().toggleView('inspector', 'styles');
-    expect(usePanelStore.getState().manager.view).toBe('layers');
+    expect(view('manager')).toBe('layers');
   });
 });
