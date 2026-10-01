@@ -45,6 +45,7 @@ import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
 import Panel from "./ui/Panel.tsx";
+import Button from "./ui/Button.tsx";
 import { railGroups } from "./ui/managerGroups.ts";
 import { inspectorRailGroups } from "./ui/inspectorGroups.ts";
 import { usePanelStore, selectPanelView } from "./store/panels.ts";
@@ -4973,13 +4974,13 @@ export default function App() {
               groups={managerGroups}
               footer={
                 <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
-                  <button
-                    className={`rail-btn rail-btn-foot ${shortcutsOpen ? 'on' : ''}`}
+                  <Button
+                    className="rail-btn-foot"
+                    icon={<KeyboardIcon size={20} />}
+                    active={shortcutsOpen}
                     aria-label="Keyboard Shortcuts"
                     onClick={() => setShortcutsOpen((v) => !v)}
-                  >
-                    <KeyboardIcon size={20} />
-                  </button>
+                  />
                 </ShortcutTooltip>
               }
             />

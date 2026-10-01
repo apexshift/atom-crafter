@@ -1,6 +1,6 @@
 // consumer: Panel compound component — used by App.tsx for the manager and inspector panels.
 // compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
-import React, { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Rail, { type RailTab } from './Rail.tsx';
 import { usePanelStore, selectPanelView, PANEL_SIDE, type PanelName } from '../store/panels.ts';
@@ -43,6 +43,7 @@ export interface PanelRailProps {
 
 function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
   const name = usePanelName();
+  const railId = useId();
   const toggleView = usePanelStore((s) => s.toggleView);
   const activeView = usePanelStore(selectPanelView(name));
   const appMode = useContext(AppModeContext);
@@ -71,9 +72,12 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
   }, [name, toggleView]);
 
   const side = PANEL_SIDE[name];
+  const ariaLabel = name === 'manager' ? 'Manager' : 'Inspector';
 
   return (
     <Rail
+      id={railId}
+      aria-label={ariaLabel}
       groups={groups}
       active={activeView}
       onSelect={(id) => toggleView(name, id)}

@@ -72,7 +72,7 @@ describe('Prop Schema rail (#393)', () => {
 
   test('Prop Schema tab is absent until a definition is open', async () => {
     await mount(false);
-    const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
+    const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
@@ -101,7 +101,7 @@ describe('Prop Schema rail (#393)', () => {
 
   test('Prop Schema leads the rail in its own group at the top', async () => {
     await mount(true);
-    const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
+    const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([

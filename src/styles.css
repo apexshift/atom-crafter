@@ -1682,22 +1682,23 @@
   flex: 1;
 }
 .rail-btn-foot {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-2);
 }
-.rail-btn {
+/* Rail dials Button tokens so chrome stays 32×32 without a separate rail-btn class. */
+.rail .ui-button {
   width: 32px;
   height: 32px;
   padding: 0;
-  background: transparent;
-  border-radius: 4px;
-  color: var(--rail-btn-color);
+  --button-bg: transparent;
+  --button-color: var(--rail-btn-color);
+  --button-bg-hover: var(--rail-btn-bg-hover);
+  --button-bg-active: var(--rail-btn-bg-active);
+  --button-color-active: var(--rail-btn-color-active);
+  --button-icon-size: var(--size-icon-lg);
+  --button-radius: var(--radius-sm);
 }
-.rail-btn:hover:not(:disabled) {
-  background: var(--rail-btn-bg-hover);
-  color: var(--rail-btn-color-active);
-}
-.rail-btn.on {
-  background: var(--rail-btn-bg-active);
+/* Button hover only retints background; rail also brightens the glyph. */
+.rail .ui-button:hover:not(:disabled):not(.is-active) {
   color: var(--rail-btn-color-active);
 }
 

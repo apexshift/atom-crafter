@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Panel.Rail compound sub-component (#426). Seam: Panel.Rail + panel store + keyboard shortcuts.
+// Panel.Rail compound sub-component (#426, #433). Seam: Panel.Rail + panel store + keyboard shortcuts.
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,7 +29,7 @@ function settle(ms = 0) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-describe('Panel.Rail (#426)', () => {
+describe('Panel.Rail (#426, #433)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -66,13 +66,15 @@ describe('Panel.Rail (#426)', () => {
     });
   }
 
+  function tabs(): HTMLElement[] {
+    return [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
+  }
+
   test('renders data-tab buttons for all groups', async () => {
     await mountRail();
-    const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
-      b.getAttribute('data-tab'),
-    );
-    expect(tabs).toContain('pages');
-    expect(tabs).toContain('navigator');
+    const ids = tabs().map((b) => b.getAttribute('data-tab'));
+    expect(ids).toContain('pages');
+    expect(ids).toContain('navigator');
   });
 
   test('clicking a rail button calls toggleView on the store', async () => {
@@ -115,8 +117,121 @@ describe('Panel.Rail (#426)', () => {
     usePanelStore.setState({ manager: { view: 'navigator' } });
     await mountRail();
     const navBtn = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
-    expect(navBtn.classList.contains('on')).toBe(true);
+    expect(navBtn.classList.contains('is-active')).toBe(true);
     const pagesBtn = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
-    expect(pagesBtn.classList.contains('on')).toBe(false);
+    expect(pagesBtn.classList.contains('is-active')).toBe(false);
+  });
+
+  test('rail root is a tablist with orientation and label', async () => {
+    await mountRail();
+    const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;
+    expect(tablist).toBeTruthy();
+    expect(tablist.classList.contains('rail')).toBe(true);
+    expect(tablist.getAttribute('aria-orientation')).toBe('vertical');
+    expect(tablist.getAttribute('aria-label')).toBeTruthy();
+    expect(tablist.id).toBeTruthy();
+  });
+
+  test('each tab has role, aria-selected, aria ids, and Button classes', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await mountRail();
+    const all = tabs();
+    expect(all).toHaveLength(2);
+    const railId = host.querySelector('[role="tablist"]')!.id;
+
+    for (const tab of all) {
+      expect(tab.classList.contains('ui-button')).toBe(true);
+      expect(tab.classList.contains('rail-btn')).toBe(false);
+      expect(tab.getAttribute('role')).toBe('tab');
+      const viewId = tab.getAttribute('data-tab')!;
+      expect(tab.id).toBe(`${railId}-tab-${viewId}`);
+      expect(tab.getAttribute('aria-controls')).toBe(`${railId}-view-${viewId}`);
+    }
+
+    const pages = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
+    const nav = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
+    expect(pages.getAttribute('aria-selected')).toBe('true');
+    expect(nav.getAttribute('aria-selected')).toBe('false');
+  });
+
+  test('roving tabindex: active tab is 0, others are -1', async () => {
+    usePanelStore.setState({ manager: { view: 'navigator' } });
+    await mountRail();
+    const pages = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
+    const nav = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
+    expect(nav.tabIndex).toBe(0);
+    expect(pages.tabIndex).toBe(-1);
+  });
+
+  test('ArrowDown / ArrowUp move focus without calling toggleView', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await mountRail();
+    const [pages, nav] = tabs();
+    const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;
+
+    await act(async () => {
+      pages.focus();
+    });
+    expect(document.activeElement).toBe(pages);
+
+    await act(async () => {
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(nav);
+    expect(usePanelStore.getState().manager.view).toBe('pages');
+
+    await act(async () => {
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(pages);
+    expect(usePanelStore.getState().manager.view).toBe('pages');
+  });
+
+  test('Home / End move focus to first / last tab', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await mountRail();
+    const [pages, nav] = tabs();
+    const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;
+
+    await act(async () => {
+      pages.focus();
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(nav);
+
+    await act(async () => {
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(pages);
+  });
+
+  test('arrow navigation wraps around', async () => {
+    usePanelStore.setState({ manager: { view: 'navigator' } });
+    await mountRail();
+    const [pages, nav] = tabs();
+    const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;
+
+    await act(async () => {
+      nav.focus();
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(pages);
+
+    await act(async () => {
+      tablist.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(nav);
   });
 });
