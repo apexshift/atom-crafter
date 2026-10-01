@@ -2598,6 +2598,10 @@ export default function App() {
   const tourStepIndexRef = useRef(0);
   tourStepIndexRef.current = tourStepIndex;
 
+  // Bumped after each keyboard-shortcut dispatch so the resolution layout
+  // effect re-runs once the newly-opened panel is committed to the DOM.
+  const [tourDomTick, setTourDomTick] = useState(0);
+
   // Resolved tour target — computed post-commit via useLayoutEffect so DOM
   // queries see dynamically-mounted elements (e.g. the insert palette).
   const [tourResolved, setTourResolved] = useState<{
@@ -2698,7 +2702,7 @@ export default function App() {
       hint: resolution.hint,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen]);
+  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen, tourDomTick]);
 
   const finishTour = useCallback(() => {
     setTourRunning(false);
@@ -2783,6 +2787,9 @@ export default function App() {
       shiftKey: mods.includes('Shift'),
       altKey: mods.includes('Alt'),
     }));
+    // Bump so the resolution useLayoutEffect re-runs once the newly-opened
+    // panel is committed, re-anchoring the card to the real target element.
+    setTourDomTick((t) => t + 1);
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
 
   // Open requests from the app menu (⌘E accelerator) and from canvas
