@@ -1834,16 +1834,17 @@
   box-shadow: none;
 }
 .panel__pane__header .props-node-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
-}
-.panel__pane__header .props-title-icon {
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
+  gap: 4px;
+  background: var(--color-selection-bg);
+  color: white;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px 4px;
+  border-radius: 0 0 4px 0;
+  white-space: nowrap;
 }
 .panel__pane__body {
   flex: 1;
