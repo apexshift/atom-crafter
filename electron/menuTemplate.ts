@@ -136,6 +136,11 @@ export function menuTemplate(
           accelerator: acceleratorFor('showShortcuts'),
           click: () => send('menu:showShortcuts'),
         },
+        {
+          label: 'Open Tours Menu',
+          accelerator: acceleratorFor('showTours'),
+          click: () => send('menu:showTours'),
+        },
       ],
     },
   ];

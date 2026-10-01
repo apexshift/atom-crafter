@@ -43,6 +43,7 @@ export interface InjectedRoute {
 }
 
 export interface PagesPanelProps {
+  'data-tour'?: string;
   scan: PagesScan;
   currentPage?: ScanPage | null;
   injectedRoutes?: InjectedRoute[];
@@ -135,6 +136,7 @@ const dirOf = (rel: string) => rel.split('/').slice(0, -1).join('/');
 // page counts), pages (select, rename, delete), drag pages between folders,
 // and a search field over names and routes.
 export default function PagesPanel({
+  'data-tour': dataTour,
   scan,
   currentPage,
   injectedRoutes = [],
@@ -328,7 +330,7 @@ export default function PagesPanel({
     : null;
 
   return (
-    <div className="panel-section grow">
+    <div className="panel-section grow" data-tour={dataTour}>
       <div className="panel-header">
         <h2>Pages</h2>
         <div style={{ display: 'flex', gap: 2 }}>
