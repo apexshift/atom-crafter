@@ -71,8 +71,8 @@ describe('CoachMark', () => {
       />,
     );
     const labels = [...document.body.querySelectorAll('button')].map(b => b.textContent);
-    expect(labels).not.toContain('Prev');
-    expect(labels).toContain('Next');
+    expect(labels).not.toContain('← Prev');
+    expect(labels).toContain('Next →');
   });
 
   test('Next button absent on the final step', async () => {
@@ -88,11 +88,12 @@ describe('CoachMark', () => {
       />,
     );
     const labels = [...document.body.querySelectorAll('button')].map(b => b.textContent);
-    expect(labels).not.toContain('Next');
-    expect(labels).toContain('Prev');
+    expect(labels).not.toContain('Next →');
+    expect(labels).toContain('← Prev');
+    expect(labels).toContain('Done');
   });
 
-  test('Dismiss button always present regardless of position', async () => {
+  test('Dismiss (✕) button always present regardless of position', async () => {
     await render(
       <CoachMark
         step={MID_STEP}
@@ -105,7 +106,7 @@ describe('CoachMark', () => {
       />,
     );
     const labels = [...document.body.querySelectorAll('button')].map(b => b.textContent);
-    expect(labels).toContain('Dismiss');
+    expect(labels).toContain('✕');
   });
 
   test('fallback card renders (unanchored, centred) when reference is null and fallback provided', async () => {
@@ -163,13 +164,13 @@ describe('CoachMark', () => {
     const btn = (label: string) =>
       [...buttons].find(b => b.textContent === label)!;
 
-    await act(async () => { btn('Prev').click(); });
+    await act(async () => { btn('← Prev').click(); });
     expect(prevCalled).toBe(true);
 
-    await act(async () => { btn('Next').click(); });
+    await act(async () => { btn('Next →').click(); });
     expect(nextCalled).toBe(true);
 
-    await act(async () => { btn('Dismiss').click(); });
+    await act(async () => { btn('✕').click(); });
     expect(dismissCalled).toBe(true);
   });
 });

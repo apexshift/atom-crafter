@@ -1,0 +1,143 @@
+/* Coach mark — floating tour card, anchored to a data-tour element via floating-ui. */
+
+.coach-mark {
+  z-index: 500;
+  /* floating-ui injects position/top/left via style prop */
+}
+
+.coach-mark--fallback {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.coach-mark__card {
+  position: relative;
+  width: 300px;
+  background: var(--color-bg-surface-overlay);
+  border: 1px solid var(--color-border-strong);
+  border-left: 3px solid var(--color-info);
+  border-radius: var(--radius-sm);
+  padding: var(--space-6);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.coach-mark__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.coach-mark__step {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-info);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.coach-mark__dismiss-x {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  line-height: 1;
+}
+
+.coach-mark__dismiss-x:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.coach-mark__fallback {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  margin-top: 0;
+}
+
+.coach-mark__title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-3);
+  line-height: 1.3;
+}
+
+.coach-mark__body {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  margin: 0 0 var(--space-6);
+}
+
+.coach-mark__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.coach-mark__controls-right {
+  margin-left: auto;
+}
+
+.coach-mark__btn {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  height: var(--size-control-sm);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  transition: background 120ms, color 120ms;
+}
+
+.coach-mark__btn--primary {
+  background: var(--color-info);
+  color: var(--color-text-inverse);
+}
+
+.coach-mark__btn--primary:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-inverse);
+}
+
+.coach-mark__btn--ghost {
+  background: transparent;
+  color: var(--color-text-tertiary);
+}
+
+.coach-mark__btn--ghost:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+/* Floating arrow — a rotated square that clips into a triangle. */
+.coach-mark__arrow {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--color-bg-surface-overlay);
+  border: 1px solid var(--color-border-strong);
+  transform: rotate(45deg);
+  /* staticSide overrides bottom via inline style */
+}
