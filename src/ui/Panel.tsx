@@ -1,0 +1,120 @@
+// compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
+import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import Rail, { type RailTab } from './Rail.tsx';
+import { usePanelStore, type PanelName } from '../store/panels.ts';
+import { matchEvent } from '../shortcuts/matcher.ts';
+import { AppModeContext } from '../shortcuts/appModeContext.ts';
+
+const PanelContext = createContext<PanelName | null>(null);
+
+function usePanelName(): PanelName {
+  const name = useContext(PanelContext);
+  if (name === null) throw new Error('Panel.Rail / Panel.View used outside <Panel>');
+  return name;
+}
+
+// ---------------------------------------------------------------------------
+// Panel.Rail
+// ---------------------------------------------------------------------------
+
+export interface PanelRailProps {
+  groups: RailTab[][];
+  footer?: ReactNode;
+}
+
+function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
+  const name = usePanelName();
+  const toggleView = usePanelStore((s) => s.toggleView);
+  const activeView = usePanelStore((s) => s[name].view);
+  const appMode = useContext(AppModeContext);
+  const appModeRef = useRef(appMode);
+  appModeRef.current = appMode;
+  const groupsRef = useRef(groups);
+  groupsRef.current = groups;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const cmd = matchEvent(e, appModeRef.current);
+      if (!cmd) return;
+      for (const group of groupsRef.current) {
+        for (const tab of group) {
+          if (tab.commandId === cmd) {
+            e.preventDefault();
+            toggleView(name, tab.id);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [name, toggleView]);
+
+  const side = name === 'inspector' ? 'right' : 'left';
+
+  return (
+    <Rail
+      groups={groups}
+      active={activeView}
+      onSelect={(id) => toggleView(name, id)}
+      side={side}
+      footer={footer}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Panel.View
+// ---------------------------------------------------------------------------
+
+export interface PanelViewProps {
+  id: string;
+  title: ReactNode;
+  actions?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+}
+
+function PanelView({ id, title, actions, footer, children }: PanelViewProps): React.JSX.Element | null {
+  const name = usePanelName();
+  const activeView = usePanelStore((s) => s[name].view);
+  if (activeView !== id) return null;
+  return (
+    <div className="panel__pane" data-panel-view={id}>
+      <div className="panel__pane__header">
+        <h2>{title}</h2>
+        {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
+      </div>
+      <div className="panel__pane__body">{children}</div>
+      {footer != null && <div className="panel__pane__footer">{footer}</div>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Panel root
+// ---------------------------------------------------------------------------
+
+export interface PanelProps {
+  name: PanelName;
+  available?: boolean;
+  children: ReactNode;
+}
+
+function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.Element {
+  const state = available ? 'active' : 'inactive';
+  return (
+    <PanelContext.Provider value={name}>
+      <div className="panel" data-panel={name} data-panel-state={state}>
+        {children}
+      </div>
+    </PanelContext.Provider>
+  );
+}
+
+const Panel = Object.assign(PanelRoot, {
+  Rail: PanelRailSub,
+  View: PanelView,
+});
+
+export default Panel;
