@@ -47,14 +47,14 @@ function useCoachMarkPlacement(
     let left: number;
 
     if (preferSide === 'left' || preferSide === 'right') {
-      const roomRight = vw - r.right - GAP - MARGIN;
-      const roomLeft  = r.left - GAP - MARGIN;
+      const roomRight = vw - r.right - MARGIN;
+      const roomLeft  = r.left - MARGIN;
       if (preferSide === 'right') {
         side = roomRight >= cw ? 'right' : (roomLeft >= cw ? 'left' : 'right');
       } else {
         side = roomLeft >= cw ? 'left' : (roomRight >= cw ? 'right' : 'left');
       }
-      left = side === 'right' ? r.right + GAP : r.left - GAP - cw;
+      left = side === 'right' ? r.right : r.left - cw;
       top  = r.top + r.height / 2 - ch / 2;
     } else {
       const roomBelow = vh - r.bottom - GAP - MARGIN;
