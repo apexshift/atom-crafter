@@ -4,6 +4,7 @@ import type { TourStep } from '../../shared/tours/tours.ts';
 import { acceleratorFor } from '../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from '../shortcuts/acceleratorParts.ts';
 import { ipc } from '../ipc.ts';
+import KeycapChip from '../shortcuts/KeycapChip.tsx';
 import './CoachMark.css';
 
 interface CoachMarkProps {
@@ -105,15 +106,11 @@ function useHighlightPlacement(
 }
 
 function HintBanner({ message, shortcutId }: { message: string; shortcutId?: string }) {
-  const keys = shortcutId ? acceleratorParts(acceleratorFor(shortcutId) ?? '', ipc.platform) : [];
+  const parts = shortcutId ? acceleratorParts(acceleratorFor(shortcutId) ?? '', ipc.platform) : [];
   return (
     <div className="coach-mark__hint">
       <span className="coach-mark__hint-text">{message}</span>
-      {keys.length > 0 && (
-        <span className="coach-mark__hint-keys">
-          {keys.map((k, i) => <kbd key={i} className="coach-mark__keycap">{k}</kbd>)}
-        </span>
-      )}
+      {parts.length > 0 && <KeycapChip parts={parts} />}
     </div>
   );
 }
