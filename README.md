@@ -119,6 +119,11 @@ The `atom-crafter-releases` feed repo must remain **public**: the updater
 checks GitHub without a token, and a private feed returns `HttpError: 404`
 from **Check for Updates…**.
 
+macOS auto-update also requires a **Developer ID–signed** app (Squirrel.Mac).
+Unsigned builds (`pnpm dist:mac:unsigned`, or CI without `MAC_CSC_*` secrets)
+cannot use the built-in updater; **Check for Updates…** explains that and
+offers the latest GitHub release page instead.
+
 ### Mac signing
 
 The macOS build automatically uses signed + notarized builds when the

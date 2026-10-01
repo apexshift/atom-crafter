@@ -17,6 +17,13 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { spawn, execFile } from 'node:child_process';
 import { autoUpdater } from 'electron-updater';
+import {
+  RELEASES_LATEST_URL,
+  UNSIGNED_MAC_UPDATE_DETAIL,
+  UNSIGNED_MAC_UPDATE_MESSAGE,
+  isMacCodeSignatureError,
+  verifyMacAppCodeSignature,
+} from './autoUpdateSupport.ts';
 import { appRoot, preloadPath } from './appPaths.ts';
 import { locateSelection } from './astroParser.ts';
 import * as thumbs from './thumbs.ts';
@@ -509,6 +516,9 @@ function registerAutoUpdaterEvents(): void {
     // click would be worse than none.
     if (manualUpdateCheck) return;
     if (autoUpdateErrorDialogShown || isExpectedAutoUpdateNetworkError(error)) return;
+    // Unsigned Mac builds always fail inside Squirrel; the scheduled check
+    // stays quiet — File → Check for Updates explains and offers the DMG.
+    if (isMacCodeSignatureError(error)) return;
     autoUpdateErrorDialogShown = true;
 
     void showMessageBox({
@@ -524,16 +534,35 @@ function registerAutoUpdaterEvents(): void {
 
 async function runAutoUpdateCheck(): Promise<void> {
   if (!app.isPackaged || autoUpdateCheckInFlight) return;
+  if (!(await verifyMacAppCodeSignature(process.execPath))) {
+    logAutoUpdate('Skipping auto update check: macOS app is not code-signed');
+    return;
+  }
 
   autoUpdateCheckInFlight = true;
   try {
     await autoUpdater.checkForUpdatesAndNotify();
   } catch (error) {
-    if (!isExpectedAutoUpdateNetworkError(error)) {
+    if (!isExpectedAutoUpdateNetworkError(error) && !isMacCodeSignatureError(error)) {
       console.warn('Auto update check failed:', error);
     }
   } finally {
     autoUpdateCheckInFlight = false;
+  }
+}
+
+async function promptUnsignedMacUpdate(): Promise<void> {
+  const { response } = await showMessageBox({
+    type: 'info',
+    title: 'Check for Updates',
+    buttons: ['Open Latest Release', 'OK'],
+    defaultId: 0,
+    cancelId: 1,
+    message: UNSIGNED_MAC_UPDATE_MESSAGE,
+    detail: UNSIGNED_MAC_UPDATE_DETAIL,
+  });
+  if (response === 0) {
+    await shell.openExternal(RELEASES_LATEST_URL);
   }
 }
 
@@ -552,6 +581,15 @@ async function checkForUpdatesFromMenu(): Promise<void> {
       message: 'Updates are only checked in the installed app.',
       detail: `This is a development build (${app.getVersion()}), which updates when you rebuild it.`,
     });
+    return;
+  }
+
+  // Squirrel.Mac needs a Developer ID signature. Unsigned installs
+  // (dist:mac:unsigned / CI without MAC_CSC_*) get a clear path to the DMG
+  // instead of "Could not get code signature for running application".
+  if (!(await verifyMacAppCodeSignature(process.execPath))) {
+    logAutoUpdate('Manual check: macOS app is not code-signed');
+    await promptUnsignedMacUpdate();
     return;
   }
 
@@ -589,6 +627,10 @@ async function checkForUpdatesFromMenu(): Promise<void> {
     });
   } catch (error) {
     logAutoUpdate('Manual check failed', formatAutoUpdateError(error));
+    if (isMacCodeSignatureError(error)) {
+      await promptUnsignedMacUpdate();
+      return;
+    }
     await showMessageBox({
       type: 'warning',
       title: 'Check for Updates',

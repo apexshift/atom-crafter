@@ -25,6 +25,21 @@ curl -sL -o /dev/null -w "%{http_code}\n" \
 
 Both should print `200` (or `302` then a following `-L` fetch of `200`).
 
+### macOS code signing
+
+Squirrel.Mac (used by `electron-updater` on macOS) requires a Developer ID
+signature on the installed `.app`. If CI logs `No signing secrets — building
+unsigned`, **Check for Updates…** will not run the native updater; the app
+shows a clear dialog and links to the latest GitHub release instead.
+
+Confirm an installed build:
+
+```bash
+codesign --verify --verbose=2 /Applications/AtomCrafter.app
+```
+
+`code object is not signed at all` means this install is unsigned (`pnpm dist:mac:unsigned` or a release without `MAC_CSC_LINK` / `MAC_CSC_KEY_PASSWORD`).
+
 The release workflow is triggered by a `v*` tag push to `atom-crafter`. It:
 
 1. Pre-creates a **draft** release on `atom-crafter-releases`
