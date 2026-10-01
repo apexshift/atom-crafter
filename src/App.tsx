@@ -2752,6 +2752,13 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Close any transient tour UI when the tour ends (dismiss or done).
+  useEffect(() => {
+    if (tourRunning) return;
+    setInsertOpen(false);
+    setCodeOpen(false);
+  }, [tourRunning]);
+
   // When a tour step resolves to its altTarget (panel is closed), fire the
   // step's shortcut so the panel or modal opens and the card can re-anchor to
   // the real target on the next render. Also manages transient UI open/close
