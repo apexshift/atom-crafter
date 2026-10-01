@@ -67,6 +67,8 @@ export const TOURS: readonly Tour[] = [
       {
         target: 'style-panel',
         altTarget: '[data-tab="style"]',
+        ringTarget: '[data-tab="style"]',
+        cardSide: 'left',
         shortcutId: 'showStylePanel',
         title: 'Styling',
         body: 'The style panel is where you shape how things look — colours, spacing, typography, and layout, without writing CSS.',
