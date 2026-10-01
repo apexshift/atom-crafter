@@ -65,7 +65,7 @@ export const TOURS: readonly Tour[] = [
         fallback: 'Open the Navigator panel to continue.',
       },
       {
-        target: 'style-panel',
+        target: 'inspector-pane',
         altTarget: '[data-tab="style"]',
         ringTarget: '[data-tab="style"]',
         cardSide: 'right',

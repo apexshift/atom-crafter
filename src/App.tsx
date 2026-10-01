@@ -2677,7 +2677,7 @@ export default function App() {
     const el = document.querySelector(selector);
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    return (rect.width > 0 || rect.height > 0) ? el : null;
+    return (rect.width > 0 && rect.height > 0) ? el : null;
   }, []);
 
   // Resolve the active tour step post-commit so DOM queries see dynamically-
@@ -5534,6 +5534,7 @@ export default function App() {
                     differingBreakpoints from the style panel host. */}
                   <div
                     className={`panel__pane${rightTab ? "" : " is-collapsed"}`}
+                    data-tour="inspector-pane"
                   >
                     <div
                       style={{
