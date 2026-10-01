@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PanelViewHeader } from '../ui/Panel.tsx';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import { canContainTag } from '../schema/elementSchemas.js';
 import { isDataBound } from '../bindings.js';
 import { setDrag, clearDrag, getDrag } from '../dragState.js';
@@ -241,56 +241,77 @@ export default function StructurePanel({
     return () => cancelAnimationFrame(frame);
   }, [revealTick, selectedId]);
 
+  const editableModel = pageState?.editable ? pageState.model ?? null : null;
+
+  // Alternates between expanding and collapsing every node with children.
+  const toggleAll = () => {
+    if (!editableModel) return;
+    const collapsed = allExpanded;
+    const map = new Map<string, boolean>();
+    const walk = (list: Node[]) =>
+      list.forEach((n) => {
+        if (rowChildren(n).length > 0) {
+          map.set(n.id, collapsed);
+          walk(rowChildren(n));
+        }
+      });
+    walk(editableModel.nodes);
+    setToggled(map);
+    setAllExpanded(!allExpanded);
+  };
+
+  usePanelViewHead(
+    pageState && !pageState.editable ? <h2>Code</h2> : <h2>Navigator</h2>,
+    editableModel ? (
+      <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
+        <button className="ghost" onClick={toggleAll}>
+          {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+        </button>
+      </Tooltip>
+    ) : undefined,
+  );
+
   if (!pageState) {
     // A route with no file in this project: an integration injected it, and its
     // source lives in a dependency. It previews, and that is all — saying so
     // beats an empty panel that reads as something being broken.
     const injected = currentPage?.kind === 'route';
     return (
-      <>
-        <PanelViewHeader title={<h2>Navigator</h2>} />
-        <div className="props-empty" data-tour={dataTour}>
-          {injected ? (
-            <>
-              <strong>{currentPage.route}</strong> comes from{' '}
-              {currentPage.from ? <code>{currentPage.from}</code> : 'an integration'}, not from this
-              project — it can be previewed here, but its markup lives in a dependency and isn't
-              editable.
-            </>
-          ) : (
-            'Select a page to edit.'
-          )}
-        </div>
-      </>
+      <div className="props-empty" data-tour={dataTour}>
+        {injected ? (
+          <>
+            <strong>{currentPage.route}</strong> comes from{' '}
+            {currentPage.from ? <code>{currentPage.from}</code> : 'an integration'}, not from this
+            project — it can be previewed here, but its markup lives in a dependency and isn't
+            editable.
+          </>
+        ) : (
+          'Select a page to edit.'
+        )}
+      </div>
     );
   }
 
   if (!pageState.editable) {
     return (
-      <>
-        <PanelViewHeader title={<h2>Code</h2>} />
-        <div className="code-editor" data-tour={dataTour}>
-          <div className="code-note">
-            {pageState.reason || 'This page cannot be edited visually.'} You can still edit
-            the source here — the preview updates live.
-          </div>
-          <textarea
-            spellCheck={false}
-            value={pageState.source ?? ''}
-            onChange={(e) => onRawChange(e.target.value)}
-          />
+      <div className="code-editor" data-tour={dataTour}>
+        <div className="code-note">
+          {pageState.reason || 'This page cannot be edited visually.'} You can still edit
+          the source here — the preview updates live.
         </div>
-      </>
+        <textarea
+          spellCheck={false}
+          value={pageState.source ?? ''}
+          onChange={(e) => onRawChange(e.target.value)}
+        />
+      </div>
     );
   }
 
-  const model = pageState.model;
+  const model = editableModel;
   if (!model) {
     return (
-      <>
-        <PanelViewHeader title={<h2>Navigator</h2>} />
-        <div className="props-empty">Select a page to edit.</div>
-      </>
+      <div className="props-empty">Select a page to edit.</div>
     );
   }
 
@@ -315,34 +336,8 @@ export default function StructurePanel({
   const toggleCollapse = (node: Node) =>
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
 
-  // Alternates between expanding and collapsing every node with children.
-  const toggleAll = () => {
-    const collapsed = allExpanded;
-    const map = new Map<string, boolean>();
-    const walk = (list: Node[]) =>
-      list.forEach((n) => {
-        if (rowChildren(n).length > 0) {
-          map.set(n.id, collapsed);
-          walk(rowChildren(n));
-        }
-      });
-    walk(model.nodes);
-    setToggled(map);
-    setAllExpanded(!allExpanded);
-  };
-
   return (
     <>
-      <PanelViewHeader
-        title={<h2>Navigator</h2>}
-        actions={
-          <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
-            <button className="ghost" onClick={toggleAll}>
-              {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
-            </button>
-          </Tooltip>
-        }
-      />
       <div className="panel__body__view" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}

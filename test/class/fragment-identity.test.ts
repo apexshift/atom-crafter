@@ -6,14 +6,24 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { rendersOwnElement, liveClassesById } from '../../src/class/liveClasses';
 import StructurePanel from '../../src/panels/StructurePanel';
-import { PanelViewHeaderContext } from '../../src/ui/Panel.tsx';
+import Panel from '../../src/ui/Panel.tsx';
+import { usePanelStore } from '../../src/store/panels.ts';
 import type { Node } from '../../src/page/pageModel';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { vi } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');
+
+function WithPanelView({ children, viewId = 'test' }: { children: React.ReactNode; viewId?: string }) {
+  return React.createElement(
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: viewId }, children),
+  );
+}
 
 function node(kind: string, name: string): Node {
   return { id: `${kind}-${name}`, kind, name, props: {}, children: [] };
@@ -57,18 +67,11 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       },
       [wrapper]
     );
-    function WithHeaderContext({ children }: { children: React.ReactNode }) {
-      const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
-      return React.createElement(
-        React.Fragment,
-        null,
-        React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
-        React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
-      );
-    }
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' } });
     await act(async () => {
       root.render(
-        React.createElement(WithHeaderContext, null,
+        React.createElement(WithPanelView, null,
           React.createElement(StructurePanel, {
             pageState: { editable: true, model: { nodes: [wrapper], imports: [] } },
             layouts: [],
@@ -95,7 +98,7 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       await new Promise((r) => setTimeout(r, 30));
     });
     await act(async () => {
-      host.querySelector('.panel__pane__header button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      host.querySelector('.panel__head button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await new Promise((r) => setTimeout(r, 30));
     });
 
@@ -107,5 +110,6 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
 
     await act(async () => { root.unmount(); });
     host.remove();
+    vi.unstubAllGlobals();
   });
 });

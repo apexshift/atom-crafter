@@ -14,16 +14,15 @@ import { toComponentName, componentNameError } from '../src/componentName.js';
 import { propsForExtraction, propsDestructure } from '../src/extractProps.js';
 import type { Node, PropValue } from '../src/page/pageModel.ts';
 import PalettePanel from '../src/panels/PalettePanel.jsx';
-import { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
-function WithHeaderContext({ children }: { children: React.ReactNode }) {
-  const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+function WithPanelView({ children }: { children: React.ReactNode }) {
   return React.createElement(
-    React.Fragment,
-    null,
-    React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
-    React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: 'test' }, children),
   );
 }
 
@@ -413,6 +412,8 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('the New component button asks for a name and creates a blank one', async () => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -420,7 +421,7 @@ describe('component-create — making a component out of what is selected', () =
     try {
       await act(async () => {
         root.render(
-          React.createElement(WithHeaderContext, null,
+          React.createElement(WithPanelView, null,
             React.createElement(PalettePanel, {
               components: [{ path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 }],
               devUrl: null,
@@ -463,6 +464,8 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('each listed component has a delete button that reports which one', async () => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -470,23 +473,25 @@ describe('component-create — making a component out of what is selected', () =
     try {
       await act(async () => {
         root.render(
-          React.createElement(PalettePanel, {
-            components: [
-              { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 2 },
-              { path: '/p/src/components/Card.astro', name: 'Card', folder: '', instances: 0 },
-            ],
-            devUrl: null,
-            onInsert: () => {},
-            onDragBegin: () => {},
-            createFrom: { reason: 'x' },
-            onCreateComponent: () => {},
-            onCreateBlankComponent: () => {},
-            onDeleteComponent: (c: { name: string }) => deleted.push(c.name),
-            onUsage: async () => ({ files: [] }),
-            pageInstances: () => [],
-            onOpenUsage: () => {},
-            onSelectInstance: () => {},
-          })
+          React.createElement(WithPanelView, null,
+            React.createElement(PalettePanel, {
+              components: [
+                { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 2 },
+                { path: '/p/src/components/Card.astro', name: 'Card', folder: '', instances: 0 },
+              ],
+              devUrl: null,
+              onInsert: () => {},
+              onDragBegin: () => {},
+              createFrom: { reason: 'x' },
+              onCreateComponent: () => {},
+              onCreateBlankComponent: () => {},
+              onDeleteComponent: (c: { name: string }) => deleted.push(c.name),
+              onUsage: async () => ({ files: [] }),
+              pageInstances: () => [],
+              onOpenUsage: () => {},
+              onSelectInstance: () => {},
+            })
+          )
         );
         await new Promise((r) => setTimeout(r, 10));
       });
@@ -498,12 +503,14 @@ describe('component-create — making a component out of what is selected', () =
     } finally {
       root.unmount();
       container.remove();
+      vi.unstubAllGlobals();
     }
   });
 
   test('the panel', async () => {
     // ShortcutTooltip reads the platform off the bridge.
     vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -515,7 +522,7 @@ describe('component-create — making a component out of what is selected', () =
     const render = (createFrom: { reason: string } | { name: string; label: string; props: string[] }) =>
       act(async () => {
         root.render(
-          React.createElement(WithHeaderContext, null,
+          React.createElement(WithPanelView, null,
             React.createElement(PalettePanel, {
               createRequest: request,
               components: [
@@ -539,7 +546,7 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 10));
       });
 
-    const makeButton = () => [...container.querySelectorAll<HTMLButtonElement>('.panel__pane__header button')].pop();
+    const makeButton = () => [...container.querySelectorAll<HTMLButtonElement>('.panel__head button')].pop();
 
     try {
       await render({ reason: 'Select an element on the canvas first.' });

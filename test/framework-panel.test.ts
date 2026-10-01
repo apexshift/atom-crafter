@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
-import Panel, { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
+import Panel from '../src/ui/Panel.tsx';
 import { usePanelStore } from '../src/store/panels.ts';
 import { railGroups } from '../src/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
@@ -16,13 +16,11 @@ import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function WithHeaderContext({ children }: { children: React.ReactNode }) {
-  const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+function WithPanelView({ children }: { children: React.ReactNode }) {
   return React.createElement(
-    React.Fragment,
-    null,
-    React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
-    React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: 'test' }, children),
   );
 }
 
@@ -46,6 +44,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     toasts = [];
     writeError = null;
     vi.stubGlobal('avb', {
+      platform: 'darwin',
       frameworkRead: async () => stored,
       frameworkWrite: async (payload: { settings: unknown; css: string }) => {
         if (writeError) throw writeError;
@@ -59,6 +58,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
         return { ok: true };
       },
     });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const canvasStub: CanvasFrame = { postMessage: (m) => { if (typeof m === 'object' && m !== null) posted.push(m as { type?: string; css?: string }); } };
     setCanvasFrame(canvasStub);
     host = document.createElement('div');
@@ -76,7 +76,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   const render = async (tab?: string) => {
     await act(async () => {
       reactRoot.render(
-        React.createElement(WithHeaderContext, null,
+        React.createElement(WithPanelView, null,
           React.createElement(FrameworkPanel, {
             project: { path: '/tmp/site' },
             showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),

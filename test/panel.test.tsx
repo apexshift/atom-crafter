@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
-// Panel compound component (#426). Seam: Panel root + Panel.View + panel store.
+// Panel compound component (#434). Seam: Panel root + Panel.View + Panel.Foot + panel store.
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Panel from '../src/ui/Panel.tsx';
+import Panel, { usePanelViewHead } from '../src/ui/Panel.tsx';
 import { usePanelStore } from '../src/store/panels.ts';
 
 function settle(ms = 0) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-describe('Panel root (#426)', () => {
+describe('Panel root (#426/#434)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -67,9 +67,31 @@ describe('Panel root (#426)', () => {
     const el = host.querySelector('.panel');
     expect(el?.getAttribute('data-panel-state')).toBe('active');
   });
+
+  test('panel root carries role="region"', async () => {
+    await mountPanel('manager', true);
+    const el = host.querySelector('.panel');
+    expect(el?.getAttribute('role')).toBe('region');
+  });
+
+  test('panel__head and panel__body are rendered by the Panel root', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await act(async () => {
+      root.render(
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(Panel.View, { id: 'pages', title: 'Pages' }, 'body'),
+        ),
+      );
+      await settle(0);
+    });
+    expect(host.querySelector('.panel__head')).toBeTruthy();
+    expect(host.querySelector('.panel__body')).toBeTruthy();
+  });
 });
 
-describe('Panel.View (#426)', () => {
+describe('Panel.View (#426/#434)', () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -131,7 +153,13 @@ describe('Panel.View (#426)', () => {
     expect(pane?.getAttribute('data-panel-view')).toBe('navigator');
   });
 
-  test('panel__pane__footer renders only when footer prop is provided', async () => {
+  test('active view title appears in panel__head after registration settles', async () => {
+    await mountWithView('pages');
+    const head = host.querySelector('.panel__head');
+    expect(head?.textContent).toContain('Pages');
+  });
+
+  test('active view actions appear in panel__head__actions', async () => {
     usePanelStore.setState({ manager: { view: 'pages' } });
     await act(async () => {
       root.render(
@@ -140,17 +168,34 @@ describe('Panel.View (#426)', () => {
           { name: 'manager', available: true },
           React.createElement(
             Panel.View,
-            { id: 'pages', title: 'Pages', footer: React.createElement('span', null, 'footer') },
+            {
+              id: 'pages',
+              title: 'Pages',
+              actions: React.createElement('button', { type: 'button' }, 'Add'),
+            },
             'body',
           ),
         ),
       );
       await settle(0);
     });
-    expect(host.querySelector('.panel__pane__footer')).toBeTruthy();
+    const actions = host.querySelector('.panel__head__actions');
+    expect(actions?.textContent).toContain('Add');
   });
 
-  test('panel__pane__footer is absent when footer prop is omitted', async () => {
+  test('switching active view updates panel__head content', async () => {
+    await mountWithView('pages');
+    expect(host.querySelector('.panel__head')?.textContent).toContain('Pages');
+
+    await act(async () => {
+      usePanelStore.setState({ manager: { view: 'navigator' } });
+      await settle(0);
+    });
+    expect(host.querySelector('.panel__head')?.textContent).toContain('Navigator');
+    expect(host.querySelector('.panel__head')?.textContent).not.toContain('Pages');
+  });
+
+  test('panel__foot is absent when neither Panel.Foot nor view foot provides content', async () => {
     usePanelStore.setState({ manager: { view: 'pages' } });
     await act(async () => {
       root.render(
@@ -162,10 +207,10 @@ describe('Panel.View (#426)', () => {
       );
       await settle(0);
     });
-    expect(host.querySelector('.panel__pane__footer')).toBeNull();
+    expect(host.querySelector('.panel__foot')).toBeNull();
   });
 
-  test('panel__pane__header and panel__pane__body are always rendered for the active view', async () => {
+  test('Panel.Foot children appear in panel__foot', async () => {
     usePanelStore.setState({ manager: { view: 'pages' } });
     await act(async () => {
       root.render(
@@ -173,11 +218,112 @@ describe('Panel.View (#426)', () => {
           Panel,
           { name: 'manager', available: true },
           React.createElement(Panel.View, { id: 'pages', title: 'Pages' }, 'body'),
+          React.createElement(Panel.Foot, null, React.createElement('span', null, 'static foot')),
         ),
       );
       await settle(0);
     });
-    expect(host.querySelector('.panel__pane__header')).toBeTruthy();
-    expect(host.querySelector('.panel__pane__body')).toBeTruthy();
+    expect(host.querySelector('.panel__foot')?.textContent).toContain('static foot');
+  });
+
+  test('view-declared foot appears in panel__foot', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await act(async () => {
+      root.render(
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(
+            Panel.View,
+            { id: 'pages', title: 'Pages', foot: React.createElement('span', null, 'view foot') },
+            'body',
+          ),
+        ),
+      );
+      await settle(0);
+    });
+    expect(host.querySelector('.panel__foot')?.textContent).toContain('view foot');
+  });
+
+  test('view-declared foot takes priority over Panel.Foot', async () => {
+    usePanelStore.setState({ manager: { view: 'pages' } });
+    await act(async () => {
+      root.render(
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(
+            Panel.View,
+            { id: 'pages', title: 'Pages', foot: React.createElement('span', null, 'view foot') },
+            'body',
+          ),
+          React.createElement(Panel.Foot, null, React.createElement('span', null, 'static foot')),
+        ),
+      );
+      await settle(0);
+    });
+    const foot = host.querySelector('.panel__foot');
+    expect(foot?.textContent).toContain('view foot');
+    expect(foot?.textContent).not.toContain('static foot');
+  });
+});
+
+describe('usePanelViewHead (#434)', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'pages' }, inspector: { view: null } });
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  test('dynamic head content updates panel__head', async () => {
+    function DynamicTitle({ label }: { label: string }) {
+      usePanelViewHead(label);
+      return React.createElement('span', null, 'body');
+    }
+
+    await act(async () => {
+      root.render(
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(
+            Panel.View,
+            { id: 'pages' },
+            React.createElement(DynamicTitle, { label: 'Frontmatter' }),
+          ),
+        ),
+      );
+      await settle(0);
+    });
+    expect(host.querySelector('.panel__head')?.textContent).toContain('Frontmatter');
+
+    await act(async () => {
+      root.render(
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(
+            Panel.View,
+            { id: 'pages' },
+            React.createElement(DynamicTitle, { label: 'Expression' }),
+          ),
+        ),
+      );
+      await settle(0);
+    });
+    expect(host.querySelector('.panel__head')?.textContent).toContain('Expression');
   });
 });

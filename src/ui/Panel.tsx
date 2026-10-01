@@ -1,35 +1,81 @@
 // consumer: Panel compound component — used by App.tsx for the manager and inspector panels.
-// compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
-import React, { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+// compound component: Panel, Panel.Rail, Panel.View, Panel.Foot — compound panel shell built on the Rail primitive and panel store.
+import React, {
+  Children,
+  createContext,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
 import { usePanelStore, selectPanelView, PANEL_SIDE, type PanelName } from '../store/panels.ts';
 import { matchEvent } from '../shortcuts/matcher.ts';
 import { AppModeContext } from '../shortcuts/appModeContext.ts';
 
-const PanelContext = createContext<PanelName | null>(null);
+export type ViewRegistration = {
+  title?: ReactNode;
+  actions?: ReactNode;
+  foot?: ReactNode;
+};
 
-// Context providing the header DOM element for PanelViewHeader portals.
-export const PanelViewHeaderContext = createContext<HTMLDivElement | null>(null);
+type RegistryEntry = {
+  view?: ViewRegistration;
+  hook?: ViewRegistration;
+};
 
-/** Renders title + actions into the nearest Panel.View's header via a portal.
- *  Use this in panels that own their own header state (dynamic title, action buttons). */
-export function PanelViewHeader({ title, actions }: { title?: ReactNode; actions?: ReactNode }): React.ReactPortal | null {
-  const el = useContext(PanelViewHeaderContext);
-  if (!el) return null;
-  return createPortal(
-    <>
-      {title}
-      {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
-    </>,
-    el,
-  );
+function pickDefined(reg: ViewRegistration): ViewRegistration {
+  const out: ViewRegistration = {};
+  if (reg.title !== undefined) out.title = reg.title;
+  if (reg.actions !== undefined) out.actions = reg.actions;
+  if (reg.foot !== undefined) out.foot = reg.foot;
+  return out;
+}
+
+function resolveRegistration(entry: RegistryEntry | undefined): ViewRegistration {
+  if (!entry) return {};
+  return { ...(entry.view ?? {}), ...(entry.hook ?? {}) };
+}
+
+type PanelContextValue = {
+  name: PanelName;
+  panelId: string;
+  viewRegistry: Record<string, ViewRegistration>;
+  registerView: (id: string, reg: ViewRegistration, source?: 'view' | 'hook') => void;
+  deregisterView: (id: string, source?: 'view' | 'hook') => void;
+  subscribeRegistry: (listener: () => void) => () => void;
+};
+
+const PanelContext = createContext<PanelContextValue | null>(null);
+const PanelViewIdContext = createContext<string | null>(null);
+
+function usePanelContext(): PanelContextValue {
+  const ctx = useContext(PanelContext);
+  if (ctx === null) throw new Error('Panel.Rail / Panel.View used outside <Panel>');
+  return ctx;
 }
 
 function usePanelName(): PanelName {
-  const name = useContext(PanelContext);
-  if (name === null) throw new Error('Panel.Rail / Panel.View used outside <Panel>');
-  return name;
+  return usePanelContext().name;
+}
+
+/** Registers dynamic title / actions / foot for the enclosing Panel.View.
+ *  No-ops when called outside a Panel (same soft behaviour as the old portal header). */
+export function usePanelViewHead(title?: ReactNode, actions?: ReactNode, foot?: ReactNode): void {
+  const viewId = useContext(PanelViewIdContext);
+  const ctx = useContext(PanelContext);
+  useLayoutEffect(() => {
+    if (viewId === null || ctx === null) return;
+    ctx.registerView(viewId, pickDefined({ title, actions, foot }), 'hook');
+    return () => ctx.deregisterView(viewId, 'hook');
+  }, [viewId, title, actions, foot, ctx]);
 }
 
 // ---------------------------------------------------------------------------
@@ -42,8 +88,7 @@ export interface PanelRailProps {
 }
 
 function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
-  const name = usePanelName();
-  const railId = useId();
+  const { name, panelId } = usePanelContext();
   const toggleView = usePanelStore((s) => s.toggleView);
   const activeView = usePanelStore(selectPanelView(name));
   const appMode = useContext(AppModeContext);
@@ -76,7 +121,7 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
 
   return (
     <Rail
-      id={railId}
+      id={panelId}
       aria-label={ariaLabel}
       groups={groups}
       active={activeView}
@@ -95,28 +140,106 @@ export interface PanelViewProps {
   id: string;
   title?: ReactNode;
   actions?: ReactNode;
-  footer?: ReactNode;
+  foot?: ReactNode;
   'data-tour'?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
-function PanelView({ id, title, actions, footer, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element | null {
-  const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null);
+function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element | null {
+  const { panelId, registerView, deregisterView } = usePanelContext();
   const name = usePanelName();
   const activeView = usePanelStore(selectPanelView(name));
+
+  useLayoutEffect(() => {
+    registerView(id, pickDefined({ title, actions, foot }), 'view');
+    return () => deregisterView(id, 'view');
+  }, [id, title, actions, foot, registerView, deregisterView]);
+
   if (activeView !== id) return null;
+
   return (
-    <PanelViewHeaderContext.Provider value={headerEl}>
-      <div className="panel__pane" data-panel-view={id} data-tour={dataTour}>
-        <div className="panel__pane__header" ref={setHeaderEl}>
-          {title}
-          {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
-        </div>
-        <div className="panel__pane__body">{children}</div>
-        {footer != null && <div className="panel__pane__footer">{footer}</div>}
+    <PanelViewIdContext.Provider value={id}>
+      <div
+        className="panel__body__view-root"
+        data-panel-view={id}
+        data-tour={dataTour}
+        role="tabpanel"
+        id={`${panelId}-view-${id}`}
+        aria-labelledby={`${panelId}-tab-${id}`}
+        tabIndex={0}
+      >
+        {children}
       </div>
-    </PanelViewHeaderContext.Provider>
+    </PanelViewIdContext.Provider>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Panel.Foot
+// ---------------------------------------------------------------------------
+
+export interface PanelFootProps {
+  children?: ReactNode;
+}
+
+/** Declares panel-level static footer content. Rendered by the Panel root. */
+function PanelFoot(_props: PanelFootProps): null {
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Chrome: head + foot read the registry without re-rendering views
+// ---------------------------------------------------------------------------
+
+function PanelHead({
+  panelId,
+  activeView,
+  registryRef,
+  subscribe,
+}: {
+  panelId: string;
+  activeView: string | null;
+  registryRef: React.MutableRefObject<Record<string, RegistryEntry>>;
+  subscribe: (listener: () => void) => () => void;
+}): React.JSX.Element {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const unsubscribe = subscribe(bump);
+    // Catch registrations that fired before this chrome slot subscribed
+    // (View effects run before later siblings' subscribe effects).
+    bump();
+    return unsubscribe;
+  }, [subscribe]);
+  const reg = resolveRegistration(activeView ? registryRef.current[activeView] : undefined);
+  return (
+    <div className="panel__head" id={`${panelId}-head`}>
+      {reg.title}
+      {reg.actions != null && <div className="panel__head__actions">{reg.actions}</div>}
+    </div>
+  );
+}
+
+function PanelFootSlot({
+  activeView,
+  registryRef,
+  subscribe,
+  fallback,
+}: {
+  activeView: string | null;
+  registryRef: React.MutableRefObject<Record<string, RegistryEntry>>;
+  subscribe: (listener: () => void) => () => void;
+  fallback: ReactNode;
+}): React.JSX.Element | null {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const unsubscribe = subscribe(bump);
+    bump();
+    return unsubscribe;
+  }, [subscribe]);
+  const reg = resolveRegistration(activeView ? registryRef.current[activeView] : undefined);
+  const content = reg.foot ?? fallback;
+  if (content == null) return null;
+  return <div className="panel__foot">{content}</div>;
 }
 
 // ---------------------------------------------------------------------------
@@ -126,15 +249,125 @@ function PanelView({ id, title, actions, footer, 'data-tour': dataTour, children
 export interface PanelProps {
   name: PanelName;
   available?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
+}
+
+function partitionChildren(children: ReactNode): {
+  rails: ReactElement[];
+  views: ReactElement[];
+  foots: ReactElement[];
+  rest: ReactNode[];
+} {
+  const rails: ReactElement[] = [];
+  const views: ReactElement[] = [];
+  const foots: ReactElement[] = [];
+  const rest: ReactNode[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) {
+      rest.push(child);
+      return;
+    }
+    if (child.type === PanelRailSub) rails.push(child);
+    else if (child.type === PanelView) views.push(child);
+    else if (child.type === PanelFoot) foots.push(child);
+    else rest.push(child);
+  });
+  return { rails, views, foots, rest };
 }
 
 function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.Element {
+  const panelId = useId();
   const state = available ? 'active' : 'inactive';
+  const activeView = usePanelStore(selectPanelView(name));
+  const registryRef = useRef<Record<string, RegistryEntry>>({});
+  const listenersRef = useRef(new Set<() => void>());
+
+  const subscribeRegistry = useCallback((listener: () => void) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const notify = useCallback(() => {
+    listenersRef.current.forEach((l) => l());
+  }, []);
+
+  const registerView = useCallback(
+    (id: string, reg: ViewRegistration, source: 'view' | 'hook' = 'view') => {
+      const prev = registryRef.current[id] ?? {};
+      registryRef.current = {
+        ...registryRef.current,
+        [id]: { ...prev, [source]: reg },
+      };
+      notify();
+    },
+    [notify],
+  );
+
+  const deregisterView = useCallback(
+    (id: string, source: 'view' | 'hook' = 'view') => {
+      const prev = registryRef.current[id];
+      if (!prev) return;
+      const nextEntry: RegistryEntry = { ...prev };
+      delete nextEntry[source];
+      const next = { ...registryRef.current };
+      if (!nextEntry.view && !nextEntry.hook) delete next[id];
+      else next[id] = nextEntry;
+      registryRef.current = next;
+      notify();
+    },
+    [notify],
+  );
+
+  const ctx = useMemo<PanelContextValue>(
+    () => ({
+      name,
+      panelId,
+      get viewRegistry() {
+        const out: Record<string, ViewRegistration> = {};
+        for (const [id, entry] of Object.entries(registryRef.current)) {
+          out[id] = resolveRegistration(entry);
+        }
+        return out;
+      },
+      registerView,
+      deregisterView,
+      subscribeRegistry,
+    }),
+    [name, panelId, registerView, deregisterView, subscribeRegistry],
+  );
+
+  const { rails, views, foots, rest } = partitionChildren(children);
+  const footFallback =
+    foots.length > 0 ? (foots[0] as ReactElement<PanelFootProps>).props.children : null;
+
   return (
-    <PanelContext.Provider value={name}>
-      <div className="panel" data-panel={name} data-panel-state={state}>
-        {children}
+    <PanelContext.Provider value={ctx}>
+      <div
+        className="panel"
+        data-panel={name}
+        data-panel-state={state}
+        role="region"
+        aria-labelledby={`${panelId}-head`}
+      >
+        {rails}
+        <PanelHead
+          panelId={panelId}
+          activeView={activeView}
+          registryRef={registryRef}
+          subscribe={subscribeRegistry}
+        />
+        <div className="panel__body">
+          {views}
+          {rest}
+        </div>
+        <PanelFootSlot
+          activeView={activeView}
+          registryRef={registryRef}
+          subscribe={subscribeRegistry}
+          fallback={footFallback}
+        />
       </div>
     </PanelContext.Provider>
   );
@@ -143,6 +376,7 @@ function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.
 const Panel = Object.assign(PanelRoot, {
   Rail: PanelRailSub,
   View: PanelView,
+  Foot: PanelFoot,
 });
 
 export default Panel;

@@ -23,7 +23,7 @@ import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
-import { PanelViewHeader } from '../ui/Panel.tsx';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -106,6 +106,54 @@ interface LayoutOption {
 // Whether the Settings group is open, remembered across selections. See where it
 // is read, below.
 let settingsGroupOpen = false;
+
+function propsNodeTitle(
+  node: PropsNode,
+  isLayout: boolean | undefined,
+  currentLayoutName: string | undefined,
+): React.ReactNode {
+  if (node.kind === 'frontmatter') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Frontmatter</span>;
+  }
+  if (node.kind === 'expr') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Expression</span>;
+  }
+  if (node.kind === 'raw-line') {
+    const isDoctype = /^<!doctype/i.test(node.value || '');
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{isDoctype ? 'Doctype' : 'Source line'}</span>;
+  }
+  if (node.kind === 'map') {
+    return <span className="props-node-title" data-kind={node.kind}><RepeatIcon size={12} />Loop</span>;
+  }
+  if (node.kind === 'cond') {
+    return <span className="props-node-title" data-kind={node.kind}><BranchIcon size={12} />Condition</span>;
+  }
+  if (node.kind === 'branch') {
+    const isElse = node.name === 'else';
+    return <span className="props-node-title" data-kind={node.kind}><CornerIcon size={12} />{isElse ? 'else' : 'then'}</span>;
+  }
+  if (node.kind === 'comment') {
+    return <span className="props-node-title" data-kind={node.kind}><CommentIcon size={12} />Comment</span>;
+  }
+  if (node.kind === 'raw') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{`<${node.name}>`}</span>;
+  }
+  if (node.kind === 'text') {
+    return <span className="props-node-title" data-kind={node.kind}><TextIcon size={12} />Text</span>;
+  }
+  return (
+    <span className="props-node-title" data-kind={node.kind}>
+      {node.kind === 'element' ? (
+        elementIcon(node.name || '')
+      ) : node.astroAsset ? (
+        astroAssetIcon(node.name || '', 12)
+      ) : (
+        <ElementComponentIcon size={14} />
+      )}
+      {isLayout ? currentLayoutName || node.name : node.name}
+    </span>
+  );
+}
 
 export default function PropsPanel({
   node,
@@ -215,6 +263,8 @@ export default function PropsPanel({
   const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
     v && v.type === 'bare' ? { type: 'expr', value: 'true' } : v;
 
+  usePanelViewHead(node ? propsNodeTitle(node, isLayout, currentLayoutName) : undefined);
+
   if (!node) {
     return (
       <div className="props-empty">Select a component to edit its props.</div>
@@ -224,39 +274,33 @@ export default function PropsPanel({
   // The page frontmatter (imports, consts, data) opens in the code dock.
   if (node.kind === 'frontmatter') {
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Frontmatter</span>} />
-        <div className="props-field" style={{ marginTop: 4 }}>
-          <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
-            <CodeIcon size={13} /> Edit code
-          </button>
-          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
-            Imports, constants, and data for this page. Opens the Frontmatter
-            pane in the code dock.
-          </div>
+      <div className="props-field" style={{ marginTop: 4 }}>
+        <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
+          <CodeIcon size={13} /> Edit code
+        </button>
+        <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
+          Imports, constants, and data for this page. Opens the Frontmatter
+          pane in the code dock.
         </div>
-      </>
+      </div>
     );
   }
 
   // Expression nodes ({items.map(...)}) get a raw code editor.
   if (node.kind === 'expr') {
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Expression</span>} />
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">Code</span>
-          </label>
-          <ExprInput
-            key={node.id}
-            value={node.value || ''}
-            syncValue={node.value || ''}
-            completions={scope}
-            onCommit={(v) => v !== node.value && onSetText(v)}
-          />
-        </div>
-      </>
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">Code</span>
+        </label>
+        <ExprInput
+          key={node.id}
+          value={node.value || ''}
+          syncValue={node.value || ''}
+          completions={scope}
+          onCommit={(v) => v !== node.value && onSetText(v)}
+        />
+      </div>
     );
   }
 
@@ -266,30 +310,27 @@ export default function PropsPanel({
   if (node.kind === 'raw-line') {
     const isDoctype = /^<!doctype/i.test(node.value || '');
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{isDoctype ? 'Doctype' : 'Source line'}</span>} />
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <CodeIcon size={12} className="prop-label-icon" />
-              Line
-            </span>
-          </label>
-          <AutoTextarea
-            key={node.id}
-            minRows={1}
-            value={node.value || ''}
-            spellCheck={false}
-            style={{ fontFamily: 'var(--font-family-mono)' }}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
-            {isDoctype
-              ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
-              : 'Written out verbatim, exactly as typed.'}
-          </div>
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <CodeIcon size={12} className="prop-label-icon" />
+            Line
+          </span>
+        </label>
+        <AutoTextarea
+          key={node.id}
+          minRows={1}
+          value={node.value || ''}
+          spellCheck={false}
+          style={{ fontFamily: 'var(--font-family-mono)' }}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+        <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
+          {isDoctype
+            ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
+            : 'Written out verbatim, exactly as typed.'}
         </div>
-      </>
+      </div>
     );
   }
 
@@ -297,17 +338,14 @@ export default function PropsPanel({
   // simple `data.map((item[, index]) => (` shape; raw code otherwise.
   if (node.kind === 'map') {
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><RepeatIcon size={12} />Loop</span>} />
-        <MapEditor
-          key={node.id}
-          node={{ head: node.head || '' }}
-          loopContext={loopContext}
-          bindCtx={bindContext || loopContext}
-          dataCtx={buildDataCtx()}
-          onSetText={onSetText}
-        />
-      </>
+      <MapEditor
+        key={node.id}
+        node={{ head: node.head || '' }}
+        loopContext={loopContext}
+        bindCtx={bindContext || loopContext}
+        dataCtx={buildDataCtx()}
+        onSetText={onSetText}
+      />
     );
   }
 
@@ -316,7 +354,6 @@ export default function PropsPanel({
     const hasElse = (node.children || []).length > 1;
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><BranchIcon size={12} />Condition</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -360,36 +397,30 @@ export default function PropsPanel({
   if (node.kind === 'branch') {
     const isElse = node.name === 'else';
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CornerIcon size={12} />{isElse ? 'else' : 'then'}</span>} />
-        <div className="props-empty">
-          {isElse
-            ? 'Rendered when the condition is false.'
-            : 'Rendered when the condition is true.'}
-        </div>
-      </>
+      <div className="props-empty">
+        {isElse
+          ? 'Rendered when the condition is false.'
+          : 'Rendered when the condition is true.'}
+      </div>
     );
   }
 
   // Comment nodes get a single text editor.
   if (node.kind === 'comment') {
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CommentIcon size={12} />Comment</span>} />
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <CommentIcon size={12} className="prop-label-icon" />
-              Comment
-            </span>
-          </label>
-          <AutoTextarea
-            minRows={3}
-            value={node.value || ''}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-        </div>
-      </>
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <CommentIcon size={12} className="prop-label-icon" />
+            Comment
+          </span>
+        </label>
+        <AutoTextarea
+          minRows={3}
+          value={node.value || ''}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+      </div>
     );
   }
 
@@ -406,7 +437,6 @@ export default function PropsPanel({
     const attrs = Object.keys(node.props || {});
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{`<${node.name}>`}</span>} />
         <div style={{ flexShrink: 0 }}>
           {/* `class` is not filtered out the way it is for an element: an
               element keeps a dedicated class field (the selector well drives
@@ -440,22 +470,19 @@ export default function PropsPanel({
   // Text nodes get a single content editor.
   if (node.kind === 'text') {
     return (
-      <>
-        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><TextIcon size={12} />Text</span>} />
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <VariableTextSizeIcon size={12} className="prop-label-icon" />
-              Content
-            </span>
-          </label>
-          <AutoTextarea
-            minRows={3}
-            value={node.value || ''}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-        </div>
-      </>
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <VariableTextSizeIcon size={12} className="prop-label-icon" />
+            Content
+          </span>
+        </label>
+        <AutoTextarea
+          minRows={3}
+          value={node.value || ''}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+      </div>
     );
   }
 
@@ -937,18 +964,6 @@ export default function PropsPanel({
     // cannot be reached by a DOM ancestor at all. Silent unless the setting is
     // on.
     <SoundHere>
-      <PanelViewHeader title={
-        <span className="props-node-title" data-kind={node.kind}>
-          {node.kind === 'element' ? (
-            elementIcon(node.name || '')
-          ) : node.astroAsset ? (
-            astroAssetIcon(node.name || '', 12)
-          ) : (
-            <ElementComponentIcon size={14} />
-          )}
-          {isLayout ? currentLayoutName || node.name : node.name}
-        </span>
-      } />
       <div
         className="panel__body__view"
         style={{ padding: 0 }}
