@@ -25,7 +25,9 @@ import electron from 'electron';
 
 const RELAUNCH_CODE = 42; // keep in sync with electron/main.ts
 const args = process.argv.slice(2);
-const tscBin = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+import { dirname, join } from 'node:path';
+const _require = createRequire(import.meta.url);
+const tscBin = join(dirname(_require.resolve('typescript/package.json')), 'bin', 'tsc');
 let child = null;
 let watcher = null;
 
