@@ -26,7 +26,7 @@ export function selectPanelView(panel: PanelName) {
 
 export const usePanelStore = create<PanelStore>((set, get) => ({
   manager: { view: 'navigator' },
-  inspector: { view: null },
+  inspector: { view: 'style' },
   toggleView(panel, view) {
     const current = get()[panel].view;
     set((state) => ({ [panel]: { ...state[panel], view: current === view ? null : view } }));

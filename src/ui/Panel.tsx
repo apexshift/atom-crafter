@@ -1,12 +1,30 @@
 // consumer: Panel compound component — used by App.tsx for the manager and inspector panels.
 // compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
-import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import Rail, { type RailTab } from './Rail.tsx';
 import { usePanelStore, selectPanelView, PANEL_SIDE, type PanelName } from '../store/panels.ts';
 import { matchEvent } from '../shortcuts/matcher.ts';
 import { AppModeContext } from '../shortcuts/appModeContext.ts';
 
 const PanelContext = createContext<PanelName | null>(null);
+
+// Context providing the header DOM element for PanelViewHeader portals.
+export const PanelViewHeaderContext = createContext<HTMLDivElement | null>(null);
+
+/** Renders title + actions into the nearest Panel.View's header via a portal.
+ *  Use this in panels that own their own header state (dynamic title, action buttons). */
+export function PanelViewHeader({ title, actions }: { title?: ReactNode; actions?: ReactNode }): React.ReactPortal | null {
+  const el = useContext(PanelViewHeaderContext);
+  if (!el) return null;
+  return createPortal(
+    <>
+      {title}
+      {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
+    </>,
+    el,
+  );
+}
 
 function usePanelName(): PanelName {
   const name = useContext(PanelContext);
@@ -74,22 +92,26 @@ export interface PanelViewProps {
   title?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  'data-tour'?: string;
   children: ReactNode;
 }
 
-function PanelView({ id, title, actions, footer, children }: PanelViewProps): React.JSX.Element | null {
+function PanelView({ id, title, actions, footer, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element | null {
+  const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null);
   const name = usePanelName();
   const activeView = usePanelStore(selectPanelView(name));
   if (activeView !== id) return null;
   return (
-    <div className="panel__pane" data-panel-view={id}>
-      <div className="panel__pane__header">
-        {title}
-        {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
+    <PanelViewHeaderContext.Provider value={headerEl}>
+      <div className="panel__pane" data-panel-view={id} data-tour={dataTour}>
+        <div className="panel__pane__header" ref={setHeaderEl}>
+          {title}
+          {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
+        </div>
+        <div className="panel__pane__body">{children}</div>
+        {footer != null && <div className="panel__pane__footer">{footer}</div>}
       </div>
-      <div className="panel__pane__body">{children}</div>
-      {footer != null && <div className="panel__pane__footer">{footer}</div>}
-    </div>
+    </PanelViewHeaderContext.Provider>
   );
 }
 

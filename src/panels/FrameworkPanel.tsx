@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
+import { PanelViewHeader } from '../ui/Panel.tsx';
 import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
@@ -163,10 +164,10 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
   };
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Framework</h2>
-        {settings && (
+    <>
+      <PanelViewHeader
+        title={<h2>Framework</h2>}
+        actions={settings && (
           <div className="framework-header-actions">
             <div className="framework-header-group">
               <IconTip label="Save">
@@ -202,7 +203,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
             </IconTip>
           </div>
         )}
-      </div>
+      />
       <div className="panel-body">
         {loaded && loadError && (
           <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
@@ -281,6 +282,6 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }

@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
-import Panel from '../src/ui/Panel.tsx';
+import Panel, { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
 import { usePanelStore } from '../src/store/panels.ts';
 import { railGroups } from '../src/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
@@ -15,6 +15,16 @@ import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function WithHeaderContext({ children }: { children: React.ReactNode }) {
+  const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
+    React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+  );
+}
 
 describe('framework-panel — empty state, load/save, tabs', () => {
   let host: HTMLDivElement;
@@ -66,10 +76,12 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   const render = async (tab?: string) => {
     await act(async () => {
       reactRoot.render(
-        React.createElement(FrameworkPanel, {
-          project: { path: '/tmp/site' },
-          showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
-        })
+        React.createElement(WithHeaderContext, null,
+          React.createElement(FrameworkPanel, {
+            project: { path: '/tmp/site' },
+            showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
+          })
+        )
       );
       await settle(20);
     });

@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { PanelViewHeader } from '../ui/Panel.tsx';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
@@ -222,13 +223,10 @@ export default function PalettePanel({
   };
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Components</h2>
-        {/* The hover lives on the wrapper, not the button: a disabled button
-            fires no pointer events, and a button that looks dead is exactly
-            when someone needs to be told why. */}
-        <div className="panel-header-actions">
+    <>
+      <PanelViewHeader
+        title={<h2>Components</h2>}
+        actions={
           <FloatingDelayGroup
             delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
             timeoutMs={TOOLTIP_WARMUP_MS}
@@ -257,9 +255,8 @@ export default function PalettePanel({
               </Tooltip>
             )}
           </FloatingDelayGroup>
-        </div>
-      </div>
-
+        }
+      />
       <div style={{ padding: '0 12px 8px' }}>
         <input
           value={query}
@@ -405,7 +402,7 @@ export default function PalettePanel({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

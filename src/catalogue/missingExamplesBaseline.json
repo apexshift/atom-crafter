@@ -92,7 +92,6 @@
     "panels/PropertyTypeIcon.tsx",
     "panels/PropsPanel.tsx",
     "panels/PublishModal.tsx",
-    "panels/SettingsPane.tsx",
     "panels/ShortcutsPanel.tsx",
     "panels/StarterWizard.tsx",
     "panels/StructurePanel.tsx",

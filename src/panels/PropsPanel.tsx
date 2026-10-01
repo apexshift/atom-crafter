@@ -142,8 +142,7 @@ export default function PropsPanel({
   onToggleElse,
   projectPath,
   filePath,
-  hideSchemaProps = false,
-  hideSettings = false,
+  mode = 'all' as const,
 }: {
   node: PropsNode | null | undefined;
   focusClass?: unknown;
@@ -178,13 +177,15 @@ export default function PropsPanel({
   onToggleElse?: (hasElse: boolean) => void;
   projectPath?: string;
   filePath?: string;
-  /** Show only the structural Settings group; suppress the instance prop fields.
-   *  Used by the Settings tab so component props don't appear in two places. */
-  hideSchemaProps?: boolean;
-  /** Hide the Settings group entirely — used by the Props tab so settings don't appear in two places. */
-  hideSettings?: boolean;
+  /** 'all': show both schema props and Settings group (default).
+   *  'settings': suppress schema props — used by the Settings tab.
+   *  'props': suppress the Settings group — used by the Props tab. */
+  mode?: 'all' | 'props' | 'settings';
 }) {
   // What an expression field here can name — this file's props, its frontmatter
+  const hideSchemaProps = mode === 'settings';
+  const hideSettings = mode === 'props';
+
   // values, the item of any loop around the selection. Offered as you type, so a
   // name doesn't have to be remembered (or spelled right) to be used.
   const scope = scopeCompletions(bindContext || loopContext || {});
@@ -213,19 +214,14 @@ export default function PropsPanel({
 
   if (!node) {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%' }}>
-        <div className="panel-header">
-          <h2>Settings</h2>
-        </div>
-        <div className="props-empty">Select a component to edit its props.</div>
-      </div>
+      <div className="props-empty">Select a component to edit its props.</div>
     );
   }
 
   // The page frontmatter (imports, consts, data) opens in the code dock.
   if (node.kind === 'frontmatter') {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
+      <>
         <div className="props-title">
           <CodeIcon size={14} className="props-title-icon" />
           Frontmatter
@@ -239,17 +235,15 @@ export default function PropsPanel({
             pane in the code dock.
           </div>
         </div>
-      </div>
+      </>
     );
   }
 
   // Expression nodes ({items.map(...)}) get a raw code editor.
   if (node.kind === 'expr') {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Expression</h2>
-        </div>
+      <>
+        <div className="props-title"><span>Expression</span></div>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">Code</span>
@@ -262,7 +256,7 @@ export default function PropsPanel({
             onCommit={(v) => v !== node.value && onSetText(v)}
           />
         </div>
-      </div>
+      </>
     );
   }
 
@@ -272,10 +266,8 @@ export default function PropsPanel({
   if (node.kind === 'raw-line') {
     const isDoctype = /^<!doctype/i.test(node.value || '');
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>{isDoctype ? 'Doctype' : 'Source line'}</h2>
-        </div>
+      <>
+        <div className="props-title"><span>{isDoctype ? 'Doctype' : 'Source line'}</span></div>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -297,7 +289,7 @@ export default function PropsPanel({
               : 'Written out verbatim, exactly as typed.'}
           </div>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -305,10 +297,8 @@ export default function PropsPanel({
   // simple `data.map((item[, index]) => (` shape; raw code otherwise.
   if (node.kind === 'map') {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Loop</h2>
-        </div>
+      <>
+        <div className="props-title"><span>Loop</span></div>
         <MapEditor
           key={node.id}
           node={{ head: node.head || '' }}
@@ -317,7 +307,7 @@ export default function PropsPanel({
           dataCtx={buildDataCtx()}
           onSetText={onSetText}
         />
-      </div>
+      </>
     );
   }
 
@@ -325,10 +315,8 @@ export default function PropsPanel({
   if (node.kind === 'cond') {
     const hasElse = (node.children || []).length > 1;
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Condition</h2>
-        </div>
+      <>
+        <div className="props-title"><span>Condition</span></div>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -363,7 +351,7 @@ export default function PropsPanel({
             </button>
           </div>
         )}
-      </div>
+      </>
     );
   }
 
@@ -372,7 +360,7 @@ export default function PropsPanel({
   if (node.kind === 'branch') {
     const isElse = node.name === 'else';
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
+      <>
         <div className="props-title">
           <CornerIcon size={14} className="props-title-icon" />
           {isElse ? 'else' : 'then'}
@@ -382,17 +370,15 @@ export default function PropsPanel({
             ? 'Rendered when the condition is false.'
             : 'Rendered when the condition is true.'}
         </div>
-      </div>
+      </>
     );
   }
 
   // Comment nodes get a single text editor.
   if (node.kind === 'comment') {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Comment</h2>
-        </div>
+      <>
+        <div className="props-title"><span>Comment</span></div>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -406,7 +392,7 @@ export default function PropsPanel({
             onChange={(e) => onSetText(e.target.value)}
           />
         </div>
-      </div>
+      </>
     );
   }
 
@@ -422,7 +408,7 @@ export default function PropsPanel({
     const language = node.name === 'style' ? 'css' : 'javascript';
     const attrs = Object.keys(node.props || {});
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
+      <>
         <div className="props-title">
           <CodeIcon size={14} className="props-title-icon" />
           {`<${node.name}>`}
@@ -453,17 +439,15 @@ export default function PropsPanel({
             </div>
           </div>
         )}
-      </div>
+      </>
     );
   }
 
   // Text nodes get a single content editor.
   if (node.kind === 'text') {
     return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Text</h2>
-        </div>
+      <>
+        <div className="props-title"><span>Text</span></div>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -477,7 +461,7 @@ export default function PropsPanel({
             onChange={(e) => onSetText(e.target.value)}
           />
         </div>
-      </div>
+      </>
     );
   }
 
@@ -844,7 +828,7 @@ export default function PropsPanel({
   // have no settings at all. The panel returns early for those (a condition, a
   // text node), and a render that calls no hooks throws away the hook state of
   // the ones that did: the group came back closed after every such visit.
-  const [settingsOpen, setSettingsOpenState] = useState(hideSchemaProps || settingsGroupOpen);
+  const [settingsOpen, setSettingsOpenState] = useState(mode === 'settings' || settingsGroupOpen);
   const setSettingsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     settingsGroupOpen = typeof next === 'function' ? next(settingsGroupOpen) : next;
     setSettingsOpenState(settingsGroupOpen);
@@ -960,9 +944,8 @@ export default function PropsPanel({
     // on.
     <SoundHere>
     <div
-      className="panel-section grow"
       ref={rootRef}
-      style={{ flex: '1 1 50%', overflow: 'hidden' }}
+      style={{ display: 'contents' }}
       onClick={(event) => {
         const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (button && !button.disabled) clickNote();

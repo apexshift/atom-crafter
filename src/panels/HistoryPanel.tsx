@@ -335,16 +335,11 @@ export default function HistoryPanel({
   if (!project) return null;
   if (gitInfo && !gitInfo.isRepo) {
     return (
-      <div className="panel-section grow">
-        <div className="panel-header">
-          <h2>History</h2>
-        </div>
-        <div className="panel-body">
-          <p className="history-empty">
-            This project isn’t tracking its history yet. Turn it on from the branch button in
-            the title bar and every save from then on can be gone back to.
-          </p>
-        </div>
+      <div className="panel-body">
+        <p className="history-empty">
+          This project isn’t tracking its history yet. Turn it on from the branch button in
+          the title bar and every save from then on can be gone back to.
+        </p>
       </div>
     );
   }
@@ -353,12 +348,7 @@ export default function HistoryPanel({
   let lastDay: string | null = null;
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>History</h2>
-      </div>
-
-      <div className="panel-body history-body">
+    <div className="panel-body history-body">
         {previewRef && (
           // The panel is the way out of a preview as well as the way in, since
           // it is where you were when you started one.
@@ -527,6 +517,5 @@ export default function HistoryPanel({
             ))}
         </Section>
       </div>
-    </div>
   );
 }

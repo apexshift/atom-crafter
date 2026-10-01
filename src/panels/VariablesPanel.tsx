@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ipc } from '../ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../icons/index.ts';
+import { PanelViewHeader } from '../ui/Panel.tsx';
 
 // The left rail's variables panel: the project's stylesheets, and what each one
 // declares.
@@ -92,25 +93,26 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
   const open = openFile ? files.find((f) => f.rel === openFile) : null;
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <div className="cms-crumb">
-          {open && (
-            <button
-              className="ghost"
-              title="All stylesheets"
-              onClick={() => {
-                setOpenFile(null);
-                onSelect(null);
-              }}
-            >
-              <ChevronLeftIcon size={14} />
-            </button>
-          )}
-          <h2 title={open ? open.rel : undefined}>{open ? open.name : 'Variables'}</h2>
-        </div>
-      </div>
-
+    <>
+      <PanelViewHeader
+        title={
+          <div className="cms-crumb">
+            {open && (
+              <button
+                className="ghost"
+                title="All stylesheets"
+                onClick={() => {
+                  setOpenFile(null);
+                  onSelect(null);
+                }}
+              >
+                <ChevronLeftIcon size={14} />
+              </button>
+            )}
+            <h2 title={open ? open.rel : undefined}>{open ? open.name : 'Variables'}</h2>
+          </div>
+        }
+      />
       <div className="panel-body">
         {!open &&
           files.map((file) => (
@@ -176,7 +178,7 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

@@ -46,11 +46,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: Layouts
   }, [filteredLayouts]);
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Layouts</h2>
-      </div>
-
+    <>
       <div style={{ padding: '0 12px 8px' }}>
         <input
           value={query}
@@ -98,6 +94,6 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: Layouts
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

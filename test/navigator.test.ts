@@ -10,10 +10,21 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.ts';
 import StructurePanel from '../src/panels/StructurePanel.tsx';
+import { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
 import type { Node } from '../src/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+
+function WithHeaderContext({ children }: { children: React.ReactNode }) {
+  const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
+    React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+  );
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -115,17 +126,19 @@ describe('navigator — the rows for a condition', () => {
     const render = (nodes: Node[], extra: Record<string, unknown> = {}) =>
       act(async () => {
         reactRoot.render(
-          React.createElement(asLoose(StructurePanel), panelProps(nodes, {
-            onSelect: (id: string) => selected.push(id),
-            onDropComponent: (name: string, target: Record<string, unknown>) => dropped.push({ name, ...target }),
-            ...extra,
-          }))
+          React.createElement(WithHeaderContext, null,
+            React.createElement(asLoose(StructurePanel), panelProps(nodes, {
+              onSelect: (id: string) => selected.push(id),
+              onDropComponent: (name: string, target: Record<string, unknown>) => dropped.push({ name, ...target }),
+              ...extra,
+            }))
+          )
         );
         await settle(20);
       });
     const expandAll = async () =>
       act(async () => {
-        container.querySelector<HTMLElement>('.panel-header button')!.click();
+        container.querySelector<HTMLElement>('.panel__pane__header button')!.click();
         await settle(20);
       });
 
@@ -307,7 +320,7 @@ describe('navigator — unlinking a component', () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(asLoose(StructurePanel), panelProps([el('wrap', 'div', [comp])], extra)));
+      root.render(React.createElement(WithHeaderContext, null, React.createElement(asLoose(StructurePanel), panelProps([el('wrap', 'div', [comp])], extra))));
       await settle(20);
     });
     return { container, root };
@@ -322,7 +335,7 @@ describe('navigator — unlinking a component', () => {
     });
     try {
       // The row is inside a collapsed parent until expanded.
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__pane__header button')!.click(); await settle(20); });
       const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Unlink component"]')!;
       expect(!!btn, 'the selected component has the button').toBe(true);
       await act(async () => { btn.click(); await settle(5); });
@@ -340,7 +353,7 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__pane__header button')!.click(); await settle(20); });
       expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
     } finally {
       root.unmount();
@@ -355,7 +368,7 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__pane__header button')!.click(); await settle(20); });
       await act(async () => {
         container.querySelector('.structure-node[data-node-id="btn"]')!
           .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));

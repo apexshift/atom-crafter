@@ -14,7 +14,18 @@ import { toComponentName, componentNameError } from '../src/componentName.js';
 import { propsForExtraction, propsDestructure } from '../src/extractProps.js';
 import type { Node, PropValue } from '../src/page/pageModel.ts';
 import PalettePanel from '../src/panels/PalettePanel.jsx';
+import { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
+
+function WithHeaderContext({ children }: { children: React.ReactNode }) {
+  const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
+    React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+  );
+}
 
 const require = createRequire(import.meta.url);
 function requireComponentFile() {
@@ -409,20 +420,22 @@ describe('component-create — making a component out of what is selected', () =
     try {
       await act(async () => {
         root.render(
-          React.createElement(PalettePanel, {
-            components: [{ path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 }],
-            devUrl: null,
-            onInsert: () => {},
-            onDragBegin: () => {},
-            createFrom: { reason: 'Select an element on the canvas first.' },
-            onCreateComponent: () => {},
-            onCreateBlankComponent: (name: string) => blanks.push(name),
-            onDeleteComponent: () => {},
-            onUsage: async () => ({ files: [] }),
-            pageInstances: () => [],
-            onOpenUsage: () => {},
-            onSelectInstance: () => {},
-          })
+          React.createElement(WithHeaderContext, null,
+            React.createElement(PalettePanel, {
+              components: [{ path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 }],
+              devUrl: null,
+              onInsert: () => {},
+              onDragBegin: () => {},
+              createFrom: { reason: 'Select an element on the canvas first.' },
+              onCreateComponent: () => {},
+              onCreateBlankComponent: (name: string) => blanks.push(name),
+              onDeleteComponent: () => {},
+              onUsage: async () => ({ files: [] }),
+              pageInstances: () => [],
+              onOpenUsage: () => {},
+              onSelectInstance: () => {},
+            })
+          )
         );
         await new Promise((r) => setTimeout(r, 10));
       });
@@ -502,29 +515,31 @@ describe('component-create — making a component out of what is selected', () =
     const render = (createFrom: { reason: string } | { name: string; label: string; props: string[] }) =>
       act(async () => {
         root.render(
-          React.createElement(PalettePanel, {
-            createRequest: request,
-            components: [
-              { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 2 },
-              { path: '/p/src/components/ProjectCard.astro', name: 'ProjectCard', folder: '', instances: 0 },
-            ],
-            devUrl: null,
-            onInsert: () => {},
-            onDragBegin: () => {},
-            createFrom,
-            onCreateComponent: (name: string, options: { withProps?: boolean }) => created.push({ name, ...options }),
-            onCreateBlankComponent: () => {},
-            onDeleteComponent: () => {},
-            onUsage: async () => usageAnswer,
-            pageInstances: () => instancesHere,
-            onOpenUsage: (entry: { rel: string }) => opened.push(entry.rel),
-            onSelectInstance: (id: string) => opened.push(`node:${id}`),
-          })
+          React.createElement(WithHeaderContext, null,
+            React.createElement(PalettePanel, {
+              createRequest: request,
+              components: [
+                { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 2 },
+                { path: '/p/src/components/ProjectCard.astro', name: 'ProjectCard', folder: '', instances: 0 },
+              ],
+              devUrl: null,
+              onInsert: () => {},
+              onDragBegin: () => {},
+              createFrom,
+              onCreateComponent: (name: string, options: { withProps?: boolean }) => created.push({ name, ...options }),
+              onCreateBlankComponent: () => {},
+              onDeleteComponent: () => {},
+              onUsage: async () => usageAnswer,
+              pageInstances: () => instancesHere,
+              onOpenUsage: (entry: { rel: string }) => opened.push(entry.rel),
+              onSelectInstance: (id: string) => opened.push(`node:${id}`),
+            })
+          )
         );
         await new Promise((r) => setTimeout(r, 10));
       });
 
-    const makeButton = () => [...container.querySelectorAll<HTMLButtonElement>('.panel-header button')].pop();
+    const makeButton = () => [...container.querySelectorAll<HTMLButtonElement>('.panel__pane__header button')].pop();
 
     try {
       await render({ reason: 'Select an element on the canvas first.' });

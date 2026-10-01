@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PanelViewHeader } from '../ui/Panel.tsx';
 import { canContainTag } from '../schema/elementSchemas.js';
 import { isDataBound } from '../bindings.js';
 import { setDrag, clearDrag, getDrag } from '../dragState.js';
@@ -246,33 +247,29 @@ export default function StructurePanel({
     // beats an empty panel that reads as something being broken.
     const injected = currentPage?.kind === 'route';
     return (
-      <div className="panel-section grow" data-tour={dataTour}>
-        <div className="panel-header">
-          <h2>Navigator</h2>
-        </div>
-        <div className="props-empty">
+      <>
+        <PanelViewHeader title={<h2>Navigator</h2>} />
+        <div className="props-empty" data-tour={dataTour}>
           {injected ? (
             <>
               <strong>{currentPage.route}</strong> comes from{' '}
               {currentPage.from ? <code>{currentPage.from}</code> : 'an integration'}, not from this
-              project — it can be previewed here, but its markup lives in a dependency and isn’t
+              project — it can be previewed here, but its markup lives in a dependency and isn't
               editable.
             </>
           ) : (
             'Select a page to edit.'
           )}
         </div>
-      </div>
+      </>
     );
   }
 
   if (!pageState.editable) {
     return (
-      <div className="panel-section grow" data-tour={dataTour}>
-        <div className="panel-header">
-          <h2>Code</h2>
-        </div>
-        <div className="code-editor">
+      <>
+        <PanelViewHeader title={<h2>Code</h2>} />
+        <div className="code-editor" data-tour={dataTour}>
           <div className="code-note">
             {pageState.reason || 'This page cannot be edited visually.'} You can still edit
             the source here — the preview updates live.
@@ -283,19 +280,17 @@ export default function StructurePanel({
             onChange={(e) => onRawChange(e.target.value)}
           />
         </div>
-      </div>
+      </>
     );
   }
 
   const model = pageState.model;
   if (!model) {
     return (
-      <div className="panel-section grow" data-tour={dataTour}>
-        <div className="panel-header">
-          <h2>Navigator</h2>
-        </div>
+      <>
+        <PanelViewHeader title={<h2>Navigator</h2>} />
         <div className="props-empty">Select a page to edit.</div>
-      </div>
+      </>
     );
   }
 
@@ -337,17 +332,18 @@ export default function StructurePanel({
   };
 
   return (
-    <div className="panel-section grow" data-tour={dataTour}>
-      <div className="panel-header">
-        <h2>Navigator</h2>
-        <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
-          <button className="ghost" onClick={toggleAll}>
-            {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
-          </button>
-        </Tooltip>
-      </div>
-
-      <div className="panel-body" ref={bodyRef} onDragLeave={clearDrop}>
+    <>
+      <PanelViewHeader
+        title={<h2>Navigator</h2>}
+        actions={
+          <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
+            <button className="ghost" onClick={toggleAll}>
+              {allExpanded ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+            </button>
+          </Tooltip>
+        }
+      />
+      <div className="panel-body" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}
           style={{ paddingLeft: 6 }}
@@ -429,7 +425,7 @@ export default function StructurePanel({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

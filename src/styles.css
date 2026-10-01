@@ -1674,11 +1674,7 @@
   padding-top: var(--space-2);
 }
 
-.rail.inspectors {
-  border-right: 1px solid var(--rail-border);
-}
-
-.rail.managers {
+.panel[data-panel="manager"] > .rail {
   border-left: 1px solid var(--rail-border);
 }
 
@@ -1731,7 +1727,7 @@
 .panel[data-panel="manager"] > .rail {
   margin-left: auto;
 }
-.panel.inspectors {
+.panel[data-panel="inspector"] {
   grid-area: zone1;
   order: 1;
   display: flex;
@@ -1739,13 +1735,11 @@
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
-.panel.inspectors > .rail {
-  border-left: none;
+.panel[data-panel="inspector"] > .rail {
   border-right: 1px solid var(--rail-border);
-  order: 0;
 }
 /* Hold the grid column while the page state loads — prevents layout jump. */
-.panel.inspectors.is-pending {
+.panel[data-panel="inspector"][data-panel-state="inactive"] {
   pointer-events: none;
 }
 .panel-pending {
@@ -1762,8 +1756,82 @@
   min-width: 0;
   overflow: hidden;
 }
+.settings-nested-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+.settings-nested-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: 10px;
+  font-family: var(--font-family-mono, ui-monospace, Menlo, monospace);
+  color: var(--color-text-tertiary);
+}
+.settings-nested-def,
+.settings-nested-inst {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-nested-def {
+  color: var(--color-component-tag);
+}
+.settings-nested-sep {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+.settings-open-schema {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 3px;
+  background: var(--color-bg-inset);
+  color: var(--color-text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.settings-open-schema:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+}
+
+.panel__pane__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
 .panel__pane__header:empty {
   display: none;
+}
+.panel__pane__header h2 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: 0.01em;
+}
+.panel__pane__header button {
+  padding: 3px;
+}
+.panel__pane__header__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.panel__pane__header .titlebar-btn,
+.panel__pane__header .titlebar-btn:hover {
+  background: none;
+  border: none;
+  box-shadow: none;
 }
 .panel__pane__body {
   flex: 1;

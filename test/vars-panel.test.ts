@@ -11,6 +11,7 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
 import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.tsx';
+import { PanelViewHeaderContext } from '../src/ui/Panel.tsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -49,12 +50,18 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     const sel: { value: VarsGroupSelection | null } = { value: null };
     function Host() {
       const [value, setValue] = React.useState<VarsGroupSelection | null>(null);
+      const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
       sel.value = value;
-      return React.createElement(VariablesPanel, {
-        project: { path: dir },
-        selected: value,
-        onSelect: setValue,
-      });
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
+        React.createElement(
+          PanelViewHeaderContext.Provider,
+          { value: headerEl },
+          React.createElement(VariablesPanel, { project: { path: dir }, selected: value, onSelect: setValue }),
+        ),
+      );
     }
     const render = async () =>
       act(async () => {

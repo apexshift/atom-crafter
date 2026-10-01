@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { rendersOwnElement, liveClassesById } from '../../src/class/liveClasses';
 import StructurePanel from '../../src/panels/StructurePanel';
+import { PanelViewHeaderContext } from '../../src/ui/Panel.tsx';
 import type { Node } from '../../src/page/pageModel';
 import fs from 'fs';
 import path from 'path';
@@ -56,34 +57,45 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       },
       [wrapper]
     );
+    function WithHeaderContext({ children }: { children: React.ReactNode }) {
+      const [headerEl, setHeaderEl] = React.useState<HTMLDivElement | null>(null);
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement('div', { ref: setHeaderEl, className: 'panel__pane__header' }),
+        React.createElement(PanelViewHeaderContext.Provider, { value: headerEl }, children),
+      );
+    }
     await act(async () => {
       root.render(
-        React.createElement(StructurePanel, {
-          pageState: { editable: true, model: { nodes: [wrapper], imports: [] } },
-          layouts: [],
-          currentLayoutName: '',
-          selectedId: null,
-          liveClassesById: live,
-          onSelect: () => {},
-          onDropComponent: () => {},
-          onMoveNode: () => {},
-          onRemoveNode: () => {},
-          onCopyNode: () => {},
-          onDuplicateNode: () => {},
-          onConvertNode: () => {},
-          onUnlinkNode: () => {},
-          onPasteNode: () => {},
-          onChangeLayout: () => {},
-          onRawChange: () => {},
-          onHoverNode: () => {},
-          onOpenComponent: () => {},
-          hasClipboard: () => false,
-        })
+        React.createElement(WithHeaderContext, null,
+          React.createElement(StructurePanel, {
+            pageState: { editable: true, model: { nodes: [wrapper], imports: [] } },
+            layouts: [],
+            currentLayoutName: '',
+            selectedId: null,
+            liveClassesById: live,
+            onSelect: () => {},
+            onDropComponent: () => {},
+            onMoveNode: () => {},
+            onRemoveNode: () => {},
+            onCopyNode: () => {},
+            onDuplicateNode: () => {},
+            onConvertNode: () => {},
+            onUnlinkNode: () => {},
+            onPasteNode: () => {},
+            onChangeLayout: () => {},
+            onRawChange: () => {},
+            onHoverNode: () => {},
+            onOpenComponent: () => {},
+            hasClipboard: () => false,
+          })
+        )
       );
       await new Promise((r) => setTimeout(r, 30));
     });
     await act(async () => {
-      host.querySelector('.panel-header button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      host.querySelector('.panel__pane__header button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await new Promise((r) => setTimeout(r, 30));
     });
 
