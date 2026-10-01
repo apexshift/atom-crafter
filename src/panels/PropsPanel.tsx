@@ -937,14 +937,6 @@ export default function PropsPanel({
     // cannot be reached by a DOM ancestor at all. Silent unless the setting is
     // on.
     <SoundHere>
-    <div
-      ref={rootRef}
-      style={{ display: 'contents' }}
-      onClick={(event) => {
-        const button = event.target instanceof Element ? event.target.closest('button') : null;
-        if (button && !button.disabled) clickNote();
-      }}
-    >
       <PanelViewHeader title={
         <span className="props-node-title" data-kind={node.kind}>
           {node.kind === 'element' ? (
@@ -957,7 +949,15 @@ export default function PropsPanel({
           {isLayout ? currentLayoutName || node.name : node.name}
         </span>
       } />
-      <div className="panel__body__view" style={{ padding: 0 }}>
+      <div
+        className="panel__body__view"
+        style={{ padding: 0 }}
+        ref={rootRef}
+        onClick={(event) => {
+          const button = event.target instanceof Element ? event.target.closest('button') : null;
+          if (button && !button.disabled) clickNote();
+        }}
+      >
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}
 
@@ -1186,7 +1186,6 @@ export default function PropsPanel({
             </div>
           )}
       </div>
-    </div>
     </SoundHere>
   );
 }
