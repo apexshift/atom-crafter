@@ -225,7 +225,7 @@ export default function PropsPanel({
   if (node.kind === 'frontmatter') {
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={12} />Frontmatter</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Frontmatter</span>} />
         <div className="props-field" style={{ marginTop: 4 }}>
           <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
             <CodeIcon size={13} /> Edit code
@@ -243,7 +243,7 @@ export default function PropsPanel({
   if (node.kind === 'expr') {
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={12} />Expression</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Expression</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">Code</span>
@@ -267,7 +267,7 @@ export default function PropsPanel({
     const isDoctype = /^<!doctype/i.test(node.value || '');
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={12} />{isDoctype ? 'Doctype' : 'Source line'}</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{isDoctype ? 'Doctype' : 'Source line'}</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -298,7 +298,7 @@ export default function PropsPanel({
   if (node.kind === 'map') {
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><RepeatIcon size={12} />Loop</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><RepeatIcon size={12} />Loop</span>} />
         <MapEditor
           key={node.id}
           node={{ head: node.head || '' }}
@@ -316,7 +316,7 @@ export default function PropsPanel({
     const hasElse = (node.children || []).length > 1;
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><BranchIcon size={12} />Condition</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><BranchIcon size={12} />Condition</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -361,7 +361,7 @@ export default function PropsPanel({
     const isElse = node.name === 'else';
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CornerIcon size={12} />{isElse ? 'else' : 'then'}</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CornerIcon size={12} />{isElse ? 'else' : 'then'}</span>} />
         <div className="props-empty">
           {isElse
             ? 'Rendered when the condition is false.'
@@ -375,7 +375,7 @@ export default function PropsPanel({
   if (node.kind === 'comment') {
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CommentIcon size={12} />Comment</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CommentIcon size={12} />Comment</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -406,7 +406,7 @@ export default function PropsPanel({
     const attrs = Object.keys(node.props || {});
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={12} />{`<${node.name}>`}</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{`<${node.name}>`}</span>} />
         <div style={{ flexShrink: 0 }}>
           {/* `class` is not filtered out the way it is for an element: an
               element keeps a dedicated class field (the selector well drives
@@ -441,7 +441,7 @@ export default function PropsPanel({
   if (node.kind === 'text') {
     return (
       <>
-        <PanelViewHeader title={<span className="props-node-title"><TextIcon size={12} />Text</span>} />
+        <PanelViewHeader title={<span className="props-node-title" data-kind={node.kind}><TextIcon size={12} />Text</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -946,7 +946,7 @@ export default function PropsPanel({
       }}
     >
       <PanelViewHeader title={
-        <span className="props-node-title">
+        <span className="props-node-title" data-kind={node.kind}>
           {node.kind === 'element' ? (
             elementIcon(node.name || '')
           ) : node.astroAsset ? (

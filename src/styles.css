@@ -1846,6 +1846,12 @@
   border-radius: 0 0 4px 0;
   white-space: nowrap;
 }
+.panel__pane__header .props-node-title[data-kind="component"] {
+  background: var(--color-success);
+}
+.panel__pane__header .props-node-title[data-kind="map"] {
+  background: var(--color-bound-outline);
+}
 .panel__pane__body {
   flex: 1;
   min-height: 0;
