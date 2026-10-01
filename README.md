@@ -115,6 +115,9 @@ Pushing the tag triggers `.github/workflows/release.yml`, which:
    half-complete release
 
 Shipped apps pick up the new version automatically via `electron-updater`.
+The `atom-crafter-releases` feed repo must remain **public**: the updater
+checks GitHub without a token, and a private feed returns `HttpError: 404`
+from **Check for Updates…**.
 
 ### Mac signing
 

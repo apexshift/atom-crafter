@@ -9,7 +9,21 @@ Quick reference for diagnosing and recovering from failed or partial releases.
 | Repo | Role |
 |---|---|
 | `apexshift/atom-crafter` | Source, tags, CI workflows |
-| `apexshift/atom-crafter-releases` | Published releases and auto-updater assets |
+| `apexshift/atom-crafter-releases` | Published releases and auto-updater assets (**must stay public**) |
+
+`electron-updater` reads the GitHub Atom feed and `latest(-mac).yml` **without a token**. If `atom-crafter-releases` is private, GitHub answers those unauthenticated requests with **404**, and **Check for Updates…** shows `HttpError: 404`. Source stays in the private `atom-crafter` repo; only the installers and channel files are public.
+
+Confirm the feed is reachable (no auth):
+
+```bash
+curl -sI -o /dev/null -w "%{http_code}\n" \
+  -H 'Accept: application/xml' \
+  https://github.com/apexshift/atom-crafter-releases/releases.atom
+curl -sL -o /dev/null -w "%{http_code}\n" \
+  https://github.com/apexshift/atom-crafter-releases/releases/latest/download/latest-mac.yml
+```
+
+Both should print `200` (or `302` then a following `-L` fetch of `200`).
 
 The release workflow is triggered by a `v*` tag push to `atom-crafter`. It:
 

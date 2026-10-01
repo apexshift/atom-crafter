@@ -13,6 +13,17 @@ jobs:
   create-release:
     runs-on: ubuntu-latest
     steps:
+      # electron-updater hits the feed without a token. A private releases
+      # repo makes Check for Updates… return HttpError: 404.
+      - name: Ensure releases feed is public
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          visibility="$(gh api repos/apexshift/atom-crafter-releases --jq .visibility)"
+          if [ "$visibility" != "public" ]; then
+            echo "::error::apexshift/atom-crafter-releases must be public for electron-updater (got ${visibility})"
+            exit 1
+          fi
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
