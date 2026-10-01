@@ -154,7 +154,15 @@
       "Bash(npx --yes @electron/asar list /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar)",
       "Read(//private/tmp/**)",
       "Bash(npx --yes @electron/asar extract /Users/aaron/Sites/apex/atom-crafter/release/mac-universal/AtomCrafter.app/Contents/Resources/app.asar asar-extracted)",
-      "Bash(gh secret *)"
+      "Bash(gh secret *)",
+      "Bash(node_modules/.bin/tsc *)",
+      "Bash(resolveStep)",
+      "Bash(isFirstLaunch)",
+      "Bash(Read /private/tmp/claude-501/-Users-aaron-Sites-apex-atom-crafter/68641928-f865-43e1-aef6-cc087c7d7240/tasks/bzzr627qk.output)",
+      "Bash(grep -v \"node_modules\\\\|\\\\.js$\")",
+      "Bash(grep -v \".js$\\\\|\\\\.test\\\\.\\\\|node_modules\")",
+      "Bash(grep -n \"^export default\\\\|return \\(\\\\|return \\($\\\\|className.*pages\\\\|panel-host\" /Users/aaron/Sites/apex/atom-crafter/src/panels/PagesPanel.tsx)",
+      "Bash(pnpm dev *)"
     ]
   }
 }
