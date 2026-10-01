@@ -2754,14 +2754,22 @@ export default function App() {
 
   // When a tour step resolves to its altTarget (panel is closed), fire the
   // step's shortcut so the panel or modal opens and the card can re-anchor to
-  // the real target on the next render. Also closes the insert palette when
-  // navigating away from the insert step.
+  // the real target on the next render. Also manages transient UI open/close
+  // when navigating between steps.
   useEffect(() => {
     if (!tourRunning || !activeTourId) return;
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) return;
     const currentStep = tour.steps[tourStepIndex];
+    // Close transient UI from other steps when navigating away.
     if (currentStep?.shortcutId !== 'insert') setInsertOpen(false);
+    if (currentStep?.shortcutId !== 'toggleCodeDock') setCodeOpen(false);
+    // Code dock is always in the DOM so it never resolves to altTarget —
+    // open it directly here instead of waiting for the hint-based path below.
+    if (currentStep?.shortcutId === 'toggleCodeDock') {
+      setCodeOpen(true);
+      return;
+    }
     const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
     if (resolution.kind !== 'anchored' || !resolution.hint) return;
     const shortcutId = resolution.step.shortcutId;

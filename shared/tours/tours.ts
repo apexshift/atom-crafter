@@ -76,6 +76,7 @@ export const TOURS: readonly Tour[] = [
       },
       {
         target: 'code-dock-trigger',
+        shortcutId: 'toggleCodeDock',
         title: 'Going further',
         body: 'When you want to go beyond the visual tools, the code dock is right here — frontmatter, styles, and markup, all editable in place.',
       },
