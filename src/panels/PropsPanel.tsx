@@ -23,6 +23,7 @@ import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
+import { PanelViewHeader } from '../ui/Panel.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -222,10 +223,7 @@ export default function PropsPanel({
   if (node.kind === 'frontmatter') {
     return (
       <>
-        <div className="props-title">
-          <CodeIcon size={14} className="props-title-icon" />
-          Frontmatter
-        </div>
+        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={14} className="props-title-icon" />Frontmatter</span>} />
         <div className="props-field" style={{ marginTop: 4 }}>
           <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
             <CodeIcon size={13} /> Edit code
@@ -243,7 +241,7 @@ export default function PropsPanel({
   if (node.kind === 'expr') {
     return (
       <>
-        <div className="props-title"><span>Expression</span></div>
+        <PanelViewHeader title={<span className="props-node-title">Expression</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">Code</span>
@@ -267,7 +265,7 @@ export default function PropsPanel({
     const isDoctype = /^<!doctype/i.test(node.value || '');
     return (
       <>
-        <div className="props-title"><span>{isDoctype ? 'Doctype' : 'Source line'}</span></div>
+        <PanelViewHeader title={<span className="props-node-title">{isDoctype ? 'Doctype' : 'Source line'}</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -298,7 +296,7 @@ export default function PropsPanel({
   if (node.kind === 'map') {
     return (
       <>
-        <div className="props-title"><span>Loop</span></div>
+        <PanelViewHeader title={<span className="props-node-title">Loop</span>} />
         <MapEditor
           key={node.id}
           node={{ head: node.head || '' }}
@@ -316,7 +314,7 @@ export default function PropsPanel({
     const hasElse = (node.children || []).length > 1;
     return (
       <>
-        <div className="props-title"><span>Condition</span></div>
+        <PanelViewHeader title={<span className="props-node-title">Condition</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -361,10 +359,7 @@ export default function PropsPanel({
     const isElse = node.name === 'else';
     return (
       <>
-        <div className="props-title">
-          <CornerIcon size={14} className="props-title-icon" />
-          {isElse ? 'else' : 'then'}
-        </div>
+        <PanelViewHeader title={<span className="props-node-title"><CornerIcon size={14} className="props-title-icon" />{isElse ? 'else' : 'then'}</span>} />
         <div className="props-empty">
           {isElse
             ? 'Rendered when the condition is false.'
@@ -378,7 +373,7 @@ export default function PropsPanel({
   if (node.kind === 'comment') {
     return (
       <>
-        <div className="props-title"><span>Comment</span></div>
+        <PanelViewHeader title={<span className="props-node-title">Comment</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -409,10 +404,7 @@ export default function PropsPanel({
     const attrs = Object.keys(node.props || {});
     return (
       <>
-        <div className="props-title">
-          <CodeIcon size={14} className="props-title-icon" />
-          {`<${node.name}>`}
-        </div>
+        <PanelViewHeader title={<span className="props-node-title"><CodeIcon size={14} className="props-title-icon" />{`<${node.name}>`}</span>} />
         <div style={{ flexShrink: 0 }}>
           {/* `class` is not filtered out the way it is for an element: an
               element keeps a dedicated class field (the selector well drives
@@ -447,7 +439,7 @@ export default function PropsPanel({
   if (node.kind === 'text') {
     return (
       <>
-        <div className="props-title"><span>Text</span></div>
+        <PanelViewHeader title={<span className="props-node-title">Text</span>} />
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -951,19 +943,21 @@ export default function PropsPanel({
         if (button && !button.disabled) clickNote();
       }}
     >
-      <div className="props-title">
-        {node.kind === 'element' ? (
-          elementIcon(node.name || '', 16, 'props-title-icon')
-        ) : (
-          node.astroAsset ? (
-            astroAssetIcon(node.name || '', 16, 'props-title-icon')
+      <PanelViewHeader title={
+        <span className="props-node-title">
+          {node.kind === 'element' ? (
+            elementIcon(node.name || '', 16, 'props-title-icon')
           ) : (
-            <ElementComponentIcon size={16} className="props-title-icon" />
-          )
-        )}
-        {isLayout ? currentLayoutName || node.name : node.name}
-        {isLayout && <span className="badge">layout</span>}
-      </div>
+            node.astroAsset ? (
+              astroAssetIcon(node.name || '', 16, 'props-title-icon')
+            ) : (
+              <ElementComponentIcon size={16} className="props-title-icon" />
+            )
+          )}
+          {isLayout ? currentLayoutName || node.name : node.name}
+          {isLayout && <span className="badge">layout</span>}
+        </span>
+      } />
       <div className="panel-body" style={{ padding: 0 }}>
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}

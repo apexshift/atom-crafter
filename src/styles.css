@@ -1833,6 +1833,18 @@
   border: none;
   box-shadow: none;
 }
+.panel__pane__header .props-node-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.panel__pane__header .props-title-icon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
 .panel__pane__body {
   flex: 1;
   min-height: 0;
