@@ -7,10 +7,19 @@ export interface PanelEntry {
   view: ViewName | null;
 }
 
-type PanelSlices = Record<PanelName, PanelEntry>;
+export type PanelSlices = Record<PanelName, PanelEntry>;
 
 interface PanelStore extends PanelSlices {
   toggleView: (panel: PanelName, view: ViewName) => void;
+}
+
+export const PANEL_SIDE: Record<PanelName, 'left' | 'right'> = {
+  manager: 'left',
+  inspector: 'right',
+};
+
+export function selectPanelView(panel: PanelName) {
+  return (s: PanelSlices) => s[panel].view;
 }
 
 export const usePanelStore = create<PanelStore>((set, get) => ({

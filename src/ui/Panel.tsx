@@ -1,7 +1,7 @@
 // compound component: Panel, Panel.Rail, Panel.View — compound panel shell built on the Rail primitive and panel store.
 import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
-import { usePanelStore, type PanelName } from '../store/panels.ts';
+import { usePanelStore, selectPanelView, PANEL_SIDE, type PanelName } from '../store/panels.ts';
 import { matchEvent } from '../shortcuts/matcher.ts';
 import { AppModeContext } from '../shortcuts/appModeContext.ts';
 
@@ -25,7 +25,7 @@ export interface PanelRailProps {
 function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
   const name = usePanelName();
   const toggleView = usePanelStore((s) => s.toggleView);
-  const activeView = usePanelStore((s) => s[name].view);
+  const activeView = usePanelStore(selectPanelView(name));
   const appMode = useContext(AppModeContext);
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
@@ -50,7 +50,7 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, [name, toggleView]);
 
-  const side = name === 'inspector' ? 'right' : 'left';
+  const side = PANEL_SIDE[name];
 
   return (
     <Rail
@@ -77,12 +77,12 @@ export interface PanelViewProps {
 
 function PanelView({ id, title, actions, footer, children }: PanelViewProps): React.JSX.Element | null {
   const name = usePanelName();
-  const activeView = usePanelStore((s) => s[name].view);
+  const activeView = usePanelStore(selectPanelView(name));
   if (activeView !== id) return null;
   return (
     <div className="panel__pane" data-panel-view={id}>
       <div className="panel__pane__header">
-        <h2>{title}</h2>
+        {title}
         {actions != null && <div className="panel__pane__header__actions">{actions}</div>}
       </div>
       <div className="panel__pane__body">{children}</div>
