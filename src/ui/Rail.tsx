@@ -1,5 +1,6 @@
 // consumer: generic visual rail primitive used by PanelRail and InspectorRail.
-import React, { type ReactNode, type ComponentType } from 'react';
+import React, { type ReactNode, type ComponentType, type KeyboardEvent } from 'react';
+import Button from './Button.tsx';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from './Tooltip.tsx';
 import {
@@ -7,6 +8,7 @@ import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
+import { BY_ID } from '../../shared/shortcuts/registry.ts';
 
 export type RailTab = {
   id: string;
@@ -20,6 +22,12 @@ export interface RailProps {
   onSelect: (id: string) => void;
   /** Tooltip direction — left for the nav rail, right for the inspector rail. */
   side: 'left' | 'right';
+  /** Aria ID namespace for tab / tabpanel cross-references (`${id}-tab-${viewId}`). */
+  id: string;
+  /** Accessible name of the tablist. */
+  'aria-label': string;
+  /** Tablist orientation. Defaults to vertical. */
+  'aria-orientation'?: 'vertical' | 'horizontal';
   /** Optional footer rendered after a spacer + divider (e.g. the shortcuts button). */
   footer?: ReactNode;
   iconSize?: number;
@@ -27,17 +35,63 @@ export interface RailProps {
   className?: string;
 }
 
+function flatTabs(groups: RailTab[][]): RailTab[] {
+  return groups.flat();
+}
+
 export default function Rail({
   groups,
   active,
   onSelect,
   side,
+  id: railId,
+  'aria-label': ariaLabel,
+  'aria-orientation': ariaOrientation = 'vertical',
   footer,
   iconSize = 20,
   className,
 }: RailProps): React.JSX.Element {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+
+    const buttons = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+    ];
+    if (buttons.length === 0) return;
+
+    const currentIndex = buttons.indexOf(document.activeElement as HTMLElement);
+    if (currentIndex < 0) return;
+
+    let nextIndex = currentIndex;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % buttons.length;
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = buttons.length - 1;
+    }
+
+    e.preventDefault();
+    buttons[nextIndex].focus();
+  };
+
+  const tabs = flatTabs(groups);
+  const focusId = active != null && tabs.some((t) => t.id === active)
+    ? active
+    : tabs[0]?.id;
+
   return (
-    <div className={['rail', className].filter(Boolean).join(' ')}>
+    <div
+      id={railId}
+      className={['rail', className].filter(Boolean).join(' ')}
+      role="tablist"
+      aria-orientation={ariaOrientation}
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
+    >
       <FloatingDelayGroup
         delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
         timeoutMs={TOOLTIP_WARMUP_MS}
@@ -45,17 +99,26 @@ export default function Rail({
         {groups.map((group, gi) => (
           <React.Fragment key={group[0].id}>
             {gi > 0 && <div className="rail-divider" role="separator" />}
-            {group.map(({ id, commandId, Icon }) => (
-              <ShortcutTooltip key={id} commandId={commandId} side={side} align="center">
-                <button
-                  className={`rail-btn ${active === id ? 'on' : ''}`}
-                  data-tab={id}
-                  onClick={() => onSelect(id)}
-                >
-                  <Icon size={iconSize} />
-                </button>
-              </ShortcutTooltip>
-            ))}
+            {group.map(({ id, commandId, Icon }) => {
+              const isActive = active === id;
+              const label = BY_ID[commandId]?.label ?? id;
+              return (
+                <ShortcutTooltip key={id} commandId={commandId} side={side} align="center">
+                  <Button
+                    icon={<Icon size={iconSize} />}
+                    active={isActive}
+                    data-tab={id}
+                    role="tab"
+                    aria-selected={isActive ? 'true' : 'false'}
+                    aria-label={label}
+                    id={`${railId}-tab-${id}`}
+                    aria-controls={`${railId}-view-${id}`}
+                    tabIndex={id === focusId ? 0 : -1}
+                    onClick={() => onSelect(id)}
+                  />
+                </ShortcutTooltip>
+              );
+            })}
           </React.Fragment>
         ))}
         {footer != null && (

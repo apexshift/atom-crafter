@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
 import Select from '../ui/Select.jsx';
 import {
@@ -329,30 +330,30 @@ export default function PagesPanel({
         .sort((a, b) => comparePageNames(a.name, b.name))
     : null;
 
-  return (
-    <div className="panel-section grow" data-tour={dataTour}>
-      <div className="panel-header">
-        <h2>Pages</h2>
-        <div style={{ display: 'flex', gap: 2 }}>
-          <button className="ghost" title="Rescan project files" onClick={onRescan}>
-            <RefreshIcon size={13} />
-          </button>
-          <button
-            className="ghost"
-            title="New folder"
-            onClick={async () => {
-              const name = await onCreateFolder();
-              if (name) setEditing({ type: 'folder', key: name });
-            }}
-          >
-            <FolderPlusIcon size={13} />
-          </button>
-          <button className="ghost" title="New page" onClick={() => setShowNew(true)}>
-            <PlusIcon size={13} />
-          </button>
-        </div>
-      </div>
+  usePanelViewHead(
+    <h2>Pages</h2>,
+    <>
+      <button className="ghost" title="Rescan project files" onClick={onRescan}>
+        <RefreshIcon size={13} />
+      </button>
+      <button
+        className="ghost"
+        title="New folder"
+        onClick={async () => {
+          const name = await onCreateFolder();
+          if (name) setEditing({ type: 'folder', key: name });
+        }}
+      >
+        <FolderPlusIcon size={13} />
+      </button>
+      <button className="ghost" title="New page" onClick={() => setShowNew(true)}>
+        <PlusIcon size={13} />
+      </button>
+    </>,
+  );
 
+  return (
+    <>
       <div style={{ padding: '0 12px 8px' }}>
         <input
           value={query}
@@ -363,7 +364,7 @@ export default function PagesPanel({
       </div>
 
       <div
-        className={`panel-body ${dropDir === '' ? 'pages-root-drop' : ''}`}
+        className={`panel__body__view ${dropDir === '' ? 'pages-root-drop' : ''}`}
         onDragLeave={(e) => {
           if (e.currentTarget === e.target) setDropDir(null);
         }}
@@ -448,7 +449,7 @@ export default function PagesPanel({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ipc } from '../ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../icons/index.ts';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 
 // The left rail's variables panel: the project's stylesheets, and what each one
 // declares.
@@ -91,91 +92,89 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
 
   const open = openFile ? files.find((f) => f.rel === openFile) : null;
 
+  usePanelViewHead(
+    <div className="cms-crumb">
+      {open && (
+        <button
+          className="ghost"
+          title="All stylesheets"
+          onClick={() => {
+            setOpenFile(null);
+            onSelect(null);
+          }}
+        >
+          <ChevronLeftIcon size={14} />
+        </button>
+      )}
+      <h2 title={open ? open.rel : undefined}>{open ? open.name : 'Variables'}</h2>
+    </div>,
+  );
+
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <div className="cms-crumb">
-          {open && (
-            <button
-              className="ghost"
-              title="All stylesheets"
-              onClick={() => {
-                setOpenFile(null);
-                onSelect(null);
-              }}
-            >
-              <ChevronLeftIcon size={14} />
-            </button>
-          )}
-          <h2 title={open ? open.rel : undefined}>{open ? open.name : 'Variables'}</h2>
-        </div>
-      </div>
-
-      <div className="panel-body">
-        {!open &&
-          files.map((file) => (
-            <div
-              key={file.rel}
-              className={`cms-collection ${file.error ? 'broken' : ''} ${
-                onlyGroup(file) && selected?.file === file.rel ? 'on' : ''
-              }`}
-              title={file.rel}
-              onClick={() => {
-                // Opening a stylesheet opens what is in it. A list of group
-                // names with an empty sheet beside it is a second click to
-                // reach the thing you came for — and where there is only one
-                // group, the list of names is not worth a level of its own.
-                if (!file.groups?.length) return;
-                if (!onlyGroup(file)) setOpenFile(file.rel);
-                onSelect({ file: file.rel, index: 0 });
-              }}
-            >
-              <FileIcon size={14} />
-              <span className="cms-collection-name">{file.name}</span>
-              <span className="cms-collection-count">
-                {file.error ? 'unreadable' : file.count === 1 ? '1 variable' : `${file.count} variables`}
-              </span>
-              {/* Nothing to go into, so nothing pointing further in. */}
-              {!onlyGroup(file) && (
-                <span className="cms-collection-chevron">
-                  <ChevronRightIcon size={10} />
-                </span>
-              )}
-            </div>
-          ))}
-
-        {open &&
-          (open.groups || []).map((group, index) => (
-            <div
-              key={`${group.label}-${index}`}
-              className={`cms-collection ${
-                selected && selected.file === open.rel && selected.index === index ? 'on' : ''
-              }`}
-              title={group.columns.map((c) => c.selector).join(',\n')}
-              onClick={() => onSelect({ file: open.rel, index })}
-            >
-              <VariableIcon size={14} />
-              <span className="cms-collection-name">{group.label}</span>
-              <span className="cms-collection-count">
-                {group.kind === 'modes'
-                  ? `${group.columns.length} modes`
-                  : countOf(group) === 1
-                    ? '1 variable'
-                    : `${countOf(group)} variables`}
-              </span>
+    <div className="panel__body__view">
+      {!open &&
+        files.map((file) => (
+          <div
+            key={file.rel}
+            className={`cms-collection ${file.error ? 'broken' : ''} ${
+              onlyGroup(file) && selected?.file === file.rel ? 'on' : ''
+            }`}
+            title={file.rel}
+            onClick={() => {
+              // Opening a stylesheet opens what is in it. A list of group
+              // names with an empty sheet beside it is a second click to
+              // reach the thing you came for — and where there is only one
+              // group, the list of names is not worth a level of its own.
+              if (!file.groups?.length) return;
+              if (!onlyGroup(file)) setOpenFile(file.rel);
+              onSelect({ file: file.rel, index: 0 });
+            }}
+          >
+            <FileIcon size={14} />
+            <span className="cms-collection-name">{file.name}</span>
+            <span className="cms-collection-count">
+              {file.error ? 'unreadable' : file.count === 1 ? '1 variable' : `${file.count} variables`}
+            </span>
+            {/* Nothing to go into, so nothing pointing further in. */}
+            {!onlyGroup(file) && (
               <span className="cms-collection-chevron">
                 <ChevronRightIcon size={10} />
               </span>
-            </div>
-          ))}
-
-        {error && <div className="cms-error">{error}</div>}
-        {!files.length && !error && (
-          <div className="props-empty">
-            No CSS custom properties found in this project&rsquo;s stylesheets.
+            )}
           </div>
-        )}
-      </div>
+        ))}
+
+      {open &&
+        (open.groups || []).map((group, index) => (
+          <div
+            key={`${group.label}-${index}`}
+            className={`cms-collection ${
+              selected && selected.file === open.rel && selected.index === index ? 'on' : ''
+            }`}
+            title={group.columns.map((c) => c.selector).join(',\n')}
+            onClick={() => onSelect({ file: open.rel, index })}
+          >
+            <VariableIcon size={14} />
+            <span className="cms-collection-name">{group.label}</span>
+            <span className="cms-collection-count">
+              {group.kind === 'modes'
+                ? `${group.columns.length} modes`
+                : countOf(group) === 1
+                  ? '1 variable'
+                  : `${countOf(group)} variables`}
+            </span>
+            <span className="cms-collection-chevron">
+              <ChevronRightIcon size={10} />
+            </span>
+          </div>
+        ))}
+
+      {error && <div className="cms-error">{error}</div>}
+      {!files.length && !error && (
+        <div className="props-empty">
+          No CSS custom properties found in this project&rsquo;s stylesheets.
+        </div>
+      )}
     </div>
   );
 }

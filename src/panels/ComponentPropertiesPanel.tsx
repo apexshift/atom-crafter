@@ -75,7 +75,7 @@ export default function ComponentPropertiesPanel({
 
   if (status === 'error' || (status === 'ready' && !data)) {
     return (
-      <div className="panel-section grow panel-error" role="alert">
+      <div className="panel__body__view panel-error" role="alert">
         {error ?? "Could not read this component’s props."}
       </div>
     );
@@ -83,7 +83,7 @@ export default function ComponentPropertiesPanel({
 
   if (status === 'loading' || !data) {
     return (
-      <div className="panel-section grow panel-loading">
+      <div className="panel__body__view panel-loading">
         <span className="mini-spinner" />
         <span>Loading props…</span>
       </div>

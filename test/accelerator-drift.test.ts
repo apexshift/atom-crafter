@@ -18,7 +18,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = (...parts: string[]) => path.join(__dirname, '..', 'src', ...parts);
 
 const MIGRATED_FILES = [
-  SRC('ui', 'PanelRail.tsx'),
+  SRC('ui', 'Panel.tsx'),
   SRC('panels', 'PreviewPane.tsx'),
   SRC('App.tsx'),
   SRC('panels', 'CodeDock.tsx'),

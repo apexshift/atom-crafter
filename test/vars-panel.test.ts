@@ -11,6 +11,8 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
 import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.tsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -21,6 +23,14 @@ installTsLoader();
 const cssVars = require('../electron/cssVars.ts');
 restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function WithPanelView({ children, viewId = 'test' }: { children: React.ReactNode; viewId?: string }) {
+  return React.createElement(
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: viewId }, children),
+  );
+}
 
 describe('vars-panel -- stylesheets, and what is in them', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
@@ -36,9 +46,11 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'motion.css'), ':root { --ease: linear; --duration: 200ms; }\n');
 
     vi.stubGlobal('avb', {
+      platform: 'darwin',
       cssVariables: async () => cssVars.readVariables(dir),
       onCssChanged: () => () => {},
     });
+    usePanelStore.setState({ manager: { view: 'test' } });
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -50,11 +62,11 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     function Host() {
       const [value, setValue] = React.useState<VarsGroupSelection | null>(null);
       sel.value = value;
-      return React.createElement(VariablesPanel, {
-        project: { path: dir },
-        selected: value,
-        onSelect: setValue,
-      });
+      return React.createElement(
+        WithPanelView,
+        null,
+        React.createElement(VariablesPanel, { project: { path: dir }, selected: value, onSelect: setValue }),
+      );
     }
     const render = async () =>
       act(async () => {

@@ -8,7 +8,7 @@ import type { ComponentProperties, PropertyChange } from '../../shared/component
 import PropertyList from './PropertyList.tsx';
 import PropertyEditor, { EMPTY_PROPERTY, type PropertyRename } from './PropertyEditor.tsx';
 import { PlusIcon } from '../icons/index.ts';
-import PanelPane from '../ui/PanelPane.tsx';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 
 export type PropertyPanelContentProps = {
   data: ComponentProperties;
@@ -101,45 +101,62 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
     </button>
   );
 
+  // App.tsx supplies the static "Component Props" title on Panel.View; while
+  // drafting, clear title + actions so PropertyEditor owns the chrome.
+  usePanelViewHead(drafting ? null : undefined, drafting ? null : addButton);
+
   return (
-    <PanelPane
-      title={!drafting ? 'Component Props' : undefined}
-      actions={!drafting ? addButton : undefined}
-      notice={busy ? 'Saving props…' : undefined}
-    >
-      {advanced && !drafting && (
-        <div className="prop-note">
-          This component&apos;s prop types are too complex to edit here — edit them in source.
+    <>
+      {busy ? (
+        <div className="panel-notice" role="status">
+          Saving props…
         </div>
-      )}
+      ) : null}
+      <div className="panel__body__view">
+        {advanced && !drafting && (
+          <div className="prop-note">
+            This component&apos;s prop types are too complex to edit here — edit them in source.
+          </div>
+        )}
 
-      {error && (
-        <div className="prop-error" role="alert">
-          {error}
-        </div>
-      )}
+        {error && (
+          <div className="prop-error" role="alert">
+            {error}
+          </div>
+        )}
 
-      {drafting ? (
-        <PropertyEditor
-          key={selected ?? 'new'}
-          prop={selectedProp}
-          isNew={selected === 'new'}
-          busy={busy}
-          frontmatter={data.frontmatter}
-          onSave={handleSave}
-          onCommitOptions={
-            selected === 'new' || selectedProp.editing === 'restricted'
-              ? undefined
-              : handleCommitOptions
-          }
-          onRename={canRenameSelected ? handleRename : undefined}
-          onDelete={canDeleteSelected ? () => void handleDelete(selectedProp.name) : undefined}
-          onCancel={() => setSelected(null)}
-        />
-      ) : (
-        <>
-          {data.props.length > 0 ? (
-            <div className="prop-list-container">
+        {drafting ? (
+          <PropertyEditor
+            key={selected ?? 'new'}
+            prop={selectedProp}
+            isNew={selected === 'new'}
+            busy={busy}
+            frontmatter={data.frontmatter}
+            onSave={handleSave}
+            onCommitOptions={
+              selected === 'new' || selectedProp.editing === 'restricted'
+                ? undefined
+                : handleCommitOptions
+            }
+            onRename={canRenameSelected ? handleRename : undefined}
+            onDelete={canDeleteSelected ? () => void handleDelete(selectedProp.name) : undefined}
+            onCancel={() => setSelected(null)}
+          />
+        ) : (
+          <>
+            {data.props.length > 0 ? (
+              <div className="prop-list-container">
+                <PropertyList
+                  props={data.props}
+                  selected={null}
+                  busy={busy}
+                  reorderDisabled={advanced}
+                  onSelect={(name) => setSelected(name)}
+                  onDelete={handleDelete}
+                  onReorder={handleReorder}
+                />
+              </div>
+            ) : (
               <PropertyList
                 props={data.props}
                 selected={null}
@@ -149,23 +166,13 @@ export default function PropertyPanelContent({ data, busy, error, save, rename }
                 onDelete={handleDelete}
                 onReorder={handleReorder}
               />
-            </div>
-          ) : (
-            <PropertyList
-              props={data.props}
-              selected={null}
-              busy={busy}
-              reorderDisabled={advanced}
-              onSelect={(name) => setSelected(name)}
-              onDelete={handleDelete}
-              onReorder={handleReorder}
-            />
-          )}
-          {data.props.length > 0 && (
-            <div className="prop-form-none">Select a prop to edit it, or add a new one.</div>
-          )}
-        </>
-      )}
-    </PanelPane>
+            )}
+            {data.props.length > 0 && (
+              <div className="prop-form-none">Select a prop to edit it, or add a new one.</div>
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }

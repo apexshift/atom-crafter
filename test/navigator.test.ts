@@ -10,10 +10,20 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.ts';
 import StructurePanel from '../src/panels/StructurePanel.tsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
 import type { Node } from '../src/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+
+function WithPanelView({ children }: { children: React.ReactNode }) {
+  return React.createElement(
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: 'test' }, children),
+  );
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -96,6 +106,8 @@ describe('navigator — the rows for a condition', () => {
   });
 
   test('the rows, a drop, and the arrows', async () => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const reactRoot = createRoot(container);
@@ -115,17 +127,19 @@ describe('navigator — the rows for a condition', () => {
     const render = (nodes: Node[], extra: Record<string, unknown> = {}) =>
       act(async () => {
         reactRoot.render(
-          React.createElement(asLoose(StructurePanel), panelProps(nodes, {
-            onSelect: (id: string) => selected.push(id),
-            onDropComponent: (name: string, target: Record<string, unknown>) => dropped.push({ name, ...target }),
-            ...extra,
-          }))
+          React.createElement(WithPanelView, null,
+            React.createElement(asLoose(StructurePanel), panelProps(nodes, {
+              onSelect: (id: string) => selected.push(id),
+              onDropComponent: (name: string, target: Record<string, unknown>) => dropped.push({ name, ...target }),
+              ...extra,
+            }))
+          )
         );
         await settle(20);
       });
     const expandAll = async () =>
       act(async () => {
-        container.querySelector<HTMLElement>('.panel-header button')!.click();
+        container.querySelector<HTMLElement>('.panel__head button')!.click();
         await settle(20);
       });
 
@@ -177,10 +191,12 @@ describe('navigator — the rows for a condition', () => {
         selected.length = 0;
         await act(async () => {
           reactRoot.render(
-            React.createElement(asLoose(StructurePanel), panelProps(
-              [el('section', 'section', [AND, TERNARY])],
-              { selectedId: from, onSelect: (id: string) => selected.push(id) }
-            ))
+            React.createElement(WithPanelView, null,
+              React.createElement(asLoose(StructurePanel), panelProps(
+                [el('section', 'section', [AND, TERNARY])],
+                { selectedId: from, onSelect: (id: string) => selected.push(id) }
+              ))
+            )
           );
           await settle(10);
         });
@@ -201,6 +217,7 @@ describe('navigator — the rows for a condition', () => {
 
     await act(async () => { reactRoot.unmount(); });
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   test('a new condition is the one thing it is', () => {
@@ -254,11 +271,13 @@ describe('navigator — the context menu', () => {
     [...document.querySelectorAll<HTMLElement>('.ctx-menu-item')].find((i) => label.test(i.textContent || ''));
 
   const setup = async (extra: Record<string, unknown>) => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(asLoose(StructurePanel), panelProps([el('card', 'div'), el('other', 'section')], extra)));
+      root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps([el('card', 'div'), el('other', 'section')], extra))));
       await settle(20);
     });
     return { container, root };
@@ -300,14 +319,17 @@ describe('navigator — the context menu', () => {
 describe('navigator — unlinking a component', () => {
   const comp = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
   // ShortcutTooltip reads the platform off the bridge.
-  beforeEach(() => { vi.stubGlobal('avb', { platform: 'darwin' }); });
+  beforeEach(() => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
+  });
   afterEach(() => { vi.unstubAllGlobals(); });
   const setup = async (extra: Record<string, unknown>) => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(asLoose(StructurePanel), panelProps([el('wrap', 'div', [comp])], extra)));
+      root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps([el('wrap', 'div', [comp])], extra))));
       await settle(20);
     });
     return { container, root };
@@ -322,7 +344,7 @@ describe('navigator — unlinking a component', () => {
     });
     try {
       // The row is inside a collapsed parent until expanded.
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
       const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Unlink component"]')!;
       expect(!!btn, 'the selected component has the button').toBe(true);
       await act(async () => { btn.click(); await settle(5); });
@@ -340,7 +362,7 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
       expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
     } finally {
       root.unmount();
@@ -355,7 +377,7 @@ describe('navigator — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel-header button')!.click(); await settle(20); });
+      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
       await act(async () => {
         container.querySelector('.structure-node[data-node-id="btn"]')!
           .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));

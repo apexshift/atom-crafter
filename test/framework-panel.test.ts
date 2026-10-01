@@ -6,13 +6,23 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
-import PanelRail from '../src/ui/PanelRail.jsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
+import { railGroups } from '../src/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
 import { setCanvasFrame, type CanvasFrame } from '../src/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function WithPanelView({ children }: { children: React.ReactNode }) {
+  return React.createElement(
+    Panel,
+    { name: 'manager', available: true },
+    React.createElement(Panel.View, { id: 'test' }, children),
+  );
+}
 
 describe('framework-panel — empty state, load/save, tabs', () => {
   let host: HTMLDivElement;
@@ -34,6 +44,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     toasts = [];
     writeError = null;
     vi.stubGlobal('avb', {
+      platform: 'darwin',
       frameworkRead: async () => stored,
       frameworkWrite: async (payload: { settings: unknown; css: string }) => {
         if (writeError) throw writeError;
@@ -47,6 +58,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
         return { ok: true };
       },
     });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const canvasStub: CanvasFrame = { postMessage: (m) => { if (typeof m === 'object' && m !== null) posted.push(m as { type?: string; css?: string }); } };
     setCanvasFrame(canvasStub);
     host = document.createElement('div');
@@ -64,10 +76,12 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   const render = async (tab?: string) => {
     await act(async () => {
       reactRoot.render(
-        React.createElement(FrameworkPanel, {
-          project: { path: '/tmp/site' },
-          showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
-        })
+        React.createElement(WithPanelView, null,
+          React.createElement(FrameworkPanel, {
+            project: { path: '/tmp/site' },
+            showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
+          })
+        )
       );
       await settle(20);
     });
@@ -958,10 +972,10 @@ describe('framework-panel — left rail command', () => {
 
   test('the left rail offers a framework tab and the command selects it', async () => {
     vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
     const host = document.createElement('div');
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
-    const selected: string[] = [];
     await act(async () => {
       reactRoot.render(
         React.createElement(
@@ -975,17 +989,16 @@ describe('framework-panel — left rail command', () => {
               drilledIn: false,
             },
           },
-          React.createElement(PanelRail, {
-            active: 'navigator',
-            onSelect: (id: string) => selected.push(id),
-            shortcutsOpen: false,
-            onToggleShortcuts: () => {},
-          })
+          React.createElement(
+            Panel,
+            { name: 'manager', available: true },
+            React.createElement(Panel.Rail, { groups: railGroups(false) }),
+          ),
         )
       );
       await settle(0);
     });
-    const buttons = [...host.querySelectorAll('.rail-btn[data-tab]')];
+    const buttons = [...host.querySelectorAll('[role="tab"][data-tab]')];
     expect(buttons.length).toBe(10);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
       'pages', 'navigator',
@@ -994,21 +1007,26 @@ describe('framework-panel — left rail command', () => {
       'assets', 'cms',
       'history',
     ]);
-    // Four between the panel groups, and one above the shortcuts button.
-    expect(host.querySelectorAll('.rail-divider').length).toBe(5);
+    // Four inter-group dividers (5 groups, no footer).
+    expect(host.querySelectorAll('.rail-divider').length).toBe(4);
     const frameworkBtn = host.querySelector<HTMLElement>('[data-tab="framework"]')!;
-    frameworkBtn.click();
-    expect(selected).toEqual(['framework']);
-
-    const e = new KeyboardEvent('keydown', {
-      key: 'f',
-      code: 'KeyF',
-      altKey: true,
-      bubbles: true,
-      cancelable: true,
+    await act(async () => {
+      frameworkBtn.click();
     });
-    window.dispatchEvent(e);
-    expect(selected).toEqual(['framework', 'framework']);
+    expect(usePanelStore.getState().manager.view).toBe('framework');
+
+    await act(async () => {
+      const e = new KeyboardEvent('keydown', {
+        key: 'f',
+        code: 'KeyF',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(e);
+    });
+    // Second Alt+F toggles framework off (it was already active)
+    expect(usePanelStore.getState().manager.view).toBeNull();
 
     await act(async () => reactRoot.unmount());
     host.remove();

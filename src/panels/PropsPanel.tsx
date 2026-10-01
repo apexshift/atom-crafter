@@ -23,6 +23,7 @@ import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -44,6 +45,8 @@ import {
   LayoutIcon,
   BranchIcon,
   CornerIcon,
+  RepeatIcon,
+  TextIcon,
   PencilIcon,
   CloseIcon,
 } from '../icons/index.ts';
@@ -104,6 +107,54 @@ interface LayoutOption {
 // is read, below.
 let settingsGroupOpen = false;
 
+function propsNodeTitle(
+  node: PropsNode,
+  isLayout: boolean | undefined,
+  currentLayoutName: string | undefined,
+): React.ReactNode {
+  if (node.kind === 'frontmatter') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Frontmatter</span>;
+  }
+  if (node.kind === 'expr') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />Expression</span>;
+  }
+  if (node.kind === 'raw-line') {
+    const isDoctype = /^<!doctype/i.test(node.value || '');
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{isDoctype ? 'Doctype' : 'Source line'}</span>;
+  }
+  if (node.kind === 'map') {
+    return <span className="props-node-title" data-kind={node.kind}><RepeatIcon size={12} />Loop</span>;
+  }
+  if (node.kind === 'cond') {
+    return <span className="props-node-title" data-kind={node.kind}><BranchIcon size={12} />Condition</span>;
+  }
+  if (node.kind === 'branch') {
+    const isElse = node.name === 'else';
+    return <span className="props-node-title" data-kind={node.kind}><CornerIcon size={12} />{isElse ? 'else' : 'then'}</span>;
+  }
+  if (node.kind === 'comment') {
+    return <span className="props-node-title" data-kind={node.kind}><CommentIcon size={12} />Comment</span>;
+  }
+  if (node.kind === 'raw') {
+    return <span className="props-node-title" data-kind={node.kind}><CodeIcon size={12} />{`<${node.name}>`}</span>;
+  }
+  if (node.kind === 'text') {
+    return <span className="props-node-title" data-kind={node.kind}><TextIcon size={12} />Text</span>;
+  }
+  return (
+    <span className="props-node-title" data-kind={node.kind}>
+      {node.kind === 'element' ? (
+        elementIcon(node.name || '')
+      ) : node.astroAsset ? (
+        astroAssetIcon(node.name || '', 12)
+      ) : (
+        <ElementComponentIcon size={14} />
+      )}
+      {isLayout ? currentLayoutName || node.name : node.name}
+    </span>
+  );
+}
+
 export default function PropsPanel({
   node,
   /** Bumped by ⌘Enter — open Settings and focus the class field. */
@@ -142,8 +193,9 @@ export default function PropsPanel({
   onToggleElse,
   projectPath,
   filePath,
-  hideSchemaProps = false,
-  hideSettings = false,
+  mode = 'all' as const,
+  nestedTrail = null,
+  onOpenNestedSchema,
 }: {
   node: PropsNode | null | undefined;
   focusClass?: unknown;
@@ -178,13 +230,18 @@ export default function PropsPanel({
   onToggleElse?: (hasElse: boolean) => void;
   projectPath?: string;
   filePath?: string;
-  /** Show only the structural Settings group; suppress the instance prop fields.
-   *  Used by the Settings tab so component props don't appear in two places. */
-  hideSchemaProps?: boolean;
-  /** Hide the Settings group entirely — used by the Props tab so settings don't appear in two places. */
-  hideSettings?: boolean;
+  /** 'all': show both schema props and Settings group (default).
+   *  'settings': suppress schema props — used by the Settings tab.
+   *  'props': suppress the Settings group — used by the Props tab. */
+  mode?: 'all' | 'props' | 'settings';
+  /** When editing a nested definition, trail + CTA sit above the scroll body. */
+  nestedTrail?: { definitionLabel: string; instanceLabel: string } | null;
+  onOpenNestedSchema?: () => void;
 }) {
   // What an expression field here can name — this file's props, its frontmatter
+  const hideSchemaProps = mode === 'settings';
+  const hideSettings = mode === 'props';
+
   // values, the item of any loop around the selection. Offered as you type, so a
   // name doesn't have to be remembered (or spelled right) to be used.
   const scope = scopeCompletions(bindContext || loopContext || {});
@@ -211,58 +268,74 @@ export default function PropsPanel({
   const propFieldValue = (v: AttrValue | undefined): PropValue | undefined =>
     v && v.type === 'bare' ? { type: 'expr', value: 'true' } : v;
 
-  if (!node) {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%' }}>
-        <div className="panel-header">
-          <h2>Settings</h2>
+  usePanelViewHead(node ? propsNodeTitle(node, isLayout, currentLayoutName) : undefined);
+
+  const nestedChrome =
+    nestedTrail && onOpenNestedSchema ? (
+      <div className="settings-nested-chrome">
+        <div className="settings-nested-trail" aria-label="Definition and instance">
+          <span className="settings-nested-def">{nestedTrail.definitionLabel}</span>
+          <span className="settings-nested-sep" aria-hidden="true">
+            ›
+          </span>
+          <span className="settings-nested-inst">{nestedTrail.instanceLabel} instance</span>
         </div>
-        <div className="props-empty">Select a component to edit its props.</div>
+        <button
+          type="button"
+          className="settings-open-schema"
+          onClick={() => {
+            clickNote();
+            onOpenNestedSchema();
+          }}
+        >
+          Open {nestedTrail.instanceLabel} Component Props
+        </button>
       </div>
+    ) : null;
+
+  const viewBody = (body: React.ReactNode) => (
+    <>
+      {nestedChrome}
+      <div className="panel__body__view">{body}</div>
+    </>
+  );
+
+  if (!node) {
+    return viewBody(
+      <div className="props-empty">Select a component to edit its props.</div>,
     );
   }
 
   // The page frontmatter (imports, consts, data) opens in the code dock.
   if (node.kind === 'frontmatter') {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="props-title">
-          <CodeIcon size={14} className="props-title-icon" />
-          Frontmatter
+    return viewBody(
+      <div className="props-field" style={{ marginTop: 4 }}>
+        <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
+          <CodeIcon size={13} /> Edit code
+        </button>
+        <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
+          Imports, constants, and data for this page. Opens the Frontmatter
+          pane in the code dock.
         </div>
-        <div className="props-field" style={{ marginTop: 4 }}>
-          <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
-            <CodeIcon size={13} /> Edit code
-          </button>
-          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 8, lineHeight: 1.5 }}>
-            Imports, constants, and data for this page. Opens the Frontmatter
-            pane in the code dock.
-          </div>
-        </div>
-      </div>
+      </div>,
     );
   }
 
   // Expression nodes ({items.map(...)}) get a raw code editor.
   if (node.kind === 'expr') {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Expression</h2>
-        </div>
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">Code</span>
-          </label>
-          <ExprInput
-            key={node.id}
-            value={node.value || ''}
-            syncValue={node.value || ''}
-            completions={scope}
-            onCommit={(v) => v !== node.value && onSetText(v)}
-          />
-        </div>
-      </div>
+    return viewBody(
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">Code</span>
+        </label>
+        <ExprInput
+          key={node.id}
+          value={node.value || ''}
+          syncValue={node.value || ''}
+          completions={scope}
+          onCommit={(v) => v !== node.value && onSetText(v)}
+        />
+      </div>,
     );
   }
 
@@ -271,64 +344,51 @@ export default function PropsPanel({
   // component render and claimed to "declare no props".
   if (node.kind === 'raw-line') {
     const isDoctype = /^<!doctype/i.test(node.value || '');
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>{isDoctype ? 'Doctype' : 'Source line'}</h2>
+    return viewBody(
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <CodeIcon size={12} className="prop-label-icon" />
+            Line
+          </span>
+        </label>
+        <AutoTextarea
+          key={node.id}
+          minRows={1}
+          value={node.value || ''}
+          spellCheck={false}
+          style={{ fontFamily: 'var(--font-family-mono)' }}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+        <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
+          {isDoctype
+            ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
+            : 'Written out verbatim, exactly as typed.'}
         </div>
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <CodeIcon size={12} className="prop-label-icon" />
-              Line
-            </span>
-          </label>
-          <AutoTextarea
-            key={node.id}
-            minRows={1}
-            value={node.value || ''}
-            spellCheck={false}
-            style={{ fontFamily: 'var(--font-family-mono)' }}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>
-            {isDoctype
-              ? 'Written out verbatim at the top of the page. Not an element — it has no tag or attributes.'
-              : 'Written out verbatim, exactly as typed.'}
-          </div>
-        </div>
-      </div>
+      </div>,
     );
   }
 
   // Map/loop nodes: friendly Data/Item/Index fields when the head fits the
   // simple `data.map((item[, index]) => (` shape; raw code otherwise.
   if (node.kind === 'map') {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Loop</h2>
-        </div>
-        <MapEditor
-          key={node.id}
-          node={{ head: node.head || '' }}
-          loopContext={loopContext}
-          bindCtx={bindContext || loopContext}
-          dataCtx={buildDataCtx()}
-          onSetText={onSetText}
-        />
-      </div>
+    return viewBody(
+      <MapEditor
+        key={node.id}
+        node={{ head: node.head || '' }}
+        loopContext={loopContext}
+        bindCtx={bindContext || loopContext}
+        dataCtx={buildDataCtx()}
+        onSetText={onSetText}
+      />,
     );
   }
 
   // Conditions: the test is the whole node, and it's JavaScript.
   if (node.kind === 'cond') {
     const hasElse = (node.children || []).length > 1;
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Condition</h2>
-        </div>
+    return viewBody(
+      <>
         <div className="props-field" style={{ marginTop: 8 }}>
           <label onClick={noLabelActivation}>
             <span className="prop-label">
@@ -363,7 +423,7 @@ export default function PropsPanel({
             </button>
           </div>
         )}
-      </div>
+      </>,
     );
   }
 
@@ -371,42 +431,31 @@ export default function PropsPanel({
   // is beats an empty panel.
   if (node.kind === 'branch') {
     const isElse = node.name === 'else';
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="props-title">
-          <CornerIcon size={14} className="props-title-icon" />
-          {isElse ? 'else' : 'then'}
-        </div>
-        <div className="props-empty">
-          {isElse
-            ? 'Rendered when the condition is false.'
-            : 'Rendered when the condition is true.'}
-        </div>
-      </div>
+    return viewBody(
+      <div className="props-empty">
+        {isElse
+          ? 'Rendered when the condition is false.'
+          : 'Rendered when the condition is true.'}
+      </div>,
     );
   }
 
   // Comment nodes get a single text editor.
   if (node.kind === 'comment') {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Comment</h2>
-        </div>
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <CommentIcon size={12} className="prop-label-icon" />
-              Comment
-            </span>
-          </label>
-          <AutoTextarea
-            minRows={3}
-            value={node.value || ''}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-        </div>
-      </div>
+    return viewBody(
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <CommentIcon size={12} className="prop-label-icon" />
+            Comment
+          </span>
+        </label>
+        <AutoTextarea
+          minRows={3}
+          value={node.value || ''}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+      </div>,
     );
   }
 
@@ -421,12 +470,8 @@ export default function PropsPanel({
   if (node.kind === 'raw') {
     const language = node.name === 'style' ? 'css' : 'javascript';
     const attrs = Object.keys(node.props || {});
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="props-title">
-          <CodeIcon size={14} className="props-title-icon" />
-          {`<${node.name}>`}
-        </div>
+    return viewBody(
+      <>
         <div style={{ flexShrink: 0 }}>
           {/* `class` is not filtered out the way it is for an element: an
               element keeps a dedicated class field (the selector well drives
@@ -453,31 +498,26 @@ export default function PropsPanel({
             </div>
           </div>
         )}
-      </div>
+      </>,
     );
   }
 
   // Text nodes get a single content editor.
   if (node.kind === 'text') {
-    return (
-      <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
-        <div className="panel-header">
-          <h2>Text</h2>
-        </div>
-        <div className="props-field" style={{ marginTop: 8 }}>
-          <label onClick={noLabelActivation}>
-            <span className="prop-label">
-              <VariableTextSizeIcon size={12} className="prop-label-icon" />
-              Content
-            </span>
-          </label>
-          <AutoTextarea
-            minRows={3}
-            value={node.value || ''}
-            onChange={(e) => onSetText(e.target.value)}
-          />
-        </div>
-      </div>
+    return viewBody(
+      <div className="props-field" style={{ marginTop: 8 }}>
+        <label onClick={noLabelActivation}>
+          <span className="prop-label">
+            <VariableTextSizeIcon size={12} className="prop-label-icon" />
+            Content
+          </span>
+        </label>
+        <AutoTextarea
+          minRows={3}
+          value={node.value || ''}
+          onChange={(e) => onSetText(e.target.value)}
+        />
+      </div>,
     );
   }
 
@@ -844,7 +884,7 @@ export default function PropsPanel({
   // have no settings at all. The panel returns early for those (a condition, a
   // text node), and a render that calls no hooks throws away the hook state of
   // the ones that did: the group came back closed after every such visit.
-  const [settingsOpen, setSettingsOpenState] = useState(hideSchemaProps || settingsGroupOpen);
+  const [settingsOpen, setSettingsOpenState] = useState(mode === 'settings' || settingsGroupOpen);
   const setSettingsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     settingsGroupOpen = typeof next === 'function' ? next(settingsGroupOpen) : next;
     setSettingsOpenState(settingsGroupOpen);
@@ -958,30 +998,18 @@ export default function PropsPanel({
     // rendered it; SoundHere is what carries the same fact to the menus, which
     // cannot be reached by a DOM ancestor at all. Silent unless the setting is
     // on.
-    <SoundHere>
-    <div
-      className="panel-section grow"
-      ref={rootRef}
-      style={{ flex: '1 1 50%', overflow: 'hidden' }}
-      onClick={(event) => {
-        const button = event.target instanceof Element ? event.target.closest('button') : null;
-        if (button && !button.disabled) clickNote();
-      }}
-    >
-      <div className="props-title">
-        {node.kind === 'element' ? (
-          elementIcon(node.name || '', 16, 'props-title-icon')
-        ) : (
-          node.astroAsset ? (
-            astroAssetIcon(node.name || '', 16, 'props-title-icon')
-          ) : (
-            <ElementComponentIcon size={16} className="props-title-icon" />
-          )
-        )}
-        {isLayout ? currentLayoutName || node.name : node.name}
-        {isLayout && <span className="badge">layout</span>}
-      </div>
-      <div className="panel-body" style={{ padding: 0 }}>
+    <>
+      {nestedChrome}
+      <SoundHere>
+      <div
+        className="panel__body__view"
+        style={{ padding: 0 }}
+        ref={rootRef}
+        onClick={(event) => {
+          const button = event.target instanceof Element ? event.target.closest('button') : null;
+          if (button && !button.disabled) clickNote();
+        }}
+      >
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}
 
@@ -1210,8 +1238,8 @@ export default function PropsPanel({
             </div>
           )}
       </div>
-    </div>
     </SoundHere>
+    </>
   );
 }
 

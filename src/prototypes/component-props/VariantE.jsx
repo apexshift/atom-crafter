@@ -79,14 +79,14 @@ function ContextBanner({ ctx, onSwitch }) {
 function UsagePlaceholder() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
-    <div className="panel-section grow" style={{ overflow: 'hidden auto' }}>
+    <div style={{ overflow: 'hidden auto', display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
       {/* Component title — matches .props-title exactly */}
       <div className="props-title">
         <ElementComponentIcon size={16} className="props-title-icon" />
         Button
       </div>
 
-      <div className="panel-body" style={{ padding: 0 }}>
+      <div className="panel__body__view" style={{ padding: 0 }}>
         {/* title prop — string text input */}
         <div className="props-field">
           <label>

@@ -1666,7 +1666,7 @@
   width: 40px;
   flex-shrink: 0;
   background: var(--color-bg-surface);
-  order: 4;
+  order: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1674,11 +1674,7 @@
   padding-top: var(--space-2);
 }
 
-.rail.inspectors {
-  border-right: 1px solid var(--rail-border);
-}
-
-.rail.managers {
+.panel[data-panel="manager"] > .rail {
   border-left: 1px solid var(--rail-border);
 }
 
@@ -1686,22 +1682,23 @@
   flex: 1;
 }
 .rail-btn-foot {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-2);
 }
-.rail-btn {
+/* Rail dials Button tokens so chrome stays 32×32 without a separate rail-btn class. */
+.rail .ui-button {
   width: 32px;
   height: 32px;
   padding: 0;
-  background: transparent;
-  border-radius: 4px;
-  color: var(--rail-btn-color);
+  --button-bg: transparent;
+  --button-color: var(--rail-btn-color);
+  --button-bg-hover: var(--rail-btn-bg-hover);
+  --button-bg-active: var(--rail-btn-bg-active);
+  --button-color-active: var(--rail-btn-color-active);
+  --button-icon-size: var(--size-icon-lg);
+  --button-radius: var(--radius-sm);
 }
-.rail-btn:hover:not(:disabled) {
-  background: var(--rail-btn-bg-hover);
-  color: var(--rail-btn-color-active);
-}
-.rail-btn.on {
-  background: var(--rail-btn-bg-active);
+/* Button hover only retints background; rail also brightens the glyph. */
+.rail .ui-button:hover:not(:disabled):not(.is-active) {
   color: var(--rail-btn-color-active);
 }
 
@@ -1720,33 +1717,78 @@
   min-height: 0;
   overflow: hidden;
 }
-.panel.managers {
+.panel[data-panel="manager"] {
   grid-area: zone2;
+  /* DOM is rail then panel__main; reverse so content sits left, rail right. */
   display: flex;
-  flex-direction: row;
+  flex-direction: row-reverse;
   order: 3;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
-.panel.managers > .rail {
-  margin-left: auto;
-}
-.panel.inspectors {
+/* Owns zone1 so the animations prototype can overlay without tearing down Panel. */
+.inspector-slot {
   grid-area: zone1;
   order: 1;
+  position: relative;
+  min-height: 0;
+  width: max-content;
+  max-width: 100%;
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: column;
+}
+.panel[data-panel="inspector"] {
+  flex: 1;
+  min-height: 0;
+  /* DOM is rail then panel__main → rail left, content right. */
+  display: flex;
+  flex-direction: row;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
-.panel.inspectors > .rail {
-  border-left: none;
+.panel[data-panel="inspector"] > .rail {
   border-right: 1px solid var(--rail-border);
-  order: 0;
 }
 /* Hold the grid column while the page state loads — prevents layout jump. */
-.panel.inspectors.is-pending {
+.panel[data-panel="inspector"][data-panel-state="inactive"] {
   pointer-events: none;
+}
+/* Collapsible content column (head / body / foot). Rail stays mounted. */
+.panel__main {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 218px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.panel__main.is-collapsed {
+  flex-basis: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel__main {
+    transition:
+      flex-basis var(--ui-anim),
+      visibility 0s;
+  }
+  .panel__main.is-collapsed {
+    transition:
+      flex-basis var(--ui-anim),
+      visibility 0s linear var(--ui-anim-duration);
+  }
+}
+.inspector-anim-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
+  overflow: hidden;
 }
 .panel-pending {
   flex: 1;
@@ -1755,42 +1797,7 @@
   justify-content: center;
 }
 
-.panel .panel__pane {
-  display: flex;
-  flex: 0 0 218px;
-  min-width: 0;
-  overflow: hidden;
-}
-.panel .panel__pane.is-collapsed {
-  flex-basis: 0;
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .panel .panel__pane {
-    transition:
-      flex-basis var(--ui-anim),
-      visibility 0s;
-  }
-  .panel .panel__pane.is-collapsed {
-    transition:
-      flex-basis var(--ui-anim),
-      visibility 0s linear var(--ui-anim-duration);
-  }
-}
-
-.panel-section {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.panel-section + .panel-section {
-  border-top: 1px solid var(--color-border-default);
-}
-.panel-section.grow {
-  flex: 1;
-}
-
-.panel-header {
+.panel__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1798,37 +1805,130 @@
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
+  min-width: 0;
 }
-.panel-header h2 {
+.panel__head:empty {
+  display: none;
+}
+.panel__head h2 {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--color-text-primary);
   letter-spacing: 0.01em;
 }
-.panel-header button {
+.panel__head button {
   padding: 3px;
 }
-/* Buttons that belong together sit together, not spread by the header. */
-.panel-header-actions {
+.panel__head__actions {
   display: flex;
   align-items: center;
   gap: 2px;
 }
+.panel__head .titlebar-btn,
+.panel__head .titlebar-btn:hover {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.panel__head .props-node-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-selection-bg);
+  color: white;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px 4px;
+  border-radius: 0 0 4px 0;
+  white-space: nowrap;
+}
+.panel__head .props-node-title[data-kind="component"] {
+  background: var(--color-success);
+}
+.panel__head .props-node-title[data-kind="map"] {
+  background: var(--color-bound-outline);
+}
+.panel__body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+.panel__body__view-root {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  /* Scrollbar takes layout space; keep the gutter so content does not jog
+     sideways when it crosses the fold (worst while typing in a growing field). */
+  scrollbar-gutter: stable both-edges;
+}
+[hidden] {
+  display: none !important;
+}
+.panel__foot {
+  flex-shrink: 0;
+  min-width: 0;
+  border-top: 1px solid var(--color-border-default);
+}
+.settings-nested-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+.settings-nested-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: 10px;
+  font-family: var(--font-family-mono, ui-monospace, Menlo, monospace);
+  color: var(--color-text-tertiary);
+}
+.settings-nested-def,
+.settings-nested-inst {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-nested-def {
+  color: var(--color-component-tag);
+}
+.settings-nested-sep {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+.settings-open-schema {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 3px;
+  background: var(--color-bg-inset);
+  color: var(--color-text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.settings-open-schema:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+}
+
 /* Wraps a header button so a hover still registers when it's disabled (a
    disabled button swallows pointer events, tooltip and all). */
 .tip-anchor {
   display: inline-flex;
 }
 
-.panel-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: visible;
-  overflow-x: auto;
-  /* The 8px scrollbar takes layout space, so a panel whose content crosses
-     the fold used to jog sideways as it appeared and vanished — worst while
-     typing in a field that grows. The gutter is always there instead. */
-  scrollbar-gutter: stable both-edges;
+/* Inner content/padding wrapper inside Panel.View's scroll container.
+   Scroll lives on .panel__body__view-root; this class is content-sized. */
+.panel__body__view {
+  min-width: 0;
   padding: var(--space-3);
 }
 
@@ -1852,7 +1952,6 @@
   flex-shrink: 0;
 }
 
-.panel-header .titlebar-btn,
 .section-block-header .titlebar-btn {
   padding: 0;
 }
@@ -3170,17 +3269,17 @@ body > .embed-editor_provenance {
    Defaults match the style panel's visual weight; the embed-editor overrides
    only the token-variable names and border direction. */
 
-/* Sections inside .panel-body need to bleed past its 8px side padding so
+/* Sections inside .panel__body__view need to bleed past its 8px side padding so
    their borders run edge-to-edge like the style panel. Header and body
    content get the 8px back as their own padding. */
-.panel-body .section-block {
+.panel__body__view .section-block {
   margin: 0 -8px;
 }
-.panel-body .section-block-header {
+.panel__body__view .section-block-header {
   padding-left: 8px;
   padding-right: 8px;
 }
-.panel-body .section-block-body {
+.panel__body__view .section-block-body {
   padding-left: 8px;
   padding-right: 8px;
 }

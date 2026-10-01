@@ -46,3 +46,20 @@ engine's renderer from a plain text node to a Markdown renderer — the data
 contract stays identical (`body` remains a `string`).
 
 Revisit if a tour step genuinely needs inline formatting that plain text can't express.
+
+## Central command registry
+
+From the panel architecture overhaul (#416). The codebase has a `matcher` utility and `commandId` convention that forms a partial command registry — `matchEvent(e, appMode)` maps keyboard events to command ID strings, and components listen for them individually via `window.addEventListener('keydown', ...)`.
+
+The full pattern (VS Code, Linear, Figma) centralises this: commands are registered globally with their handlers via a `useCommands` hook, and components declare only a `commandId` for tooltip/display purposes — they never touch keyboard events directly. The shortcut system calls the handler; the component responds.
+
+```ts
+useCommands({
+  togglePagesPanel: () => store.toggleView('manager', 'pages'),
+  toggleNavigatorPanel: () => store.toggleView('manager', 'navigator'),
+})
+```
+
+The `commandId` convention already in place means the migration path will be clean — every button already names its command.
+
+Revisit once the panel architecture overhaul (#416) has landed. The `Panel.Rail` auto-wires shortcuts from commandIds as an interim step; the registry replaces that wiring without changing any call sites.

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult } from '../ipc';
 import {
   CmsIcon,
@@ -225,164 +226,162 @@ export default function CmsPanel({
     }
   };
 
-  return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <div className="cms-crumb">
-          {(open || openKey === CONTENT_KEY) && (
-            <button
-              className="ghost"
-              title="All collections"
-              onClick={() => {
-                setOpenKey(null);
-                // Backing out of a group means nothing is being edited — drop
-                // the collection too, so the panels don't keep showing the
-                // last one as if it were still open.
-                onSelect(null);
-                onSelectContent(null);
-              }}
-            >
-              <ChevronLeftIcon size={14} />
-            </button>
-          )}
-          <h2 title={open ? open.path : undefined}>
-            {openKey === CONTENT_KEY ? 'Content collections' : open ? open.label : 'CMS Collections'}
-          </h2>
-        </div>
-        <button className="ghost" title="New collection" onClick={() => setCreating(true)}>
-          <PlusIcon size={14} />
+  usePanelViewHead(
+    <div className="cms-crumb">
+      {(open || openKey === CONTENT_KEY) && (
+        <button
+          className="ghost"
+          title="All collections"
+          onClick={() => {
+            setOpenKey(null);
+            // Backing out of a group means nothing is being edited — drop
+            // the collection too, so the panels don't keep showing the
+            // last one as if it were still open.
+            onSelect(null);
+            onSelectContent(null);
+          }}
+        >
+          <ChevronLeftIcon size={14} />
         </button>
-      </div>
+      )}
+      <h2 title={open ? open.path : undefined}>
+        {openKey === CONTENT_KEY ? 'Content collections' : open ? open.label : 'CMS Collections'}
+      </h2>
+    </div>,
+    <button className="ghost" title="New collection" onClick={() => setCreating(true)}>
+      <PlusIcon size={14} />
+    </button>,
+  );
 
-      <div className="panel-body">
-        {creating && (
-          <div className="cms-collection">
-            <CmsIcon size={14} />
-            <input
-              autoFocus
-              placeholder="Collection name"
-              onBlur={(e) => create(e.target.value)}
-              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                if (e.key === 'Enter') e.currentTarget.blur();
-                if (e.key === 'Escape') {
-                  e.currentTarget.value = '';
-                  e.currentTarget.blur();
-                }
-              }}
-            />
-          </div>
-        )}
+  return (
+    <div className="panel__body__view">
+      {creating && (
+        <div className="cms-collection">
+          <CmsIcon size={14} />
+          <input
+            autoFocus
+            placeholder="Collection name"
+            onBlur={(e) => create(e.target.value)}
+            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') {
+                e.currentTarget.value = '';
+                e.currentTarget.blur();
+              }
+            }}
+          />
+        </div>
+      )}
 
-        {!open && contentCollections.length > 0 && (
+      {!open && contentCollections.length > 0 && (
+        <div
+          className="cms-collection"
+          onClick={() => setOpenKey(CONTENT_KEY)}
+          title={content.configPath ? `Declared in ${content.configPath}` : undefined}
+        >
+          <CollectionIcon size={14} />
+          <span className="cms-collection-name">Content collections</span>
+          <span className="cms-collection-count">
+            {contentCollections.length === 1 ? '1 collection' : `${contentCollections.length} collections`}
+          </span>
+          <span className="cms-collection-chevron">
+            <ChevronRightIcon size={10} />
+          </span>
+        </div>
+      )}
+
+      {openKey === CONTENT_KEY &&
+        contentCollections.map((c) => {
+          const loader = contentLoader(c.loader);
+          return (
+            <div
+              key={c.name}
+              className={`cms-collection ${selectedContent === c.name ? 'on' : ''} ${c.error ? 'broken' : ''}`}
+              onClick={() => onSelectContent(c.name)}
+              title={
+                c.editable
+                  ? `${loader?.kind === 'file' ? loader.file : loader?.base} — ${loader?.kind} loader`
+                  : 'Built by a loader in this project: read-only'
+              }
+            >
+              {c.editable ? <CmsIcon size={14} /> : <HideIcon size={14} />}
+              <span className="cms-collection-name">{labelize(c.name)}</span>
+              <span className="cms-collection-count">
+                {c.error ? 'unreadable' : c.count === 1 ? '1 entry' : `${c.count} entries`}
+              </span>
+              <span className="cms-collection-chevron">
+                <ChevronRightIcon size={10} />
+              </span>
+            </div>
+          );
+        })}
+
+      {!open &&
+        groups.map((group) => (
           <div
+            key={group.key}
             className="cms-collection"
-            onClick={() => setOpenKey(CONTENT_KEY)}
-            title={content.configPath ? `Declared in ${content.configPath}` : undefined}
+            onClick={() => setOpenKey(group.key)}
+            title={group.path}
           >
-            <CollectionIcon size={14} />
-            <span className="cms-collection-name">Content collections</span>
+            {/* Every group is a container you open, whether it's a folder of JSON
+                collections or a source file holding several — one glyph for both. */}
+            <FolderDefaultIcon size={14} />
+            <span className="cms-collection-name">{group.label}</span>
+            {group.badge && <span className="badge">{group.badge}</span>}
             <span className="cms-collection-count">
-              {contentCollections.length === 1 ? '1 collection' : `${contentCollections.length} collections`}
+              {group.items.length === 1 ? '1 collection' : `${group.items.length} collections`}
             </span>
             <span className="cms-collection-chevron">
               <ChevronRightIcon size={10} />
             </span>
           </div>
-        )}
+        ))}
 
-        {openKey === CONTENT_KEY &&
-          contentCollections.map((c) => {
-            const loader = contentLoader(c.loader);
-            return (
-              <div
-                key={c.name}
-                className={`cms-collection ${selectedContent === c.name ? 'on' : ''} ${c.error ? 'broken' : ''}`}
-                onClick={() => onSelectContent(c.name)}
-                title={
-                  c.editable
-                    ? `${loader?.kind === 'file' ? loader.file : loader?.base} — ${loader?.kind} loader`
-                    : 'Built by a loader in this project: read-only'
-                }
-              >
-                {c.editable ? <CmsIcon size={14} /> : <HideIcon size={14} />}
-                <span className="cms-collection-name">{labelize(c.name)}</span>
-                <span className="cms-collection-count">
-                  {c.error ? 'unreadable' : c.count === 1 ? '1 entry' : `${c.count} entries`}
-                </span>
-                <span className="cms-collection-chevron">
-                  <ChevronRightIcon size={10} />
-                </span>
-              </div>
-            );
-          })}
-
-        {!open &&
-          groups.map((group) => (
-            <div
-              key={group.key}
-              className="cms-collection"
-              onClick={() => setOpenKey(group.key)}
-              title={group.path}
+      {open &&
+        open.items.map((c) => (
+          <div
+            key={c.rel}
+            className={`cms-collection ${selectedRel === c.rel ? 'on' : ''} ${c.error ? 'broken' : ''}`}
+            onClick={() => onSelect(c.rel)}
+            title={c.error ? `src/${c.rel} — ${c.error}` : `src/${c.rel}`}
+          >
+            <CmsIcon size={14} />
+            <span className="cms-collection-name">{c.label}</span>
+            <span className="cms-collection-count">
+              {c.error
+                ? 'unreadable'
+                : c.single || c.items.length === 1
+                  ? '1 item'
+                  : `${c.items.length} items`}
+            </span>
+            <button
+              className="ghost row-action"
+              title="Collection settings"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!c.error) onOpenSettings(c.rel);
+              }}
+              disabled={!!c.error}
             >
-              {/* Every group is a container you open, whether it's a folder of JSON
-                  collections or a source file holding several — one glyph for both. */}
-              <FolderDefaultIcon size={14} />
-              <span className="cms-collection-name">{group.label}</span>
-              {group.badge && <span className="badge">{group.badge}</span>}
-              <span className="cms-collection-count">
-                {group.items.length === 1 ? '1 collection' : `${group.items.length} collections`}
-              </span>
-              <span className="cms-collection-chevron">
-                <ChevronRightIcon size={10} />
-              </span>
-            </div>
-          ))}
-
-        {open &&
-          open.items.map((c) => (
-            <div
-              key={c.rel}
-              className={`cms-collection ${selectedRel === c.rel ? 'on' : ''} ${c.error ? 'broken' : ''}`}
-              onClick={() => onSelect(c.rel)}
-              title={c.error ? `src/${c.rel} — ${c.error}` : `src/${c.rel}`}
-            >
-              <CmsIcon size={14} />
-              <span className="cms-collection-name">{c.label}</span>
-              <span className="cms-collection-count">
-                {c.error
-                  ? 'unreadable'
-                  : c.single || c.items.length === 1
-                    ? '1 item'
-                    : `${c.items.length} items`}
-              </span>
-              <button
-                className="ghost row-action"
-                title="Collection settings"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!c.error) onOpenSettings(c.rel);
-                }}
-                disabled={!!c.error}
-              >
-                <GearIcon size={13} />
-              </button>
-              <span className="cms-collection-chevron">
-                <ChevronRightIcon size={10} />
-              </span>
-            </div>
-          ))}
-
-        {collections.length === 0 && contentCollections.length === 0 && !creating && (
-          <div className="props-empty">
-            No content found in <code>src/</code>.
-            <div style={{ marginTop: 10 }}>
-              <button className="primary" onClick={() => setCreating(true)}>
-                New collection
-              </button>
-            </div>
+              <GearIcon size={13} />
+            </button>
+            <span className="cms-collection-chevron">
+              <ChevronRightIcon size={10} />
+            </span>
           </div>
-        )}
-      </div>
+        ))}
+
+      {collections.length === 0 && contentCollections.length === 0 && !creating && (
+        <div className="props-empty">
+          No content found in <code>src/</code>.
+          <div style={{ marginTop: 10 }}>
+            <button className="primary" onClick={() => setCreating(true)}>
+              New collection
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
@@ -221,45 +222,40 @@ export default function PalettePanel({
     setPreview(null);
   };
 
-  return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Components</h2>
-        {/* The hover lives on the wrapper, not the button: a disabled button
-            fires no pointer events, and a button that looks dead is exactly
-            when someone needs to be told why. */}
-        <div className="panel-header-actions">
-          <FloatingDelayGroup
-            delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
-            timeoutMs={TOOLTIP_WARMUP_MS}
+  usePanelViewHead(
+    <h2>Components</h2>,
+    <FloatingDelayGroup
+      delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+      timeoutMs={TOOLTIP_WARMUP_MS}
+    >
+      <Tooltip content={tipBody('New component')} side="bottom">
+        <span className="tip-anchor">
+          <button
+            className="ghost"
+            aria-label="New component"
+            onClick={() => setCreatingBlank(true)}
           >
-            <Tooltip content={tipBody('New component')} side="bottom">
-              <span className="tip-anchor">
-                <button
-                  className="ghost"
-                  aria-label="New component"
-                  onClick={() => setCreatingBlank(true)}
-                >
-                  <ComponentPlusIcon size={14} />
-                </button>
-              </span>
-            </Tooltip>
-            {canCreate ? (
-              <ShortcutTooltip commandId="makeComponent" side="bottom">
-                <span className="tip-anchor">{convertButton}</span>
-              </ShortcutTooltip>
-            ) : (
-              <Tooltip
-                content={tipBody(createFrom?.reason || 'Convert to component')}
-                side="bottom"
-              >
-                <span className="tip-anchor">{convertButton}</span>
-              </Tooltip>
-            )}
-          </FloatingDelayGroup>
-        </div>
-      </div>
+            <ComponentPlusIcon size={14} />
+          </button>
+        </span>
+      </Tooltip>
+      {canCreate ? (
+        <ShortcutTooltip commandId="makeComponent" side="bottom">
+          <span className="tip-anchor">{convertButton}</span>
+        </ShortcutTooltip>
+      ) : (
+        <Tooltip
+          content={tipBody(createFrom?.reason || 'Convert to component')}
+          side="bottom"
+        >
+          <span className="tip-anchor">{convertButton}</span>
+        </Tooltip>
+      )}
+    </FloatingDelayGroup>,
+  );
 
+  return (
+    <>
       <div style={{ padding: '0 12px 8px' }}>
         <input
           value={query}
@@ -269,7 +265,7 @@ export default function PalettePanel({
         />
       </div>
 
-      <div className="panel-body" onMouseLeave={cancelPreview}>
+      <div className="panel__body__view" onMouseLeave={cancelPreview}>
         {groups.map(([folder, items]) => (
           <SectionBlock key={folder || '__root'} label={folder || 'Components'} defaultOpen={groups.length === 1}>
             {items.map((comp) => (
@@ -405,7 +401,7 @@ export default function PalettePanel({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

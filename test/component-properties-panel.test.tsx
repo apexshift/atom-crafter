@@ -14,6 +14,8 @@ import ComponentPropertiesPanel from '../src/panels/ComponentPropertiesPanel.tsx
 import type { EditProperties, RenameProperty } from '../src/panels/useComponentProperties.ts';
 import type { ComponentProperties } from '../shared/componentProperties.ts';
 import type { AppError, Result } from '../shared/result.ts';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
 
 const PROJECT = '/proj';
 const FILE = '/proj/src/components/Button.astro';
@@ -44,6 +46,8 @@ describe('ComponentPropertiesPanel', () => {
   let root: Root;
 
   beforeEach(() => {
+    vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'props-schema' }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -54,6 +58,7 @@ describe('ComponentPropertiesPanel', () => {
       root.unmount();
     });
     host.remove();
+    vi.unstubAllGlobals();
   });
 
   type MountOpts = {
@@ -80,15 +85,23 @@ describe('ComponentPropertiesPanel', () => {
 
     await act(async () => {
       root.render(
-        React.createElement(ComponentPropertiesPanel, {
-          projectPath: PROJECT,
-          file: FILE,
-          readProperties,
-          readSource,
-          editProperties,
-          renameProperty,
-          onFilesChanged,
-        })
+        React.createElement(
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(
+            Panel.View,
+            { id: 'props-schema', title: React.createElement('h2', null, 'Component Props') },
+            React.createElement(ComponentPropertiesPanel, {
+              projectPath: PROJECT,
+              file: FILE,
+              readProperties,
+              readSource,
+              editProperties,
+              renameProperty,
+              onFilesChanged,
+            }),
+          ),
+        ),
       );
     });
     await act(async () => {
@@ -124,7 +137,7 @@ describe('ComponentPropertiesPanel', () => {
 
   test('panel heading is Component Props (#399)', async () => {
     await mount();
-    expect(host.querySelector('.panel-header')?.textContent).toMatch(/Component Props/);
+    expect(host.querySelector('.panel__head')?.textContent).toMatch(/Component Props/);
     // Legend is not shown in the list view — it lives inside the editor.
     expect(host.querySelector('.prop-legend')).toBeFalsy();
   });
@@ -176,7 +189,7 @@ describe('ComponentPropertiesPanel', () => {
   test('"Add property" opens PropertyEditor with an empty default', async () => {
     await mount();
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.panel-header button')!.dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.panel__head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
@@ -410,7 +423,7 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ editProperties });
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.panel-header button')!.dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.panel__head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
@@ -719,7 +732,7 @@ describe('ComponentPropertiesPanel', () => {
     await mount({ data: advanced });
 
     expect(host.querySelector('.prop-note')).toBeTruthy();
-    const add = host.querySelector<HTMLButtonElement>('.panel-header button')!;
+    const add = host.querySelector<HTMLButtonElement>('.panel__head button')!;
     expect(add.disabled).toBe(true);
     expect(add.getAttribute('title')).toMatch(/combined type in source/i);
     expect(rows()[0].querySelector<HTMLButtonElement>('.prop-row-delete')!.disabled).toBe(true);
@@ -1096,7 +1109,7 @@ describe('ComponentPropertiesPanel', () => {
 
   test('opening edit replaces list chrome with a titled Property settings draft and hides +', async () => {
     await mount();
-    expect(host.querySelector('.panel-header button')).toBeTruthy();
+    expect(host.querySelector('.panel__head button')).toBeTruthy();
     expect(rows()).toHaveLength(2);
 
     await act(async () => {
@@ -1105,7 +1118,7 @@ describe('ComponentPropertiesPanel', () => {
 
     expect(host.querySelector('.prop-editor-title')?.textContent).toMatch(/Property settings/);
     expect(host.querySelector('[aria-label="Close property settings"]')).toBeTruthy();
-    expect(host.querySelector('.panel-header button')).toBeFalsy();
+    expect(host.querySelector('.panel__head button')).toBeFalsy();
     expect(rows()).toHaveLength(0);
     expect(host.querySelector('.prop-list')).toBeFalsy();
   });
@@ -1113,13 +1126,13 @@ describe('ComponentPropertiesPanel', () => {
   test('Add property opens a New property draft and hides +', async () => {
     await mount();
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.panel-header button')!.dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.panel__head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
 
     expect(host.querySelector('.prop-editor-title')?.textContent).toMatch(/New property/);
-    expect(host.querySelector('.panel-header button')).toBeFalsy();
+    expect(host.querySelector('.panel__head button')).toBeFalsy();
     expect(host.querySelector('.prop-list')).toBeFalsy();
   });
 
@@ -1157,7 +1170,7 @@ describe('ComponentPropertiesPanel', () => {
   test('invalid identifiers are refused client-side with guidance before IPC', async () => {
     const { editProperties } = await mount();
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.panel-header button')!.dispatchEvent(
+      host.querySelector<HTMLButtonElement>('.panel__head button')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
     });
@@ -1266,7 +1279,7 @@ describe('ComponentPropertiesPanel', () => {
     expect(host.querySelector('.prop-empty')?.textContent).toMatch(
       /No props yet\. Add a prop to define what each instance can customize\./
     );
-    expect(host.querySelector<HTMLButtonElement>('.panel-header button')!.disabled).toBe(false);
+    expect(host.querySelector<HTMLButtonElement>('.panel__head button')!.disabled).toBe(false);
   });
 
   test('advanced empty: add stays disabled with source-oriented title (#396)', async () => {
@@ -1275,7 +1288,7 @@ describe('ComponentPropertiesPanel', () => {
     });
     expect(host.querySelector('.prop-note')).toBeTruthy();
     expect(host.querySelector('.prop-empty')?.textContent).toMatch(/No props yet/);
-    const add = host.querySelector<HTMLButtonElement>('.panel-header button')!;
+    const add = host.querySelector<HTMLButtonElement>('.panel__head button')!;
     expect(add.disabled).toBe(true);
     expect(add.getAttribute('title')).toMatch(/combined type in source/i);
   });

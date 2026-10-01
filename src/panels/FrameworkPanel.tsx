@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../ipc';
 import { tellFrameworkPreview } from '../canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../framework-engine.ts';
@@ -162,125 +163,124 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
     showToast?.('Removed the framework', 'success');
   };
 
+  usePanelViewHead(
+    <h2>Framework</h2>,
+    settings ? (
+      <div className="framework-header-actions">
+        <div className="framework-header-group">
+          <IconTip label="Save">
+            <button
+              type="button"
+              className="titlebar-btn"
+              aria-label="Save"
+              onClick={() => persist(settings, 'Saved the framework')}
+            >
+              <SaveIcon size={14} />
+            </button>
+          </IconTip>
+          <IconTip label="Reset to defaults">
+            <button
+              type="button"
+              className="titlebar-btn"
+              aria-label="Reset to defaults"
+              onClick={resetToDefaults}
+            >
+              <ResetIcon size={14} />
+            </button>
+          </IconTip>
+        </div>
+        <IconTip label="Delete">
+          <button
+            type="button"
+            className="titlebar-btn framework-header-delete"
+            aria-label="Delete"
+            onClick={removeFramework}
+          >
+            <TrashIcon size={14} />
+          </button>
+        </IconTip>
+      </div>
+    ) : undefined,
+  );
+
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Framework</h2>
-        {settings && (
-          <div className="framework-header-actions">
-            <div className="framework-header-group">
-              <IconTip label="Save">
-                <button
-                  type="button"
-                  className="titlebar-btn"
-                  aria-label="Save"
-                  onClick={() => persist(settings, 'Saved the framework')}
-                >
-                  <SaveIcon size={14} />
-                </button>
-              </IconTip>
-              <IconTip label="Reset to defaults">
-                <button
-                  type="button"
-                  className="titlebar-btn"
-                  aria-label="Reset to defaults"
-                  onClick={resetToDefaults}
-                >
-                  <ResetIcon size={14} />
-                </button>
-              </IconTip>
-            </div>
-            <IconTip label="Delete">
-              <button
-                type="button"
-                className="titlebar-btn framework-header-delete"
-                aria-label="Delete"
-                onClick={removeFramework}
-              >
-                <TrashIcon size={14} />
-              </button>
-            </IconTip>
-          </div>
-        )}
-      </div>
-      <div className="panel-body">
-        {loaded && loadError && (
-          <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
-        )}
-        {loaded && !settings && !loadError && (
-          <div className="framework-chooser">
-            <p className="framework-chooser-lead">
-              This project has no design-token framework yet.
-            </p>
-            <button type="button" className="framework-chooser-option" onClick={loadDefaults}>
-              <strong>Load Atom Framework defaults</strong>
-              <span>A production-ready palette with type and spacing scales.</span>
-            </button>
-            <button type="button" className="framework-chooser-option" onClick={startFromScratch}>
-              <strong>Start from scratch</strong>
-              <span>Empty colours, typography, and spacing.</span>
-            </button>
-          </div>
-        )}
-        {manualImport && (
-          <p className="framework-import-notice">
-            No base layout was found. Add{' '}
-            <code>@import '../styles/framework.css';</code> to a global stylesheet.
+    <div className="panel__body__view">
+      {loaded && loadError && (
+        <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
+      )}
+      {loaded && !settings && !loadError && (
+        <div className="framework-chooser">
+          <p className="framework-chooser-lead">
+            This project has no design-token framework yet.
           </p>
-        )}
-        {settings && (
-          <>
-            <div className="framework-tabs" role="tablist">
-              {TABS.map((t) => (
-                <IconTip key={t.id} label={t.label}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-label={t.label}
-                    aria-selected={tab === t.id}
-                    className={tab === t.id ? 'on' : ''}
-                    onClick={() => setTab(t.id)}
-                  >
-                    <t.Icon size={14} />
-                  </button>
-                </IconTip>
-              ))}
-            </div>
-            <div className="framework-tab-body" role="tabpanel">
-              {tab === 'colors' && (
-                <FrameworkColorsTab
-                  colors={settings.colors ?? []}
-                  onChange={(colors: FrameworkColorSettings) => setSettings({ ...settings, colors })}
-                />
-              )}
-              {tab === 'typography' && (
-                <FrameworkTypographyTab
-                  typography={settings.typography ?? []}
-                  onChange={(typography: FrameworkTypographySettings) =>
-                    setSettings({ ...settings, typography })
-                  }
-                />
-              )}
-              {tab === 'spacing' && (
-                <FrameworkSpacingTab
-                  spacing={settings.spacing ?? []}
-                  onChange={(spacing: FrameworkSpacingSettings) =>
-                    setSettings({ ...settings, spacing })
-                  }
-                />
-              )}
-              {tab === 'preferences' && (
-                <FrameworkPreferencesTab
-                  preferences={settings.preferences}
-                  onChange={(preferences: FrameworkPreferencesSettings) =>
-                    setSettings({ ...settings, preferences })
-                  }
-                />
-              )}
-            </div>
-          </>
-        )}
-      </div>
+          <button type="button" className="framework-chooser-option" onClick={loadDefaults}>
+            <strong>Load Atom Framework defaults</strong>
+            <span>A production-ready palette with type and spacing scales.</span>
+          </button>
+          <button type="button" className="framework-chooser-option" onClick={startFromScratch}>
+            <strong>Start from scratch</strong>
+            <span>Empty colours, typography, and spacing.</span>
+          </button>
+        </div>
+      )}
+      {manualImport && (
+        <p className="framework-import-notice">
+          No base layout was found. Add{' '}
+          <code>@import '../styles/framework.css';</code> to a global stylesheet.
+        </p>
+      )}
+      {settings && (
+        <>
+          <div className="framework-tabs" role="tablist">
+            {TABS.map((t) => (
+              <IconTip key={t.id} label={t.label}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-label={t.label}
+                  aria-selected={tab === t.id}
+                  className={tab === t.id ? 'on' : ''}
+                  onClick={() => setTab(t.id)}
+                >
+                  <t.Icon size={14} />
+                </button>
+              </IconTip>
+            ))}
+          </div>
+          <div className="framework-tab-body" role="tabpanel">
+            {tab === 'colors' && (
+              <FrameworkColorsTab
+                colors={settings.colors ?? []}
+                onChange={(colors: FrameworkColorSettings) => setSettings({ ...settings, colors })}
+              />
+            )}
+            {tab === 'typography' && (
+              <FrameworkTypographyTab
+                typography={settings.typography ?? []}
+                onChange={(typography: FrameworkTypographySettings) =>
+                  setSettings({ ...settings, typography })
+                }
+              />
+            )}
+            {tab === 'spacing' && (
+              <FrameworkSpacingTab
+                spacing={settings.spacing ?? []}
+                onChange={(spacing: FrameworkSpacingSettings) =>
+                  setSettings({ ...settings, spacing })
+                }
+              />
+            )}
+            {tab === 'preferences' && (
+              <FrameworkPreferencesTab
+                preferences={settings.preferences}
+                onChange={(preferences: FrameworkPreferencesSettings) =>
+                  setSettings({ ...settings, preferences })
+                }
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

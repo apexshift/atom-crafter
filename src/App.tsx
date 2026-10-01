@@ -23,14 +23,13 @@ import {
   liveClassesById as classesByNodeId,
   rendersOwnElement,
 } from "./class/liveClasses.js";
-import { setSoundEnabled } from "./ui/sound.js";
+import { setSoundEnabled, clickNote } from "./ui/sound.js";
 import {
   createPreviewWatch,
   type PreviewProbeResult,
 } from "./previewRecovery.js";
 import { tellCanvas } from "./canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
-import SettingsPane from "./panels/SettingsPane.tsx";
 import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
@@ -45,7 +44,11 @@ import {
 import { leaveChangesAndSwitch, commitThenSwitch } from "./git/branchSwitch.ts";
 import MergeConflictModal from "./panels/MergeConflictModal.tsx";
 import SwitchBranchModal from "./panels/SwitchBranchModal.tsx";
-import PanelRail from "./ui/PanelRail.jsx";
+import Panel from "./ui/Panel.tsx";
+import Button from "./ui/Button.tsx";
+import { railGroups } from "./ui/managerGroups.ts";
+import { inspectorRailGroups } from "./ui/inspectorGroups.ts";
+import { usePanelStore, selectPanelView } from "./store/panels.ts";
 import {
   PROP_SCHEMA_TAB,
   onPropSchemaGateEnter,
@@ -145,7 +148,6 @@ import { isInTextField } from "./shortcuts/focus-context";
 import { AppModeContext } from "./shortcuts/appModeContext";
 import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
 import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
-import InspectorRail, { type InspectorTab } from "./ui/InspectorRail.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,
@@ -209,6 +211,7 @@ import {
   PlayIcon,
   ComponentPropertiesIcon,
   CompassIcon,
+  KeyboardIcon,
 } from "./icons/index.ts";
 
 // ---------------------------------------------------------------------------
@@ -941,7 +944,8 @@ export default function App() {
   const sampleAskedRef = useRef<Set<string>>(new Set());
   const [dynamicIndex, setDynamicIndex] = useState(0);
   const [dynamicError, setDynamicError] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<string | null>("navigator"); // pages | navigator | prop-schema | layouts | components | assets | cms | variables | framework | history | null
+  const leftTab = usePanelStore(selectPanelView('manager'));
+  const setManagerView = usePanelStore((s) => s.setView);
   const leftTabRef = useRef<string | null>(leftTab);
   leftTabRef.current = leftTab;
   const propSchemaRestoreRef = useRef<string | null>("navigator");
@@ -1024,9 +1028,6 @@ export default function App() {
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
   const [revealTick, setRevealTick] = useState(0);
-  const [rightTab, setRightTab] = useState<
-    "style" | "settings" | "props" | null
-  >("style");
   // ⌘Enter asks the props panel to open Settings and take the caret into the
   // class field — a counter, so pressing it again re-focuses.
   // Git state, read here so the History panel and the title-bar chip cannot
@@ -1116,16 +1117,9 @@ export default function App() {
   const endAssetPick = useCallback((picked?: boolean | Event) => {
     clearAssetRequest();
     setAssetPick(null);
-    setLeftTab((t) => {
-      if (t !== "assets") return t;
-      // Answering the field ends the errand: show the element it belongs to
-      // rather than leaving the user parked in the asset browser — including
-      // when the browser is where they started, which used to strand them.
-      // Cancelling changed nothing, so that goes back where they came from.
-      return picked === true
-        ? "navigator"
-        : tabBeforePick.current || "navigator";
-    });
+    if (usePanelStore.getState().manager.view === "assets") {
+      setManagerView("manager", picked === true ? "navigator" : tabBeforePick.current || "navigator");
+    }
     tabBeforePick.current = null;
     // The navigator opens on the element that was just given an asset, not
     // wherever it happened to be scrolled.
@@ -1144,10 +1138,9 @@ export default function App() {
           endAssetPick(true);
         },
       });
-      setLeftTab((t) => {
-        if (t !== "assets") tabBeforePick.current = t;
-        return "assets";
-      });
+      const currentView = usePanelStore.getState().manager.view;
+      if (currentView !== "assets") tabBeforePick.current = currentView;
+      setManagerView("manager", "assets");
     });
   }, [endAssetPick]);
 
@@ -1438,7 +1431,7 @@ export default function App() {
       const name =
         projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
       setProject({ path: projectPath, name });
-      setLeftTab("navigator");
+      setManagerView("manager", "navigator");
       // Every project opens on its base breakpoint — a breakpoint left over
       // from the last project isn't a choice the user made about this one.
       // 'desktop' is a placeholder until the breakpoints-read effect below
@@ -1782,6 +1775,7 @@ export default function App() {
   // restore the prior left tab when leaving back to a page.
   const definitionOpen =
     currentPage?.kind === "component" && !!currentPage.path;
+  const managerGroups = useMemo(() => railGroups(definitionOpen), [definitionOpen]);
   const definitionPath =
     definitionOpen && currentPage?.path ? currentPage.path : null;
   useEffect(() => {
@@ -1794,11 +1788,11 @@ export default function App() {
         leftTabRef.current,
       );
       propSchemaRestoreRef.current = restoreTab;
-      setLeftTab(next);
+      setManagerView("manager", next);
     } else if (open && prev.open && path && path !== prev.path) {
-      setLeftTab(PROP_SCHEMA_TAB);
+      setManagerView("manager", PROP_SCHEMA_TAB);
     } else if (!open && prev.open) {
-      setLeftTab(onPropSchemaGateLeave(propSchemaRestoreRef.current));
+      setManagerView("manager", onPropSchemaGateLeave(propSchemaRestoreRef.current));
     }
   }, [definitionOpen, definitionPath]);
 
@@ -2044,7 +2038,7 @@ export default function App() {
   // Navigator), and it only notices a request that arrives after it has
   // mounted — so the bump waits a tick for the tab to switch.
   const requestConvert = useCallback(() => {
-    setLeftTab("components");
+    setManagerView("manager", "components");
     setTimeout(() => setCreateRequest((n) => n + 1), 0);
   }, []);
   const requestConvertRef = useRef(requestConvert);
@@ -3052,7 +3046,7 @@ export default function App() {
         case "focusClassField": {
           if (!selectedIdRef.current) return;
           e.preventDefault();
-          setRightTab("settings");
+          usePanelStore.getState().setView("inspector", "settings");
           setClassFocus((n) => n + 1);
           return;
         }
@@ -3081,7 +3075,7 @@ export default function App() {
     };
     // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
     // makeComponent, editCodeForSelection, focusClassField — dispatched through the matcher.
-    // showStylePanel, showSettingsPanel, showPropsPanel — owned by InspectorRail.
+    // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [removeNode, duplicateNode, redo]);
@@ -3911,8 +3905,12 @@ export default function App() {
     selectedId === "layout" || selectedNode?.kind === "component";
   useEffect(() => {
     if (!selectedId) return;
-    if (selectsComponentOrLayout) setRightTab("props");
-    else setRightTab((t) => (t === "props" ? "settings" : t));
+    if (selectsComponentOrLayout) {
+      usePanelStore.getState().setView("inspector", "props");
+    } else {
+      const current = usePanelStore.getState().inspector.view;
+      if (current === "props") usePanelStore.getState().setView("inspector", "settings");
+    }
   }, [selectedId, selectsComponentOrLayout]);
 
   // Navigator selection as the code dock binding understands it.
@@ -4971,19 +4969,23 @@ export default function App() {
         </div>
 
         <div className="main">
-          <div className="panel managers">
-            <PanelRail
-              shortcutsOpen={shortcutsOpen}
-              onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
-              active={leftTab}
-              definitionOpen={definitionOpen}
-              onSelect={(id) => setLeftTab((t) => (t === id ? null : id))}
+          <Panel name="manager">
+            <Panel.Rail
+              groups={managerGroups}
+              footer={
+                <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
+                  <Button
+                    className="rail-btn-foot"
+                    icon={<KeyboardIcon size={20} />}
+                    active={shortcutsOpen}
+                    aria-label="Keyboard Shortcuts"
+                    onClick={() => setShortcutsOpen((v) => !v)}
+                  />
+                </ShortcutTooltip>
+              }
             />
-
-            <div className={`panel__pane${leftTab ? '' : ' is-collapsed'}`}>
-                {leftTab === "pages" && (
+            <Panel.View id="pages" data-tour="pages-panel">
                   <PagesPanel
-                    data-tour="pages-panel"
                     scan={scan}
                     currentPage={
                       currentPage?.path && typeof currentPage.route === "string"
@@ -5005,10 +5007,9 @@ export default function App() {
                     onRenameFolder={renamePageFolder}
                     onDeleteFolder={deletePageFolder}
                   />
-                )}
-                {leftTab === "navigator" && (
+            </Panel.View>
+            <Panel.View id="navigator" data-tour="navigator-panel">
                   <StructurePanel
-                    data-tour="navigator-panel"
                     pageState={pageState}
                     currentPage={currentPage}
                     layouts={scan.layouts}
@@ -5041,27 +5042,29 @@ export default function App() {
                     hasClipboard={() => !!nodeClipboardRef.current}
                     onRawChange={setRawSource}
                   />
-                )}
-                {leftTab === PROP_SCHEMA_TAB && propSchemaFile && (
+            </Panel.View>
+            <Panel.View id={PROP_SCHEMA_TAB} title={<h2>Component Props</h2>}>
+                  {propSchemaFile && (
                   <ComponentPropertiesPanel
                     projectPath={project.path}
                     file={propSchemaFile}
                     flushPendingWrites={flushSave}
                   />
-                )}
-                {leftTab === "layouts" && (
+                  )}
+            </Panel.View>
+            <Panel.View id="layouts" title={<h2>Layouts</h2>}>
                   <LayoutsPanel
                     layouts={scan.layouts}
                     onInsert={(name) => addComponent(name, null)}
-                    onDragBegin={() => setLeftTab("navigator")}
+                    onDragBegin={() => setManagerView("manager", "navigator")}
                   />
-                )}
-                {leftTab === "components" && (
+            </Panel.View>
+            <Panel.View id="components">
                   <PalettePanel
                     components={scan.components}
                     devUrl={devUrl}
                     onInsert={(name) => addComponent(name, null)}
-                    onDragBegin={() => setLeftTab("navigator")}
+                    onDragBegin={() => setManagerView("manager", "navigator")}
                     createFrom={createFrom}
                     createRequest={createRequest}
                     onCreateComponent={createComponentFromSelection}
@@ -5070,7 +5073,7 @@ export default function App() {
                     onUsage={componentUsage}
                     pageInstances={pageInstancesOf}
                     onSelectInstance={(id) => {
-                      setLeftTab("navigator");
+                      setManagerView("manager", "navigator");
                       setSelectedId(id);
                     }}
                     onOpenUsage={(entry) => {
@@ -5091,8 +5094,8 @@ export default function App() {
                       void openComponent(name, undefined, 0, entry.path);
                     }}
                   />
-                )}
-                {leftTab === "cms" && (
+            </Panel.View>
+            <Panel.View id="cms">
                   <CmsPanel
                     project={project}
                     selectedRel={cmsRel}
@@ -5121,30 +5124,25 @@ export default function App() {
                     }}
                     showToast={showToast}
                   />
-                )}
-                {leftTab === "variables" && (
+            </Panel.View>
+            <Panel.View id="variables">
                   <VariablesPanel
                     project={project}
                     selected={varsGroup}
                     onSelect={setVarsGroup}
                   />
-                )}
-                {leftTab === "templates" && (
-                  <div className="panel-section grow">
-                    <div className="panel-header">
-                      <h2>Templates</h2>
-                    </div>
-                    <div className="panel-body">
-                      <p style={{ color: "var(--color-text-tertiary)" }}>
-                        Templates are coming soon.
-                      </p>
-                    </div>
+            </Panel.View>
+            <Panel.View id="templates" title={<h2>Templates</h2>}>
+                  <div className="panel__body__view">
+                    <p style={{ color: "var(--color-text-tertiary)" }}>
+                      Templates are coming soon.
+                    </p>
                   </div>
-                )}
-                {leftTab === "framework" && (
+            </Panel.View>
+            <Panel.View id="framework">
                   <FrameworkPanel project={project} showToast={showToast} />
-                )}
-                {leftTab === "history" && (
+            </Panel.View>
+            <Panel.View id="history" title={<h2>History</h2>}>
                   <HistoryPanel
                     project={project}
                     gitInfo={gitInfo}
@@ -5306,8 +5304,8 @@ export default function App() {
                       })
                     }
                   />
-                )}
-                {leftTab === "assets" && (
+            </Panel.View>
+            <Panel.View id="assets">
                   <AssetsPanel
                     project={project}
                     showToast={showToast}
@@ -5316,9 +5314,8 @@ export default function App() {
                     onPickCancel={endAssetPick}
                     onRecordUndo={pushCommand}
                   />
-                )}
-            </div>
-          </div>
+            </Panel.View>
+          </Panel>
 
           <div className="preview" data-tour="canvas">
             <PreviewPane
@@ -5356,7 +5353,7 @@ export default function App() {
                   if (!node) return;
                   setSelectedId(node.id);
                   // Selecting from the canvas jumps to the node in the tree.
-                  setLeftTab("navigator");
+                  setManagerView("manager", "navigator");
                   setRevealTick((t) => t + 1);
                 };
                 const { kind } = canvasClickAction({
@@ -5439,7 +5436,7 @@ export default function App() {
                 // elements the double-click has nothing to offer and does
                 // nothing, rather than opening a panel to say so.
                 if (holdsInlineText(n)) {
-                  setRightTab("settings");
+                  usePanelStore.getState().setView("inspector", "settings");
                   setContentFocus((t) => t + 1);
                 }
               }}
@@ -5528,297 +5525,268 @@ export default function App() {
             </div>
           )}
 
-          <div
-            className={`panel inspectors${pageState?.editable && !previewRef ? "" : " is-pending"}`}
+          <div className="inspector-slot">
+          <Panel
+            name="inspector"
+            available={!!(pageState?.editable && !previewRef)}
           >
-            {pageState?.editable && !previewRef ? (
-              <>
-                {animOpen && <AnimationsInspector s={anim} />}
-                <div style={{ display: animOpen ? "none" : "contents" }}>
-                  <InspectorRail
-                    active={rightTab}
-                    onSelect={(id) =>
-                      setRightTab((t) =>
-                        t === id ? null : (id as InspectorTab),
-                      )
+              <Panel.Rail
+                groups={inspectorRailGroups(selectsComponentOrLayout)}
+              />
+              <Panel.View id="style" title={<h2>Style</h2>} data-tour="inspector-pane">
+                <StylePanel
+                  data-tour="style-panel"
+                  project={project}
+                  model={asHostModel(model)}
+                  node={selectedNode}
+                  device={device}
+                  breakpoints={breakpoints}
+                  onWriteStyleNode={(nodeId, css, immediate) => {
+                    // Editing a component: a <style> block of the PAGE is not in
+                    // the model this writes into, and mutating nothing would look
+                    // like a save. Report it instead — the panel holds the edit
+                    // and writes it when the component closes.
+                    const model = pageStateRef.current.pageState?.model;
+                    if (!model || !findNodeById(model.nodes, nodeId))
+                      return false;
+                    setNodeText(
+                      nodeId,
+                      css,
+                      undefined,
+                      immediate || "live",
+                    );
+                    return true;
+                  }}
+                  onSelectNode={setSelectedId}
+                  onRecordUndo={pushCommand}
+                  onAddClass={(name) => {
+                    if (selectedId) addClassToNode(selectedId, name);
+                  }}
+                  onSpacingHover={setSpacingHover}
+                  pathOf={pathFor}
+                  renderedClasses={selectedClasses}
+                  projectClasses={projectClasses}
+                  historyTick={historyTick}
+                  openFilePath={
+                    editStack[editStack.length - 1]?.path ||
+                    currentPage?.path ||
+                    null
+                  }
+                />
+              </Panel.View>
+              <Panel.View id="settings">
+                <PropsPanel
+                    node={asPropsNode(selectedNode)}
+                    focusClass={classFocus}
+                    focusContent={contentFocus}
+                    mode={selectsComponentOrLayout ? 'settings' : 'all'}
+                    nestedTrail={nestedTrail}
+                    onOpenNestedSchema={openNestedSchema}
+                    isLayout={selectedId === "layout"}
+                    layouts={scan.layouts}
+                    currentLayoutName={currentLayoutName}
+                    onChangeLayout={(layout: unknown) => {
+                      if (typeof layout === "string")
+                        void changeLayout(layout);
+                      else if (layout == null) void changeLayout("");
+                    }}
+                    schema={selectedSchema}
+                    slotOptions={slotOptions ?? undefined}
+                    // Whether this component takes default slot content — the same
+                    // test used to decide what an insert or paste can go inside.
+                    takesSlotText={
+                      selectedNode?.kind === "component" &&
+                      (
+                        insertables.find(
+                          (c) => c.name === selectedNode.name,
+                        )?.slots || []
+                      ).includes("default")
                     }
-                    propsEnabled={selectsComponentOrLayout}
+                    loopContext={asBindCtx(loopContext)}
+                    bindContext={asBindCtx(bindContext)}
+                    linkContext={linkContext}
+                    projectClasses={projectClasses}
+                    allowAttrs={
+                      selectedNode?.kind === "element" ||
+                      // A dynamic tag renders a real element, so it takes attributes
+                      // even though it has no component file behind it.
+                      !!selectedNode?.dynamicTag ||
+                      (selectedNode?.kind === "component" &&
+                        !!insertables.find(
+                          (c) => c.name === selectedNode.name,
+                        )?.hasRest)
+                    }
+                    comment={
+                      model && selectedId
+                        ? noteText(commentAbove(model, selectedId)?.value)
+                        : undefined
+                    }
+                    onSetComment={(text) => {
+                      if (selectedId) setComment(selectedId, text);
+                    }}
+                    onSetProp={(propName, value, immediate) => {
+                      if (selectedId)
+                        setProp(selectedId, propName, value, immediate);
+                    }}
+                    onSetProps={(nodeId, patch) =>
+                      setProps(nodeId, patch)
+                    }
+                    onSetAssetProp={(nodeId, propName, picked) =>
+                      setAssetProp(nodeId, propName, picked)
+                    }
+                    onRenameProp={(oldName, newName) => {
+                      if (selectedId)
+                        renameProp(selectedId, oldName, newName);
+                    }}
+                    // A capital is a component name; anything else is a tag. The
+                    // component path answers whether the name resolves, so the
+                    // field can put the old value back when it doesn't.
+                    onChangeTag={async (tag) => {
+                      if (!selectedId) return false;
+                      if (/^[A-Z]/.test(tag))
+                        return changeNodeKind(selectedId, tag);
+                      await changeElementTag(selectedId, tag);
+                      return true;
+                    }}
+                    tagOptions={tagOptions}
+                    onSetText={(value, renames) => {
+                      if (selectedId === "frontmatter")
+                        setFrontmatter(value);
+                      else if (selectedId)
+                        setNodeText(selectedId, value, renames);
+                    }}
+                    onSetContent={(value) => {
+                      if (selectedId) setNodeContent(selectedId, value);
+                    }}
+                    onSetInline={(kids) => {
+                      if (!selectedId) return;
+                      const asNodes: Node[] = [];
+                      for (const k of kids) {
+                        const node = asPageNode(k);
+                        if (node) asNodes.push(node);
+                      }
+                      setNodeInline(selectedId, asNodes);
+                    }}
+                    onOpenCode={openOrFocusCodeDock}
+                    onSetFrontmatter={setExtraFrontmatter}
+                    frontmatterSource={frontmatterCode}
+                    onOpenSymbol={openSymbolFile}
+                    onToggleElse={(want) => {
+                      if (selectedId) toggleElseBranch(selectedId, want);
+                    }}
+                    projectPath={project.path}
+                    filePath={
+                      editStack[editStack.length - 1]?.path ||
+                      currentPage?.path ||
+                      undefined
+                    }
                   />
-
-                  {/* Stay mounted: the canvas breakpoint buttons read
-                    differingBreakpoints from the style panel host. */}
-                  <div
-                    className={`panel__pane${rightTab ? "" : " is-collapsed"}`}
-                    data-tour="inspector-pane"
-                  >
-                    <div
-                      style={{
-                        display: rightTab === "style" ? "contents" : "none",
-                      }}
-                    >
-                      <StylePanel
-                        data-tour="style-panel"
-                        project={project}
-                        model={asHostModel(model)}
-                        node={selectedNode}
-                        device={device}
-                        breakpoints={breakpoints}
-                        onWriteStyleNode={(nodeId, css, immediate) => {
-                          // Editing a component: a <style> block of the PAGE is not in
-                          // the model this writes into, and mutating nothing would look
-                          // like a save. Report it instead — the panel holds the edit
-                          // and writes it when the component closes.
-                          const model = pageStateRef.current.pageState?.model;
-                          if (!model || !findNodeById(model.nodes, nodeId))
-                            return false;
-                          setNodeText(
-                            nodeId,
-                            css,
-                            undefined,
-                            immediate || "live",
-                          );
-                          return true;
-                        }}
-                        onSelectNode={setSelectedId}
-                        onRecordUndo={pushCommand}
-                        onAddClass={(name) => {
-                          if (selectedId) addClassToNode(selectedId, name);
-                        }}
-                        onSpacingHover={setSpacingHover}
-                        pathOf={pathFor}
-                        renderedClasses={selectedClasses}
-                        projectClasses={projectClasses}
-                        historyTick={historyTick}
-                        openFilePath={
-                          editStack[editStack.length - 1]?.path ||
-                          currentPage?.path ||
-                          null
-                        }
-                      />
-                    </div>
-                    {rightTab === "settings" && (
-                      <SettingsPane
-                        nestedTrail={nestedTrail}
-                        onOpenSchema={
-                          nestedTrail ? openNestedSchema : undefined
-                        }
-                      >
-                        <PropsPanel
-                          node={asPropsNode(selectedNode)}
-                          focusClass={classFocus}
-                          focusContent={contentFocus}
-                          hideSchemaProps={selectsComponentOrLayout}
-                          isLayout={selectedId === "layout"}
-                          layouts={scan.layouts}
-                          currentLayoutName={currentLayoutName}
-                          onChangeLayout={(layout: unknown) => {
-                            if (typeof layout === "string")
-                              void changeLayout(layout);
-                            else if (layout == null) void changeLayout("");
-                          }}
-                          schema={selectedSchema}
-                          slotOptions={slotOptions ?? undefined}
-                          // Whether this component takes default slot content — the same
-                          // test used to decide what an insert or paste can go inside.
-                          takesSlotText={
-                            selectedNode?.kind === "component" &&
-                            (
-                              insertables.find(
-                                (c) => c.name === selectedNode.name,
-                              )?.slots || []
-                            ).includes("default")
-                          }
-                          loopContext={asBindCtx(loopContext)}
-                          bindContext={asBindCtx(bindContext)}
-                          linkContext={linkContext}
-                          projectClasses={projectClasses}
-                          allowAttrs={
-                            selectedNode?.kind === "element" ||
-                            // A dynamic tag renders a real element, so it takes attributes
-                            // even though it has no component file behind it.
-                            !!selectedNode?.dynamicTag ||
-                            (selectedNode?.kind === "component" &&
-                              !!insertables.find(
-                                (c) => c.name === selectedNode.name,
-                              )?.hasRest)
-                          }
-                          comment={
-                            model && selectedId
-                              ? noteText(commentAbove(model, selectedId)?.value)
-                              : undefined
-                          }
-                          onSetComment={(text) => {
-                            if (selectedId) setComment(selectedId, text);
-                          }}
-                          onSetProp={(propName, value, immediate) => {
-                            if (selectedId)
-                              setProp(selectedId, propName, value, immediate);
-                          }}
-                          onSetProps={(nodeId, patch) =>
-                            setProps(nodeId, patch)
-                          }
-                          onSetAssetProp={(nodeId, propName, picked) =>
-                            setAssetProp(nodeId, propName, picked)
-                          }
-                          onRenameProp={(oldName, newName) => {
-                            if (selectedId)
-                              renameProp(selectedId, oldName, newName);
-                          }}
-                          // A capital is a component name; anything else is a tag. The
-                          // component path answers whether the name resolves, so the
-                          // field can put the old value back when it doesn't.
-                          onChangeTag={async (tag) => {
-                            if (!selectedId) return false;
-                            if (/^[A-Z]/.test(tag))
-                              return changeNodeKind(selectedId, tag);
-                            await changeElementTag(selectedId, tag);
-                            return true;
-                          }}
-                          tagOptions={tagOptions}
-                          onSetText={(value, renames) => {
-                            if (selectedId === "frontmatter")
-                              setFrontmatter(value);
-                            else if (selectedId)
-                              setNodeText(selectedId, value, renames);
-                          }}
-                          onSetContent={(value) => {
-                            if (selectedId) setNodeContent(selectedId, value);
-                          }}
-                          onSetInline={(kids) => {
-                            if (!selectedId) return;
-                            const asNodes: Node[] = [];
-                            for (const k of kids) {
-                              const node = asPageNode(k);
-                              if (node) asNodes.push(node);
-                            }
-                            setNodeInline(selectedId, asNodes);
-                          }}
-                          onOpenCode={openOrFocusCodeDock}
-                          onSetFrontmatter={setExtraFrontmatter}
-                          frontmatterSource={frontmatterCode}
-                          onOpenSymbol={openSymbolFile}
-                          onToggleElse={(want) => {
-                            if (selectedId) toggleElseBranch(selectedId, want);
-                          }}
-                          projectPath={project.path}
-                          filePath={
-                            editStack[editStack.length - 1]?.path ||
-                            currentPage?.path ||
-                            undefined
-                          }
-                        />
-                      </SettingsPane>
-                    )}
-                    {rightTab === "props" && selectsComponentOrLayout && (
-                      <PropsPanel
-                        node={asPropsNode(selectedNode)}
-                        focusClass={classFocus}
-                        focusContent={contentFocus}
-                        hideSettings
-                        isLayout={selectedId === "layout"}
-                        layouts={scan.layouts}
-                        currentLayoutName={currentLayoutName}
-                        onChangeLayout={(layout: unknown) => {
-                          if (typeof layout === "string")
-                            void changeLayout(layout);
-                          else if (layout == null) void changeLayout("");
-                        }}
-                        schema={selectedSchema}
-                        slotOptions={slotOptions ?? undefined}
-                        takesSlotText={
-                          selectedNode?.kind === "component" &&
-                          (
-                            insertables.find(
-                              (c) => c.name === selectedNode.name,
-                            )?.slots || []
-                          ).includes("default")
-                        }
-                        loopContext={asBindCtx(loopContext)}
-                        bindContext={asBindCtx(bindContext)}
-                        linkContext={linkContext}
-                        projectClasses={projectClasses}
-                        allowAttrs={
-                          selectedNode?.kind === "element" ||
-                          !!selectedNode?.dynamicTag ||
-                          (selectedNode?.kind === "component" &&
-                            !!insertables.find(
-                              (c) => c.name === selectedNode.name,
-                            )?.hasRest)
-                        }
-                        comment={
-                          model && selectedId
-                            ? noteText(commentAbove(model, selectedId)?.value)
-                            : undefined
-                        }
-                        onSetComment={(text) => {
-                          if (selectedId) setComment(selectedId, text);
-                        }}
-                        onSetProp={(propName, value, immediate) => {
-                          if (selectedId)
-                            setProp(selectedId, propName, value, immediate);
-                        }}
-                        onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
-                        onSetAssetProp={(nodeId, propName, picked) =>
-                          setAssetProp(nodeId, propName, picked)
-                        }
-                        onRenameProp={(oldName, newName) => {
-                          if (selectedId)
-                            renameProp(selectedId, oldName, newName);
-                        }}
-                        onChangeTag={async (tag) => {
-                          if (!selectedId) return false;
-                          if (/^[A-Z]/.test(tag))
-                            return changeNodeKind(selectedId, tag);
-                          await changeElementTag(selectedId, tag);
-                          return true;
-                        }}
-                        tagOptions={tagOptions}
-                        onSetText={(value, renames) => {
-                          if (selectedId === "frontmatter")
-                            setFrontmatter(value);
-                          else if (selectedId)
-                            setNodeText(selectedId, value, renames);
-                        }}
-                        onSetContent={(value) => {
-                          if (selectedId) setNodeContent(selectedId, value);
-                        }}
-                        onSetInline={(kids) => {
-                          if (!selectedId) return;
-                          const asNodes: Node[] = [];
-                          for (const k of kids) {
-                            const node = asPageNode(k);
-                            if (node) asNodes.push(node);
-                          }
-                          setNodeInline(selectedId, asNodes);
-                        }}
-                        onOpenCode={openOrFocusCodeDock}
-                        onSetFrontmatter={setExtraFrontmatter}
-                        frontmatterSource={frontmatterCode}
-                        onOpenSymbol={openSymbolFile}
-                        onToggleElse={(want) => {
-                          if (selectedId) toggleElseBranch(selectedId, want);
-                        }}
-                        projectPath={project.path}
-                        filePath={
-                          editStack[editStack.length - 1]?.path ||
-                          currentPage?.path ||
-                          undefined
-                        }
-                      />
-                    )}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="rail" aria-hidden="true" />
-                <div className="panel__pane">
-                  <div className="panel-pending">
-                    <div className="spinner" />
-                  </div>
-                </div>
-              </>
-            )}
+              </Panel.View>
+              {selectsComponentOrLayout && (
+                <Panel.View id="props">
+                  <PropsPanel
+                    node={asPropsNode(selectedNode)}
+                    focusClass={classFocus}
+                    focusContent={contentFocus}
+                    mode="props"
+                    isLayout={selectedId === "layout"}
+                    layouts={scan.layouts}
+                    currentLayoutName={currentLayoutName}
+                    onChangeLayout={(layout: unknown) => {
+                      if (typeof layout === "string")
+                        void changeLayout(layout);
+                      else if (layout == null) void changeLayout("");
+                    }}
+                    schema={selectedSchema}
+                    slotOptions={slotOptions ?? undefined}
+                    takesSlotText={
+                      selectedNode?.kind === "component" &&
+                      (
+                        insertables.find(
+                          (c) => c.name === selectedNode.name,
+                        )?.slots || []
+                      ).includes("default")
+                    }
+                    loopContext={asBindCtx(loopContext)}
+                    bindContext={asBindCtx(bindContext)}
+                    linkContext={linkContext}
+                    projectClasses={projectClasses}
+                    allowAttrs={
+                      selectedNode?.kind === "element" ||
+                      !!selectedNode?.dynamicTag ||
+                      (selectedNode?.kind === "component" &&
+                        !!insertables.find(
+                          (c) => c.name === selectedNode.name,
+                        )?.hasRest)
+                    }
+                    comment={
+                      model && selectedId
+                        ? noteText(commentAbove(model, selectedId)?.value)
+                        : undefined
+                    }
+                    onSetComment={(text) => {
+                      if (selectedId) setComment(selectedId, text);
+                    }}
+                    onSetProp={(propName, value, immediate) => {
+                      if (selectedId)
+                        setProp(selectedId, propName, value, immediate);
+                    }}
+                    onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
+                    onSetAssetProp={(nodeId, propName, picked) =>
+                      setAssetProp(nodeId, propName, picked)
+                    }
+                    onRenameProp={(oldName, newName) => {
+                      if (selectedId)
+                        renameProp(selectedId, oldName, newName);
+                    }}
+                    onChangeTag={async (tag) => {
+                      if (!selectedId) return false;
+                      if (/^[A-Z]/.test(tag))
+                        return changeNodeKind(selectedId, tag);
+                      await changeElementTag(selectedId, tag);
+                      return true;
+                    }}
+                    tagOptions={tagOptions}
+                    onSetText={(value, renames) => {
+                      if (selectedId === "frontmatter")
+                        setFrontmatter(value);
+                      else if (selectedId)
+                        setNodeText(selectedId, value, renames);
+                    }}
+                    onSetContent={(value) => {
+                      if (selectedId) setNodeContent(selectedId, value);
+                    }}
+                    onSetInline={(kids) => {
+                      if (!selectedId) return;
+                      const asNodes: Node[] = [];
+                      for (const k of kids) {
+                        const node = asPageNode(k);
+                        if (node) asNodes.push(node);
+                      }
+                      setNodeInline(selectedId, asNodes);
+                    }}
+                    onOpenCode={openOrFocusCodeDock}
+                    onSetFrontmatter={setExtraFrontmatter}
+                    frontmatterSource={frontmatterCode}
+                    onOpenSymbol={openSymbolFile}
+                    onToggleElse={(want) => {
+                      if (selectedId) toggleElseBranch(selectedId, want);
+                    }}
+                    projectPath={project.path}
+                    filePath={
+                      editStack[editStack.length - 1]?.path ||
+                      currentPage?.path ||
+                      undefined
+                    }
+                  />
+                </Panel.View>
+              )}
+          </Panel>
+          {animOpen ? (
+            <div className="inspector-anim-overlay" role="region" aria-label="Animations">
+              <AnimationsInspector s={anim} />
+            </div>
+          ) : null}
           </div>
         </div>
 

@@ -10,6 +10,10 @@ We will never use any of the `superpowers` skill as I have my own workflow skill
 - `/implement` to action a ticket generated in the issues tracker.
 - `/code-review` to perform post implementation code review.
 
+### Testing (CORE RULE)
+
+run a single targeted test file during implementation, full suite only once before committing. That alone would cut token usage on test runs by ~90%.
+
 ### Workflow
 
 In order to close an open ticket we must have both of the following to be true.

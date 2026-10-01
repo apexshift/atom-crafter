@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { usePanelViewHead } from '../ui/Panel.tsx';
 import {
   FolderIcon,
   FolderPlusIcon,
@@ -264,70 +265,69 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     });
   }
 
-  if (missing && !entries.length) {
+  const emptyAssets = missing && !entries.length;
+
+  usePanelViewHead(
+    <h2>Assets</h2>,
+    emptyAssets ? undefined : (
+      <>
+        <button
+          className="ghost"
+          title={cwd ? 'New folder' : 'Open public/ or src/ first'}
+          disabled={!cwd}
+          onClick={() => setNewFolder(true)}
+        >
+          <FolderPlusIcon size={14} />
+        </button>
+        <button
+          className="ghost"
+          title={cwd ? 'Upload assets' : 'Open public/ or src/ first'}
+          disabled={!cwd}
+          onClick={() =>
+            act(async () => {
+              const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: cwd });
+              if (!r.ok) throw new Error(r.error.message);
+            })
+          }
+        >
+          <UploadCloudIcon size={14} />
+        </button>
+      </>
+    ),
+  );
+
+  if (emptyAssets) {
     return (
-      <div className="panel-section grow">
-        <div className="panel-header">
-          <h2>Assets</h2>
-        </div>
-        <div className="props-empty">
-          This project has no <code>public/</code> folder yet.
-          <div style={{ marginTop: 10 }}>
-            <button
-              onClick={() =>
-                act(async () => {
-                  const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: '', name: '' });
-                  if (!r.ok) throw new Error(r.error.message);
-                })
-              }
-              style={{ display: 'none' }}
-            />
-            <button
-              className="primary"
-              onClick={() =>
-                act(async () => {
-                  const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: '' });
-                  if (!r.ok) throw new Error(r.error.message);
-                })
-              }
-            >
-              Upload an asset
-            </button>
-          </div>
+      <div className="props-empty">
+        This project has no <code>public/</code> folder yet.
+        <div style={{ marginTop: 10 }}>
+          <button
+            onClick={() =>
+              act(async () => {
+                const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: '', name: '' });
+                if (!r.ok) throw new Error(r.error.message);
+              })
+            }
+            style={{ display: 'none' }}
+          />
+          <button
+            className="primary"
+            onClick={() =>
+              act(async () => {
+                const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: '' });
+                if (!r.ok) throw new Error(r.error.message);
+              })
+            }
+          >
+            Upload an asset
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="panel-section grow">
-      <div className="panel-header">
-        <h2>Assets</h2>
-        <div style={{ display: 'flex', gap: 2 }}>
-          <button
-            className="ghost"
-            title={cwd ? 'New folder' : 'Open public/ or src/ first'}
-            disabled={!cwd}
-            onClick={() => setNewFolder(true)}
-          >
-            <FolderPlusIcon size={14} />
-          </button>
-          <button
-            className="ghost"
-            title={cwd ? 'Upload assets' : 'Open public/ or src/ first'}
-            disabled={!cwd}
-            onClick={() =>
-              act(async () => {
-                const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: cwd });
-                if (!r.ok) throw new Error(r.error.message);
-              })
-            }
-          >
-            <UploadCloudIcon size={14} />
-          </button>
-        </div>
-      </div>
-
+    <>
       {pick && (
         <div className="asset-picking">
           <span>{pickPrompt[pick.mediaKind] || pickPrompt.asset}</span>
@@ -359,7 +359,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       </div>
 
       <div
-        className={`panel-body asset-body ${dragTarget === cwd ? 'drop' : ''}`}
+        className={`panel__body__view asset-body ${dragTarget === cwd ? 'drop' : ''}`}
         onDragOver={dragOverInto(cwd)}
         onDragLeave={(e) => {
           if (e.target === e.currentTarget) setDragTarget(null);
@@ -491,7 +491,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

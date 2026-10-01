@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-// Prop Schema left-rail tab gate (#393). Seam: PanelRail + shortcut registry.
+// Prop Schema left-rail tab gate (#393). Seam: Panel.Rail + panel store + shortcut registry.
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import PanelRail from '../src/ui/PanelRail.tsx';
+import Panel from '../src/ui/Panel.tsx';
+import { usePanelStore } from '../src/store/panels.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 import { BY_ID } from '../shared/shortcuts/registry.ts';
+import { railGroups } from '../src/ui/managerGroups.ts';
 
 function settle(ms = 0) {
   return new Promise((r) => setTimeout(r, ms));
@@ -19,6 +21,7 @@ describe('Prop Schema rail (#393)', () => {
 
   beforeEach(() => {
     vi.stubGlobal('avb', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -32,7 +35,7 @@ describe('Prop Schema rail (#393)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function mount(definitionOpen: boolean, onSelect: (id: string) => void) {
+  async function mount(definitionOpen: boolean) {
     await act(async () => {
       root.render(
         React.createElement(
@@ -46,13 +49,11 @@ describe('Prop Schema rail (#393)', () => {
               drilledIn: definitionOpen,
             },
           },
-          React.createElement(PanelRail, {
-            active: 'navigator',
-            definitionOpen,
-            onSelect,
-            shortcutsOpen: false,
-            onToggleShortcuts: () => {},
-          }),
+          React.createElement(
+            Panel,
+            { name: 'manager', available: true },
+            React.createElement(Panel.Rail, { groups: railGroups(definitionOpen) }),
+          ),
         ),
       );
       await settle(0);
@@ -70,9 +71,8 @@ describe('Prop Schema rail (#393)', () => {
   });
 
   test('Prop Schema tab is absent until a definition is open', async () => {
-    const selected: string[] = [];
-    await mount(false, (id) => selected.push(id));
-    const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
+    await mount(false);
+    const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
@@ -96,13 +96,12 @@ describe('Prop Schema rail (#393)', () => {
       cancelable: true,
     });
     window.dispatchEvent(e);
-    expect(selected).toEqual([]);
+    expect(usePanelStore.getState().manager.view).toBe('navigator');
   });
 
   test('Prop Schema leads the rail in its own group at the top', async () => {
-    const selected: string[] = [];
-    await mount(true, (id) => selected.push(id));
-    const tabs = [...host.querySelectorAll('.rail-btn[data-tab]')].map((b) =>
+    await mount(true);
+    const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
@@ -118,25 +117,27 @@ describe('Prop Schema rail (#393)', () => {
       'cms',
       'history',
     ]);
-    // Prop Schema is the first group, followed by Nav and the rest — same
-    // total group count (6 groups → 5 inter-group dividers + 1 foot = 6).
-    expect(host.querySelectorAll('.rail-divider').length).toBe(6);
+    // Prop Schema is the first group, followed by Nav and the rest — 6 groups → 5 inter-group dividers.
+    expect(host.querySelectorAll('.rail-divider').length).toBe(5);
     const propBtn = host.querySelector<HTMLElement>('[data-tab="prop-schema"]')!;
     expect(propBtn).toBeTruthy();
-    propBtn.click();
-    expect(selected).toEqual(['prop-schema']);
+    await act(async () => {
+      propBtn.click();
+    });
+    expect(usePanelStore.getState().manager.view).toBe('prop-schema');
   });
 
   test('K toggles Prop Schema while a definition is open', async () => {
-    const selected: string[] = [];
-    await mount(true, (id) => selected.push(id));
-    const e = new KeyboardEvent('keydown', {
-      key: 'k',
-      code: 'KeyK',
-      bubbles: true,
-      cancelable: true,
+    await mount(true);
+    await act(async () => {
+      const e = new KeyboardEvent('keydown', {
+        key: 'k',
+        code: 'KeyK',
+        bubbles: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(e);
     });
-    window.dispatchEvent(e);
-    expect(selected).toEqual(['prop-schema']);
+    expect(usePanelStore.getState().manager.view).toBe('prop-schema');
   });
 });
