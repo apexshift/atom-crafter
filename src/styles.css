@@ -4152,6 +4152,10 @@ body > .embed-editor_provenance {
 .cm-host .cm-editor {
   height: 100%;
 }
+.cm-host.meta-held .cm-local-import {
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 .props-empty {
   padding: 24px 16px;

@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { parseLocalImports } from '../code-dock/codeDockBinding.ts';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState, Compartment } from '@codemirror/state';
-import { keymap, Decoration } from '@codemirror/view';
+import { keymap, Decoration, ViewPlugin } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { css } from '@codemirror/lang-css';
 import { html, htmlLanguage } from '@codemirror/lang-html';
@@ -152,6 +153,30 @@ export interface CodeEditorProps {
   onImportClick?: ((path: string) => void) | undefined;
 }
 
+function buildImportDecorations(source: string): DecorationSet {
+  const imports = parseLocalImports(source);
+  if (!imports.length) return Decoration.none;
+  return Decoration.set(
+    imports.map(({ from, to }) => Decoration.mark({ class: 'cm-local-import' }).range(from, to)),
+    true,
+  );
+}
+
+const importLinkPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = buildImportDecorations(view.state.doc.toString());
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged) {
+        this.decorations = buildImportDecorations(update.state.doc.toString());
+      }
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
+
 function buildHighlightExt(highlights: CodeEditorTokenHighlight[], docLength: number) {
   const ranges = highlights
     .filter((h) => h.from >= 0 && h.to > h.from && h.to <= docLength)
@@ -247,6 +272,7 @@ export default function CodeEditor({
             EditorView.editable.of(!readOnly),
           ]),
           highlightCompartment.of(buildHighlightExt(tokenHighlights ?? [], (value ?? '').length)),
+          importLinkPlugin,
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
             if (u.selectionSet) onSelectionChangeRef.current?.(u.state.selection.main.head);
@@ -274,7 +300,21 @@ export default function CodeEditor({
       }),
     });
     viewRef.current = view;
+
+    const onMetaDown = (e: KeyboardEvent) => {
+      if (e.key === 'Meta' && onImportClickRef.current) host.classList.add('meta-held');
+    };
+    const onMetaUp = (e: KeyboardEvent) => {
+      if (e.key === 'Meta') host.classList.remove('meta-held');
+    };
+    window.addEventListener('keydown', onMetaDown);
+    window.addEventListener('keyup', onMetaUp);
+    window.addEventListener('blur', onMetaUp as EventListener);
+
     return () => {
+      window.removeEventListener('keydown', onMetaDown);
+      window.removeEventListener('keyup', onMetaUp);
+      window.removeEventListener('blur', onMetaUp as EventListener);
       view.destroy();
       viewRef.current = null;
     };
