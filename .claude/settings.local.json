@@ -163,7 +163,11 @@
       "Bash(grep -v \".js$\\\\|\\\\.test\\\\.\\\\|node_modules\")",
       "Bash(grep -n \"^export default\\\\|return \\(\\\\|return \\($\\\\|className.*pages\\\\|panel-host\" /Users/aaron/Sites/apex/atom-crafter/src/panels/PagesPanel.tsx)",
       "Bash(pnpm dev *)",
-      "Bash(xxd)"
+      "Bash(xxd)",
+      "Skill(domain-modeling)",
+      "Bash(npm show *)",
+      "Bash(npm search *)",
+      "Bash(./node_modules/.bin/tsc --noEmit)"
     ]
   }
 }
