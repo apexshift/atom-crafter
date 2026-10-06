@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { parseLocalImports } from '../code-dock/codeDockBinding.ts';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState, Compartment } from '@codemirror/state';
 import { keymap, Decoration } from '@codemirror/view';
@@ -137,17 +138,18 @@ export type CodeEditorTokenHighlight = {
 };
 
 export interface CodeEditorProps {
-  id?: string;
-  value?: string;
-  language?: string;
-  onChange?: (text: string) => void;
-  onSave?: () => void;
-  onSelectionChange?: (position: number) => void;
-  revealLine?: number;
-  tokenHighlights?: CodeEditorTokenHighlight[];
-  readOnly?: boolean;
-  ariaLabel?: string;
-  className?: string;
+  id?: string | undefined;
+  value?: string | undefined;
+  language?: string | undefined;
+  onChange?: ((text: string) => void) | undefined;
+  onSave?: (() => void) | undefined;
+  onSelectionChange?: ((position: number) => void) | undefined;
+  revealLine?: number | undefined;
+  tokenHighlights?: CodeEditorTokenHighlight[] | undefined;
+  readOnly?: boolean | undefined;
+  ariaLabel?: string | undefined;
+  className?: string | undefined;
+  onImportClick?: ((path: string) => void) | undefined;
 }
 
 function buildHighlightExt(highlights: CodeEditorTokenHighlight[], docLength: number) {
@@ -170,6 +172,7 @@ export default function CodeEditor({
   readOnly,
   ariaLabel,
   className,
+  onImportClick,
 }: CodeEditorProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -181,6 +184,8 @@ export default function CodeEditor({
   onSelectionChangeRef.current = onSelectionChange;
   const highlightCompartmentRef = useRef(new Compartment());
   const readOnlyCompartmentRef = useRef(new Compartment());
+  const onImportClickRef = useRef(onImportClick);
+  onImportClickRef.current = onImportClick;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -252,6 +257,17 @@ export default function CodeEditor({
                 onSelectionChangeRef.current?.(view.state.selection.main.head)
               );
               return false;
+            },
+            click: (event, view) => {
+              if (!event.metaKey || !onImportClickRef.current) return false;
+              const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+              if (pos === null) return false;
+              const source = view.state.doc.toString();
+              const match = parseLocalImports(source).find((imp) => pos >= imp.from && pos <= imp.to);
+              if (!match) return false;
+              event.preventDefault();
+              onImportClickRef.current(match.path);
+              return true;
             },
           }),
         ],

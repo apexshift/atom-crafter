@@ -977,6 +977,7 @@ export default function App() {
     writeDockHeight(dockHeightStore, next, window.innerHeight);
   }, []);
   const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // file-only: { kind:'file', rel, title, language, … }
+  const [codeWinBuffer, setCodeWinBuffer] = useState<string | null>(null);
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
@@ -4240,7 +4241,8 @@ export default function App() {
   // Floating CodeWindow is file-only (assets / imported symbols). .astro
   // frontmatter / style / script / HTML route into the code dock (#104).
   const isFileWin = codeWin?.kind === "file";
-  const codeWinValue = isFileWin ? fileText : null;
+  const isStagedWin = isFileWin && !!(codeWin as CodeWin & { staged?: boolean })?.staged;
+  const codeWinValue = isFileWin ? (isStagedWin ? (codeWinBuffer ?? fileText) : fileText) : null;
 
   // Enter / “Edit code”: open the code dock.
   const openCodeDock = () => {
@@ -4326,6 +4328,61 @@ export default function App() {
     [project, frontmatterCode, currentPage, showToast],
   );
 
+  const openImportFile = useCallback(
+    async (spec: string) => {
+      if (!project || !currentPage) return;
+      const rp = await ipc.src.resolvePath({
+        projectPath: project.path,
+        fromFile: currentPage.path,
+        spec,
+      });
+      if (!rp.ok || !rp.value?.ok) {
+        showToast(`Couldn't resolve ${spec}`, "error");
+        return;
+      }
+      const rel: string = rp.value.rel as string;
+      const absPath = `${project.path}/${rel}`;
+      const ext = rel.slice(rel.lastIndexOf('.'));
+      let text = '';
+      if (ext === '.css') {
+        const r = await ipc.style.readFile(absPath);
+        if (!r.ok || typeof r.value?.css !== 'string') {
+          showToast(`Couldn't read ${rel}`, "error");
+          return;
+        }
+        text = r.value.css as string;
+      } else if (ext === '.astro') {
+        const r = await ipc.page.read(absPath);
+        if (!r.ok || !isPageReadResult(r.value) || typeof r.value.source !== 'string') {
+          showToast(`Couldn't read ${rel}`, "error");
+          return;
+        }
+        text = r.value.source;
+      } else {
+        const r = await ipc.src.readText({ projectPath: project.path, rel });
+        if (!r.ok || !isRecord(r.value) || typeof r.value.text !== 'string') {
+          showToast(`Couldn't read ${rel}`, "error");
+          return;
+        }
+        text = r.value.text;
+      }
+      const filename = rel.slice(rel.lastIndexOf('/') + 1);
+      const language = ext === '.css' ? 'css' : ext === '.astro' ? 'astro' : 'javascript';
+      setFileText(text);
+      setCodeWinBuffer(null);
+      setCodeWin({
+        kind: 'file',
+        rel,
+        title: filename,
+        language,
+        staged: true,
+        writeMode: ext === '.css' ? 'style' : ext === '.astro' ? 'page' : 'src',
+        absPath,
+      });
+    },
+    [project, currentPage, showToast],
+  );
+
   // File edits stream to disk (debounced) — the dev server picks them up.
   const fileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setAssetFileText = useCallback(
@@ -4346,6 +4403,24 @@ export default function App() {
     },
     [codeWin, project, showToast],
   );
+
+  const commitCodeWin = useCallback(async () => {
+    if (!codeWin || !codeWinBuffer || !project) return;
+    const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
+    const text = codeWinBuffer;
+    if (writeMode === 'style' && absPath) {
+      const r = await ipc.style.writeFile({ filePath: absPath, css: text });
+      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
+    } else if (writeMode === 'page' && absPath) {
+      const r = await ipc.page.writeRaw({ pagePath: absPath, source: text });
+      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
+    } else {
+      const r = await ipc.src.writeText({ projectPath: project.path, rel, text });
+      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
+    }
+    setFileText(text);
+    setCodeWinBuffer(null);
+  }, [codeWin, codeWinBuffer, project, showToast]);
 
   const editedRel = (() => {
     const top = editStack.length > 1 ? editStack[editStack.length - 1] : null;
@@ -5811,6 +5886,7 @@ export default function App() {
             path: currentPage?.path,
             projectPath: project?.path,
           })}
+          onImportClick={openImportFile}
         />
 
         {isFileWin && codeWinValue !== null && (
@@ -5820,8 +5896,10 @@ export default function App() {
             value={codeWinValue}
             editorKey={`file:${codeWin.rel}`}
             revealLine={codeWin.revealLine}
-            onChange={setAssetFileText}
-            onClose={() => setCodeWin(null)}
+            onChange={isStagedWin ? setCodeWinBuffer : setAssetFileText}
+            onSave={isStagedWin ? commitCodeWin : undefined}
+            isDirty={isStagedWin ? codeWinBuffer !== null : undefined}
+            onClose={() => { setCodeWin(null); setCodeWinBuffer(null); }}
           />
         )}
 

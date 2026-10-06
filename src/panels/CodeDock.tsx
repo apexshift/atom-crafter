@@ -29,6 +29,7 @@ export interface CodeDockProps {
   canvasSeq?: number | undefined;
   onApplySource?: ((source: string) => void) | undefined;
   editTarget?: EditTargetChrome | null | undefined;
+  onImportClick?: ((path: string) => void) | undefined;
 }
 
 export default function CodeDock({
@@ -43,6 +44,7 @@ export default function CodeDock({
   canvasSeq = 0,
   onApplySource,
   editTarget = null,
+  onImportClick,
 }: CodeDockProps) {
   const [buffer, setBuffer] = useState<string | null>(null);
   const [loadedAtSeq, setLoadedAtSeq] = useState(canvasSeq);
@@ -161,6 +163,7 @@ export default function CodeDock({
                 value={displayValue}
                 onSave={commit}
                 onChange={(next) => setBuffer(next)}
+                onImportClick={onImportClick}
               />
             </div>
           </div>

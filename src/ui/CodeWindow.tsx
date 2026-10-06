@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import CodeEditor from './CodeEditor.jsx';
 import { CloseIcon, CodeIcon } from '../icons/index.ts';
+import { confirmDialog } from './ConfirmDialog.jsx';
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 const MIN_W = 340;
@@ -10,18 +11,20 @@ const MIN_H = 220;
 type Rect = { x: number; y: number; w: number; h: number };
 
 export interface CodeWindowProps {
-  title?: string;
-  language?: string;
-  value?: string;
-  onChange?: (text: string) => void;
-  onClose?: () => void;
-  editorKey?: string | number;
-  revealLine?: number;
+  title?: string | undefined;
+  language?: string | undefined;
+  value?: string | undefined;
+  onChange?: ((text: string) => void) | undefined;
+  onClose?: (() => void) | undefined;
+  onSave?: (() => void) | undefined;
+  isDirty?: boolean | undefined;
+  editorKey?: string | number | undefined;
+  revealLine?: number | undefined;
 }
 
 // Floating, draggable, resizable code editor window. Non-modal: the rest of
 // the app stays interactive while it's open.
-export default function CodeWindow({ title, language, value, onChange, onClose, editorKey, revealLine }: CodeWindowProps): React.JSX.Element {
+export default function CodeWindow({ title, language, value, onChange, onClose, onSave, isDirty, editorKey, revealLine }: CodeWindowProps): React.JSX.Element {
   // Opens proportional to the window rather than at a fixed size: embeds and
   // frontmatter are usually real code, and a small default meant resizing it
   // every time. Capped so it stays a floating window on a wide monitor, and
@@ -37,6 +40,20 @@ export default function CodeWindow({ title, language, value, onChange, onClose, 
       h,
     };
   });
+
+  const handleClose = useCallback(async () => {
+    if (isDirty) {
+      const ok = await confirmDialog({
+        title: 'Unsaved changes',
+        body: 'You have unsaved changes — apply or discard?',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Cancel',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    onClose?.();
+  }, [isDirty, onClose]);
 
   const startDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.target instanceof Element && e.target.closest('button')) return;
@@ -100,15 +117,20 @@ export default function CodeWindow({ title, language, value, onChange, onClose, 
     >
       <div className="code-window-header" onPointerDown={startDrag}>
         <CodeIcon size={13} />
-        <span className="code-window-title">{title}</span>
+        <span className="code-window-title">{isDirty ? `${title} •` : title}</span>
         <span className="type-tag">{language}</span>
         <span style={{ flex: 1 }} />
-        <button className="ghost" title="Close (edits are saved live)" onClick={onClose}>
+        {isDirty && onSave ? (
+          <button type="button" className="ghost code-window-apply" onClick={onSave}>
+            Apply
+          </button>
+        ) : null}
+        <button className="ghost" title="Close" onClick={handleClose}>
           <CloseIcon size={12} />
         </button>
       </div>
       <div className="code-window-body">
-        <CodeEditor key={editorKey} language={language} value={value} onChange={onChange} revealLine={revealLine} />
+        <CodeEditor key={editorKey} language={language} value={value} onChange={onChange} onSave={onSave} revealLine={revealLine} />
       </div>
       <div className="cw-rz cw-rz-n" onPointerDown={startResize('n')} />
       <div className="cw-rz cw-rz-s" onPointerDown={startResize('s')} />
