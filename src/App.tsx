@@ -2365,13 +2365,56 @@ export default function App() {
       }
       const created = cr.value;
       const proj = projectRef.current;
-      if (proj) await rescan(proj.path);
+      const freshScan = proj ? await rescan(proj.path) : null;
+
+      const page = pageStateRef.current.currentPage;
+      const model = pageStateRef.current.pageState?.model;
+      const freshInsertables = freshScan
+        ? [...(freshScan.components ?? []), ...(freshScan.layouts ?? [])]
+        : null;
+      const comp = freshInsertables?.find((c) => c.name === name);
+      if (page && model && comp?.path) {
+        const selId = selectedIdRef.current;
+        const selNode = selId ? findNodeById(model.nodes, selId) : null;
+        const selComp =
+          selNode?.kind === "component"
+            ? freshInsertables?.find((c) => c.name === selNode.name)
+            : null;
+        const hasDefaultSlot = (selComp?.slots ?? []).includes("default");
+        const target: MoveTarget =
+          selNode && hasDefaultSlot
+            ? {
+                parentId: selNode.id,
+                index: Array.isArray(selNode.children)
+                  ? selNode.children.length
+                  : 0,
+              }
+            : { parentId: null, index: model.nodes.length };
+        const paths = await resolveImportPath(comp.path);
+        let nodeId: string | null = null;
+        applyMutation(
+          (m) => {
+            const result = insertComponent(m, {
+              name: comp.name,
+              target,
+              importPaths: paths,
+              slots: comp.slots,
+              slotText: false,
+            });
+            nodeId = result.nodeId ?? null;
+            return result;
+          },
+          { immediate: true },
+        );
+        if (nodeId) setSelectedId(nodeId);
+      }
+
       await openComponent(name, undefined, 0, created.path);
       showToast(
         `Created ${typeof created.rel === "string" ? created.rel : name}`,
       );
     },
-    [openComponent, rescan, showToast],
+    [openComponent, rescan, showToast, resolveImportPath, applyMutation],
   );
 
   // ----------------------------------------------------------------

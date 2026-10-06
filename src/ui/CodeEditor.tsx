@@ -307,6 +307,7 @@ export default function CodeEditor({
     const onMetaUp = (e: KeyboardEvent) => {
       if (e.key === 'Meta') host.classList.remove('meta-held');
     };
+    // widget-local: tracks Cmd hold to underline followable imports; never matched by the command registry
     window.addEventListener('keydown', onMetaDown);
     window.addEventListener('keyup', onMetaUp);
     window.addEventListener('blur', onMetaUp as EventListener);
