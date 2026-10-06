@@ -4,10 +4,11 @@ import { EditorState, Compartment } from '@codemirror/state';
 import { keymap, Decoration } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { css } from '@codemirror/lang-css';
-import { html } from '@codemirror/lang-html';
-import { javascript } from '@codemirror/lang-javascript';
+import { html, htmlLanguage } from '@codemirror/lang-html';
+import { javascript, javascriptLanguage } from '@codemirror/lang-javascript';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { syntaxHighlighting, HighlightStyle, LanguageDescription } from '@codemirror/language';
+import { syntaxHighlighting, HighlightStyle, LanguageDescription, LanguageSupport } from '@codemirror/language';
+import { parseMixed } from '@lezer/common';
 import { search } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 
@@ -105,6 +106,30 @@ export const appHighlight = syntaxHighlighting(
   )
 );
 
+// Mixed-language Astro support: TypeScript inside ---...--- frontmatter fences,
+// HTML for the template section. Uses parseMixed to inject the JS parser for
+// the frontmatter region without a dedicated Lezer grammar.
+function astro(): LanguageSupport {
+  const astroLanguage = htmlLanguage.configure({
+    wrap: parseMixed((node, input) => {
+      if (node.type.name !== 'Document') return null;
+      const text = input.read(0, input.length);
+      if (!text.startsWith('---')) return null;
+      const eol = text.indexOf('\n', 3);
+      if (eol === -1 || text.slice(3, eol).trim() !== '') return null;
+      const close = text.indexOf('\n---', eol);
+      if (close === -1) return null;
+      const closeLineEnd = close + 4;
+      if (closeLineEnd < text.length && text[closeLineEnd] !== '\n' && text[closeLineEnd] !== '\r') return null;
+      return { parser: javascriptLanguage.parser, overlay: [{ from: eol + 1, to: close }] };
+    }),
+  });
+  return new LanguageSupport(astroLanguage, [
+    javascript().support,
+    html().support,
+  ]);
+}
+
 export type CodeEditorTokenHighlight = {
   from: number;
   to: number;
@@ -163,7 +188,9 @@ export default function CodeEditor({
     const lang =
       language === 'css'
         ? css()
-        : language === 'html'
+        : language === 'astro'
+          ? astro()
+          : language === 'html'
           ? // Astro markup is mostly HTML tags/attrs; matchClosingTags off so
             // incomplete mid-edit markup does not fight the cursor.
             html({ matchClosingTags: false })

@@ -157,11 +157,8 @@ export default function CodeDock({
         ) : (
           <div className="code-dock-pane" style={{ flex: 1 }}>
             <div className="code-dock-pane-body">
-              {/* codemirror-lang-astro evaluated: +~60 kB and a lezer
-                  grammar build step; html covers tag/attr highlighting
-                  adequately so the fallback is used here. */}
               <CodeEditor
-                language="html"
+                language="astro"
                 value={displayValue}
                 onSave={commit}
                 onChange={(next) => setBuffer(next)}
