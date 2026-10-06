@@ -108,7 +108,6 @@ import {
 import { cleanError, stripAnsi } from "./cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
 import type { GitInfo, GitResolveMergeRequest } from "./ipc";
-import type { PaneId, DockSelection } from "./code-dock/codeDockBinding.ts";
 import type { Breakpoint } from "./breakpointEditing.ts";
 import type {
   WireConflictResult,
@@ -132,12 +131,6 @@ import {
   readDockHeight,
   writeDockHeight,
 } from "./bottomDockHeight.ts";
-import {
-  applyPane,
-  EMPTY,
-  REFUSE,
-  routeSelectionToPane,
-} from "./code-dock/codeDockBinding.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
 import {
   matchEvent,
@@ -154,7 +147,6 @@ import {
   TOOLTIP_WARMUP_MS,
 } from "./shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../shared/shortcuts/registry.ts";
-import { getTemplateCodec } from "./templateCodec.ts";
 import {
   insertNode,
   insertComponent,
@@ -382,7 +374,6 @@ type CodeWin = {
   [key: string]: unknown;
 };
 
-type DockNudge = { pane: PaneId; seq: number };
 
 type PreviewInfo = {
   url: string;
@@ -973,9 +964,11 @@ export default function App() {
   const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
   const [codeFullscreen, setCodeFullscreen] = useState(false);
-  // Selection-driven focus into the dock (#104): expand the matching pane.
-  // `seq` bumps so re-routing the same pane still nudges after collapse.
-  const [dockNudge, setDockNudge] = useState<DockNudge | null>(null); // { pane, seq }
+  // Increments on canvas mutations while the code dock is open, so the dock
+  // can warn before staged edits would overwrite canvas changes.
+  const [canvasSeq, setCanvasSeq] = useState(0);
+  const codeOpenRef = useRef(codeOpen);
+  codeOpenRef.current = codeOpen;
   const [dockHeight, setDockHeight] = useState(() =>
     readDockHeight(dockHeightStore),
   );
@@ -988,7 +981,6 @@ export default function App() {
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
-  const cssCanvasReloadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fileText, setFileText] = useState(""); // loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
@@ -3844,6 +3836,11 @@ export default function App() {
 
   const model = pageState?.editable ? pageState.model : null;
 
+  // Track canvas mutations while the code dock is open for conflict detection.
+  useEffect(() => {
+    if (codeOpenRef.current) setCanvasSeq((s) => s + 1);
+  }, [model]);
+
   // The frontmatter as one editable code block (imports + everything else,
   // matching how the file is serialized).
   const frontmatterCode = model
@@ -3913,13 +3910,6 @@ export default function App() {
     }
   }, [selectedId, selectsComponentOrLayout]);
 
-  // Navigator selection as the code dock binding understands it.
-  const dockSelection: DockSelection =
-    !selectedId || !selectedNode
-      ? { type: "none" }
-      : selectedId === "frontmatter" || selectedNode.kind === "frontmatter"
-        ? { type: "frontmatter" }
-        : { type: "node", node: selectedNode };
 
   // What the Components panel's create button would act on: the name to suggest
   // for the selected element, or why there's nothing to make a component from.
@@ -4252,18 +4242,14 @@ export default function App() {
   const isFileWin = codeWin?.kind === "file";
   const codeWinValue = isFileWin ? fileText : null;
 
-  // Enter / “Edit code”: open or focus the matching dock pane. Returns whether
-  // the key/action was handled so Enter can stay a no-op on empty-matrix sels.
-  const openOrFocusCodeDock = () => {
-    const pane = routeSelectionToPane(dockSelection);
-    if (!pane) return false;
+  // Enter / “Edit code”: open the code dock.
+  const openCodeDock = () => {
     setTermOpen(false);
     setCodeOpen(true);
-    setDockNudge((prev) => ({ pane, seq: (prev?.seq ?? 0) + 1 }));
     return true;
   };
   // Read by the keydown effect, which is set up long before this exists.
-  openCodeDockRef.current = openOrFocusCodeDock;
+  openCodeDockRef.current = openCodeDock;
 
   // Opens a public/ text file in the floating editor.
   const openAssetFile = useCallback(
@@ -5667,7 +5653,7 @@ export default function App() {
                       }
                       setNodeInline(selectedId, asNodes);
                     }}
-                    onOpenCode={openOrFocusCodeDock}
+                    onOpenCode={openCodeDock}
                     onSetFrontmatter={setExtraFrontmatter}
                     frontmatterSource={frontmatterCode}
                     onOpenSymbol={openSymbolFile}
@@ -5765,7 +5751,7 @@ export default function App() {
                       }
                       setNodeInline(selectedId, asNodes);
                     }}
-                    onOpenCode={openOrFocusCodeDock}
+                    onOpenCode={openCodeDock}
                     onSetFrontmatter={setExtraFrontmatter}
                     frontmatterSource={frontmatterCode}
                     onOpenSymbol={openSymbolFile}
@@ -5813,73 +5799,18 @@ export default function App() {
           onClose={() => setCodeOpen(false)}
           height={dockHeight}
           onHeightChange={setSharedDockHeight}
-          model={model}
-          selection={dockSelection}
-          nudge={dockNudge}
+          source={pageState?.source}
+          format={pageState?.model?.format}
+          canvasSeq={canvasSeq}
+          onApplySource={(src) => {
+            setRawSource(src);
+          }}
           editTarget={editTargetChrome({
             kind: currentPage?.kind || "",
             name: currentPage?.name || "",
             path: currentPage?.path,
             projectPath: project?.path,
           })}
-          codec={getTemplateCodec()}
-          onApplyPane={(pane, value) => {
-            if (!model) return { ok: false, reason: REFUSE.missingTarget };
-            const codec = getTemplateCodec();
-            // Codec is only required for HTML round-trip. Frontmatter / CSS / JS
-            // must not refuse when the bridge is briefly unavailable.
-            if (pane === "html" && !codec) {
-              return { ok: false, reason: EMPTY.htmlNoCodec };
-            }
-
-            // Validate before mutating so HTML refuses stay inline (no toast /
-            // history). Same applyPane path CodeWindow used via setNodeText.
-            const preview = applyPane(model, pane, value, dockSelection, codec);
-            if (!preview.ok) return preview;
-
-            let applied = false;
-            let refused = null;
-            applyMutation(
-              (m) => {
-                const result = applyPane(m, pane, value, dockSelection, codec);
-                if (!result.ok) {
-                  refused = result;
-                  return {
-                    model: m,
-                    toast: { kind: "error", msg: result.reason },
-                  };
-                }
-                applied = true;
-                return { model: result.model };
-              },
-              {
-                // Same debounce as the old CodeWindow path for CSS/JS (300ms).
-                // 'live' (120ms) raced Astro's style-module transform and made
-                // the canvas one edit behind more often.
-                immediate: false,
-                coalesceKey:
-                  pane === "css" || pane === "js"
-                    ? `text:dock-${pane}`
-                    : `code-dock:${pane}`,
-              },
-            );
-            if (refused) return refused;
-            if (!applied) return { ok: false, reason: REFUSE.missingTarget };
-            // After the model commit — bumping inside the mutation ran a styles
-            // panel rescan against the previous host.nodes and left it stale.
-            if (pane === "css") {
-              bumpHistoryTick();
-              // Persist is debounced 300ms; style nudge is +150ms. Reload modules
-              // after both so the canvas picks up the written CSS without a
-              // manual refresh (styles panel already reads the in-memory model).
-              if (cssCanvasReloadRef.current != null)
-                clearTimeout(cssCanvasReloadRef.current);
-              cssCanvasReloadRef.current = setTimeout(() => {
-                tellCanvas({ type: "avb:reload-styles" });
-              }, 500);
-            }
-            return preview;
-          }}
         />
 
         {isFileWin && codeWinValue !== null && (

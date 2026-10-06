@@ -116,6 +116,7 @@ export interface CodeEditorProps {
   value?: string;
   language?: string;
   onChange?: (text: string) => void;
+  onSave?: () => void;
   onSelectionChange?: (position: number) => void;
   revealLine?: number;
   tokenHighlights?: CodeEditorTokenHighlight[];
@@ -137,6 +138,7 @@ export default function CodeEditor({
   value,
   language,
   onChange,
+  onSave,
   onSelectionChange,
   revealLine,
   tokenHighlights,
@@ -148,6 +150,8 @@ export default function CodeEditor({
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
   const highlightCompartmentRef = useRef(new Compartment());
@@ -195,7 +199,10 @@ export default function CodeEditor({
           basicSetup,
           // CodeMirror 6 leaves Tab for focus movement. In a code pane Tab
           // should indent (and Shift-Tab outdent), matching the style-panel editor.
-          keymap.of([indentWithTab]),
+          keymap.of([
+            indentWithTab,
+            { key: 'Mod-s', run: () => { onSaveRef.current?.(); return true; } },
+          ]),
           // ⌘F opens at the TOP of the editor. The panel takes a couple of rows
           // wherever it goes; at the bottom it lands over the end of the file,
           // which is where a search that has run puts you.
