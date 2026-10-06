@@ -10,6 +10,7 @@ export type EditTargetInput = {
 };
 
 export type EditTargetChrome = {
+  kind: string;
   name: string;
   path: string;
 };
@@ -34,6 +35,7 @@ export function editTargetChrome(
   // Drill-in and layout files are opened as kind: 'component' (see openComponent).
   if (target.kind !== 'component') return null;
   return {
+    kind: target.kind,
     name: target.name,
     path: relativePath(target.path, target.projectPath),
   };

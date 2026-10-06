@@ -111,7 +111,13 @@ export default function CodeDock({
       )}
 
       <div className="code-dock-bar">
-        <span className="code-dock-title">{isDirty ? 'Code •' : 'Code'}</span>
+        <span className="code-dock-title">{isDirty && !editTarget ? 'Code •' : 'Code'}</span>
+        {editTarget ? (
+          <div className="code-dock-file-chip" data-kind={editTarget.kind}>
+            <span className="code-dock-file-chip-name">{editTarget.name}{isDirty ? ' •' : ''}</span>
+            <span className="code-dock-file-chip-path">{editTarget.path}</span>
+          </div>
+        ) : null}
         <span className="spacer" />
         <FloatingDelayGroup
           delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
@@ -143,13 +149,6 @@ export default function CodeDock({
           </ShortcutTooltip>
         </FloatingDelayGroup>
       </div>
-
-      {editTarget ? (
-        <div className="code-dock-edit-target" title={editTarget.path}>
-          <span className="code-dock-edit-target-name">{editTarget.name}</span>
-          <span className="code-dock-edit-target-path">{editTarget.path}</span>
-        </div>
-      ) : null}
 
       <div className="code-dock-panes">
         {!editable ? (
