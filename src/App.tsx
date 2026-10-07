@@ -873,44 +873,44 @@ function holdsInlineText(node: Node | null | undefined): boolean {
 }
 
 export default function App() {
-  const [project, setProject] = useState<ProjectRef | null>(null); // {path, name}
-  const [scan, setScan] = useState<ProjectScan>({
+  const [project, setProject] = useState<ProjectRef | null>(null); // [page-model] {path, name}
+  const [scan, setScan] = useState<ProjectScan>({ // [page-model]
     pages: [],
     layouts: [],
     components: [],
   });
-  const [projectClasses, setProjectClasses] = useState<string[]>([]);
-  const [currentPage, setCurrentPage] = useState<CurrentPage | null>(null); // active file {path, name, route?, kind}
+  const [projectClasses, setProjectClasses] = useState<string[]>([]); // [page-model]
+  const [currentPage, setCurrentPage] = useState<CurrentPage | null>(null); // [page-model] active file {path, name, route?, kind}
   // Drill-down trail: [page, component, nested component, …]. The last entry
   // is what's on screen; anything before it is what Back/Escape returns to.
-  const [editStack, setEditStack] = useState<EditStackEntry[]>([]);
+  const [editStack, setEditStack] = useState<EditStackEntry[]>([]); // [workspace]
   // Classes the selected element actually carries on the page, reported by the
   // preview. An expression-valued class attribute (`class:list={[…]}`,
   // `class={x}`) has no readable text in the source, so this is what lets the
   // style panel show the classes this instance resolved to.
-  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]); // [selection]
   // Which selection the classes above describe, and a counter that lets the
   // effect below re-check the moment a report lands rather than on a timer.
   const classesForRef = useRef<string | null>(null);
-  const [classesTick, setClassesTick] = useState(0);
-  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null); // navigator row hover
+  const [classesTick, setClassesTick] = useState(0); // [selection]
+  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null); // [selection] navigator row hover
   // Paths the page reports as having actually rendered something. Null until
   // the page has said anything, which is not the same as "nothing rendered".
-  const [renderedPaths, setRenderedPaths] = useState<RenderedPathsSet>(null);
+  const [renderedPaths, setRenderedPaths] = useState<RenderedPathsSet>(null); // [canvas]
   // Nodes the page says are there but taking no part: display:none, and
   // pointer-events:none. Marked in the navigator (see StructurePanel).
-  const [nodeStates, setNodeStates] = useState<NodeStatesMap>(null);
+  const [nodeStates, setNodeStates] = useState<NodeStatesMap>(null); // [canvas]
   // path -> the classes that node rendered with, for labelling rows whose
   // class is an expression the source can't resolve.
-  const [nodeClasses, setNodeClasses] = useState<NodeClassesMap>(null);
-  const [devUrl, setDevUrl] = useState<string | null>(null);
-  const [trailingSlash, setTrailingSlash] = useState("ignore");
-  const [devStatus, setDevStatus] = useState("off"); // off | starting | on
-  const [devLog, setDevLog] = useState("");
-  const [devDiag, setDevDiag] = useState<DevDiag | null>(null); // {kind, nodePath, nodeVersion, …}
-  const [busy, setBusy] = useState<string | null>(null); // string message
-  const [toast, setToast] = useState<PageToast | null>(null); // {msg, kind}
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [nodeClasses, setNodeClasses] = useState<NodeClassesMap>(null); // [canvas]
+  const [devUrl, setDevUrl] = useState<string | null>(null); // [dev-server]
+  const [trailingSlash, setTrailingSlash] = useState("ignore"); // [dev-server]
+  const [devStatus, setDevStatus] = useState("off"); // [dev-server] off | starting | on
+  const [devLog, setDevLog] = useState(""); // [dev-server]
+  const [devDiag, setDevDiag] = useState<DevDiag | null>(null); // [dev-server] {kind, nodePath, nodeVersion, …}
+  const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
+  const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
+  const [refreshKey, setRefreshKey] = useState(0); // [canvas]
   // Concrete paths behind a dynamic route, and which one the canvas is showing.
   type DynamicEntry = {
     route?: string;
@@ -918,23 +918,23 @@ export default function App() {
     props?: unknown;
     [key: string]: unknown;
   };
-  const [dynamicPaths, setDynamicPaths] = useState<DynamicEntry[]>([]);
+  const [dynamicPaths, setDynamicPaths] = useState<DynamicEntry[]>([]); // [page-model]
   // Routes the dev server serves that aren't files here — pages an integration
   // injected. A project can consist entirely of these (a site whose pages ship
   // in a package), in which case they are the only pages there are to show.
-  const [injectedRoutes, setInjectedRoutes] = useState<InjectedRoute[]>([]);
+  const [injectedRoutes, setInjectedRoutes] = useState<InjectedRoute[]>([]); // [page-model]
   // One sampled entry per collection the open file reads by name, for the
   // binding picker. Keyed by collection; a name present with a null value has
   // been asked for and has no answer, which stops it being asked again.
-  const [collectionSamples, setCollectionSamples] = useState<
+  const [collectionSamples, setCollectionSamples] = useState< // [page-model]
     Record<string, unknown>
   >({});
   // Every collection the project has, so data anywhere in the site is
   // reachable from the picker — not only what this page already reads.
-  const [collections, setCollections] = useState<CollectionInfo[]>([]);
+  const [collections, setCollections] = useState<CollectionInfo[]>([]); // [page-model]
   const sampleAskedRef = useRef<Set<string>>(new Set());
-  const [dynamicIndex, setDynamicIndex] = useState(0);
-  const [dynamicError, setDynamicError] = useState<string | null>(null);
+  const [dynamicIndex, setDynamicIndex] = useState(0); // [page-model]
+  const [dynamicError, setDynamicError] = useState<string | null>(null); // [page-model]
   const leftTab = usePanelStore(selectPanelView('manager'));
   const setManagerView = usePanelStore((s) => s.setView);
   const leftTabRef = useRef<string | null>(leftTab);
@@ -944,56 +944,56 @@ export default function App() {
     open: false,
     path: null,
   });
-  const [cmsRel, setCmsRel] = useState<string | null>(null); // JSON file open in the CMS editor
+  const [cmsRel, setCmsRel] = useState<string | null>(null); // [cms] JSON file open in the CMS editor
   // Content collection open in the schema-driven editor. Only one of the two
   // is ever open: they edit the same kind of thing in two different ways.
-  const [contentName, setContentName] = useState<string | null>(null);
+  const [contentName, setContentName] = useState<string | null>(null); // [cms]
   // Which stylesheet group the variables sheet is showing: { file, index }.
-  const [varsGroup, setVarsGroup] = useState<VarsGroup | null>(null);
-  const [cmsTick, setCmsTick] = useState(0); // bumped on save, refreshes counts
-  const [cmsSettings, setCmsSettings] = useState(false); // editing that collection's fields
-  const [inPreview, setInPreview] = useState(false); // interactive full-site preview
-  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [varsGroup, setVarsGroup] = useState<VarsGroup | null>(null); // [workspace]
+  const [cmsTick, setCmsTick] = useState(0); // [cms] bumped on save, refreshes counts
+  const [cmsSettings, setCmsSettings] = useState(false); // [cms] editing that collection's fields
+  const [inPreview, setInPreview] = useState(false); // [workspace] interactive full-site preview
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null); // [workspace]
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef<string | null>(null);
   const liveUrlRef = useRef<string | null>(null);
-  const [termOpen, setTermOpen] = useState(false); // bottom terminal dock
-  const [animOpen, setAnimOpen] = useState(false); // PROTOTYPE: animations editor overlay
-  const [codeOpen, setCodeOpen] = useState(false); // bottom code dock (mutually exclusive with terminal)
+  const [termOpen, setTermOpen] = useState(false); // [workspace] bottom terminal dock
+  const [animOpen, setAnimOpen] = useState(false); // [workspace] PROTOTYPE: animations editor overlay
+  const [codeOpen, setCodeOpen] = useState(false); // [workspace] bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
-  const [codeFullscreen, setCodeFullscreen] = useState(false);
+  const [codeFullscreen, setCodeFullscreen] = useState(false); // [workspace]
   // Increments on canvas mutations while the code dock is open, so the dock
   // can warn before staged edits would overwrite canvas changes.
-  const [canvasSeq, setCanvasSeq] = useState(0);
+  const [canvasSeq, setCanvasSeq] = useState(0); // [canvas]
   const codeOpenRef = useRef(codeOpen);
   codeOpenRef.current = codeOpen;
-  const [dockHeight, setDockHeight] = useState(() =>
+  const [dockHeight, setDockHeight] = useState(() => // [workspace]
     readDockHeight(dockHeightStore),
   );
-  const setSharedDockHeight = useCallback((next: number) => {
+  const setSharedDockHeight = useCallback((next: number) => { // [workspace]
     setDockHeight(next);
     writeDockHeight(dockHeightStore, next, window.innerHeight);
   }, []);
-  const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // file-only: { kind:'file', rel, title, language, … }
-  const [codeWinBuffer, setCodeWinBuffer] = useState<string | null>(null);
+  const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // [workspace] file-only: { kind:'file', rel, title, language, … }
+  const [codeWinBuffer, setCodeWinBuffer] = useState<string | null>(null); // [workspace]
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
-  const [fileText, setFileText] = useState(""); // loaded text for kind:'file'
+  const [fileText, setFileText] = useState(""); // [workspace] loaded text for kind:'file'
   // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
   // not silently drop the user out of the view they picked (which would
   // reload every preview iframe and flash the canvas white).
-  const [device, setDevice] = useState("desktop");
+  const [device, setDevice] = useState("desktop"); // [canvas]
   // The project's breakpoint list (#210) — read once per project open from
   // atomcrafter.breakpoints.json, and the single source both the canvas buttons
   // and the style panel's breakpoint list render from, so a breakpoint
   // resolves to the same width in both.
-  const [breakpoints, setBreakpoints] =
+  const [breakpoints, setBreakpoints] = // [canvas]
     useState<Breakpoint[]>(DEFAULT_BREAKPOINTS);
-  useEffect(() => {
+  useEffect(() => { // [canvas]
     if (!project?.path) return undefined;
     let live = true;
     ipc.breakpoints.read().then((r) => {
@@ -1013,50 +1013,50 @@ export default function App() {
   // here (rather than inside the popover) keeps atomcrafter.breakpoints.json in
   // sync with the one piece of state the canvas buttons and style panel both
   // already render from.
-  const updateBreakpoints = useCallback((next: Breakpoint[]) => {
+  const updateBreakpoints = useCallback((next: Breakpoint[]) => { // [canvas]
     setBreakpoints(next);
     ipc.breakpoints.write({ breakpoints: next });
   }, []);
   // Bumped every time the page itself makes the selection, so the navigator
   // scrolls the row into view — a counter, not the id, so clicking the same
   // element twice still reveals it.
-  const [revealTick, setRevealTick] = useState(0);
+  const [revealTick, setRevealTick] = useState(0); // [selection]
   // ⌘Enter asks the props panel to open Settings and take the caret into the
   // class field — a counter, so pressing it again re-focuses.
   // Git state, read here so the History panel and the title-bar chip cannot
   // disagree about which branch is checked out. The chip still refreshes it on
   // its own schedule; this is the copy the panel reads.
-  const [gitInfo, setGitInfo] = useState<GitInfo | null>(null);
+  const [gitInfo, setGitInfo] = useState<GitInfo | null>(null); // [git]
   // The commit being previewed, or null for the working tree. See phase 4:
   // while this is set the canvas points at a separate server and the editor is
   // read-only.
-  const [previewRef, setPreviewRef] = useState<string | null>(null);
-  const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // {url, subject, when}
-  const [classFocus, setClassFocus] = useState(0);
-  const [contentFocus, setContentFocus] = useState(0);
+  const [previewRef, setPreviewRef] = useState<string | null>(null); // [git]
+  const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // [git] {url, subject, when}
+  const [classFocus, setClassFocus] = useState(0); // [selection]
+  const [contentFocus, setContentFocus] = useState(0); // [selection]
   // The asset request a field is waiting on, and the tab to go back to once
   // it's answered — "Choose Image…" borrows the left panel rather than
   // opening a window over the canvas.
-  const [assetPick, setAssetPick] = useState<AssetPickRequest | null>(null);
+  const [assetPick, setAssetPick] = useState<AssetPickRequest | null>(null); // [workspace]
   const tabBeforePick = useRef<string | null>(null);
   // Bumped by ⌘⇧A: the Components panel opens its naming dialog when it changes.
-  const [createRequest, setCreateRequest] = useState(0);
+  const [createRequest, setCreateRequest] = useState(0); // [workspace]
   // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
-  const [commitRequest, setCommitRequest] = useState(0);
-  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>(
+  const [commitRequest, setCommitRequest] = useState(0); // [git]
+  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>( // [git]
     null,
   );
   // Branch switch refused because uncommitted work cannot come along —
   // { from, branch, files }. Same question the chip asks; History opens it too.
-  const [branchSwitch, setBranchSwitch] = useState<BranchSwitch | null>(null);
-  const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null);
+  const [branchSwitch, setBranchSwitch] = useState<BranchSwitch | null>(null); // [git]
+  const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null); // [git]
 
   // A layout is just a component that lives in src/layouts — it can be
   // placed on a page like any other. Every lookup that answers "what do we
   // know about the component named X" has to search both lists, or a placed
   // layout would come back with no props, no slots and no rest support.
   // Components win a name collision: they're the more likely intent.
-  const insertables = useMemo(
+  const insertables = useMemo( // [page-model]
     () => [...scan.components, ...scan.layouts],
     [scan.components, scan.layouts],
   );
@@ -1073,7 +1073,7 @@ export default function App() {
   // are. It is always about whatever is selected right now — the canvas is
   // asked for the tracked path — so this records which element it answered
   // for, which is what lets the panel tell a fresh answer from a stale one.
-  const receiveClasses = useCallback((list: string[]) => {
+  const receiveClasses = useCallback((list: string[]) => { // [selection]
     classesForRef.current = selectedIdRef.current;
     setSelectedClasses(list);
     setClassesTick((n) => n + 1);
@@ -1093,7 +1093,7 @@ export default function App() {
   // project's Astro, uninstalled deps). Only asked for once it has failed —
   // the answer is what the offline pane explains instead of a raw log.
   // projectRef is declared further down, but this only reads it when called.
-  const diagnose = useCallback(() => {
+  const diagnose = useCallback(() => { // [dev-server]
     const p = projectRef.current?.path;
     if (!p) return;
     ipc.dev.diagnose(p).then((r) => {
@@ -1107,7 +1107,7 @@ export default function App() {
 
   // `picked` is passed as literal true by the pick itself — the Cancel button
   // hands this its click event, which must not read as a pick.
-  const endAssetPick = useCallback((picked?: boolean | Event) => {
+  const endAssetPick = useCallback((picked?: boolean | Event) => { // [workspace]
     clearAssetRequest();
     setAssetPick(null);
     if (usePanelStore.getState().manager.view === "assets") {
@@ -1119,7 +1119,7 @@ export default function App() {
     if (picked === true) setRevealTick((n) => n + 1);
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     return onAssetRequest((req) => {
       if (!req) return; // cleared from this side already
       setAssetPick({
@@ -1137,7 +1137,7 @@ export default function App() {
     });
   }, [endAssetPick]);
 
-  const showToast = useCallback<ShowToastFn>((msg, kind = "info") => {
+  const showToast = useCallback<ShowToastFn>((msg, kind = "info") => { // [workspace]
     const toastKind: PageToast["kind"] =
       kind === "error" || kind === "success" || kind === "info" ? kind : "info";
     setToast({ msg, kind: toastKind });
@@ -1145,14 +1145,14 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const persistPage = useCallback(
+  const persistPage = useCallback( // [page-model]
     async (pagePath: string, model: PageModel) => {
       const r = await ipc.page.write({ pagePath, model });
       if (!r.ok) throw new Error(r.error.message);
     },
     [],
   );
-  const persistSource = useCallback(
+  const persistSource = useCallback( // [page-model]
     async (pagePath: string, source: string) => {
       const r = await ipc.page.writeRaw({ pagePath, source });
       if (!r.ok) throw new Error(r.error.message);
@@ -1195,7 +1195,7 @@ export default function App() {
   // Engine-backed breakpoint actions (#214): base flip / pause / delete rewrite
   // every compiled style-model file as one grouped undo command. Plain list
   // edits (add/rename/reorder/icon) still go through updateBreakpoints alone.
-  const handleBreakpointSetBase = useCallback(
+  const handleBreakpointSetBase = useCallback( // [canvas]
     async (id: string) => {
       const next = setBaseBreakpoint(breakpoints, id);
       if (next === breakpoints) return;
@@ -1212,7 +1212,7 @@ export default function App() {
     [breakpoints, pushCommand, showToast],
   );
 
-  const handleBreakpointPause = useCallback(
+  const handleBreakpointPause = useCallback( // [canvas]
     async (id: string, paused: boolean) => {
       const next = pauseBreakpoint(breakpoints, id, paused);
       if (next === breakpoints) return;
@@ -1227,7 +1227,7 @@ export default function App() {
     [breakpoints, pushCommand, showToast],
   );
 
-  const handleBreakpointDelete = useCallback(
+  const handleBreakpointDelete = useCallback( // [canvas]
     async (id: string) => {
       const target = breakpoints.find((bp) => bp.id === id);
       if (!target || target.base) return;
@@ -1267,7 +1267,7 @@ export default function App() {
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
 
-  useEffect(() => {
+  useEffect(() => { // [dev-server]
     const offProgress = ipc.dev.onProgress((data: unknown) => {
       const message = isRecord(data) ? data.message : undefined;
       setBusy(typeof message === "string" ? message : null);
@@ -1307,7 +1307,7 @@ export default function App() {
   // which is here because that has happened before). The ref is current by the
   // time a probe actually runs, and the watch has no reason to be rebuilt just
   // because the route changed.
-  useEffect(() => {
+  useEffect(() => { // [dev-server]
     if (!devUrl) return undefined;
     // Both of these arrive with the main process, which does not reload when the
     // renderer does (see VITE_DEV_SERVER_URL): a renderer newer than the bridge
@@ -1353,7 +1353,7 @@ export default function App() {
   // Project lifecycle
   // ----------------------------------------------------------------
 
-  const rescan = useCallback(
+  const rescan = useCallback( // [page-model]
     async (projectPath: string): Promise<ProjectScan | null> => {
       const r = await ipc.project.scan(projectPath);
       const result = r.ok && isProjectScan(r.value) ? r.value : null;
@@ -1374,7 +1374,7 @@ export default function App() {
     [],
   );
 
-  const startPreview = useCallback(
+  const startPreview = useCallback( // [dev-server]
     async (projectPath: string) => {
       setDevStatus("starting");
       const result = await ipc.dev.startServer(projectPath);
@@ -1419,7 +1419,7 @@ export default function App() {
     [showToast, diagnose],
   );
 
-  const loadProject = useCallback(
+  const loadProject = useCallback( // [page-model]
     async (projectPath: string) => {
       const name =
         projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
@@ -1464,7 +1464,7 @@ export default function App() {
   // under a project that was open. Null on a cold start and after a window
   // somebody closed, both of which belong on the welcome screen.
   const reopenedRef = useRef(false);
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     if (reopenedRef.current) return;
     reopenedRef.current = true;
     ipc.project
@@ -1486,7 +1486,7 @@ export default function App() {
   // still here when the next one opens. `next` is the project to open after,
   // which main holds for the window that comes back: a choice made before a
   // reload has to survive it. Anything unsaved goes to disk first.
-  const leaveProject = useCallback(
+  const leaveProject = useCallback( // [page-model]
     async (next: string | null = null) => {
       await flushSave();
       await ipc.project.close(next);
@@ -1494,7 +1494,7 @@ export default function App() {
     [flushSave],
   );
 
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     const offClose = ipc.menu.on("closeProject", () => {
       if (projectRef.current) void leaveProject(null);
     });
@@ -1521,7 +1521,7 @@ export default function App() {
   // Opens any .astro file for editing — a page, or a component drilled into.
   // `currentPage` is simply whatever is being edited, so saving, undo, the
   // navigator, and the props panel all follow without special cases.
-  const openFile = useCallback(
+  const openFile = useCallback( // [page-model]
     async (entry: CurrentPage) => {
       await flushSave();
       setCurrentPage(entry);
@@ -1551,9 +1551,9 @@ export default function App() {
   // What's typed in the URL bar while it's being edited; null means "show the
   // real one". Kept separate so the bar keeps tracking the canvas until you
   // actually start typing.
-  const [urlDraft, setUrlDraft] = useState<string | null>(null);
+  const [urlDraft, setUrlDraft] = useState<string | null>(null); // [workspace]
 
-  const selectPage = useCallback(
+  const selectPage = useCallback( // [page-model]
     async (page: ScanPage) => {
       // Opening a page from the switcher leaves any component drill-down.
       setEditStack([{ ...page, kind: "page" }]);
@@ -1565,7 +1565,7 @@ export default function App() {
   // An injected route has no file in this project to open — its source lives
   // in a dependency — so this points the canvas at it and leaves the editor
   // empty rather than pretending there is a model behind it.
-  const selectRoute = useCallback(
+  const selectRoute = useCallback( // [page-model]
     async (entry: InjectedRoute) => {
       await flushSave();
       setEditStack([]);
@@ -1585,7 +1585,7 @@ export default function App() {
   // editor to it rather than pointing the canvas somewhere the panels know
   // nothing about — the model and the canvas showing different pages is the
   // one state the app can't represent.
-  const goToUrl = useCallback(
+  const goToUrl = useCallback( // [page-model]
     (typed: string) => {
       setUrlDraft(null);
       const raw = String(typed || "").trim();
@@ -1614,7 +1614,7 @@ export default function App() {
   // events for files the app itself wrote moments earlier are suppressed (so
   // its own save isn't echoed back), which is exactly the case when you edit,
   // switch branch, and expect to see the other branch's content.
-  const reloadFromDisk = useCallback(async () => {
+  const reloadFromDisk = useCallback(async () => { // [page-model]
     const proj = projectRef.current;
     const open = pageStateRef.current.currentPage;
     if (!proj) return;
@@ -1648,7 +1648,7 @@ export default function App() {
   // Drill into a component: its own file becomes the edited document, and the
   // stack remembers what to come back to (pages and components alike, so
   // nesting works to any depth).
-  const openComponent = useCallback(
+  const openComponent = useCallback( // [workspace]
     async (
       name: string,
       hostPath: string | null | undefined,
@@ -1756,7 +1756,7 @@ export default function App() {
   );
 
   // Back out one level: to the parent component if nested, else to the page.
-  const closeComponent = useCallback(async () => {
+  const closeComponent = useCallback(async () => { // [workspace]
     const stack = editStackRef.current;
     if (stack.length < 2) return;
     const next = stack.slice(0, -1);
@@ -1768,10 +1768,10 @@ export default function App() {
   // restore the prior left tab when leaving back to a page.
   const definitionOpen =
     currentPage?.kind === "component" && !!currentPage.path;
-  const managerGroups = useMemo(() => railGroups(definitionOpen), [definitionOpen]);
+  const managerGroups = useMemo(() => railGroups(definitionOpen), [definitionOpen]); // [workspace]
   const definitionPath =
     definitionOpen && currentPage?.path ? currentPage.path : null;
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const prev = definitionGateRef.current;
     const open = definitionOpen;
     const path = definitionPath;
@@ -1808,7 +1808,7 @@ export default function App() {
   // read-only part is not decoration: the files behind that server are a
   // disposable checkout, so anything typed into them would be thrown away the
   // moment the preview ends, with nothing to say it had happened.
-  const previewCommit = useCallback(
+  const previewCommit = useCallback( // [git]
     async (commit: {
       hash: string;
       subject?: string;
@@ -1840,7 +1840,7 @@ export default function App() {
 
   // Named apart from exitPreview below, which is the app's own interactive
   // preview mode — a different thing entirely.
-  const exitCommitPreview = useCallback(async () => {
+  const exitCommitPreview = useCallback(async () => { // [git]
     setPreviewRef(null);
     setPreviewInfo(null);
     if (project) await ipc.preview.stop({ projectPath: project.path });
@@ -1848,14 +1848,14 @@ export default function App() {
 
   // Leaving the project (or closing it) must not leave a second server and a
   // checkout behind inside it.
-  useEffect(() => {
+  useEffect(() => { // [git]
     if (!project) return undefined;
     return () => {
       ipc.preview.stop({ projectPath: project.path });
     };
   }, [project?.path]);
 
-  const refreshGit = useCallback(async () => {
+  const refreshGit = useCallback(async () => { // [git]
     if (!project) return null;
     const r = await ipc.git.info(project.path);
     const info = r.ok ? r.value : null;
@@ -1863,7 +1863,7 @@ export default function App() {
     return info;
   }, [project]);
 
-  useEffect(() => {
+  useEffect(() => { // [git]
     refreshGit();
   }, [refreshGit, refreshKey]);
 
@@ -1871,7 +1871,7 @@ export default function App() {
   // External file changes → refresh panels
   // ----------------------------------------------------------------
 
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     const off = ipc.fs.onChanged(async (data: unknown) => {
       const filesUnknown = isRecord(data) ? data.files : undefined;
       const files = Array.isArray(filesUnknown)
@@ -1936,7 +1936,7 @@ export default function App() {
   const projectRef = useRef<ProjectRef | null>(null);
   projectRef.current = project;
 
-  const resolveImportPath = useCallback(
+  const resolveImportPath = useCallback( // [page-model]
     async (targetPath: string): Promise<ImportPaths> => {
       const page = pageStateRef.current.currentPage;
       if (!page?.path) throw new Error("No page open");
@@ -1960,7 +1960,7 @@ export default function App() {
   );
 
   // target: {parentId: string|null, index: number} | null (append at end)
-  const addComponent = useCallback(
+  const addComponent = useCallback( // [page-model]
     async (componentName: string, target: MoveTarget) => {
       const comp = insertables.find((c) => c.name === componentName);
       const page = pageStateRef.current.currentPage;
@@ -1993,7 +1993,7 @@ export default function App() {
   // The page values a subtree reads — the props it would need once it's a file
   // of its own. Asked twice (once to show in the dialog, once to act on) and
   // both times of the live model, so nothing can drift between them.
-  const propsNeededFor = useCallback((model: PageModel, node: Node) => {
+  const propsNeededFor = useCallback((model: PageModel, node: Node) => { // [page-model]
     if (!model || !node) return [];
     const scope = namesInScope(
       model.extraFrontmatter || "",
@@ -2008,7 +2008,7 @@ export default function App() {
   // Where a component is used, for the palette's instance count. Asked of the
   // project (not the open file) so it covers pages and components alike; the
   // component's own file is left out — a file is not one of its own users.
-  const componentUsage = useCallback(
+  const componentUsage = useCallback( // [page-model]
     async (comp: PaletteComponent): Promise<ComponentUsageResult> => {
       if (!projectRef.current?.path) return { files: [] };
       // Reported, never swallowed into an empty list: "we couldn't look" and
@@ -2030,7 +2030,7 @@ export default function App() {
   // selection. The panel may not be mounted yet (this is often pressed from the
   // Navigator), and it only notices a request that arrives after it has
   // mounted — so the bump waits a tick for the tab to switch.
-  const requestConvert = useCallback(() => {
+  const requestConvert = useCallback(() => { // [workspace]
     setManagerView("manager", "components");
     setTimeout(() => setCreateRequest((n) => n + 1), 0);
   }, []);
@@ -2039,7 +2039,7 @@ export default function App() {
 
   // Whether an element can become a component — the same rule as the panel's
   // convert button, applied to any node rather than the selected one.
-  const canConvertNode = useCallback((nodeId: string) => {
+  const canConvertNode = useCallback((nodeId: string) => { // [page-model]
     const m = pageStateRef.current.pageState;
     if (
       !m?.editable ||
@@ -2055,7 +2055,7 @@ export default function App() {
 
   // Convert from the Navigator's context menu: the menu was opened on a node
   // that is not necessarily the selected one, so select it first.
-  const convertNode = useCallback(
+  const convertNode = useCallback( // [page-model]
     (nodeId: string) => {
       if (!canConvertNode(nodeId)) return;
       setSelectedId(nodeId);
@@ -2065,7 +2065,7 @@ export default function App() {
   );
 
   // Whether a node is a component instance with a file to unlink it to.
-  const canUnlinkNode = useCallback((nodeId: string) => {
+  const canUnlinkNode = useCallback((nodeId: string) => { // [page-model]
     const st = pageStateRef.current.pageState;
     if (!st?.editable || !st.model || !nodeId) return false;
     const node = findNodeById(st.model.nodes, nodeId);
@@ -2080,7 +2080,7 @@ export default function App() {
   // Put a component instance back as the markup it stood for. The component's
   // file is read and its relative imports re-aimed from this page's folder;
   // the rewrite itself is a page mutation, so it undoes like any other edit.
-  const unlinkNode = useCallback(
+  const unlinkNode = useCallback( // [page-model]
     async (nodeId: string) => {
       const { currentPage: host, pageState: state } = pageStateRef.current;
       const node = state?.model
@@ -2196,7 +2196,7 @@ export default function App() {
   // Delete a component's file. Anything still rendering it is left pointing at
   // nothing, so the confirmation says how many places that is — and if the
   // usage scan can't answer, that is said too rather than assumed to be zero.
-  const deleteComponent = useCallback(
+  const deleteComponent = useCallback( // [page-model]
     async (comp: ScanComponent) => {
       const usage = await componentUsage(comp);
       const files = Array.isArray(usage?.files) ? usage.files : [];
@@ -2241,7 +2241,7 @@ export default function App() {
 
   // The instances in the file that's already open — those a click can select
   // rather than navigate to.
-  const pageInstancesOf = useCallback((name: string) => {
+  const pageInstancesOf = useCallback((name: string) => { // [page-model]
     const model = pageStateRef.current.pageState?.model;
     if (!model) return [];
     const out: { id: string }[] = [];
@@ -2260,7 +2260,7 @@ export default function App() {
   // the page ends up with `<Card />` where the element was — so this is one
   // edit to two files, and the component file is written first: a page that
   // imports a file that isn't there yet is a broken page, however briefly.
-  const createComponentFromSelection = useCallback(
+  const createComponentFromSelection = useCallback( // [page-model]
     async (
       name: string,
       { withProps = true }: { withProps?: boolean } = {},
@@ -2347,7 +2347,7 @@ export default function App() {
   // A component from nothing: write the starter file, then step into it the
   // way opening any component does, so the first thing on screen is the new
   // component ready to be edited.
-  const createBlankComponent = useCallback(
+  const createBlankComponent = useCallback( // [page-model]
     async (name: string) => {
       const cr = await ipc.component.create({
         projectPath: projectRef.current?.path,
@@ -2433,7 +2433,7 @@ export default function App() {
     return clone;
   };
 
-  const copyNode = useCallback(
+  const copyNode = useCallback( // [page-model]
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
@@ -2464,7 +2464,7 @@ export default function App() {
   // element, or a component with a default slot), otherwise after it (same
   // parent), or at the end of the page. Imports for components in the pasted
   // subtree are added if the target page is missing them (cross-page paste).
-  const pasteNode = useCallback(async () => {
+  const pasteNode = useCallback(async () => { // [page-model]
     const clip = nodeClipboardRef.current;
     const state = pageStateRef.current.pageState;
     if (!clip || !state?.editable || !state.model) return;
@@ -2572,7 +2572,7 @@ export default function App() {
   // ----------------------------------------------------------------
 
   // Drop workspace fullscreen whenever the dock hides (⌘⇧J, Terminal, hide).
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     if (!codeOpen) setCodeFullscreen(false);
   }, [codeOpen]);
 
@@ -2581,7 +2581,7 @@ export default function App() {
   // only while the dock is already open (scope: ['code-dock'] in registry).
   // Unscoped modifiers mean these still work while a text field or the dock
   // itself has focus.
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id === "toggleCodeFullscreen") {
@@ -2608,33 +2608,33 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const [insertOpen, setInsertOpen] = useState(false);
+  const [insertOpen, setInsertOpen] = useState(false); // [workspace]
 
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false); // [workspace]
   const shortcutsOpenRef = useRef(false);
   shortcutsOpenRef.current = shortcutsOpen;
 
-  const [toursOpen, setToursOpen] = useState(false);
+  const [toursOpen, setToursOpen] = useState(false); // [tour]
   const toursOpenRef = useRef(false);
   toursOpenRef.current = toursOpen;
-  const [completedTourIds, setCompletedTourIds] = useState<ReadonlySet<string>>(new Set());
+  const [completedTourIds, setCompletedTourIds] = useState<ReadonlySet<string>>(new Set()); // [tour]
   const tourStoreRef = useRef(localTourCompletionStore());
   const compassButtonRef = useRef<HTMLButtonElement>(null);
-  const [tourRunning, setTourRunning] = useState(false);
-  const [activeTourId, setActiveTourId] = useState<string | null>(null);
+  const [tourRunning, setTourRunning] = useState(false); // [tour]
+  const [activeTourId, setActiveTourId] = useState<string | null>(null); // [tour]
   const activeTourIdRef = useRef<string | null>(null);
   activeTourIdRef.current = activeTourId;
-  const [tourStepIndex, setTourStepIndex] = useState(0);
+  const [tourStepIndex, setTourStepIndex] = useState(0); // [tour]
   const tourStepIndexRef = useRef(0);
   tourStepIndexRef.current = tourStepIndex;
 
   // Bumped after each keyboard-shortcut dispatch so the resolution layout
   // effect re-runs once the newly-opened panel is committed to the DOM.
-  const [tourDomTick, setTourDomTick] = useState(0);
+  const [tourDomTick, setTourDomTick] = useState(0); // [tour]
 
   // Resolved tour target — computed post-commit via useLayoutEffect so DOM
   // queries see dynamically-mounted elements (e.g. the insert palette).
-  const [tourResolved, setTourResolved] = useState<{
+  const [tourResolved, setTourResolved] = useState<{ // [tour]
     step: TourStep;
     stepIndex: number;
     totalSteps: number;
@@ -2643,7 +2643,7 @@ export default function App() {
     hint?: string;
   } | null>(null);
 
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id !== "showShortcuts") return;
@@ -2661,7 +2661,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     return ipc.menu.on("showShortcuts", () => {
       if (shortcutsOpenRef.current) {
         setShortcutsOpen(false);
@@ -2671,7 +2671,7 @@ export default function App() {
     });
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { // [tour]
     const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "showTours") return;
       e.preventDefault();
@@ -2690,7 +2690,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { // [tour]
     return ipc.menu.on("showTours", () => {
       if (toursOpenRef.current) {
         setToursOpen(false);
@@ -2703,7 +2703,7 @@ export default function App() {
     });
   }, []);
 
-  const tourQueryFn = useCallback((selector: string): Element | null => {
+  const tourQueryFn = useCallback((selector: string): Element | null => { // [tour]
     const el = document.querySelector(selector);
     if (!el) return null;
     const rect = el.getBoundingClientRect();
@@ -2713,7 +2713,7 @@ export default function App() {
   // Resolve the active tour step post-commit so DOM queries see dynamically-
   // mounted elements (e.g. the insert palette). insertOpen in deps ensures we
   // re-resolve once the palette is in the DOM.
-  useLayoutEffect(() => {
+  useLayoutEffect(() => { // [tour]
     if (!tourRunning || !activeTourId) { setTourResolved(null); return; }
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) { setTourResolved(null); return; }
@@ -2734,7 +2734,7 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen, tourDomTick]);
 
-  const finishTour = useCallback(() => {
+  const finishTour = useCallback(() => { // [tour]
     setTourRunning(false);
     setActiveTourId(null);
     setTourStepIndex(0);
@@ -2743,20 +2743,20 @@ export default function App() {
     );
   }, []);
 
-  const startTour = useCallback((tourId: string) => {
+  const startTour = useCallback((tourId: string) => { // [tour]
     setActiveTourId(tourId);
     setTourStepIndex(0);
     setTourRunning(true);
     setToursOpen(false);
   }, []);
 
-  const dismissTour = useCallback(() => {
+  const dismissTour = useCallback(() => { // [tour]
     setTourRunning(false);
     setActiveTourId(null);
     setTourStepIndex(0);
   }, []);
 
-  const handleTourNext = useCallback(() => {
+  const handleTourNext = useCallback(() => { // [tour]
     const tourId = activeTourIdRef.current;
     if (!tourId) return;
     const tour = TOUR_BY_ID[tourId];
@@ -2770,12 +2770,12 @@ export default function App() {
     }
   }, [tourQueryFn, finishTour]);
 
-  const handleTourPrev = useCallback(() => {
+  const handleTourPrev = useCallback(() => { // [tour]
     setTourStepIndex((i) => Math.max(0, i - 1));
   }, []);
 
   // Auto-start Getting Started tour on first launch.
-  useEffect(() => {
+  useEffect(() => { // [tour]
     if (isFirstLaunch(tourStoreRef.current)) {
       startTour('gettingStarted');
     }
@@ -2783,7 +2783,7 @@ export default function App() {
   }, []);
 
   // Close any transient tour UI when the tour ends (dismiss or done).
-  useEffect(() => {
+  useEffect(() => { // [tour]
     if (tourRunning) return;
     setInsertOpen(false);
     setCodeOpen(false);
@@ -2793,7 +2793,7 @@ export default function App() {
   // step's shortcut so the panel or modal opens and the card can re-anchor to
   // the real target on the next render. Also manages transient UI open/close
   // when navigating between steps.
-  useEffect(() => {
+  useEffect(() => { // [tour]
     if (!tourRunning || !activeTourId) return;
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) return;
@@ -2841,7 +2841,7 @@ export default function App() {
   // Interface sound. The menu owns the setting, so the app reads it once on
   // load and takes the menu's word for it afterwards; nothing in here decides
   // to make a noise on its own.
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     let live = true;
     ipc.settings.get().then((r) => {
       const sound = r.ok && isRecord(r.value) ? r.value.sound : false;
@@ -2855,9 +2855,9 @@ export default function App() {
   }, []);
 
   // Clicks into the canvas iframe close any open popover (see the module).
-  useEffect(() => installIframeDismissBridge(), []);
+  useEffect(() => installIframeDismissBridge(), []); // [canvas]
 
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const openViaScope = () => {
       if (!pageStateRef.current.pageState?.editable) return;
       if (
@@ -2896,7 +2896,7 @@ export default function App() {
   // Where a new node goes — see insertTarget.js. The rule lives there so the
   // "why did that land next to the section instead of in it?" answer can be
   // read, and tested, without a running app.
-  const insertTargetFor = useCallback(
+  const insertTargetFor = useCallback( // [page-model]
     (
       model: PageModel,
       selId: string | null | undefined,
@@ -2921,7 +2921,7 @@ export default function App() {
     [insertables],
   );
 
-  const insertItem = useCallback(
+  const insertItem = useCallback( // [page-model]
     (item: InsertSearchItem) => {
       setInsertOpen(false);
       const state = pageStateRef.current.pageState;
@@ -3021,7 +3021,7 @@ export default function App() {
   cmsOpenRef.current = leftTab === "cms" && (!!cmsRel || !!contentName);
 
   const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName);
-  const appMode = useMemo(
+  const appMode = useMemo( // [workspace]
     () => ({
       preview: inPreview || !!previewRef,
       cms: cmsOpen,
@@ -3046,7 +3046,7 @@ export default function App() {
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  useEffect(() => {
+  useEffect(() => { // [undo]
     const onKeyDown = (e: KeyboardEvent) => {
       switch (matchEvent(e, appModeRef.current)) {
         case "redo": {
@@ -3120,7 +3120,7 @@ export default function App() {
   // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.
   // ⌘Y is the one binding with no menu item and reaches the keyboard handler
   // instead. The focus check uses isInTextField so SELECT is included (#152).
-  useEffect(() => {
+  useEffect(() => { // [undo]
     const offs = [
       // ⌘Z is a menu accelerator, so the key never reaches the page: whatever
       // this decides is the only undo there is.
@@ -3202,7 +3202,7 @@ export default function App() {
   // the editor follows whichever page was navigated to.
   // ----------------------------------------------------------------
 
-  const enterPreview = useCallback(() => {
+  const enterPreview = useCallback(() => { // [workspace]
     if (!devUrl) return;
     // Whatever the canvas is showing — which for a dynamic page is one entry's
     // URL, not its pattern. Opening /blog/[...id] asks the dev server for a
@@ -3219,7 +3219,7 @@ export default function App() {
     setInPreview(true);
   }, [devUrl, trailingSlash]);
 
-  const exitPreview = useCallback(() => {
+  const exitPreview = useCallback(() => { // [workspace]
     setInPreview(false);
     const raw = previewPathRef.current;
     if (!raw) return;
@@ -3233,7 +3233,7 @@ export default function App() {
 
   // Track navigation inside the preview iframe (the preload posts
   // avb:navigated from every loaded frame).
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type !== "avb:navigated" || !inPreviewRef.current) return;
       const ifr = previewIframeRef.current;
@@ -3246,7 +3246,7 @@ export default function App() {
   }, []);
 
   // Escape exits preview mode.
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "exitPreview") return;
       e.preventDefault();
@@ -3259,7 +3259,7 @@ export default function App() {
 
   // global-shortcut: enterPreview (⌘⇧V), openInBrowser (⌘⇧B),
   // reloadPreview (⌥R), gitCommit (⌘⇧G).
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id === "enterPreview") {
@@ -3283,7 +3283,7 @@ export default function App() {
   // Escape restores code-dock fullscreen even from an editor. Preview still
   // wins (scope). ⌘F find (`.cm-panel`) keeps Esc first — stays with the
   // listener, not the matcher, so the find panel does not need a scope term.
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       const findOpen = !!document.querySelector(".code-dock.on .cm-panel");
       if (findOpen) return;
@@ -3299,7 +3299,7 @@ export default function App() {
   }, []);
 
   // Escape backs out of a drilled-into component, one level at a time.
-  useEffect(() => {
+  useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "backOutOfComponent") return;
       e.preventDefault();
@@ -3312,7 +3312,7 @@ export default function App() {
   // The route list is written by the dev server as it resolves its routes, so
   // it is read once the server is up — and again after a rescan, since adding
   // a page of your own changes what the list holds.
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     if (!project || devStatus !== "on") {
       setInjectedRoutes([]);
       return;
@@ -3337,7 +3337,7 @@ export default function App() {
   // A dynamic page ([slug].astro) has a route pattern, not a URL. Ask the dev
   // server which concrete paths its getStaticPaths produces, so the canvas can
   // show one of them instead of a 404. Static pages never reach the fetch.
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     const entry = editStack[0] || currentPage;
     const route = entry?.route;
     if (
@@ -3393,11 +3393,11 @@ export default function App() {
   // sample values the binding picker shows beside a field's name. Only the dev
   // server can run the project's loaders, so without one the picker falls back
   // to whatever the source alone says.
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     setCollectionSamples({});
     sampleAskedRef.current = new Set();
   }, [project?.path]);
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     if (!project?.path) return undefined;
     let live = true;
     ipc.content.collections(project.path).then((r) => {
@@ -3445,7 +3445,7 @@ export default function App() {
       off?.();
     };
   }, [project?.path]);
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     if (!devUrl || devStatus !== "on") return undefined;
     const frontmatter = pageState?.model?.extraFrontmatter || "";
     // The entry on the canvas, which is what a reference in this file resolves
@@ -3508,7 +3508,7 @@ export default function App() {
   // against the whole node tree as text, which over-detects rather than
   // under-detects — the wrong answer here is deleting something live. And it
   // waits for a pause in typing, because a half-typed name reads as unused.
-  useEffect(() => {
+  useEffect(() => { // [page-model]
     const current = pageState?.model;
     if (!current?.extraFrontmatter?.includes(QUERY_MARK)) return undefined;
     const timer = setTimeout(() => {
@@ -3551,7 +3551,7 @@ export default function App() {
   // plain `class`, a `class:list`, a template literal (see classAttr.js). An
   // element whose class is some other expression is code we would have to
   // understand to extend, so that one is said out loud rather than dropped.
-  const addClassToNode = useCallback(
+  const addClassToNode = useCallback( // [page-model]
     (nodeId: string, className: string) => {
       const clean = String(className || "").trim();
       if (!nodeId || !clean) return;
@@ -3571,7 +3571,7 @@ export default function App() {
   // real dimensions, so nothing has to be typed in and MissingImageDimension
   // can't happen. An element gets `hero.src` instead — a plain <img> needs the
   // URL out of the imported object, not the object.
-  const setAssetProp = useCallback(
+  const setAssetProp = useCallback( // [page-model]
     async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
       if (!state?.editable || !state.model || !page) return;
@@ -3624,7 +3624,7 @@ export default function App() {
     [applyMutation, setProp],
   );
 
-  const changeNodeKind = useCallback(
+  const changeNodeKind = useCallback( // [page-model]
     async (nodeId: string, newTag: string) => {
       const name = String(newTag || "").trim();
       if (!/^[A-Z][\w$]*$/.test(name)) return false;
@@ -3652,7 +3652,7 @@ export default function App() {
   );
 
   const layoutSeq = useRef(0);
-  const changeLayout = useCallback(
+  const changeLayout = useCallback( // [page-model]
     async (layoutName: string) => {
       const seq = ++layoutSeq.current;
       const format = pageStateRef.current.pageState?.model?.format;
@@ -3699,7 +3699,7 @@ export default function App() {
   // Page management
   // ----------------------------------------------------------------
 
-  const createPage = useCallback(
+  const createPage = useCallback( // [page-model]
     async (name: string, layoutName?: string | null) => {
       if (!project) return;
       const layout = scan.layouts.find((l) => l.name === layoutName) || null;
@@ -3726,7 +3726,7 @@ export default function App() {
     [project, scan.layouts, rescan, selectPage, showToast],
   );
 
-  const deletePage = useCallback(
+  const deletePage = useCallback( // [page-model]
     async (page: ScanPage) => {
       if (!project) return;
       if (
@@ -3762,7 +3762,7 @@ export default function App() {
 
   // Moves/renames a page (drag between folders, inline rename). `to` is the
   // new path relative to src/pages including the extension.
-  const movePageTo = useCallback(
+  const movePageTo = useCallback( // [page-model]
     async (page: { path: string; name: string }, to: string) => {
       if (!project) return;
       const mp = await ipc.page.move({
@@ -3791,7 +3791,7 @@ export default function App() {
 
   // Creates an (empty) folder with a placeholder name; the panel opens an
   // inline rename right after. Returns the created folder's name.
-  const createPageFolder = useCallback(async () => {
+  const createPageFolder = useCallback(async () => { // [page-model]
     if (!project) return null;
     const existing = new Set(scan.pageFolders || []);
     let name = "new-folder";
@@ -3808,7 +3808,7 @@ export default function App() {
     return name;
   }, [project, scan, rescan, showToast]);
 
-  const renamePageFolder = useCallback(
+  const renamePageFolder = useCallback( // [page-model]
     async (from: string, to: string) => {
       if (!project) return;
       const rfr = await ipc.page.renameFolder({
@@ -3835,7 +3835,7 @@ export default function App() {
     [project, rescan, selectPage, showToast],
   );
 
-  const deletePageFolder = useCallback(
+  const deletePageFolder = useCallback( // [page-model]
     async (dir: string, pageCount: number) => {
       if (!project) return;
       const inside = pageCount
@@ -3881,7 +3881,7 @@ export default function App() {
   const model = pageState?.editable ? pageState.model : null;
 
   // Track canvas mutations while the code dock is open for conflict detection.
-  useEffect(() => {
+  useEffect(() => { // [canvas]
     if (codeOpenRef.current) setCanvasSeq((s) => s + 1);
   }, [model]);
 
@@ -3944,7 +3944,7 @@ export default function App() {
   const anim = useAnimations(animLabel); // PROTOTYPE
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
-  useEffect(() => {
+  useEffect(() => { // [selection]
     if (!selectedId) return;
     if (selectsComponentOrLayout) {
       usePanelStore.getState().setView("inspector", "props");
@@ -3957,7 +3957,7 @@ export default function App() {
 
   // What the Components panel's create button would act on: the name to suggest
   // for the selected element, or why there's nothing to make a component from.
-  const createFrom = useMemo(() => {
+  const createFrom = useMemo(() => { // [selection]
     if (!pageState?.editable)
       return { reason: "Open a page to make components from it." };
     if (!selectedNode)
@@ -4001,7 +4001,7 @@ export default function App() {
   // So: keep the old ones, and only fall back to empty if nothing has arrived
   // by the time the gap stops being a gap. In practice the report lands first
   // and the timer never fires.
-  useEffect(() => {
+  useEffect(() => { // [selection]
     if (classesForRef.current === selectedId) return undefined;
     const t = setTimeout(
       () => setSelectedClasses((prev) => (prev.length ? [] : prev)),
@@ -4149,7 +4149,7 @@ export default function App() {
   // field showing `{heading}` could not say what heading was. The instance
   // says: it is in the file this one was opened from, at the focused path, and
   // the page's own scope is what its expressions come to.
-  const [instanceProps, setInstanceProps] = useState<Record<
+  const [instanceProps, setInstanceProps] = useState<Record< // [selection]
     string,
     unknown
   > | null>(null);
@@ -4232,7 +4232,7 @@ export default function App() {
   // is how `<AstroLogo />` from an imported .svg becomes reachable.
   // Each option carries what it is, so the list can wear the same icons the
   // insert palette does — a tag, a component, a layout, one of Astro's.
-  const tagOptions = React.useMemo(() => {
+  const tagOptions = React.useMemo(() => { // [page-model]
     type TagKind = "element" | "component" | "layout" | "astroAsset";
     const out: { name: string; kind?: TagKind }[] = [];
     const seen = new Set<string>();
@@ -4297,7 +4297,7 @@ export default function App() {
   openCodeDockRef.current = openCodeDock;
 
   // Opens a public/ text file in the floating editor.
-  const openAssetFile = useCallback(
+  const openAssetFile = useCallback( // [workspace]
     async ({ rel, name }: { rel: string; name: string }) => {
       if (!project) return;
       const ra = await ipc.assets.readText({ projectPath: project.path, rel });
@@ -4324,7 +4324,7 @@ export default function App() {
   // `{FOOTER_LINKS}` on the page, the array itself in src/consts.ts. Values
   // declared in this file's own frontmatter never come here: those are edited
   // in place, in the panel (see the props panel's source popup).
-  const openSymbolFile = useCallback(
+  const openSymbolFile = useCallback( // [workspace]
     async (name: string) => {
       if (!project) return false;
       const imp = findImportOf(frontmatterCode, name);
@@ -4371,7 +4371,7 @@ export default function App() {
     [project, frontmatterCode, currentPage, showToast],
   );
 
-  const openImportFile = useCallback(
+  const openImportFile = useCallback( // [workspace]
     async (spec: string) => {
       if (!project || !currentPage) return;
       const rp = await ipc.src.resolvePath({
@@ -4428,7 +4428,7 @@ export default function App() {
 
   // File edits stream to disk (debounced) — the dev server picks them up.
   const fileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const setAssetFileText = useCallback(
+  const setAssetFileText = useCallback( // [workspace]
     (text: string) => {
       setFileText(text);
       if (!codeWin || codeWin.kind !== "file") return;
@@ -4447,7 +4447,7 @@ export default function App() {
     [codeWin, project, showToast],
   );
 
-  const commitCodeWin = useCallback(async () => {
+  const commitCodeWin = useCallback(async () => { // [workspace]
     if (!codeWin || !codeWinBuffer || !project) return;
     const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
     const text = codeWinBuffer;
@@ -4473,7 +4473,7 @@ export default function App() {
 
   // The reported classes, keyed by node id — same walk as the render report,
   // so a path only has to be resolved once.
-  const liveClassesById = React.useMemo(
+  const liveClassesById = React.useMemo( // [canvas]
     () =>
       nodeClasses && model
         ? classesByNodeId(
@@ -4503,7 +4503,7 @@ export default function App() {
   // An edit renumbers paths, so a report from before it describes nodes that
   // have since moved. Drop it and show nothing until the page has re-rendered
   // and said so again — a marker on the wrong row is worse than none.
-  useEffect(() => {
+  useEffect(() => { // [canvas]
     setRenderedPaths(null);
     setNodeStates(null);
     setNodeClasses(null);
@@ -4511,7 +4511,7 @@ export default function App() {
 
   // What the spacing box is pointing at, drawn over the selected element on the
   // canvas — see spacingBands.js.
-  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>(
+  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>( // [canvas]
     null,
   );
 
@@ -4548,7 +4548,7 @@ export default function App() {
   // would read as empty. Everything left over really did produce nothing,
   // including nodes inside a component that never evaluated its slot, whose
   // markers were never emitted at all.
-  const emptyNodeIds = React.useMemo(() => {
+  const emptyNodeIds = React.useMemo(() => { // [canvas]
     if (!renderedPaths || !model) return null;
     const prefix = editedRel ? `${editedRel}|` : "";
     const live = new Set<string>();
@@ -4589,7 +4589,7 @@ export default function App() {
 
   // The reported paths as node ids, so the navigator can mark rows without
   // knowing anything about index paths.
-  const stateIds = React.useMemo(() => {
+  const stateIds = React.useMemo(() => { // [canvas]
     const empty = { hidden: new Set<string>(), inert: new Set<string>() };
     if (!nodeStates || !model) return empty;
     const prefix = editedRel ? `${editedRel}|` : "";
