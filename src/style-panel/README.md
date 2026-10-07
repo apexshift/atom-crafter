@@ -58,9 +58,6 @@ disagree about a winner.
   instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
   unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
   component didn't need to change.
-- [`lib/webflow.original.ts`](./lib/webflow.original.ts) is the **old**
-  Designer integration this replaced. It is dead code — nothing imports it —
-  kept around as reference. Don't confuse it with `webflow.ts`.
 - "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) means a
   Webflow class style read/written via the old Designer Style API
   (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
@@ -166,5 +163,3 @@ interactions here.
   carry `// widget-local:` comments — don't "fix" them by moving them into
   the shortcuts registry; see CONTEXT.md's Global shortcut / Widget-local
   entries.
-- `lib/webflow.original.ts` is dead but present; don't edit it expecting it
-  to run, and don't confuse its exports with `lib/webflow.ts`'s.
