@@ -167,7 +167,8 @@
       "Skill(domain-modeling)",
       "Bash(npm show *)",
       "Bash(npm search *)",
-      "Bash(./node_modules/.bin/tsc --noEmit)"
+      "Bash(./node_modules/.bin/tsc --noEmit)",
+      "Skill(research)"
     ]
   }
 }

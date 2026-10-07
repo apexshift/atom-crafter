@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atom Crafter — Re-architecture Report</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c25;
+    --raised:    #1e2330;
+    --border:    #2a2f3d;
+    --border2:   #3a3f50;
+    --text:      #cdd3e0;
+    --muted:     #6b7280;
+    --accent:    #5b8af5;
+    --green:     #4caf7d;
+    --orange:    #e09b3d;
+    --purple:    #9b7cf4;
+    --pink:      #e05c8a;
+    --teal:      #3ab8c8;
+    --red:       #e05c5c;
+    --good:  #4caf7d;
+    --warn:  #e09b3d;
+    --bad:   #e05c5c;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .page {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 40px 32px 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 60px;
+  }
+
+  header { border-bottom: 1px solid var(--border); padding-bottom: 28px; }
+  header h1 { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  header .byline { color: var(--muted); font-size: 12px; }
+  header .summary {
+    margin-top: 16px; font-size: 13px; color: var(--text); line-height: 1.8;
+    max-width: 780px; padding: 14px 16px; background: var(--surface);
+    border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0;
+  }
+
+  .section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .chip {
+    font-size: 11px; color: var(--muted); background: var(--raised);
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
+    display: inline-block; font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+  .chip.bad  { color: var(--bad);  border-color: color-mix(in srgb, var(--bad)  30%, var(--border)); background: color-mix(in srgb, var(--bad)  8%, var(--raised)); }
+  .chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, var(--border)); background: color-mix(in srgb, var(--warn) 8%, var(--raised)); }
+  .chip.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 30%, var(--border)); background: color-mix(in srgb, var(--good) 8%, var(--raised)); }
+
+  .tl { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .tl.good  { background: var(--good); box-shadow: 0 0 6px color-mix(in srgb, var(--good) 50%, transparent); }
+  .tl.warn  { background: var(--warn); box-shadow: 0 0 6px color-mix(in srgb, var(--warn) 50%, transparent); }
+  .tl.bad   { background: var(--bad);  box-shadow: 0 0 6px color-mix(in srgb, var(--bad)  50%, transparent); }
+
+  .verdict-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .verdict-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .verdict-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .verdict-card-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .verdict-card-value { font-size: 26px; font-weight: 700; color: #fff; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+  .verdict-card-sub { font-size: 11px; color: var(--muted); }
+  .verdict-card.bad   { border-color: color-mix(in srgb, var(--bad)  40%, var(--border)); }
+  .verdict-card.warn  { border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+  .verdict-card.good  { border-color: color-mix(in srgb, var(--good) 40%, var(--border)); }
+
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .two-col, .three-col { grid-template-columns: 1fr; } }
+
+  .assess-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .assess-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .assess-header h3 { font-size: 13px; font-weight: 600; color: #fff; flex: 1; }
+  .assess-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .assess-item { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.6; color: var(--text); }
+  .assess-item .tl { margin-top: 4px; }
+  .assess-item strong { color: #fff; }
+  .assess-rationale { margin-top: 4px; font-size: 11px; color: var(--muted); padding-left: 20px; line-height: 1.6; }
+
+  .problem-grid { display: flex; flex-direction: column; gap: 12px; }
+  .problem-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; display: grid; grid-template-columns: 220px 1fr 1fr;
+  }
+  .problem-card__id { padding: 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .problem-card__id h4 { font-size: 12px; font-weight: 700; color: #fff; }
+  .problem-card__id .file { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 10px; color: var(--muted); }
+  .problem-card__body { padding: 16px; border-right: 1px solid var(--border); }
+  .problem-card__body p { font-size: 12px; color: var(--text); line-height: 1.7; }
+  .problem-card__fix { padding: 16px; }
+  .problem-card__fix p { font-size: 12px; color: var(--text); line-height: 1.7; }
+  .problem-card__fix-label { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--good); margin-bottom: 6px; }
+  .problem-label { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 6px; }
+  .problem-label.bad  { color: var(--bad);  }
+  .problem-label.warn { color: var(--warn); }
+
+  .arch-diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+  .arch-layer { border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .arch-layer:last-child { margin-bottom: 0; }
+  .arch-layer-header {
+    padding: 8px 14px; background: var(--raised); border-bottom: 1px solid var(--border);
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .arch-layer-body { padding: 12px 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .arch-module {
+    background: var(--bg); border: 1px solid var(--border2); border-radius: 6px;
+    padding: 8px 12px; font-size: 11px; color: var(--text);
+    display: flex; flex-direction: column; gap: 3px; min-width: 130px;
+  }
+  .arch-module strong { font-weight: 600; color: #fff; font-size: 11px; }
+  .arch-module span { font-size: 10px; color: var(--muted); }
+  .arch-arrow { text-align: center; color: var(--muted); font-size: 18px; padding: 4px 0; }
+
+  .phases { display: flex; flex-direction: column; gap: 0; position: relative; }
+  .phases::before { content: ''; position: absolute; left: 19px; top: 20px; bottom: 20px; width: 2px; background: var(--border); }
+  .phase { display: flex; gap: 20px; align-items: flex-start; padding-bottom: 28px; position: relative; }
+  .phase:last-child { padding-bottom: 0; }
+  .phase-num {
+    width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;
+    position: relative; z-index: 1; border: 2px solid var(--border); background: var(--bg);
+  }
+  .phase-num.p0 { border-color: var(--muted);   color: var(--muted);   background: var(--surface); }
+  .phase-num.p1 { border-color: var(--warn);    color: var(--warn);    background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+  .phase-num.p2 { border-color: var(--accent);  color: var(--accent);  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+  .phase-num.p3 { border-color: var(--purple);  color: var(--purple);  background: color-mix(in srgb, var(--purple) 10%, var(--surface)); }
+  .phase-num.p4 { border-color: var(--good);    color: var(--good);    background: color-mix(in srgb, var(--good) 10%, var(--surface)); }
+  .phase-body { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .phase-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .phase-header h3 { font-size: 13px; font-weight: 600; color: #fff; flex: 1; }
+  .phase-duration { font-size: 10px; color: var(--muted); background: var(--raised); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; }
+  .phase-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .phase-task { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--text); line-height: 1.5; }
+  .phase-task::before { content: '→'; color: var(--muted); flex-shrink: 0; margin-top: 1px; }
+  .phase-task strong { color: #fff; }
+  .phase-rationale { font-size: 11px; color: var(--muted); margin-left: 16px; padding-top: 2px; line-height: 1.6; }
+
+  .decision-table { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .dt-row { display: grid; grid-template-columns: 200px 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .dt-row:last-child { border-bottom: none; }
+  .dt-row.header { background: var(--raised); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .dt-cell { padding: 12px 16px; border-right: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+  .dt-cell:last-child { border-right: none; }
+  .dt-cell strong { color: #fff; display: block; margin-bottom: 2px; }
+  .dt-cell .old { color: var(--bad); font-size: 11px; }
+  .dt-cell .new { color: var(--good); font-size: 11px; }
+  .dt-cell .why { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+  .callout-block {
+    padding: 14px 18px; border-left: 3px solid var(--border2); background: var(--surface);
+    border-radius: 0 8px 8px 0; font-size: 12px; color: var(--text); line-height: 1.8;
+  }
+  .callout-block.danger { border-color: var(--bad);    background: color-mix(in srgb, var(--bad)   5%, var(--surface)); }
+  .callout-block.info   { border-color: var(--accent); }
+  .callout-block.good   { border-color: var(--good);   background: color-mix(in srgb, var(--good)  5%, var(--surface)); }
+
+  /* ── Rule list (intro section) ───────────────────── */
+  .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .rule-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .rule-card-header { padding: 10px 14px; background: var(--raised); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .rule-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .rule-item { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.6; color: var(--text); }
+  .rule-item::before { content: '—'; color: var(--muted); flex-shrink: 0; }
+  .rule-item strong { color: #fff; }
+
+  /* ── Setup audit table ───────────────────────────── */
+  .setup-grid { display: flex; flex-direction: column; gap: 12px; }
+  .setup-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 200px 1fr 1fr; }
+  .setup-card__id { padding: 14px 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .setup-card__id h4 { font-size: 12px; font-weight: 700; color: #fff; }
+  .setup-card__id .file { font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .setup-card__now { padding: 14px 16px; border-right: 1px solid var(--border); }
+  .setup-card__fix { padding: 14px 16px; }
+  .setup-card__now p, .setup-card__fix p { font-size: 12px; color: var(--text); line-height: 1.7; }
+  .setup-label { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 6px; }
+  .setup-label.bad  { color: var(--bad);  }
+  .setup-label.warn { color: var(--warn); }
+  .setup-label.good { color: var(--good); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── HEADER ───────────────────────────────────── -->
+  <header>
+    <h1>Atom Crafter — Re-architecture Report</h1>
+    <div class="byline">PM + senior engineer assessment · October 2026</div>
+    <div class="summary">
+      This codebase works and ships product. But it was born as a Webflow wrapper and was never fully
+      re-conceived as its own thing. The result is a capable tool carrying the skeleton of a product it no longer is —
+      legacy naming, monolithic components, and structural debt that compounds with every new feature.
+      The good news: the foundation is sound. This is a renovation, not a demolition.
+    </div>
+  </header>
+
+  <!-- ── 0. INTRODUCTION ──────────────────────────── -->
+  <section>
+    <div class="section-title">0 — Introduction: goals, rules, and scope</div>
+
+    <div class="callout-block info" style="margin-bottom:20px">
+      This document is the single planning artefact for the Atom Crafter refactor. It is structured to be read top-to-bottom as a narrative — from where we are, through what we're building toward, to the ordered work that gets us there. Every section informs the next.
+    </div>
+
+    <div class="rule-grid" style="margin-bottom:20px">
+      <div class="rule-card">
+        <div class="rule-card-header"><div class="tl good"></div>Product goals</div>
+        <div class="rule-list">
+          <div class="rule-item"><strong>Ship a production-quality Astro visual builder</strong> — the "Dreamweaver for Astro." Serves both designer and developer personas on the same Astro project.</div>
+          <div class="rule-item"><strong>Long-term maintainable by human and AI agent alike</strong> — bounded modules, explicit contracts, decisions written down. An agent reading the codebase cold must be able to orient in under one context window.</div>
+          <div class="rule-item"><strong>VSCode as the quality north star</strong> — not its architectural complexity, but its production durability: keyboard-first, error-isolated, fast, and reliable over years.</div>
+          <div class="rule-item"><strong>Ship product alongside the refactor</strong> — phases are structured so each extraction is independently shippable. No feature freeze, no big-bang rewrite.</div>
+        </div>
+      </div>
+
+      <div class="rule-card">
+        <div class="rule-card-header"><div class="tl warn"></div>Engineering rules (non-negotiable)</div>
+        <div class="rule-list">
+          <div class="rule-item"><strong>Workflow:</strong> wayfinder → spec → tickets → implement → code-review. Close a ticket only after the resolving commit is pushed to remote.</div>
+          <div class="rule-item"><strong>Testing:</strong> single targeted test file during implementation; full suite once before committing. Tests must be green before a ticket closes.</div>
+          <div class="rule-item"><strong>Tracking:</strong> GitHub Issues at apexshift/atom-crafter. Labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.</div>
+          <div class="rule-item"><strong>Domain docs:</strong> one <span class="chip">CONTEXT.md</span> + <span class="chip">docs/adr/</span> at repo root. Any change to a domain concept updates <span class="chip">CONTEXT.md</span> in the same PR.</div>
+          <div class="rule-item"><strong>Module size:</strong> no component file over 400 lines, no logic file over 600 lines. Legacy files are exemptions that shrink with each refactor sprint.</div>
+          <div class="rule-item"><strong>No implicit coupling:</strong> if module A reacts to module B, the interface is a typed store subscription, typed prop, or typed event — never a global singleton or shared mutable ref.</div>
+          <div class="rule-item"><strong>No <span class="chip">any</span> or <span class="chip">unknown</span> at boundaries:</strong> IPC, store, and context boundaries must be fully typed.</div>
+        </div>
+      </div>
+
+      <div class="rule-card">
+        <div class="rule-card-header"><div class="tl good"></div>What is in scope</div>
+        <div class="rule-list">
+          <div class="rule-item">Decomposing App.tsx and EmbedEditor.tsx into bounded, testable modules</div>
+          <div class="rule-item">Replacing HostState with a Zustand store</div>
+          <div class="rule-item">Purging Webflow identity from naming and dead code</div>
+          <div class="rule-item">Typing the IPC layer end-to-end</div>
+          <div class="rule-item">Co-locating CSS with components</div>
+          <div class="rule-item">Building the pattern infrastructure (registries, command pattern)</div>
+          <div class="rule-item">Adding Astro-native product features on the refactored foundation</div>
+          <div class="rule-item">Reorganising loose files in <span class="chip">src/</span> into feature subfolders</div>
+        </div>
+      </div>
+
+      <div class="rule-card">
+        <div class="rule-card-header"><div class="tl bad"></div>What is out of scope</div>
+        <div class="rule-list">
+          <div class="rule-item"><strong>Migrating off Electron</strong> — the IPC boundary is clean enough to type without touching the process model. The React layer is the problem, not Electron.</div>
+          <div class="rule-item"><strong>Switching UI frameworks</strong> — React 19 + Zustand + CodeMirror is the right stack for this app. No migration away from it.</div>
+          <div class="rule-item"><strong>Introducing a monorepo</strong> — <span class="chip">shared/</span> is sufficient at this scale. Restructure into packages only when domain boundaries are clearly stable.</div>
+          <div class="rule-item"><strong>CSS Modules</strong> — requires renaming every <span class="chip">className</span> in the codebase. Co-located plain CSS files give 80% of the benefit with zero migration overhead.</div>
+          <div class="rule-item"><strong>A DI container</strong> — Zustand stores + typed repositories deliver the same decoupling without the ceremony.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 1. SNAPSHOT ──────────────────────────────── -->
+  <section>
+    <div class="section-title">1 — Snapshot: where the codebase stands today</div>
+    <div class="verdict-grid">
+      <div class="verdict-card bad">
+        <div class="verdict-card-top"><div class="tl bad"></div><div class="verdict-card-label">App.tsx</div></div>
+        <div class="verdict-card-value">6,101</div>
+        <div class="verdict-card-sub">lines. A god component.<br>220+ hook calls.</div>
+      </div>
+      <div class="verdict-card bad">
+        <div class="verdict-card-top"><div class="tl bad"></div><div class="verdict-card-label">EmbedEditor.tsx</div></div>
+        <div class="verdict-card-value">4,693</div>
+        <div class="verdict-card-sub">lines. 217 hook calls.<br>Untestable in isolation.</div>
+      </div>
+      <div class="verdict-card warn">
+        <div class="verdict-card-top"><div class="tl warn"></div><div class="verdict-card-label">styles.css</div></div>
+        <div class="verdict-card-value">8,738</div>
+        <div class="verdict-card-sub">lines. No scope.<br>Unknown % dead code.</div>
+      </div>
+      <div class="verdict-card warn">
+        <div class="verdict-card-top"><div class="tl warn"></div><div class="verdict-card-label">Dead Webflow code</div></div>
+        <div class="verdict-card-value">2,307</div>
+        <div class="verdict-card-sub">lines in webflow.original.ts<br>still on disk.</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px">
+      <div class="verdict-card good">
+        <div class="verdict-card-top"><div class="tl good"></div><div class="verdict-card-label">Test files</div></div>
+        <div class="verdict-card-value">215</div>
+        <div class="verdict-card-sub">in /test/. Library<br>coverage is solid.</div>
+      </div>
+      <div class="verdict-card warn">
+        <div class="verdict-card-top"><div class="tl warn"></div><div class="verdict-card-label">Component tests</div></div>
+        <div class="verdict-card-value">0</div>
+        <div class="verdict-card-sub">in /src/. UI behaviour<br>is untested.</div>
+      </div>
+      <div class="verdict-card warn">
+        <div class="verdict-card-top"><div class="tl warn"></div><div class="verdict-card-label">IPC type safety</div></div>
+        <div class="verdict-card-value">None</div>
+        <div class="verdict-card-sub">payload?: unknown<br>throughout ipc.ts</div>
+      </div>
+      <div class="verdict-card good">
+        <div class="verdict-card-top"><div class="tl good"></div><div class="verdict-card-label">Design tokens</div></div>
+        <div class="verdict-card-value">3-tier</div>
+        <div class="verdict-card-sub">primitive → semantic →<br>component. Well done.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. PROJECT SETUP AUDIT ────────────────────── -->
+  <section>
+    <div class="section-title">2 — Project setup audit: structure, packages, scripts, tooling</div>
+
+    <div class="callout-block info" style="margin-bottom:20px">
+      The build tooling (Vite + Vitest + ESLint + pnpm) is sound and stays. This section audits the <em>configuration</em> of those tools and the file organisation around them — what is well-shaped, what is inconsistent, and what should change before the structural refactor begins.
+    </div>
+
+    <!-- File structure -->
+    <div class="section-title" style="font-size:10px;margin-bottom:14px;margin-top:4px">File &amp; folder structure</div>
+    <div class="setup-grid" style="margin-bottom:28px">
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>Top-level process separation</h4>
+          <div class="file">electron/ · shared/ · src/ · test/</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p><span class="chip">electron/</span> owns main + preload. <span class="chip">shared/</span> is accessible to both processes. <span class="chip">src/</span> is the renderer. <span class="chip">test/</span> is standalone. The process boundary is architecturally visible at the directory level — any Electron developer can orient immediately.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep as-is</div>
+          <p>This is the right shape. The only change needed is within each directory, not between them. <span class="chip">shared/</span> should eventually have subdirectories as it grows, but its current size doesn't warrant it yet.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label bad">Critical</div>
+          <h4>src/ root has 35+ loose files</h4>
+          <div class="file">src/*.ts (no subdirectory)</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label bad">The problem</div>
+          <p>Functional modules with clear domain concerns live as loose files at <span class="chip">src/</span> root: <span class="chip">canvasClick.ts</span>, <span class="chip">breakpointActions.ts</span>, <span class="chip">componentName.ts</span>, <span class="chip">dragState.ts</span>, <span class="chip">insertTarget.ts</span>, <span class="chip">treeSelection.ts</span>, and 30 more. No subdirectory grouping. Finding where a concept lives requires knowing the filename in advance.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Introduce feature subfolders. Proposed groupings: <span class="chip">src/canvas/</span> (canvasClick, canvasQuery, outlineBoxes), <span class="chip">src/breakpoints/</span> (breakpointActions, breakpointEditing, runBreakpointAction), <span class="chip">src/component-model/</span> (componentName, componentPropertiesBridge, extractProps, instanceProps, templateCodec), <span class="chip">src/tours/</span> (tourEngine, tourCompletion), <span class="chip">src/drag/</span> (dragState, insertRank, insertTarget, treeSelection). Migrate as part of Phase 1 housekeeping.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">High</div>
+          <h4>src/prototypes/ mixed with source</h4>
+          <div class="file">src/prototypes/</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>Dev-only prototypes (token-stack, etc.) live inside <span class="chip">src/</span>, which ships to production. They are excluded by the build config but their presence makes the boundary between production code and exploratory work invisible to new contributors.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Move to <span class="chip">docs/prototypes/</span> or a root-level <span class="chip">prototypes/</span> directory. Update the <span class="chip">package.json</span> <span class="chip">scripts.tokens:proto</span> reference. This makes the <span class="chip">src/</span> boundary clear: everything in here is production code.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">High</div>
+          <h4>shared/avbBridge.ts misnamed</h4>
+          <div class="file">shared/avbBridge.ts</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>"avb" is a Webflow internal project codename. <span class="chip">shared/avbBridge.ts</span> defines the type for the renderer-side IPC bridge (<span class="chip">window.avb</span>). Its name actively misleads any engineer reading the codebase for the first time and ties the project's identity to a product it no longer integrates with.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix (Phase 1)</div>
+          <p>Rename to <span class="chip">shared/bridgeApi.ts</span>. Rename <span class="chip">window.avb</span> → <span class="chip">window.bridge</span> across <span class="chip">preload.ts</span>, <span class="chip">global.d.ts</span>, <span class="chip">ipc.ts</span>, and all call sites. One PR, fully mechanical, zero logic change.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">High</div>
+          <h4>pnpm-workspace.yaml with no workspaces</h4>
+          <div class="file">pnpm-workspace.yaml</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>A <span class="chip">pnpm-workspace.yaml</span> file exists at the root but defines no workspace packages. This implies a monorepo structure that does not exist. It creates confusion about whether the project is a monorepo and may affect pnpm's resolution behaviour.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Delete <span class="chip">pnpm-workspace.yaml</span> unless workspace packages are actually planned in the immediate term. A monorepo structure is explicitly out of scope for this refactor (see Introduction). If it is kept, add a comment explaining its future intent.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>tsconfig multi-target setup</h4>
+          <div class="file">tsconfig.*.json (×6)</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p>Six tsconfig files for six build targets (renderer, main, preload, morphClient, shared, tests) is appropriate for a multi-process Electron app. Each target has its own module/lib settings. The <span class="chip">scripts/typecheck.mjs</span> wrapper ties them all together. This is well-structured.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep as-is</div>
+          <p>The only optional improvement: move the six files into a <span class="chip">tsconfig/</span> subdirectory to keep the root clean, with a root <span class="chip">tsconfig.json</span> that references them. Low priority — do only if root clutter becomes a navigation problem.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Packages -->
+    <div class="section-title" style="font-size:10px;margin-bottom:14px">Packages</div>
+    <div class="setup-grid" style="margin-bottom:28px">
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Misplaced</div>
+          <h4>typescript in dependencies</h4>
+          <div class="file">package.json → dependencies</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p><span class="chip">typescript: 5.9.3</span> is listed in <span class="chip">dependencies</span>, not <span class="chip">devDependencies</span>. This means the TypeScript compiler is bundled into the packaged Electron app, adding ~20 MB to the download size. The compiler is never needed at runtime — it is a build tool only.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Move <span class="chip">typescript</span> to <span class="chip">devDependencies</span>. Verify the build still works (<span class="chip">electron-builder</span> bundles only what's in <span class="chip">build.files</span>, but the intent is clearer when the placement is correct). Low-risk one-line change.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Verify</div>
+          <h4>lenis (smooth scroll)</h4>
+          <div class="file">dependencies → lenis</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The question</div>
+          <p><span class="chip">lenis</span> is a smooth-scroll library built for browser environments where native scroll behaviour differs across platforms and browsers. In an Electron app with controlled Chromium, native scroll is already smooth. Verify that <span class="chip">lenis</span> is actively used and provides a benefit that Electron's built-in scroll doesn't.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Action</div>
+          <p>Search for <span class="chip">lenis</span> imports across <span class="chip">src/</span>. If unused, remove. If used, document <em>why</em> it is needed in the Electron context — the reason is non-obvious and will confuse future contributors.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>@astrojs/compiler split</h4>
+          <div class="file">deps vs devDeps</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p><span class="chip">@astrojs/compiler</span> (the WASM-based JS compiler) is in <span class="chip">dependencies</span> because it runs in the Electron main process at runtime. <span class="chip">@astrojs/compiler-rs</span> (the Rust-based build-time variant) is in <span class="chip">devDependencies</span> for faster Vite dev builds. The split is intentional and correct.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep</div>
+          <p>Add a comment in <span class="chip">package.json</span> (or this document) explaining the split — the reason is non-obvious. Future contributors will otherwise question why there are two Astro compiler packages.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>Core dependencies are appropriate</h4>
+          <div class="file">package.json</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p>React 19, Zustand 5, CodeMirror 6, PostCSS, mutative, yaml, smol-toml, electron-updater — each dependency has a clear, active purpose. The CodeMirror split across 8 packages is correct (each language pack is optional). The <span class="chip">overrides</span> deduplication for <span class="chip">@codemirror/state</span> solves a known peer-dependency issue and is documented in <span class="chip">vite.config.mjs</span>.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep</div>
+          <p>No action needed. The dependency footprint is lean and purposeful.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <div class="section-title" style="font-size:10px;margin-bottom:14px">Build scripts</div>
+    <div class="setup-grid" style="margin-bottom:28px">
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Missing</div>
+          <h4>No combined validate script</h4>
+          <div class="file">package.json → scripts</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>Typecheck, lint, and test are three separate commands. Running all three before a commit requires three invocations. CI has to list them explicitly. There is no single command a developer or agent can run to verify the whole codebase before pushing.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Add <span class="chip">"check": "pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm test"</span> to scripts. This becomes the canonical pre-push gate and the command referenced in the CLAUDE.md workflow rule.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Missing</div>
+          <h4>No test:watch script</h4>
+          <div class="file">package.json → scripts</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p><span class="chip">pnpm test</span> runs Vitest once and exits. During active development, running the full suite on every file save is the only option — expensive. Vitest's watch mode re-runs only affected tests, which is the correct default for development but has no named script entry.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix</div>
+          <p>Add <span class="chip">"test:watch": "vitest"</span> (Vitest defaults to watch mode when no subcommand is given). The existing <span class="chip">"test": "vitest run"</span> stays as the one-shot CI-safe command per CLAUDE.md.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>typecheck + lint are separate gates</h4>
+          <div class="file">scripts/typecheck.mjs</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p>TypeScript checking and ESLint are deliberately separate (no <span class="chip">parserOptions.project</span> in ESLint). This is documented in <span class="chip">eslint.config.js</span>. The two gates stay fast and independent — ESLint doesn't wait for a full type-check, and type-aware lint rules don't slow the normal lint pass.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep</div>
+          <p>The separation is correct and the comment explaining it should stay. The <span class="chip">ts-nocheck-ratchet.mjs</span> script that polices legacy suppression comments is a good pattern — the ratchet prevents new suppressions from being added without explicit justification.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ESLint -->
+    <div class="section-title" style="font-size:10px;margin-bottom:14px">ESLint configuration</div>
+    <div class="setup-grid">
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label good">Good</div>
+          <h4>Existing rules are correct</h4>
+          <div class="file">eslint.config.js</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label good">What's right</div>
+          <p><span class="chip">no-explicit-any</span> as an error (not a warning) is the right call. <span class="chip">ban-ts-comment</span> for <span class="chip">@ts-ignore</span> and <span class="chip">@ts-expect-error</span> with the ratchet on <span class="chip">@ts-nocheck</span> is a well-designed graduated enforcement. The custom <span class="chip">no-unvalidated-assertion</span> rule is exactly the kind of domain-specific guard this codebase needs.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Keep</div>
+          <p>No changes needed to existing rules. Add to them (see below), don't replace them.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Missing</div>
+          <h4>No layer boundary enforcement</h4>
+          <div class="file">eslint.config.js</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>The <span class="chip">src/ui/</span> one-way dependency rule (nothing in <span class="chip">src/ui/</span> imports from <span class="chip">src/panels/</span> or <span class="chip">App.tsx</span>) is documented in <span class="chip">src/ui/README.md</span> but not enforced by lint. A developer or agent can violate it silently and the build will not catch it.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix (Phase 1)</div>
+          <p>Add <span class="chip">no-restricted-imports</span> rules to enforce layer boundaries. Example: files matching <span class="chip">src/ui/**</span> cannot import from <span class="chip">src/panels/**</span>, <span class="chip">src/App.tsx</span>, or <span class="chip">src/ipc.ts</span>. Extend to all layers as they are documented in their READMEs. This turns a convention into a compile-time error.</p>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div class="setup-card__id">
+          <div class="setup-label warn">Missing</div>
+          <h4>No module size rule</h4>
+          <div class="file">eslint.config.js</div>
+        </div>
+        <div class="setup-card__now">
+          <div class="setup-label warn">The problem</div>
+          <p>The 400-line component / 600-line logic file budgets are stated as rules but not enforced. App.tsx and EmbedEditor.tsx are the current violators, but without a lint rule there is nothing stopping new files from growing to the same size. The next monolith forms silently.</p>
+        </div>
+        <div class="setup-card__fix">
+          <div class="setup-label good">Fix (Phase 1)</div>
+          <p>Add a custom ESLint rule (or use <span class="chip">max-lines</span> with overrides) for component files (<span class="chip">*.tsx</span>) capped at 400 and logic files (<span class="chip">*.ts</span>) capped at 600. Use <span class="chip">eslint-disable</span> overrides for the known legacy exceptions, tracking each override as an explicit debt ticket. The ratchet pattern already in the project (for <span class="chip">@ts-nocheck</span>) is the right model.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 3. STRENGTHS ─────────────────────────────── -->
+  <section>
+    <div class="section-title">3 — What's genuinely strong (preserve and build on)</div>
+    <div class="two-col">
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Test suite depth</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>215 tests covering the library layer</strong> — CSS parsing, cascade resolution, selector matching, IPC handlers, page model mutations. This is the hard stuff and it's tested.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>IPC contracts tested in isolation</strong> — breakpoints-ipc, ipc-page, ipc-project all test handler behaviour without booting Electron. IPC refactors are safe.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>No component tests yet</strong> — but the infrastructure is clean (Vitest + jsdom). Adding them is a matter of time, not architectural surgery.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Design token system</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Three-tier architecture</strong> — <span class="chip">tokens/primitive.css</span> → <span class="chip">tokens/semantic.css</span> → <span class="chip">tokens/components/</span>. This is the right shape and it's already there.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Component tokens are scoped</strong> — <span class="chip">--rail-bg</span> maps to <span class="chip">--color-bg-surface</span>. Changing the whole rail means changing one token, not hunting CSS.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>The component files are good; styles.css is not</strong> — 8,738 lines of scoped component CSS mixed with legacy overrides and dead rules. The token system needs the CSS to catch up.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>CSS mutation model</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>PostCSS-based, not string replacement</strong> — <span class="chip">lib/css.ts</span> mutates the actual AST. This is correct and round-trips cleanly. String replacement corrupts on edge cases.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>EmbedSource origin types are precise</strong> — <span class="chip">file</span> / <span class="chip">node</span> / <span class="chip">astro</span> map cleanly to write paths. The abstraction is right.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>StyleRegion segmentation</strong> — CSS is sliced into regions so writes are surgical. No full-file overwrite on every keypress.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Cascade resolution</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Full cascade math in userland</strong> — <span class="chip">lib/cascade.ts</span> + <span class="chip">lib/resolved.ts</span> compute winner/overridden/contributor per property. This is genuinely hard and it's done properly.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Provenance chips are real data</strong> — every rendered chip traces to a real <span class="chip">Contributor</span> with embed key, specificity, and order. Not decorative.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>All of this is tested</strong> — cascade.test, styles.test, selectors-live.test. The engine works and has a safety net.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>src/ui/ layer model</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>One-way dependency rule</strong> — nothing in <span class="chip">src/ui/</span> imports from <span class="chip">src/panels/</span> or <span class="chip">App.tsx</span>. Documented in its README. The standard every other layer needs to match.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Catalogue coverage test</strong> — every component in <span class="chip">src/ui/</span> must have an <span class="chip">.examples.tsx</span> or a marker comment. Fails if a new file is added without one. The right model for enforcement.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Established patterns</strong> — uncontrolled-editor pattern, live-preview via <span class="chip">onPreview</span>, chip-atomicity via <span class="chip">chipKeys.ts</span>, outside-click iframe bridge via <span class="chip">useDismiss</span>. Documented and tested. New controls must conform.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Registry and ADR habits</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Shortcut registry in shared/</strong> — <span class="chip">shared/shortcuts/registry.ts</span> is the correct model: declarative, shared between main and renderer, tested. The pattern to extend, not replace.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>ADRs in docs/adr/</strong> — decisions are being recorded. The habit is there. ADRs should be written prospectively for every architectural decision in this refactor.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>CONTEXT.md is live</strong> — domain terminology is maintained. The gap is coverage — it is strong on the style panel; it needs sections for every other layer.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 4. PROBLEMS ───────────────────────────────── -->
+  <section>
+    <div class="section-title">4 — What's broken, painful, or misleading</div>
+
+    <div class="callout-block danger" style="margin-bottom:20px">
+      This app was originally a Webflow Designer extension. The <span class="chip bad">avb</span> bridge, the <span class="chip bad">webflow.original.ts</span> file, and naming conventions throughout are ghosts of that origin. They are not just cosmetic — they actively mislead any engineer reading the code for the first time, and they make the codebase harder to navigate for an AI agent cold-reading it.
+    </div>
+
+    <div class="problem-grid">
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Critical</div>
+          <h4>App.tsx is a god component</h4>
+          <div class="file">src/App.tsx · 6,101 lines · 220+ hooks</div>
+          <div style="margin-top:8px"><span class="chip bad">untestable</span> <span class="chip bad" style="margin-left:4px">unmaintainable</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">The problem</div>
+          <p>App.tsx owns: page model, undo/redo, selection state, panel visibility, canvas communication, dev server status, preview mode, tour system, git state, component drill-in, code dock state, terminal state, breakpoint management, and the save scheduler. It has 220+ hook calls. Any feature touching more than one of these concerns means reading and editing this file. It is impossible to test, impossible to reason about, and makes every new feature a risk.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix</div>
+          <p>Decompose into purpose-built Zustand stores: <strong>usePageStore</strong> (model + undo), <strong>useSelectionStore</strong> (selected node + focus), <strong>useCanvasStore</strong> (device + zoom + canvas comms), <strong>useWorkspaceStore</strong> (panel states). App.tsx becomes a thin compositor under 200 lines. Each store is independently testable.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Critical</div>
+          <h4>EmbedEditor.tsx monolith</h4>
+          <div class="file">EmbedEditor.tsx · 4,693 lines · 217 hooks</div>
+          <div style="margin-top:8px"><span class="chip bad">untestable</span> <span class="chip warn" style="margin-left:4px">overcoupled</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">The problem</div>
+          <p>The style panel root directly manages: selector state, source selection, breakpoint resolution, native style sync, embed loading, undo integration, canvas querying, component context tracking, and section rendering. Every section's props are threaded through this one component. A new property section means adding more state and more effect chains to an already saturated file.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix</div>
+          <p>Extract a <strong>StylePanelContext</strong> (React context or Zustand sub-slice) that owns selector/source/breakpoint state. Each section (<strong>SizeSection</strong>, <strong>TypographySection</strong>, etc.) reads from context directly. EmbedEditor becomes an orchestrator under 400 lines. Sections become individually testable.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Critical</div>
+          <h4>HostState is a hand-rolled reactive global</h4>
+          <div class="file">style-panel/lib/host.ts</div>
+          <div style="margin-top:8px"><span class="chip bad">bypasses React</span> <span class="chip warn" style="margin-left:4px">implicit coupling</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">The problem</div>
+          <p>HostState is a singleton App.tsx patches every render and the style panel reads via <span class="chip">onHostChange()</span> callbacks. It effectively bypasses React's render cycle: timing is unpredictable, the style panel can read stale state, subscribers fire in any order, and the interface between App and the style panel is invisible at the type level.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix</div>
+          <p>Promote HostState to a proper <strong>Zustand store</strong> (already a dep — <span class="chip">usePanelStore</span> uses it). The style panel subscribes to slices of the same store App.tsx writes to. React's batching handles ordering. The interface becomes explicit, typed, and visible in DevTools.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Critical</div>
+          <h4>webflow.original.ts — dead code on disk</h4>
+          <div class="file">style-panel/lib/webflow.original.ts · 2,307 lines</div>
+          <div style="margin-top:8px"><span class="chip bad">dead code</span> <span class="chip bad" style="margin-left:4px">misleading</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">The problem</div>
+          <p>2,307 lines of the original Webflow Designer integration are still on disk. The comment at the top reads: "Webflow Designer integration for the Embed Editor." This is not used — <span class="chip">webflow.ts</span> is the live replacement. It inflates search results, confuses any new reader, and suggests the app still integrates with Webflow.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix (Phase 0 — first task)</div>
+          <p>Delete it. If the build passes after deletion, it was dead. Run the full test suite. Zero risk. This is the highest-value lowest-effort task in this entire document.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">High</div>
+          <h4>Webflow identity throughout naming</h4>
+          <div class="file">window.avb · webflow.ts · avbBridge.ts</div>
+          <div style="margin-top:8px"><span class="chip bad">misleading</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">The problem</div>
+          <p>"avb" was Webflow's internal project codename. Every IPC call (<span class="chip">window.avb.readPage</span>, etc.) is named after a product this app no longer integrates with. <span class="chip">webflow.ts</span> no longer has anything to do with Webflow — it is the Astro embed/source resolution layer. The live file's name actively misleads.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix (Phase 1)</div>
+          <p>Rename <span class="chip">window.avb</span> → <span class="chip">window.bridge</span> across preload.ts, global.d.ts, ipc.ts, and every call site. Rename <span class="chip">webflow.ts</span> → <span class="chip">embed-sources.ts</span>. Rename <span class="chip">shared/avbBridge.ts</span> → <span class="chip">shared/bridgeApi.ts</span>. All mechanical. One PR each.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label warn">High</div>
+          <h4>IPC has no type safety at the transport</h4>
+          <div class="file">src/ipc.ts · src/global.d.ts</div>
+          <div style="margin-top:8px"><span class="chip warn">payload?: unknown</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label warn">The problem</div>
+          <p>Every IPC call in <span class="chip">ipc.ts</span> takes <span class="chip">payload?: unknown</span>. The types exist in handler implementations but there is no shared contract between renderer and main. A rename on one side silently breaks the other. This is a bug category, not just a code smell.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix</div>
+          <p>Define a shared <strong>IpcSchema</strong> type (channel → request/response pairs) that both main and renderer import. <span class="chip">shared/ipcContracts.ts</span> already exists — extend it. Start with the five busiest channels; each typed channel eliminates a class of silent regression.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label warn">High</div>
+          <h4>styles.css is an 8,738-line monolith</h4>
+          <div class="file">src/styles.css</div>
+          <div style="margin-top:8px"><span class="chip warn">unknown % dead</span> <span class="chip warn" style="margin-left:4px">no scope</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label warn">The problem</div>
+          <p>Everything from the titlebar to the history panel lives in one file. Layers are mixed: token-aware modern styles at the top, Webflow-era overrides deeper, and rules that reference classes that may not exist anymore. It is impossible to know what is safe to delete without running the app.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Fix</div>
+          <p>Co-locate CSS with components. Each panel gets its own <strong>[Panel].css</strong> next to its <strong>[Panel].tsx</strong>. <span class="chip">styles.css</span> becomes a thin file of truly global rules (body, :root, layout shell). Dead rules surface when their component file is deleted. The token system already supports this.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 5. PRODUCT VISION ──────────────────────────── -->
+  <section>
+    <div class="section-title">5 — Product vision: Dreamweaver for Astro sites</div>
+
+    <div class="callout-block info" style="margin-bottom:20px">
+      Dreamweaver's best quality was that it let you work visually <em>and</em> in code simultaneously, with neither mode lying to the other. Its worst quality was that its visual mode generated terrible HTML. The opportunity here is to do both halves properly — for Astro specifically, where the file format, component model, and content system are worth building around rather than abstracting away.
+    </div>
+
+    <div class="two-col" style="margin-bottom:16px">
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Already built — preserve and do not break</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Visual ↔ code split that stays in sync.</strong> The code dock shows real Astro source; Apply writes a parsed AST. This is the core promise — don't break it.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>CSS cascade inspector.</strong> Showing which rule wins, which overrides, and where to write the new rule is better than browser DevTools for visual editing. It is a competitive advantage.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Component palette + props editor.</strong> Browsing and inserting Astro components with visual prop editing is a workflow no other tool offers at this fidelity.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Real breakpoints.</strong> Editing at Base/Tablet/Mobile and writing to the right <span class="chip">@media</span> query is exactly how Astro sites are built. Not simulated — real.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl bad"></div><h3>Astro-native features to build next (Phase 5)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Content Collections editor.</strong> Astro's killer feature for content sites. Browse collections, create/edit entries, validate against the schema. The #1 gap between current state and "Dreamweaver for Astro."</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Astro Islands visualisation.</strong> Show which components are <span class="chip">client:load</span>, <span class="chip">client:idle</span>, <span class="chip">client:visible</span> with visual canvas badges. Change hydration directive from the props panel.</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Slot visualisation.</strong> When a component uses <span class="chip">&lt;slot /&gt;</span> or named slots, show them in the Navigator and let you drag content into them. Currently invisible in the canvas.</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Integration management.</strong> A panel showing installed Astro integrations (Tailwind, MDX, Partytown), letting you add/remove/configure them. The framework panel is a stub — this builds it out.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Site map / routing visualisation.</strong> <span class="chip">src/pages/</span> as a clickable graph with dynamic routes resolved. Designers think in pages; developers think in routing. Both need this.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>View Transitions editor.</strong> A visual way to set <span class="chip">transition:name</span> and preview transitions between pages. Astro's View Transitions are increasingly central to how Astro sites feel.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="assess-card">
+      <div class="assess-header"><div class="tl warn"></div><h3>The user persona gap: designer vs developer</h3></div>
+      <div class="assess-body" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Astro designer needs</div>
+          <div class="assess-item"><div class="tl warn"></div><div>Visual layout editing without touching code</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>CSS variables / design tokens as first-class values</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Component library browsing and insertion</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Responsive preview with real breakpoints</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Content editing without knowing Markdown frontmatter</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Image handling: drag-in, optimise, set alt text</div></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Astro developer needs</div>
+          <div class="assess-item"><div class="tl good"></div><div>Real Astro source in the code dock, not generated garbage</div></div>
+          <div class="assess-item"><div class="tl good"></div><div>TypeScript props with proper types</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Import resolution and click-through (partially built)</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Content Collections schema editing</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Integration configuration (Tailwind config, MDX plugins)</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Client directive control without hand-editing source</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 6. TARGET ARCHITECTURE ─────────────────────── -->
+  <section>
+    <div class="section-title">6 — Target architecture (proposed state)</div>
+
+    <div class="arch-diagram">
+      <div class="arch-layer" style="border-color:color-mix(in srgb,var(--purple) 40%,var(--border))">
+        <div class="arch-layer-header" style="color:var(--purple)">
+          <div class="tl" style="background:var(--purple)"></div>
+          Electron Shell (process boundary unchanged — rename avb → bridge, type IPC)
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-module"><strong>main.ts</strong><span>IPC handlers · BrowserWindow · protocol</span></div>
+          <div class="arch-module"><strong>preload.ts</strong><span>window.bridge (was avb) · subframe marks</span></div>
+          <div class="arch-module"><strong>IpcSchema.ts</strong><span>✦ new — shared typed channel contracts</span></div>
+          <div class="arch-module"><strong>repos/</strong><span>✦ new — PageRepository, StyleRepository, AssetRepository</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">↓ typed IPC ↓</div>
+
+      <div class="arch-layer" style="border-color:color-mix(in srgb,var(--accent) 40%,var(--border))">
+        <div class="arch-layer-header" style="color:var(--accent)">
+          <div class="tl" style="background:var(--accent)"></div>
+          State layer — Zustand stores (replaces App.tsx god state + HostState singleton)
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-module"><strong>usePageStore</strong><span>page model · undo/redo · save</span></div>
+          <div class="arch-module"><strong>useSelectionStore</strong><span>selectedId · focus · element tokens</span></div>
+          <div class="arch-module"><strong>useCanvasStore</strong><span>device · zoom · canvas comms</span></div>
+          <div class="arch-module"><strong>useWorkspaceStore</strong><span>panel open/close · dock heights</span></div>
+          <div class="arch-module"><strong>useStyleStore</strong><span>✦ replaces HostState — embedList · sourceSel · cascade</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">↓ store subscriptions ↓</div>
+
+      <div class="arch-layer" style="border-color:color-mix(in srgb,var(--teal) 40%,var(--border))">
+        <div class="arch-layer-header" style="color:var(--teal)">
+          <div class="tl" style="background:var(--teal)"></div>
+          UI layer — React components (thin; each reads from stores directly)
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-module"><strong>App.tsx</strong><span>&lt;200 lines · compositor only</span></div>
+          <div class="arch-module"><strong>Inspector</strong><span>Rail + StylePanel / PropsPanel</span></div>
+          <div class="arch-module"><strong>StylePanel</strong><span>&lt;400 lines · sections via context</span></div>
+          <div class="arch-module"><strong>CanvasView</strong><span>iframe · toolbar · overlays</span></div>
+          <div class="arch-module"><strong>Manager</strong><span>Rail + registry-driven views</span></div>
+          <div class="arch-module"><strong>CodeDock</strong><span>buffer · apply · CodeMirror</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">↓ registries drive extensibility ↓</div>
+
+      <div class="arch-layer" style="border-color:color-mix(in srgb,var(--orange) 40%,var(--border))">
+        <div class="arch-layer-header" style="color:var(--orange)">
+          <div class="tl" style="background:var(--orange)"></div>
+          Registry layer — declarative extension points (generalise from shortcut registry)
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-module"><strong>CommandRegistry</strong><span>extends shortcut registry · palette-invokable</span></div>
+          <div class="arch-module"><strong>StyleSectionRegistry</strong><span>sections self-register; EmbedEditor renders registry</span></div>
+          <div class="arch-module"><strong>PanelViewRegistry</strong><span>Manager views self-register; rail renders registry</span></div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">↓ CSS co-located per component ↓</div>
+
+      <div class="arch-layer" style="border-color:color-mix(in srgb,var(--pink) 40%,var(--border))">
+        <div class="arch-layer-header" style="color:var(--pink)">
+          <div class="tl" style="background:var(--pink)"></div>
+          CSS layer — co-located, token-driven (replaces styles.css monolith)
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-module"><strong>tokens/</strong><span>primitive → semantic → component (keep as-is)</span></div>
+          <div class="arch-module"><strong>shell.css</strong><span>body · .app · .main grid · truly global only</span></div>
+          <div class="arch-module"><strong>[Panel].css</strong><span>one file per panel, co-located with its .tsx</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 7. ENGINEERING STANDARDS ──────────────────── -->
+  <section>
+    <div class="section-title">7 — Engineering standards: patterns, quality, and maintainability</div>
+
+    <div class="callout-block info" style="margin-bottom:20px">
+      VSCode is the benchmark not because we copy its architecture, but because it proves a developer tool can reach production quality, handle real users, stay extensible, and remain maintainable over years. The decisions that make it durable are learnable. A codebase that a human can maintain and one that an AI agent can navigate require the same solutions: explicit boundaries, bounded modules, and decisions written down.
+    </div>
+
+    <div class="callout-block good" style="margin-bottom:20px">
+      <strong>Reuse-first is not a style guideline — it is the extraction rule.</strong> Every piece extracted from App.tsx or EmbedEditor.tsx must pass a two-question gate before it is placed: (1) Is this a <em>pure UI primitive</em> with no IPC or store dependency? If yes → <span class="chip">src/ui/</span>, add an <span class="chip">.examples.tsx</span>, the coverage test will enforce it from that point. (2) Is this a <em>panel-specific consumer</em> that reads from context or a store? If yes → it stays in its panel directory. A colour swatch, unit-input, or spacing-band picker extracted from EmbedEditor is <span class="chip">src/ui/</span> material. A section header that reads <span class="chip">StylePanelContext</span> is a consumer. Never create a new component without answering these two questions first.
+    </div>
+
+    <div class="problem-grid" style="margin-bottom:20px">
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Adopt</div>
+          <h4>Command pattern for all mutations</h4>
+          <div class="file">shared/ + usePageStore</div>
+          <div style="margin-top:8px"><span class="chip good">undo is free</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">Current state</div>
+          <p><span class="chip">pushCommand</span> exists (an <span class="chip">{undo, redo}</span> pair) but is used inconsistently. Some mutations push commands; others mutate the page model directly without registering an undo entry. Undo works for some operations and silently fails for others.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Standard</div>
+          <p>Every mutation that touches persistent state (page model, stylesheet, CSS variable) goes through a <strong>Command</strong> — an object with <span class="chip">execute()</span>, <span class="chip">undo()</span>, and a <span class="chip">description</span>. The store's <span class="chip">dispatch(command)</span> executes and records in one call. No mutation bypasses this. Undo becomes correct everywhere.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label bad">Adopt</div>
+          <h4>Registry pattern for extension points</h4>
+          <div class="file">shared/shortcuts/registry.ts → generalise</div>
+          <div style="margin-top:8px"><span class="chip good">add without editing</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label bad">Current state</div>
+          <p>The shortcut registry is the only place this pattern exists. Everything else is hard-coded: style panel sections are imported and rendered directly in EmbedEditor.tsx; Manager views are listed in App.tsx; IPC channels are string literals. Adding any of these requires editing a central file.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Standard</div>
+          <p><strong>StyleSectionRegistry</strong> — sections declare themselves; EmbedEditor renders whatever is registered. <strong>PanelViewRegistry</strong> — Manager views self-register; the rail renders what's in the registry. <strong>CommandRegistry</strong> — extends the shortcut registry so every command is palette-invokable. Adding a new section or view is a self-contained file with no edits to the orchestrator.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label warn">Adopt</div>
+          <h4>Repository pattern for IPC data access</h4>
+          <div class="file">src/ipc.ts → src/repos/</div>
+          <div style="margin-top:8px"><span class="chip warn">testable in isolation</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label warn">Current state</div>
+          <p>Components and stores call <span class="chip">ipc.pages.read()</span>, <span class="chip">ipc.style.writeFile()</span> directly. The IPC layer has no abstraction above it. Tests that exercise components must mock the IPC bridge or boot Electron.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Standard</div>
+          <p>Introduce thin <strong>Repository classes</strong> per domain: <span class="chip">PageRepository</span>, <span class="chip">StyleRepository</span>, <span class="chip">AssetRepository</span>. These wrap IPC and own serialisation. Stores talk to repositories, never to <span class="chip">ipc.ts</span> directly. Swapping <span class="chip">ipc.ts</span> for <span class="chip">ipcFake.ts</span> in tests becomes a one-line constructor swap.</p>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="problem-card__id">
+          <div class="problem-label warn">Codify</div>
+          <h4>Strategy pattern for CSS write paths</h4>
+          <div class="file">lib/embed-sources.ts (was webflow.ts)</div>
+          <div style="margin-top:8px"><span class="chip warn">already implicit</span></div>
+        </div>
+        <div class="problem-card__body">
+          <div class="problem-label warn">Current state</div>
+          <p>The three write paths (file, node, astro) are handled by if/else branches inside write functions. The logic is correct but the branches will grow as new origin types are added. It is invisible — you cannot tell from the call site which path will execute.</p>
+        </div>
+        <div class="problem-card__fix">
+          <div class="problem-card__fix-label">Standard</div>
+          <p>Make the strategy explicit: <span class="chip">FileEmbedWriter</span>, <span class="chip">NodeEmbedWriter</span>, <span class="chip">AstroEmbedWriter</span> each implement an <span class="chip">EmbedWriter</span> interface with <span class="chip">write(doc, code): Promise&lt;void&gt;</span>. The active writer is resolved from <span class="chip">source.origin.kind</span> once at the call site. Adding a new origin kind means adding a new writer class, not editing existing branches.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="two-col" style="margin-bottom:20px">
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl warn"></div><h3>Modular UI: reuse → extend → create</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Level 1 — Reuse:</strong> <span class="chip">src/ui/</span> primitives (Button, Select, Tooltip, SectionBlock, PopupSurface, CodeEditor). Check here first, every time. The one-way dep rule applies immediately.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Level 2 — Extend:</strong> via props, CSS tokens, or composition. <span class="chip">onPreview</span> on Select, <span class="chip">--button-*</span> tokens for skins, <span class="chip">SectionBlock</span> with a custom header slot. Never fork a primitive — extend it.</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Level 3 — Create:</strong> only if reuse and extension genuinely cannot serve the need. New primitive goes in <span class="chip">src/ui/</span>, must have an <span class="chip">.examples.tsx</span>, must have an ADR explaining why existing primitives couldn't be extended, must use <span class="chip">--token-*</span> for all visual values — no hardcoded colours, spacing, or radius.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>No component over 400 lines.</strong> If it exceeds this, it is doing two things. Find the seam, extract the second thing. Props are explicit <span class="chip">interface</span> exports. No prop drilling beyond two levels — if a prop passes through more than two components, it belongs in a store or context.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl warn"></div><h3>Quality bars (VSCode north star)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Commands as the universal verb.</strong> Every action — from "save file" to "toggle sidebar" — is a named command in a registry. The shortcut registry pattern is already here; extend it to all operations. This is the foundation of the command palette.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Command palette (⌘K).</strong> Every power user eventually outgrows the UI. A command palette that lists all registered commands with fuzzy search means keyboard-first users are never blocked. The shortcut registry already provides the data source — this is mostly wiring.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Error boundaries on every panel.</strong> A broken style panel should not take down the canvas. React error boundaries on every panel, graceful IPC error UI, recoverable canvas state. A broken extension doesn't crash VSCode; a broken panel shouldn't crash Atom Crafter.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Keyboard navigation throughout.</strong> Every action achievable with a mouse must have a keyboard path. Global shortcuts cover the registry. Every panel needs internal keyboard navigation: arrow keys in trees, tab order in forms, Escape to close popovers.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Accessibility baseline (WCAG AA).</strong> Focus management, ARIA roles, colour contrast. Button.tsx and Tooltip.tsx are good. The style panel sections and canvas overlays are not audited. This is a production requirement, not optional polish.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="assess-card" style="margin-bottom:20px">
+      <div class="assess-header"><div class="tl good"></div><h3>Developer tooling: three focused tools, not one do-everything panel</h3></div>
+      <div class="assess-body" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--good);margin-bottom:10px">Keep — Widget catalogue (Vite dev server)</div>
+          <div class="assess-item"><div class="tl good"></div><div>Answers: <em>"what <span class="chip">src/ui/</span> primitives exist?"</em></div></div>
+          <div class="assess-item"><div class="tl good"></div><div>Zero bundle cost — pure <span class="chip">devDependencies</span>, never ships in production.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div>Works before the Electron app is running. Coverage test enforces it automatically.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div>Action: extend to surface components extracted during Phases 2–3. If a piece moves into <span class="chip">src/ui/</span>, its <span class="chip">.examples.tsx</span> file is the ticket to be catalogued.</div></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--warn);margin-bottom:10px">Add — Registry browser (Electron developer menu)</div>
+          <div class="assess-item"><div class="tl warn"></div><div>Answers: <em>"what is registered and active right now?"</em></div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Shows live state of <span class="chip">StyleSectionRegistry</span>, <span class="chip">PanelViewRegistry</span>, <span class="chip">CommandRegistry</span> — only possible in Electron because it queries runtime registry state.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Surfaces which sections are visible for the currently selected element — invaluable for debugging a <span class="chip">visibleFor()</span> condition that isn't firing.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Build after the registries exist (Phase 3). Before that, there is nothing to browse.</div></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px">Add — Dependency graph (Electron developer menu)</div>
+          <div class="assess-item"><div class="tl good"></div><div>Answers: <em>"what imports what, and are any layer boundaries violated?"</em></div></div>
+          <div class="assess-item"><div class="tl good"></div><div>Visual graph of component imports built at startup from the module graph. Shows the reuse hierarchy in practice — not as intended, but as-built.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div>A boundary violation (something in <span class="chip">src/ui/</span> importing from <span class="chip">src/panels/</span>) is immediately visible as an edge crossing a layer boundary. Complements the ESLint rule — the lint catches it at write time, the graph shows the full picture.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>Built after Phase 3 registries and Phase 1 layer boundary lint rules are in place. The graph is most useful when the layers are clean enough for the boundaries to be visible.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Long-term maintainability rules</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Hard module size budgets via ESLint</strong> — no component file over 400 lines, no logic file over 600 lines. App.tsx and EmbedEditor.tsx are legacy exemptions that shrink with each sprint. New violations are review blockers.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>No implicit coupling</strong> — if module A reacts to module B, the interface is a typed store subscription, typed event, or typed prop. Not a global singleton, not a module-level side effect.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>No <span class="chip">any</span> or <span class="chip">unknown</span> at boundaries</strong> — payload types at IPC, context, and store boundaries must be fully typed. The ESLint rule is already in place; enforce it at the transport layer too.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Every new module ships with a test</strong> — a new Zustand store has a test file at creation. A new section component has a render test. A new IPC handler has a unit test. Enforced in PR review.</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>CONTEXT.md updated in the same PR</strong> — any change to a domain concept that isn't reflected in CONTEXT.md is an incomplete PR. It is the agent briefing for the domain model.</div></div>
+        </div>
+      </div>
+
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>AI navigability (extend the ui/ model to all layers)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Bounded files are the biggest win.</strong> An AI context window on a 400-line file reads the whole thing. On a 6,000-line file it reads fragments and misses context. The module size rule is not just about human readability.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Consistent naming patterns.</strong> <span class="chip">use[Feature]Store.ts</span>, <span class="chip">[Feature]Section.tsx</span>, <span class="chip">[Feature].test.ts</span>. An agent can predict where to look without a full index scan.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>No magic strings at call sites.</strong> IPC channels as typed enum members, panel IDs as constants, selector kinds as union types. Every string appearing in more than one place is a named constant.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Every directory gets a README.md</strong> — the <span class="chip">src/ui/README.md</span> sets the standard: purpose, what it must not import, conventions, gotchas. Required for <span class="chip">src/panels/</span>, <span class="chip">src/page/</span>, <span class="chip">src/style-panel/</span>, <span class="chip">src/canvas/</span>.</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>ADR for every architectural decision in this refactor</strong> — store extraction, IPC schema, registry patterns, CSS co-location. A future engineer or agent should be able to read the ADR and know not to undo the decision without understanding the tradeoff.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 8. MIGRATION PHASES ────────────────────────── -->
+  <section>
+    <div class="section-title">8 — Migration phases</div>
+    <div class="phases">
+
+      <div class="phase">
+        <div class="phase-num p0">0</div>
+        <div class="phase-body">
+          <div class="phase-header">
+            <h3>Archaeology — know what you have before touching it</h3>
+            <div class="phase-duration">1–2 weeks</div>
+            <span class="chip warn">no code changes</span>
+          </div>
+          <div class="phase-content">
+            <div class="phase-task"><strong>Delete webflow.original.ts.</strong> Run the build. If it passes, it was dead. Zero risk — 2,307 lines gone.
+              <div class="phase-rationale">The highest-value task in this document. Five minutes of work.</div>
+            </div>
+            <div class="phase-task"><strong>Tag every hook in App.tsx with its domain concern.</strong> A comment like <span class="chip">// [page-model]</span> or <span class="chip">// [canvas]</span> per useState/useEffect.
+              <div class="phase-rationale">Makes Phase 2 store extraction mechanical, not a design sprint. Each group of hooks becomes one store file.</div>
+            </div>
+            <div class="phase-task"><strong>Dead CSS scan.</strong> PurgeCSS or equivalent on styles.css — identify referenced vs orphaned classes.
+              <div class="phase-rationale">The monolith may be 30% dead code. Know the number before migrating to co-located files.</div>
+            </div>
+            <div class="phase-task"><strong>Audit Manager panel view usage.</strong> Determine which views (CMS, Variables, Framework, Templates, Layouts) are functional vs stub. Document the findings.
+              <div class="phase-rationale">You cannot make good cut decisions without knowing what is alive. Output: a decision doc.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num p1">1</div>
+        <div class="phase-body">
+          <div class="phase-header">
+            <h3>Rename + housekeeping — purge Webflow identity, fix tooling</h3>
+            <div class="phase-duration">1–2 weeks</div>
+            <span class="chip warn">high churn, low risk</span>
+          </div>
+          <div class="phase-content">
+            <div class="phase-task"><strong>Rename window.avb → window.bridge</strong> across preload.ts, global.d.ts, ipc.ts, and every call site.
+              <div class="phase-rationale">One PR, fully mechanical. Every new engineer stops reading Webflow docs when they hit the bridge name.</div>
+            </div>
+            <div class="phase-task"><strong>Rename webflow.ts → embed-sources.ts.</strong> Rename shared/avbBridge.ts → shared/bridgeApi.ts. Update all imports.
+              <div class="phase-rationale">These files describe Astro embed sources and the bridge API. Their names should say so.</div>
+            </div>
+            <div class="phase-task"><strong>Reorganise src/ root.</strong> Move loose .ts files into feature subfolders (src/canvas/, src/breakpoints/, src/component-model/, src/tours/, src/drag/).
+              <div class="phase-rationale">35+ loose files become navigable by domain. A cold reader can find canvasClick.ts without knowing it exists.</div>
+            </div>
+            <div class="phase-task"><strong>Add ESLint rules:</strong> module size limits (400/600 line caps with legacy exemptions) + layer boundary no-restricted-imports for src/ui/.
+              <div class="phase-rationale">Prevents the next App.tsx from forming. Exemptions shrink as refactors land.</div>
+            </div>
+            <div class="phase-task"><strong>Add check + test:watch scripts. Move typescript to devDependencies.</strong>
+              <div class="phase-rationale">One-line fixes with immediate quality-of-life payoff.</div>
+            </div>
+            <div class="phase-task"><strong>Type IpcSchema for the five busiest channels.</strong> Extend shared/ipcContracts.ts. Migrate callers one channel at a time.
+              <div class="phase-rationale">Each typed channel eliminates a class of silent regression. Do the busiest ones first.</div>
+            </div>
+            <div class="phase-task"><strong>Write README.md for src/panels/, src/page/, src/canvas/, src/style-panel/.</strong> Model on src/ui/README.md.
+              <div class="phase-rationale">The agent briefing docs for these layers. Cost: one day. Payoff: every future session starts with correct context.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num p2">2</div>
+        <div class="phase-body">
+          <div class="phase-header">
+            <h3>Decompose App.tsx — extract Zustand stores</h3>
+            <div class="phase-duration">3–4 weeks</div>
+            <span class="chip" style="color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))">highest leverage</span>
+          </div>
+          <div class="phase-content">
+            <div class="phase-task"><strong>Extract usePageStore.</strong> Page model, undo stack, save scheduler out of App.tsx. App.tsx reads from the store.
+              <div class="phase-rationale">Single extraction removes ~40% of App.tsx's hook count. Page model becomes testable in isolation.</div>
+            </div>
+            <div class="phase-task"><strong>Extract useSelectionStore.</strong> selectedId, focus tracking, element tokens, canvas click resolution.
+              <div class="phase-rationale">Separates selection from canvas comms. Unblocks canvas-click test extensions.</div>
+            </div>
+            <div class="phase-task"><strong>Extract useCanvasStore.</strong> Device/breakpoint state, zoom level, canvas iframe ref, queryCanvas calls, postMessage protocol.
+              <div class="phase-rationale">Hardest extraction — isolates the canvas postMessage protocol so it is independently testable.</div>
+            </div>
+            <div class="phase-task"><strong>Extract useWorkspaceStore.</strong> Panel open/close states, dock heights, preview mode. Merge with existing usePanelStore.
+              <div class="phase-rationale">One workspace store for all layout state. App.tsx drops to under 300 lines by the end of this phase.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num p3">3</div>
+        <div class="phase-body">
+          <div class="phase-header">
+            <h3>Decompose EmbedEditor — style panel context + registries</h3>
+            <div class="phase-duration">4–6 weeks</div>
+            <span class="chip warn">careful — live UI</span>
+          </div>
+          <div class="phase-content">
+            <div class="phase-task"><strong>Replace HostState with useStyleStore.</strong> App.tsx writes to the store. EmbedEditor reads from it. HostState singleton deleted.
+              <div class="phase-rationale">The implicit App↔StylePanel coupling becomes explicit and typed. Timing bugs from onHostChange callbacks disappear.</div>
+            </div>
+            <div class="phase-task"><strong>Extract StylePanelContext.</strong> Selector state, sourceSel, breakpoint, effectiveSource, embedList — into a React context that sections read directly. Stop threading them as props through EmbedEditor.
+              <div class="phase-rationale">EmbedEditor drops from 4,693 to ~400 lines. Sections become individually testable.</div>
+            </div>
+            <div class="phase-task"><strong>Write section component tests.</strong> SizeSection, TypographySection, LayoutSection — render each with a test context and assert values.
+              <div class="phase-rationale">The payoff of the context extraction. Each section is a tested unit.</div>
+            </div>
+            <div class="phase-task"><strong>Build StyleSectionRegistry.</strong> Sections self-register with a priority and visibleFor() condition. EmbedEditor renders the registry.
+              <div class="phase-rationale">Adding an Astro-specific section (Islands, Slots) becomes one new file, no EmbedEditor edit.</div>
+            </div>
+            <div class="phase-task"><strong>Build PanelViewRegistry.</strong> Manager views self-register. Remove confirmed-dead stub views (identified in Phase 0 audit).
+              <div class="phase-rationale">Removing a stub view becomes deleting its file. Adding the Content Collections panel is a new file only.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num p4">4</div>
+        <div class="phase-body">
+          <div class="phase-header">
+            <h3>CSS + infrastructure + command pattern</h3>
+            <div class="phase-duration">4–6 weeks</div>
+            <span class="chip good">visible payoff</span>
+          </div>
+          <div class="phase-content">
+            <div class="phase-task"><strong>Co-locate CSS per panel.</strong> Start with new panels going forward as the rule. Migrate existing panels one at a time. Reduce styles.css to shell-only rules.
+              <div class="phase-rationale">Dead CSS surfaces when its component is deleted. Target: styles.css under 300 lines.</div>
+            </div>
+            <div class="phase-task"><strong>Complete IpcSchema for all channels.</strong> Type all remaining channels in shared/ipcContracts.ts (~40 total). Introduce Repository classes.
+              <div class="phase-rationale">Full type coverage at the process boundary. Stores talk to repositories, not ipc.ts directly.</div>
+            </div>
+            <div class="phase-task"><strong>Error boundaries on every panel.</strong> React error boundary per panel, graceful IPC error UI, recoverable canvas state.
+              <div class="phase-rationale">A broken panel cannot take down the canvas. VSCode-level reliability.</div>
+            </div>
+            <div class="phase-task"><strong>Command pattern for all mutations.</strong> Every page model + stylesheet mutation goes through a typed Command with execute/undo/description.
+              <div class="phase-rationale">Undo becomes correct everywhere. Prerequisite for history panel accuracy and collaboration.</div>
+            </div>
+            <div class="phase-task"><strong>Command palette (⌘K).</strong> Fuzzy-searchable palette over CommandRegistry. InsertSearch.tsx provides the fuzzy UI. Shortcut registry provides the data.
+              <div class="phase-rationale">Mostly wiring. Every registered command becomes palette-invokable. Keyboard-first users unblocked.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 9. KEY DECISIONS ───────────────────────────── -->
+  <section>
+    <div class="section-title">9 — Key decisions and rationales</div>
+    <div class="decision-table">
+      <div class="dt-row header">
+        <div class="dt-cell">Decision</div>
+        <div class="dt-cell">From → To</div>
+        <div class="dt-cell">Why this, not something else</div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>State management</strong></div>
+        <div class="dt-cell"><div class="old">useState/useRef in App.tsx + HostState singleton</div><div class="new">→ Zustand stores (already a dep)</div></div>
+        <div class="dt-cell"><div class="why">Zustand is already in the project (usePanelStore). No new dependency. Unlike Redux it is boilerplate-free; unlike Context it does not re-render the whole tree on every write. HostState is already doing what Zustand does — just badly.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>IPC typing</strong></div>
+        <div class="dt-cell"><div class="old">payload?: unknown, string channel names</div><div class="new">→ Shared IpcSchema type, typed wrapper</div></div>
+        <div class="dt-cell"><div class="why">electron-trpc and similar are overkill for this app's IPC surface. A shared TypeScript type file costs nothing and catches the most common class of IPC bug (payload shape mismatch, channel rename on one side) at compile time. shared/ipcContracts.ts already exists.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>CSS architecture</strong></div>
+        <div class="dt-cell"><div class="old">styles.css monolith (8,738 lines)</div><div class="new">→ Co-located [Component].css + thin shell.css</div></div>
+        <div class="dt-cell"><div class="why">CSS Modules would be the purist answer but requires renaming every className across the codebase. Co-located plain CSS gives 80% of the benefit (dead code surfaces when component deleted) with zero migration overhead. The token system already handles scoping via custom properties.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>Don't rewrite the CSS engine</strong></div>
+        <div class="dt-cell"><div class="old">—</div><div class="new">→ Keep PostCSS, cascade.ts, resolved.ts as-is</div></div>
+        <div class="dt-cell"><div class="why">This is the hardest part of the app and it works. It has tests. Rewriting it would take months and risk regressions in every edge case the current code handles correctly. The architecture of the CSS engine is fine — it is the React scaffolding around it that is the problem.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>Don't migrate off Electron</strong></div>
+        <div class="dt-cell"><div class="old">—</div><div class="new">→ Electron stays; clean it up</div></div>
+        <div class="dt-cell"><div class="why">Tauri/GPUI would require rewriting the entire app in Rust. The Electron architecture (IPC, preload bridge, iframe canvas) maps cleanly to the app's needs. The problems are in the React layer, not the Electron layer. The IPC boundary is already clean enough to migrate to typed channels without touching the process model.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>Registry over hardcoded lists</strong></div>
+        <div class="dt-cell"><div class="old">Sections and views hardcoded in orchestrators</div><div class="new">→ StyleSectionRegistry, PanelViewRegistry, CommandRegistry</div></div>
+        <div class="dt-cell"><div class="why">The shortcut registry already proves the pattern works in this codebase. Adding a command currently requires editing App.tsx; adding a style section requires editing EmbedEditor.tsx. With registries, both are self-contained file additions. The pattern is the foundation for Phase 5 Astro-native features without touching the orchestrators.</div></div>
+      </div>
+
+      <div class="dt-row">
+        <div class="dt-cell"><strong>No feature freeze</strong></div>
+        <div class="dt-cell"><div class="old">—</div><div class="new">→ Ship product alongside the refactor</div></div>
+        <div class="dt-cell"><div class="why">The phases are structured so each extraction is independently shippable. Phase 0 has no code changes. Phase 1 is renames. Phase 2 extracts stores but keeps the UI working identically. You can do all of this in parallel with product work by claiming one module per sprint. A big-bang rewrite with a feature freeze is how refactors die.</div></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 10. TASK TABLE ─────────────────────────────── -->
+  <section>
+    <div class="section-title">10 — Ordered task list</div>
+
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.7">
+      Ordered by recommended execution sequence. Effort: XS &lt;2h · S &lt;1 day · M &lt;1 week · L &lt;2 weeks · XL 2–6 weeks. Impact is leverage on future work, not just user-facing value. "Human+AI" assumes Claude Code as the implementation pair.
+    </p>
+
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead>
+        <tr style="background:var(--raised);border-bottom:2px solid var(--border2)">
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap">#</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase">Task</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase">Effort</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase">Impact</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap">Human solo</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap">Human + AI</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:0.08em;text-transform:uppercase">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr style="background:color-mix(in srgb,var(--muted) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 0 — Archaeology</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">1</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Delete webflow.original.ts</strong><br><span style="color:var(--muted)">Remove 2,307 lines of dead Webflow Designer integration</span></td>
+          <td style="padding:10px 14px"><span class="chip good">XS</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">30 min</td>
+          <td style="padding:10px 14px;white-space:nowrap">5 min</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Run the build. If it passes, it was dead. Zero risk.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">2</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Tag App.tsx hooks by domain concern</strong><br><span style="color:var(--muted)">Add <span class="chip">// [page-model]</span>, <span class="chip">// [canvas]</span>, <span class="chip">// [selection]</span> comments per hook</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">4 h</td>
+          <td style="padding:10px 14px;white-space:nowrap">45 min</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Makes Phase 2 store extraction mechanical, not a design sprint.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">3</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Dead CSS scan</strong><br><span style="color:var(--muted)">PurgeCSS on styles.css — identify referenced vs orphaned rules</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Output: list of safe-to-delete rules. Prerequisite for Phase 4 CSS work.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">4</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Audit Manager panel view usage</strong><br><span style="color:var(--muted)">Determine which views (CMS, Variables, Framework, Templates, Layouts) are functional vs stub</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;white-space:nowrap">4 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Output: decision doc. Prerequisite for Phase 3 PanelViewRegistry work.</td>
+        </tr>
+
+        <tr style="background:color-mix(in srgb,var(--warn) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 1 — Rename + housekeeping</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">5</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Rename window.avb → window.bridge</strong><br><span style="color:var(--muted)">Update preload.ts, global.d.ts, ipc.ts, bridgeApi.ts, all call sites</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 h</td>
+          <td style="padding:10px 14px;white-space:nowrap">20 min</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Mechanical rename. One PR. Eliminates the most jarring legacy signal in the codebase.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">6</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Rename webflow.ts → embed-sources.ts</strong><br><span style="color:var(--muted)">Rename shared/avbBridge.ts → bridgeApi.ts; update all imports</span></td>
+          <td style="padding:10px 14px"><span class="chip good">XS</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 h</td>
+          <td style="padding:10px 14px;white-space:nowrap">10 min</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">These files describe Astro embed sources. Their names should say so.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">7</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Reorganise src/ root into feature subfolders</strong><br><span style="color:var(--muted)">src/canvas/, src/breakpoints/, src/component-model/, src/tours/, src/drag/</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">35+ loose files become navigable by domain. Update all imports after the move.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">8</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Add ESLint module size + boundary rules</strong><br><span style="color:var(--muted)">400/600 line caps (legacy exemptions); no-restricted-imports for layer boundaries</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Prevents the next App.tsx from forming. Exemptions shrink as refactors land.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">9</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Script + package housekeeping</strong><br><span style="color:var(--muted)">Add check + test:watch scripts; move typescript to devDependencies; delete pnpm-workspace.yaml; verify lenis usage</span></td>
+          <td style="padding:10px 14px"><span class="chip good">XS</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 h</td>
+          <td style="padding:10px 14px;white-space:nowrap">20 min</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Multiple one-liners. Low effort, eliminates confusion.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">10</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Type IpcSchema for top 5 channels</strong><br><span style="color:var(--muted)">pages:read, pages:write, style:readFile, style:writeFile, project:scan</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 days</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">shared/ipcContracts.ts already exists — extend it. Each typed channel eliminates a class of silent regression.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">11</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Write README.md for src/panels/, src/page/, src/canvas/, src/style-panel/</strong><br><span style="color:var(--muted)">Model on src/ui/README.md: purpose, dep rules, conventions, gotchas</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">The agent briefing docs for these layers. Every future session starts with correct context.</td>
+        </tr>
+
+        <tr style="background:color-mix(in srgb,var(--accent) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 2 — Decompose App.tsx</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">12</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Extract usePageStore</strong><br><span style="color:var(--muted)">Page model, undo stack, save scheduler out of App.tsx</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">Critical</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1.5 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Highest-leverage single extraction. ~40% of App.tsx's hook count. Ships with tests.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">13</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Extract useSelectionStore</strong><br><span style="color:var(--muted)">selectedId, element tokens, canvas click resolution</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">4 days</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Separates selection from canvas comms. Unblocks canvas-click test extensions.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">14</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Extract useCanvasStore</strong><br><span style="color:var(--muted)">Device, zoom, iframe ref, queryCanvas, postMessage protocol</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">4 days</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Hardest extraction — postMessage protocol needs careful isolation. Do after #13.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">15</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Extract useWorkspaceStore</strong><br><span style="color:var(--muted)">Panel open/close, dock heights, preview mode — merge with usePanelStore</span></td>
+          <td style="padding:10px 14px"><span class="chip">S</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 day</td>
+          <td style="padding:10px 14px;white-space:nowrap">4 h</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">One workspace store for all layout state. App.tsx target: under 300 lines after this phase.</td>
+        </tr>
+
+        <tr style="background:color-mix(in srgb,var(--purple) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 3 — Decompose EmbedEditor + registries</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">16</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Replace HostState with useStyleStore</strong><br><span style="color:var(--muted)">Zustand store replaces hand-rolled reactive singleton in lib/host.ts</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">Critical</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1.5 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Eliminates the implicit App↔StylePanel coupling. Prerequisite for #17.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">17</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Extract StylePanelContext</strong><br><span style="color:var(--muted)">Selector state, sourceSel, breakpoint into React context; sections read directly</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1.5 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">EmbedEditor drops from 4,693 to ~400 lines. Sections become individually testable.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">18</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Write section component tests</strong><br><span style="color:var(--muted)">Characterisation tests for SizeSection, TypographySection, LayoutSection</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">The payoff of #17. Context-driven sections are renderable in isolation.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">19</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Build StyleSectionRegistry</strong><br><span style="color:var(--muted)">Sections self-register with priority + visibleFor(); EmbedEditor renders registry</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Astro-specific sections (Islands, Slots) become one new file each. Do after #17.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">20</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Build PanelViewRegistry + remove dead views</strong><br><span style="color:var(--muted)">Manager views self-register; delete confirmed-dead stubs from Phase 0 audit</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Depends on audit (#4). Adding Content Collections panel becomes a new file, not an App.tsx edit.</td>
+        </tr>
+
+        <tr style="background:color-mix(in srgb,var(--good) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 4 — CSS + infrastructure + command pattern</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">21</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Co-locate CSS per panel</strong><br><span style="color:var(--muted)">Each panel gets its own .css; extract from styles.css one panel at a time</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Can be parallelised — each panel is independent. Dead rules surface when panel is deleted.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">22</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Complete IpcSchema + introduce repositories</strong><br><span style="color:var(--muted)">Type all remaining channels; add PageRepository, StyleRepository, AssetRepository</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">~40 channels total. Full type coverage at process boundary. Stores talk to repositories, not ipc.ts.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">23</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Error boundaries throughout</strong><br><span style="color:var(--muted)">React error boundary per panel; graceful IPC error UI; recoverable canvas state</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">A broken style panel cannot take down the canvas. VSCode-level reliability.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">24</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Command pattern for all mutations</strong><br><span style="color:var(--muted)">Every persistent state mutation goes through a typed Command with execute/undo/description</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">XL</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">Critical</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">10 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Undo correct everywhere. Prerequisite for history panel accuracy and multi-step undo.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">25</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Command palette (⌘K)</strong><br><span style="color:var(--muted)">Fuzzy-searchable palette over CommandRegistry; keyboard-first escape hatch</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">InsertSearch.tsx provides the fuzzy UI. Shortcut registry provides the data. Mostly wiring.</td>
+        </tr>
+
+        <tr style="background:color-mix(in srgb,var(--pink) 5%,transparent)">
+          <td colspan="7" style="padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Phase 5 — Astro-native product features</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">26</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Accessibility audit + WCAG AA baseline</strong><br><span style="color:var(--muted)">Focus management, ARIA roles, keyboard nav in trees and forms, colour contrast</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">1.5 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Non-negotiable for a production tool. Easier to address now than retrofit later.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">27</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Astro slots visualisation</strong><br><span style="color:var(--muted)">Named and default slots in Navigator overlay; drag content into slots</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Currently invisible in the canvas. Requires canvas postMessage protocol extension.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">28</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Content Collections editor</strong><br><span style="color:var(--muted)">Browse collections, create/edit entries, validate against schema — Manager panel</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">XL</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">Critical</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">6 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">The #1 product gap. Depends on PanelViewRegistry (#20) to add without App.tsx edit.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">29</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Astro Islands visualisation</strong><br><span style="color:var(--muted)">Canvas badges for client:load/idle/visible; change hydration directive from Props panel</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Makes Astro's architecture tangible. Differentiates from generic web builders immediately.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">30</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Integration management panel</strong><br><span style="color:var(--muted)">Add/remove/configure Astro integrations; visual astro.config.mjs editor</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">XL</span></td>
+          <td style="padding:10px 14px"><span class="chip" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--border))">High</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">4 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Framework panel is a stub. Extends the existing framework engine.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">31</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Site map / routing visualisation</strong><br><span style="color:var(--muted)">src/pages/ as a clickable graph; dynamic routes resolved; page switcher upgrade</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">L</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Designers think in pages. Helps both personas understand the site shape.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">32</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Registry browser (Electron developer menu)</strong><br><span style="color:var(--muted)">Live view of StyleSectionRegistry, PanelViewRegistry, CommandRegistry state; debug visibleFor() conditions</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Build after registries exist (Phase 3). Depends on #19 and #20.</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">33</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">Component dependency graph (Electron developer menu)</strong><br><span style="color:var(--muted)">Visual graph of module imports; layer boundary violations visible as edges crossing layer lines</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">M</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">1 week</td>
+          <td style="padding:10px 14px;white-space:nowrap">2 days</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Most useful after Phase 1 layer boundaries (#8) are enforced. Lint catches violations at write time; graph shows the whole picture.</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 14px;color:var(--muted);font-weight:700">34</td>
+          <td style="padding:10px 14px"><strong style="color:#fff">View Transitions visual editor</strong><br><span style="color:var(--muted)">Set transition:name on elements; preview transitions between pages in the canvas</span></td>
+          <td style="padding:10px 14px"><span class="chip bad">XL</span></td>
+          <td style="padding:10px 14px"><span class="chip warn">Medium</span></td>
+          <td style="padding:10px 14px;white-space:nowrap">5 weeks</td>
+          <td style="padding:10px 14px;white-space:nowrap">3 weeks</td>
+          <td style="padding:10px 14px;color:var(--muted);font-size:11px">Future-facing. No other tool offers a visual editor for Astro View Transitions.</td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+
+    <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl good"></div><h3>Phases 0–1 (foundation)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl good"></div><div><strong>Human solo:</strong> ~3 weeks</div></div>
+          <div class="assess-item"><div class="tl good"></div><div><strong>Human + AI:</strong> ~1 week</div></div>
+          <div class="assess-item"><div class="tl good"></div><div>Dead code gone, naming correct, tooling fixed, structure navigable. No features added yet.</div></div>
+        </div>
+      </div>
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl warn"></div><h3>Phases 2–3 (decomposition)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Human solo:</strong> ~10 weeks</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div><strong>Human + AI:</strong> ~4 weeks</div></div>
+          <div class="assess-item"><div class="tl warn"></div><div>App.tsx and EmbedEditor decomposed. HostState replaced. Registries built. VSCode-level structural quality reached.</div></div>
+        </div>
+      </div>
+      <div class="assess-card">
+        <div class="assess-header"><div class="tl bad"></div><h3>Phases 4–5 (completion)</h3></div>
+        <div class="assess-body">
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Human solo:</strong> ~25 weeks</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div><strong>Human + AI:</strong> ~14 weeks</div></div>
+          <div class="assess-item"><div class="tl bad"></div><div>Full infrastructure + "Dreamweaver for Astro" feature set. Each feature ships independently.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
+
+</div>
+</body>
+</html>

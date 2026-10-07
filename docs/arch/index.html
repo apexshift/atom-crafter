@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atom Crafter — Architecture Map</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c25;
+    --raised:    #1e2330;
+    --border:    #2a2f3d;
+    --border2:   #3a3f50;
+    --text:      #cdd3e0;
+    --muted:     #6b7280;
+    --accent:    #5b8af5;
+    --green:     #4caf7d;
+    --orange:    #e09b3d;
+    --purple:    #9b7cf4;
+    --pink:      #e05c8a;
+    --teal:      #3ab8c8;
+    --red:       #e05c5c;
+
+    --c-electron: #3ab8c8;
+    --c-main:     #9b7cf4;
+    --c-preload:  #e09b3d;
+    --c-renderer: #5b8af5;
+    --c-canvas:   #4caf7d;
+    --c-style:    #e05c8a;
+    --c-code:     #e09b3d;
+    --c-manager:  #9b7cf4;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ── Page layout ────────────────────────────────── */
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+
+  header { border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+  header h1 { font-size: 22px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  header p  { color: var(--muted); font-size: 13px; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  /* ── Labels & chips ─────────────────────────────── */
+  .label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .chip {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    display: inline-block;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+  .note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* ── Section boxes ──────────────────────────────── */
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+  }
+  .box-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* ── 1. ELECTRON PROCESS DIAGRAM ─────────────────── */
+  .process-diagram {
+    display: grid;
+    grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr;
+    align-items: center;
+    gap: 0;
+  }
+
+  .process-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 18px 16px;
+    position: relative;
+  }
+  .process-box__title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .process-box__title::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .process-box.main   { border: 1.5px solid var(--c-main);     }
+  .process-box.main   .process-box__title { color: var(--c-main); }
+  .process-box.main   .process-box__title::before { background: var(--c-main); }
+  .process-box.preload { border: 1.5px solid var(--c-preload); }
+  .process-box.preload .process-box__title { color: var(--c-preload); }
+  .process-box.preload .process-box__title::before { background: var(--c-preload); }
+  .process-box.renderer { border: 1.5px solid var(--c-renderer); }
+  .process-box.renderer .process-box__title { color: var(--c-renderer); }
+  .process-box.renderer .process-box__title::before { background: var(--c-renderer); }
+  .process-box.canvas { border: 1.5px solid var(--c-canvas); }
+  .process-box.canvas .process-box__title { color: var(--c-canvas); }
+  .process-box.canvas .process-box__title::before { background: var(--c-canvas); }
+
+  .process-items { display: flex; flex-direction: column; gap: 6px; }
+  .process-item {
+    font-size: 11.5px;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+  }
+  .process-item.dimmed { color: var(--muted); }
+  .process-item code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10.5px;
+    color: inherit;
+  }
+
+  .process-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .process-arrow svg { flex-shrink: 0; }
+  .process-arrow .arrow-label {
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── 2. APP SHELL MOCKUP ────────────────────────── */
+  .shell-mockup {
+    background: #0b0d14;
+    border: 1.5px solid var(--border2);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 10px;
+  }
+
+  .shell-titlebar {
+    height: 40px;
+    background: #13161f;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px 0 80px;
+    gap: 10px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .shell-traffic {
+    position: absolute;
+    left: 16px;
+    display: flex;
+    gap: 6px;
+  }
+  .shell-traffic span {
+    width: 12px; height: 12px; border-radius: 50%;
+    display: inline-block;
+  }
+  .shell-traffic span:nth-child(1) { background: #e05c5c; }
+  .shell-traffic span:nth-child(2) { background: #e09b3d; }
+  .shell-traffic span:nth-child(3) { background: #4caf7d; }
+
+  .shell-title { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .shell-spacer { flex: 1; }
+  .shell-url {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 10px;
+    color: var(--muted);
+    font-size: 10px;
+    font-family: monospace;
+    width: 200px;
+  }
+  .shell-btn {
+    width: 26px; height: 26px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .shell-btn.on {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    color: var(--accent);
+  }
+
+  .shell-main {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    padding: 6px;
+    height: 480px;
+    background: #0b0d14;
+  }
+
+  .shell-zone {
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Inspector (zone1 — left) */
+  .shell-inspector {
+    display: flex;
+    flex-direction: row;
+    border: 1.5px solid color-mix(in srgb, var(--c-style) 40%, var(--border));
+    border-radius: 8px;
+    background: var(--surface);
+    width: 258px;
+  }
+  .shell-rail {
+    width: 40px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .shell-rail-btn {
+    width: 28px; height: 28px;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: default;
+  }
+  .shell-rail-btn.active {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+  }
+  .shell-panel-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--surface);
+  }
+  .shell-panel-head {
+    height: 38px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .shell-panel-head h3 {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+  .shell-panel-body {
+    flex: 1;
+    overflow: hidden;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .shell-section {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .shell-section-head {
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--border) 30%, transparent);
+  }
+  .shell-section-body {
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .shell-row {
+    display: flex;
+    gap: 4px;
+  }
+  .shell-input {
+    flex: 1;
+    height: 22px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .shell-select {
+    flex: 1;
+    height: 22px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .shell-label-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .shell-prop-label {
+    font-size: 9px;
+    color: var(--muted);
+    width: 36px;
+    flex-shrink: 0;
+  }
+
+  /* Canvas (center) */
+  .shell-preview {
+    flex: 1;
+    border: 1.5px solid color-mix(in srgb, var(--c-canvas) 40%, var(--border));
+    border-radius: 8px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .shell-preview-toolbar {
+    height: 38px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .shell-device-btn {
+    height: 22px;
+    padding: 0 8px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .shell-device-btn.active { color: var(--text); border-color: var(--border2); }
+  .shell-preview-frame {
+    flex: 1;
+    background: #fff;
+    margin: 12px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .shell-iframe-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    color: #bbb;
+    font-size: 11px;
+    background: #f5f5f5;
+  }
+  .shell-iframe-label span {
+    font-size: 10px;
+    color: #999;
+    font-family: monospace;
+  }
+  .shell-canvas-overlay {
+    position: absolute;
+    inset: 0;
+    border: 2px solid rgba(91,138,245,0.5);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  /* Manager (zone2 — right) */
+  .shell-manager {
+    display: flex;
+    flex-direction: row-reverse;
+    border: 1.5px solid color-mix(in srgb, var(--c-manager) 40%, var(--border));
+    border-radius: 8px;
+    background: var(--surface);
+    width: 258px;
+  }
+  .shell-manager-rail {
+    width: 40px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .shell-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .shell-tree-item.selected {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--text);
+  }
+  .shell-tree-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border2);
+    flex-shrink: 0;
+  }
+  .shell-tree-dot.comp { background: var(--purple); }
+  .shell-tree-dot.elem { background: var(--accent); }
+  .shell-tree-indent { margin-left: 10px; }
+
+  /* Code dock */
+  .shell-code-dock {
+    height: 180px;
+    background: var(--surface);
+    border: 1.5px solid color-mix(in srgb, var(--c-code) 40%, var(--border));
+    border-radius: 8px;
+    margin: 0 6px 6px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .shell-code-bar {
+    height: 36px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .shell-code-title {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .shell-code-chip {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 10px;
+    color: var(--text);
+    font-family: monospace;
+  }
+  .shell-code-apply {
+    margin-left: auto;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .shell-code-editor {
+    flex: 1;
+    background: var(--bg);
+    padding: 8px 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    color: var(--text);
+    line-height: 1.7;
+    overflow: hidden;
+  }
+  .kw { color: #c792ea; }
+  .str { color: #c3e88d; }
+  .tag { color: #f07178; }
+  .attr { color: #ffcb6b; }
+  .cm  { color: #546e7a; }
+
+  /* ── Annotation layer ───────────────────────────── */
+  .annotated {
+    position: relative;
+  }
+  .callout {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .callout-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .callout-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  /* ── 3. COMPONENT TREE ──────────────────────────── */
+  .tree-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .tree-grid { grid-template-columns: 1fr; } }
+
+  .tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .tree-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tree-header-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .tree-header h3 { font-size: 12px; font-weight: 600; color: #fff; }
+  .tree-header .chip { margin-left: auto; }
+
+  .tree-body { padding: 12px 0; }
+  .tree-node {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    padding: 3px 16px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .tree-node:hover { background: var(--raised); }
+  .tree-node__indent { color: var(--border2); user-select: none; }
+  .tree-node__name { font-weight: 600; }
+  .tree-node__file {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .tree-node__desc {
+    font-size: 10px;
+    color: var(--muted);
+    margin-left: 6px;
+    font-style: italic;
+  }
+
+  .c-renderer { color: var(--c-renderer); }
+  .c-style    { color: var(--c-style);    }
+  .c-code     { color: var(--c-code);     }
+  .c-manager  { color: var(--c-manager);  }
+  .c-canvas   { color: var(--c-canvas);   }
+  .c-preload  { color: var(--c-preload);  }
+  .c-main     { color: var(--c-main);     }
+
+  /* ── 4. DATA FLOW ────────────────────────────────── */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 900px) { .flow-grid { grid-template-columns: 1fr; } }
+
+  .flow-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .flow-card-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .flow-card-header-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .flow-steps {
+    padding: 10px 0;
+  }
+  .flow-step {
+    display: flex;
+    gap: 10px;
+    padding: 5px 14px;
+    align-items: flex-start;
+  }
+  .flow-step-num {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--raised);
+    border: 1px solid var(--border2);
+    font-size: 9px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .flow-step-body {
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .flow-step-body code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 4px;
+    color: var(--teal);
+  }
+  .flow-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 14px;
+  }
+
+  /* ── 5. LEGEND ───────────────────────────────────── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--text);
+  }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* ── Annotations below shell ─────────────────────── */
+  .shell-annotations {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .ann {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .ann-dot-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .ann-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .ann-name { font-size: 11px; font-weight: 600; color: #fff; }
+  .ann-desc { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+  .ann-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+  hr { border: none; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── HEADER ───────────────────────────────────── -->
+  <header>
+    <h1>Atom Crafter — Architecture Map</h1>
+    <p>Visual reference: how the app is structured, how Electron and the product UI unify, how components relate.</p>
+  </header>
+
+  <!-- ── LEGEND ───────────────────────────────────── -->
+  <section>
+    <div class="section-title">Colour key</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-main)"></div> Main process (Node/Electron)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-preload)"></div> Preload / IPC bridge</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-renderer)"></div> Renderer / React app</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-canvas)"></div> Canvas iframe</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-style)"></div> Style panel</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-code)"></div> Code dock</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--c-manager)"></div> Manager panel</div>
+    </div>
+  </section>
+
+  <!-- ── 1. ELECTRON PROCESS BOUNDARY ─────────────── -->
+  <section>
+    <div class="section-title">1 — Electron process boundary</div>
+    <div class="process-diagram">
+
+      <!-- Main process -->
+      <div class="process-box main">
+        <div class="process-box__title">Main Process</div>
+        <div class="process-items">
+          <div class="process-item"><code>electron/main.ts</code></div>
+          <div class="process-item">BrowserWindow</div>
+          <div class="process-item">IPC handlers<br><code>pages · styles · assets</code></div>
+          <div class="process-item">Spawned services<br><code>git · terminal · watch · dev</code></div>
+          <div class="process-item">Asset protocol<br><code>atomcrafter-asset://</code></div>
+          <div class="process-item dimmed">Node.js — full FS &amp; OS access</div>
+        </div>
+      </div>
+
+      <!-- Arrow: main → preload -->
+      <div class="process-arrow">
+        <svg width="40" height="16" viewBox="0 0 40 16">
+          <defs><marker id="ah1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#6b7280"/></marker></defs>
+          <line x1="2" y1="8" x2="34" y2="8" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah1)"/>
+        </svg>
+        <div class="arrow-label">context<br>Bridge</div>
+      </div>
+
+      <!-- Preload -->
+      <div class="process-box preload">
+        <div class="process-box__title">Preload</div>
+        <div class="process-items">
+          <div class="process-item"><code>electron/preload.ts</code></div>
+          <div class="process-item">Exposes <code>window.avb</code><br>AvbBridge interface</div>
+          <div class="process-item">Runs in both<br>main frame + iframes</div>
+          <div class="process-item">Marks iframe HTML<br><code>#avb-design</code> hash</div>
+          <div class="process-item">Relays key events<br>postMessage → parent</div>
+        </div>
+      </div>
+
+      <!-- Arrow: preload → renderer -->
+      <div class="process-arrow">
+        <svg width="40" height="16" viewBox="0 0 40 16">
+          <defs><marker id="ah2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#6b7280"/></marker></defs>
+          <line x1="2" y1="8" x2="34" y2="8" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah2)"/>
+        </svg>
+        <div class="arrow-label">window.avb</div>
+      </div>
+
+      <!-- Renderer -->
+      <div class="process-box renderer">
+        <div class="process-box__title">Renderer (React)</div>
+        <div class="process-items">
+          <div class="process-item"><code>src/App.tsx</code></div>
+          <div class="process-item">Page model + undo/redo<br><code>usePageModel()</code></div>
+          <div class="process-item">Selection state<br><code>selectedId</code></div>
+          <div class="process-item">Panel visibility<br><code>usePanelStore</code></div>
+          <div class="process-item">HostState bridge<br><code>setHost()</code> → style panel</div>
+          <div class="process-item dimmed">Sandboxed — no direct FS</div>
+        </div>
+      </div>
+
+      <!-- Arrow: renderer ↔ canvas -->
+      <div class="process-arrow">
+        <svg width="40" height="24" viewBox="0 0 40 24">
+          <defs>
+            <marker id="ah3a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#6b7280"/></marker>
+            <marker id="ah3b" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0 L6,6 L0,3 z" fill="#6b7280"/></marker>
+          </defs>
+          <line x1="2" y1="8"  x2="34" y2="8"  stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah3a)"/>
+          <line x1="34" y1="16" x2="2" y2="16" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah3b)"/>
+        </svg>
+        <div class="arrow-label">post<br>Message</div>
+      </div>
+
+      <!-- Canvas -->
+      <div class="process-box canvas">
+        <div class="process-box__title">Canvas iframe</div>
+        <div class="process-items">
+          <div class="process-item">Rendered Astro page<br>(design mode)</div>
+          <div class="process-item">Preload marks elements<br><code>data-avb-p="0.1.2"</code></div>
+          <div class="process-item">Sends click events<br><code>avb:click {path}</code></div>
+          <div class="process-item">Reports page height<br><code>avb:page-height</code></div>
+          <div class="process-item">Answers queries<br><code>CanvasQueryResult</code></div>
+        </div>
+      </div>
+
+    </div>
+    <p class="note" style="margin-top:14px">The boundary between main and renderer is hard: the renderer cannot touch the filesystem directly. Everything goes through <code>window.avb.invoke(channel, …)</code> → IPC → main process handler → response.</p>
+  </section>
+
+  <!-- ── 2. APP SHELL MOCKUP ────────────────────────── -->
+  <section>
+    <div class="section-title">2 — App shell layout</div>
+
+    <div class="shell-mockup">
+      <!-- Titlebar -->
+      <div class="shell-titlebar">
+        <div class="shell-traffic">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="shell-title">my-astro-project</div>
+        <div class="shell-spacer"></div>
+        <div class="shell-url">http://localhost:4321</div>
+        <div class="shell-spacer"></div>
+        <div class="shell-btn">❮❯</div>
+        <div class="shell-btn on">⌥</div>
+        <div class="shell-btn">▶</div>
+      </div>
+
+      <!-- Main grid: zone1 | preview | zone2 -->
+      <div class="shell-main">
+
+        <!-- zone1: Inspector panel (left) -->
+        <div class="shell-inspector">
+          <!-- Rail (icon tabs) -->
+          <div class="shell-rail">
+            <div class="shell-rail-btn active">◈</div>
+            <div class="shell-rail-btn">⊞</div>
+            <div class="shell-rail-btn">⚙</div>
+          </div>
+          <!-- panel__main (218px) -->
+          <div class="shell-panel-main">
+            <div class="shell-panel-head">
+              <h3>Style</h3>
+              <div class="shell-btn" style="width:20px;height:20px;font-size:9px;">+</div>
+            </div>
+            <div class="shell-panel-body">
+              <!-- Selector chip + source dropdown -->
+              <div class="shell-section">
+                <div class="shell-section-head">Selector</div>
+                <div class="shell-section-body">
+                  <div class="shell-row">
+                    <div class="shell-select" style="background:color-mix(in srgb,var(--accent) 10%,var(--bg));border-color:color-mix(in srgb,var(--accent) 40%,var(--border));"></div>
+                  </div>
+                  <div class="shell-row">
+                    <div class="shell-select"></div>
+                  </div>
+                </div>
+              </div>
+              <!-- Size section -->
+              <div class="shell-section">
+                <div class="shell-section-head">Size</div>
+                <div class="shell-section-body">
+                  <div class="shell-row">
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                  </div>
+                  <div class="shell-row">
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                  </div>
+                </div>
+              </div>
+              <!-- Layout section -->
+              <div class="shell-section">
+                <div class="shell-section-head">Layout</div>
+                <div class="shell-section-body">
+                  <div class="shell-row">
+                    <div class="shell-select"></div>
+                  </div>
+                  <div class="shell-row">
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                    <div class="shell-input"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- preview: Canvas -->
+        <div class="shell-preview">
+          <div class="shell-preview-toolbar">
+            <div class="shell-device-btn active">Desktop</div>
+            <div class="shell-device-btn">Tablet</div>
+            <div class="shell-device-btn">Mobile</div>
+            <div class="shell-spacer" style="flex:1"></div>
+            <div class="shell-btn" style="font-size:9px">100%</div>
+          </div>
+          <div class="shell-preview-frame">
+            <div class="shell-iframe-label">
+              <div style="font-size:20px">🖼</div>
+              <strong>Astro page (iframe)</strong>
+              <span>atomcrafter-asset:// · design mode</span>
+              <span style="margin-top:4px;padding:2px 8px;background:#e2e8f0;border-radius:3px;color:#555;font-size:9px">data-avb-p marks every rendered element</span>
+            </div>
+            <div class="shell-canvas-overlay"></div>
+          </div>
+        </div>
+
+        <!-- zone2: Manager panel (right) -->
+        <div class="shell-manager">
+          <!-- panel__main -->
+          <div class="shell-panel-main">
+            <div class="shell-panel-head">
+              <h3>Navigator</h3>
+            </div>
+            <div class="shell-panel-body" style="padding:6px 4px">
+              <div class="shell-tree-item">
+                <div class="shell-tree-dot comp"></div>
+                <span style="color:var(--purple)">BaseLayout</span>
+              </div>
+              <div class="shell-tree-item shell-tree-indent">
+                <div class="shell-tree-dot elem"></div>
+                <span>header</span>
+              </div>
+              <div class="shell-tree-item shell-tree-indent selected">
+                <div class="shell-tree-dot elem"></div>
+                <span>section.hero</span>
+              </div>
+              <div class="shell-tree-item" style="margin-left:20px">
+                <div class="shell-tree-dot elem"></div>
+                <span>h1</span>
+              </div>
+              <div class="shell-tree-item" style="margin-left:20px">
+                <div class="shell-tree-dot comp"></div>
+                <span style="color:var(--purple)">Button</span>
+              </div>
+              <div class="shell-tree-item shell-tree-indent">
+                <div class="shell-tree-dot elem"></div>
+                <span>footer</span>
+              </div>
+            </div>
+          </div>
+          <!-- Rail -->
+          <div class="shell-manager-rail">
+            <div class="shell-rail-btn active">⧉</div>
+            <div class="shell-rail-btn">📄</div>
+            <div class="shell-rail-btn">⊡</div>
+            <div class="shell-rail-btn">⬡</div>
+          </div>
+        </div>
+
+      </div><!-- /shell-main -->
+
+      <!-- Code dock (below main) -->
+      <div class="shell-code-dock">
+        <div class="shell-code-bar">
+          <div class="shell-code-title">Code</div>
+          <div class="shell-code-chip">index.astro</div>
+          <div class="shell-code-apply">Apply</div>
+        </div>
+        <div class="shell-code-editor">
+          <span class="kw">---</span><br>
+          <span class="kw">import</span> BaseLayout <span class="kw">from</span> <span class="str">'../layouts/BaseLayout.astro'</span><br>
+          <span class="kw">---</span><br>
+          <span class="tag">&lt;BaseLayout&gt;</span><br>
+          &nbsp;&nbsp;<span class="tag">&lt;section</span> <span class="attr">class</span>=<span class="str">"hero"</span><span class="tag">&gt;</span><br>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="tag">&lt;h1&gt;</span>Hello<span class="tag">&lt;/h1&gt;</span><br>
+          &nbsp;&nbsp;<span class="tag">&lt;/section&gt;</span><br>
+          <span class="tag">&lt;/BaseLayout&gt;</span>
+        </div>
+      </div>
+
+    </div><!-- /shell-mockup -->
+
+    <!-- Annotations below the shell -->
+    <div class="shell-annotations">
+      <div class="ann">
+        <div class="ann-dot-row">
+          <div class="ann-dot" style="background:var(--c-style)"></div>
+          <div class="ann-name">Inspector panel</div>
+        </div>
+        <div class="ann-desc">Left side. Rail (40px icon tabs) + panel__main (218px fixed). Shows Style, Props, or Settings depending on active rail tab.</div>
+        <div class="ann-chips">
+          <span class="chip">zone1</span>
+          <span class="chip">.inspector-slot</span>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-dot-row">
+          <div class="ann-dot" style="background:var(--c-canvas)"></div>
+          <div class="ann-name">Canvas / Preview</div>
+        </div>
+        <div class="ann-desc">Center. Flex: 1. Contains an Astro page in a sandboxed iframe. Breakpoint toolbar sits above. Overlay captures clicks and draws selection borders.</div>
+        <div class="ann-chips">
+          <span class="chip">preview</span>
+          <span class="chip">.preview</span>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-dot-row">
+          <div class="ann-dot" style="background:var(--c-manager)"></div>
+          <div class="ann-name">Manager panel</div>
+        </div>
+        <div class="ann-desc">Right side. Row-reversed: panel__main left, rail right. Views: Navigator (node tree), Pages, Layouts, Components, CMS, Variables, History.</div>
+        <div class="ann-chips">
+          <span class="chip">zone2</span>
+          <span class="chip">.manager</span>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-dot-row">
+          <div class="ann-dot" style="background:var(--c-code)"></div>
+          <div class="ann-name">Code dock</div>
+        </div>
+        <div class="ann-desc">Below main. Variable height (flex-shrink: 0, height from React). Shows current file source. Edits buffer; Apply writes to page model.</div>
+        <div class="ann-chips">
+          <span class="chip">.code-dock</span>
+          <span class="chip">below .main</span>
+        </div>
+      </div>
+      <div class="ann">
+        <div class="ann-dot-row">
+          <div class="ann-dot" style="background:var(--c-preload)"></div>
+          <div class="ann-name">Terminal dock</div>
+        </div>
+        <div class="ann-desc">Below code dock. Same flex pattern, variable height. Tab bar for multiple terminal sessions. Toggled from titlebar.</div>
+        <div class="ann-chips">
+          <span class="chip">.term-dock</span>
+          <span class="chip">below .code-dock</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── 3. COMPONENT TREE ─────────────────────────── -->
+  <section>
+    <div class="section-title">3 — Component tree (where things live)</div>
+    <div class="tree-grid">
+
+      <!-- App shell tree -->
+      <div class="tree">
+        <div class="tree-header">
+          <div class="tree-header-dot" style="background:var(--c-renderer)"></div>
+          <h3>App shell</h3>
+          <div class="chip">src/App.tsx</div>
+        </div>
+        <div class="tree-body">
+          <div class="tree-node"><span class="tree-node__name c-renderer">App</span><span class="tree-node__desc">page model · selection · undo</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">.titlebar</span><span class="tree-node__desc">macOS chrome · nav · URL bar</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">.main</span><span class="tree-node__desc">CSS grid: zone1 | preview | zone2</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  ├ </span><span class="tree-node__name c-style">Inspector</span><span class="tree-node__file">Panel[inspector]</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  │  ├ </span><span class="tree-node__name">Rail</span><span class="tree-node__desc">40px icon tabs</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  │  └ </span><span class="tree-node__name">panel__main</span><span class="tree-node__desc">218px · head/body/foot</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  ├ </span><span class="tree-node__name c-canvas">CanvasView</span><span class="tree-node__file">panels/CanvasView.tsx</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  │  ├ </span><span class="tree-node__name">Toolbar</span><span class="tree-node__desc">breakpoints · zoom</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  │  └ </span><span class="tree-node__name">iframe</span><span class="tree-node__desc">Astro page · design mode</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  └ </span><span class="tree-node__name c-manager">Manager</span><span class="tree-node__file">Panel[manager]</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│     ├ </span><span class="tree-node__name">panel__main</span><span class="tree-node__desc">218px · views</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│     └ </span><span class="tree-node__name">Rail</span><span class="tree-node__desc">40px icon tabs</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name c-code">CodeDock</span><span class="tree-node__file">panels/CodeDock.tsx</span></div>
+          <div class="tree-node"><span class="tree-node__indent">└ </span><span class="tree-node__name">TermDock</span><span class="tree-node__file">panels/TermDock.tsx</span></div>
+        </div>
+      </div>
+
+      <!-- Style panel tree -->
+      <div class="tree">
+        <div class="tree-header">
+          <div class="tree-header-dot" style="background:var(--c-style)"></div>
+          <h3>Style panel internals</h3>
+          <div class="chip">EmbedEditor.tsx</div>
+        </div>
+        <div class="tree-body">
+          <div class="tree-node"><span class="tree-node__name c-style">EmbedEditor</span><span class="tree-node__desc">root · reads HostState</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">SelectorPicker</span><span class="tree-node__desc">chips · type/search</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">SourceDropdown</span><span class="tree-node__desc">write-target · embed key</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">BreakpointBar</span><span class="tree-node__desc">Base · Tablet · Mobile + custom</span></div>
+          <div class="tree-node"><span class="tree-node__indent">└ </span><span class="tree-node__name">Sections</span><span class="tree-node__desc">per-property groups</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">SizeSection</span><span class="tree-node__desc">w · h · min/max</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">PositionSection</span><span class="tree-node__desc">display · position · inset</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">LayoutSection</span><span class="tree-node__desc">flex/grid controls</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">FlexChildSection</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">TypographySection</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">BordersSection</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   └ </span><span class="tree-node__name">…more sections</span></div>
+        </div>
+      </div>
+
+      <!-- Manager panel tree -->
+      <div class="tree">
+        <div class="tree-header">
+          <div class="tree-header-dot" style="background:var(--c-manager)"></div>
+          <h3>Manager panel views</h3>
+          <div class="chip">Panel.View</div>
+        </div>
+        <div class="tree-body">
+          <div class="tree-node"><span class="tree-node__name c-manager">Manager Panel</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Navigator</span><span class="tree-node__desc">node tree · drag/drop</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Pages</span><span class="tree-node__desc">page list · add/rename</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Layouts</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Components</span><span class="tree-node__desc">palette · insert</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">CMS</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Variables</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">Assets</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">History</span><span class="tree-node__desc">undo stack display</span></div>
+          <div class="tree-node"><span class="tree-node__indent">└ </span><span class="tree-node__name">Framework</span></div>
+        </div>
+      </div>
+
+      <!-- Code dock tree -->
+      <div class="tree">
+        <div class="tree-header">
+          <div class="tree-header-dot" style="background:var(--c-code)"></div>
+          <h3>Code dock internals</h3>
+          <div class="chip">panels/CodeDock.tsx</div>
+        </div>
+        <div class="tree-body">
+          <div class="tree-node"><span class="tree-node__name c-code">CodeDock</span><span class="tree-node__desc">buffer state · apply</span></div>
+          <div class="tree-node"><span class="tree-node__indent">├ </span><span class="tree-node__name">.code-dock-bar</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  ├ </span><span class="tree-node__name">title</span><span class="tree-node__desc">"Code" label</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  ├ </span><span class="tree-node__name">FileChip</span><span class="tree-node__desc">filename · component badge</span></div>
+          <div class="tree-node"><span class="tree-node__indent">│  └ </span><span class="tree-node__name">ApplyBtn</span><span class="tree-node__desc">disabled when clean</span></div>
+          <div class="tree-node"><span class="tree-node__indent">└ </span><span class="tree-node__name">CodeEditor</span><span class="tree-node__file">ui/CodeEditor.tsx</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   ├ </span><span class="tree-node__name">CodeMirror 6</span><span class="tree-node__desc">syntax highlight</span></div>
+          <div class="tree-node"><span class="tree-node__indent">   └ </span><span class="tree-node__name">Import underlines</span><span class="tree-node__desc">Cmd+hover · click-through</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 4. KEY DATA FLOWS ──────────────────────────── -->
+  <section>
+    <div class="section-title">4 — Key data flows</div>
+    <div class="flow-grid">
+
+      <div class="flow-card">
+        <div class="flow-card-header">
+          <div class="flow-card-header-dot" style="background:var(--c-canvas)"></div>
+          Canvas click → selection
+        </div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-body">User clicks element in canvas iframe</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-body">Preload reads <code>data-avb-p</code> path, posts <code>avb:click {path}</code> to parent</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-body"><code>canvasClick.ts</code> resolves path → node id</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-body">App sets <code>selectedId</code>, calls <code>setHost()</code></div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-body">Style panel re-resolves cascade for new element. Manager navigator scrolls to node.</div></div>
+        </div>
+      </div>
+
+      <div class="flow-card">
+        <div class="flow-card-header">
+          <div class="flow-card-header-dot" style="background:var(--c-style)"></div>
+          Style panel property edit
+        </div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-body">User types value in a section control (e.g. width)</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-body"><code>setDeclarationValue()</code> mutates postcss Declaration node in the EmbedDoc</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-body">If file embed → <code>window.avb.invoke('style:writeFile')</code> → IPC → disk<br>If node embed → <code>writeStyleNode()</code> → page model mutation</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-body">Canvas iframe picks up change, re-renders. Style panel re-resolves.</div></div>
+        </div>
+      </div>
+
+      <div class="flow-card">
+        <div class="flow-card-header">
+          <div class="flow-card-header-dot" style="background:var(--c-code)"></div>
+          Code dock apply
+        </div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-body">User edits source in CodeMirror. Buffer becomes dirty.</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-body">User clicks Apply → <code>onApplySource(buffer)</code> fires</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-body">App parses source → builds new node tree → replaces page model</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-body">Undo entry pushed. Page model scheduled for save via IPC.</div></div>
+          <div class="flow-divider"></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-body">Canvas reloads. <code>source</code> prop updates → buffer cleared.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 5. THE GLUE: HostState ────────────────────── -->
+  <section>
+    <div class="section-title">5 — The glue: HostState</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+      <div class="box">
+        <div class="box-title">What HostState is</div>
+        <p style="font-size:12px;line-height:1.7;color:var(--text)">
+          App.tsx and the style panel are deliberately decoupled — the style panel never imports from App.tsx.
+          Instead, every React render in App calls <code style="font-family:monospace;font-size:11px;background:var(--raised);padding:1px 5px;border-radius:3px">setHost(patch)</code>,
+          which merges into a shared ambient object (<code style="font-family:monospace;font-size:11px;background:var(--raised);padding:1px 5px;border-radius:3px">lib/host.ts</code>)
+          and notifies subscribers asynchronously.
+          The style panel reads this via <code style="font-family:monospace;font-size:11px;background:var(--raised);padding:1px 5px;border-radius:3px">getHost()</code> / <code style="font-family:monospace;font-size:11px;background:var(--raised);padding:1px 5px;border-radius:3px">onHostChange()</code>.
+          It's the only interface between the two halves.
+        </p>
+      </div>
+
+      <div class="box">
+        <div class="box-title">What HostState carries</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">nodes</span><span style="font-size:11px;color:var(--muted)">current page model (for selector matching)</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">selectedId</span><span style="font-size:11px;color:var(--muted)">which node the style panel is showing</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">device</span><span style="font-size:11px;color:var(--muted)">active breakpoint ID</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">files / astroFiles</span><span style="font-size:11px;color:var(--muted)">stylesheet sources to scan</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">renderedClasses</span><span style="font-size:11px;color:var(--muted)">live class:list values from canvas</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">writeStyleNode</span><span style="font-size:11px;color:var(--muted)">callback: write CSS to a page model node</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">recordUndo</span><span style="font-size:11px;color:var(--muted)">callback: push entry onto undo stack</span></div>
+          <div style="display:flex;gap:8px;align-items:baseline"><span class="chip">addClass</span><span style="font-size:11px;color:var(--muted)">callback: add class to selected element</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
