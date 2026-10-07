@@ -40,4 +40,122 @@ export default tseslint.config(
       'local/no-unvalidated-assertion': 'error',
     },
   },
+
+  // ─── Module size caps ──────────────────────────────────────────────────────
+  // .tsx: 400 lines, .ts: 600 lines.  New files that exceed the limit fail
+  // lint immediately.  Current violators are listed in the legacy-exemptions
+  // block below — remove an entry once the file is split below the cap.
+  {
+    files: ['**/*.tsx'],
+    rules: { 'max-lines': ['error', { max: 400 }] },
+  },
+  {
+    files: ['**/*.ts'],
+    rules: { 'max-lines': ['error', { max: 600 }] },
+  },
+  // Legacy size exemptions — each entry is explicit debt.
+  {
+    files: [
+      // .tsx over 400 lines
+      'src/style-panel/clip-path/ClipPath.tsx',
+      'src/App.tsx',
+      'src/style-panel/EmbedEditor.tsx',
+      'src/panels/VariablesView.tsx',
+      'src/style-panel/TypographySection.tsx',
+      'src/panels/PropsPanel.tsx',
+      'src/panels/CmsView.tsx',
+      'src/panels/ContentView.tsx',
+      'src/panels/PreviewPane.tsx',
+      'src/style-panel/EffectsSection.tsx',
+      'src/panels/PropField.tsx',
+      'src/style-panel/VariableConnect.tsx',
+      'src/style-panel/SpacingBox.tsx',
+      'src/panels/propBindings.tsx',
+      'src/panels/StructurePanel.tsx',
+      'src/style-panel/BackgroundSection.tsx',
+      'src/style-panel/SizeSection.tsx',
+      'src/style-panel/GridSettings.tsx',
+      'src/ui/RichContent.tsx',
+      'src/ui/Select.tsx',
+      'src/style-panel/GridControls.tsx',
+      'src/panels/GitChip.tsx',
+      'src/panels/PalettePanel.tsx',
+      'src/panels/propAttributes.tsx',
+      'src/style-panel/BordersSection.tsx',
+      'src/panels/propNodeEditors.tsx',
+      'src/panels/PagesPanel.tsx',
+      'src/panels/AssetsPanel.tsx',
+      'src/panels/HistoryPanel.tsx',
+      'src/panels/FrameworkColorsTab.tsx',
+      'src/ui/WelcomeBackground.tsx',
+      'src/style-panel/FlexChildSection.tsx',
+      'src/style-panel/LayoutSection.tsx',
+      'src/style-panel/PositionSection.tsx',
+      'src/panels/TerminalPane.tsx',
+      // .ts over 600 lines
+      'src/page/pageModel.ts',
+      'src/page/dataSuggest.ts',
+      'src/style-panel/lib/embed-sources.ts',
+      'src/style-panel/lib/css.ts',
+      'src/style-panel/lib/selectors.ts',
+      'src/icons/index.ts',
+      'electron/astroParser.ts',
+      'electron/preload.ts',
+      'electron/cssVars.ts',
+      'electron/project.ts',
+      'electron/dev.ts',
+      'electron/main.ts',
+      'electron/morphClient.ts',
+      'electron/terminal.ts',
+      'electron/markdownParser.ts',
+      // test files over their respective limits
+      'test/component-create.test.ts',
+      'test/component-properties-panel.test.tsx',
+      'test/framework-panel.test.ts',
+      'test/page/page-model.test.ts',
+      'test/page/use-page-model.test.ts',
+      'test/preview-wh-fields.test.tsx',
+      'test/use-component-properties.test.tsx',
+      'test/vars-view.test.ts',
+    ],
+    rules: { 'max-lines': 'off' },
+  },
+
+  // ─── Layer boundary: src/ui must not import from src/panels, App.tsx, or src/ipc ──
+  // The dependency runs one way: panels/style-panel import from ui, not vice versa.
+  // Extend this list as other layer READMEs are written.
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../panels/**'],
+              message: 'src/ui must not import from src/panels — dependency runs one way',
+            },
+            {
+              group: ['../App', '../App.tsx'],
+              message: 'src/ui must not import from App.tsx',
+            },
+            {
+              group: ['../ipc/**'],
+              message: 'src/ui must not import from src/ipc — pass the channel as a prop or callback',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Legacy boundary exemptions in src/ui — explicit debt, remove as imports are refactored.
+  {
+    files: [
+      'src/ui/LinkField.tsx',    // PropValue from ../panels/propBindings.tsx
+      'src/ui/managerGroups.ts', // PROP_SCHEMA_TAB from ../panels/propSchemaGate.ts
+      'src/ui/AssetField.tsx',   // ipc from ../ipc/ipc
+      'src/ui/CoachMark.tsx',    // ipc from ../ipc/ipc.ts
+    ],
+    rules: { 'no-restricted-imports': 'off' },
+  },
 );
