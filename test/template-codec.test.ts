@@ -3,7 +3,7 @@
 
 import { createRequire } from 'module';
 import { vi, afterEach } from 'vitest';
-import { getTemplateCodec, resetTemplateCodecCache } from '../src/templateCodec';
+import { getTemplateCodec, resetTemplateCodecCache } from '../src/component-model/templateCodec';
 import type { Node } from '../src/page/pageModel';
 
 const require = createRequire(import.meta.url);

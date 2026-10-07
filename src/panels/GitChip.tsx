@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { cleanError } from '../cleanError.js';
+import { cleanError } from '../shell/cleanError.js';
 import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../icons/index.ts';
 import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
 import { mergeBranchAction, deleteBranchAction, tidyUp, type MergeConflictPayload } from '../git/gitActions.js';
@@ -8,7 +8,7 @@ import { runGitPublishWorkflow } from '../git/gitPublishWorkflow.ts';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import BranchActions from '../ui/BranchActions.jsx';
 import useDismiss from '../ui/useDismiss.js';
-import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../ipc';
+import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../ipc/ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
 import PublishModal, { type PublishRequest } from './PublishModal.tsx';

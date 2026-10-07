@@ -1,6 +1,6 @@
 import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
-import { colorRamp } from '../framework-engine.ts';
+import { colorRamp } from '../tokens/framework-engine.ts';
 import type { FrameworkColorToken } from '../../shared/frameworkSettings';
 import Tooltip from '../ui/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';

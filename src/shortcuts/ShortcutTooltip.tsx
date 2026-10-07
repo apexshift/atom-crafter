@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
-import { ipc } from '../ipc.ts';
+import { ipc } from '../ipc/ipc.ts';
 import KeycapChip from './KeycapChip.tsx';
 import Tooltip, { type TooltipSource, type TooltipSide, type TooltipAlign } from '../ui/Tooltip.tsx';
 import {

@@ -11,8 +11,8 @@ import { SpacingFill, SpacingLabel } from '../src/style-panel/SpacingBox.tsx';
 import { clampNonNegative, isNonNegative } from '../src/style-panel/lib/css-properties.ts';
 import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
 import { sectionOf } from '../src/style-panel/lib/sections.ts';
-import { spacingBands } from '../src/spacingBands.ts';
-import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/spacingBands.ts';
+import { spacingBands } from '../src/canvas/spacingBands.ts';
+import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/canvas/spacingBands.ts';
 import { setHost, setModifiers, type SpacingHover } from '../src/style-panel/lib/host.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult } from '../ipc';
+import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult } from '../ipc/ipc';
 import {
   CmsIcon,
   PlusIcon,

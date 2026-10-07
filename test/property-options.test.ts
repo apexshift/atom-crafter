@@ -4,7 +4,7 @@ import {
   literalOptions,
   optionLabel,
   UNION_TYPE_SEED,
-} from '../src/propertyOptions.ts';
+} from '../src/component-model/propertyOptions.ts';
 
 describe('literalOptions', () => {
   test('parses string literal unions and preserves quotes', () => {

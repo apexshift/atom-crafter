@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/insertTarget.js';
+import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/drag/insertTarget.js';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = { parseSlots: (src: string) => string[]; rootTag: (src: string) => { tag?: string } | null };

@@ -9,7 +9,7 @@ declare global {
   var __computed: Record<string, string> | undefined;
 }
 
-vi.mock('../src/canvasQuery.js', () => ({
+vi.mock('../src/canvas/canvasQuery.js', () => ({
   hasCanvas: () => !globalThis.__noCanvas,
   queryCanvas: (_p: unknown, _a: unknown, _b: unknown, props: string[]) =>
     new Promise((resolve) => {

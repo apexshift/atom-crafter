@@ -10,7 +10,7 @@ import {
   uniqueBreakpointId,
   updateBreakpoint,
   type Breakpoint,
-} from '../src/breakpointEditing.ts';
+} from '../src/breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 
 const list: Breakpoint[] = DEFAULT_BREAKPOINTS;

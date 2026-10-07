@@ -12,7 +12,7 @@ import {
   transformAstroWithModels,
   transformFileText,
   transformModelCss,
-} from '../src/breakpointActions.ts';
+} from '../src/breakpoints/breakpointActions.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,

@@ -5,7 +5,7 @@
 // returns one grouped { undo, redo } plus optional toast copy — the same shape
 // usePageModel.pushCommand already records for multi-file CSS edits.
 
-import { ipc } from './ipc';
+import { ipc } from '../ipc/ipc';
 import type { Breakpoint } from './breakpointEditing';
 import {
   countRulesInFile,
@@ -17,9 +17,9 @@ import {
   transformModelCss,
   type FileImpact,
 } from './breakpointActions';
-import { setBreakpoints } from './style-panel/lib/native-styles';
-import type { StyleModel } from './style-panel/lib/style-model';
-import type { UndoCommand } from './page/usePageModel';
+import { setBreakpoints } from '../style-panel/lib/native-styles';
+import type { StyleModel } from '../style-panel/lib/style-model';
+import type { UndoCommand } from '../page/usePageModel';
 
 export type BreakpointActionResult = {
   breakpoints: Breakpoint[];

@@ -3,7 +3,7 @@ import KeycapChip from '../shortcuts/KeycapChip.tsx';
 import { acceleratorParts } from '../shortcuts/acceleratorParts.ts';
 import { filterShortcuts } from '../shortcuts/shortcutRows.ts';
 import { SHORTCUTS, CATEGORIES } from '../../shared/shortcuts/registry.ts';
-import { ipc } from '../ipc.ts';
+import { ipc } from '../ipc/ipc.ts';
 import type { Shortcut } from '../shortcuts/shortcutRows.ts';
 
 interface ShortcutsPanelProps {

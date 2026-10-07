@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Breakpoint } from '../breakpointEditing.ts';
+import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 
 // Freeform canvas: the page rendered at every breakpoint side by side on a
 // pannable, zoomable surface. Drag anywhere to pan; pinch (or ⌘/Ctrl+wheel)

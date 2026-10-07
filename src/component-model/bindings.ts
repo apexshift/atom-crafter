@@ -1,4 +1,4 @@
-import type { Node, PropValue } from './page/pageModel.js';
+import type { Node, PropValue } from '../page/pageModel.js';
 
 // Whether a node renders data rather than fixed markup — an expression prop
 // (`href={service.link}`), an `{expr}` child, or text with an interpolation

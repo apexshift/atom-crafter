@@ -10,7 +10,7 @@ import {
   readDockHeight,
   writeDockHeight,
   type DockHeightStore,
-} from '../src/bottomDockHeight';
+} from '../src/shell/bottomDockHeight';
 
 function memoryStore(initial: string | null = null): DockHeightStore & { value: string | null } {
   const store = {

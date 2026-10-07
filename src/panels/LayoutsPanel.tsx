@@ -1,8 +1,8 @@
 import React from 'react';
 import { LayoutIcon } from '../icons/index.ts';
 import SectionBlock from '../ui/SectionBlock.tsx';
-import { rankInsertItems, type RankableItem } from '../insertRank.js';
-import { setDrag, clearDrag, type DragInfo } from '../dragState.js';
+import { rankInsertItems, type RankableItem } from '../drag/insertRank.js';
+import { setDrag, clearDrag, type DragInfo } from '../drag/dragState.js';
 
 export interface LayoutItem extends RankableItem {
   path: string;

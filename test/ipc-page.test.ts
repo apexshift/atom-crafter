@@ -2,8 +2,8 @@
 // Unit tests for the ipc.page.* and ipc.component.* typed seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../src/ipc';
-import { ipcFake, makePageFakes } from '../src/ipcFake';
+import { ipc } from '../src/ipc/ipc';
+import { ipcFake, makePageFakes } from '../src/ipc/ipcFake';
 
 beforeEach(() => {
   vi.stubGlobal('window', { bridge: { ...ipcFake } });

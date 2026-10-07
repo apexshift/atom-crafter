@@ -4,7 +4,7 @@ import { act } from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import Catalogue from '../src/catalogue/Catalogue.tsx';
 import { entries } from '../src/catalogue/entries.ts';
-import { ipcFake } from '../src/ipcFake.ts';
+import { ipcFake } from '../src/ipc/ipcFake.ts';
 import type { CatalogueEntry } from '../src/catalogue/types.ts';
 
 let host: HTMLElement | null = null;

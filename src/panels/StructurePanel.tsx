@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import { canContainTag } from '../schema/elementSchemas.js';
-import { isDataBound } from '../bindings.js';
-import { setDrag, clearDrag, getDrag } from '../dragState.js';
+import { isDataBound } from '../component-model/bindings.js';
+import { setDrag, clearDrag, getDrag } from '../drag/dragState.js';
 import { elementLabel } from '../class/classNames.js';
-import { hidesChildRows, noteText } from '../treeSelection.js';
+import { hidesChildRows, noteText } from '../drag/treeSelection.js';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
 import { isInTextField } from '../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

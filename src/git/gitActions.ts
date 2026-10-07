@@ -11,7 +11,7 @@
 // in what words.
 
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import { ipc } from '../ipc';
+import { ipc } from '../ipc/ipc';
 import type { GitMergeResult } from '../../shared/ipcContracts.js';
 import type { Toast } from '../page/pageModel.js';
 

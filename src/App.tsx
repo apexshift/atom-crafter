@@ -17,8 +17,8 @@ import {
   noteText,
   noteValue,
   selectionAfterDelete,
-} from "./treeSelection.js";
-import { canvasClickAction } from "./canvasClick.js";
+} from "./drag/treeSelection.js";
+import { canvasClickAction } from "./canvas/canvasClick.js";
 import {
   liveClassesById as classesByNodeId,
   rendersOwnElement,
@@ -27,8 +27,8 @@ import { setSoundEnabled, clickNote } from "./ui/sound.js";
 import {
   createPreviewWatch,
   type PreviewProbeResult,
-} from "./previewRecovery.js";
-import { tellCanvas } from "./canvasQuery.js";
+} from "./shell/previewRecovery.js";
+import { tellCanvas } from "./canvas/canvasQuery.js";
 import PropsPanel from "./panels/PropsPanel.tsx";
 import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
@@ -65,9 +65,9 @@ import InsertSearch from "./ui/InsertSearch.jsx";
 import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
 import ToursMenu from "./ui/ToursMenu.tsx";
 import CoachMark from "./ui/CoachMark.tsx";
-import { localTourCompletionStore } from "./tourCompletion.ts";
+import { localTourCompletionStore } from "./tours/tourCompletion.ts";
 import { TOURS, BY_ID as TOUR_BY_ID, type TourStep } from "../shared/tours/tours.ts";
-import { resolveStep, isFirstLaunch } from "./tourEngine.ts";
+import { resolveStep, isFirstLaunch } from "./tours/tourEngine.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
 import CmsPanel from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
@@ -85,19 +85,19 @@ import {
 import {
   insertTargetFor as placeInsert,
   type InsertItem,
-} from "./insertTarget.js";
+} from "./drag/insertTarget.js";
 import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
-import type { CollectionInfo } from "./dataSuggest.js";
+import type { CollectionInfo } from "./page/dataSuggest.js";
 import { isInlineOnly } from "./ui/RichContent.jsx";
 import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
-import { isDataBound } from "./bindings.js";
+import { isDataBound } from "./component-model/bindings.js";
 import { thenBranch } from "./git/branches.js";
-import { keepsSlot } from "./slotAttr.js";
-import { namesUsedIn, neededFrontmatter } from "./frontmatterMove.js";
+import { keepsSlot } from "./component-model/slotAttr.js";
+import { namesUsedIn, neededFrontmatter } from "./page/frontmatterMove.js";
 import { namesIn } from "./class/classAttr.js";
-import { toComponentName } from "./componentName.js";
-import { resolveInstanceProps } from "./instanceProps.js";
-import { propsForExtraction } from "./extractProps.js";
+import { toComponentName } from "./component-model/componentName.js";
+import { resolveInstanceProps } from "./component-model/instanceProps.js";
+import { propsForExtraction } from "./component-model/extractProps.js";
 import TerminalDock from "./panels/TerminalDock.jsx";
 import CodeDock from "./panels/CodeDock.jsx";
 import {
@@ -105,10 +105,10 @@ import {
   AnimationsTimeline,
   useAnimations,
 } from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
-import { cleanError, stripAnsi } from "./cleanError.js";
+import { cleanError, stripAnsi } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
-import type { GitInfo, GitResolveMergeRequest } from "./ipc";
-import type { Breakpoint } from "./breakpointEditing.ts";
+import type { GitInfo, GitResolveMergeRequest } from "./ipc/ipc";
+import type { Breakpoint } from "./breakpoints/breakpointEditing.ts";
 import type {
   WireConflictResult,
   WireMergeClash,
@@ -125,12 +125,12 @@ import type {
   PaletteComponent,
   ComponentUsageResult,
 } from "./panels/PalettePanel.tsx";
-import type { SpacingBand } from "./spacingBands.ts";
+import type { SpacingBand } from "./canvas/spacingBands.ts";
 import {
   localDockHeightStore,
   readDockHeight,
   writeDockHeight,
-} from "./bottomDockHeight.ts";
+} from "./shell/bottomDockHeight.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
 import {
   matchEvent,
@@ -167,19 +167,19 @@ import {
   type PropValue,
   type MoveTarget,
 } from "./page/pageModel";
-import { ipc } from "./ipc";
+import { ipc } from "./ipc/ipc";
 import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.ts";
 import {
   deleteBreakpoint,
   pauseBreakpoint,
   setBaseBreakpoint,
-} from "./breakpointEditing.ts";
+} from "./breakpoints/breakpointEditing.ts";
 import {
   measureDeleteImpact,
   runDeleteBreakpoint,
   runPauseToggle,
   runSetBase,
-} from "./runBreakpointAction.ts";
+} from "./breakpoints/runBreakpointAction.ts";
 import { elementLabel } from "./class/classNames.js";
 import { unlinkComponent, type UnlinkResult } from "./page/unlinkComponent.ts";
 import { installIframeDismissBridge } from "./ui/iframeDismissBridge.js";
@@ -191,7 +191,7 @@ import {
   queriesInScope,
   QUERY_MARK,
   referencesInScope,
-} from "./dataSuggest.js";
+} from "./page/dataSuggest.js";
 import {
   PreviewIcon,
   RefreshIcon,

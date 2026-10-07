@@ -13,8 +13,8 @@
 // it's a value the page has. And names bound INSIDE the piece are its own: a
 // `.map()` that moves across takes its item with it.
 
-import { parseDeclarations, scopeChips } from './dataSuggest.js';
-import type { Node } from './page/pageModel.js';
+import { parseDeclarations, scopeChips } from '../page/dataSuggest.js';
+import type { Node } from '../page/pageModel.js';
 
 interface LoopHead {
   data: string;

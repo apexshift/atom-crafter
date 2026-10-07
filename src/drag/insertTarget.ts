@@ -1,5 +1,5 @@
-import { canContainTag, VOID_TAGS } from './schema/elementSchemas.js';
-import type { Insertable, Node, PageModel } from './page/pageModel.js';
+import { canContainTag, VOID_TAGS } from '../schema/elementSchemas.js';
+import type { Insertable, Node, PageModel } from '../page/pageModel.js';
 
 export type InsertItem =
   | { type: 'element'; tag: string }

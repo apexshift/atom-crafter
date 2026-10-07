@@ -6,8 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { resolveInstanceProps, type InstanceNode } from '../src/instanceProps.js';
-import { dataTree } from '../src/dataSuggest.js';
+import { resolveInstanceProps, type InstanceNode } from '../src/component-model/instanceProps.js';
+import { dataTree } from '../src/page/dataSuggest.js';
 import type { AstroNode } from '../electron/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

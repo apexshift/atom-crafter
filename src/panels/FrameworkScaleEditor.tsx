@@ -10,7 +10,7 @@ import {
   prependRingStep,
   SCALE_RATIOS,
   sortStepsByRing,
-} from '../framework-engine.ts';
+} from '../tokens/framework-engine.ts';
 
 // Scale editor laid out after Core Framework's Automatic Fluid Typography:
 // a Base Settings card, then a visual scale whose base step is highlighted.

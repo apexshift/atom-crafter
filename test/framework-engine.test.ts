@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
+import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../src/tokens/framework-engine.ts';
 import type { FrameworkSettings } from '../shared/frameworkSettings.ts';
 
 describe('framework-engine', () => {

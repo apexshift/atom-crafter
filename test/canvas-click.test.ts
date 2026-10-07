@@ -1,7 +1,7 @@
 // What a click on the canvas means.
 // Ported from test/canvas-click.js — no DOM or jsdom required.
 
-import { canvasClickAction } from '../src/canvasClick.js';
+import { canvasClickAction } from '../src/canvas/canvasClick.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

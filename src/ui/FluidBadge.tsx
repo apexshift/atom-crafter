@@ -1,7 +1,7 @@
 import React from 'react';
 import Tooltip from './Tooltip.tsx';
 import { ErrorIcon, WarningIcon } from '../icons/index.ts';
-import type { FluidCheck } from '../fluid.ts';
+import type { FluidCheck } from '../tokens/fluid.ts';
 
 // What a fluid clamp() costs a reader who zooms.
 //

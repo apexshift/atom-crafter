@@ -3,7 +3,7 @@
 // Component Props list legend (#399). Keep labels/descriptions author-facing.
 
 import React from 'react';
-import type { SelectOption } from './ui/Select.tsx';
+import type { SelectOption } from '../ui/Select.tsx';
 import {
   BracesIcon,
   CalendarIcon,
@@ -22,8 +22,8 @@ import {
   SparkleIcon,
   TagIcon,
   TextIcon,
-} from './icons/index.ts';
-import { UNION_TYPE_SEED } from './propertyOptions.ts';
+} from '../icons/index.ts';
+import { UNION_TYPE_SEED } from '../component-model/propertyOptions.ts';
 
 export type PropertyTypeCatalogueEntry = SelectOption<string> & {
   /** One-line author-facing description for the list legend. */

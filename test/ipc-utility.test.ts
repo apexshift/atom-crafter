@@ -2,7 +2,7 @@
 // Unit tests for the ipc.recents/shell/native/settings/selection/menu/fs utility seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../src/ipc';
+import { ipc } from '../src/ipc/ipc';
 import {
   ipcFake,
   makeRecentsFakes,
@@ -12,7 +12,7 @@ import {
   makeSelectionFakes,
   makeMenuFakes,
   makeFsFakes,
-} from '../src/ipcFake';
+} from '../src/ipc/ipcFake';
 import type { AvbBridge } from '../shared/bridgeApi';
 
 function avb(): AvbBridge {

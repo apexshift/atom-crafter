@@ -8,15 +8,15 @@ import {
   findImportOf,
   scopeChips,
   scopeCompletions,
-} from '../dataSuggest.js';
+} from '../page/dataSuggest.js';
 import {
   partsFromValue,
   resolvePick,
   templateHoles,
   valueFromParts,
   valueModeOf,
-} from '../bindings.js';
-import { checkStatement } from '../jsCheck.js';
+} from '../component-model/bindings.js';
+import { checkStatement } from '../page/jsCheck.js';
 import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../icons/index.ts';
 import PopupSurface from '../ui/PopupSurface.tsx';
 

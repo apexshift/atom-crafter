@@ -6,7 +6,7 @@ import {
   unusedDeclarations,
   withStatements,
   withoutDeclarations,
-} from '../src/frontmatterMove.js';
+} from '../src/page/frontmatterMove.js';
 
 type FmDecl = { name: string };
 type FmImport = { name: string; path: string | undefined };

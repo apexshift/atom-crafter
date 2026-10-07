@@ -31,9 +31,9 @@ import type {
   StyleRegion,
 } from './types'
 import type { MatchTarget, TreeView } from './selectors'
-import { hasCanvas, queryCanvas } from '../../canvasQuery.js'
+import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
-import { ipc } from '../../ipc'
+import { ipc } from '../../ipc/ipc'
 
 type AnyEl = unknown
 

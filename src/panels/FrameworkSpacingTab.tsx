@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ATOM_FRAMEWORK_PRESET } from '../framework-engine.ts';
+import { ATOM_FRAMEWORK_PRESET } from '../tokens/framework-engine.ts';
 import type { FrameworkScaleGroup, FrameworkSpacingSettings } from '../../shared/frameworkSettings.ts';
 import FrameworkScaleEditor from './FrameworkScaleEditor.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';

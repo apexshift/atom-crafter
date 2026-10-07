@@ -2,7 +2,7 @@
 // so they can be reasoned about (and tested) on their own: which nodes get a
 // row, and where the selection goes when one of them is deleted.
 
-import type { Node, PageModel } from './page/pageModel.js';
+import type { Node, PageModel } from '../page/pageModel.js';
 
 // Children the Content field fully covers: plain text and simple {expr}
 // interpolations (single braces, no JSX). These get no navigator rows.

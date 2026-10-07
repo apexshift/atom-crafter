@@ -38,7 +38,7 @@ const bridgeStart = preload.indexOf('contextBridge.exposeInMainWorld');
 const bridgeText = preload.slice(bridgeStart);
 for (const m of bridgeText.matchAll(/^\s{4}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.add(m[1]);
 
-const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc.ts'), 'utf8');
+const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc', 'ipc.ts'), 'utf8');
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
@@ -175,10 +175,10 @@ describe('bridge — everything the app asks for, against everything that answer
   // Test fixtures may still mention window.bridge when asserting the seam.
   test('no raw window.bridge outside the ipc seam files', () => {
     const allow = new Set([
-      path.join(root, 'src', 'ipc.ts'),
-      path.join(root, 'src', 'ipcFake.ts'),
+      path.join(root, 'src', 'ipc', 'ipc.ts'),
+      path.join(root, 'src', 'ipc', 'ipcFake.ts'),
       path.join(root, 'src', 'global.d.ts'),
-      path.join(root, 'src', 'welcomeBridge.ts'),
+      path.join(root, 'src', 'ipc', 'welcomeBridge.ts'),
       path.join(root, 'src', 'catalogue', 'main.tsx'),
     ]);
     const leaks: string[] = [];

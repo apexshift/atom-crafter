@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { hoverIsSelection } from '../src/outlineBoxes.js';
+import { hoverIsSelection } from '../src/canvas/outlineBoxes.js';
 import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

@@ -11,7 +11,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 const createStarterProject = vi.fn();
 const subscribeCreateLog = vi.fn();
 
-vi.mock('../src/welcomeBridge.ts', () => ({
+vi.mock('../src/ipc/welcomeBridge.ts', () => ({
   createStarterProject: (...args: unknown[]) => createStarterProject(...args),
   subscribeCreateLog: (...args: unknown[]) => subscribeCreateLog(...args),
 }));

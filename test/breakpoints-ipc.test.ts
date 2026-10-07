@@ -261,7 +261,7 @@ describe('module registration', () => {
 
 describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:read wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc.ts');
+    const { ipc } = await import('../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
     });
@@ -270,7 +270,7 @@ describe('ipc.breakpoints wrappers', () => {
   });
 
   test('breakpoints:read wrapper returns error on failure', async () => {
-    const { ipc } = await import('../src/ipc.ts');
+    const { ipc } = await import('../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsRead: () => Promise.reject(new Error('no project')) },
     });
@@ -279,7 +279,7 @@ describe('ipc.breakpoints wrappers', () => {
   });
 
   test('breakpoints:write wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc.ts');
+    const { ipc } = await import('../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
     });

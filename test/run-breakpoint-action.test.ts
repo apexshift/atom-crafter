@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
-import { runDeleteBreakpoint, runSetBase } from '../src/runBreakpointAction.ts';
+import { runDeleteBreakpoint, runSetBase } from '../src/breakpoints/runBreakpointAction.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
@@ -13,7 +13,7 @@ import {
 } from '../src/style-panel/lib/style-model';
 import { setBreakpoints } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
-import { deleteBreakpoint, setBaseBreakpoint } from '../src/breakpointEditing.ts';
+import { deleteBreakpoint, setBaseBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
 
 const BASE = 'desktop';
 const TABLET = 'tablet';
@@ -21,7 +21,7 @@ const TABLET = 'tablet';
 const files = new Map<string, string>();
 const writes: Array<{ path: string; css: string }> = [];
 
-vi.mock('../src/ipc', () => ({
+vi.mock('../src/ipc/ipc', () => ({
   ipc: {
     breakpoints: {
       listModelFiles: async () => ({

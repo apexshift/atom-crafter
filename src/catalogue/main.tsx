@@ -9,7 +9,7 @@ import '../tokens/components/panels.css';
 import '../base.css';
 import '../styles.css';
 import './catalogue.css';
-import { ipcFake } from '../ipcFake.ts';
+import { ipcFake } from '../ipc/ipcFake.ts';
 import Catalogue from './Catalogue.tsx';
 import { entries } from './entries.ts';
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
-import { rankInsertItems } from '../insertRank.js';
+import { rankInsertItems } from '../drag/insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
-import { setDrag, clearDrag } from '../dragState.js';
-import { componentNameError, toComponentName } from '../componentName.js';
+import { setDrag, clearDrag } from '../drag/dragState.js';
+import { componentNameError, toComponentName } from '../component-model/componentName.js';
 import useDismiss from '../ui/useDismiss.js';
 import Tooltip, { FloatingDelayGroup } from '../ui/Tooltip.tsx';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

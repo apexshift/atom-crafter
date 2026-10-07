@@ -11,7 +11,7 @@ import {
 import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import { ipc, type AssetEntry } from '../ipc';
+import { ipc, type AssetEntry } from '../ipc/ipc';
 import type { AssetMediaKind, AssetPickRequest } from '../asset/assetPick.js';
 import type { UndoCommand } from '../page/usePageModel.js';
 import type { Toast } from '../page/pageModel.js';

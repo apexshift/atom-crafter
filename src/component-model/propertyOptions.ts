@@ -1,5 +1,5 @@
 // consumer: prop schema literal-union Options helpers for PropertyEditor (#394)
-import { MAX_PROP_COUNT, type PropertyOptionRename } from '../shared/componentProperties.ts';
+import { MAX_PROP_COUNT, type PropertyOptionRename } from '../../shared/componentProperties.ts';
 
 export type { PropertyOptionRename };
 

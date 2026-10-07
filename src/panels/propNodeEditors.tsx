@@ -10,7 +10,7 @@ import {
 import { HTML_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../icons/index.ts';
 import ExprInput, { type ExprInputApi } from '../ui/ExprInput.jsx';
-import { dataTree, listsOnly } from '../dataSuggest.js';
+import { dataTree, listsOnly } from '../page/dataSuggest.js';
 import {
   BindHandle,
   FieldDataPicker,

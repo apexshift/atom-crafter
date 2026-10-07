@@ -1,12 +1,12 @@
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvasQuery.js';
+import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
-import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../outlineBoxes.js';
-import { spacingBands, type ElementSpacing, type SpacingKind } from '../spacingBands.js';
+import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
+import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
-import { ipc } from '../ipc';
+import { ipc } from '../ipc/ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

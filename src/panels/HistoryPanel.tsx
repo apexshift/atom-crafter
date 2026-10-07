@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ipc, type GitDescribedFile, type GitInfo } from '../ipc';
+import { ipc, type GitDescribedFile, type GitInfo } from '../ipc/ipc';
 import FileBrowser from '../ui/FileBrowser.jsx';
 import type { FileBrowserFile } from '../ui/FileBrowser.jsx';
 import FileStatus from '../ui/FileStatus.jsx';

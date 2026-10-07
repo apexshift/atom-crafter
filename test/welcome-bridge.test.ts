@@ -10,7 +10,7 @@ import {
   createAstroProject,
   createStarterProject,
   subscribeCreateLog,
-} from '../src/welcomeBridge.ts';
+} from '../src/ipc/welcomeBridge.ts';
 
 type BridgeMock = {
   createAstroProject: MockedFunction<(...args: unknown[]) => Promise<{ ok: boolean; installed: boolean }>>;

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
 import EmbedEditor, { SelectorPicker } from '../src/style-panel/EmbedEditor.tsx';
 import { setHost, type HostNode } from '../src/style-panel/lib/host.ts';
-import { setCanvasFrame } from '../src/canvasQuery.js';
+import { setCanvasFrame } from '../src/canvas/canvasQuery.js';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }

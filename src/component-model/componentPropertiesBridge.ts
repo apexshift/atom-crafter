@@ -1,8 +1,8 @@
 // Typed renderer-side wrappers for the ComponentPropertiesPanel IPC calls.
 
-import type { ComponentProperties, PropertyChange } from '../shared/componentProperties.ts';
-import { ipc } from './ipc.ts';
-import type { Result } from '../shared/result.ts';
+import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
+import { ipc } from '../ipc/ipc.ts';
+import type { Result } from '../../shared/result.ts';
 
 /** Reads the prop declarations from the component at `file` inside `projectPath`. */
 export function readComponentProperties(

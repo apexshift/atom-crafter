@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { rankInsertItems } from '../src/insertRank.js';
+import { rankInsertItems } from '../src/drag/insertRank.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const listAstroFiles = (dir: string): string[] => {

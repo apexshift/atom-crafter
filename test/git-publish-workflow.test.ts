@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const commit = vi.fn();
 const publish = vi.fn();
 
-vi.mock('../src/ipc', () => ({
+vi.mock('../src/ipc/ipc', () => ({
   ipc: {
     git: {
       commit: (...args: unknown[]) => commit(...args),

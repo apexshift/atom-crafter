@@ -9,8 +9,8 @@ import FrameworkPanel from '../src/panels/FrameworkPanel.jsx';
 import Panel from '../src/ui/Panel.tsx';
 import { usePanelStore } from '../src/store/panels.ts';
 import { railGroups } from '../src/ui/managerGroups.ts';
-import { ATOM_FRAMEWORK_PRESET } from '../src/framework-engine.ts';
-import { setCanvasFrame, type CanvasFrame } from '../src/canvasQuery.js';
+import { ATOM_FRAMEWORK_PRESET } from '../src/tokens/framework-engine.ts';
+import { setCanvasFrame, type CanvasFrame } from '../src/canvas/canvasQuery.js';
 import { BY_ID } from '../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
 

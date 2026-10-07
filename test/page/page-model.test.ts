@@ -33,7 +33,7 @@ import {
   type Node,
 } from '../../src/page/pageModel';
 import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/asset/astroAssets.js';
-import { QUERY_MARK } from '../../src/dataSuggest.js';
+import { QUERY_MARK } from '../../src/page/dataSuggest.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });

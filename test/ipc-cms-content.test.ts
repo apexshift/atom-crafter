@@ -2,8 +2,8 @@
 // Unit tests for the ipc.cms.* and ipc.content.* typed seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../src/ipc';
-import { ipcFake, makeCmsFakes, makeContentFakes } from '../src/ipcFake';
+import { ipc } from '../src/ipc/ipc';
+import { ipcFake, makeCmsFakes, makeContentFakes } from '../src/ipc/ipcFake';
 import type { AvbBridge } from '../shared/bridgeApi';
 
 function avb(): AvbBridge {

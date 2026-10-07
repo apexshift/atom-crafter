@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ipc } from '../ipc';
+import { ipc } from '../ipc/ipc';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';
 import useDismiss from '../ui/useDismiss.js';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import FluidBadge from '../ui/FluidBadge.jsx';
-import { fluidCheck, resolveValue, type FluidCheck } from '../fluid.js';
+import { fluidCheck, resolveValue, type FluidCheck } from '../tokens/fluid.js';
 import ColorSwatch from '../style-panel/components/ColorSwatch';
 import VariableConnect from '../style-panel/VariableConnect';
 import EasingEditor, { MiniCurve } from '../style-panel/EasingEditor';

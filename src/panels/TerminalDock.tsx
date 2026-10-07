@@ -3,8 +3,8 @@ import TerminalPane from './TerminalPane.jsx';
 import type { TerminalPaneHandle } from './TerminalPane.jsx';
 import Select from '../ui/Select.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../icons/index.ts';
-import { ipc } from '../ipc.ts';
-import { clampDockHeight } from '../bottomDockHeight.ts';
+import { ipc } from '../ipc/ipc.ts';
+import { clampDockHeight } from '../shell/bottomDockHeight.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.

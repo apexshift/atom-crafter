@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
 import { setHost, type HostNode, type HostState, type SpacingHover, type UndoCommand } from '../style-panel/lib/host.ts';
 import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
-import type { Breakpoint } from '../breakpointEditing.ts';
+import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import '../style-panel/utilities.css';
 import '../style-panel/embed-editor.css';
 import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
-import { ipc } from '../ipc';
+import { ipc } from '../ipc/ipc';
 
 // Host for the style panel.
 //

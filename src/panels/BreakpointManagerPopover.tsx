@@ -10,7 +10,7 @@ import {
   setBaseBreakpoint,
   updateBreakpoint,
   type Breakpoint,
-} from '../breakpointEditing.ts';
+} from '../breakpoints/breakpointEditing.ts';
 import { inOwnedPopup } from '../style-panel/lib/popup-layer.ts';
 
 const WIDTH = 320;

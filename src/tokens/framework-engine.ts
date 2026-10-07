@@ -5,7 +5,7 @@ import type {
   FrameworkScaleGroup,
   FrameworkPreferencesSettings,
   FrameworkSettings,
-} from '../shared/frameworkSettings';
+} from '../../shared/frameworkSettings';
 
 // Canonical t-shirt-size ring: 25xs … 2xs, xs, s, m, l, xl, 2xl … 25xl.
 export const TSHIRT_RING: string[] = (() => {

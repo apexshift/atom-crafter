@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ipc } from '../ipc';
+import { ipc } from '../ipc/ipc';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
 import { requestAsset, type AssetMediaKind } from '../asset/assetPick.js';

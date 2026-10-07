@@ -75,9 +75,9 @@ import type {
   Breakpoint,
   BreakpointModelFile,
   BreakpointsWriteRequest,
-} from '../shared/ipcContracts';
+} from '../../shared/ipcContracts';
 
-export * from '../shared/ipcContracts';
+export * from '../../shared/ipcContracts';
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
@@ -132,9 +132,9 @@ async function invoke<T>(fn: () => Promise<T>, code: IpcErrorCode = 'ipc/unknown
   }
 }
 
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { AvbBridge } from '../../shared/bridgeApi';
 
-export type { AvbBridge } from '../shared/bridgeApi';
+export type { AvbBridge } from '../../shared/bridgeApi';
 
 declare global {
   interface Window {

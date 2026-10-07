@@ -16,7 +16,7 @@ import {
   codeParts,
   templateHoles,
   type CodePart,
-} from '../src/bindings.js';
+} from '../src/component-model/bindings.js';
 import { deleteChipAtCaret } from '../src/ui/chipKeys.js';
 import {
   autoQueryName,
@@ -26,7 +26,7 @@ import {
   queriesInScope,
   removeMarkedQuery,
   QUERY_MARK,
-} from '../src/dataSuggest.js';
+} from '../src/page/dataSuggest.js';
 import BindInput from '../src/ui/BindInput.jsx';
 import ExprInput from '../src/ui/ExprInput.jsx';
 

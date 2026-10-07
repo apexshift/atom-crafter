@@ -6,8 +6,8 @@ import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import ExprInput from '../ui/ExprInput.jsx';
 import RichContent, { isInlineOnly } from '../ui/RichContent.jsx';
-import { scopeChips, scopeCompletions } from '../dataSuggest.js';
-import { ipc } from '../ipc';
+import { scopeChips, scopeCompletions } from '../page/dataSuggest.js';
+import { ipc } from '../ipc/ipc';
 import {
   BindField,
   BindHandle,

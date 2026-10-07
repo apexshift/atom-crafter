@@ -19,7 +19,7 @@
 // about.
 
 import { findDeclaration, findImportOf, parseDeclarations } from './dataSuggest.js';
-import type { PropValue } from './page/pageModel.js';
+import type { PropValue } from './pageModel.js';
 
 // Only structural fields are read here — never `id` — so a caller (including
 // the tests) can hand over markup fragments that have no ids yet.

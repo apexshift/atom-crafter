@@ -5,8 +5,8 @@
 import React, { useState } from 'react';
 import Select, { type SelectOption } from '../ui/Select.tsx';
 import { BracesIcon, CodeIcon, HelpCircleIcon } from '../icons/index.ts';
-import { literalOptions, UNION_TYPE_SEED } from '../propertyOptions.ts';
-import { PROPERTY_TYPE_CHOICES } from '../propertyTypeCatalogue.ts';
+import { literalOptions, UNION_TYPE_SEED } from '../component-model/propertyOptions.ts';
+import { PROPERTY_TYPE_CHOICES } from '../property-editor/propertyTypeCatalogue.ts';
 import { MAX_PROP_TYPE_LENGTH } from '../../shared/componentProperties.ts';
 import PropertyTypeLegend from './PropertyTypeLegend.tsx';
 

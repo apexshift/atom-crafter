@@ -8,7 +8,7 @@ import { BindField } from '../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import { checkStatement, type StatementCheck } from '../src/jsCheck.ts';
+import { checkStatement, type StatementCheck } from '../src/page/jsCheck.ts';
 import { EditorView } from '@codemirror/view';
 describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
   beforeAll(() => {

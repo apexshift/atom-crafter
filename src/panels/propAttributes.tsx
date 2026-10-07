@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import StyleEditor, { collapseDeclarations } from '../ui/StyleEditor.jsx';
 import AssetField from '../ui/AssetField.jsx';
 import { looksLikeAssetPath, mediaKindFor } from '../ui/AssetThumb.jsx';
-import { scopeChips, scopeCompletions } from '../dataSuggest.js';
+import { scopeChips, scopeCompletions } from '../page/dataSuggest.js';
 import {
   BindField,
   BindHandle,

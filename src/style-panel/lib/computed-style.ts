@@ -13,7 +13,7 @@
 // resolved model's call (the label is dim either way).
 
 import { useEffect, useRef, useState } from 'react'
-import { hasCanvas, queryCanvas } from '../../canvasQuery.js'
+import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
 import { findNode, getHost, onHostChange } from './host'
 
 type Answers = Record<string, string>

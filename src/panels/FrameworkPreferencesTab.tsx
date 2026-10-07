@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveFrameworkPreferences } from '../framework-engine.ts';
+import { resolveFrameworkPreferences } from '../tokens/framework-engine.ts';
 import type { FrameworkPreferencesSettings } from '../../shared/frameworkSettings.ts';
 
 function parsePx(raw: string, fallback: number): number {
