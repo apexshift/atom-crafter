@@ -1,3 +1,7 @@
+# No workspace packages — this is a single-package repo (monorepo is out of scope).
+# allowBuilds: pnpm security allowlist for packages permitted to run install scripts.
+# minimumReleaseAgeExclude: opt specific packages out of the minimum-release-age check.
+# overrides: mirrors the overrides in package.json (pnpm reads both).
 allowBuilds:
   electron: true
   electron-winstaller: true
