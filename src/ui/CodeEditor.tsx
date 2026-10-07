@@ -123,6 +123,7 @@ function astro(): LanguageSupport {
       if (close === -1) return null;
       const closeLineEnd = close + 4;
       if (closeLineEnd < text.length && text[closeLineEnd] !== '\n' && text[closeLineEnd] !== '\r') return null;
+      if (close <= eol) return null; // empty frontmatter — no region to parse
       return { parser: javascriptLanguage.parser, overlay: [{ from: eol + 1, to: close }] };
     }),
   });

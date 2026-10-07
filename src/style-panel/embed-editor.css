@@ -638,12 +638,11 @@
      .embed-editor_decls so the Layout controls share the same grid. */
 }
 
-/* Two label+control pairs per row: [label][field] [label][field]. */
+/* One label+control pair per row: [label][field]. At 218px the two-pair
+   layout gave each field only ~25px — stack them to get a full ~130px instead. */
 .embed-editor_size-grid {
   display: grid;
-  grid-template-columns:
-    var(--embed-editor_size-label-w) minmax(0, 1fr)
-    var(--embed-editor_size-label-w) minmax(0, 1fr);
+  grid-template-columns: var(--embed-editor_size-label-w) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4) var(--space-3);
 }
@@ -2006,7 +2005,7 @@
 .embed-editor_align-box {
   position: relative;
   flex: 0 0 auto;
-  width: 68px;
+  width: 52px;
   align-self: stretch;
   border-radius: var(--radius-input);
   /* A dark inset well; a faint inner hairline defines its edge against the section. */
@@ -2232,7 +2231,7 @@
    sliding pill, and without the pill `is-selected` would only tint the glyph. */
 .embed-editor_inset-presets {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-1);
   align-items: center;
   /* Line up with the controls rather than the labels — the same offset the
@@ -3329,20 +3328,18 @@ textarea.embed-editor_value-input.is-expanded {
   gap: var(--space-2);
   min-width: 0;
 }
-/* The italicize / capitalize / direction row: bars size to their content and are
-   spread across the row, with UNIFORM square segments — so a 4-button bar isn't
-   cramped into a third of the width while a 2-button bar has room to spare. */
+/* The italicize / capitalize / direction row: bars size to their content.
+   At 218px the three bars together exceed panel width, so they wrap rather
+   than clipping. flex-start packing avoids the odd lone-item stretch that
+   space-between produces when a row holds only one cell. */
 .embed-editor_type-triple.embed-editor_type-segs {
   display: flex;
-  flex-wrap: nowrap;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   align-items: start;
   gap: var(--space-3);
   min-width: 0;
 }
-/* All three stay on ONE line: the segmented bars keep their width, and a cell whose
-   custom-mode input is wide shrinks to absorb the overflow instead of pushing a
-   neighbour off the panel. */
 .embed-editor_type-segs .embed-editor_type-cell { flex: 0 1 auto; min-width: 0; }
 .embed-editor_type-cell .u-segmented {
   width: auto;
@@ -3869,9 +3866,10 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_transform-lock:hover:not(:disabled) { color: var(--color-text-primary); }
 .embed-editor_transform-lock:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Stroke row: a narrow Width field, Color takes the rest (Webflow parity). */
+/* Stroke row: Width and Color share the control area equally — at 218px the
+   original 92px fixed column left only ~30px for the color swatch + input. */
 .embed-editor_stroke-pair {
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 /* Layer rows: grip + actions (eye, trash) reveal on hover (Webflow parity). */
