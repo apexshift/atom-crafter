@@ -1876,7 +1876,7 @@ if (!process.isMainFrame) {
 if (process.isMainFrame) {
   // OS drag-and-drop file objects and IPC replies alike are shaped by their
   // channel, not by this file — every payload/result type is described once in
-  // shared/avbBridge.ts (AvbBridge) and shared/ipcContracts.ts. `invoke` is the
+  // shared/bridgeApi.ts (AvbBridge) and shared/ipcContracts.ts. `invoke` is the
   // dumb relay every simple channel goes through; the few methods with their
   // own shape (getFilePath, the terminal, the template codec) are written out
   // below it.

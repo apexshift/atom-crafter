@@ -8,7 +8,7 @@ import { isNonNegative } from './lib/css-properties'
 import { hasOwnedPopup, inOwnedPopup } from './lib/popup-layer'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect, { useSharedVars } from './VariableConnect'
-import type { ProjectVariable } from './lib/webflow'
+import type { ProjectVariable } from './lib/embed-sources'
 import { selectorsMatch, type ResolvedProp } from './lib/resolved'
 import { getHost, getModifiers, onModifiers, setModifiers } from './lib/host'
 

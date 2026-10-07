@@ -13,7 +13,7 @@ import {
   makeMenuFakes,
   makeFsFakes,
 } from '../src/ipcFake';
-import type { AvbBridge } from '../shared/avbBridge';
+import type { AvbBridge } from '../shared/bridgeApi';
 
 function avb(): AvbBridge {
   const w: unknown = globalThis.window;

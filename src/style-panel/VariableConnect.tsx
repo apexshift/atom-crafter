@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { streamProjectVariables, type ProjectVariable } from './lib/webflow'
+import { streamProjectVariables, type ProjectVariable } from './lib/embed-sources'
 import { panelBox, panelSpan } from './lib/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'

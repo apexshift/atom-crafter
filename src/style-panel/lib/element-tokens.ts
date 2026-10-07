@@ -4,7 +4,7 @@
 
 import type { ClassToken } from '../components/ClassPicker'
 import type { ElementSnapshot } from './types'
-import { webflowClassToCss } from './webflow'
+import { webflowClassToCss } from './embed-sources'
 
 /** Build ordered tokens (tag → classes → data attributes) from a snapshot. */
 export function snapshotTokens(snapshot: ElementSnapshot | undefined): ClassToken[] {

@@ -105,7 +105,7 @@ import {
   type EmbedDoc,
   type EmbedScan,
   type NativeWriteTarget,
-} from './lib/webflow'
+} from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, NativeModel, ParsedDeclaration, ParsedRule, Specificity } from './lib/types'
 import './embed-editor.css'
 import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'

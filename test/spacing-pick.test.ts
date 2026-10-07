@@ -3,7 +3,7 @@
 
 import { vi } from 'vitest';
 
-vi.mock('../src/style-panel/lib/webflow', () => ({
+vi.mock('../src/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return [];

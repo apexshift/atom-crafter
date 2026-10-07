@@ -1,4 +1,4 @@
-import type { AvbBridge } from '../shared/avbBridge';
+import type { AvbBridge } from '../shared/bridgeApi';
 
 const noop = () => {};
 /** Default stub: resolves undefined for any AvbBridge return type. */

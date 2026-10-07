@@ -132,9 +132,9 @@ async function invoke<T>(fn: () => Promise<T>, code: IpcErrorCode = 'ipc/unknown
   }
 }
 
-import type { AvbBridge } from '../shared/avbBridge';
+import type { AvbBridge } from '../shared/bridgeApi';
 
-export type { AvbBridge } from '../shared/avbBridge';
+export type { AvbBridge } from '../shared/bridgeApi';
 
 declare global {
   interface Window {

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { StackedField, LiveInput, PropLabel, GroupLabel, displayOf, type Props } from './TypographySection'
-import { parseFlexShorthand } from './lib/webflow'
+import { parseFlexShorthand } from './lib/embed-sources'
 import { splitTopLevelSpaces } from './lib/background'
 import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import {

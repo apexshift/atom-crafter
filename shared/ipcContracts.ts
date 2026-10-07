@@ -1,5 +1,5 @@
 // Every IPC channel's payload and result types, in one inventory — shared so
-// the bridge contract (avbBridge.ts) and the renderer's `ipc` client
+// the bridge contract (bridgeApi.ts) and the renderer's `ipc` client
 // (src/ipc.ts) type against the same wire shapes instead of one declaring
 // them and the other reaching into it.
 //

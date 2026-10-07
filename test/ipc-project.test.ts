@@ -4,7 +4,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc';
 import { ipcFake, makeProjectFakes } from '../src/ipcFake';
-import type { AvbBridge } from '../shared/avbBridge';
+import type { AvbBridge } from '../shared/bridgeApi';
 
 function avb(): AvbBridge {
   const w: unknown = globalThis.window;

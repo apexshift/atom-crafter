@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import { resolveTarget, type EmbedScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/webflow.ts';
+import { resolveTarget, type EmbedScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/embed-sources.ts';
 import { setHost, onHostChange, getHost } from '../src/style-panel/lib/host.ts';
 import { matchSelectorList, type MatchTarget } from '../src/style-panel/lib/selectors.ts';
 import { defaultSelectorTokens, tokensToSelector } from '../src/style-panel/lib/element-tokens.ts';
