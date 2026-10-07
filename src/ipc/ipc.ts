@@ -70,6 +70,8 @@ import type {
   StyleReadResult,
   StyleWriteRequest,
   MenuChannel,
+  MenuOnCallback,
+  PageReadResult,
   FrameworkWriteRequest,
   FrameworkWriteResult,
   Breakpoint,
@@ -166,7 +168,7 @@ export const ipc = {
     parseTemplate: (source: string) => window.bridge.parseTemplate(source),
   },
   page: {
-    read:          (payload?: unknown) => invoke(() => window.bridge.readPage(payload), 'page/unknown'),
+    read:          (payload: string) => invoke<PageReadResult>(() => window.bridge.readPage(payload), 'page/unknown'),
     write:         (payload?: unknown) => invoke(() => window.bridge.writePage(payload), 'page/unknown'),
     writeRaw:      (payload?: unknown) => invoke(() => window.bridge.writePageRaw(payload), 'page/unknown'),
     create:        (payload?: unknown) => invoke(() => window.bridge.createPage(payload), 'page/unknown'),
@@ -331,7 +333,7 @@ export const ipc = {
     copy: (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'selection/unknown'),
   },
   menu: {
-    on: (channel: MenuChannel, cb: (data?: unknown) => void) => window.bridge.onMenu(channel, cb),
+    on: <C extends MenuChannel>(channel: C, cb: MenuOnCallback<C>) => window.bridge.onMenu(channel, cb),
   },
   fs: {
     onChanged: (cb: (data: unknown) => void) => window.bridge.onFsChanged(cb),

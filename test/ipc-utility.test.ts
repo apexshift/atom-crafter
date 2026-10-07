@@ -79,9 +79,9 @@ describe('ipc.recents — subscriptions', () => {
 
 describe('ipc.shell — invoke normalisation', () => {
   test('openExternal success returns { ok: true, value }', async () => {
-    avb().openExternal = () => Promise.resolve(undefined);
+    avb().openExternal = () => Promise.resolve({ ok: true });
     const result = await ipc.shell.openExternal('https://example.com');
-    expect(result).toEqual({ ok: true, value: undefined });
+    expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 
   test('openExternal thrown error returns { ok: false, error }', async () => {
@@ -165,10 +165,10 @@ describe('ipc.menu — subscriptions', () => {
 
   test('on forwards callback invocations', () => {
     let received: unknown;
-    avb().onMenu = (_ch: string, cb: (d: unknown) => void) => {
+    avb().onMenu = ((_ch: string, cb: (d: unknown) => void) => {
       cb('payload');
       return () => {};
-    };
+    }) as unknown as AvbBridge['onMenu'];
     ipc.menu.on('sound', (data) => { received = data; });
     expect(received).toBe('payload');
   });

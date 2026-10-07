@@ -107,7 +107,7 @@ import {
 } from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
 import { cleanError, stripAnsi } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
-import type { GitInfo, GitResolveMergeRequest } from "./ipc/ipc";
+import type { GitInfo, GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
 import type { Breakpoint } from "./breakpoints/breakpointEditing.ts";
 import type {
   WireConflictResult,
@@ -248,15 +248,9 @@ type ProjectScan = {
   [key: string]: unknown;
 };
 
-type PageReadResult = {
-  editable: boolean;
-  model?: PageModel;
-  source?: string;
-  reason?: string;
-  [key: string]: unknown;
-};
+type TypedPageReadResult = PageReadResult & { model?: PageModel };
 
-function isPageReadResult(value: unknown): value is PageReadResult {
+function isPageReadResult(value: unknown): value is TypedPageReadResult {
   if (!value || typeof value !== "object") return false;
   return typeof Reflect.get(value, "editable") === "boolean";
 }
@@ -1526,6 +1520,7 @@ export default function App() {
       await flushSave();
       setCurrentPage(entry);
       setSelectedId(null);
+      if (!entry.path) return;
       const rp = await ipc.page.read(entry.path);
       const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
       if (!result) {
@@ -1619,7 +1614,7 @@ export default function App() {
     const open = pageStateRef.current.currentPage;
     if (!proj) return;
     const result = await rescan(proj.path);
-    if (!open || !result) return;
+    if (!open || !open.path || !result) return;
     // The open file may not exist on the branch just switched to.
     const stillThere =
       result.pages.some((p) => p.path === open.path) ||
@@ -1904,6 +1899,7 @@ export default function App() {
       // Hot-reload the current page's model unless the user has unsaved
       // edits in flight (their pending save would win anyway).
       if (state?.dirty) return;
+      if (!page.path) return;
 
       const rr = await ipc.page.read(page.path);
       if (!rr.ok || !isPageReadResult(rr.value)) return;
@@ -4157,14 +4153,15 @@ export default function App() {
     currentPage?.kind === "component" ? currentPage.focusPath : null;
   const hostFile = editStack.length > 1 ? editStack[0] : null;
   useEffect(() => {
-    if (!focusOf || !hostFile?.path) {
+    if (!focusOf || !hostFile || !hostFile.path) {
       setInstanceProps(null);
       return undefined;
     }
+    const hostFilePath = hostFile.path;
     let dropped = false;
     void (async () => {
       try {
-        const rh = await ipc.page.read(hostFile.path);
+        const rh = await ipc.page.read(hostFilePath);
         const hostModel =
           rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
         if (dropped || !hostModel) return;
@@ -4373,7 +4370,7 @@ export default function App() {
 
   const openImportFile = useCallback( // [workspace]
     async (spec: string) => {
-      if (!project || !currentPage) return;
+      if (!project || !currentPage || !currentPage.path) return;
       const rp = await ipc.src.resolvePath({
         projectPath: project.path,
         fromFile: currentPage.path,

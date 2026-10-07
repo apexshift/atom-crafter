@@ -331,6 +331,21 @@ export type StyleWriteRequest = { filePath: string; css: string };
 
 export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert' | 'showShortcuts' | 'showTours';
 
+export type PageReadRequest = string;
+
+export type PageReadResult = {
+  editable: boolean;
+  model?: unknown;
+  source?: string;
+  reason?: string;
+  [key: string]: unknown;
+};
+
+/** Discriminated callback type for `menu.on`: `sound` sends a boolean, all other channels send nothing. */
+export type MenuOnCallback<C extends MenuChannel> = C extends 'sound'
+  ? (on: boolean) => void
+  : () => void;
+
 export type FrameworkWriteRequest = {
   settings: FrameworkSettings;
   css: string;

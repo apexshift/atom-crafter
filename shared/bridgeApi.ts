@@ -53,6 +53,8 @@ import type {
   StyleFilesResult,
   StyleReadResult,
   StyleWriteRequest,
+  PageReadResult,
+  MenuOnCallback,
   GitInfo,
   GitGhStatus,
   GitCheckoutRequest,
@@ -163,7 +165,7 @@ export interface AvbBridge {
   parseTemplate: (source: string) => { nodes: unknown[]; clean: boolean; trailingBlank?: number };
 
   // Pages
-  readPage: (payload?: unknown) => Promise<unknown>;
+  readPage: (payload: string) => Promise<PageReadResult>;
   writePage: (payload?: unknown) => Promise<unknown>;
   writePageRaw: (payload?: unknown) => Promise<unknown>;
   createPage: (payload?: unknown) => Promise<unknown>;
@@ -230,7 +232,7 @@ export interface AvbBridge {
   breakpointsRemove: () => Promise<{ ok: true }>;
   breakpointsListModelFiles: () => Promise<{ files: BreakpointModelFile[] }>;
 
-  openExternal: (url: string) => Promise<unknown>;
+  openExternal: (url: string) => Promise<{ ok: true }>;
   pendingProject: (payload?: unknown) => Promise<unknown>;
   closeProject: (payload?: unknown) => Promise<unknown>;
 
@@ -257,7 +259,7 @@ export interface AvbBridge {
   settings: (payload?: unknown) => Promise<unknown>;
 
   // Application menu events
-  onMenu: (channel: MenuChannel, cb: (data?: unknown) => void) => () => void;
+  onMenu<C extends MenuChannel>(channel: C, cb: MenuOnCallback<C>): () => void;
 
   nativeCopy: (payload?: unknown) => Promise<unknown>;
   nativePaste: (payload?: unknown) => Promise<unknown>;
