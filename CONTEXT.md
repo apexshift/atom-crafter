@@ -266,37 +266,3 @@ A node's children — text, marks, and nested elements in its element body or de
 slot. Distinct from **instance props**, which are attribute/bindings only. Still edited
 in Settings alongside instance props.
 _Avoid_: children, inline body, body
-
-### Styles panel
-
-**Embed**:
-A CSS source the styles panel can read from and write to. Three origins exist:
-- **File embed** — a linked `.css` file (`origin.kind: 'file'`, key prefix `file:`)
-- **Astro embed** — another component file's `<style is:global>` blocks (`origin.kind: 'astro'`, key prefix `astro:`)
-- **Node embed** — an inline `<style>` or `<style is:global>` element within the currently-open file's AST (`origin.kind: 'node'`, key prefix `node:`)
-
-Each embed has a unique **embed key**, a human-readable label, and a `fromComponent` flag (true when it belongs to a different Astro component, not the open file).
-_Avoid_: stylesheet (too broad — a node embed is not a file), CSS file (excludes node embeds), style block (reserve for node embed specifically)
-
-**Embed key**:
-The stable string identifier of an **embed**, combining kind and address: `file:<path>`, `astro:<path>`, or `node:<nodeId>`. Used across the panel to address a CSS source without passing the full object.
-
-**Node embed**:
-An inline `<style>` or `<style is:global>` element in the currently-open file's AST — an **embed** with `origin.kind: 'node'`. "Style block" is an acceptable synonym when the origin is clear from context.
-
-**Component embed**:
-An **embed** with `fromComponent: true` — a CSS source that belongs to an Astro component other than the currently-open file. Grouped separately in the write-target dropdown.
-
-**Home embed**:
-The **embed** that currently holds the CSS rule for the active selector (`selectedRule.embedKey`). When known, the write-target dropdown auto-syncs to it. A **fresh selector** has no home embed.
-
-**Fresh selector**:
-A CSS selector that has no existing rule in any **embed**. Because there is no **home embed** to auto-sync to, the write-target dropdown falls back to whichever embed is first in cascade order.
-
-**Write target**:
-The **embed** chosen in the "Add custom styles in:" dropdown — the destination for new CSS declarations. The codebase names this `sourceSel` / `sourceOptions`; the UI label calls it "source". For a **fresh selector** the write target determines which file receives the new rule.
-_Avoid_: source (ambiguous — reads as the origin of existing styles, not the destination for new ones)
-
-**In-component context**:
-The editing state when the user has drilled into a component instance on the canvas. The write target is pinned to that component's own **embed** and the dropdown is not user-adjustable.
-_Avoid_: drilled-in (that term names the app mode, not the style-panel consequence)
