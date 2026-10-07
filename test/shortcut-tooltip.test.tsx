@@ -78,7 +78,7 @@ describe('ShortcutTooltip', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal('avb', FAKE_BRIDGE);
+    vi.stubGlobal('bridge', FAKE_BRIDGE);
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);

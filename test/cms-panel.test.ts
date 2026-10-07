@@ -81,7 +81,7 @@ if (!hasFixture) {
   });
 
   const mount = async (bridge: Record<string, unknown>) => {
-    vi.stubGlobal('avb', { onCmsChanged: () => () => {}, ...bridge });
+    vi.stubGlobal('bridge', { onCmsChanged: () => () => {}, ...bridge });
     await act(async () => {
       reactRoot.render(
         React.createElement(CmsPanel, {

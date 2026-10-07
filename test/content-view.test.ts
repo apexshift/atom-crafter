@@ -81,7 +81,7 @@ describe.skipIf(!hasFixture)('content-view — the editor itself, mounted and us
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => null });
     vi.stubGlobal('WebGLRenderingContext', function WebGLRenderingContext() {});
 
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       contentEntries: async ({ name }: { name: string }) => ({
         collection: collectionNamed(name),
         ...listEntries(root, collectionNamed(name)!),

@@ -15,7 +15,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
   const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
 
   beforeAll(async () => {
-    vi.stubGlobal('avb', { listAssets: async () => ({ entries: [] }) });
+    vi.stubGlobal('bridge', { listAssets: async () => ({ entries: [] }) });
     Element.prototype.getBoundingClientRect = function () {
       return Object.assign(new DOMRect(), { x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20 });
     };

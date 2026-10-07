@@ -130,7 +130,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
     file = path.join(dir, 'src', 'styles', 'tokens.css');
     fs.writeFileSync(file, STYLESHEET);
 
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       cssVariables: async () => cssVars.readVariables(dir),
       addCssVariables: async ({ adds }: { adds: unknown[] }) => {
         let last: { ok: boolean } = { ok: true };

@@ -67,7 +67,7 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       },
       [wrapper]
     );
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' } });
     await act(async () => {
       root.render(

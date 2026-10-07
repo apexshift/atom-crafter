@@ -1885,7 +1885,7 @@ if (process.isMainFrame) {
     (payload?: unknown): Promise<unknown> =>
       ipcRenderer.invoke(channel, payload);
 
-  contextBridge.exposeInMainWorld('avb', {
+  contextBridge.exposeInMainWorld('bridge', {
     platform: process.platform,
 
     // Project

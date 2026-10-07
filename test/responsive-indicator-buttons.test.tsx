@@ -21,7 +21,7 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     const avbBase: Record<string, unknown> = { platform: 'darwin' }
-    vi.stubGlobal('avb', new Proxy(avbBase, {
+    vi.stubGlobal('bridge', new Proxy(avbBase, {
       get: (t, p) => {
         if (typeof p === 'symbol') return undefined
         if (p in t) return t[p]

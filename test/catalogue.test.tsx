@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe('widget catalogue', () => {
   it('discovers entries and mounts every example without throwing', () => {
-    window.avb = ipcFake;
+    window.bridge = ipcFake;
     expect(entries.length).toBeGreaterThan(0);
     const el = mount(entries);
     expect(el.querySelector('.catalogue-error')).toBeNull();

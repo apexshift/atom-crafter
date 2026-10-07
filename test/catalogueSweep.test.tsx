@@ -25,7 +25,7 @@ function mount(list: CatalogueEntry[]): HTMLElement {
 afterEach(() => {
   unmount();
   vi.restoreAllMocks();
-  Reflect.deleteProperty(window, 'avb');
+  Reflect.deleteProperty(window, 'bridge');
 });
 
 // Mounts each example alone inside the catalogue scaffolding and returns the
@@ -50,7 +50,7 @@ describe('catalogue render sweep', () => {
   });
 
   it('mounts every example without throwing', () => {
-    window.avb = ipcFake;
+    window.bridge = ipcFake;
     expect(sweep(entries)).toEqual([]);
   });
 

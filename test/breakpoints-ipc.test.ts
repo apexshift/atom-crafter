@@ -263,7 +263,7 @@ describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:read wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
     vi.stubGlobal('window', {
-      avb: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
+      bridge: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
     });
     const result = await ipc.breakpoints.read();
     expect(result).toEqual({ ok: true, value: DEFAULT_BREAKPOINTS });
@@ -272,7 +272,7 @@ describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:read wrapper returns error on failure', async () => {
     const { ipc } = await import('../src/ipc.ts');
     vi.stubGlobal('window', {
-      avb: { breakpointsRead: () => Promise.reject(new Error('no project')) },
+      bridge: { breakpointsRead: () => Promise.reject(new Error('no project')) },
     });
     const result = await ipc.breakpoints.read();
     expect(result).toEqual({ ok: false, error: { code: 'breakpoints/unknown', message: 'no project' } });
@@ -281,7 +281,7 @@ describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:write wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
     vi.stubGlobal('window', {
-      avb: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
+      bridge: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
     });
     const result = await ipc.breakpoints.write({ breakpoints: DEFAULT_BREAKPOINTS });
     expect(result).toEqual({ ok: true, value: { ok: true } });

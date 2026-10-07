@@ -92,7 +92,7 @@ describe('preview toolbar — W/H numeric fields', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('avb', makeAvbProxy())
+    vi.stubGlobal('bridge', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
 
@@ -270,7 +270,7 @@ describe('preview toolbar — width lock (#218)', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('avb', makeAvbProxy())
+    vi.stubGlobal('bridge', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
   afterEach(() => {
@@ -385,7 +385,7 @@ describe('preview toolbar — "-" hard reset', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('avb', makeAvbProxy())
+    vi.stubGlobal('bridge', makeAvbProxy())
     setHost({ differingBreakpoints: [] })
   })
   afterEach(() => {

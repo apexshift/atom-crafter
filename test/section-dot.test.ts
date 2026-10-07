@@ -18,7 +18,7 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     .plain { color: red }
   `;
     const SHEET = { rel: 'src/styles/main.css', name: 'main.css', path: '/p/src/styles/main.css', size: 10 };
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listStyleFiles: async () => ({ files: [SHEET] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),

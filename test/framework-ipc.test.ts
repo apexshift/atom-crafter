@@ -304,7 +304,7 @@ describe('module registration', () => {
 describe('ipc.framework wrappers', () => {
   test('framework:read wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    vi.stubGlobal('window', { avb: { frameworkRead: () => Promise.resolve({ colors: [] }) } });
+    vi.stubGlobal('window', { bridge: { frameworkRead: () => Promise.resolve({ colors: [] }) } });
     const result = await ipc.framework.read();
     expect(result).toEqual({ ok: true, value: { colors: [] } });
   });
@@ -312,7 +312,7 @@ describe('ipc.framework wrappers', () => {
   test('framework:read wrapper returns error on failure', async () => {
     const { ipc } = await import('../src/ipc.ts');
     vi.stubGlobal('window', {
-      avb: { frameworkRead: () => Promise.reject(new Error('no project')) }
+      bridge: { frameworkRead: () => Promise.reject(new Error('no project')) }
     });
     const result = await ipc.framework.read();
     expect(result).toEqual({ ok: false, error: { code: 'framework/unknown', message: 'no project' } });
@@ -320,7 +320,7 @@ describe('ipc.framework wrappers', () => {
 
   test('framework:write wrapper resolves value on success', async () => {
     const { ipc } = await import('../src/ipc.ts');
-    vi.stubGlobal('window', { avb: { frameworkWrite: () => Promise.resolve({ ok: true }) } });
+    vi.stubGlobal('window', { bridge: { frameworkWrite: () => Promise.resolve({ ok: true }) } });
     const result = await ipc.framework.write({ settings: { colors: [] }, css: '' });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });

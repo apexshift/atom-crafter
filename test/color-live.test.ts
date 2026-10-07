@@ -19,7 +19,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
       configurable: true,
       value: () => ({ x: 0, y: 0, top: 0, left: 0, right: SIZE, bottom: SIZE, width: SIZE, height: SIZE }),
     });
-    vi.stubGlobal('avb', { listAssets: async () => ({ entries: [] }) });
+    vi.stubGlobal('bridge', { listAssets: async () => ({ entries: [] }) });
   });
 
   const resolvedColor = (value: string) => ({

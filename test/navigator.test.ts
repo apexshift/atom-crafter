@@ -106,7 +106,7 @@ describe('navigator — the rows for a condition', () => {
   });
 
   test('the rows, a drop, and the arrows', async () => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -271,7 +271,7 @@ describe('navigator — the context menu', () => {
     [...document.querySelectorAll<HTMLElement>('.ctx-menu-item')].find((i) => label.test(i.textContent || ''));
 
   const setup = async (extra: Record<string, unknown>) => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -320,7 +320,7 @@ describe('navigator — unlinking a component', () => {
   const comp = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
   // ShortcutTooltip reads the platform off the bridge.
   beforeEach(() => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
   });
   afterEach(() => { vi.unstubAllGlobals(); });

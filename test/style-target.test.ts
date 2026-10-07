@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 describe('style-target — layout, component instance, no canvas', () => {
   beforeAll(() => {
-    vi.stubGlobal('avb', {});
+    vi.stubGlobal('bridge', {});
     setHost({ nodes: [], projectPath: '/project', files: [], astroFiles: [] });
   });
 

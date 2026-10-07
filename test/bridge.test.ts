@@ -43,7 +43,7 @@ const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
 const avbCalls = new Set<string>();
-for (const m of ipcObj.matchAll(/(?<!typeof )window\.avb\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
+for (const m of ipcObj.matchAll(/(?<!typeof )window\.bridge\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
 
 // Namespaced seam keys the renderer is allowed to call (`page.write`, `platform`).
 const seamKeys = new Set<string>();
@@ -161,19 +161,19 @@ describe('bridge — everything the app asks for, against everything that answer
     expect(avbCalls.size > 20, ['ipc.ts wraps something', `${avbCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const method of [...exposed].sort()) {
-      expect(avbCalls.has(method), [`window.avb.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(avbCalls.has(method), [`window.bridge.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
-  test('every window.avb call in ipc.ts is exposed on the preload', () => {
+  test('every window.bridge call in ipc.ts is exposed on the preload', () => {
     for (const method of [...avbCalls].sort()) {
-      expect(exposed.has(method), [`window.avb.${method} is on the preload`, `src/ipc.ts calls window.avb.${method}, which electron/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(exposed.has(method), [`window.bridge.${method} is on the preload`, `src/ipc.ts calls window.bridge.${method}, which electron/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
-  // Standing allowlist from map #69: raw window.avb only in the seam files.
-  // Test fixtures may still mention window.avb when asserting the seam.
-  test('no raw window.avb outside the ipc seam files', () => {
+  // Standing allowlist from map #69: raw window.bridge only in the seam files.
+  // Test fixtures may still mention window.bridge when asserting the seam.
+  test('no raw window.bridge outside the ipc seam files', () => {
     const allow = new Set([
       path.join(root, 'src', 'ipc.ts'),
       path.join(root, 'src', 'ipcFake.ts'),
@@ -185,14 +185,14 @@ describe('bridge — everything the app asks for, against everything that answer
     for (const file of sources) {
       if (allow.has(file)) continue;
       const text = fs.readFileSync(file, 'utf8');
-      if (!/\bwindow\.avb\b/.test(text)) continue;
+      if (!/\bwindow\.bridge\b/.test(text)) continue;
       leaks.push(path.relative(root, file));
     }
     expect(
       leaks,
       [
         'renderer code reaches the bridge only through src/ipc.ts',
-        leaks.length ? `raw window.avb in:\n      ${leaks.join('\n      ')}` : '',
+        leaks.length ? `raw window.bridge in:\n      ${leaks.join('\n      ')}` : '',
       ]
         .filter(Boolean)
         .join('\n    ')

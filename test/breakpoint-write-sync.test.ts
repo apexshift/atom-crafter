@@ -45,7 +45,7 @@ describe('canvas device → panel edit context', () => {
   test('switching the canvas to tablet selects the tablet context in the panel', async () => {
     const CSS = `.card { width: 400px; }`
     const FILE = { rel: 'src/styles/main-bpsync.css', name: 'main-bpsync.css', path: '/p/src/styles/main-bpsync.css', size: 10 }
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listStyleFiles: async () => ({ files: [FILE] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),

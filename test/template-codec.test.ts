@@ -31,7 +31,7 @@ describe('getTemplateCodec', () => {
   });
 
   test('returns a codec that serializes and parses markup fragments', () => {
-    vi.stubGlobal('window', { avb: { serializeNodes, parseTemplate } });
+    vi.stubGlobal('window', { bridge: { serializeNodes, parseTemplate } });
     const codec = getTemplateCodec();
     expect(codec).not.toBeNull();
     if (!codec) return;
@@ -51,7 +51,7 @@ describe('getTemplateCodec', () => {
   });
 
   test('memoizes the codec object across calls', () => {
-    vi.stubGlobal('window', { avb: { serializeNodes, parseTemplate } });
+    vi.stubGlobal('window', { bridge: { serializeNodes, parseTemplate } });
     expect(getTemplateCodec()).toBe(getTemplateCodec());
   });
 });

@@ -15,7 +15,7 @@ import { entries } from './entries.ts';
 
 // Dev-only page: the fake bridge stands in for Electron's preload. This is the
 // only non-test importer of ipcFake, so it never enters the app's module graph.
-window.avb = ipcFake;
+window.bridge = ipcFake;
 
 const root = document.getElementById('root');
 if (!root) {

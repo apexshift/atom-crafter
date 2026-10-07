@@ -86,7 +86,7 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     const LATE = '@container (width > 90em) {\n  .plain { color: green }\n}\n';
     let onDisk = SHEET;
     const writes: string[] = [];
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listStyleFiles: async () => ({ files: [FILE, OTHER] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),

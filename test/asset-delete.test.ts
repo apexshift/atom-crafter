@@ -65,7 +65,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
   };
 
   beforeAll(async () => {
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listAssets: async () => ({
         entries: [{ rel: 'public', name: 'public', parent: '', isDir: true }, ...FILES],
       }),

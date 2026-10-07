@@ -412,7 +412,7 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('the New component button asks for a name and creates a blank one', async () => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -464,7 +464,7 @@ describe('component-create — making a component out of what is selected', () =
   });
 
   test('each listed component has a delete button that reports which one', async () => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -509,7 +509,7 @@ describe('component-create — making a component out of what is selected', () =
 
   test('the panel', async () => {
     // ShortcutTooltip reads the platform off the bridge.
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
     document.body.appendChild(container);

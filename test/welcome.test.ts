@@ -8,10 +8,10 @@ import { vi } from 'vitest';
 import WelcomeScreen from '../src/panels/WelcomeScreen.jsx';
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function avb(): Record<string, unknown> {
-  const a: unknown = window.avb;
-  if (typeof a !== 'object') throw new Error('no avb');
-  if (a === null) throw new Error('null avb');
+function bridge(): Record<string, unknown> {
+  const a: unknown = window.bridge;
+  if (typeof a !== 'object') throw new Error('no bridge');
+  if (a === null) throw new Error('null bridge');
   return a as Record<string, unknown>;
 }
 
@@ -42,7 +42,7 @@ describe('welcome — project cards and refresh queue', () => {
     });
     vi.stubGlobal('WebGLRenderingContext', function WebGLRenderingContext() {});
 
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listRecents: async () => recents.map((r) => ({ ...r })),
       removeRecent: async () => ({ ok: true }),
       refreshThumb: async (projectPath: string) => {
@@ -113,11 +113,11 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('Start from Lumos — folder picker then wizard', async () => {
     let folderAsked = false;
-    avb().parentDialog = async () => {
+    bridge().parentDialog = async () => {
       folderAsked = true;
       return { canceled: false, parentPath: '/tmp/sites' };
     };
-    avb().onCreateLog = () => () => {};
+    bridge().onCreateLog = () => () => {};
 
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
     expect(folderAsked, 'choosing it asks where the site should go').toBe(true);
@@ -129,13 +129,13 @@ describe('welcome — project cards and refresh queue', () => {
     await act(async () => { wizard?.querySelector<HTMLElement>('.modal-footer .ghost')?.click(); await settle(20); });
     expect(!document.querySelector('.new-project-modal'), 'cancelling closes it').toBe(true);
 
-    avb().parentDialog = async () => ({ canceled: true });
+    bridge().parentDialog = async () => ({ canceled: true });
     await act(async () => { all('.actions button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(30); });
     expect(!document.querySelector('.new-project-modal'), 'and cancelling the folder shows nothing').toBe(true);
   });
 
   test('with no projects, starting from Lumos leads', async () => {
-    avb().listRecents = async () => [];
+    bridge().listRecents = async () => [];
     await act(async () => { reactRoot.unmount(); await settle(10); });
     reactRoot = createRoot(container);
     await act(async () => {
@@ -149,7 +149,7 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('nothing carries on after the screen closes', async () => {
     const stopped: string[] = [];
-    avb().refreshThumb = async (projectPath: string) => {
+    bridge().refreshThumb = async (projectPath: string) => {
       stopped.push(projectPath);
       return { ok: true, thumb: PIXEL, stale: false };
     };

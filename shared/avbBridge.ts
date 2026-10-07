@@ -1,7 +1,7 @@
-// The `window.avb` contract exposed by the Electron preload script (#295) —
+// The `window.bridge` contract exposed by the Electron preload script (#295) —
 // shared so the main process, preload, and renderer type against the same
 // surface. The `ipc` client that wraps each call in a Result and the
-// `Window` augmentation that declares `avb` stay in src/ipc.ts, since those
+// `Window` augmentation that declares `bridge` stay in src/ipc.ts, since those
 // belong to the consumption point, not the contract itself.
 //
 // Every channel's payload/result type lives in shared/ipcContracts.ts, so

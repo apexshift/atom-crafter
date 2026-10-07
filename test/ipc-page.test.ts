@@ -6,7 +6,7 @@ import { ipc } from '../src/ipc';
 import { ipcFake, makePageFakes } from '../src/ipcFake';
 
 beforeEach(() => {
-  vi.stubGlobal('window', { avb: { ...ipcFake } });
+  vi.stubGlobal('window', { bridge: { ...ipcFake } });
 });
 
 afterEach(() => {
@@ -15,13 +15,13 @@ afterEach(() => {
 
 describe('ipc.page — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    window!.avb.readPage = () => Promise.resolve({ editable: true, model: { nodes: [] } });
+    window!.bridge.readPage = () => Promise.resolve({ editable: true, model: { nodes: [] } });
     const result = await ipc.page.read('src/pages/index.astro');
     expect(result).toEqual({ ok: true, value: { editable: true, model: { nodes: [] } } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    window!.avb.readPage = () => Promise.reject(new Error('file not found'));
+    window!.bridge.readPage = () => Promise.reject(new Error('file not found'));
     const result = await ipc.page.read('src/pages/missing.astro');
     expect(result).toEqual({ ok: false, error: { code: 'page/unknown', message: 'file not found' } });
   });
@@ -30,7 +30,7 @@ describe('ipc.page — invoke normalisation', () => {
 describe('ipc.page — subscription', () => {
   test('onMaybeChanged returns a callable unsubscribe function', () => {
     let unsubCalled = false;
-    window!.avb.onPageMaybeChanged = () => () => { unsubCalled = true; };
+    window!.bridge.onPageMaybeChanged = () => () => { unsubCalled = true; };
     const off = ipc.page.onMaybeChanged(() => {});
     expect(typeof off).toBe('function');
     off();

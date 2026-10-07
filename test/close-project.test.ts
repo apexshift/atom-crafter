@@ -82,7 +82,7 @@ describe('close-project — a project you can leave', () => {
               : noop,
       }
     );
-    vi.stubGlobal('avb', bridge);
+    vi.stubGlobal('bridge', bridge);
 
     container = document.createElement('div');
     container.id = 'root';

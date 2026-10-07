@@ -45,7 +45,7 @@ describe('vars-panel -- stylesheets, and what is in them', () => {
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'other.css'), '.card { --lift: 2px; --shade: 4px; }\n');
     fs.writeFileSync(path.join(dir, 'src', 'styles', 'motion.css'), ':root { --ease: linear; --duration: 200ms; }\n');
 
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       platform: 'darwin',
       cssVariables: async () => cssVars.readVariables(dir),
       onCssChanged: () => () => {},

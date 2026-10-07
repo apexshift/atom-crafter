@@ -14,7 +14,7 @@ function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
 
 describe('gap-hover — pointing at the gap field lights the gaps', () => {
   test('hover through the code editor, hover + focus', async () => {
-    vi.stubGlobal('avb', {});
+    vi.stubGlobal('bridge', {});
 
     let hover: unknown = null;
     const seen: unknown[] = [];

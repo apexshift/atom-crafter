@@ -43,7 +43,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     posted = [];
     toasts = [];
     writeError = null;
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       platform: 'darwin',
       frameworkRead: async () => stored,
       frameworkWrite: async (payload: { settings: unknown; css: string }) => {
@@ -971,7 +971,7 @@ describe('framework-panel — left rail command', () => {
   });
 
   test('the left rail offers a framework tab and the command selects it', async () => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
     const host = document.createElement('div');
     document.body.appendChild(host);

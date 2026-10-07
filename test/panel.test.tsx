@@ -17,7 +17,7 @@ describe('Panel root (#426/#434)', () => {
   let root: Root;
 
   beforeEach(() => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: null }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -96,7 +96,7 @@ describe('Panel.View (#426/#434/#435)', () => {
   let root: Root;
 
   beforeEach(() => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: null }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -297,7 +297,7 @@ describe('usePanelViewHead (#434)', () => {
   let root: Root;
 
   beforeEach(() => {
-    vi.stubGlobal('avb', { platform: 'darwin' });
+    vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'pages' }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);

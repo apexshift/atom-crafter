@@ -34,7 +34,7 @@ describe('preview frame auto-fit', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     const avbBase: Record<string, unknown> = { platform: 'darwin' };
-    vi.stubGlobal('avb', new Proxy(avbBase, {
+    vi.stubGlobal('bridge', new Proxy(avbBase, {
       get: (t, p) => (typeof p === 'symbol' ? undefined : p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
     }))
     setHost({ differingBreakpoints: [] })

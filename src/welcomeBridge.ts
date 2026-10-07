@@ -23,7 +23,7 @@ export type CreateStarterProjectResult = {
 export function createAstroProject(
   opts: CreateAstroProjectOptions
 ): Promise<CreateAstroProjectResult> {
-  return (window as any).avb.createAstroProject({
+  return (window as any).bridge.createAstroProject({
     dir: opts.directory,
     template: opts.template,
     install: opts.install,
@@ -37,12 +37,12 @@ export function createStarterProject(
   parentPath: string,
   name: string
 ): Promise<CreateStarterProjectResult> {
-  return (window as any).avb.createStarter({ parentPath, name });
+  return (window as any).bridge.createStarter({ parentPath, name });
 }
 
 /** Streams create-process stdout/stderr chunks; returns an unsubscribe. */
 export function subscribeCreateLog(callback: (chunk: string) => void): () => void {
-  return (window as any).avb.onCreateLog((chunk: unknown) => {
+  return (window as any).bridge.onCreateLog((chunk: unknown) => {
     callback(typeof chunk === 'string' ? chunk : String(chunk));
   });
 }

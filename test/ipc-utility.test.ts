@@ -19,14 +19,14 @@ function avb(): AvbBridge {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
-  const a: unknown = (w as Record<string, unknown>).avb;
-  if (typeof a !== 'object') throw new Error('no avb');
-  if (a === null) throw new Error('null avb');
+  const a: unknown = (w as Record<string, unknown>).bridge;
+  if (typeof a !== 'object') throw new Error('no bridge');
+  if (a === null) throw new Error('null bridge');
   return a as AvbBridge;
 }
 
 beforeEach(() => {
-  vi.stubGlobal('window', { avb: { ...ipcFake } });
+  vi.stubGlobal('window', { bridge: { ...ipcFake } });
 });
 
 afterEach(() => {
@@ -186,7 +186,7 @@ describe('ipc.fs — subscriptions', () => {
 });
 
 describe('ipc.platform — typed constant', () => {
-  test('reads window.avb.platform as a typed string', () => {
+  test('reads window.bridge.platform as a typed string', () => {
     avb().platform = 'darwin';
     expect(ipc.platform).toBe('darwin');
   });

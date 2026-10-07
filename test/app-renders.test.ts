@@ -71,7 +71,7 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
         },
       }
     );
-    vi.stubGlobal('avb', bridge);
+    vi.stubGlobal('bridge', bridge);
 
     container = document.createElement('div');
     container.id = 'root';

@@ -67,7 +67,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     const READ_MS = 250;
     const SHEET = { rel: 'src/styles/main.css', name: 'main.css', path: '/p/src/styles/main.css', size: 10 };
-    vi.stubGlobal('avb', {
+    vi.stubGlobal('bridge', {
       listStyleFiles: async () => ({ files: [] }),
       listAstroStyleFiles: async () => ({ files: [] }),
       listAssets: async () => ({ entries: [] }),
