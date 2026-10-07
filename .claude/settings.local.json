@@ -168,7 +168,8 @@
       "Bash(npm show *)",
       "Bash(npm search *)",
       "Bash(./node_modules/.bin/tsc --noEmit)",
-      "Skill(research)"
+      "Skill(research)",
+      "Bash(pnpm check *)"
     ]
   }
 }
