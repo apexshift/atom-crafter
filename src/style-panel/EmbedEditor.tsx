@@ -18,16 +18,8 @@ import { hslaToRgba } from './lib/color'
 import { clampNonNegative, filterCssProperties } from './lib/css-properties'
 import { panelSpan } from './lib/panel-box'
 import { forgetComputedStyles, useHighlight } from './lib/computed-style'
-import SizeSection from './SizeSection'
-import GapControl from './GapControl'
-import GridControls from './GridControls'
-import SpacingSection, { SpacingCenterButton } from './SpacingSection'
-import BordersSection from './BordersSection'
-import BackgroundSection from './BackgroundSection'
-import PositionSection from './PositionSection'
-import TypographySection, { GroupLabel } from './TypographySection'
-import FlexChildSection from './FlexChildSection'
-import EffectsSection from './EffectsSection'
+import './loadStyleSections'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import ProvenanceList, { ProvenanceEmbedNav } from './ProvenanceList'
 import VariableConnect from './VariableConnect'
 import SectionBlock from '../ui/SectionBlock'
@@ -773,138 +765,6 @@ function ResolvedRow({ prop, resolved, busy, setProp, clearProp, liveSetProp, on
   )
 }
 
-// The Display control is always shown (Webflow parity), even when no selector
-// sets `display`. In that case it shows what the PAGE computes for the element —
-// a `<span>` reads inline, a flex child of a component-authored rule reads what
-// that rule says — falling back to `block` when there's no canvas to ask. The
-// label stays dim either way, to signal it isn't set here.
-function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelectSelector }: {
-  resolved: ResolvedProp | undefined
-  busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
-  clearProp: (prop: string | string[]) => void
-  onProvenance: (prop: string, anchor: DOMRect) => void
-  onSelectSelector: (selector: string, prop?: string) => void
-}) {
-  const isSelected = resolved?.source === 'selected'
-  // Nothing declared → what the page renders as, held steady while it is asked
-  // rather than guessed at (see useHighlight).
-  const shown = useHighlight('', resolved ? '' : 'display', DISPLAY_COMPUTED_VALUES, 'block')
-  const current = resolved
-    ? (isSelected && resolved.selectedValue ? resolved.selectedValue : { value: resolved.winner.value, important: resolved.winner.important })
-    : { value: shown, important: false }
-  return (
-    <div className="embed-editor_size-row">
-      {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['display']} />}>Display</FieldLabel>
-      ) : isSelected ? (
-        <FieldLabel
-          className="embed-editor_size-label"
-          active
-          disabled={busy}
-          onReset={() => clearProp('display')}
-          resetLabel="Remove property"
-          tooltip={<PropertyLabelTip props={['display']} />}
-          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop="display" onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
-        >
-          Display
-        </FieldLabel>
-      ) : (
-        <ProvenanceLabel
-          label="Display"
-          props={['display']}
-          busy={busy}
-          onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
-        />
-      )}
-      <DisplayControl value={current.value} important={current.important} busy={busy} onCommit={(value, important) => setProp('display', value, important)} />
-    </div>
-  )
-}
-
-// Align Y = `vertical-align`. It only affects inline-level / table-cell boxes, so
-// the whole row dims (but stays editable) when Display isn't one of those. Values
-// mirror Webflow's dropdown.
-const VALIGN_OPTIONS: readonly SelectOption<string>[] = [
-  { value: 'baseline', label: 'Baseline' },
-  { value: 'sub', label: 'Sub' },
-  { value: 'super', label: 'Super' },
-  { value: 'top', label: 'Top' },
-  { value: 'text-top', label: 'Text top' },
-  { value: 'middle', label: 'Middle' },
-  { value: 'bottom', label: 'Bottom' },
-  { value: 'text-bottom', label: 'Text bottom' },
-]
-const VALIGN_VALUES = new Set(VALIGN_OPTIONS.map((option) => option.value))
-// Display values for which `vertical-align` actually applies (else the row dims).
-const VALIGN_DISPLAYS = new Set(['inline', 'inline-block', 'inline-flex', 'inline-grid', 'inline-table', 'table-cell'])
-
-function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProvenance, onSelectSelector }: {
-  resolved: ResolvedProp | undefined
-  /** Display isn't inline/table-cell — fade the row but keep it editable. */
-  dimmed: boolean
-  busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
-  clearProp: (prop: string | string[]) => void
-  onProvenance: (prop: string, anchor: DOMRect) => void
-  onSelectSelector: (selector: string, prop?: string) => void
-}) {
-  const prop = 'vertical-align'
-  const isSelected = resolved?.source === 'selected'
-  const src = resolved ? (isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner) : null
-  const raw = src ? src.value.trim() : ''
-  const matched = VALIGN_VALUES.has(raw.toLowerCase()) ? raw.toLowerCase() : undefined
-  const overridden = resolved?.overridden ?? false
-
-  // Surface a pre-existing non-preset value (e.g. a length) as a trailing option so
-  // the trigger reflects it instead of silently snapping back to Baseline.
-  const options: SelectOption<string>[] = matched == null && raw
-    ? [...VALIGN_OPTIONS, { value: raw, label: raw }]
-    : [...VALIGN_OPTIONS]
-  const pick = (value: string) => setProp(prop, value, false)
-
-  return (
-    <div
-      className={`embed-editor_size-row ${dimmed ? 'is-inactive' : ''}`}
-      title={dimmed ? 'Align Y applies when Display is inline or table-cell' : undefined}
-    >
-      {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={[prop]} />}>Align Y</FieldLabel>
-      ) : isSelected ? (
-        <FieldLabel
-          className={`embed-editor_size-label ${overridden ? 'is-overridden' : ''}`}
-          active
-          disabled={busy}
-          onReset={() => clearProp(prop)}
-          resetLabel="Remove property"
-          tooltip={<PropertyLabelTip props={[prop]} />}
-          title={overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
-          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
-        >
-          Align Y
-        </FieldLabel>
-      ) : (
-        <ProvenanceLabel
-          label="Align Y"
-          props={[prop]}
-          busy={busy}
-          onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
-        />
-      )}
-      <Select
-        value={matched ?? (raw || 'baseline')}
-        options={options}
-        onChange={pick}
-        ariaLabel="Align Y"
-        disabled={busy}
-      />
-    </div>
-  )
-}
-
-// The effective (winner, else selected) value of a resolved prop, lowercased.
 // Whether a value is one the property will actually accept (via CSS.supports).
 // Gates LIVE writes so a half-typed / invalid value is never pushed at Webflow's
 // native style API (which errors and gets stuck). var()/custom props pass; fails
@@ -916,247 +776,10 @@ function isSupportedCssValue(prop: string, value: string): boolean {
   try { return CSS.supports(prop, v) } catch { return false }
 }
 
-function effectiveValue(resolved: ResolvedProp | undefined): string {
-  if (!resolved) return ''
-  const v = resolved.source === 'selected' && resolved.selectedValue ? resolved.selectedValue.value : resolved.winner.value
-  return v.trim().toLowerCase()
-}
-
-// The effective raw value + !important flag (not lowercased) — for free-value fields.
-function rawEffective(resolved: ResolvedProp | undefined): { value: string; important: boolean } {
-  if (!resolved) return { value: '', important: false }
-  const src = resolved.source === 'selected' && resolved.selectedValue ? resolved.selectedValue : resolved.winner
-  return { value: src.value, important: src.important }
-}
-
-// Layout props owned by dedicated controls (Display + Direction + Gap) — kept out of the
-// generic property-row list so they aren't shown twice. Gap covers all three spellings:
-// the modern longhands, the legacy `grid-*` aliases, and the shorthand — otherwise a rule
-// using `row-gap` got a second, generic row for it beside the Gap control.
-// All common display values for the computed-style query — broader than the
-// DisplayControl's four segments so we accurately reflect what the page renders as
-// when no authored value is declared (an element might compute to 'none', 'inline-block', …).
-const DISPLAY_COMPUTED_VALUES = ['block', 'flex', 'grid', 'inline', 'none', 'contents', 'inline-block', 'inline-flex', 'inline-grid'] as const
-
-const LAYOUT_CONTROL_PROPS = new Set([
-  'display', 'vertical-align', 'flex-flow', 'flex-direction', 'flex-wrap',
-  'gap', 'row-gap', 'column-gap', 'grid-gap', 'grid-row-gap', 'grid-column-gap',
-])
-
 // Properties that can only apply as raw CSS — Webflow exposes no Designer API to
 // populate its native Transitions UI, so `transition` (and its longhands) always
 // write to the embed (custom code) rather than the native class.
 const EMBED_ONLY_PROPS = new Set(['transition', 'transition-property', 'transition-duration', 'transition-timing-function', 'transition-delay'])
-// Effects props owned by dedicated controls in EffectsSection — kept out of the
-// generic fall-through rows (like TYPOGRAPHY_CONTROL_PROPS).
-const EFFECTS_CONTROL_PROPS = new Set([
-  'mix-blend-mode', 'opacity', 'outline-style', 'outline-width', 'outline-offset', 'outline-color', 'box-shadow',
-  'transform', 'filter', 'backdrop-filter', 'clip-path', '-webkit-clip-path', 'cursor', 'pointer-events',
-  // The Transitions layered editor owns the shorthand + all its longhands.
-  'transition', 'transition-property', 'transition-duration', 'transition-timing-function', 'transition-delay', 'transition-behavior',
-])
-
-// Typography props owned by dedicated controls in TypographySection — kept out of the
-// generic row list. Anything else in the section (text-shadow, -webkit-text-stroke,
-// …) still renders as a generic row below.
-const TYPOGRAPHY_CONTROL_PROPS = new Set([
-  'font-family', 'font-weight', 'font-size', 'line-height', 'color',
-  'text-align', 'letter-spacing', 'text-indent', 'column-count',
-  'font-style', 'text-transform', 'direction',
-  // The Decor bar + its "…" popover (line via the shorthand; thickness / skip-ink longhands).
-  'text-decoration', 'text-decoration-line', 'text-decoration-style', 'text-decoration-color',
-  'text-decoration-thickness', 'text-decoration-skip-ink',
-  // The Breaking row (Word / Line dropdowns) + the Wrap row.
-  'word-break', 'white-space', 'overflow-wrap',
-  // The multi-column "…" popover (Gap / divider rule / span).
-  'column-gap', 'column-rule-style', 'column-rule-width', 'column-rule-color', 'column-span',
-  // The Truncate / Stroke / Text-shadows rows.
-  'text-overflow', '-webkit-text-stroke', '-webkit-text-stroke-width', '-webkit-text-stroke-color', 'text-shadow',
-])
-
-
-type FlexRowProps = {
-  read: (prop: string) => ResolvedProp | undefined
-  busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
-  clearProp: (prop: string | string[]) => void
-  onProvenance: (prop: string, anchor: DOMRect) => void
-  onSelectSelector: (selector: string, prop?: string) => void
-}
-
-const WRAP_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
-  { value: 'nowrap',       label: 'None', menuLabel: 'No wrap',      ariaLabel: 'No wrap'      },
-  { value: 'wrap',         label: 'Wrap', menuLabel: 'Wrap',         ariaLabel: 'Wrap'         },
-  { value: 'wrap-reverse', label: 'Rev',  menuLabel: 'Wrap reverse', ariaLabel: 'Wrap reverse' },
-]
-
-function DirectionRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: FlexRowProps) {
-  const dir = rawEffective(read('flex-direction'))
-  const wrap = rawEffective(read('flex-wrap'))
-  return (
-    <>
-      <div className="embed-editor_size-row">
-        <GroupLabel
-          label="Direction"
-          props={['flex-flow', 'flex-direction']}
-          read={read}
-          busy={busy}
-          onClear={() => clearProp(['flex-flow', 'flex-direction'])}
-          onProvenance={onProvenance}
-          onSelectSelector={onSelectSelector}
-        />
-        <DirectionControl
-          value={dir.value}
-          important={dir.important}
-          busy={busy}
-          onCommit={(value, important) => setProp('flex-direction', value, important)}
-        />
-      </div>
-      <div className="embed-editor_size-row">
-        <GroupLabel
-          label="Wrap"
-          props={['flex-flow', 'flex-wrap']}
-          read={read}
-          busy={busy}
-          onClear={() => clearProp(['flex-flow', 'flex-wrap'])}
-          onProvenance={onProvenance}
-          onSelectSelector={onSelectSelector}
-        />
-        <SegmentedControl
-          variant="field"
-          options={WRAP_OPTIONS}
-          value={wrap.value}
-          important={wrap.important}
-          prop="flex-wrap"
-          fallback="nowrap"
-          busy={busy}
-          ariaLabel="Flex wrap"
-          onCommit={(value, important) => setProp('flex-wrap', value, important)}
-        />
-      </div>
-    </>
-  )
-}
-
-// The flex Align control — only rendered when `display` is flex. Its X / Y dropdowns
-// write `justify-content` / `align-items` (mapped to the screen axis via the current
-// flex-direction), and each carries its own clearable label so the two axes reset
-// independently; the row's "Align" caption is inert.
-const ALIGN_PROPS = new Set(['justify-content', 'align-items'])
-// Grid props owned by the dedicated GridControls block (and the "Configure grid"
-// panel) — kept out of the generic fall-through rows when the element is a grid
-// container (they'd otherwise double up). grid-auto-columns/-rows live in Configure grid.
-const GRID_CONTROL_PROPS = new Set([
-  'grid-template-columns', 'grid-template-rows', 'grid-template-areas',
-  'grid-auto-flow', 'grid-auto-columns', 'grid-auto-rows',
-  'justify-items', 'align-items', 'justify-content', 'align-content',
-])
-
-function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
-  read: (prop: string) => ResolvedProp | undefined
-  busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
-  clearProp: (prop: string | string[]) => void
-  liveSetProp: (prop: string, value: string | null, important: boolean) => void
-  onProvenance: (prop: string, anchor: DOMRect) => void
-  onSelectSelector: (selector: string, prop?: string) => void
-}) {
-  const flexDirValue = effectiveValue(read('flex-direction')) || effectiveValue(read('flex-flow'))
-  const column = flexDirValue.includes('column')
-  return (
-    <div className="embed-editor_size-row embed-editor_align-row">
-      {/* Inert caption — the X / Y labels own clear / provenance per axis. */}
-      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['justify-content', 'align-items']} />}>Align</FieldLabel>
-      <AlignControl
-        justify={effectiveValue(read('justify-content'))}
-        align={effectiveValue(read('align-items'))}
-        column={column}
-        busy={busy}
-        read={read}
-        onSet={(prop, value) => setProp(prop, value, false)}
-        onLive={(prop, value) => liveSetProp(prop, value, false)}
-        onClear={(prop) => clearProp(prop)}
-        onProvenance={onProvenance}
-        onSelectSelector={onSelectSelector}
-      />
-    </div>
-  )
-}
-
-// Which layout-mode disclosure a Display value implies. `grid` wins over `inline` for
-// `inline-grid`, `flex` over `inline` for `inline-flex`; a custom value (e.g.
-// `grid !important`, `var(--grid)`) matches by substring so it still opens its section.
-function layoutMode(display: string): 'grid' | 'flex' | 'inline' | null {
-  const v = display.toLowerCase()
-  if (v.includes('grid')) return 'grid'
-  if (v.includes('flex')) return 'flex'
-  if (v.includes('inline')) return 'inline'
-  return null
-}
-
-// A collapsible disclosure (Webflow's "More alignment options" button): a full-width
-// header whose chevron rotates open to reveal its rows.
-function LayoutDisclosure({ label, open, onToggle, children }: {
-  label: string; open: boolean; onToggle: () => void; children: ReactNode
-}) {
-  return (
-    <div className={`embed-editor_disclosure ${open ? 'is-open' : ''}`}>
-      <button type="button" className="embed-editor_disclosure-btn" aria-expanded={open} onClick={onToggle}>
-        <span className={`embed-editor_disclosure-arrow ${open ? 'is-open' : ''}`}><ChevronRightIcon /></span>
-        <span className="embed-editor_disclosure-label">{label}</span>
-      </button>
-      {open ? <div className="embed-editor_disclosure-body">{children}</div> : null}
-    </div>
-  )
-}
-
-// Flex / Grid / Inline settings as collapsible disclosures. All three always render
-// (nothing is hidden by Display); changing Display auto-opens the matching one and
-// closes the others, while each stays hand-toggleable between Display changes.
-function LayoutModeSections() {
-  const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector, activeSelector } = useStylePanelContext()
-  const display = effectiveValue(read('display'))
-  const mode = layoutMode(display)
-  const [open, setOpen] = useState({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
-  // Re-sync whenever the Display's mode changes; hand-toggles persist between changes.
-  useEffect(() => {
-    setOpen({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
-  }, [mode])
-  const toggle = (key: 'flex' | 'grid' | 'inline') => setOpen((o) => ({ ...o, [key]: !o[key] }))
-  // A gap set in ANY spelling keeps the Gap row visible (it reads all of them).
-  const hasGridGap = ['row-gap', 'column-gap', 'grid-row-gap', 'grid-column-gap', 'gap']
-    .some((prop) => read(prop) != null)
-  return (
-    <>
-      <LayoutDisclosure label="Flex settings" open={open.flex} onToggle={() => toggle('flex')}>
-        <DirectionRow read={read} busy={busy} setProp={setProp} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-        <AlignRow read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      </LayoutDisclosure>
-      <LayoutDisclosure label="Grid settings" open={open.grid} onToggle={() => toggle('grid')}>
-        <GridControls read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      </LayoutDisclosure>
-      {/* Gap is shared by flex + grid — always mounted (keeps its link-toggle state),
-          shown whenever the element is a flex/grid container. */}
-      <GapControl
-        key={activeSelector}
-        show={mode === 'flex' || mode === 'grid' || hasGridGap}
-        read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp}
-        onProvenance={onProvenance} onSelectSelector={onSelectSelector}
-      />
-      <LayoutDisclosure label="Inline settings" open={open.inline} onToggle={() => toggle('inline')}>
-        {/* Align Y = vertical-align: the inline-level alignment property. Dimmed unless
-            Display is inline-level or table-cell, where it actually applies. */}
-        <VerticalAlignRow
-          resolved={read('vertical-align')}
-          dimmed={!VALIGN_DISPLAYS.has(display || 'block')}
-          busy={busy} setProp={setProp} clearProp={clearProp}
-          onProvenance={onProvenance} onSelectSelector={onSelectSelector}
-        />
-      </LayoutDisclosure>
-    </>
-  )
-}
-
 // ─────────────────────────── Style card ───────────────────────────
 
 // One entry in the source dropdown: the Webflow class layer, or a specific embed.
@@ -1832,9 +1455,6 @@ function StyleCard({
     onToggleRaw()
   }
 
-  // Always show Layout + Size so the panel is consistent across elements, not
-  // only those that already set a property in that section.
-  const groups = groupProps([...resolved.props.keys()], ['flex-child', 'layout', 'position', 'spacing', 'size', 'typography', 'backgrounds', 'borders', 'effects', 'other'])
   const read = (prop: string) => resolved.props.get(prop)
 
   const panelCtxValue = useMemo(() => ({
@@ -1842,6 +1462,14 @@ function StyleCard({
     onProvenance: openProvenance, onSelectSelector,
     activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList,
   }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList])
+
+  // Registry order + visibility drive the section list; groupProps only buckets props.
+  const registrySections = StyleSectionRegistry.getSections(panelCtxValue)
+  const groups = groupProps(
+    [...resolved.props.keys()],
+    [...registrySections.map(e => e.id), 'other'],
+  )
+  const groupById = new Map(groups.map(g => [g.def.id, g]))
 
   return (
     <StylePanelContext.Provider value={panelCtxValue}>
@@ -1987,127 +1615,45 @@ function StyleCard({
         </div>
       ) : (
         <div className="embed-editor_decls">
-          {groups.map((group) => (
-            <SectionBlock
-              key={group.def.id}
-              label={group.def.label}
-              // A dot whenever anything in the section reaches the element, and
-              // blue once the picked selector is one of the things setting it —
-              // `source === 'selected'` is the same test every property label in
-              // here makes.
-              mark={group.props.some((prop) => read(prop)?.source === 'selected')
-                ? 'own'
-                : (group.props.length ? 'other' : null)}
-              headerAction={group.def.id === 'spacing'
-                ? <SpacingCenterButton />
-                : undefined}
-            >
-              {group.def.id === 'flex-child' ? (
-                <FlexChildSection key={activeSelector} />
-              ) : group.def.id === 'size' ? (
-                <SizeSection />
-              ) : group.def.id === 'position' ? (
-                <PositionSection />
-              ) : group.def.id === 'borders' ? (
-                <BordersSection />
-              ) : group.def.id === 'spacing' ? (
-                <SpacingSection />
-              ) : group.def.id === 'backgrounds' ? (
-                <BackgroundSection />
-              ) : group.def.id === 'typography' ? (
-                <>
-                  {/* Keyed by selector so the font/weight custom-mode state resets per element. */}
-                  <TypographySection key={activeSelector} />
-                  {/* Typography props without a dedicated control (text-transform,
-                      font-style, the text-decoration shorthand, …) fall through here. */}
-                  {group.props.filter((prop) => !TYPOGRAPHY_CONTROL_PROPS.has(prop)).map((prop) => (
-                    <ResolvedRow
-                      key={prop}
-                      prop={prop}
-                      resolved={resolved.props.get(prop)!}
-                      busy={busy}
-                      setProp={setProp}
-                      clearProp={clearProp}
-                      liveSetProp={liveSetProp}
-                      onProvenance={openProvenance}
-                      onSelectSelector={onSelectSelector}
-                    />
-                  ))}
-                </>
-              ) : group.def.id === 'layout' ? (
-                <>
-                  {/* Display always shows (defaults to block); other layout props follow. */}
-                  <DisplayRow resolved={read('display')} busy={busy} setProp={setProp} clearProp={clearProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
-                  {/* Flex / Grid / Inline settings in collapsible disclosures that
-                      auto-open for the current Display (never hidden). Gap lives inside. */}
-                  <LayoutModeSections />
-                  {/* Generic layout props with no dedicated control fall through here; the
-                      align + grid props are owned by the disclosures above (always). */}
-                  {group.props.filter((prop) =>
-                    !LAYOUT_CONTROL_PROPS.has(prop)
-                    && !ALIGN_PROPS.has(prop)
-                    && !GRID_CONTROL_PROPS.has(prop)
-                  ).map((prop) => (
-                    <ResolvedRow
-                      key={prop}
-                      prop={prop}
-                      resolved={resolved.props.get(prop)!}
-                      busy={busy}
-                      setProp={setProp}
-                      clearProp={clearProp}
-                      liveSetProp={liveSetProp}
-                      onProvenance={openProvenance}
-                      onSelectSelector={onSelectSelector}
-                    />
-                  ))}
-                </>
-              ) : group.def.id === 'effects' ? (
-                <>
-                  <EffectsSection />
-                  {/* Effects props without a dedicated control (transform-origin,
-                      perspective, will-change, …) fall through here. */}
-                  {group.props.filter((prop) => !EFFECTS_CONTROL_PROPS.has(prop)).map((prop) => (
-                    <ResolvedRow
-                      key={prop}
-                      prop={prop}
-                      resolved={resolved.props.get(prop)!}
-                      busy={busy}
-                      setProp={setProp}
-                      clearProp={clearProp}
-                      liveSetProp={liveSetProp}
-                      onProvenance={openProvenance}
-                      onSelectSelector={onSelectSelector}
-                    />
-                  ))}
-                </>
-              ) : (() => {
-                // Variable-mode props are shown in their own section above; only the
-                // remaining custom properties render here. Add property lives in this
-                // group — it authors into the same bucket.
-                const custom = group.props
-                return (
-                  <>
-                    {!custom.length ? (
-                      <p className="embed-editor_decls-empty">No custom properties — add one below.</p>
-                    ) : custom.map((prop) => (
-                      <ResolvedRow
-                        key={prop}
-                        prop={prop}
-                        resolved={resolved.props.get(prop)!}
-                        busy={busy}
-                        setProp={setProp}
-                        clearProp={clearProp}
-                        liveSetProp={liveSetProp}
-                        onProvenance={openProvenance}
-                        onSelectSelector={onSelectSelector}
-                      />
-                    ))}
-                    <AddPropertyRow busy={busy} onAdd={onAdd} />
-                  </>
-                )
-              })()}
-            </SectionBlock>
-          ))}
+          {registrySections.map((entry) => {
+            const group = groupById.get(entry.id)
+            if (!group) return null
+            const mark = group.props.some((prop) => read(prop)?.source === 'selected')
+              ? 'own'
+              : (group.props.length ? 'other' : null)
+            const { component: Comp, headerAction, keyBySelector, controlledProps } = entry
+            const compKey = keyBySelector ? `${entry.id}-${activeSelector}` : entry.id
+            const fallthrough = controlledProps
+              ? group.props.filter((prop) => !controlledProps.has(prop))
+              : []
+
+            return (
+              <SectionBlock key={entry.id} label={group.def.label} mark={mark} headerAction={headerAction?.()}>
+                <Comp key={compKey} />
+                {fallthrough.map((prop) => (
+                  <ResolvedRow key={prop} prop={prop} resolved={resolved.props.get(prop)!} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                ))}
+              </SectionBlock>
+            )
+          })}
+          {(() => {
+            // 'other' / custom properties — not in the registry; always last.
+            const group = groupById.get('other')
+            if (!group) return null
+            const mark = group.props.some((prop) => read(prop)?.source === 'selected')
+              ? 'own'
+              : (group.props.length ? 'other' : null)
+            return (
+              <SectionBlock key="other" label={group.def.label} mark={mark}>
+                {!group.props.length ? (
+                  <p className="embed-editor_decls-empty">No custom properties — add one below.</p>
+                ) : group.props.map((prop) => (
+                  <ResolvedRow key={prop} prop={prop} resolved={resolved.props.get(prop)!} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                ))}
+                <AddPropertyRow busy={busy} onAdd={onAdd} />
+              </SectionBlock>
+            )
+          })()}
         </div>
       )}
 

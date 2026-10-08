@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { StackedField, LiveInput, PropLabel, GroupLabel, displayOf, type Props } from './TypographySection'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { parseFlexShorthand } from './lib/embed-sources'
 import { splitTopLevelSpaces } from './lib/background'
 import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
@@ -452,3 +453,11 @@ export default function FlexChildSection() {
     </>
   )
 }
+
+StyleSectionRegistry.register({
+  id: 'flex-child',
+  priority: 10,
+  component: FlexChildSection,
+  visibleFor: () => true,
+  keyBySelector: true,
+})

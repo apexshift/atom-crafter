@@ -1,6 +1,7 @@
 import Button from '../ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
@@ -1463,3 +1464,24 @@ export default function TypographySection() {
     </div>
   )
 }
+
+// Props owned by dedicated TypographySection controls — kept out of generic fallthrough rows.
+const TYPOGRAPHY_CONTROL_PROPS = new Set([
+  'font-family', 'font-weight', 'font-size', 'line-height', 'color',
+  'text-align', 'letter-spacing', 'text-indent', 'column-count',
+  'font-style', 'text-transform', 'direction',
+  'text-decoration', 'text-decoration-line', 'text-decoration-style', 'text-decoration-color',
+  'text-decoration-thickness', 'text-decoration-skip-ink',
+  'word-break', 'white-space', 'overflow-wrap',
+  'column-gap', 'column-rule-style', 'column-rule-width', 'column-rule-color', 'column-span',
+  'text-overflow', '-webkit-text-stroke', '-webkit-text-stroke-width', '-webkit-text-stroke-color', 'text-shadow',
+])
+
+StyleSectionRegistry.register({
+  id: 'typography',
+  priority: 60,
+  component: TypographySection,
+  visibleFor: () => true,
+  keyBySelector: true,
+  controlledProps: TYPOGRAPHY_CONTROL_PROPS,
+})

@@ -2,6 +2,7 @@ import { SpacingFill, useSpacingBox } from './SpacingBox'
 import type { ClearProp, LiveSetProp, Read, SelectSelector, SetProp } from './SpacingBox'
 import { CenterHorizontallyIcon } from '../icons/index.ts'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 
 // The Spacing section — Webflow's nested margin/padding box. Composes the shared
 // SpacingBox primitives: two frames (margin, then padding nested in its centre
@@ -95,3 +96,11 @@ export default function SpacingSection() {
     </div>
   )
 }
+
+StyleSectionRegistry.register({
+  id: 'spacing',
+  priority: 30,
+  component: SpacingSection,
+  visibleFor: () => true,
+  headerAction: () => <SpacingCenterButton />,
+})

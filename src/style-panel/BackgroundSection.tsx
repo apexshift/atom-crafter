@@ -1,6 +1,7 @@
 import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -890,3 +891,10 @@ export default function BackgroundSection() {
     </div>
   )
 }
+
+StyleSectionRegistry.register({
+  id: 'backgrounds',
+  priority: 70,
+  component: BackgroundSection,
+  visibleFor: () => true,
+})

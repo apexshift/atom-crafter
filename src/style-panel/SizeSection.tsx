@@ -1,6 +1,7 @@
 import Button from '../ui/Button.tsx'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { ChevronDownIcon, HideIcon, ShowIcon, CropIcon, ScrollIcon, BorderBoxIcon, ContentBoxIcon, MoreIcon } from '../icons/index.ts'
@@ -834,3 +835,10 @@ export default function SizeSection() {
     </div>
   )
 }
+
+StyleSectionRegistry.register({
+  id: 'size',
+  priority: 40,
+  component: SizeSection,
+  visibleFor: () => true,
+})

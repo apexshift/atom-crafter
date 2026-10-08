@@ -1,443 +1,353 @@
-import Button from '../ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
-import { LockedIcon, UnlockedIcon, ChevronUpIcon, ChevronDownIcon, DenseIcon } from '../icons/index.ts'
-import { useGapHover, type GapAxis } from './lib/gap-hover'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ChevronRightIcon } from '../icons/index.ts'
 import FieldLabel from './components/FieldLabel'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
-import useScrub from './components/useScrub'
+import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
 import DisplayControl from './DisplayControl'
-import VariableConnect from './VariableConnect'
-import { handleArrowStep } from './lib/number-step'
-import { cap, readProp } from './lib/prop-read'
-import type { ParsedRule } from './lib/types'
-import { splitTopLevelSpaces } from './lib/background'
+import DirectionControl from './DirectionControl'
+import AlignControl from './AlignControl'
+import GapControl from './GapControl'
+import GridControls from './GridControls'
+import { GroupLabel } from './TypographySection'
+import ProvenanceList from './ProvenanceList'
+import { useHighlight } from './lib/computed-style'
+import type { ResolvedProp } from './lib/resolved'
+import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 
-// The Layout section of the style panel. The Display control is always shown;
-// the rest (flex vs grid controls) conditionally appears based on the current
-// `display` value. Every control is addressed by property name and reads the
-// live declaration each render (declIds regenerate on every rebuild).
+// Layout props owned by dedicated controls — kept out of the generic fall-through rows.
+// Gap covers all three spellings: the modern longhands, the legacy `grid-*` aliases, and the shorthand.
+export const LAYOUT_CONTROL_PROPS = new Set([
+  'display', 'vertical-align', 'flex-flow', 'flex-direction', 'flex-wrap',
+  'gap', 'row-gap', 'column-gap', 'grid-gap', 'grid-row-gap', 'grid-column-gap',
+])
 
-type SetProp = (prop: string, value: string, important: boolean) => void
-type ClearProp = (prop: string | string[]) => void
-type LiveSetProp = (prop: string, value: string | null, important: boolean) => void
+// The flex Align control X/Y dropdowns write these — kept out of generic fall-through rows.
+export const ALIGN_PROPS = new Set(['justify-content', 'align-items'])
 
-type Props = {
-  rule: ParsedRule
-  busy: boolean
-  onSetProp: SetProp
-  onClearProp: ClearProp
-  onLiveSetProp: LiveSetProp
+// Grid props owned by the dedicated GridControls block — kept out of generic fall-through rows.
+export const GRID_CONTROL_PROPS = new Set([
+  'grid-template-columns', 'grid-template-rows', 'grid-template-areas',
+  'grid-auto-flow', 'grid-auto-columns', 'grid-auto-rows',
+  'justify-items', 'align-items', 'justify-content', 'align-content',
+])
+
+// All common display values for the computed-style query — broader than DisplayControl's four
+// segments so we accurately reflect what the page renders as when no authored value is declared.
+const DISPLAY_COMPUTED_VALUES = ['block', 'flex', 'grid', 'inline', 'none', 'contents', 'inline-block', 'inline-flex', 'inline-grid'] as const
+
+// The effective (winner, else selected) value of a resolved prop, lowercased.
+function effectiveValue(resolved: ResolvedProp | undefined): string {
+  if (!resolved) return ''
+  const v = resolved.source === 'selected' && resolved.selectedValue ? resolved.selectedValue.value : resolved.winner.value
+  return v.trim().toLowerCase()
 }
 
-// Nicer labels for the enumerated values; anything else is capitalized.
-const LABELS: Record<string, string> = {
-  'flex-start': 'Start', 'flex-end': 'End',
-  'space-between': 'Space between', 'space-around': 'Space around', 'space-evenly': 'Space evenly',
-  start: 'Start', end: 'End', center: 'Center', stretch: 'Stretch', baseline: 'Baseline',
-  nowrap: 'No wrap', wrap: 'Wrap', 'wrap-reverse': 'Wrap reverse',
-}
-const optLabel = (value: string) => LABELS[value] ?? cap(value)
-
-const WRAP = ['nowrap', 'wrap', 'wrap-reverse']
-const JUSTIFY_FLEX = ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly']
-const ALIGN_FLEX = ['stretch', 'flex-start', 'center', 'flex-end', 'baseline']
-const JUSTIFY_GRID = ['stretch', 'start', 'center', 'end']
-
-const FLEX_DIRECTION: ReadonlyArray<SegmentedOption<string>> = [
-  { value: 'row', label: '→', ariaLabel: 'Row' },
-  { value: 'column', label: '↓', ariaLabel: 'Column' },
-  { value: 'row-reverse', label: '←', ariaLabel: 'Row reverse' },
-  { value: 'column-reverse', label: '↑', ariaLabel: 'Column reverse' },
-]
-const GRID_FLOW: ReadonlyArray<SegmentedOption<string>> = [
-  { value: 'row', label: '→', ariaLabel: 'Rows' },
-  { value: 'column', label: '↓', ariaLabel: 'Columns' },
-]
-
-function buildOptions(known: string[], current: string): SelectOption<string>[] {
-  const options: SelectOption<string>[] = [{ value: '', label: '—' }, ...known.map((value) => ({ value, label: optLabel(value) }))]
-  if (current && !known.includes(current)) options.push({ value: current, label: current })
-  return options
+// The effective raw value + !important flag (not lowercased) — for free-value fields.
+function rawEffective(resolved: ResolvedProp | undefined): { value: string; important: boolean } {
+  if (!resolved) return { value: '', important: false }
+  const src = resolved.source === 'selected' && resolved.selectedValue ? resolved.selectedValue : resolved.winner
+  return { value: src.value, important: src.important }
 }
 
-function SelectRow({ rule, busy, prop, label, values, onSetProp, onClearProp, onLiveSetProp }: {
-  rule: ParsedRule; busy: boolean; prop: string; label: string; values: string[]
-  onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp: LiveSetProp
+// Which layout-mode disclosure a Display value implies. `grid` wins over `inline` for
+// `inline-grid`, `flex` over `inline` for `inline-flex`; a custom value matches by substring.
+function layoutMode(display: string): 'grid' | 'flex' | 'inline' | null {
+  const v = display.toLowerCase()
+  if (v.includes('grid')) return 'grid'
+  if (v.includes('flex')) return 'flex'
+  if (v.includes('inline')) return 'inline'
+  return null
+}
+
+// A collapsible disclosure: a full-width header whose chevron rotates open to reveal its rows.
+function LayoutDisclosure({ label, open, onToggle, children }: {
+  label: string; open: boolean; onToggle: () => void; children: ReactNode
 }) {
-  const found = readProp(rule, prop)
-  const current = found ? found.value.trim().toLowerCase() : ''
   return (
-    <div className="embed-editor_size-row">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(found)} disabled={busy} onReset={() => onClearProp(prop)} resetLabel="Clear">
-        {label}
-      </FieldLabel>
-      <Select
-        value={current}
-        options={buildOptions(values, current)}
-        ariaLabel={label}
-        disabled={busy}
-        onChange={(choice) => (choice ? onSetProp(prop, choice, false) : onClearProp(prop))}
-        onPreview={(choice) => onLiveSetProp(prop, choice || null, false)}
-      />
+    <div className={`embed-editor_disclosure ${open ? 'is-open' : ''}`}>
+      <button type="button" className="embed-editor_disclosure-btn" aria-expanded={open} onClick={onToggle}>
+        <span className={`embed-editor_disclosure-arrow ${open ? 'is-open' : ''}`}><ChevronRightIcon /></span>
+        <span className="embed-editor_disclosure-label">{label}</span>
+      </button>
+      {open ? <div className="embed-editor_disclosure-body">{children}</div> : null}
     </div>
   )
 }
 
-function SegRow({ rule, busy, prop, label, options, onSetProp, onClearProp }: {
-  rule: ParsedRule; busy: boolean; prop: string; label: string
-  options: ReadonlyArray<SegmentedOption<string>>; onSetProp: SetProp; onClearProp: ClearProp
-}) {
-  const found = readProp(rule, prop)
-  const value = found ? found.value.trim().toLowerCase() : ''
-  return (
-    <div className="embed-editor_size-row">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(found)} disabled={busy} onReset={() => onClearProp(prop)} resetLabel="Clear">
-        {label}
-      </FieldLabel>
-      <SegmentedControl value={value} options={options} ariaLabel={label} onChange={(choice) => onSetProp(prop, choice, false)} />
-    </div>
-  )
-}
+const VALIGN_OPTIONS: readonly SelectOption<string>[] = [
+  { value: 'baseline', label: 'Baseline' },
+  { value: 'sub', label: 'Sub' },
+  { value: 'super', label: 'Super' },
+  { value: 'top', label: 'Top' },
+  { value: 'text-top', label: 'Text top' },
+  { value: 'middle', label: 'Middle' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'text-bottom', label: 'Text bottom' },
+]
+const VALIGN_VALUES = new Set(VALIGN_OPTIONS.map((option) => option.value))
+const VALIGN_DISPLAYS = new Set(['inline', 'inline-block', 'inline-flex', 'inline-grid', 'inline-table', 'table-cell'])
 
-// ─────────────────────────── Gap ───────────────────────────
-
-// Split a `gap` value into its row / column parts. One token → both equal (a
-// linked gap); two tokens → `gap: <row> <column>` per the CSS shorthand.
-function parseGap(value: string): { row: string; col: string } {
-  const parts = splitTopLevelSpaces(value).filter(Boolean)
-  if (parts.length === 0) return { row: '', col: '' }
-  if (parts.length === 1) return { row: parts[0], col: parts[0] }
-  return { row: parts[0], col: parts[1] }
-}
-
-// A length field with live-as-you-type updates, a commit on blur, and ↑/↓ number
-// stepping — the shared gap-cell input (a bare length input with no property binding).
-function GapInput({ value, busy, ariaLabel, axes, onLive, onCommit }: {
-  value: string
+function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProvenance, onSelectSelector }: {
+  resolved: ResolvedProp | undefined
+  dimmed: boolean
   busy: boolean
-  ariaLabel: string
-  /** Which spaces on the page this field holds open — see gap-hover.ts. */
-  axes: GapAxis[]
-  onLive: (value: string) => void
-  onCommit: (value: string) => void
+  setProp: (prop: string, value: string, important: boolean) => void
+  clearProp: (prop: string | string[]) => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  const [draft, setDraft] = useState(value)
-  const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
-  const scheduleLive = (text: string) => {
-    cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; onLive(text) }, 100)
-  }
-  const gapHover = useGapHover(axes, draft || value)
-  const scrub = useScrub({
-    value: draft,
-    disabled: busy,
-    onPreview: setDraft,
-    onInput: onLive,
-    onCommit: (text) => { setDraft(text); onCommit(text) },
-  })
-  return (
-    <VariableConnect ariaLabel={`Connect ${ariaLabel} to a variable`} disabled={busy} className="is-fill" prop="gap" onPick={(binding) => onCommit(binding)}>
-      <input
-        {...scrub.input}
-        className="u-input embed-editor_size-input"
-        value={draft}
-        onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value); gapHover.onValue(event.target.value) }}
-        {...gapHover.handlers}
-        onFocus={() => { focused.current = true; gapHover.onFocus() }}
-        onBlur={() => { focused.current = false; gapHover.onBlur(); cancelLive(); onCommit(draft) }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') { event.currentTarget.blur(); return }
-          const stepped = handleArrowStep(event)
-          if (!stepped) return
-          event.preventDefault()
-          const el = event.currentTarget
-          el.value = stepped.text
-          el.setSelectionRange(stepped.caret, stepped.caret)
-          setDraft(stepped.text)
-          scheduleLive(stepped.text)
-        }}
-        disabled={busy}
-        spellCheck={false}
-        placeholder="0"
-        aria-label={ariaLabel}
-      />
-    </VariableConnect>
-  )
-}
+  const prop = 'vertical-align'
+  const isSelected = resolved?.source === 'selected'
+  const src = resolved ? (isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner) : null
+  const raw = src ? src.value.trim() : ''
+  const matched = VALIGN_VALUES.has(raw.toLowerCase()) ? raw.toLowerCase() : undefined
+  const overridden = resolved?.overridden ?? false
 
-// The Gap control: a lock toggle plus one field (linked → `gap: 2rem`) or two
-// fields (unlinked → `gap: 2rem 3rem`, i.e. `gap: <row> <column>`). The link
-// state derives from the value (equal parts = linked) but the user can override it.
-function GapControl({ rule, busy, onSetProp, onClearProp, onLiveSetProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp: LiveSetProp
-}) {
-  const found = readProp(rule, 'gap')
-  const value = found ? found.value.trim() : ''
-  const { row, col } = parseGap(value)
-  const [linkOverride, setLinkOverride] = useState<boolean | null>(null)
-  const linked = linkOverride ?? (row === col)
-
-  const writeLinked = (next: string, live: boolean) => {
-    const v = next.trim()
-    if (!v) { if (!live) onClearProp('gap'); return }
-    ;(live ? onLiveSetProp : onSetProp)('gap', v, false)
-  }
-  const writeSplit = (r: string, c: string, live: boolean) => {
-    if (!r.trim() && !c.trim()) { if (!live) onClearProp('gap'); return }
-    ;(live ? onLiveSetProp : onSetProp)('gap', `${r.trim() || '0'} ${c.trim() || '0'}`, false)
-  }
-
-  const toggleLink = () => {
-    if (linked) { setLinkOverride(false); return }
-    setLinkOverride(true)
-    const single = row || col
-    if (single) onSetProp('gap', single, false)
-    else onClearProp('gap')
-  }
+  const options: SelectOption<string>[] = matched == null && raw
+    ? [...VALIGN_OPTIONS, { value: raw, label: raw }]
+    : [...VALIGN_OPTIONS]
 
   return (
-    <div className="embed-editor_size-row">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(found)} disabled={busy} onReset={() => { setLinkOverride(null); onClearProp('gap') }} resetLabel="Clear">
-        Gap
-      </FieldLabel>
-      <div className="embed-editor_gap">
-        {linked ? (
-          <GapInput value={row} busy={busy} ariaLabel="Gap" axes={['row', 'column']} onLive={(v) => writeLinked(v, true)} onCommit={(v) => writeLinked(v, false)} />
-        ) : (
-          <>
-            <div className="embed-editor_gap-cell">
-              <GapInput value={col} busy={busy} ariaLabel="Column gap" axes={['column']} onLive={(v) => writeSplit(row, v, true)} onCommit={(v) => writeSplit(row, v, false)} />
-              <span className="embed-editor_gap-caption">Columns</span>
-            </div>
-            <div className="embed-editor_gap-cell">
-              <GapInput value={row} busy={busy} ariaLabel="Row gap" axes={['row']} onLive={(v) => writeSplit(v, col, true)} onCommit={(v) => writeSplit(v, col, false)} />
-              <span className="embed-editor_gap-caption">Rows</span>
-            </div>
-          </>
-        )}
-        <Button className="embed-editor_gap-link" active={linked}
+    <div
+      className={`embed-editor_size-row ${dimmed ? 'is-inactive' : ''}`}
+      title={dimmed ? 'Align Y applies when Display is inline or table-cell' : undefined}
+    >
+      {!resolved ? (
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={[prop]} />}>Align Y</FieldLabel>
+      ) : isSelected ? (
+        <FieldLabel
+          className={`embed-editor_size-label ${overridden ? 'is-overridden' : ''}`}
+          active
           disabled={busy}
-          aria-pressed={linked}
-          title={linked ? 'Linked — one gap for rows and columns' : 'Unlinked — separate row and column gaps'}
-          onClick={toggleLink} icon={linked ? <LockedIcon /> : <UnlockedIcon />} />
-      </div>
-    </div>
-  )
-}
-
-// ─────────────────────────── Grid ───────────────────────────
-
-// justify-content / align-content values (how the TRACKS distribute in the container).
-const GRID_CONTENT = ['start', 'center', 'end', 'stretch', 'space-between', 'space-around', 'space-evenly']
-
-// Split a grid-template track list on TOP-LEVEL whitespace so repeat(…)/minmax(…)
-// and [line-name] tokens stay intact.
-function splitTracks(value: string): string[] {
-  const parts: string[] = []
-  let depth = 0
-  let cur = ''
-  for (const ch of value.trim()) {
-    if (ch === '(' || ch === '[') { depth += 1; cur += ch }
-    else if (ch === ')' || ch === ']') { depth = Math.max(0, depth - 1); cur += ch }
-    else if (/\s/.test(ch) && depth === 0) { if (cur) { parts.push(cur); cur = '' } }
-    else cur += ch
-  }
-  if (cur) parts.push(cur)
-  return parts
-}
-// The number of tracks a grid-template value defines — expands `repeat(n, …)` and
-// ignores [line-name] tokens. 0 when unset / none.
-function countTracks(value: string): number {
-  const v = value.trim().toLowerCase()
-  if (!v || v === 'none') return 0
-  let count = 0
-  for (const t of splitTracks(v)) {
-    if (t.startsWith('[')) continue
-    const rep = t.match(/^repeat\(\s*(\d+)\s*,(.*)\)$/i)
-    if (rep) count += parseInt(rep[1], 10) * Math.max(1, splitTracks(rep[2]).filter((x) => !x.startsWith('[')).length)
-    else count += 1
-  }
-  return count
-}
-// The count stepper writes N UNIFORM tracks of the axis default — every column is
-// minmax(0px, 1fr) (fills its share but can shrink to nothing so content can't overflow),
-// every row is auto (content-sized). The min needs a unit (`0px`, not bare `0`) or Webflow
-// reads the whole grid-template as a custom value. Mirrors GridControls' count stepper.
-const NEW_COLUMN = 'minmax(0px, 1fr)'
-const NEW_ROW = 'auto'
-const uniformTracks = (n: number, fill: string) => Array.from({ length: Math.max(0, n) }, () => fill).join(' ')
-
-// grid-auto-flow is a direction (row | column) optionally packed `dense`.
-function parseFlow(value: string): { dir: string; dense: boolean } {
-  const v = value.toLowerCase()
-  return { dir: v.includes('column') ? 'column' : 'row', dense: v.includes('dense') }
-}
-const buildFlow = (dir: string, dense: boolean) => (dense ? `${dir} dense` : dir)
-
-const ChevUp = () => <ChevronUpIcon size={12} />
-const ChevDown = () => <ChevronDownIcon size={12} />
-
-// A whole-number track-count field with ▲▼ steppers (Webflow's Columns/Rows inputs).
-function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy: boolean; ariaLabel: string; onCommit: (n: number) => void }) {
-  const [text, setText] = useState(value > 0 ? String(value) : '')
-  const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value > 0 ? String(value) : '') }, [value])
-  const clampN = (n: number) => Math.min(500, Math.max(1, n))
-  const commit = (t: string) => {
-    const n = parseInt(t, 10)
-    if (Number.isNaN(n)) { setText(value > 0 ? String(value) : ''); return }
-    onCommit(clampN(n))
-  }
-  const step = (delta: number) => onCommit(clampN((value || 0) + delta))
-  return (
-    <div className="embed-editor_grid-count">
-      <input
-        className="u-input embed-editor_size-input"
-        value={text}
-        inputMode="numeric"
-        spellCheck={false}
+          onReset={() => clearProp(prop)}
+          resetLabel="Remove property"
+          tooltip={<PropertyLabelTip props={[prop]} />}
+          title={overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
+          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+        >
+          Align Y
+        </FieldLabel>
+      ) : (
+        <ProvenanceLabel
+          label="Align Y"
+          props={[prop]}
+          busy={busy}
+          onProvenance={onProvenance}
+          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+        />
+      )}
+      <Select
+        value={matched ?? (raw || 'baseline')}
+        options={options}
+        onChange={(value) => setProp(prop, value, false)}
+        ariaLabel="Align Y"
         disabled={busy}
-        aria-label={ariaLabel}
-        placeholder="0"
-        onChange={(e) => setText(e.target.value)}
-        onFocus={() => { focused.current = true }}
-        onBlur={() => { focused.current = false; commit(text) }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { e.currentTarget.blur(); return }
-          if (e.key === 'ArrowUp') { e.preventDefault(); step(1) }
-          else if (e.key === 'ArrowDown') { e.preventDefault(); step(-1) }
-        }}
       />
-      <div className="embed-editor_grid-count-steppers">
-        <button type="button" tabIndex={-1} disabled={busy} aria-label="Increase" onClick={() => step(1)}><ChevUp /></button>
-        <button type="button" tabIndex={-1} disabled={busy} aria-label="Decrease" onClick={() => step(-1)}><ChevDown /></button>
-      </div>
     </div>
   )
 }
 
-// Columns + Rows track counts. Each count writes N equal `1fr` tracks; the wrench
-// track editor (custom sizing) isn't built yet — use the value field for that.
-function GridTracksRow({ rule, busy, onSetProp, onClearProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp?: LiveSetProp
+function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelectSelector }: {
+  resolved: ResolvedProp | undefined
+  busy: boolean
+  setProp: (prop: string, value: string, important: boolean) => void
+  clearProp: (prop: string | string[]) => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  const colsFound = readProp(rule, 'grid-template-columns')
-  const rowsFound = readProp(rule, 'grid-template-rows')
-  const cols = colsFound ? countTracks(colsFound.value) : 0
-  const rows = rowsFound ? countTracks(rowsFound.value) : 0
-  return (
-    <div className="embed-editor_size-row embed-editor_bg-row-top">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(colsFound || rowsFound)} disabled={busy} onReset={() => onClearProp(['grid-template-columns', 'grid-template-rows'])} resetLabel="Clear">
-        Grid
-      </FieldLabel>
-      <div className="embed-editor_grid-tracks">
-        <div className="embed-editor_gap-cell">
-          <CountField value={cols} busy={busy} ariaLabel="Grid columns" onCommit={(n) => onSetProp('grid-template-columns', uniformTracks(n, NEW_COLUMN), false)} />
-          <span className="embed-editor_gap-caption">Columns</span>
-        </div>
-        <div className="embed-editor_gap-cell">
-          <CountField value={rows} busy={busy} ariaLabel="Grid rows" onCommit={(n) => onSetProp('grid-template-rows', uniformTracks(n, NEW_ROW), false)} />
-          <span className="embed-editor_gap-caption">Rows</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// grid-auto-flow: a row/column segmented control + a `dense` toggle.
-function GridDirectionRow({ rule, busy, onSetProp, onClearProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp?: LiveSetProp
-}) {
-  const found = readProp(rule, 'grid-auto-flow')
-  const { dir, dense } = found ? parseFlow(found.value) : { dir: 'row', dense: false }
+  const isSelected = resolved?.source === 'selected'
+  const shown = useHighlight('', resolved ? '' : 'display', DISPLAY_COMPUTED_VALUES, 'block')
+  const current = resolved
+    ? (isSelected && resolved.selectedValue ? resolved.selectedValue : { value: resolved.winner.value, important: resolved.winner.important })
+    : { value: shown, important: false }
   return (
     <div className="embed-editor_size-row">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(found)} disabled={busy} onReset={() => onClearProp('grid-auto-flow')} resetLabel="Clear">
-        Direction
-      </FieldLabel>
-      <div className="embed-editor_grid-direction">
-        <SegmentedControl value={dir} options={GRID_FLOW} ariaLabel="Grid direction" disabled={busy} onChange={(d) => onSetProp('grid-auto-flow', buildFlow(d, dense), false)} />
-        <Button active={dense} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSetProp('grid-auto-flow', buildFlow(dir, !dense), false)} icon={<DenseIcon />} />
-      </div>
-    </div>
-  )
-}
-
-// Item alignment inside cells: X = justify-items, Y = align-items.
-function GridAlignRow({ rule, busy, onSetProp, onClearProp, onLiveSetProp }: {
-  rule: ParsedRule; busy: boolean; onSetProp: SetProp; onClearProp: ClearProp; onLiveSetProp: LiveSetProp
-}) {
-  const ji = readProp(rule, 'justify-items')
-  const ai = readProp(rule, 'align-items')
-  const axis = (axisLabel: string, prop: string) => {
-    const found = readProp(rule, prop)
-    const cur = found ? found.value.trim().toLowerCase() : ''
-    return (
-      <div className="embed-editor_grid-axis">
-        <span className="embed-editor_grid-axis-label">{axisLabel}</span>
-        <Select value={cur} options={buildOptions(JUSTIFY_GRID, cur)} ariaLabel={`Align ${axisLabel}`} disabled={busy} onChange={(choice) => (choice ? onSetProp(prop, choice, false) : onClearProp(prop))} onPreview={(choice) => onLiveSetProp(prop, choice || null, false)} />
-      </div>
-    )
-  }
-  return (
-    <div className="embed-editor_size-row embed-editor_bg-row-top">
-      <FieldLabel className="embed-editor_size-label" active={Boolean(ji || ai)} disabled={busy} onReset={() => onClearProp(['justify-items', 'align-items'])} resetLabel="Clear">
-        Align
-      </FieldLabel>
-      <div className="embed-editor_grid-align">
-        {axis('X', 'justify-items')}
-        {axis('Y', 'align-items')}
-      </div>
-    </div>
-  )
-}
-
-export default function LayoutSection({ rule, busy, onSetProp, onClearProp, onLiveSetProp }: Props) {
-  const displayFound = readProp(rule, 'display')
-  const display = displayFound ? displayFound.value.trim().toLowerCase() : ''
-  const isFlex = display === 'flex' || display === 'inline-flex'
-  const isGrid = display === 'grid' || display === 'inline-grid'
-
-  return (
-    <div className="embed-editor_layout">
-      {/* Display — always shown. */}
-      <div className="embed-editor_size-row">
-        <FieldLabel className="embed-editor_size-label" active={Boolean(displayFound)} disabled={busy} onReset={() => onClearProp('display')} resetLabel="Clear">
+      {!resolved ? (
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['display']} />}>Display</FieldLabel>
+      ) : isSelected ? (
+        <FieldLabel
+          className="embed-editor_size-label"
+          active
+          disabled={busy}
+          onReset={() => clearProp('display')}
+          resetLabel="Remove property"
+          tooltip={<PropertyLabelTip props={['display']} />}
+          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop="display" onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+        >
           Display
         </FieldLabel>
-        <DisplayControl
-          value={displayFound?.value ?? ''}
-          important={displayFound?.important ?? false}
+      ) : (
+        <ProvenanceLabel
+          label="Display"
+          props={['display']}
           busy={busy}
-          onCommit={(value, important) => onSetProp('display', value, important)}
+          onProvenance={onProvenance}
+          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
         />
-      </div>
-
-      {isFlex ? (
-        <>
-          <SegRow rule={rule} busy={busy} prop="flex-direction" label="Direction" options={FLEX_DIRECTION} onSetProp={onSetProp} onClearProp={onClearProp} />
-          <SelectRow rule={rule} busy={busy} prop="flex-wrap" label="Wrap" values={WRAP} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <SelectRow rule={rule} busy={busy} prop="justify-content" label="Justify" values={JUSTIFY_FLEX} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <SelectRow rule={rule} busy={busy} prop="align-items" label="Align" values={ALIGN_FLEX} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <GapControl rule={rule} busy={busy} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-        </>
-      ) : null}
-
-      {isGrid ? (
-        <>
-          <GridTracksRow rule={rule} busy={busy} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <GridDirectionRow rule={rule} busy={busy} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <GridAlignRow rule={rule} busy={busy} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <GapControl rule={rule} busy={busy} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <SelectRow rule={rule} busy={busy} prop="justify-content" label="Justify content" values={GRID_CONTENT} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-          <SelectRow rule={rule} busy={busy} prop="align-content" label="Align content" values={GRID_CONTENT} onSetProp={onSetProp} onClearProp={onClearProp} onLiveSetProp={onLiveSetProp} />
-        </>
-      ) : null}
+      )}
+      <DisplayControl value={current.value} important={current.important} busy={busy} onCommit={(value, important) => setProp('display', value, important)} />
     </div>
   )
 }
+
+type FlexRowProps = {
+  read: (prop: string) => ResolvedProp | undefined
+  busy: boolean
+  setProp: (prop: string, value: string, important: boolean) => void
+  clearProp: (prop: string | string[]) => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+}
+
+const WRAP_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'nowrap',       label: 'None', menuLabel: 'No wrap',      ariaLabel: 'No wrap'      },
+  { value: 'wrap',         label: 'Wrap', menuLabel: 'Wrap',         ariaLabel: 'Wrap'         },
+  { value: 'wrap-reverse', label: 'Rev',  menuLabel: 'Wrap reverse', ariaLabel: 'Wrap reverse' },
+]
+
+function DirectionRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: FlexRowProps) {
+  const dir = rawEffective(read('flex-direction'))
+  const wrap = rawEffective(read('flex-wrap'))
+  return (
+    <>
+      <div className="embed-editor_size-row">
+        <GroupLabel
+          label="Direction"
+          props={['flex-flow', 'flex-direction']}
+          read={read}
+          busy={busy}
+          onClear={() => clearProp(['flex-flow', 'flex-direction'])}
+          onProvenance={onProvenance}
+          onSelectSelector={onSelectSelector}
+        />
+        <DirectionControl
+          value={dir.value}
+          important={dir.important}
+          busy={busy}
+          onCommit={(value, important) => setProp('flex-direction', value, important)}
+        />
+      </div>
+      <div className="embed-editor_size-row">
+        <GroupLabel
+          label="Wrap"
+          props={['flex-flow', 'flex-wrap']}
+          read={read}
+          busy={busy}
+          onClear={() => clearProp(['flex-flow', 'flex-wrap'])}
+          onProvenance={onProvenance}
+          onSelectSelector={onSelectSelector}
+        />
+        <SegmentedControl
+          variant="field"
+          options={WRAP_OPTIONS}
+          value={wrap.value}
+          important={wrap.important}
+          prop="flex-wrap"
+          fallback="nowrap"
+          busy={busy}
+          ariaLabel="Flex wrap"
+          onCommit={(value, important) => setProp('flex-wrap', value, important)}
+        />
+      </div>
+    </>
+  )
+}
+
+function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+  read: (prop: string) => ResolvedProp | undefined
+  busy: boolean
+  setProp: (prop: string, value: string, important: boolean) => void
+  clearProp: (prop: string | string[]) => void
+  liveSetProp: (prop: string, value: string | null, important: boolean) => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+}) {
+  const flexDirValue = effectiveValue(read('flex-direction')) || effectiveValue(read('flex-flow'))
+  const column = flexDirValue.includes('column')
+  return (
+    <div className="embed-editor_size-row embed-editor_align-row">
+      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['justify-content', 'align-items']} />}>Align</FieldLabel>
+      <AlignControl
+        justify={effectiveValue(read('justify-content'))}
+        align={effectiveValue(read('align-items'))}
+        column={column}
+        busy={busy}
+        read={read}
+        onSet={(prop, value) => setProp(prop, value, false)}
+        onLive={(prop, value) => liveSetProp(prop, value, false)}
+        onClear={(prop) => clearProp(prop)}
+        onProvenance={onProvenance}
+        onSelectSelector={onSelectSelector}
+      />
+    </div>
+  )
+}
+
+// Flex / Grid / Inline settings as collapsible disclosures. All three always render
+// (nothing is hidden by Display); changing Display auto-opens the matching one and
+// closes the others, while each stays hand-toggleable between Display changes.
+function LayoutModeSections() {
+  const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector, activeSelector } = useStylePanelContext()
+  const display = effectiveValue(read('display'))
+  const mode = layoutMode(display)
+  const [open, setOpen] = useState({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
+  useEffect(() => {
+    setOpen({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
+  }, [mode])
+  const toggle = (key: 'flex' | 'grid' | 'inline') => setOpen((o) => ({ ...o, [key]: !o[key] }))
+  const hasGridGap = ['row-gap', 'column-gap', 'grid-row-gap', 'grid-column-gap', 'gap']
+    .some((prop) => read(prop) != null)
+  return (
+    <>
+      <LayoutDisclosure label="Flex settings" open={open.flex} onToggle={() => toggle('flex')}>
+        <DirectionRow read={read} busy={busy} setProp={setProp} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+        <AlignRow read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      </LayoutDisclosure>
+      <LayoutDisclosure label="Grid settings" open={open.grid} onToggle={() => toggle('grid')}>
+        <GridControls read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      </LayoutDisclosure>
+      <GapControl
+        key={activeSelector}
+        show={mode === 'flex' || mode === 'grid' || hasGridGap}
+        read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp}
+        onProvenance={onProvenance} onSelectSelector={onSelectSelector}
+      />
+      <LayoutDisclosure label="Inline settings" open={open.inline} onToggle={() => toggle('inline')}>
+        <VerticalAlignRow
+          resolved={read('vertical-align')}
+          dimmed={!VALIGN_DISPLAYS.has(display || 'block')}
+          busy={busy} setProp={setProp} clearProp={clearProp}
+          onProvenance={onProvenance} onSelectSelector={onSelectSelector}
+        />
+      </LayoutDisclosure>
+    </>
+  )
+}
+
+export default function LayoutSection() {
+  const { read, busy, setProp, clearProp, onProvenance, onSelectSelector } = useStylePanelContext()
+  return (
+    <>
+      <DisplayRow
+        resolved={read('display')}
+        busy={busy}
+        setProp={setProp}
+        clearProp={clearProp}
+        onProvenance={onProvenance}
+        onSelectSelector={onSelectSelector}
+      />
+      <LayoutModeSections />
+    </>
+  )
+}
+
+StyleSectionRegistry.register({
+  id: 'layout',
+  priority: 20,
+  component: LayoutSection,
+  visibleFor: () => true,
+  controlledProps: new Set([...LAYOUT_CONTROL_PROPS, ...ALIGN_PROPS, ...GRID_CONTROL_PROPS]),
+})

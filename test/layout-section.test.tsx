@@ -1,41 +1,13 @@
 // @vitest-environment jsdom
-// Beachhead tests for LayoutSection — rendered with explicit props (no context needed:
-// LayoutSection owns its own prop interface rather than reading StylePanelContext).
+// Beachhead tests for LayoutSection — rendered via StylePanelContext.Provider.
 // See size-section.test.tsx for the shared context-provider pattern.
 
 import React, { act } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, test, expect, vi, afterEach } from 'vitest'
+import { StylePanelContext } from '../src/style-panel/StylePanelContext'
 import LayoutSection from '../src/style-panel/LayoutSection'
-import type { ParsedRule, ParsedDeclaration } from '../src/style-panel/lib/types'
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-function makeRule(props: Record<string, string> = {}): ParsedRule {
-  const declarations: ParsedDeclaration[] = Object.entries(props).map(([prop, value], i) => ({
-    declId: `d${i}`,
-    prop,
-    value,
-    important: false,
-    node: null!,
-  }))
-  return {
-    ruleId: 'r1',
-    order: 0,
-    embedKey: '',
-    embedLabel: '',
-    fromComponent: false,
-    componentName: null,
-    regionIndex: 0,
-    node: null!,
-    selectorText: '.test',
-    atContext: [],
-    selectors: [],
-    declarations,
-  }
-}
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
+import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel'
 
 describe('LayoutSection', () => {
   afterEach(() => {
@@ -43,66 +15,56 @@ describe('LayoutSection', () => {
   })
 
   test('renders the Display control', async () => {
-    const onSetProp = vi.fn()
+    const ctx = makeTestCtx()
     await act(async () => {
       render(
-        <LayoutSection
-          rule={makeRule()}
-          busy={false}
-          onSetProp={onSetProp}
-          onClearProp={vi.fn()}
-          onLiveSetProp={vi.fn()}
-        />,
+        <StylePanelContext.Provider value={ctx}>
+          <LayoutSection />
+        </StylePanelContext.Provider>,
       )
     })
     expect(screen.getByText('Display')).toBeTruthy()
   })
 
-  test('clicking a display option fires onSetProp with display value', async () => {
-    const onSetProp = vi.fn()
+  test('clicking a display option fires setProp with display value', async () => {
+    const setProp = vi.fn()
+    const ctx = makeTestCtx({ setProp })
     await act(async () => {
       render(
-        <LayoutSection
-          rule={makeRule()}
-          busy={false}
-          onSetProp={onSetProp}
-          onClearProp={vi.fn()}
-          onLiveSetProp={vi.fn()}
-        />,
+        <StylePanelContext.Provider value={ctx}>
+          <LayoutSection />
+        </StylePanelContext.Provider>,
       )
     })
     const flexBtn = screen.getByRole('radio', { name: 'Flex' })
     await act(async () => { fireEvent.click(flexBtn) })
-    expect(onSetProp).toHaveBeenCalledWith('display', 'flex', false)
+    expect(setProp).toHaveBeenCalledWith('display', 'flex', false)
   })
 
   test('flex controls appear when display is flex', async () => {
+    const ctx = makeTestCtx({
+      read: (prop: string) => prop === 'display' ? makeTestResolvedProp('display', 'flex') : undefined,
+    })
     await act(async () => {
       render(
-        <LayoutSection
-          rule={makeRule({ display: 'flex' })}
-          busy={false}
-          onSetProp={vi.fn()}
-          onClearProp={vi.fn()}
-          onLiveSetProp={vi.fn()}
-        />,
+        <StylePanelContext.Provider value={ctx}>
+          <LayoutSection />
+        </StylePanelContext.Provider>,
       )
     })
-    // Flex-specific controls should be visible
     expect(screen.getByText('Direction')).toBeTruthy()
-    expect(screen.getByText('Wrap')).toBeTruthy()
+    expect(screen.getAllByText('Wrap').length).toBeGreaterThan(0)
   })
 
   test('flex controls are absent when display is block', async () => {
+    const ctx = makeTestCtx({
+      read: (prop: string) => prop === 'display' ? makeTestResolvedProp('display', 'block') : undefined,
+    })
     await act(async () => {
       render(
-        <LayoutSection
-          rule={makeRule({ display: 'block' })}
-          busy={false}
-          onSetProp={vi.fn()}
-          onClearProp={vi.fn()}
-          onLiveSetProp={vi.fn()}
-        />,
+        <StylePanelContext.Provider value={ctx}>
+          <LayoutSection />
+        </StylePanelContext.Provider>,
       )
     })
     expect(screen.queryByText('Direction')).toBeNull()

@@ -1,6 +1,7 @@
 import Button from '../ui/Button.tsx'
 import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import TransformSettings from './TransformSettings'
 import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settings'
@@ -1139,3 +1140,18 @@ export default function EffectsSection() {
     </div>
   )
 }
+
+// Props owned by dedicated EffectsSection controls — kept out of generic fallthrough rows.
+const EFFECTS_CONTROL_PROPS = new Set([
+  'mix-blend-mode', 'opacity', 'outline-style', 'outline-width', 'outline-offset', 'outline-color', 'box-shadow',
+  'transform', 'filter', 'backdrop-filter', 'clip-path', '-webkit-clip-path', 'cursor', 'pointer-events',
+  'transition', 'transition-property', 'transition-duration', 'transition-timing-function', 'transition-delay', 'transition-behavior',
+])
+
+StyleSectionRegistry.register({
+  id: 'effects',
+  priority: 90,
+  component: EffectsSection,
+  visibleFor: () => true,
+  controlledProps: EFFECTS_CONTROL_PROPS,
+})

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import type { SegmentedOption } from './components/SegmentedControl'
@@ -556,3 +557,10 @@ export default function BordersSection() {
     </div>
   )
 }
+
+StyleSectionRegistry.register({
+  id: 'borders',
+  priority: 80,
+  component: BordersSection,
+  visibleFor: () => true,
+})
