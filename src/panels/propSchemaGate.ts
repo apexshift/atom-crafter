@@ -3,7 +3,9 @@
 // prior left-rail tab. Pure helpers so App owns the effect and tests stay off
 // the App mount.
 
-export const PROP_SCHEMA_TAB = 'prop-schema';
+import { PROP_SCHEMA_TAB } from '../ui/managerViewIds.ts';
+
+export { PROP_SCHEMA_TAB };
 
 export function onPropSchemaGateEnter(currentTab: string | null): {
   leftTab: typeof PROP_SCHEMA_TAB;

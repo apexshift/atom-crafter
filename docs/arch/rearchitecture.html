@@ -238,6 +238,10 @@
       <div class="rule-card">
         <div class="rule-card-header"><div class="tl warn"></div>Engineering rules (non-negotiable)</div>
         <div class="rule-list">
+          <div class="rule-item"><strong>Maintainable by humans and AI:</strong> bounded modules, explicit contracts, stable names that match this document and the issue tracker, and enough locality that a cold reader (person or agent) can orient without a scavenger hunt. Prefer one obvious place to change over clever indirection.</div>
+          <div class="rule-item"><strong>Senior-engineer bar only:</strong> production-grade patterns, clear ownership, no drive-by abstractions, no “good enough for now” that leaves the next reader holding debt. Junior-shaped patches are rejected; rewrite them to the bar.</div>
+          <div class="rule-item"><strong>Patterns early:</strong> when a seam is about to multiply (registries, stores, host contexts, repositories), choose the lasting design before the third copy forces a rewrite. Do not invent frameworks ahead of a real second consumer.</div>
+          <div class="rule-item"><strong>Performance is fundamental:</strong> render cost, subscription fan-out, mount/unmount churn, and IPC chatter are first-class design inputs — not a polish pass after the architecture is “done.”</div>
           <div class="rule-item"><strong>Workflow:</strong> wayfinder → spec → tickets → implement → code-review. Close a ticket only after the resolving commit is pushed to remote.</div>
           <div class="rule-item"><strong>Testing:</strong> single targeted test file during implementation; full suite once before committing. Tests must be green before a ticket closes.</div>
           <div class="rule-item"><strong>Tracking:</strong> GitHub Issues at apexshift/atom-crafter. Labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.</div>
