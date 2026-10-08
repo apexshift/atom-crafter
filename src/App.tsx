@@ -117,10 +117,17 @@ import {
   type ProjectScan,
   type DynamicEntry,
 } from './page/usePageStore';
+import {
+  useCanvasStore,
+  useCanvasStoreEffects,
+  type AppSpacingHover,
+  type NodeStatesMap,
+  type NodeClassesMap,
+  type RenderedPathsSet,
+} from './canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
 import { useSelectionStore } from './selection/useSelectionStore';
 import type { GitInfo, GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
-import type { Breakpoint } from "./breakpoints/breakpointEditing.ts";
 import type {
   WireConflictResult,
   WireMergeClash,
@@ -180,21 +187,8 @@ import {
   type MoveTarget,
 } from "./page/pageModel";
 import { ipc } from "./ipc/ipc";
-import { DEFAULT_BREAKPOINTS } from "../shared/breakpoints.ts";
-import {
-  deleteBreakpoint,
-  pauseBreakpoint,
-  setBaseBreakpoint,
-} from "./breakpoints/breakpointEditing.ts";
-import {
-  measureDeleteImpact,
-  runDeleteBreakpoint,
-  runPauseToggle,
-  runSetBase,
-} from "./breakpoints/runBreakpointAction.ts";
 import { elementLabel } from "./class/classNames.js";
 import { unlinkComponent, type UnlinkResult } from "./page/unlinkComponent.ts";
-import { installIframeDismissBridge } from "./ui/iframeDismissBridge.js";
 import {
   autoQueryName,
   collectionsInScope,
@@ -221,12 +215,6 @@ import {
 // ---------------------------------------------------------------------------
 // App-local types (pragmatic shapes for root typecheck)
 // ---------------------------------------------------------------------------
-
-type AppSpacingHover = {
-  kind: "padding" | "margin" | "gap";
-  sides?: readonly string[] | null;
-  labels?: Record<string, string>;
-};
 
 type AppCrumb = { id: string; label: string };
 
@@ -367,14 +355,6 @@ type PreviewInfo = {
 type VarsGroup = { file: string; index: number };
 
 type BranchSwitch = { from: string; branch: string; files: string[] };
-
-type NodeStatesMap = {
-  hidden?: Iterable<string>;
-  inert?: Iterable<string>;
-  [key: string]: unknown;
-} | null;
-type NodeClassesMap = Record<string, string[] | undefined> | null;
-type RenderedPathsSet = ReadonlySet<string> | string[] | null;
 
 type PageStateMirror = {
   currentPage: CurrentPage | null;
@@ -865,15 +845,28 @@ export default function App() {
     setContentFocus,
     receiveClasses,
   } = useSelectionStore();
-  // Paths the page reports as having actually rendered something. Null until
-  // the page has said anything, which is not the same as "nothing rendered".
-  const [renderedPaths, setRenderedPaths] = useState<RenderedPathsSet>(null); // [canvas]
-  // Nodes the page says are there but taking no part: display:none, and
-  // pointer-events:none. Marked in the navigator (see StructurePanel).
-  const [nodeStates, setNodeStates] = useState<NodeStatesMap>(null); // [canvas]
-  // path -> the classes that node rendered with, for labelling rows whose
-  // class is an expression the source can't resolve.
-  const [nodeClasses, setNodeClasses] = useState<NodeClassesMap>(null); // [canvas]
+  const {
+    device,
+    breakpoints,
+    renderedPaths,
+    nodeStates,
+    nodeClasses,
+    spacingHover,
+    refreshKey,
+    canvasSeq,
+    setDevice,
+    updateBreakpoints,
+    setRenderedPaths,
+    setNodeStates,
+    setNodeClasses,
+    clearReports,
+    setSpacingHover,
+    setRefreshKey,
+    bumpCanvasSeq,
+    setBaseBreakpointAction: handleBreakpointSetBase,
+    pauseBreakpointAction: handleBreakpointPause,
+    deleteBreakpointAction: handleBreakpointDelete,
+  } = useCanvasStore();
   const [devUrl, setDevUrl] = useState<string | null>(null); // [dev-server]
   const [trailingSlash, setTrailingSlash] = useState("ignore"); // [dev-server]
   const [devStatus, setDevStatus] = useState("off"); // [dev-server] off | starting | on
@@ -881,7 +874,6 @@ export default function App() {
   const [devDiag, setDevDiag] = useState<DevDiag | null>(null); // [dev-server] {kind, nodePath, nodeVersion, …}
   const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
   const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
-  const [refreshKey, setRefreshKey] = useState(0); // [canvas]
   const leftTab = usePanelStore(selectPanelView('manager'));
   const setManagerView = usePanelStore((s) => s.setView);
   const {
@@ -937,9 +929,6 @@ export default function App() {
   const [codeOpen, setCodeOpen] = useState(false); // [workspace] bottom code dock (mutually exclusive with terminal)
   // Session-only workspace fill (#110). Dropped whenever the dock hides.
   const [codeFullscreen, setCodeFullscreen] = useState(false); // [workspace]
-  // Increments on canvas mutations while the code dock is open, so the dock
-  // can warn before staged edits would overwrite canvas changes.
-  const [canvasSeq, setCanvasSeq] = useState(0); // [canvas]
   const codeOpenRef = useRef(codeOpen);
   codeOpenRef.current = codeOpen;
   const [dockHeight, setDockHeight] = useState(() => // [workspace]
@@ -956,40 +945,6 @@ export default function App() {
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
   const [fileText, setFileText] = useState(""); // [workspace] loaded text for kind:'file'
-  // Breakpoint lives here, not in PreviewPane: a re-mount of that pane must
-  // not silently drop the user out of the view they picked (which would
-  // reload every preview iframe and flash the canvas white).
-  const [device, setDevice] = useState("desktop"); // [canvas]
-  // The project's breakpoint list (#210) — read once per project open from
-  // atomcrafter.breakpoints.json, and the single source both the canvas buttons
-  // and the style panel's breakpoint list render from, so a breakpoint
-  // resolves to the same width in both.
-  const [breakpoints, setBreakpoints] = // [canvas]
-    useState<Breakpoint[]>(DEFAULT_BREAKPOINTS);
-  useEffect(() => { // [canvas]
-    if (!project?.path) return undefined;
-    let live = true;
-    ipc.breakpoints.read().then((r) => {
-      if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
-      setBreakpoints(r.value);
-      // loadProject's reset to 'desktop' is a sane guess before this
-      // resolves, but the actual base breakpoint might not be named that —
-      // any entry can be base — so correct it once the real list is in.
-      const base = r.value.find((bp) => bp.base) ?? r.value[0];
-      setDevice(base.id);
-    });
-    return () => {
-      live = false;
-    };
-  }, [project?.path]);
-  // The breakpoint manager popover (#211) edits the list in place; persisting
-  // here (rather than inside the popover) keeps atomcrafter.breakpoints.json in
-  // sync with the one piece of state the canvas buttons and style panel both
-  // already render from.
-  const updateBreakpoints = useCallback((next: Breakpoint[]) => { // [canvas]
-    setBreakpoints(next);
-    ipc.breakpoints.write({ breakpoints: next });
-  }, []);
   // Git state, read here so the History panel and the title-bar chip cannot
   // disagree about which branch is checked out. The chip still refreshes it on
   // its own schedule; this is the copy the panel reads.
@@ -1129,78 +1084,6 @@ export default function App() {
     persistSource,
     setSelectedId: useSelectionStore.getState().setSelectedId,
   });
-
-  // Engine-backed breakpoint actions (#214): base flip / pause / delete rewrite
-  // every compiled style-model file as one grouped undo command. Plain list
-  // edits (add/rename/reorder/icon) still go through updateBreakpoints alone.
-  const handleBreakpointSetBase = useCallback( // [canvas]
-    async (id: string) => {
-      const next = setBaseBreakpoint(breakpoints, id);
-      if (next === breakpoints) return;
-      const label = next.find((bp) => bp.id === id)?.label ?? id;
-      try {
-        const result = await runSetBase(breakpoints, next, label);
-        setBreakpoints(result.breakpoints);
-        if (result.command) pushCommand(result.command);
-        if (result.toast) showToast(result.toast.msg, result.toast.kind);
-      } catch (err) {
-        showToast(cleanError(err), "error");
-      }
-    },
-    [breakpoints, pushCommand, showToast],
-  );
-
-  const handleBreakpointPause = useCallback( // [canvas]
-    async (id: string, paused: boolean) => {
-      const next = pauseBreakpoint(breakpoints, id, paused);
-      if (next === breakpoints) return;
-      try {
-        const result = await runPauseToggle(breakpoints, next);
-        setBreakpoints(result.breakpoints);
-        if (result.command) pushCommand(result.command);
-      } catch (err) {
-        showToast(cleanError(err), "error");
-      }
-    },
-    [breakpoints, pushCommand, showToast],
-  );
-
-  const handleBreakpointDelete = useCallback( // [canvas]
-    async (id: string) => {
-      const target = breakpoints.find((bp) => bp.id === id);
-      if (!target || target.base) return;
-      const next = deleteBreakpoint(breakpoints, id);
-      if (next === breakpoints) return;
-      try {
-        const impact = await measureDeleteImpact(id);
-        const scope =
-          impact.files === 0
-            ? "No compiled styles reference this breakpoint."
-            : `Affects ${impact.rules} rule${impact.rules === 1 ? "" : "s"} across ${impact.files} file${impact.files === 1 ? "" : "s"}.`;
-        if (
-          !(await confirmDialog({
-            title: `Delete ${target.label}?`,
-            body: `${scope} This cannot be merged into another breakpoint — one Undo restores every touched file.`,
-            confirmLabel: "Delete",
-            danger: true,
-          }))
-        ) {
-          return;
-        }
-        const result = await runDeleteBreakpoint(breakpoints, next, id);
-        setBreakpoints(result.breakpoints);
-        if (result.command) pushCommand(result.command);
-        if (device === id) {
-          const base =
-            result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
-          if (base) setDevice(base.id);
-        }
-      } catch (err) {
-        showToast(cleanError(err), "error");
-      }
-    },
-    [breakpoints, device, pushCommand, showToast],
-  );
 
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
@@ -1344,19 +1227,21 @@ export default function App() {
       setSelectedId: useSelectionStore.getState().setSelectedId,
       dropPageHistory,
       setEditStack,
-      setDevice,
+      setDevice: useCanvasStore.getState().setDevice,
       startPreview,
       showToast,
       setBusy,
       setManagerView,
-      setRefreshKey: (fn) => setRefreshKey(fn),
+      setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
       onTrailingSlash: (s) => setTrailingSlash(s),
     });
+    useCanvasStore.getState().wire({ pushCommand, showToast });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   usePageStoreEffects({ setPageState, setSelectedId: useSelectionStore.getState().setSelectedId, pageStateRef });
   useCollectionSamplesReset();
+  useCanvasStoreEffects({ projectPath: project?.path });
 
   // A window can come up owing a project: one was picked from the menu and the
   // window reloaded to let go of the last one, or (in dev) the code was reloaded
@@ -2580,9 +2465,6 @@ export default function App() {
     };
   }, []);
 
-  // Clicks into the canvas iframe close any open popover (see the module).
-  useEffect(() => installIframeDismissBridge(), []); // [canvas]
-
   useEffect(() => { // [workspace]
     const openViaScope = () => {
       if (!pageStateRef.current.pageState?.editable) return;
@@ -3428,8 +3310,8 @@ export default function App() {
 
   // Track canvas mutations while the code dock is open for conflict detection.
   useEffect(() => { // [canvas]
-    if (codeOpenRef.current) setCanvasSeq((s) => s + 1);
-  }, [model]);
+    if (codeOpenRef.current) bumpCanvasSeq();
+  }, [model, bumpCanvasSeq]);
 
   // The frontmatter as one editable code block (imports + everything else,
   // matching how the file is serialized).
@@ -4061,16 +3943,8 @@ export default function App() {
   // have since moved. Drop it and show nothing until the page has re-rendered
   // and said so again — a marker on the wrong row is worse than none.
   useEffect(() => { // [canvas]
-    setRenderedPaths(null);
-    setNodeStates(null);
-    setNodeClasses(null);
-  }, [model]);
-
-  // What the spacing box is pointing at, drawn over the selected element on the
-  // canvas — see spacingBands.js.
-  const [spacingHover, setSpacingHover] = useState<AppSpacingHover | null>( // [canvas]
-    null,
-  );
+    clearReports();
+  }, [model, clearReports]);
 
   const crumbs: AppCrumb[] = [];
   if (currentPage)

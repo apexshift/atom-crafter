@@ -1,0 +1,167 @@
+// Unit tests for useCanvasStore: state mutations and postMessage protocol isolation.
+
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import type { Breakpoint } from '../src/breakpoints/breakpointEditing.ts';
+import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../src/canvas/canvasQuery.ts';
+
+// ---------------------------------------------------------------------------
+// IPC stub (breakpoints.write is called by updateBreakpoints)
+// ---------------------------------------------------------------------------
+
+vi.mock('../src/ipc/ipc', () => ({
+  ipc: {
+    breakpoints: {
+      write: vi.fn().mockResolvedValue({ ok: true, value: {} }),
+      read: vi.fn().mockResolvedValue({ ok: false }),
+      listModelFiles: vi.fn().mockResolvedValue({ ok: true, value: { files: [] } }),
+    },
+    style: {
+      readFile: vi.fn().mockResolvedValue({ ok: true, value: { css: '' } }),
+      writeFile: vi.fn().mockResolvedValue({ ok: true, value: {} }),
+    },
+  },
+}));
+
+// confirmDialog is only triggered by deleteBreakpointAction; stub it to confirm.
+vi.mock('../src/ui/ConfirmDialog.tsx', () => ({
+  confirmDialog: vi.fn().mockResolvedValue(true),
+}));
+
+// ---------------------------------------------------------------------------
+// Store import (after mocks so ipc is already stubbed)
+// ---------------------------------------------------------------------------
+
+import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
+
+function freshStore() {
+  useCanvasStore.setState({
+    device: 'desktop',
+    breakpoints: DEFAULT_BREAKPOINTS,
+    renderedPaths: null,
+    nodeStates: null,
+    nodeClasses: null,
+    spacingHover: null,
+    refreshKey: 0,
+    canvasSeq: 0,
+    _deps: null,
+  });
+}
+
+afterEach(() => {
+  freshStore();
+  setCanvasFrame(null);
+  vi.clearAllMocks();
+});
+
+// ---------------------------------------------------------------------------
+// State mutation tests
+// ---------------------------------------------------------------------------
+
+describe('device / breakpoints', () => {
+  test('setDevice updates device', () => {
+    useCanvasStore.getState().setDevice('tablet');
+    expect(useCanvasStore.getState().device).toBe('tablet');
+  });
+
+  test('setBreakpoints replaces list', () => {
+    const custom: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    useCanvasStore.getState().setBreakpoints(custom);
+    expect(useCanvasStore.getState().breakpoints).toBe(custom);
+  });
+
+  test('updateBreakpoints sets list and calls ipc.breakpoints.write', async () => {
+    const { ipc } = await import('../src/ipc/ipc');
+    const next: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    useCanvasStore.getState().updateBreakpoints(next);
+    expect(useCanvasStore.getState().breakpoints).toBe(next);
+    expect(ipc.breakpoints.write).toHaveBeenCalledWith({ breakpoints: next });
+  });
+});
+
+describe('canvas reports', () => {
+  test('setRenderedPaths stores the value', () => {
+    const paths = new Set(['0.1', '0.2']);
+    useCanvasStore.getState().setRenderedPaths(paths);
+    expect(useCanvasStore.getState().renderedPaths).toBe(paths);
+  });
+
+  test('setNodeStates stores the value', () => {
+    const states = { hidden: ['0.1'], inert: [] };
+    useCanvasStore.getState().setNodeStates(states);
+    expect(useCanvasStore.getState().nodeStates).toBe(states);
+  });
+
+  test('setNodeClasses stores the value', () => {
+    const classes = { 'comp|0.1': ['btn', 'btn-primary'] };
+    useCanvasStore.getState().setNodeClasses(classes);
+    expect(useCanvasStore.getState().nodeClasses).toBe(classes);
+  });
+
+  test('clearReports nulls renderedPaths, nodeStates, nodeClasses', () => {
+    useCanvasStore.getState().setRenderedPaths(new Set(['0.1']));
+    useCanvasStore.getState().setNodeStates({ hidden: ['0.1'] });
+    useCanvasStore.getState().setNodeClasses({ 'p|0': ['foo'] });
+    useCanvasStore.getState().clearReports();
+    const s = useCanvasStore.getState();
+    expect(s.renderedPaths).toBeNull();
+    expect(s.nodeStates).toBeNull();
+    expect(s.nodeClasses).toBeNull();
+  });
+});
+
+describe('refreshKey / canvasSeq', () => {
+  test('setRefreshKey increments via fn', () => {
+    useCanvasStore.getState().setRefreshKey((k) => k + 1);
+    expect(useCanvasStore.getState().refreshKey).toBe(1);
+  });
+
+  test('bumpCanvasSeq increments canvasSeq', () => {
+    useCanvasStore.getState().bumpCanvasSeq();
+    useCanvasStore.getState().bumpCanvasSeq();
+    expect(useCanvasStore.getState().canvasSeq).toBe(2);
+  });
+});
+
+describe('spacingHover', () => {
+  test('setSpacingHover stores and clears hover', () => {
+    useCanvasStore.getState().setSpacingHover({ kind: 'padding' });
+    expect(useCanvasStore.getState().spacingHover?.kind).toBe('padding');
+    useCanvasStore.getState().setSpacingHover(null);
+    expect(useCanvasStore.getState().spacingHover).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// postMessage protocol: tellCanvas forms correct messages without a real iframe
+// ---------------------------------------------------------------------------
+
+describe('postMessage protocol (canvasQuery.ts)', () => {
+  test('tellCanvas sends type-tagged message to stub frame', () => {
+    const messages: Array<Record<string, unknown>> = [];
+    const stub: CanvasFrame = {
+      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+    };
+    setCanvasFrame(stub);
+    tellCanvas({ type: 'avb:patch-now', payload: 'x' });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ type: 'avb:patch-now', payload: 'x' });
+  });
+
+  test('queryCanvas sends avb:query with id and path, resolves null when no response', async () => {
+    const messages: Array<Record<string, unknown>> = [];
+    const stub: CanvasFrame = {
+      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+    };
+    setCanvasFrame(stub);
+    // Don't send a reply — the promise should resolve null on timeout (we just check the sent message).
+    const promise = queryCanvas('0.1', ['div'], [], []);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ type: 'avb:query', path: '0.1', selectors: ['div'] });
+    expect(typeof messages[0].id).toBe('number');
+    // Clean up the pending query.
+    setCanvasFrame(null);
+    const result = await promise;
+    expect(result).toBeNull();
+  });
+});
