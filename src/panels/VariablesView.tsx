@@ -11,7 +11,7 @@ import ColorSwatch from '../style-panel/components/ColorSwatch';
 import VariableConnect from '../style-panel/VariableConnect';
 import EasingEditor, { MiniCurve } from '../style-panel/EasingEditor';
 import { easingToBezier, isEasing } from '../style-panel/lib/transition';
-import { setHost } from '../style-panel/lib/host';
+import { useStyleStore } from '../style-panel/useStyleStore';
 import { popupBox, POPUP_GAP } from '../ui/Select.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../ui/CustomValueEditor.jsx';
 import '../style-panel/utilities.css';
@@ -568,7 +568,7 @@ export default function VariablesView({
   // unless an element is selected. Set it here too, so a chip can be swapped
   // from this sheet on its own.
   useEffect(() => {
-    setHost({ projectPath: project.path });
+    useStyleStore.getState().setHostData({ projectPath: project.path });
   }, [project.path]);
 
   const file = files.find((f) => f.rel === selected?.file);

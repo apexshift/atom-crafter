@@ -1,0 +1,208 @@
+// Unit tests for useStyleStore: setHostData patches, no-op coalescing,
+// setDifferingBreakpoints, and subscriber notification.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useStyleStore } from '../src/style-panel/useStyleStore'
+import type { HostData } from '../src/style-panel/useStyleStore'
+
+const INITIAL: HostData = {
+  projectPath: null,
+  nodes: [],
+  selectedId: null,
+  device: 'desktop',
+  files: [],
+  astroFiles: [],
+  openFilePath: null,
+  historyTick: 0,
+  renderedClasses: [],
+  projectClasses: [],
+  differingBreakpoints: [],
+  writeStyleNode: null,
+  selectNode: null,
+  addClass: null,
+  onSpacingHover: null,
+  pathOf: null,
+  recordUndo: null,
+}
+
+function resetStore() {
+  useStyleStore.setState({ ...INITIAL })
+}
+
+beforeEach(resetStore)
+afterEach(resetStore)
+
+// ---------------------------------------------------------------------------
+// setHostData — data fields
+// ---------------------------------------------------------------------------
+
+describe('setHostData — data fields', () => {
+  it('patches projectPath', () => {
+    useStyleStore.getState().setHostData({ projectPath: '/project/foo' })
+    expect(useStyleStore.getState().projectPath).toBe('/project/foo')
+  })
+
+  it('patches selectedId', () => {
+    useStyleStore.getState().setHostData({ selectedId: 'node-123' })
+    expect(useStyleStore.getState().selectedId).toBe('node-123')
+  })
+
+  it('patches device', () => {
+    useStyleStore.getState().setHostData({ device: 'tablet' })
+    expect(useStyleStore.getState().device).toBe('tablet')
+  })
+
+  it('patches historyTick', () => {
+    useStyleStore.getState().setHostData({ historyTick: 7 })
+    expect(useStyleStore.getState().historyTick).toBe(7)
+  })
+
+  it('patches nodes array', () => {
+    const nodes = [{ id: 'a', kind: 'div' }]
+    useStyleStore.getState().setHostData({ nodes })
+    expect(useStyleStore.getState().nodes).toBe(nodes)
+  })
+
+  it('patches multiple fields in one call', () => {
+    useStyleStore.getState().setHostData({ projectPath: '/foo', device: 'mobile', historyTick: 3 })
+    const s = useStyleStore.getState()
+    expect(s.projectPath).toBe('/foo')
+    expect(s.device).toBe('mobile')
+    expect(s.historyTick).toBe(3)
+  })
+
+  it('does not clobber untouched fields', () => {
+    useStyleStore.getState().setHostData({ projectPath: '/foo' })
+    useStyleStore.getState().setHostData({ device: 'tablet' })
+    expect(useStyleStore.getState().projectPath).toBe('/foo')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// setHostData — callback fields
+// ---------------------------------------------------------------------------
+
+describe('setHostData — callback fields', () => {
+  it('sets writeStyleNode', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostData({ writeStyleNode: fn })
+    expect(useStyleStore.getState().writeStyleNode).toBe(fn)
+    useStyleStore.getState().writeStyleNode?.('node-1', 'color: red')
+    expect(fn).toHaveBeenCalledWith('node-1', 'color: red')
+  })
+
+  it('sets selectNode', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostData({ selectNode: fn })
+    useStyleStore.getState().selectNode?.('node-abc')
+    expect(fn).toHaveBeenCalledWith('node-abc')
+  })
+
+  it('sets addClass', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostData({ addClass: fn })
+    useStyleStore.getState().addClass?.('my-class')
+    expect(fn).toHaveBeenCalledWith('my-class')
+  })
+
+  it('sets pathOf', () => {
+    const fn = vi.fn(() => '0.1.2')
+    useStyleStore.getState().setHostData({ pathOf: fn })
+    expect(useStyleStore.getState().pathOf?.('node-1')).toBe('0.1.2')
+  })
+
+  it('sets recordUndo', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostData({ recordUndo: fn })
+    const cmd = { undo: vi.fn(), redo: vi.fn() }
+    useStyleStore.getState().recordUndo?.(cmd)
+    expect(fn).toHaveBeenCalledWith(cmd)
+  })
+
+  it('clears callbacks by setting null', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostData({ writeStyleNode: fn })
+    useStyleStore.getState().setHostData({ writeStyleNode: null })
+    expect(useStyleStore.getState().writeStyleNode).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// setHostData — no-op coalescing
+// ---------------------------------------------------------------------------
+
+describe('setHostData — no-op coalescing', () => {
+  it('does not trigger subscriber when nothing changes', () => {
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setHostData({ projectPath: null }) // already null
+    expect(listener).not.toHaveBeenCalled()
+
+    unsub()
+  })
+
+  it('triggers subscriber when a field changes', () => {
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setHostData({ projectPath: '/new' })
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsub()
+  })
+
+  it('triggers exactly once for a multi-field patch', () => {
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setHostData({ projectPath: '/new', device: 'mobile' })
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsub()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// setDifferingBreakpoints
+// ---------------------------------------------------------------------------
+
+describe('setDifferingBreakpoints', () => {
+  it('updates differingBreakpoints', () => {
+    useStyleStore.getState().setDifferingBreakpoints(['mobile', 'tablet'])
+    expect(useStyleStore.getState().differingBreakpoints).toEqual(['mobile', 'tablet'])
+  })
+
+  it('does not trigger subscriber when ids are the same', () => {
+    useStyleStore.getState().setDifferingBreakpoints(['mobile'])
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setDifferingBreakpoints(['mobile'])
+    expect(listener).not.toHaveBeenCalled()
+
+    unsub()
+  })
+
+  it('triggers subscriber when ids change', () => {
+    useStyleStore.getState().setDifferingBreakpoints(['mobile'])
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setDifferingBreakpoints(['mobile', 'tablet'])
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsub()
+  })
+
+  it('clears to empty array', () => {
+    useStyleStore.getState().setDifferingBreakpoints(['mobile'])
+    useStyleStore.getState().setDifferingBreakpoints([])
+    expect(useStyleStore.getState().differingBreakpoints).toEqual([])
+  })
+})

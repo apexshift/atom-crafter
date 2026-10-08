@@ -1,10 +1,9 @@
-// The app state the style panel reads.
+// Style-panel host types and utilities.
 //
-// EmbedEditor takes no props — in moden it read the Webflow Designer through
-// an ambient global. The same shape works here: App pushes the current
-// project, page model and selection in, and the adapter below (webflow.ts)
-// answers the panel's questions from it. One panel, one selection, so a
-// module-level record is enough.
+// The live state now lives in useStyleStore (src/style-panel/useStyleStore.ts).
+// setHost / getHost / onHostChange are kept as thin wrappers so the many
+// callers in lib/ and EmbedEditor.tsx don't need mass-migration in this pass;
+// they migrate when StylePanelContext is extracted in #499.
 
 export type HostNode = {
   id: string
@@ -101,25 +100,11 @@ export type UndoCommand = {
   redo: () => void | Promise<void>
 }
 
-const state: HostState = {
-  projectPath: null,
-  nodes: [],
-  selectedId: null,
-  pathOf: null,
-  historyTick: 0,
-  device: 'desktop',
-  files: [],
-  astroFiles: [],
-  openFilePath: null,
-  renderedClasses: [],
-  projectClasses: [],
-  writeStyleNode: null,
-  selectNode: null,
-  recordUndo: null,
-  addClass: null,
-  onSpacingHover: null,
-  differingBreakpoints: [],
-}
+import { useStyleStore } from '../useStyleStore'
+
+// ---------------------------------------------------------------------------
+// Modifiers — unchanged; no relation to the host-data store.
+// ---------------------------------------------------------------------------
 
 // Which modifiers are held, from wherever they were pressed.
 //
@@ -148,44 +133,42 @@ export function onModifiers(fn: (held: Modifiers) => void) {
   return () => { modifierListeners.delete(fn) }
 }
 
-const listeners = new Set<() => void>()
+// ---------------------------------------------------------------------------
+// setHost / getHost / onHostChange — thin wrappers over useStyleStore.
+//
+// Callers in lib/ and EmbedEditor migrate to the store directly in #499.
+// The wrappers preserve the exact same contract callers relied on:
+//   - setHost writes synchronously (the store updates atomically)
+//   - getHost() returns the current state snapshot
+//   - onHostChange fires async (via microtask) so subscribers that call
+//     React setState are never invoked while another component is rendering
+// ---------------------------------------------------------------------------
 
-// Listeners are told on a microtask, not inline: the panel sets the host DURING its
-// render (see StylePanel, which has to, so children don't mount against an empty
-// bridge), and calling a subscriber there updates one component while another is
-// rendering — exactly what React warns about. The state itself is written
-// synchronously, so anything reading getHost() still sees it at once. Coalesced, so a
-// render that patches several fields wakes subscribers once.
 let notifying = false
-function notifyHost() {
+const hostChangeListeners = new Set<() => void>()
+
+// One store subscription drives all onHostChange listeners. Microtask-coalesced
+// so a single render that patches many fields wakes all listeners only once.
+useStyleStore.subscribe(() => {
   if (notifying) return
   notifying = true
   queueMicrotask(() => {
     notifying = false
-    for (const fn of listeners) fn()
+    for (const fn of hostChangeListeners) fn()
   })
-}
+})
 
-export function setHost(patch: Partial<HostState>) {
-  let changed = false
-  for (const [k, v] of Object.entries(patch)) {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    if ((state as Record<string, unknown>)[k] !== v) {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      ;(state as Record<string, unknown>)[k] = v
-      changed = true
-    }
-  }
-  if (changed) notifyHost()
+export function setHost(patch: Partial<HostState>): void {
+  useStyleStore.getState().setHostData(patch)
 }
 
 export function getHost(): HostState {
-  return state
+  return useStyleStore.getState() as HostState
 }
 
 export function onHostChange(fn: () => void): () => void {
-  listeners.add(fn)
-  return () => { listeners.delete(fn) }
+  hostChangeListeners.add(fn)
+  return () => { hostChangeListeners.delete(fn) }
 }
 
 // Depth-first walk of the page model.

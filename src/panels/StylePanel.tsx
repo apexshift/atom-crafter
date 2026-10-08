@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
-import { setHost, type HostNode, type HostState, type SpacingHover, type UndoCommand } from '../style-panel/lib/host.ts';
+import { useStyleStore } from '../style-panel/useStyleStore';
+import type { HostNode, HostState, SpacingHover, UndoCommand } from '../style-panel/lib/host.ts';
 import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import '../style-panel/utilities.css';
@@ -121,13 +122,13 @@ export default function StylePanel({
     projectClasses: projectClasses || [],
     historyTick: historyTick || 0,
   };
-  setHost(hostPatch);
-  // Same render-not-effect reasoning as setHost above: EmbedEditor's cascade
-  // math reads this synchronously on mount, before its own effects run.
+  useStyleStore.getState().setHostData(hostPatch);
+  // Same render-not-effect reasoning as above: EmbedEditor's cascade math reads
+  // the store synchronously on mount, before its own effects run.
   if (breakpoints) setBreakpoints(breakpoints);
 
   useEffect(() => {
-    setHost(hostPatch);
+    useStyleStore.getState().setHostData(hostPatch);
   }, [project?.path, model, node?.id, device, files, astroFiles, openFilePath, onWriteStyleNode, onSelectNode, onRecordUndo, onAddClass, onSpacingHover, renderedClasses, projectClasses, historyTick]);
 
   // The panel's popups (clip path, transitions, background, grid) are portaled
