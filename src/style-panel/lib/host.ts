@@ -5,6 +5,9 @@
 // callers in lib/ and EmbedEditor.tsx don't need mass-migration in this pass;
 // they migrate when StylePanelContext is extracted in #499.
 
+import { useStyleStore } from '../useStyleStore'
+import type { HostData } from '../useStyleStore'
+
 export type HostNode = {
   id: string
   kind: string
@@ -100,8 +103,6 @@ export type UndoCommand = {
   redo: () => void | Promise<void>
 }
 
-import { useStyleStore } from '../useStyleStore'
-
 // ---------------------------------------------------------------------------
 // Modifiers — unchanged; no relation to the host-data store.
 // ---------------------------------------------------------------------------
@@ -162,8 +163,8 @@ export function setHost(patch: Partial<HostState>): void {
   useStyleStore.getState().setHostData(patch)
 }
 
-export function getHost(): HostState {
-  return useStyleStore.getState() as HostState
+export function getHost(): HostData {
+  return useStyleStore.getState()
 }
 
 export function onHostChange(fn: () => void): () => void {
