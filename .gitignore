@@ -6,6 +6,9 @@ release/
 # Generated at dev-server startup by scripts/widget-usage.mjs
 src/catalogue/widget-usage.json
 
+# Agent worktrees — ephemeral scratch space, never commit
+.claude/worktrees/
+
 # Signing material and credentials — never commit these
 .env
 .env.*

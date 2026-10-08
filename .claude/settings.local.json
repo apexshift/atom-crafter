@@ -180,7 +180,8 @@
       "Bash(awk -F: '{print NR\": \"$0}')",
       "Bash(awk *)",
       "Bash(echo \"=== exit: $? ===\")",
-      "Bash(npx eslint *)"
+      "Bash(npx eslint *)",
+      "Bash(gh auth *)"
     ]
   }
 }
