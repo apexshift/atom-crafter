@@ -23,9 +23,9 @@
   background: conic-gradient(
     from var(--tour-angle),
     transparent 0%,
-    var(--color-info) 20%,
+    var(--coach-mark-accent) 20%,
     #8b5cf6 40%,
-    var(--color-info) 60%,
+    var(--coach-mark-accent) 60%,
     transparent 80%
   );
   animation: tour-spin 2.4s linear infinite;
@@ -50,11 +50,11 @@
 
 .coach-mark__card {
   width: 300px;
-  background: var(--color-bg-surface-overlay);
-  border: 1px solid var(--color-border-strong);
-  border-left: 3px solid var(--color-info);
-  border-radius: var(--radius-sm);
-  padding: var(--space-6);
+  background: var(--coach-mark-bg);
+  border: 1px solid var(--coach-mark-border-color);
+  border-left: 3px solid var(--coach-mark-accent);
+  border-radius: var(--coach-mark-radius);
+  padding: var(--coach-mark-padding);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
@@ -62,13 +62,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--coach-mark-header-margin-bottom);
 }
 
 .coach-mark__step {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-info);
+  font-size: var(--coach-mark-step-font-size);
+  font-weight: var(--coach-mark-step-font-weight);
+  color: var(--coach-mark-step-color);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -83,16 +83,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-tertiary);
-  font-size: var(--font-size-sm);
+  color: var(--coach-mark-dismiss-color);
+  font-size: var(--coach-mark-dismiss-font-size);
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: var(--coach-mark-radius);
   line-height: 1;
 }
 
 .coach-mark__dismiss-x:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  background: var(--coach-mark-dismiss-bg-hover);
+  color: var(--coach-mark-dismiss-color-hover);
 }
 
 /* ── Hint banner (shown when anchored to altTarget) ─────────────────────────── */
@@ -101,35 +101,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  background: var(--color-info-bg);
-  border: 1px solid var(--color-info-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-5);
+  gap: var(--coach-mark-gap);
+  background: var(--coach-mark-hint-bg);
+  border: 1px solid var(--coach-mark-hint-border-color);
+  border-radius: var(--coach-mark-radius);
+  padding: var(--coach-mark-hint-padding);
+  margin-bottom: var(--coach-mark-hint-margin-bottom);
 }
 
 .coach-mark__hint-text {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  font-size: var(--coach-mark-hint-font-size);
+  color: var(--coach-mark-hint-color);
   line-height: 1.4;
 }
 
 /* ── Title and body ─────────────────────────────────────────────────────────── */
 
 .coach-mark__title {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin: 0 0 var(--space-3);
+  font-size: var(--coach-mark-title-font-size);
+  font-weight: var(--coach-mark-title-font-weight);
+  color: var(--coach-mark-title-color);
+  margin: 0 0 var(--coach-mark-title-margin-bottom);
   line-height: 1.3;
 }
 
 .coach-mark__body {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  font-size: var(--coach-mark-body-font-size);
+  color: var(--coach-mark-body-color);
   line-height: 1.55;
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--coach-mark-body-margin-bottom);
 }
 
 /* ── Controls ───────────────────────────────────────────────────────────────── */
@@ -137,7 +137,7 @@
 .coach-mark__controls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--coach-mark-controls-gap);
 }
 
 .coach-mark__controls-right {
@@ -149,34 +149,34 @@
   border: none;
   cursor: pointer;
   font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  height: var(--size-control-sm);
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-sm);
+  font-size: var(--coach-mark-btn-font-size);
+  font-weight: var(--coach-mark-btn-font-weight);
+  height: var(--coach-mark-btn-height);
+  padding: 0 var(--coach-mark-btn-padding-x);
+  border-radius: var(--coach-mark-radius);
   display: inline-flex;
   align-items: center;
   transition: background 120ms, color 120ms;
 }
 
 .coach-mark__btn--primary {
-  background: var(--color-info);
-  color: var(--color-text-inverse);
+  background: var(--coach-mark-btn-primary-bg);
+  color: var(--coach-mark-btn-primary-color);
 }
 
 .coach-mark__btn--primary:hover {
-  background: var(--color-accent);
-  color: var(--color-accent-inverse);
+  background: var(--coach-mark-btn-primary-bg-hover);
+  color: var(--coach-mark-btn-primary-color-hover);
 }
 
 .coach-mark__btn--ghost {
   background: transparent;
-  color: var(--color-text-tertiary);
+  color: var(--coach-mark-btn-ghost-color);
 }
 
 .coach-mark__btn--ghost:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  background: var(--coach-mark-btn-ghost-bg-hover);
+  color: var(--coach-mark-btn-ghost-color-hover);
 }
 
 /* ── Arrow ──────────────────────────────────────────────────────────────────── */
@@ -185,8 +185,8 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  background: var(--color-bg-surface-overlay);
-  border: 1px solid var(--color-border-strong);
+  background: var(--coach-mark-bg);
+  border: 1px solid var(--coach-mark-border-color);
   transform: rotate(45deg);
 }
 

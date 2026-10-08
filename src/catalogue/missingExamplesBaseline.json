@@ -200,7 +200,6 @@
     "style-panel/lib/transform.ts",
     "style-panel/lib/transition.ts",
     "style-panel/lib/types.ts",
-    "style-panel/lib/webflow.ts",
     "style-panel/shared/color.ts",
     "style-panel/shared/dom-safety.ts",
     "style-panel/shared/storage.ts",

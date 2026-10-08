@@ -32,7 +32,7 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
     for (const [prop, longhand] of ([
       ['inset', 'top'],
       ['outline', 'outline-color'],
-      ['border-top', 'border-top-width'],
+      ['border-top', 'border-top-style'],
       ['border-left', 'border-left-style'],
       ['columns', 'column-count'],
       ['column-rule', 'column-rule-width'],

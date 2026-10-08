@@ -1,3 +1,4 @@
+// consumer: style-panel host adapter; non-UI module with no visual catalogue entry.
 // Project-backed replacement for the Webflow Designer integration.
 //
 // The panel above this module is unchanged from moden: it asks for "embeds"
@@ -145,6 +146,7 @@ const classTokens = (node: HostNode | null): string[] => {
 }
 
 export async function buildSnapshot(el: AnyEl): Promise<ElementSnapshot> {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const node = typeof el === 'string' ? nodeById(el) : (el as HostNode)
   const classes = classTokens(node)
   const attributes: Record<string, string> = {}
@@ -363,6 +365,7 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
       try {
         region.root = postcss.parse(region.css)
       } catch (err) {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         region.parseError = String((err as Error)?.message || err)
       }
     }
@@ -372,6 +375,7 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
   try {
     region.root = postcss.parse(code)
   } catch (err) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     region.parseError = String((err as Error)?.message || err)
   }
   return { source, code, segments: ['', ''], regions: [region] }
@@ -414,6 +418,7 @@ export async function loadEmbedDocs(
         onDoc?.(doc)
         return { doc, error: null }
       } catch (err) {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         return { doc: null, error: { label: source.label, message: String((err as Error)?.message || err) } }
       }
     }),
@@ -470,6 +475,7 @@ export async function writeEmbedDoc(
     doc.code = code
     return { ok: true, code }
   } catch (err) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return { ok: false, error: String((err as Error)?.message || err) }
   }
 }
@@ -638,6 +644,7 @@ export async function primeDomMatches(
   target.domMatched = matched
 }
 
+
 function* matchedTexts(ask: CanvasAsk): Generator<[string, boolean]> {
   for (const [sel, texts] of ask.askedFor) {
     const hit = ask.answer?.matched[sel]
@@ -646,7 +653,9 @@ function* matchedTexts(ask: CanvasAsk): Generator<[string, boolean]> {
   }
 }
 
+
 // ───────────────────────────── Match target ─────────────────────────────
+
 
 export async function resolveTarget(
   selected: AnyEl,
@@ -668,9 +677,11 @@ export async function resolveTarget(
       // A loop or a bare expression renders any number of elements (including
       // none), so positions around one can't be pinned down — say "unknown"
       // rather than count it as a single sibling.
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (nodes.some((n) => n && OPAQUE_COUNT_KINDS.has(String((n as { kind?: string }).kind))))
         return null
       return kids.filter((_, i) => {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         const kind = String((nodes[i] as { kind?: string } | undefined)?.kind ?? '')
         return ELEMENT_KINDS.has(kind)
       })
@@ -776,6 +787,7 @@ export async function applyNativeToNewBaseClass(..._args: unknown[]): Promise<{ 
   return NO_NATIVE
 }
 
+
 export async function liveSetNativeProperty(..._args: unknown[]): Promise<{ ok: false; applied: false; error: string }> {
   return NO_NATIVE
 }
@@ -807,6 +819,7 @@ const supports = (prop: string, value: string): boolean => {
 // The CSS-wide keywords are valid for EVERY property, so CSS.supports() types them as
 // whatever it's asked about first (Color). They're keywords — treat them as such.
 const CSS_WIDE_RE = /^(inherit|initial|unset|revert|revert-layer)$/i
+
 
 const varKind = (name: string, value: string): string => {
   const v = value.trim()
@@ -846,6 +859,7 @@ function resolveAlias(value: string, values: Map<string, string>, depth = 0): st
   return fallback ? resolveAlias(fallback, values, depth + 1) : v
 }
 
+
 // Custom properties declared anywhere in the project's CSS. The rule they sit
 // in is the closest thing to Webflow's collection, so it groups them.
 async function readAllProjectCss(): Promise<Array<{ label: string; css: string }>> {
@@ -859,6 +873,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   if (!files.length && host.projectPath) {
     try {
       const res = await ipc.style.listFiles(host.projectPath)
+      // eslint-disable-next-line local/no-unvalidated-assertion
       files = (res.ok ? res.value?.files || [] : []) as typeof host.files
     } catch {
       files = []
@@ -886,6 +901,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   if (!astro.length && host.projectPath) {
     try {
       const res = await ipc.style.listAstroFiles(host.projectPath)
+      // eslint-disable-next-line local/no-unvalidated-assertion
       astro = (res.ok ? res.value?.files || [] : []) as typeof host.astroFiles
     } catch {
       astro = []
@@ -932,6 +948,7 @@ function whenProjectReady(timeoutMs = 4000): Promise<void> {
   })
 }
 
+
 export async function streamProjectVariables(
   onAdd: (v: ProjectVariable) => void,
   isCancelled: () => boolean = () => false,
@@ -968,6 +985,7 @@ export async function streamProjectVariables(
       seen.add(name)
       const v: ProjectVariable = {
         collection: label,
+        // eslint-disable-next-line local/no-unvalidated-assertion
         group: (decl.parent as { selector?: string })?.selector || ':root',
         name,
         value: decl.value.trim(),

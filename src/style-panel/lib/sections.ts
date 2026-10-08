@@ -182,6 +182,9 @@ const NO_CONTROL: ReadonlySet<string> = new Set([
   'inset',
   'outline',
   'border-top', 'border-right', 'border-bottom', 'border-left',
+  'border-top-width', 'border-top-color', 'border-right-width', 'border-right-color',
+  'border-bottom-width', 'border-bottom-color', 'border-left-width', 'border-left-color',
+  'grid-area', 'grid-column-start', 'grid-column-end', 'grid-row-start', 'grid-row-end',
   'columns', 'column-rule',
 ])
 

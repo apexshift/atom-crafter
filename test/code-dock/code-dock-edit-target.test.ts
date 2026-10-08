@@ -29,7 +29,7 @@ describe('code dock edit-target chrome', () => {
         path: '/proj/src/components/Hero.astro',
         projectPath: '/proj',
       })
-    ).toEqual({ name: 'Hero', path: 'src/components/Hero.astro' });
+    ).toEqual({ kind: 'component', name: 'Hero', path: 'src/components/Hero.astro' });
   });
 
   test('shows name + relative path for a layout file', () => {
@@ -40,7 +40,7 @@ describe('code dock edit-target chrome', () => {
         path: '/proj/src/layouts/BaseLayout.astro',
         projectPath: '/proj',
       })
-    ).toEqual({ name: 'BaseLayout', path: 'src/layouts/BaseLayout.astro' });
+    ).toEqual({ kind: 'component', name: 'BaseLayout', path: 'src/layouts/BaseLayout.astro' });
   });
 
   test('falls back to basename when projectPath does not prefix the file', () => {
@@ -51,6 +51,6 @@ describe('code dock edit-target chrome', () => {
         path: '/elsewhere/Card.astro',
         projectPath: '/proj',
       })
-    ).toEqual({ name: 'Card', path: 'Card.astro' });
+    ).toEqual({ kind: 'component', name: 'Card', path: 'Card.astro' });
   });
 });

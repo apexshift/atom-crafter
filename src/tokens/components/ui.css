@@ -228,4 +228,85 @@
   /* Selected menu item text color. */
   --segmented-control-menu-item-color-selected: var(--color-info);
 
+  /* ── CoachMark (tour card + highlight ring) ─────────────────────────────── */
+
+  /* Card surface background. */
+  --coach-mark-bg: var(--color-bg-surface-overlay);
+  /* Card border color. */
+  --coach-mark-border-color: var(--color-border-strong);
+  /* Accent/info color (ring gradient, left border stripe, step label, primary button). */
+  --coach-mark-accent: var(--color-info);
+  /* Hint banner background. */
+  --coach-mark-hint-bg: var(--color-info-bg);
+  /* Hint banner border color. */
+  --coach-mark-hint-border-color: var(--color-info-border);
+  /* Card and hint corner radius. */
+  --coach-mark-radius: var(--radius-sm);
+  /* Card inner padding. */
+  --coach-mark-padding: var(--space-6);
+  /* Header bottom gap and hint gap between icon and text. */
+  --coach-mark-gap: var(--space-4);
+  /* Hint banner padding. */
+  --coach-mark-hint-padding: var(--space-3) var(--space-4);
+  /* Hint banner bottom margin. */
+  --coach-mark-hint-margin-bottom: var(--space-5);
+  /* Step label font size. */
+  --coach-mark-step-font-size: var(--font-size-xs);
+  /* Step label font weight. */
+  --coach-mark-step-font-weight: var(--font-weight-medium);
+  /* Step label color. */
+  --coach-mark-step-color: var(--color-info);
+  /* Dismiss button default color. */
+  --coach-mark-dismiss-color: var(--color-text-tertiary);
+  /* Dismiss button font size. */
+  --coach-mark-dismiss-font-size: var(--font-size-sm);
+  /* Dismiss button hover background. */
+  --coach-mark-dismiss-bg-hover: var(--color-bg-hover);
+  /* Dismiss button hover color. */
+  --coach-mark-dismiss-color-hover: var(--color-text-primary);
+  /* Title font size. */
+  --coach-mark-title-font-size: var(--font-size-md);
+  /* Title font weight. */
+  --coach-mark-title-font-weight: var(--font-weight-semibold);
+  /* Title color. */
+  --coach-mark-title-color: var(--color-text-primary);
+  /* Title bottom margin. */
+  --coach-mark-title-margin-bottom: var(--space-3);
+  /* Body text font size. */
+  --coach-mark-body-font-size: var(--font-size-sm);
+  /* Body text color. */
+  --coach-mark-body-color: var(--color-text-secondary);
+  /* Hint text font size. */
+  --coach-mark-hint-font-size: var(--font-size-sm);
+  /* Hint text color. */
+  --coach-mark-hint-color: var(--color-text-secondary);
+  /* Action button height. */
+  --coach-mark-btn-height: var(--size-control-sm);
+  /* Action button horizontal padding. */
+  --coach-mark-btn-padding-x: var(--space-5);
+  /* Action button font size. */
+  --coach-mark-btn-font-size: var(--font-size-sm);
+  /* Action button font weight. */
+  --coach-mark-btn-font-weight: var(--font-weight-medium);
+  /* Primary button background. */
+  --coach-mark-btn-primary-bg: var(--color-info);
+  /* Primary button text color. */
+  --coach-mark-btn-primary-color: var(--color-text-inverse);
+  /* Primary button hover background. */
+  --coach-mark-btn-primary-bg-hover: var(--color-accent);
+  /* Primary button hover text color. */
+  --coach-mark-btn-primary-color-hover: var(--color-accent-inverse);
+  /* Ghost button hover background. */
+  --coach-mark-btn-ghost-bg-hover: var(--color-bg-hover);
+  /* Ghost button default color. */
+  --coach-mark-btn-ghost-color: var(--color-text-tertiary);
+  /* Ghost button hover color. */
+  --coach-mark-btn-ghost-color-hover: var(--color-text-primary);
+  /* Controls row gap. */
+  --coach-mark-controls-gap: var(--space-3);
+  /* Body bottom margin. */
+  --coach-mark-body-margin-bottom: var(--space-6);
+  /* Header bottom margin. */
+  --coach-mark-header-margin-bottom: var(--space-4);
+
 }

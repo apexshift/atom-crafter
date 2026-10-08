@@ -9,5 +9,6 @@
   "src/prototypes/props-gate/prototype.css": 84,
   "src/style-panel/embed-editor.css": 19,
   "src/style-panel/utilities.css": 4,
-  "src/styles.css": 818
+  "src/styles.css": 820,
+  "src/ui/CoachMark.css": 1
 }
