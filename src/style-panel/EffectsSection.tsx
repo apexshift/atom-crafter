@@ -530,6 +530,7 @@ function AxisInput({ type, label, value, placeholder, busy, onPreview, onLive, o
   })
   return (
     <div className="embed-editor_size-row">
+      {/* eslint-disable-next-line local/no-unvalidated-assertion */}
       <span className="embed-editor_size-label embed-editor_bg-caption embed-editor_transform-axis" aria-hidden="true">{transformAxisIcon(type, label.toLowerCase() as 'x' | 'y' | 'z')}</span>
       <div className="embed-editor_shadow-field">
         <DragSlider
@@ -797,9 +798,14 @@ function EasingField({ value, busy, onCommit, onEditEasing }: { value: string; b
   )
 }
 
+
+
+
 function TransitionEditor({ transition, busy, onChange, onEditEasing }: { transition: Transition; busy: boolean; onChange: (p: Partial<Transition>, live: boolean) => void; onEditEasing: () => void }) {
   const options: SelectOption<string>[] = TRANSITION_GROUPS.flatMap((g) => [
+    // eslint-disable-next-line local/no-unvalidated-assertion
     { value: `__h_${g.heading}`, label: g.heading, heading: true } as SelectOption<string>,
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ...g.items.map((it) => ({ value: it.value, label: it.label, indent: true } as SelectOption<string>)),
   ])
   return (

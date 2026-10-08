@@ -38,6 +38,7 @@ export function replaceFrontmatter(source: string, frontmatter: string): string 
 export function syntaxNodes<T extends ts.Node>(file: ts.SourceFile, kind: ts.SyntaxKind): T[] {
   const results: T[] = [];
   function visit(node: ts.Node) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (node.kind === kind) results.push(node as T);
     ts.forEachChild(node, visit);
   }

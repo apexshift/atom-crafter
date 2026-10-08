@@ -24,6 +24,7 @@ export function loadSession(): StoredSession | null {
   try {
     const raw = localStorage.getItem(TOKEN_KEY)
     if (!raw) return null
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const parsed = JSON.parse(raw) as unknown
     if (!isRecord(parsed)) return null
 

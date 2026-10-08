@@ -319,6 +319,7 @@ function disconnectDependentLoops(list: Node[] | null | undefined, vars: string[
       if (h && vars.some((v) => readsVar(h.data, v))) {
         n.head = `[].map((${h.item}${h.index ? `, ${h.index}` : ''}) => (`;
       }
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const shadowed = new Set([h?.item, h?.index].filter(Boolean) as string[]);
       const rest = vars.filter((v) => !shadowed.has(v));
       if (rest.length) disconnectDependentLoops(n.children, rest);
@@ -584,6 +585,7 @@ function loopVarsAt(nodes: Node[], id: string): string[] {
       if (Array.isArray(n.children)) {
         const next =
           n.kind === 'map'
+            // eslint-disable-next-line local/no-unvalidated-assertion
             ? [...scope, ...[parseLoopHead(n.head)?.item, parseLoopHead(n.head)?.index].filter(Boolean) as string[]]
             : scope;
         if (walk(n.children, next)) return true;
@@ -861,7 +863,9 @@ export function duplicateNode(model: PageModel, nodeId: string): DuplicateNodeRe
   return { model: next, newNodeId: clone.id };
 }
 
+
 function schemaNames(tag: string | undefined): Set<string> {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return new Set((getElementSchema(tag) as { name: string }[]).map((f) => f.name));
 }
 
@@ -1066,6 +1070,7 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
   };
 }
 
+
 // Paste placement only: into layout / non-void elements / components with a
 // default slot. Richer nesting rules live in insertTarget.js for the palette.
 function pasteHostAcceptsChildren(node: Node, insertables: Insertable[]): boolean {
@@ -1097,6 +1102,7 @@ export function insertComponent(
       if (!draft.imports.some((i) => i.name === options.name)) {
         draft.imports.push({
           name: options.name,
+          // eslint-disable-next-line local/no-unvalidated-assertion
           path: chooseImportPath(draft, options.importPaths || {}) as string,
         });
       }
@@ -1144,6 +1150,7 @@ export function insertAstroAsset(
   };
 }
 
+
 export function replaceWithComponent(
   model: PageModel,
   options: ReplaceWithComponentOptions
@@ -1156,6 +1163,7 @@ export function replaceWithComponent(
       if (!draft.imports.some((i) => i.name === options.name)) {
         draft.imports.push({
           name: options.name,
+          // eslint-disable-next-line local/no-unvalidated-assertion
           path: chooseImportPath(draft, options.importPaths || {}) as string,
         });
       }
@@ -1195,6 +1203,7 @@ export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): Pa
         if (!draft.imports.some((i) => i.name === r.name)) {
           draft.imports.push({
             name: r.name,
+            // eslint-disable-next-line local/no-unvalidated-assertion
             path: chooseImportPath(draft, r.paths) as string,
           });
         }

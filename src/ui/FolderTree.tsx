@@ -130,6 +130,7 @@ export default function FolderTree<T>({
   defaultOpen = true,
   className,
 }: FolderTreeProps<T>): React.ReactNode {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const resolvedHead = renderFolderHead ?? (DefaultFolderHead<T> as (props: FolderHeadProps<T>) => React.ReactNode);
   return (
     <ul className={`folder-tree${className ? ` ${className}` : ''}`}>

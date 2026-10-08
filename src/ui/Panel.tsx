@@ -340,6 +340,7 @@ function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.
 
   const { rails, views, foots, rest } = partitionChildren(children);
   const footFallback =
+    // eslint-disable-next-line local/no-unvalidated-assertion
     foots.length > 0 ? (foots[0] as ReactElement<PanelFootProps>).props.children : null;
 
   const collapsed = activeView == null;

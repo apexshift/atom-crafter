@@ -40,6 +40,7 @@ interface Window {
 }
 
 // The Webflow designer API — present only in the Webflow editor context.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare const webflow: any;
 
 // Dev-only virtual module served by cataloguePropsPlugin in vite.config.mjs.

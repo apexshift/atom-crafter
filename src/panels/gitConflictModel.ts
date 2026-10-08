@@ -79,6 +79,7 @@ export function conflictHunks(parts: ConflictPart[]): ConflictHunk[] {
       next?.kind === 'same'
         ? (next.text.split('\n')[0] ?? null)
         : null;
+    // eslint-disable-next-line local/no-unvalidated-assertion
     result.push({ clash: p as ConflictPart & { kind: 'clash' }, before, after });
   }
   return result;

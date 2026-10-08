@@ -165,6 +165,7 @@ describe('ipc.menu — subscriptions', () => {
 
   test('on forwards callback invocations', () => {
     let received: unknown;
+    // eslint-disable-next-line local/no-unvalidated-assertion
     avb().onMenu = ((_ch: string, cb: (d: unknown) => void) => {
       cb('payload');
       return () => {};

@@ -281,8 +281,10 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
   // Keep the local ref (used for sizing/caret work) and hand the same node to
   // whoever wrapped us.
   const attachRef = (el: HTMLTextAreaElement | null) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(ref as { current: HTMLTextAreaElement | null }).current = el
     if (typeof forwardedRef === 'function') forwardedRef(el)
+    // eslint-disable-next-line local/no-unvalidated-assertion
     else if (forwardedRef) (forwardedRef as { current: HTMLTextAreaElement | null }).current = el
   }
   const liveTimer = useRef<number | null>(null)
@@ -508,9 +510,12 @@ function PropertyCombobox({ value, busy, onChange, onPick, onEnter, onEscape }: 
       : { position: 'fixed', left: span.left, width: span.width, top: r.bottom + gap, maxHeight, visibility: 'visible' })
   }, [open, matches.length, value])
 
+
+
   // Keep the highlighted option scrolled into view during keyboard nav.
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const el = listRef.current?.children[active] as HTMLElement | undefined
     el?.scrollIntoView({ block: 'nearest' })
   }, [active, open])
@@ -661,6 +666,7 @@ function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorReclick, o
   // after the opening click, so that click can't immediately close it.
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (ref.current?.contains(event.target as Node)) return
       // Pressing back on the label that opened this popover toggles it closed —
       // flag it so that label's click doesn't immediately re-open it.
@@ -1299,9 +1305,11 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
   }, [suggestions, projectClasses, q, chipKeys])
   const showList = open && filtered.length > 0
 
+
   // Keep the highlighted row visible while arrowing through a long list.
   useEffect(() => {
     if (!showList || highlight < 0) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(listRef.current?.children[highlight] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
   }, [highlight, showList])
 
@@ -1310,10 +1318,12 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
     if (showInput && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus() }
   }, [showInput])
 
+
   // Clicking empty space in the well reveals + focuses the add input; clicks on a
   // chip (select/deselect), the input, or the suggestion list are left alone.
   const onWellMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (busy) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const target = event.target as HTMLElement
     // Clicking a chip selects/deselects it — don't let the input's blur restore the
     // previously-active selector over that choice.
@@ -1489,6 +1499,7 @@ const QUERY_MODES: SegmentedOption<'wrap' | 'nest'>[] = [
   { value: 'nest', label: 'Nest', tooltip: 'Inside the selector — selector { @query { … } }' },
 ]
 
+
 type QuerySuggestion = { query: string; kind: string }
 
 // Common queries offered after any already used in the project — user-preference,
@@ -1510,6 +1521,7 @@ const COMMON_QUERIES: QuerySuggestion[] = [
   { query: '@media (max-width: 47.99em)', kind: 'width' },
   { query: '@supports (display: grid)', kind: 'supports' },
 ]
+
 
 // A query field: type anything, with every query in the project (and a curated set
 // of common ones) offered underneath. Free text is the point — the list is a
@@ -1541,6 +1553,7 @@ function QueryCombo({ draft, setDraft, onSubmit, onCancel, suggestions, ariaLabe
     else el.setSelectionRange(el.value.length, el.value.length)
   }, [selectOnFocus])
 
+
   const q = draft.trim().toLowerCase()
   // Filtering is for narrowing a query being typed. A field holding a WHOLE query
   // — the one being renamed, or a suggestion just picked — has nothing left to
@@ -1554,6 +1567,7 @@ function QueryCombo({ draft, setDraft, onSubmit, onCancel, suggestions, ariaLabe
   const showList = open && filtered.length > 0
   useEffect(() => {
     if (!showList || highlight < 0) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(listRef.current?.children[highlight] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
   }, [highlight, showList])
 
@@ -2215,6 +2229,7 @@ function styledSelectorsFor(
     const inContext = context.breakpoint ? ns.inContext : false
     const existing = byKey.get(key)
     if (existing) { if (inContext) existing.inContext = true; continue }
+    // eslint-disable-next-line local/no-unvalidated-assertion
     byKey.set(key, { text: ns.text, specificity: [0, ns.classDepth, 0] as Specificity, state: ns.state, simple: true, key, inContext })
   }
   return [...byKey.values()].sort(
@@ -2659,13 +2674,16 @@ export default function EmbedEditor() {
     return content
   }, [buildContent, flushPending, storeContent])
 
+
   // The cheap part — resolve the selected element against cached content.
   const applyResolve = useCallback(async (element: unknown, content: Content, seq: number, silent = false) => {
     // Ask the rendered page first — it knows what components render and what
     // classes ran at runtime; the source tree can't see either. One question
     // covers both halves (identity + which selectors match), so the chips wait
     // out a single round trip rather than two back to back.
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const asked = await askCanvasAbout(serializeElementId(element as never), content.rules)
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const { target, rootSnapshot } = await resolveTarget(element as never, content.scan, asked)
     if (seq !== seqRef.current) return
     targetRef.current = target
@@ -2715,6 +2733,8 @@ export default function EmbedEditor() {
     }
   }, [])
 
+
+
   // Rebuild content in the background (coalesced + throttled) to pick up embed
   // edits, then re-resolve the current selection — without blocking the UI.
   const backgroundRefresh = useCallback(async ({ now = false }: { now?: boolean } = {}) => {
@@ -2728,6 +2748,7 @@ export default function EmbedEditor() {
     try {
       const content = await rebuildAndStore()
       const element = selectedRef.current
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (element && scanHasElement(content.scan, element as never)) {
         await applyResolve(element, content, seqRef.current, true)
       }
@@ -2753,13 +2774,16 @@ export default function EmbedEditor() {
     if (typeof document !== 'undefined' && document.hidden) return
     const element = selectedRef.current
     const content = contentRef.current
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (!element || !content || !scanHasElement(content.scan, element as never)) return
     let target: MatchTarget
     let snap: ElementSnapshot
     let native: NativeModel
     let asked: Awaited<ReturnType<typeof askCanvasAbout>>
     try {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       asked = await askCanvasAbout(serializeElementId(element as never), content.rules)
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const resolved = await resolveTarget(element as never, content.scan, asked)
       target = resolved.target
       snap = resolved.rootSnapshot
@@ -2767,6 +2791,7 @@ export default function EmbedEditor() {
       // do), NOT the raw selection — reading the raw element yields a different model
       // for in-component selections, so its signature would never match the displayed
       // one and the poll would re-render every tick.
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const identity = await resolveIdentityElement(element as never)
       native = await readNativeStyles(identity, STATES)
     } catch {
@@ -2810,9 +2835,11 @@ export default function EmbedEditor() {
     const seq = ++seqRef.current
     selectedRef.current = element
 
+
     // A new element must not inherit the previous one's picked selector. Reset the
     // moment the SELECTED ELEMENT changes (not when its token signature does — those
     // can collide across elements), then the tokens effect re-defaults it.
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const elKey = element ? serializeElementId((element as { id?: unknown }).id) : ''
     if (elKey !== selectedElementKeyRef.current) {
       selectedElementKeyRef.current = elKey
@@ -2873,11 +2900,13 @@ export default function EmbedEditor() {
 
     // Read a fast snapshot (tag + classes) straight off the element so the chips
     // render right away, before the (slower) embed scan produces the full model.
+    // eslint-disable-next-line local/no-unvalidated-assertion
     void buildSnapshot(element as never)
       .then((snap) => { if (seq === seqRef.current) setQuickSnapshot(snap) })
       .catch(() => {})
 
     const cached = contentRef.current
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const canReuse = !opts.force && cached != null && scanHasElement(cached.scan, element as never)
 
     if (canReuse && cached) {
@@ -2958,6 +2987,7 @@ export default function EmbedEditor() {
     void getCurrentBreakpoint().then(setCurrentBreakpoint)
     const unsubscribe = api.subscribe?.('selectedelement', (el) => void refresh(el))
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) =>
+      // eslint-disable-next-line local/no-unvalidated-assertion
       setCurrentBreakpoint((typeof bp === 'string' ? bp : baseBreakpoint().id) as BreakpointId),
     )
     return () => {
@@ -3289,6 +3319,7 @@ export default function EmbedEditor() {
     })
   }, [applyEdit])
 
+
   // Scaffold: create the rule inside its query, then persist — mirrors applyEdit's
   // optimistic-refresh + deferred-save-in-component behavior.
   const onAddToPlaceholder = useCallback((placeholder: Placeholder, prop: string, value: string, important: boolean) => {
@@ -3331,6 +3362,7 @@ export default function EmbedEditor() {
       if (!res.ok) setStatus(`Couldn't open it on the canvas: ${res.error}`)
     })
   }, [docByKey])
+
 
   const toggleRaw = useCallback((ruleId: string) => {
     setRawRuleId((cur) => (cur === ruleId ? null : ruleId))
@@ -3387,6 +3419,7 @@ export default function EmbedEditor() {
     }
     return out
   }, [tokens, snapshot])
+
 
   // Re-default the picked selector when the element changes: the element's FIRST
   // class → else last data attribute → else the tag. Also reset context/state.
@@ -3465,6 +3498,7 @@ export default function EmbedEditor() {
     // Read native styles from the RESOLVED identity element (a component instance's
     // root), not the raw selection — the instance wrapper carries no classes of its
     // own, so reading it directly yields nothing outside the component.
+    // eslint-disable-next-line local/no-unvalidated-assertion
     void resolveIdentityElement(el as never)
       .then((identity) => readNativeStyles(identity, STATES, onPartial))
       .then((model) => {
@@ -3627,6 +3661,7 @@ export default function EmbedEditor() {
     const raf = requestAnimationFrame(() => {
       const el = rootRef.current?.querySelector<HTMLElement>(`[data-prop="${focusProp}"]`)
       el?.focus()
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const field = el as HTMLInputElement | HTMLTextAreaElement | null
       if (field && typeof field.select === 'function') field.select()
       setFocusProp(null)
@@ -3889,6 +3924,7 @@ export default function EmbedEditor() {
     [nativeModel, currentContext, stateKey],
   )
 
+
   const resolved = useMemo(
     () => resolveStyle(
       model ?? EMPTY_RULE_MODEL,
@@ -3937,10 +3973,12 @@ export default function EmbedEditor() {
     setHost({ differingBreakpoints: ids })
   }, [breakpointResolved, canvasDevice])
 
+
   // The stylesheet the active selector's rule already lives in. resolveStyle
   // picks selectedRule by selector identity and explicitly does NOT scope it to
   // the source dropdown, so reading it here can't feed back into itself.
   const homeEmbedKey = resolved.selectedRule?.embedKey ?? null
+
 
   // Selecting an element points "Add custom styles in" at the file that already
   // defines its selector, so a new declaration joins the rule that's there
@@ -4023,6 +4061,7 @@ export default function EmbedEditor() {
       }
     })
   }, [model, styleContexts, nativeModel])
+
 
   // Switching context auto-selects a selector that has styles in the new query:
   // keep the current pick if it's styled there, otherwise jump to the strongest.
@@ -4111,6 +4150,7 @@ export default function EmbedEditor() {
       return
     }
     nativeModelCache.clear() // a class edit can change any element that uses it
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const identity = await resolveIdentityElement(el as never)
     const model = await readNativeStyles(identity, STATES)
     nativeModelRef.current = model
@@ -4131,6 +4171,7 @@ export default function EmbedEditor() {
     const resync = () => {
       // Don't fight an in-progress write or an active edit inside the panel.
       if (busyRef.current) return
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const active = document.activeElement as HTMLElement | null
       if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return
       if (timer != null) return

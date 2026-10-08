@@ -474,10 +474,15 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
 
   const nodeIds = inlined.map((n) => n.id);
   const next = producePageModel(model, (draft) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const f = find(draft.nodes as Node[]);
     if (!f) return;
+    // eslint-disable-next-line local/no-unvalidated-assertion
     f.list.splice(f.index, 1, ...(inlined as never[]));
 
+
+
+    // eslint-disable-next-line local/no-unvalidated-assertion
     for (const imp of wanted) draft.imports.push(imp as never);
     if (carried) {
       const base = String(draft.extraFrontmatter || '').replace(/\s*$/, '');
@@ -485,13 +490,17 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
     }
     // One copy of a block is enough when the page already carries it.
     for (const b of carriedBlocks) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const dup = (draft.nodes as Node[]).some(
         (n) => n.kind === 'raw' && n.name === b.name && String(n.inner ?? '').trim() === String(b.inner ?? '').trim()
       );
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (!dup) (draft.nodes as Node[]).push(b as never);
     }
     // The instance's own import goes when nothing else on the page uses it.
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (!componentsIn(draft.nodes as Node[], instance.name as string) && !mentions(draft.extraFrontmatter || '', instance.name as string)) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       draft.imports = draft.imports.filter((i) => i.name !== instance.name) as never;
     }
     if (instance.id === 'layout') draft.layoutPath = null;

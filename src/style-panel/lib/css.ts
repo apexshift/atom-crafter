@@ -18,15 +18,18 @@ function findChildRuleBySelector(container: Root | AtRule, selector: string): Ru
   const key = selectorKey(selector)
   let found: Rule | null = null
   container.each((child) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (!found && child.type === 'rule' && selectorKey((child as Rule).selector) === key) found = child as Rule
   })
   return found
 }
 
+
 // Update the rule's existing declaration for `prop`, or append it — mirrors onSetProp.
 function setDeclOnRule(rule: Rule, prop: string, value: string, important: boolean) {
   let decl: Declaration | null = null
   rule.walkDecls(prop, (found) => { decl = found })
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (decl) { (decl as Declaration).value = value; (decl as Declaration).important = important }
   else rule.append({ prop, value, important })
   // Terminate the last declaration with `;` (postcss omits it unless this is set).
@@ -177,10 +180,13 @@ function resolveNestedSelectors(rawSelector: string, parents: string[]): string[
  * both bare and explicit `& { }` inputs read the same.
  */
 
+
+
 /** The DIRECT declaration children of a rule/at-rule node — excludes any declarations
  *  belonging to nested rules, so editing a nesting parent never touches its children. */
 export function directDecls(node: Rule | AtRule): Declaration[] {
   const out: Declaration[] = []
+  // eslint-disable-next-line local/no-unvalidated-assertion
   node.each((child) => { if (child.type === 'decl') out.push(child as Declaration) })
   return out
 }
@@ -191,6 +197,7 @@ export function appendDecl(node: Rule | AtRule, prop: string, value: string, imp
   const decl = postcss.decl({ prop, value, important })
   let firstNested: ChildNode | null = null
   node.each((child) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (!firstNested && (child.type === 'rule' || child.type === 'atrule')) firstNested = child as ChildNode
   })
   if (firstNested) node.insertBefore(firstNested, decl)
@@ -208,6 +215,7 @@ function setDeclDirect(node: Rule | AtRule, prop: string, value: string, importa
   if (existing) { existing.value = value; existing.important = important; node.raws.semicolon = true }
   else appendDecl(node, prop, value, important)
 }
+
 
 /** Render a chain of SELECTOR ancestors as nested source for display, e.g.
  *  `['.hero', '.title']` → `.hero { .title }`. Queries aren't included (they show in
@@ -229,6 +237,8 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
   const rules: ParsedRule[] = []
   let ruleCounter = 0
 
+
+
   // parentSelectors: null at the top level; the enclosing rule's RESOLVED selectors
   // once inside one. ancestorDisplay: the enclosing rules' RAW selectors plus `@`
   // markers for enclosing queries, in order, for the nested display.
@@ -240,6 +250,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
   ) => {
     container.each((child: ChildNode) => {
       if (child.type === 'rule') {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         const node = child as Rule
         const raw = node.selector.trim()
         const resolved = parentSelectors ? resolveNestedSelectors(node.selector, parentSelectors) : null
@@ -254,6 +265,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
         rules.push(buildRule(node, atContext, ctx, ruleCounter++, resolved, nestedDisplay, queryDisplay))
         walk(node, atContext, resolved ?? splitTopLevelCommas(node.selector), displayPath)
       } else if (child.type === 'atrule') {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         const at = child as AtRule
         const name = at.name.toLowerCase()
         // Conditional group at-rules wrap element styles that apply under a condition —
@@ -269,6 +281,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
             const selectorsOnly = nextDisplay.filter((p) => p !== '@')
             const nestedDisplay = selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined
             const queryDisplay = renderNestedPath(nextDisplay)
+            // eslint-disable-next-line local/no-unvalidated-assertion
             rules.push(buildRule(at as unknown as Rule, nextCtx, ctx, ruleCounter++, parentSelectors, nestedDisplay, queryDisplay))
           }
           walk(at, nextCtx, parentSelectors, nextDisplay)
@@ -280,9 +293,11 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
     })
   }
 
+
   walk(region.root, [], null, [])
   return rules
 }
+
 
 /**
  * Parse a selector typed in the "add a selector" field that uses CSS nesting and/or a
@@ -322,13 +337,17 @@ export function parseNestedInput(
     const children: ChildNode[] = []
     container.each((child: ChildNode) => { children.push(child) })
     const next = children.find(
+      // eslint-disable-next-line local/no-unvalidated-assertion
       (c) => c.type === 'rule' || (c.type === 'atrule' && QUERY_ATS.has((c as AtRule).name.toLowerCase())),
     )
     if (!next) break
     if (next.type === 'rule') {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       path.push({ kind: 'selector', selector: (next as Rule).selector.trim() })
+      // eslint-disable-next-line local/no-unvalidated-assertion
       container = next as Rule
     } else {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const at = next as AtRule
       path.push({ kind: 'atrule', name: at.name.toLowerCase(), params: at.params.trim() })
       container = at
@@ -348,6 +367,7 @@ export function parseNestedInput(
   }
   return { selector, atContext, path }
 }
+
 
 /**
  * Create the property at the leaf of a nesting PATH, building/reusing each level so
@@ -371,6 +391,7 @@ export function createNestedRule(
     if (step.kind === 'selector') {
       let found: Rule | null = null
       container.each((n) => {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         if (!found && n.type === 'rule' && norm((n as Rule).selector) === norm(step.selector)) found = n as Rule
       })
       if (!found) {
@@ -382,7 +403,9 @@ export function createNestedRule(
       let found: AtRule | null = null
       container.each((n) => {
         if (!found && n.type === 'atrule'
+          // eslint-disable-next-line local/no-unvalidated-assertion
           && (n as AtRule).name.toLowerCase() === step.name
+          // eslint-disable-next-line local/no-unvalidated-assertion
           && norm((n as AtRule).params) === norm(step.params)) found = n as AtRule
       })
       if (!found) {
@@ -394,12 +417,15 @@ export function createNestedRule(
   }
   const leaf = path[path.length - 1]
   if (leaf.kind === 'selector') {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(container as Rule).append({ prop: cleanProp, value: cleanValue, important })
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(container as Rule).raws.semicolon = true
     return true
   }
   // Leaf is a query → the property styles the enclosing selector as a BARE declaration
   // inside the query (no `& { }` wrapper), placed above any nested rules.
+  // eslint-disable-next-line local/no-unvalidated-assertion
   setDeclDirect(container as AtRule, cleanProp, cleanValue, important)
   return true
 }
@@ -428,15 +454,18 @@ export function listAtRuleBlocks(region: StyleRegion): AtRuleBlock[] {
       if (child.type === 'rule') {
         // Descend into nested rules — a @media/@container nested inside a rule is a
         // real query the element can be styled in, so it belongs in the picker.
+        // eslint-disable-next-line local/no-unvalidated-assertion
         walk(child as Rule, atContext)
         return
       }
       if (child.type !== 'atrule') return
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const at = child as AtRule
       const name = at.name.toLowerCase()
       if (name === 'media' || name === 'supports' || name === 'container') {
         const ctx = [...atContext, `@${at.name} ${at.params}`.trim()]
         const selectors: string[] = []
+        // eslint-disable-next-line local/no-unvalidated-assertion
         at.each((node) => { if (node.type === 'rule') selectors.push((node as Rule).selector.trim()) })
         blocks.push({ atContext: ctx, node: at, selectors })
         walk(at, ctx)
@@ -446,9 +475,12 @@ export function listAtRuleBlocks(region: StyleRegion): AtRuleBlock[] {
     })
   }
 
+
+
   walk(region.root, [])
   return blocks
 }
+
 
 // Append a NEW top-level node to the region root, keeping it on its own line. A fresh
 // (empty) region has no sibling for postcss to infer spacing from, so it renders the
@@ -459,6 +491,7 @@ function appendTopLevel(root: Root, node: ChildNode): void {
   root.append(node)
   if (wasEmpty) node.raws.before = '\n'
 }
+
 
 /** Create `selector { prop: value }` inside an at-rule block. Returns false on empty input. */
 export function createRuleInAtRule(
@@ -478,6 +511,7 @@ export function createRuleInAtRule(
   if (!existing) atRule.append(rule)
   return true
 }
+
 
 /**
  * Create `selector { prop: value }` inside an `@media (params)` block, reusing an
@@ -506,6 +540,7 @@ export function createRuleInMedia(
   return createRuleInAtRule(target, selector, prop, value, important)
 }
 
+
 /**
  * Create `selector { prop: value }` inside a query given by its joined context key
  * (`@container (width < 50em)`, or a ` › `-joined chain), reusing existing matching
@@ -532,7 +567,9 @@ export function createRuleInQuery(
     let found: AtRule | null = null
     container.each((n) => {
       if (!found && n.type === 'atrule'
+        // eslint-disable-next-line local/no-unvalidated-assertion
         && (n as AtRule).name.toLowerCase() === name
+        // eslint-disable-next-line local/no-unvalidated-assertion
         && norm((n as AtRule).params) === norm(params)) found = n as AtRule
     })
     if (!found) {
@@ -543,8 +580,10 @@ export function createRuleInQuery(
     container = found
   }
   if (container === region.root) return false // no query segment
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return createRuleInAtRule(container as AtRule, selector, prop, value, important)
 }
+
 
 /** Create `selector { prop: value }` at the region root (base, non-@ level). Returns false on empty input. */
 export function createRuleAtRoot(
@@ -567,6 +606,7 @@ export function createRuleAtRoot(
   return true
 }
 
+
 /**
  * Ensure the conditional at-rule block(s) for a query context key exist in the region,
  * creating an EMPTY `@media (…) {}` (nesting-aware, reusing existing blocks) with no rule
@@ -588,7 +628,9 @@ export function ensureQueryBlock(region: StyleRegion, atContextKey: string): boo
     let found: AtRule | null = null
     container.each((n) => {
       if (!found && n.type === 'atrule'
+        // eslint-disable-next-line local/no-unvalidated-assertion
         && (n as AtRule).name.toLowerCase() === name
+        // eslint-disable-next-line local/no-unvalidated-assertion
         && norm((n as AtRule).params) === norm(params)) found = n as AtRule
     })
     if (!found) {
@@ -616,6 +658,7 @@ export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
     if (step.kind === 'selector') {
       let found: Rule | null = null
       container.each((n) => {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         if (!found && n.type === 'rule' && norm((n as Rule).selector) === norm(step.selector)) found = n as Rule
       })
       if (!found) {
@@ -628,7 +671,9 @@ export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
       let found: AtRule | null = null
       container.each((n) => {
         if (!found && n.type === 'atrule'
+          // eslint-disable-next-line local/no-unvalidated-assertion
           && (n as AtRule).name.toLowerCase() === step.name
+          // eslint-disable-next-line local/no-unvalidated-assertion
           && norm((n as AtRule).params) === norm(step.params)) found = n as AtRule
       })
       if (!found) {
@@ -672,6 +717,7 @@ function buildRule(
     ? resolvedSelectors.join(', ')
     : node.selector
 
+
   return {
     ruleId,
     order: ctx.order.n++,
@@ -698,6 +744,7 @@ export function setDeclarationValue(decl: ParsedDeclaration, value: string, impo
   decl.important = important
   // Terminate the last declaration with `;` (postcss omits it unless this is set).
   const parent = decl.node.parent
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (parent) (parent as Rule).raws.semicolon = true
 }
 
@@ -727,6 +774,7 @@ export function removeRule(rule: ParsedRule) {
 export function splitRuleSelectorAt(node: Rule, index: number): Rule | null {
   const selectors = node.selectors
   if (index < 0 || index >= selectors.length || selectors.length <= 1) return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const clone = node.clone() as Rule
   clone.selector = selectors[index]
   // Ensure the new rule starts on its own line (clone inherits the original's

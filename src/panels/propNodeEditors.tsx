@@ -152,7 +152,6 @@ export function MapEditor({
       }
       lastBuiltRef.current = node.head;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [node.head]);
 
   // Typing only updates local state; the head is written on blur/Enter/pick
@@ -420,7 +419,6 @@ export function TagField({
   useEffect(() => {
     committedRef.current = tag;
     updateDraft(tag);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tag]);
 
   // Components as well as tags: Astro tells them apart by case, and so does
@@ -452,7 +450,7 @@ export function TagField({
     }
     const r = wrapRef.current.getBoundingClientRect();
     setPopupPos({ left: r.left, top: r.bottom + 4, width: r.width });
-  }, [matches.length, draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [matches.length, draft]);
 
   // Ask for a name, and put the old one back if the caller says nothing
   // provides it — a component that isn't imported anywhere, a layout name

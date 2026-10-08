@@ -204,6 +204,7 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
   const onInputPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (disabledRef.current || event.button !== 0) return
     if (!event.altKey && !event.shiftKey) return // a bare drag is still a text selection
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const el = event.currentTarget as HTMLInputElement | HTMLTextAreaElement
     if (typeof el.value !== 'string') return
     const run = findScrubTarget(el.value, caretAtX(el, event.clientX))

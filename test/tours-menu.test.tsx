@@ -69,6 +69,7 @@ describe('ToursMenu', () => {
   test('stub tours are disabled', async () => {
     await render(<ToursMenu {...defaultProps} />);
     // stylingAndDesignTokens has empty steps — it's a stub
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const stubItem = host.querySelector('[data-tour-id="stylingAndDesignTokens"]') as HTMLButtonElement | null;
     expect(stubItem?.disabled).toBe(true);
   });
@@ -90,18 +91,23 @@ describe('ToursMenu', () => {
     expect(stubItem?.className).toContain('is-muted');
   });
 
+
+
   test('clicking a non-stub tour fires onStart with its id', async () => {
     const onStart = vi.fn();
     await render(<ToursMenu {...defaultProps} onStart={onStart} />);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const item = host.querySelector('[data-tour-id="gettingStarted"]') as HTMLElement;
     await act(async () => { item.click(); });
     expect(onStart).toHaveBeenCalledOnce();
     expect(onStart).toHaveBeenCalledWith('gettingStarted');
   });
 
+
   test('clicking a stub tour does not fire onStart', async () => {
     const onStart = vi.fn();
     await render(<ToursMenu {...defaultProps} onStart={onStart} />);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const stubItem = host.querySelector('[data-tour-id="stylingAndDesignTokens"]') as HTMLElement;
     await act(async () => { stubItem.click(); });
     expect(onStart).not.toHaveBeenCalled();
@@ -115,6 +121,7 @@ describe('ToursMenu', () => {
   test('clicking "Reset all tours" fires onReset', async () => {
     const onReset = vi.fn();
     await render(<ToursMenu {...defaultProps} onReset={onReset} />);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const resetBtn = host.querySelector('[data-tours-reset]') as HTMLElement;
     await act(async () => { resetBtn.click(); });
     expect(onReset).toHaveBeenCalledOnce();

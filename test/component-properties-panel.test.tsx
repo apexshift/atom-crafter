@@ -954,6 +954,7 @@ describe('ComponentPropertiesPanel', () => {
       }
       const list = [...(this.parentElement?.querySelectorAll('.list-field-row') ?? [])];
       const top = list.indexOf(this) * ROW;
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return {
         x: 0,
         y: top,
@@ -1042,6 +1043,7 @@ describe('ComponentPropertiesPanel', () => {
       if (!this.classList?.contains('list-field-row')) return origRect.call(this);
       const list = [...(this.parentElement?.querySelectorAll('.list-field-row') ?? [])];
       const top = list.indexOf(this) * ROW;
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return {
         x: 0, y: top, width: 200, height: ROW, left: 0, top, right: 200, bottom: top + ROW, toJSON: () => ({}),
       } as DOMRect;

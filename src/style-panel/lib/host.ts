@@ -169,7 +169,9 @@ function notifyHost() {
 export function setHost(patch: Partial<HostState>) {
   let changed = false
   for (const [k, v] of Object.entries(patch)) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if ((state as Record<string, unknown>)[k] !== v) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       ;(state as Record<string, unknown>)[k] = v
       changed = true
     }

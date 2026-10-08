@@ -161,6 +161,7 @@ export function updateComponentProperties(
 
 function isValidRename(raw: unknown): raw is PropertyRename {
   if (typeof raw !== 'object' || raw === null) return false;
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const { from, to } = raw as Record<string, unknown>;
   return typeof from === 'string' && from.trim().length > 0 && typeof to === 'string' && to.trim().length > 0;
 }

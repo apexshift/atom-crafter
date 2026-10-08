@@ -23,6 +23,7 @@ export type CreateStarterProjectResult = {
 export function createAstroProject(
   opts: CreateAstroProjectOptions
 ): Promise<CreateAstroProjectResult> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, local/no-unvalidated-assertion
   return (window as any).bridge.createAstroProject({
     dir: opts.directory,
     template: opts.template,
@@ -37,11 +38,13 @@ export function createStarterProject(
   parentPath: string,
   name: string
 ): Promise<CreateStarterProjectResult> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, local/no-unvalidated-assertion
   return (window as any).bridge.createStarter({ parentPath, name });
 }
 
 /** Streams create-process stdout/stderr chunks; returns an unsubscribe. */
 export function subscribeCreateLog(callback: (chunk: string) => void): () => void {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, local/no-unvalidated-assertion
   return (window as any).bridge.onCreateLog((chunk: unknown) => {
     callback(typeof chunk === 'string' ? chunk : String(chunk));
   });

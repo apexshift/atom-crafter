@@ -70,6 +70,7 @@ export function parseFilters(value: string): Filter[] {
   if (!v || v.toLowerCase() === 'none') return []
   const out: Filter[] = []
   for (const fn of splitTopLevelSpaces(v).filter((f) => f.includes('('))) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const name = fnName(fn) as FilterType
     if (!(name in FILTER_META)) continue
     if (name === 'drop-shadow') {

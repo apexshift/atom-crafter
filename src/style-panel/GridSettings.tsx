@@ -41,6 +41,7 @@ const TRACK_ICONS = {
 } as const
 function TrackIcon({ track, axis }: { track: string; axis: 'column' | 'row' }) {
   const kind = trackKind(track)
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const Icon = TRACK_ICONS[axis][kind as keyof typeof TRACK_ICONS.column] ?? TRACK_ICONS[axis]._
   return <Icon />
 }
@@ -191,6 +192,7 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
     // Ignore clicks on the trigger row — its own onClick toggles the popover closed;
     // if this handler closed it first, that same click would immediately re-open it.
     const onDown = (e: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const t = e.target as Node
       if (!ref.current?.contains(t) && !anchorEl.contains(t)) onClose()
     }

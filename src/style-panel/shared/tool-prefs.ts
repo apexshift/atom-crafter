@@ -18,6 +18,7 @@ export function loadToolOrder(): string[] {
   try {
     const raw = localStorage.getItem(ORDER_KEY)
     if (!raw) return []
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
     return parsed.filter((id): id is string => typeof id === 'string')

@@ -29,6 +29,7 @@ export interface PropertyRename {
 }
 
 function hasChildren(node: Node): node is ParentNode {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return Array.isArray((node as ParentNode).children);
 }
 

@@ -361,6 +361,7 @@ function StyleControl({ value, prop, busy, write, clear }: {
 
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)

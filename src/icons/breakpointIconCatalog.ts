@@ -44,6 +44,7 @@ function pascalCase(id: string): string {
 }
 
 const BY_ID = new Map<string, IconComponent>(
+  // eslint-disable-next-line local/no-unvalidated-assertion
   BREAKPOINT_ICON_IDS.map((id) => [id, (Icons as unknown as Record<string, IconComponent>)[`${pascalCase(id)}Icon`]])
 );
 

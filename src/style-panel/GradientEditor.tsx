@@ -115,7 +115,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
   const external = useMemo(() => serializeGradient(gradient), [gradient])
   const [draft, setDraft] = useState<Gradient>(gradient)
   const editing = useRef(false)
-  useEffect(() => { if (!editing.current) setDraft(gradient) }, [external]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!editing.current) setDraft(gradient) }, [external])
 
   const [selected, setSelected] = useState(0)
   const barRef = useRef<HTMLDivElement>(null)
@@ -147,6 +147,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
     setSelected(i)
     dragStop.current = i
     editing.current = true
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
   }
   const onHandleMove = (e: React.PointerEvent) => {
@@ -162,6 +163,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
     if (i == null) return
     dragStop.current = null
     editing.current = false
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ;(e.target as HTMLElement).releasePointerCapture?.(e.pointerId)
     sortStops(i)
   }
@@ -269,6 +271,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
       <div
         ref={barRef}
         className="embed-editor_grad-bar"
+        // eslint-disable-next-line local/no-unvalidated-assertion
         style={{ ['--grad-image' as string]: stopsBarCss(stops) }}
         onClick={onBarClick}
         onPointerMove={onHandleMove}
@@ -279,6 +282,7 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
             key={i}
             type="button"
             className={`embed-editor_grad-handle ${i === sel ? 'is-active' : ''}`}
+            // eslint-disable-next-line local/no-unvalidated-assertion
             style={{ left: `${stopPercent(stops, i)}%`, ['--stop-color' as string]: s.color.trim() || 'transparent' }}
             disabled={busy}
             aria-label={`Stop ${i + 1} at ${stopPercent(stops, i)}%`}

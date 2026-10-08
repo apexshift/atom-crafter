@@ -76,7 +76,9 @@ export function reorderBreakpoints(list: readonly Breakpoint[], from: number, to
  *  Clearing `paused` on the new base — pause only applies to `@media` tiers. */
 export function setBaseBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
   const target = list.find((bp) => bp.id === id);
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (!target) return list as Breakpoint[];
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (target.base && !target.paused) return list as Breakpoint[];
   return list.map((bp) => {
     if (bp.id === id) {
@@ -89,15 +91,21 @@ export function setBaseBreakpoint(list: readonly Breakpoint[], id: string): Brea
   });
 }
 
+
+
 /** Removes one entry by id. Refuses the current base (set another first) and
  *  the last remaining entry — the list must always have exactly one base.
  *  Plain destructive delete: no drop/merge/reassign of that tier's values. */
 export function deleteBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (list.length <= 1) return list as Breakpoint[];
   const target = list.find((bp) => bp.id === id);
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (!target || target.base) return list as Breakpoint[];
   return list.filter((bp) => bp.id !== id);
 }
+
+
 
 /** Compile-time pause toggle. Base cannot be paused (it has no `@media` to
  *  skip). `paused: false` clears the flag rather than storing `false`. */
@@ -107,7 +115,9 @@ export function pauseBreakpoint(
   paused: boolean,
 ): Breakpoint[] {
   const target = list.find((bp) => bp.id === id);
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (!target || target.base) return list as Breakpoint[];
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (Boolean(target.paused) === paused) return list as Breakpoint[];
   return list.map((bp) => {
     if (bp.id !== id) return bp;

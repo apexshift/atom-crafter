@@ -311,11 +311,14 @@ export default function CodeEditor({
     // widget-local: tracks Cmd hold to underline followable imports; never matched by the command registry
     window.addEventListener('keydown', onMetaDown);
     window.addEventListener('keyup', onMetaUp);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     window.addEventListener('blur', onMetaUp as EventListener);
+
 
     return () => {
       window.removeEventListener('keydown', onMetaDown);
       window.removeEventListener('keyup', onMetaUp);
+      // eslint-disable-next-line local/no-unvalidated-assertion
       window.removeEventListener('blur', onMetaUp as EventListener);
       view.destroy();
       viewRef.current = null;

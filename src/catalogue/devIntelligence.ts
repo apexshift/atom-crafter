@@ -37,6 +37,7 @@ export function entryPathFor(entryName: string): string | undefined {
 }
 
 export type UsageData = { importers: string[]; count: number };
+// eslint-disable-next-line local/no-unvalidated-assertion
 const usageData = widgetUsageRaw as Record<string, UsageData>;
 
 export function getWidgetUsage(entryName: string): UsageData | null {
@@ -86,6 +87,7 @@ export async function getWidgetProps(entryName: string): Promise<Record<string, 
   const fullPath = `${path}.tsx`;
   try {
     const mod = await import(`virtual:props/${fullPath}`);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return (mod.default as Record<string, PropInfo>) ?? {};
   } catch {
     return {};

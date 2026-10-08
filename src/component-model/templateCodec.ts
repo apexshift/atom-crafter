@@ -19,6 +19,7 @@ export function getTemplateCodec(): TemplateCodec | null {
     serializeNodes: (nodes) => ipc.template.serializeNodes(nodes),
     parseTemplate: (source) => {
       const parsed = ipc.template.parseTemplate(source);
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return { nodes: parsed.nodes as Node[], clean: parsed.clean };
     },
   };

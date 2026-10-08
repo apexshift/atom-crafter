@@ -17,5 +17,6 @@ export function producePageModel(
   recipe: (draft: Draft<PageModel>) => void
 ): PageModel {
   // Keep PageModel (soft read-only); DEV freeze enforces at runtime.
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return create(model, recipe) as PageModel;
 }

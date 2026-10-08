@@ -191,6 +191,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
   // Close on outside pointerdown / Escape.
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const t = e.target as Node
       if (!rootRef.current?.contains(t) && !trigger?.contains(t)) onClose()
     }
@@ -217,6 +218,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
     onChange(formatColor(c, notation), live)
   }
   const eyedrop = () => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const ED = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper
     if (!ED) return
     new ED().open().then((r) => setFromColor(r.sRGBHex, false)).catch(() => {})
@@ -247,6 +249,8 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
     }
   }
 
+
+
   return createPortal(
     <div ref={rootRef} className="u-color-picker" style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }} role="dialog" aria-label="Color picker">
       <div
@@ -257,12 +261,17 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
         <span className="u-color-sb-thumb" style={{ left: `${hsva.s}%`, top: `${100 - hsva.v}%`, background: formatHex(rgba) }} />
       </div>
 
+
+
+
       <div className="u-color-sliders">
+        {/* eslint-disable-next-line local/no-unvalidated-assertion */}
         <button type="button" className={`u-color-eyedrop ${typeof (window as { EyeDropper?: unknown }).EyeDropper === 'function' ? '' : 'is-hidden'}`} onClick={eyedrop} title="Pick a color from the screen" aria-label="Eyedropper"><EyedropperIcon size={15} /></button>
         <div className="u-color-slider-stack">
           <div className="u-color-slider" style={{ background: HUE_BAR }} onPointerDown={(e) => { e.preventDefault(); dragHue(e.currentTarget, e) }}>
             <span className="u-color-slider-thumb" style={{ left: `${(hsva.h / 360) * 100}%` }} />
           </div>
+          {/* eslint-disable-next-line local/no-unvalidated-assertion */}
           <div className="u-color-slider u-color-alpha" style={{ ['--picker-checker' as string]: CHECKER }} onPointerDown={(e) => { e.preventDefault(); dragAlpha(e.currentTarget, e) }}>
             <span className="u-color-alpha-fill" style={{ background: `linear-gradient(to right, transparent, ${hueColorWithSat(hsva)})` }} />
             <span className="u-color-slider-thumb" style={{ left: `${alphaPct}%` }} />

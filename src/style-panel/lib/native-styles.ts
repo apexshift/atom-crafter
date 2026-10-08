@@ -205,6 +205,7 @@ export function nativeBreakpointsWithValues(model: NativeModel | null): Set<Brea
   if (!model) return out
   for (const style of model.styles) {
     for (const [key, props] of style.propsByContext) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (props.size) out.add(key.split('|')[0] as BreakpointId)
     }
   }

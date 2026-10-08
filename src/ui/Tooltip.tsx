@@ -209,6 +209,7 @@ export default function Tooltip({
     };
     const away = (event: Event) => {
       const a = wrapRef.current?.firstElementChild;
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (openedBy.current === 'hover' && (!a || !a.isConnected || !a.contains(event.target as Node))) doClose();
     };
     const close = () => doClose();
@@ -242,13 +243,17 @@ export default function Tooltip({
     el.addEventListener('pointerdown', cancelPending);
     el.addEventListener('pointerenter', handlePointerEnter);
     el.addEventListener('pointerleave', handlePointerLeave);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     el.addEventListener('focus', handleFocus as EventListener);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     el.addEventListener('blur', handleBlur as EventListener);
     return () => {
       el.removeEventListener('pointerdown', cancelPending);
       el.removeEventListener('pointerenter', handlePointerEnter);
       el.removeEventListener('pointerleave', handlePointerLeave);
+      // eslint-disable-next-line local/no-unvalidated-assertion
       el.removeEventListener('focus', handleFocus as EventListener);
+      // eslint-disable-next-line local/no-unvalidated-assertion
       el.removeEventListener('blur', handleBlur as EventListener);
     };
   }, [handlePointerEnter, handlePointerLeave, handleFocus, handleBlur]);

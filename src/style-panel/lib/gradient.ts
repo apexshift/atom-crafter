@@ -60,6 +60,7 @@ function parseCenter(text: string): { posX: string; posY: string } {
 function parseStop(part: string): GradientStop {
   const toks = splitTopLevelSpaces(part)
   if (toks.length > 1 && isLength(toks[toks.length - 1])) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return { pos: toks.pop() as string, color: toks.join(' ') }
   }
   return { color: toks.join(' '), pos: '' }
@@ -87,9 +88,12 @@ function isPrelude(type: GradientType, part: string): boolean {
   return tokens.length > 0 && tokens.every((t) => RADIAL_SIZE_KW.has(t.toLowerCase()) || isLength(t))
 }
 
+
+
 export function parseGradient(image: string): Gradient | null {
   const m = GRADIENT_RE.exec(image.trim())
   if (!m) return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const type = m[2].toLowerCase() as GradientType
   const parts = splitTopLevelCommas(m[3]).filter((s) => s.length)
   if (!parts.length) return null

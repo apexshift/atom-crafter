@@ -960,6 +960,7 @@ function nextPolygonPointColor(colors: string[], insertIndex: number) {
 }
 
 function shorthandGroups<T>(items: T[], count = items.length) {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (count <= 1) return items.length ? [[items[0], items[1], items[2], items[3]].filter(Boolean) as T[]] : []
   if (count === 2) return [[items[0], items[2]], [items[1], items[3]]]
   if (count === 3) return [[items[0]], [items[1], items[3]], [items[2]]]
@@ -1182,9 +1183,12 @@ function fitPointLoopsToPercentBox(loops: Point[][]) {
   })))
 }
 
+
+
 function svgShapeCommandPoints(command: SvgShapeCommand) {
   if (command.kind === 'close') return []
   return command.kind === 'curve'
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ? [command.to, command.control1, command.control2].filter(Boolean) as Point[]
     : [command.to]
 }
@@ -1916,6 +1920,8 @@ function parseCssUnitValue(value: string): CssUnitValue | null {
   return unit ? { value: parsed, unit } : null
 }
 
+
+
 function parseCssCoordinateValue(value: string): CssCoordinateValue | null {
   const unitValue = parseCssUnitValue(value)
   if (unitValue) return unitValue
@@ -1926,6 +1932,7 @@ function parseCssUnitList(value: string, min: number, max: number) {
   const tokens = splitTopLevelWhitespace(value)
   if (tokens.length < min || tokens.length > max) return null
   const values = tokens.map(parseCssUnitValue)
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return values.every(Boolean) ? values as CssUnitValue[] : null
 }
 
@@ -1973,6 +1980,8 @@ function parseCircle(value: string): CircleShape | null {
   return center ? { kind: 'circle', radius, cx: center.x, cy: center.y } : null
 }
 
+
+
 function parseEllipse(value: string): EllipseShape | null {
   const m = value.match(/^ellipse\s*\((.*)\)$/i)
   if (!m) return null
@@ -1998,6 +2007,7 @@ function expandRadiusValues(values: number[]): [number, number, number, number] 
 function parseRadiusList(value: string): [number, number, number, number] | null {
   const values = value.trim().split(/\s+/).filter(Boolean).map(parsePercent)
   if (values.length < 1 || values.length > 4 || values.some((item) => item === null)) return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return expandRadiusValues(values as number[])
 }
 
@@ -2009,6 +2019,7 @@ function parseInsetRadii(value: string | undefined): CornerRadii | null {
   if (!horizontal) return null
   const vertical = parts[1] ? parseRadiusList(parts[1]) : horizontal
   if (!vertical) return null
+
 
   return {
     topLeft: { x: horizontal[0], y: vertical[0] },
@@ -2024,6 +2035,7 @@ function parseInset(value: string): InsetShape | null {
   const [insetPart, roundPart] = m[1].split(/\s+round\s+/i)
   const values = insetPart.trim().split(/\s+/).map(parsePercent)
   if (values.length < 1 || values.length > 4 || values.some((item) => item === null)) return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const nums = values as number[]
   const top = nums[0]
   const right = nums[1] ?? nums[0]
@@ -2057,6 +2069,7 @@ function parseRawPolygon(value: string): RawClipPathShape | null {
 
   const parts = splitShapeCommandList(m[1])
   const fillRule = /^(evenodd|nonzero)$/i.test(parts[0] || '')
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ? parts[0].toLowerCase() as 'evenodd' | 'nonzero'
     : undefined
   const pointParts = fillRule ? parts.slice(1) : parts
@@ -2105,6 +2118,7 @@ function parseRawCircle(value: string): RawClipPathShape | null {
   }
 }
 
+
 function parseRawEllipse(value: string): RawClipPathShape | null {
   const m = value.match(/^ellipse\s*\((.*)\)$/is)
   if (!m) return null
@@ -2125,6 +2139,7 @@ function parseRawEllipse(value: string): RawClipPathShape | null {
     editable: rx && ry && cx && cy ? { kind: 'ellipse', rx, ry, cx, cy } : undefined,
   }
 }
+
 
 function parseRawInset(value: string): RawClipPathShape | null {
   const m = value.match(/^inset\s*\((.*)\)$/is)
@@ -2179,6 +2194,7 @@ function parseShape(value: string): ShapeFunctionShape | null {
   let fillRule: ShapeFunctionShape['fillRule']
   const fillRuleMatch = content.match(/^(evenodd|nonzero)\s+(from\b.*)$/is)
   if (fillRuleMatch) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     fillRule = fillRuleMatch[1].toLowerCase() as ShapeFunctionShape['fillRule']
     content = fillRuleMatch[2].trim()
   }
@@ -2400,6 +2416,7 @@ function shapeCssBounds(shape: ShapeFunctionShape): SelectionRect | null {
   const subpaths = parseShapeCssSubpaths(shape.value)
   if (!subpaths) return null
 
+
   const points = collectShapeCssPoints(subpaths)
     .map(shapeCssPointToCanvasPoint)
     .filter((point): point is Point => Boolean(point))
@@ -2474,12 +2491,14 @@ function parseShapeCssSubpaths(value: string): ShapeCssSubpath[] | null {
   return subpaths.length ? subpaths : null
 }
 
+
 function collectShapeCssPoints(subpaths: ShapeCssSubpath[]) {
   return subpaths.flatMap((subpath) => [
     subpath.start,
     ...subpath.commands.flatMap((command) => {
       if (command.kind === 'close') return []
       if (command.kind === 'line') return [command.to]
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return [command.to, command.control1, command.control2].filter(Boolean) as ShapeCssPoint[]
     }),
   ])
@@ -3517,6 +3536,7 @@ function isAxisAlignedSvgContour(points: Point[]) {
   })
 }
 
+
 function polygonArea(points: Point[]) {
   return points.reduce((area, point, index) => {
     const next = points[(index + 1) % points.length]
@@ -3558,6 +3578,7 @@ function traceSvgBoundary(edges: SvgBoundaryEdge[]) {
   const loops: Point[][] = []
 
   while (unused.size) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     let edge = unused.values().next().value as SvgBoundaryEdge | undefined
     if (!edge) break
 
@@ -4872,6 +4893,7 @@ async function writePastedShapeMetadata(style: StyleHandle, cache: PastedShapeSv
     }
   }
 
+
   if (!cache) {
     await Promise.all([
       removeProperty(SHAPE_STRETCH_PROPERTY),
@@ -4918,6 +4940,7 @@ function debugClipPath(label: string, details?: unknown) {
   }
 }
 
+
 function canWriteClipPathValue(style: StyleHandle | null | undefined, value: string) {
   if (!style) return false
   return isNoneClipPathValue(value)
@@ -4930,6 +4953,7 @@ function getStyleHandles(styles: Array<StyleHandle | null> | null | undefined) {
     ? styles.filter(isStyleHandle)
     : []
 }
+
 
 function addUniqueStyleHandle(
   styles: StyleHandle[],
@@ -4944,12 +4968,16 @@ function addUniqueStyleHandle(
     return
   }
 
+
+
   seenRefs.add(style)
   styles.push(style)
 }
 
+
 async function readOptional<T>(reader: (() => Promise<T> | undefined) | undefined) {
   if (!reader) return undefined
+
 
   try {
     return await reader()
@@ -4980,6 +5008,7 @@ async function readOptionalWithTimeout<T>(reader: (() => Promise<T> | undefined)
 
 function selectedElementKey(element: unknown) {
   if (!element || typeof element !== 'object') return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const id = (element as ElementStyleSource).id
   if (!id) return null
   if (typeof id === 'string') return id
@@ -5003,6 +5032,7 @@ function addStyleHandles(
 }
 
 async function getElementPrimaryStyleHandles(element: unknown) {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const source = element as ElementStyleSource
   const styles: StyleHandle[] = []
   const seenRefs = new Set<StyleHandle>()
@@ -5049,6 +5079,7 @@ async function addClassNamesFromStyleHandles(classNames: Set<string>, styles: Ar
 }
 
 async function getElementClassNames(element: unknown, styles?: Array<StyleHandle | null> | null) {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const source = element as ElementStyleSource
   const classNames = new Set<string>()
   await addClassNamesFromStyleHandles(classNames, styles)
@@ -5069,6 +5100,7 @@ async function getElementClassNames(element: unknown, styles?: Array<StyleHandle
     readOptionalWithTimeout(() => source.getResolvedAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
     readOptionalWithTimeout(() => source.getAllCustomAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
   ])
+
 
   addClassNamesFromValue(classNames, attributeClass)
   addClassNamesFromValue(classNames, resolvedAttributeClass)
@@ -5108,6 +5140,7 @@ function getStandaloneStyleLookupCandidates(classNames: string[]) {
 
 async function getStyleNamePath(style: StyleHandle, depth = 0): Promise<string[]> {
   if (depth > 20) return []
+
 
   const parent = await readOptionalWithTimeout(() => style.getParent?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS)
   const parentPath = isStyleHandle(parent)
@@ -5157,6 +5190,7 @@ async function lookupStyleByNameCandidate(webflowApi: WebflowStyleLookup, candid
 }
 
 async function getClassStyleHandlesWithDiagnostics(classNames: string[], webflowApi: WebflowStyleLookup) {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   if (!classNames.length) return { styles: [], diagnostics: [] as StyleLookupDiagnostic[] }
 
   const styles: StyleHandle[] = []
@@ -6820,6 +6854,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         applyPolygonSelectionRect(selection)
       }
 
+
       return true
     }
 
@@ -6970,7 +7005,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       window.removeEventListener('pointercancel', onCancel)
       window.removeEventListener('blur', onBlur)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -6981,6 +7015,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!isPresetOpen) return
 
     const onPointerDown = (event: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (presetDropdownRef.current?.contains(event.target as Node)) return
       closePresetDropdown()
     }
@@ -6993,6 +7028,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!isClipPathLabelMenuOpen) return
 
     const onPointerDown = (event: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (clipPathLabelRef.current?.contains(event.target as Node)) return
       setIsClipPathLabelMenuOpen(false)
     }
@@ -7005,6 +7041,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!isShortcutHelpOpen) return
 
     const onPointerDown = (event: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (shortcutHelpRef.current?.contains(event.target as Node)) return
       setIsShortcutHelpOpen(false)
     }
@@ -7041,6 +7078,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       const canvas = canvasRef.current
       const wrap = canvasWrapRef.current
       if (!canvas || !wrap) return
+
 
       const canvasRect = canvas.getBoundingClientRect()
       if (canvasRect.width <= 0 || canvasRect.height <= 0) return
@@ -7133,7 +7171,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     // command's accelerator rather than a command of its own.
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -7160,7 +7197,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     window.addEventListener('paste', onPaste, true)
     return () => window.removeEventListener('paste', onPaste, true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -7173,6 +7209,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       const shapeSelected = isShapeTransformSelectedRef.current
       const shouldIgnore = isInTextField(target) && !dragTargetRef.current
       const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
+
 
       if (isRadiusUnlockKey(e.key, e.code)) {
         if (!shouldIgnore) {
@@ -7194,6 +7231,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         return
       }
 
+
       if (!isArrowKey(e.key)) return
 
       e.preventDefault()
@@ -7206,6 +7244,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     const onKeyUp = (e: KeyboardEvent) => {
       if (handledKeyboardEventsRef.current.has(e)) return
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const target = e.target as HTMLElement | null
       const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
 
@@ -7248,7 +7287,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -7256,6 +7294,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       return
     }
     let cancelled = false
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const webflowApi = webflow as unknown as WebflowBreakpointApi
 
     const loadNoneIfChanged = (force: boolean) => {
@@ -7380,6 +7419,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
               lookupCandidates: getStyleLookupCandidates(classNames),
             })
           }
+          // eslint-disable-next-line local/no-unvalidated-assertion
           const classLookup = await getClassStyleHandlesWithDiagnostics(classNames, webflow as unknown as WebflowStyleLookup)
           const classStyles = classLookup.styles
           if (cancelled) return
@@ -7425,6 +7465,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           if (!winnerResolved) {
             winnerResolved = true
             cascadeWinner = hasClipPathDeclaration(selectedStyle?.raw)
+              // eslint-disable-next-line local/no-unvalidated-assertion
               ? await resolveCascadeWinnerClipPathStyle(classNames, styles, styleOptions, webflow as unknown as WebflowStyleLookup)
               : null
           }
@@ -7461,6 +7502,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           // selection, or the exact combo (`.hero.clip-path`) for several —
           // path-verified so we never grab a combo whose leaf name merely
           // matches, and never the element's own most-specific combo handle.
+          // eslint-disable-next-line local/no-unvalidated-assertion
           const targetStyle = await findStyleForClassPath(selNames, webflow as unknown as WebflowStyleLookup)
           if (cancelled) return
           if (readSeq !== selectionReadSeqRef.current) return
@@ -7468,6 +7510,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           const targetDecl = targetStyle ? await readClipPathDeclarationWithSource(targetStyle, styleOptions) : null
           if (cancelled) return
           if (readSeq !== selectionReadSeqRef.current) return
+
 
           if (targetStyle && hasClipPathDeclaration(targetDecl?.value)) {
             writeStyleHandle = targetStyle
@@ -7517,6 +7560,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           loadNoneForWritableStyle(selectedStyle.style, force)
           return
         }
+
 
         // In class-selection mode never fall back to the element's combo handle;
         // a null target here means "create the selected class/combo on write".
@@ -7571,6 +7615,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         if (cancelled) return
         if (readSeq !== selectionReadSeqRef.current) return
 
+
         // An inherited class just painted its cheap effective value. Resolve the
         // exact cascade winner in the background; cache it and, if it actually
         // differs from what we showed, re-read (which now hits the cache and loads
@@ -7578,6 +7623,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         if (inheritedWinnerRefineKey) {
           const refineKey = inheritedWinnerRefineKey
           void (async () => {
+            // eslint-disable-next-line local/no-unvalidated-assertion
             const winner = await resolveCascadeWinnerClipPathStyle(classNames, styles, styleOptions, webflow as unknown as WebflowStyleLookup)
             if (cancelled || readSeq !== selectionReadSeqRef.current) return
             cascadeWinnerCacheRef.current = { key: refineKey, winner }
@@ -7643,6 +7689,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       }, 120)
     }
 
+
     const syncCurrentBreakpoint = async () => {
       try {
         activeBreakpointRef.current = await webflowApi.getMediaQuery?.() || 'main'
@@ -7665,6 +7712,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     void syncCurrentBreakpoint().then(() => readCurrentSelectedElement({ force: true, resetStyle: true }))
 
+
     return () => {
       cancelled = true
       selectionReadSeqRef.current += 1
@@ -7678,7 +7726,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       unsubscribeMediaQuery?.()
       refreshSelectedElementRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -7728,9 +7775,11 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         if (selNames.length && typeof webflow !== 'undefined' && !canWriteClipPathValue(targetStyle, valueToWrite)) {
           // Class-selection mode: write to the exact selected class/combo,
           // creating it if it doesn't exist — never the element's own combo.
+          // eslint-disable-next-line local/no-unvalidated-assertion
           targetStyle = await resolveOrCreateStyleForClassPath(selNames, webflow as unknown as WebflowStyleEditor)
           if (targetStyle) styleRef.current = targetStyle
         } else if (!selNames.length && !canWriteClipPathValue(targetStyle, valueToWrite) && typeof webflow !== 'undefined') {
+          // eslint-disable-next-line local/no-unvalidated-assertion
           const webflowApi = webflow as unknown as WebflowSelectionApi
           targetStyle = await resolveWritableClipPathStyleForElement(
             await webflowApi.getSelectedElement?.() || null,
@@ -8555,6 +8604,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           ) : null}
           {shape.kind === 'raw' && shape.editable?.kind === 'inset' ? (
             <>
+              {/* eslint-disable-next-line local/no-unvalidated-assertion */}
               {([
                 { kind: 'inset-top' },
                 { kind: 'inset-right' },

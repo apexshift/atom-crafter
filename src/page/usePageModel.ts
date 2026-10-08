@@ -156,6 +156,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const scheduleSave = useCallback(
     (immediate: boolean | 'live' = false) => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const delay = SAVE_DELAY[immediate as keyof typeof SAVE_DELAY] ?? 300;
       saveTimer.current = setTimeout(() => {
         flushSave().catch((err: unknown) =>

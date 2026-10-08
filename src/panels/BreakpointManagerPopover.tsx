@@ -71,6 +71,7 @@ export default function BreakpointManagerPopover({
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const t = e.target as Node;
       if (inOwnedPopup(t, rootRef.current)) return;
       if (rootRef.current?.contains(t) || anchorEl.contains(t)) return;
@@ -173,6 +174,7 @@ export default function BreakpointManagerPopover({
                   onChange={(e) => setList(updateBreakpoint(list, bp.id, { label: e.target.value }))}
                   onBlur={() => onChange?.(list)}
                   onKeyDown={(e) => {
+                    // eslint-disable-next-line local/no-unvalidated-assertion
                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                   }}
                 />
@@ -199,6 +201,7 @@ export default function BreakpointManagerPopover({
                       if (next !== list) commit(next);
                     }}
                     onKeyDown={(e) => {
+                      // eslint-disable-next-line local/no-unvalidated-assertion
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                   />

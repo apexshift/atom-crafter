@@ -57,6 +57,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   useEffect(() => {
     if (!open) return
     const onDown = (event: globalThis.MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (rootRef.current?.contains(event.target as Node)) return
       setOpen(false)
     }

@@ -70,6 +70,7 @@ export default function LayerPopover({ anchorEl, onClose, ariaLabel, children }:
       window.setTimeout(() => document.removeEventListener('click', eat, true), 400)
     }
     const onDown = (e: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const t = e.target as Node
       // A popup this one opened (the colour picker from a swatch in here) is drawn
       // through a portal, so `contains` says outside — see lib/popup-layer.

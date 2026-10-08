@@ -290,6 +290,7 @@ function asPropsNode(
     node.props =
       value.props as import("./panels/PropsPanel.tsx").PropsNode["props"];
   if (Array.isArray(value.children))
+    // eslint-disable-next-line local/no-unvalidated-assertion
     node.children = (value.children as unknown[])
       .map(asPropsNode)
       .filter(
@@ -2727,7 +2728,6 @@ export default function App() {
       ringElement: ringEl,
       hint: resolution.hint,
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen, tourDomTick]);
 
   const finishTour = useCallback(() => { // [tour]
@@ -2775,7 +2775,6 @@ export default function App() {
     if (isFirstLaunch(tourStoreRef.current)) {
       startTour('gettingStarted');
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Close any transient tour UI when the tour ends (dismiss or done).
@@ -4281,6 +4280,7 @@ export default function App() {
   // Floating CodeWindow is file-only (assets / imported symbols). .astro
   // frontmatter / style / script / HTML route into the code dock (#104).
   const isFileWin = codeWin?.kind === "file";
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const isStagedWin = isFileWin && !!(codeWin as CodeWin & { staged?: boolean })?.staged;
   const codeWinValue = isFileWin ? (isStagedWin ? (codeWinBuffer ?? fileText) : fileText) : null;
 
@@ -4380,6 +4380,7 @@ export default function App() {
         showToast(`Couldn't resolve ${spec}`, "error");
         return;
       }
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const rel: string = rp.value.rel as string;
       const absPath = `${project.path}/${rel}`;
       const ext = rel.slice(rel.lastIndexOf('.'));
@@ -4390,6 +4391,7 @@ export default function App() {
           showToast(`Couldn't read ${rel}`, "error");
           return;
         }
+        // eslint-disable-next-line local/no-unvalidated-assertion
         text = r.value.css as string;
       } else if (ext === '.astro') {
         const r = await ipc.page.read(absPath);
@@ -4444,8 +4446,10 @@ export default function App() {
     [codeWin, project, showToast],
   );
 
+
   const commitCodeWin = useCallback(async () => { // [workspace]
     if (!codeWin || !codeWinBuffer || !project) return;
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
     const text = codeWinBuffer;
     if (writeMode === 'style' && absPath) {

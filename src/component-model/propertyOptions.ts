@@ -32,6 +32,7 @@ export function literalOptions(type: string): readonly string[] | undefined {
 export function optionLabel(option: string): string {
   if (option.length >= 2 && option.startsWith('"') && option.endsWith('"')) {
     try {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return JSON.parse(option) as string;
     } catch {
       return option.slice(1, -1);

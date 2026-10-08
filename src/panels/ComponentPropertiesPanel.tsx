@@ -31,11 +31,15 @@ import './ComponentPropertiesPanel.css';
 async function defaultReadSource(_projectPath: string, file: string): Promise<string> {
   const result = await ipc.src.readText({ rel: file });
   if (!result.ok) throw new Error(result.error.message);
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return String((result.value as { text?: unknown } | undefined)?.text ?? '');
 }
 
+
+
 function defaultOnFilesChanged(cb: (files: string[]) => void): () => void {
   return ipc.fs.onChanged((data: unknown) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const files = (data as { files?: unknown } | undefined)?.files;
     if (Array.isArray(files)) cb(files as string[]);
   });

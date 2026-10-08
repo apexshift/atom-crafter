@@ -17,13 +17,16 @@ import {
 // Read the current value out of the wrapped <input> child, so callers don't have to
 // thread it through — children IS the input element, and its `value` is the field draft.
 function childValue(children: ReactNode): string {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return isValidElement(children) && typeof (children.props as { value?: unknown }).value === 'string'
+    // eslint-disable-next-line local/no-unvalidated-assertion
     ? (children.props as { value: string }).value
     : ''
 }
 // The wrapped input's placeholder ("Auto", "0", …). The rich field replaces that
 // input on screen, so it has to show the same hint when the value is empty.
 function childPlaceholder(children: ReactNode): string {
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const p = isValidElement(children) ? (children.props as { placeholder?: unknown }).placeholder : undefined
   return typeof p === 'string' ? p : ''
 }
@@ -259,6 +262,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   useEffect(() => {
     let swallowClick: ((ev: Event) => void) | null = null
     const onDown = (e: PointerEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const t = e.target as Node
       if (ref.current?.contains(t) || anchor.contains(t)) return
       onClose()
@@ -609,7 +613,6 @@ function TokenField({
     if (!el || document.activeElement === el) return
     synced.current = value
     el.innerHTML = buildTokenHtml(value, chips, code)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chipKey(chips), code])
 
   return (
@@ -686,6 +689,7 @@ function TokenField({
         else if (e.key === 'ArrowLeft' && jumpCaretPastChip(e.currentTarget, 'left')) e.preventDefault()
       }}
       onMouseDown={(e) => {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         if ((e.target as HTMLElement).closest('[data-chip]')) { e.preventDefault(); onChipClick() }
       }}
     />
@@ -754,6 +758,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   const nameLike = !embedVar && nativeNames.some((name) => name !== '' && /[A-Za-z]/.test(name) && !name.includes('(') && !/^[#.\d]/.test(name))
   const { vars, loading } = useSharedVars(open || !!embedVar || nameLike)
 
+
   // Resolve the applied variable — by its var() binding, or by NAME / "group/leaf" path.
   const fullPath = (v: ProjectVariable) => (v.group ? `${v.group}/${v.name}` : v.name)
   const cur = embedVar
@@ -763,6 +768,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
         const catalogNames = [...nativeVariableNames(v.name), ...nativeVariableNames(fullPath(v))]
         return nativeNames.some((name) => catalogNames.includes(name))
       }) : undefined)
+
 
   const isVar = !!embedVar || !!cur
   const binding = cur?.binding ?? embedVar
@@ -784,16 +790,22 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   // Render the token editor while a variable is applied, or while it still has focus.
   const showToken = isVar || active || !!code
 
+
   // Hand the token editor a ref to the real <input> so it can push serialized edits back
   // through the field's own onChange/commit; merge with any ref the child already carries.
   const child = isValidElement(children) ? children : null
   const attachRef = (el: HTMLInputElement | HTMLTextAreaElement | null) => {
     inputRef.current = el
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const r = child ? (child as unknown as { ref?: unknown }).ref : null
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (typeof r === 'function') (r as (n: HTMLInputElement | null) => void)(el as HTMLInputElement | null)
+    // eslint-disable-next-line local/no-unvalidated-assertion
     else if (r && typeof r === 'object') (r as MutableRefObject<HTMLInputElement | null>).current = el as HTMLInputElement | null
   }
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const prepared = child ? cloneElement(child as ReactElement<{ ref?: unknown }>, { ref: attachRef }) : children
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const childClass = child ? ((child.props as { className?: string }).className ?? 'u-input') : 'u-input'
   // The wrapped input's own focus/blur handlers (draft guard + commit). We call them
   // directly from the token editor rather than dispatching synthetic focus events —
@@ -801,6 +813,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   // would leave the edit uncommitted. On commit we first push the finished value into the
   // input via the native setter (flushSync so the parent's draft state is up to date),
   // then invoke its onBlur so commit() reads the final value.
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const childHandlers = child?.props as {
     onChange?: (e: unknown) => void
     onFocus?: (e: unknown) => void

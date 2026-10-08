@@ -11,7 +11,7 @@ import noUnvalidatedAssertion from './eslint-rules/no-unvalidated-assertion.js';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'release/**', 'node_modules/**'],
+    ignores: ['dist/**', 'release/**', 'node_modules/**', '.claude/worktrees/**'],
   },
   {
     files: ['**/*.{ts,tsx}'],

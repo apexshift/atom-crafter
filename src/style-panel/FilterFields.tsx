@@ -9,7 +9,9 @@ import { FILTER_GROUPS, FILTER_META, retypeFilter, type Filter, type FilterType 
 // inline, any unit accepted) and the gradient angle control.
 
 const TYPE_OPTIONS: SelectOption<string>[] = FILTER_GROUPS.flatMap((g) => [
+  // eslint-disable-next-line local/no-unvalidated-assertion
   { value: `__h_${g.heading}`, label: g.heading, heading: true } as SelectOption<string>,
+  // eslint-disable-next-line local/no-unvalidated-assertion
   ...g.types.map((t) => ({ value: t, label: FILTER_META[t].label, indent: true } as SelectOption<string>)),
 ])
 
@@ -24,6 +26,7 @@ export default function FilterEditor({ filter, busy, onChange }: {
     <div className="embed-editor_filter-editor">
       <div className="embed-editor_size-row">
         <span className="embed-editor_size-label embed-editor_bg-caption">Filter</span>
+        {/* eslint-disable-next-line local/no-unvalidated-assertion */}
         <Select value={filter.type} options={TYPE_OPTIONS} onChange={(v) => onChange(retypeFilter(v as FilterType), false)} ariaLabel="Filter type" disabled={busy} searchable />
       </div>
 

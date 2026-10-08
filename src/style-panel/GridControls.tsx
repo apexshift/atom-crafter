@@ -234,6 +234,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
 
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
@@ -325,8 +326,11 @@ function GridContentControl({ value, prop, vertical, ariaLabel, busy, onSet, onC
   const focused = useRef(false)
   useEffect(() => { if (!focused.current) setDraft(value) }, [value])
 
+
+
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
@@ -536,6 +540,7 @@ function GridAlignAxis({ axis, prop, value, busy, read, onSet, onPreview, onClea
   const shownAlign = useHighlight('', present ? '' : prop, GRID_ITEM_ALIGN, 'stretch')
   const labels = axis === 'X' ? X_ALIGN_LABELS : Y_ALIGN_LABELS
   const icons = axis === 'X' ? X_ALIGN_ICONS : Y_ALIGN_ICONS
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const options: SelectOption<string>[] = GRID_ITEM_ALIGN.map((v) => ({ value: v, label: labels[v], icon: icons[v] as ReactNode }))
   options.push({ value: AXIS_CUSTOM, label: 'Custom' })
   const pick = (v: string) => {

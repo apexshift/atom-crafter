@@ -242,6 +242,7 @@ function LayerLonghandField({ layers, index, field, prop, label, placeholder, bu
 
   const listFor = (text: string): string => {
     const next = layers.map((l, i) => (i === index ? { ...l, [field]: text } : l))
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return serializeLayers(next)[field === 'image' ? 'image' : field] as string
   }
   const commit = (live: boolean, text = draft) => {
@@ -634,6 +635,7 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
       const current = parseGradient(layer.image)
       if (current?.stops?.length) {
         const carried = serializeGradient({
+          // eslint-disable-next-line local/no-unvalidated-assertion
           ...blankGradientOf(next as GradientType),
           repeating: current.repeating,
           stops: current.stops,

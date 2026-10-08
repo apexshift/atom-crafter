@@ -339,6 +339,7 @@ export const ipc = {
     onChanged: (cb: (data: unknown) => void) => window.bridge.onFsChanged(cb),
   },
   get platform(): 'darwin' | 'win32' | 'linux' {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return window.bridge.platform as 'darwin' | 'win32' | 'linux';
   },
 };

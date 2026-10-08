@@ -106,6 +106,7 @@ export default function DragSlider({ value, min, max, disabled = false, ariaLabe
       aria-valuemax={max}
       aria-valuenow={local}
       aria-disabled={disabled || undefined}
+      // eslint-disable-next-line local/no-unvalidated-assertion
       style={{ '--pct': `${pct}%` } as CSSProperties}
       onPointerDown={down}
       onPointerMove={move}

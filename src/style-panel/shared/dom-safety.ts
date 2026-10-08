@@ -37,6 +37,7 @@ export function installDomSafetyGuards(): void {
       })
       return child
     }
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return originalRemoveChild.call(this, child) as T
   }
 
@@ -50,8 +51,10 @@ export function installDomSafetyGuards(): void {
         ref: describe(ref),
         refActualParent: describe(ref.parentNode),
       })
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return originalInsertBefore.call(this, node, null) as T
     }
+    // eslint-disable-next-line local/no-unvalidated-assertion
     return originalInsertBefore.call(this, node, ref) as T
   }
 }

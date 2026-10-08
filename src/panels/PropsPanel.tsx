@@ -733,7 +733,6 @@ function PropsPanelHostFields({
       if (live && r.ok && r.value?.ok) fromRel(r.value.rel);
     });
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcKey, projectPath, filePath]);
 
   // What Astro will do with whatever is in `src`, which decides whether the
@@ -756,7 +755,6 @@ function PropsPanelHostFields({
     const binding = assetImportOf(srcValue, dataCtx?.imports);
     if (!binding) return null;
     return isSvg(binding.spec) ? 'svg' : 'asset';
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcKey, dataCtx?.imports]);
 
   // Changing the discriminant changes which props exist. The ones that no

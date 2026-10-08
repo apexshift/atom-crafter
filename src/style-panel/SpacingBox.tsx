@@ -318,7 +318,6 @@ function useSideDrag({
       window.removeEventListener('keyup', onKey, true)
       offModifiers()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const onPointerDown = (side: Side) => (event: React.PointerEvent) => {
@@ -331,6 +330,7 @@ function useSideDrag({
     const a = SIDE_AXIS[side]
     // Outward grows away from centre; inward (padding) drags the opposite way
     // (Webflow flips the resize cursors to match).
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const sign = (inward ? -a.sign : a.sign) as 1 | -1
     drag.current = {
       side,
@@ -461,7 +461,6 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
       offModifiers()
       if (over.current) { over.current = null; getHost().onSpacingHover?.(null) }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return {
@@ -521,6 +520,7 @@ export function SpacingFill({ frame, propFor, inward = false, read, busy, setPro
         <rect x={f.mask.x} y={f.mask.y} width={f.mask.w} height={f.mask.h} rx={f.ir} ry={f.ir} fill="#000" />
       </mask>
       <g mask={`url(#${maskId})`}>
+        {/* eslint-disable-next-line local/no-unvalidated-assertion */}
         {(['top', 'right', 'bottom', 'left'] as Side[]).map((side) => (
           <path
             key={side}
@@ -811,19 +811,21 @@ export function SpacingEditor({
   // suppresses the compat mousedown + blur (e.g. the drag bands).
   useEffect(() => {
     const onDocDown = (event: PointerEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (rootRef.current?.contains(event.target as Node)) return
       // The variable picker opens from the dot in this popover but portals to the
       // body, so a press in it is a press in here — see lib/popup-layer.
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (inOwnedPopup(event.target as Node, rootRef.current)) return
       // Pressing this side's own label should net to a close (not reopen): flag it
       // so the label's click doesn't re-open the popover we're about to close.
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const labelProp = (event.target as Element).closest?.('.embed-editor_spacing-label')?.getAttribute('data-prop')
       if (labelProp === prop) onSameLabelPress()
       close()
     }
     document.addEventListener('pointerdown', onDocDown)
     return () => document.removeEventListener('pointerdown', onDocDown)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

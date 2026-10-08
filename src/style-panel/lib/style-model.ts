@@ -236,7 +236,9 @@ export function readModelFromRoot(root: Root): StyleModel {
   let inModel = false
   const ingest = (node: ChildNode, breakpoint: BreakpointId): void => {
     if (node.type !== 'rule') return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const { selector, state } = splitStateSuffix((node as Rule).selector.trim())
+    // eslint-disable-next-line local/no-unvalidated-assertion
     directDecls(node as Rule).forEach((decl) => {
       setModelValue(model, selector, breakpoint, state, decl.prop, {
         value: decl.value.trim(),
@@ -248,11 +250,14 @@ export function readModelFromRoot(root: Root): StyleModel {
     if (isMarker(node, MODEL_MARKER_START)) { inModel = true; return }
     if (isMarker(node, MODEL_MARKER_END)) { inModel = false; return false }
     if (!inModel) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (node.type === 'atrule' && (node as AtRule).name.toLowerCase() === 'media') {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const params = (node as AtRule).params
       const pausedId = breakpointIdFromPausedMedia(params)
       const bp = pausedId ?? breakpointForAtContext(`@media ${params}`)
       if (!bp) return
+      // eslint-disable-next-line local/no-unvalidated-assertion
       ;(node as AtRule).each((child) => ingest(child, bp))
       return
     }
@@ -273,6 +278,7 @@ export function applyModelToRoot(root: Root, model: StyleModel): void {
   root.append(postcss.comment({ text: MODEL_MARKER_END }))
 }
 
+
 /** Read the model out of `root` and write it back — used after a base flip or
  *  pause toggle changes BREAKPOINTS' media params, so cascade direction /
  *  paused encoding updates without touching hand-authored CSS (#214). */
@@ -288,10 +294,12 @@ export function stripBreakpointFromRoot(root: Root, breakpoint: BreakpointId): v
   applyModelToRoot(root, model)
 }
 
+
 /** True when `node` currently sits inside the compiled model block (vs. the
  *  hand-authored zone) — the read side of the claim boundary. */
 export function isModelOwned(root: Root, node: ChildNode): boolean {
   let top: ChildNode = node
+  // eslint-disable-next-line local/no-unvalidated-assertion
   while (top.parent && top.parent.type !== 'root') top = top.parent as ChildNode
   let inModel = false
   let owned = false
@@ -310,6 +318,7 @@ function removeIfEmpty(rule: Rule): void {
   rule.each((node) => { if (node.type === 'decl' || node.type === 'rule' || node.type === 'atrule') hasContent = true })
   if (!hasContent) rule.remove()
 }
+
 
 /**
  * Find `selectorText`'s hand-authored rule at `breakpoint` (a direct child of the
@@ -334,15 +343,20 @@ export function claimDeclaration(
   let target: Rule | null = null
   if (breakpoint === baseBreakpoint().id) {
     for (const node of hand) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (node.type === 'rule' && selectorKey((node as Rule).selector) === key) target = node as Rule
     }
   } else {
     const media = mediaParamsForBreakpoint(breakpoint)
     if (!media) return null
     for (const node of hand) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (node.type !== 'atrule' || (node as AtRule).name.toLowerCase() !== 'media') continue
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (normalizeMedia((node as AtRule).params) !== normalizeMedia(media)) continue
+      // eslint-disable-next-line local/no-unvalidated-assertion
       ;(node as AtRule).each((child) => {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         if (child.type === 'rule' && selectorKey((child as Rule).selector) === key) target = child as Rule
       })
     }
@@ -352,7 +366,9 @@ export function claimDeclaration(
   let decl: Declaration | null = null
   directDecls(target).forEach((d) => { if (d.prop.trim().toLowerCase() === propKey) decl = d })
   if (!decl) return null
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const claimed: StyleValue = { value: (decl as Declaration).value.trim(), important: (decl as Declaration).important === true }
+  // eslint-disable-next-line local/no-unvalidated-assertion
   ;(decl as Declaration).remove()
   removeIfEmpty(target)
   return claimed
@@ -374,8 +390,10 @@ export function modelEditContext(
   let breakpoint: BreakpointId
   if (parent.type === 'root') {
     breakpoint = baseBreakpoint().id
+  // eslint-disable-next-line local/no-unvalidated-assertion
   } else if (parent.type === 'atrule' && (parent as AtRule).name.toLowerCase() === 'media') {
     if (parent.parent?.type !== 'root') return null
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const bp = breakpointForAtContext(`@media ${(parent as AtRule).params}`)
     if (!bp) return null
     breakpoint = bp

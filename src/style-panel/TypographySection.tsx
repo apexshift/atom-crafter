@@ -531,6 +531,7 @@ export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveC
 
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
@@ -944,7 +945,9 @@ function MorePopover({ title, active, busy, children }: {
   useEffect(() => {
     if (!open) return
     const onDown = (event: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       const target = event.target as Element | null
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (rootRef.current?.contains(target as Node)) return
       // A label inside the popover can open the provenance popover, which is portaled
       // to <body> (outside this wrapper) — clicks there must not close the popover.

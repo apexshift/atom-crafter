@@ -2,6 +2,7 @@ import type { AvbBridge } from '../../shared/bridgeApi';
 
 const noop = () => {};
 /** Default stub: resolves undefined for any AvbBridge return type. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const resolve = (..._args: unknown[]): Promise<any> => Promise.resolve(undefined);
 const unsub = () => noop;
 

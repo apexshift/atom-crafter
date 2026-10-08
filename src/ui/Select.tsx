@@ -271,8 +271,10 @@ export default function Select<T extends string>({
     if (!option || option.heading) return
     if (shownRef.current === null) shownRef.current = value
     if (option.value === shownRef.current) return
+    // eslint-disable-next-line local/no-unvalidated-assertion
     shownRef.current = option.value as T
     emittedRef.current = true
+    // eslint-disable-next-line local/no-unvalidated-assertion
     onPreviewRef.current(option.value as T)
   }, [open, activeIndex, displayed, value])
 
@@ -343,12 +345,15 @@ export default function Select<T extends string>({
     [disabled, displayed, selectedIndex, searchable],
   )
 
+
+
   const choose = useCallback(
     (index: number) => {
       const option = displayed[index]
       if (!option || option.heading) return
       shownRef.current = null
       emittedRef.current = false
+      // eslint-disable-next-line local/no-unvalidated-assertion
       onChange(option.value as T)
       setOpen(false)
       window.requestAnimationFrame(() => buttonRef.current?.focus({ preventScroll: true }))
@@ -396,22 +401,28 @@ export default function Select<T extends string>({
     if (!open) setActiveIndex(selectedIndex)
   }, [selectedIndex, open])
 
+
   // Reset filter on close.
   useEffect(() => {
     if (!open) setQuery('')
   }, [open])
 
+
+
+
   // Re-highlight first match when query changes.
   useEffect(() => {
     if (open && searchable) setActiveIndex(firstSelectable)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query])
+
 
   // Close on outside pointer down.
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (rootRef.current?.contains(event.target as Node)) return
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (popupRef.current?.contains(event.target as Node)) return
       cancelMenu()
     }

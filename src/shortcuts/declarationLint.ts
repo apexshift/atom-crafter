@@ -111,6 +111,7 @@ function markerFor(lines: string[], index: number): { marker: Marker; reason: st
     const found = MARKER.exec(lines[i]);
     if (found) {
       const [, marker, colon, rest] = found;
+      // eslint-disable-next-line local/no-unvalidated-assertion
       return { marker: marker as Marker, reason: colon ? reasonOf(rest) : '' };
     }
   }

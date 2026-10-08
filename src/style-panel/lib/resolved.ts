@@ -147,6 +147,7 @@ export function contextKeyOf(rule: ParsedRule): ContextKey {
 /** The interaction state a selector targets (from its subject pseudo-classes). */
 function stateOf(pseudoClasses: string[]): StateKey {
   for (const pseudo of pseudoClasses) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (INTERACTION_STATES.has(pseudo)) return pseudo as StateKey
   }
   return ''

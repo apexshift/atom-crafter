@@ -96,6 +96,7 @@ function requireStringArray(v: unknown, field: string): string[] {
   if (!Array.isArray(v) || !v.every((item) => typeof item === 'string')) {
     throw new PropertyParseError(`${field} must be a string array`);
   }
+  // eslint-disable-next-line local/no-unvalidated-assertion
   return v as string[];
 }
 

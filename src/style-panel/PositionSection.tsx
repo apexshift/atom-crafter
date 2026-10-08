@@ -244,6 +244,7 @@ function InsetPresets({ read, busy, setProp, clearProp }: Props) {
     // `right` stretches between them rather than moving, so a preset that only
     // added sides would give a different result from the one its icon shows.
     const others = INSET_SIDES.filter((side) => !preset.sides.includes(side))
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (others.length) clearProp(others as unknown as string[])
     preset.sides.forEach((side) => setProp(side, '0', false))
   }

@@ -19,8 +19,10 @@ function memoryStore(): TourCompletionStore {
 // Accepts data-tour names (e.g. 'step-a') and raw selectors (e.g. '[data-tab="pages"]').
 function mockQuery(present: string[]): QueryFn {
   return (selector: string) => {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (present.includes(selector)) return {} as Element;
     const tourMatch = selector.match(/\[data-tour="([^"]+)"\]/);
+    // eslint-disable-next-line local/no-unvalidated-assertion
     if (tourMatch && present.includes(tourMatch[1])) return {} as Element;
     return null;
   };

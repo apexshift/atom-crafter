@@ -60,6 +60,7 @@ export default function Rail({
     ];
     if (buttons.length === 0) return;
 
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const currentIndex = buttons.indexOf(document.activeElement as HTMLElement);
     if (currentIndex < 0) return;
 

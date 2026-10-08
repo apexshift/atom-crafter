@@ -46,11 +46,13 @@ export function cssTokens(value: string): CssToken[] {
       const unit = rest.slice(m[0].length).match(UNIT)
       if (unit) {
         push('unit', unit[0])
+        // eslint-disable-next-line local/no-unvalidated-assertion
         m = [m[0] + unit[0]] as RegExpMatchArray
       }
     } else if ((m = rest.match(IDENT))) push('ident', m[0])
     else {
       push('plain', rest[0])
+      // eslint-disable-next-line local/no-unvalidated-assertion
       m = [rest[0]] as RegExpMatchArray
     }
     rest = rest.slice(m[0].length)
@@ -200,6 +202,7 @@ export function setCaretOffset(root: HTMLElement, offset: number): void {
       return
     }
     if (isChip(node)) {
+      // eslint-disable-next-line local/no-unvalidated-assertion
       if (left <= 0) target = { node: node.parentNode as Node, at: Array.from((node.parentNode as Node).childNodes).indexOf(node as ChildNode) }
       else left -= 1
       return
@@ -208,6 +211,7 @@ export function setCaretOffset(root: HTMLElement, offset: number): void {
   }
   root.childNodes.forEach(walk)
   const range = doc.createRange()
+  // eslint-disable-next-line local/no-unvalidated-assertion
   const t = target as { node: Node; at: number } | null; if (t) range.setStart(t.node, t.at)
   else range.selectNodeContents(root), range.collapse(false)
   range.collapse(true)

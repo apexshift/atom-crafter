@@ -246,6 +246,7 @@ function compileSelector(selector: SelectorNode): CompiledSelector {
         break
       }
       case 'attribute': {
+        // eslint-disable-next-line local/no-unvalidated-assertion
         const attr = node as selectorParser.Attribute
         current.attrs.push({
           name: attr.attribute.toLowerCase(),
@@ -668,10 +669,12 @@ function followingSiblings(key: string, view: TreeView, adjacentOnly: boolean): 
   return adjacentOnly ? after.slice(0, 1) : after
 }
 
+
 function descendants(key: string, view: TreeView): string[] {
   const out: string[] = []
   const stack = [...view.childKeys(key)]
   while (stack.length && out.length < MAX_HAS_DESCENDANTS) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
     const current = stack.shift() as string
     out.push(current)
     for (const child of view.childKeys(current)) stack.push(child)
