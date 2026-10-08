@@ -69,9 +69,10 @@ import InsertSearch from "./ui/InsertSearch.jsx";
 import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
 import ToursMenu from "./ui/ToursMenu.tsx";
 import CoachMark from "./ui/CoachMark.tsx";
-import { localTourCompletionStore } from "./tours/tourCompletion.ts";
-import { TOURS, BY_ID as TOUR_BY_ID, type TourStep } from "../shared/tours/tours.ts";
-import { resolveStep, isFirstLaunch } from "./tours/tourEngine.ts";
+import { BY_ID as TOUR_BY_ID } from "../shared/tours/tours.ts";
+import { resolveStep } from "./tours/tourEngine.ts";
+import { useTourStore, _tourCompletionStore } from "./tours/useTourStore.ts";
+import { useTourSync } from "./tours/useTourSync.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
 import CmsPanel from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
@@ -2142,34 +2143,21 @@ export default function App() {
   const shortcutsOpenRef = useRef(false);
   shortcutsOpenRef.current = shortcutsOpen;
 
-  const [toursOpen, setToursOpen] = useState(false); // [tour]
-  const toursOpenRef = useRef(false);
-  toursOpenRef.current = toursOpen;
-  const [completedTourIds, setCompletedTourIds] = useState<ReadonlySet<string>>(new Set()); // [tour]
-  const tourStoreRef = useRef(localTourCompletionStore());
+  const {
+    toursOpen,
+    completedTourIds,
+    tourRunning,
+    activeTourId,
+    tourStepIndex,
+    tourResolved,
+    openTours,
+    closeTours,
+    startTour,
+    dismissTour,
+    handleTourPrev,
+    resetTours,
+  } = useTourStore();
   const compassButtonRef = useRef<HTMLButtonElement>(null);
-  const [tourRunning, setTourRunning] = useState(false); // [tour]
-  const [activeTourId, setActiveTourId] = useState<string | null>(null); // [tour]
-  const activeTourIdRef = useRef<string | null>(null);
-  activeTourIdRef.current = activeTourId;
-  const [tourStepIndex, setTourStepIndex] = useState(0); // [tour]
-  const tourStepIndexRef = useRef(0);
-  tourStepIndexRef.current = tourStepIndex;
-
-  // Bumped after each keyboard-shortcut dispatch so the resolution layout
-  // effect re-runs once the newly-opened panel is committed to the DOM.
-  const [tourDomTick, setTourDomTick] = useState(0); // [tour]
-
-  // Resolved tour target — computed post-commit via useLayoutEffect so DOM
-  // queries see dynamically-mounted elements (e.g. the insert palette).
-  const [tourResolved, setTourResolved] = useState<{ // [tour]
-    step: TourStep;
-    stepIndex: number;
-    totalSteps: number;
-    element: Element;
-    ringElement: Element;
-    hint?: string;
-  } | null>(null);
 
   useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
@@ -2199,169 +2187,6 @@ export default function App() {
     });
   }, []);
 
-  useEffect(() => { // [tour]
-    const onKey = (e: KeyboardEvent) => {
-      if (matchEvent(e, appModeRef.current) !== "showTours") return;
-      e.preventDefault();
-      if (toursOpenRef.current) {
-        setToursOpen(false);
-      } else if (!document.querySelector(MODAL_SELECTOR)) {
-        setCompletedTourIds(
-          new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
-        );
-        setToursOpen(true);
-      }
-    };
-    // global-shortcut: showTours (⇧⌘T) — dispatches through the matcher;
-    // showTours declares no scope terms so it matches regardless of modal state.
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  useEffect(() => { // [tour]
-    return ipc.menu.on("showTours", () => {
-      if (toursOpenRef.current) {
-        setToursOpen(false);
-      } else if (!document.querySelector(MODAL_SELECTOR)) {
-        setCompletedTourIds(
-          new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
-        );
-        setToursOpen(true);
-      }
-    });
-  }, []);
-
-  const tourQueryFn = useCallback((selector: string): Element | null => { // [tour]
-    const el = document.querySelector(selector);
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    return (rect.width > 0 && rect.height > 0) ? el : null;
-  }, []);
-
-  // Resolve the active tour step post-commit so DOM queries see dynamically-
-  // mounted elements (e.g. the insert palette). insertOpen in deps ensures we
-  // re-resolve once the palette is in the DOM.
-  useLayoutEffect(() => { // [tour]
-    if (!tourRunning || !activeTourId) { setTourResolved(null); return; }
-    const tour = TOUR_BY_ID[activeTourId];
-    if (!tour || tourStepIndex >= tour.steps.length) { setTourResolved(null); return; }
-    const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
-    if (resolution.kind === 'complete') { setTourResolved(null); return; }
-    const resolvedIndex = tour.steps.indexOf(resolution.step);
-    const ringEl = resolution.step.ringTarget
-      ? (tourQueryFn(resolution.step.ringTarget) ?? resolution.element)
-      : resolution.element;
-    setTourResolved({
-      step: resolution.step,
-      stepIndex: resolvedIndex >= 0 ? resolvedIndex : tourStepIndex,
-      totalSteps: tour.steps.length,
-      element: resolution.element,
-      ringElement: ringEl,
-      hint: resolution.hint,
-    });
-  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, insertOpen, tourDomTick]);
-
-  const finishTour = useCallback(() => { // [tour]
-    setTourRunning(false);
-    setActiveTourId(null);
-    setTourStepIndex(0);
-    setCompletedTourIds(
-      new Set(TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map((t) => t.id))
-    );
-  }, []);
-
-  const startTour = useCallback((tourId: string) => { // [tour]
-    setActiveTourId(tourId);
-    setTourStepIndex(0);
-    setTourRunning(true);
-    setToursOpen(false);
-  }, []);
-
-  const dismissTour = useCallback(() => { // [tour]
-    setTourRunning(false);
-    setActiveTourId(null);
-    setTourStepIndex(0);
-  }, []);
-
-  const handleTourNext = useCallback(() => { // [tour]
-    const tourId = activeTourIdRef.current;
-    if (!tourId) return;
-    const tour = TOUR_BY_ID[tourId];
-    if (!tour) return;
-    const nextIndex = tourStepIndexRef.current + 1;
-    const resolution = resolveStep(tour, nextIndex, tourQueryFn, tourStoreRef.current);
-    if (resolution.kind === 'complete') {
-      finishTour();
-    } else {
-      setTourStepIndex(nextIndex);
-    }
-  }, [tourQueryFn, finishTour]);
-
-  const handleTourPrev = useCallback(() => { // [tour]
-    setTourStepIndex((i) => Math.max(0, i - 1));
-  }, []);
-
-  // Auto-start Getting Started tour on first launch.
-  useEffect(() => { // [tour]
-    if (isFirstLaunch(tourStoreRef.current)) {
-      startTour('gettingStarted');
-    }
-  }, []);
-
-  // Close any transient tour UI when the tour ends (dismiss or done).
-  useEffect(() => { // [tour]
-    if (tourRunning) return;
-    setInsertOpen(false);
-    setCodeOpen(false);
-  }, [tourRunning]);
-
-  // When a tour step resolves to its altTarget (panel is closed), fire the
-  // step's shortcut so the panel or modal opens and the card can re-anchor to
-  // the real target on the next render. Also manages transient UI open/close
-  // when navigating between steps.
-  useEffect(() => { // [tour]
-    if (!tourRunning || !activeTourId) return;
-    const tour = TOUR_BY_ID[activeTourId];
-    if (!tour || tourStepIndex >= tour.steps.length) return;
-    const currentStep = tour.steps[tourStepIndex];
-    // Close transient UI from other steps when navigating away.
-    if (currentStep?.shortcutId !== 'insert') setInsertOpen(false);
-    if (currentStep?.shortcutId !== 'toggleCodeDock') setCodeOpen(false);
-    // Code dock is always in the DOM so it never resolves to altTarget —
-    // open it directly here instead of waiting for the hint-based path below.
-    if (currentStep?.shortcutId === 'toggleCodeDock') {
-      setCodeOpen(true);
-      return;
-    }
-    const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, tourStoreRef.current);
-    if (resolution.kind !== 'anchored' || !resolution.hint) return;
-    const shortcutId = resolution.step.shortcutId;
-    if (!shortcutId) return;
-    // Insert palette is controlled by React state — synthetic key events won't
-    // pass commandIsActive() scope checks, so open it directly.
-    if (shortcutId === 'insert') {
-      setInsertOpen(true);
-      return;
-    }
-    const entry = BY_ID[shortcutId];
-    if (!entry?.keys.length) return;
-    const parts = entry.keys[0].split('+');
-    const rawKey = parts[parts.length - 1];
-    const mods = parts.slice(0, -1);
-    const isMac = ipc.platform === 'darwin';
-    window.dispatchEvent(new KeyboardEvent('keydown', {
-      key: rawKey.length === 1 ? rawKey.toLowerCase() : rawKey,
-      bubbles: true,
-      cancelable: true,
-      metaKey: mods.some((m) => m === 'Cmd' || (m === 'CmdOrCtrl' && isMac)),
-      ctrlKey: mods.some((m) => m === 'Ctrl' || (m === 'CmdOrCtrl' && !isMac)),
-      shiftKey: mods.includes('Shift'),
-      altKey: mods.includes('Alt'),
-    }));
-    // Bump so the resolution useLayoutEffect re-runs once the newly-opened
-    // panel is committed, re-anchoring the card to the real target element.
-    setTourDomTick((t) => t + 1);
-  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
 
   // Open requests from the app menu (⌘E accelerator) and from canvas
   // Interface sound. The menu owns the setting, so the app reads it once on
@@ -2565,6 +2390,29 @@ export default function App() {
   // read the latest mode without needing to re-register on every state change.
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
+
+  const { tourQueryFn, handleTourNext } = useTourSync({ appMode, insertOpen });
+
+  // Cross-concern: close transient tour UI when the tour ends.
+  useEffect(() => {
+    if (tourRunning) return;
+    setInsertOpen(false);
+    setCodeOpen(false);
+  }, [tourRunning]);
+
+  // Cross-concern: manage insertOpen/codeOpen based on the active tour step.
+  useEffect(() => {
+    if (!tourRunning || !activeTourId) return;
+    const tour = TOUR_BY_ID[activeTourId];
+    if (!tour || tourStepIndex >= tour.steps.length) return;
+    const currentStep = tour.steps[tourStepIndex];
+    if (currentStep?.shortcutId !== 'insert') setInsertOpen(false);
+    if (currentStep?.shortcutId !== 'toggleCodeDock') setCodeOpen(false);
+    if (currentStep?.shortcutId === 'toggleCodeDock') { setCodeOpen(true); return; }
+    const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, _tourCompletionStore);
+    if (resolution.kind !== 'anchored' || !resolution.hint) return;
+    if (resolution.step.shortcutId === 'insert') setInsertOpen(true);
+  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
 
   useUndoShortcuts({
     undo,
@@ -4276,16 +4124,9 @@ export default function App() {
               aria-label="Tours"
               onClick={() => {
                 if (toursOpen) {
-                  setToursOpen(false);
+                  closeTours();
                 } else {
-                  setCompletedTourIds(
-                    new Set(
-                      TOURS.filter((t) => tourStoreRef.current.hasCompleted(t.id)).map(
-                        (t) => t.id
-                      )
-                    )
-                  );
-                  setToursOpen(true);
+                  openTours();
                 }
               }}
             >
@@ -5312,10 +5153,7 @@ export default function App() {
               style={{ top: rect.bottom + 4, left: rect.left }}
               completedIds={completedTourIds}
               onStart={startTour}
-              onReset={() => {
-                tourStoreRef.current.resetAll();
-                setCompletedTourIds(new Set());
-              }}
+              onReset={resetTours}
             />
           );
         })()}
