@@ -80,7 +80,6 @@ describe('Prop Schema rail (#393)', () => {
       'navigator',
       'layouts',
       'components',
-      'templates',
       'framework',
       'variables',
       'assets',
@@ -88,6 +87,7 @@ describe('Prop Schema rail (#393)', () => {
       'history',
     ]);
     expect(tabs).not.toContain('prop-schema');
+    expect(tabs).not.toContain('templates');
 
     const e = new KeyboardEvent('keydown', {
       key: 'k',
@@ -110,7 +110,6 @@ describe('Prop Schema rail (#393)', () => {
       'navigator',
       'layouts',
       'components',
-      'templates',
       'framework',
       'variables',
       'assets',

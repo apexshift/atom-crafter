@@ -4423,13 +4423,6 @@ export default function App() {
                     onSelect={setVarsGroup}
                   />
             </Panel.View>
-            <Panel.View id="templates" title={<h2>Templates</h2>}>
-                  <div className="panel__body__view">
-                    <p style={{ color: "var(--color-text-tertiary)" }}>
-                      Templates are coming soon.
-                    </p>
-                  </div>
-            </Panel.View>
             <Panel.View id="framework">
                   <FrameworkPanel project={project} showToast={showToast} />
             </Panel.View>

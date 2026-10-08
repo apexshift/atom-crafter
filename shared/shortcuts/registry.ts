@@ -310,14 +310,6 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
-    id: 'toggleTemplatesPanel',
-    label: 'Templates',
-    description: 'Show or hide the Templates panel.',
-    keys: ['Shift+T'],
-    category: 'leftRail',
-    scope: ['not-in-text-field', 'not-in-code-editor'],
-  },
-  {
     id: 'toggleAssetsPanel',
     label: 'Assets',
     description: 'Show or hide the Assets panel.',
