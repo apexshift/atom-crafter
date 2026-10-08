@@ -5,6 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import SizeSection from '../src/style-panel/SizeSection.tsx';
+import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import { commitInPlace } from '../src/style-panel/lib/commit-in-place.ts';
 describe('enter-stays — type, Enter, arrow, Enter', () => {
   let rootEl: HTMLDivElement;
@@ -24,7 +25,7 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     document.body.appendChild(rootEl);
     reactRoot = createRoot(rootEl);
 
-    const props = {
+    const ctx = {
       read: () => undefined,
       busy: false,
       setProp: (prop: string, value: string): void => { committed.push(`${prop}=${value}`); },
@@ -32,9 +33,19 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
       liveSetProp: () => {},
       onProvenance: () => {},
       onSelectSelector: () => {},
+      activeSelector: '',
+      sourceSel: null,
+      currentBreakpoint: 'xxl',
+      effectiveSource: 'embed' as const,
+      embedList: [],
     };
 
-    await act(async () => { reactRoot.render(React.createElement(SizeSection, props)); });
+    await act(async () => {
+      reactRoot.render(
+        React.createElement(StylePanelContext.Provider, { value: ctx },
+          React.createElement(SizeSection))
+      );
+    });
     field = rootEl.querySelector('input[data-prop="max-width"]');
   });
 

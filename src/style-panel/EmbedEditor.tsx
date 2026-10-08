@@ -109,6 +109,7 @@ import {
 import type { BreakpointId, ElementSnapshot, NativeModel, ParsedDeclaration, ParsedRule, Specificity } from './lib/types'
 import './embed-editor.css'
 import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
+import { StylePanelContext, useStylePanelContext } from './StylePanelContext'
 
 type ScanState = {
   rootSnapshot: ElementSnapshot | undefined
@@ -1112,16 +1113,8 @@ function LayoutDisclosure({ label, open, onToggle, children }: {
 // Flex / Grid / Inline settings as collapsible disclosures. All three always render
 // (nothing is hidden by Display); changing Display auto-opens the matching one and
 // closes the others, while each stays hand-toggleable between Display changes.
-function LayoutModeSections({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector, activeSelector }: {
-  read: (prop: string) => ResolvedProp | undefined
-  busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
-  clearProp: (prop: string | string[]) => void
-  liveSetProp: (prop: string, value: string | null, important: boolean) => void
-  onProvenance: (prop: string, anchor: DOMRect) => void
-  onSelectSelector: (selector: string, prop?: string) => void
-  activeSelector: string
-}) {
+function LayoutModeSections() {
+  const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector, activeSelector } = useStylePanelContext()
   const display = effectiveValue(read('display'))
   const mode = layoutMode(display)
   const [open, setOpen] = useState({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
@@ -1758,6 +1751,10 @@ function StyleCard({
   onToggleRaw,
   onSaveRaw,
   onRemoveRule,
+  sourceSel,
+  currentBreakpoint,
+  effectiveSource,
+  embedList,
 }: {
   snapshot: ElementSnapshot | undefined
   selectedNames: string[]
@@ -1803,6 +1800,10 @@ function StyleCard({
   onToggleRaw: () => void
   onSaveRaw: (rule: ParsedRule, css: string) => void
   onRemoveRule: (rule: ParsedRule) => void
+  sourceSel: string | null
+  currentBreakpoint: BreakpointId
+  effectiveSource: SourceKey
+  embedList: EmbedDoc[]
 }) {
   const selectedRule = resolved.selectedRule
   // Whether the "Add query" form is open (below the context dropdown).
@@ -1836,8 +1837,14 @@ function StyleCard({
   const groups = groupProps([...resolved.props.keys()], ['flex-child', 'layout', 'position', 'spacing', 'size', 'typography', 'backgrounds', 'borders', 'effects', 'other'])
   const read = (prop: string) => resolved.props.get(prop)
 
+  const panelCtxValue = useMemo(() => ({
+    read, busy, setProp, clearProp, liveSetProp,
+    onProvenance: openProvenance, onSelectSelector,
+    activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList,
+  }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList])
 
   return (
+    <StylePanelContext.Provider value={panelCtxValue}>
     <div className="embed-editor_rule u-surface-surface">
       {/* The query/context selector leads the panel (and sticks to the top on
           scroll); its "Add query" option opens the form right below it. */}
@@ -1992,25 +1999,25 @@ function StyleCard({
                 ? 'own'
                 : (group.props.length ? 'other' : null)}
               headerAction={group.def.id === 'spacing'
-                ? <SpacingCenterButton read={read} busy={busy} setProp={setProp} clearProp={clearProp} />
+                ? <SpacingCenterButton />
                 : undefined}
             >
               {group.def.id === 'flex-child' ? (
-                <FlexChildSection key={activeSelector} read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <FlexChildSection key={activeSelector} />
               ) : group.def.id === 'size' ? (
-                <SizeSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <SizeSection />
               ) : group.def.id === 'position' ? (
-                <PositionSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <PositionSection />
               ) : group.def.id === 'borders' ? (
-                <BordersSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <BordersSection />
               ) : group.def.id === 'spacing' ? (
-                <SpacingSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <SpacingSection />
               ) : group.def.id === 'backgrounds' ? (
-                <BackgroundSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                <BackgroundSection />
               ) : group.def.id === 'typography' ? (
                 <>
                   {/* Keyed by selector so the font/weight custom-mode state resets per element. */}
-                  <TypographySection key={activeSelector} read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                  <TypographySection key={activeSelector} />
                   {/* Typography props without a dedicated control (text-transform,
                       font-style, the text-decoration shorthand, …) fall through here. */}
                   {group.props.filter((prop) => !TYPOGRAPHY_CONTROL_PROPS.has(prop)).map((prop) => (
@@ -2033,10 +2040,7 @@ function StyleCard({
                   <DisplayRow resolved={read('display')} busy={busy} setProp={setProp} clearProp={clearProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
                   {/* Flex / Grid / Inline settings in collapsible disclosures that
                       auto-open for the current Display (never hidden). Gap lives inside. */}
-                  <LayoutModeSections
-                    read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp}
-                    onProvenance={openProvenance} onSelectSelector={onSelectSelector} activeSelector={activeSelector}
-                  />
+                  <LayoutModeSections />
                   {/* Generic layout props with no dedicated control fall through here; the
                       align + grid props are owned by the disclosures above (always). */}
                   {group.props.filter((prop) =>
@@ -2059,7 +2063,7 @@ function StyleCard({
                 </>
               ) : group.def.id === 'effects' ? (
                 <>
-                  <EffectsSection read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                  <EffectsSection />
                   {/* Effects props without a dedicated control (transform-origin,
                       perspective, will-change, …) fall through here. */}
                   {group.props.filter((prop) => !EFFECTS_CONTROL_PROPS.has(prop)).map((prop) => (
@@ -2111,6 +2115,7 @@ function StyleCard({
         <ProvenancePopover prop={provenance.prop} anchor={provenance.rect} resolved={resolved.props.get(provenance.prop)!} onClose={closeProvenance} onAnchorReclick={suppressProvenanceReopen} onSelectSelector={onSelectSelector} />
       ) : null}
     </div>
+    </StylePanelContext.Provider>
   )
 }
 
@@ -4716,6 +4721,10 @@ export default function EmbedEditor() {
               onToggleRaw={() => selectedRule && toggleRaw(selectedRule.ruleId)}
               onSaveRaw={onSaveRaw}
               onRemoveRule={onRemoveRule}
+              sourceSel={sourceSel}
+              currentBreakpoint={currentBreakpoint}
+              effectiveSource={effectiveSource}
+              embedList={embedList}
             />
           </div>
         </section>

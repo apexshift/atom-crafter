@@ -1,5 +1,6 @@
 import Button from '../ui/Button.tsx'
 import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import TransformSettings from './TransformSettings'
 import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settings'
@@ -1069,7 +1070,8 @@ function ClipPathRow({ props }: { props: Props }) {
   )
 }
 
-export default function EffectsSection(props: Props) {
+export default function EffectsSection() {
+  const props: Props = useStylePanelContext()
   const { read, busy, setProp, liveSetProp } = props
   const outline = displayOf(read('outline-style'))
   const outlineColor = displayOf(read('outline-color'))

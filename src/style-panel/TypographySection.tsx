@@ -1,5 +1,6 @@
 import Button from '../ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
@@ -1435,7 +1436,8 @@ function TextShadowsRow({ read, busy, setProp, clearProp, liveSetProp, onProvena
 
 // ─────────────────────────── Section ───────────────────────────
 
-export default function TypographySection(props: Props) {
+export default function TypographySection() {
+  const props: Props = useStylePanelContext()
   return (
     <div className="embed-editor_size embed-editor_type">
       <FontFamilyField {...props} />

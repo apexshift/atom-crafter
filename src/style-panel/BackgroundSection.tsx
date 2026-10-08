@@ -1,5 +1,6 @@
 import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -737,7 +738,8 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
 
 // ─────────────────────────── Section ───────────────────────────
 
-export default function BackgroundSection(props: Props) {
+export default function BackgroundSection() {
+  const props: Props = useStylePanelContext()
   const { read, busy, setProp, clearProp, onProvenance, onSelectSelector } = props
   const val = (prop: string) => displayOf(read(prop)).value
 

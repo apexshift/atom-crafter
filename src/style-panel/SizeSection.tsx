@@ -1,5 +1,6 @@
 import Button from '../ui/Button.tsx'
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { ChevronDownIcon, HideIcon, ShowIcon, CropIcon, ScrollIcon, BorderBoxIcon, ContentBoxIcon, MoreIcon } from '../icons/index.ts'
@@ -815,7 +816,8 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
 
 // ─────────────────────────── Section ───────────────────────────
 
-export default function SizeSection(props: Props) {
+export default function SizeSection() {
+  const props: Props = useStylePanelContext()
   return (
     <div className="embed-editor_size">
       <div className="embed-editor_size-grid">

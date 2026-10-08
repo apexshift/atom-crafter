@@ -25,10 +25,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
-function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
-  if (typeof c !== 'function') throw new Error('expected component');
-  return c as React.ComponentType<Record<string, unknown>>;
-}
+import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
 import { forgetComputedStyles } from '../src/style-panel/lib/computed-style.ts';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
@@ -62,17 +59,24 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
               selectedValue: { value: decls[p], important: false },
             }
           : undefined;
+      const ctx = {
+        read,
+        busy: false,
+        setProp: () => {},
+        clearProp: () => {},
+        liveSetProp: () => {},
+        onProvenance: () => {},
+        onSelectSelector: () => {},
+        activeSelector: '',
+        sourceSel: null,
+        currentBreakpoint: 'xxl',
+        effectiveSource: 'embed' as const,
+        embedList: [],
+      };
       await act(async () => {
         rootEl.render(
-          React.createElement(asLoose(EffectsSection), {
-            read,
-            busy: false,
-            setProp: () => {},
-            clearProp: () => {},
-            liveSetProp: () => {},
-            onProvenance: () => {},
-            onSelectSelector: () => {},
-          })
+          React.createElement(StylePanelContext.Provider, { value: ctx },
+            React.createElement(EffectsSection))
         );
       });
     };

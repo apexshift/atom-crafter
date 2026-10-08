@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import Select from '../ui/Select'
 import FieldLabel from './components/FieldLabel'
 import { CloseIcon, ChevronDownIcon, RelativeIcon, AbsoluteIcon, FixedIcon, StickyIcon, FloatLeftIcon, FloatRightIcon, ClearLeftIcon, ClearRightIcon, ClearBothIcon, InsetTopLeftIcon, InsetTopRightIcon, InsetBottomLeftIcon, InsetBottomRightIcon, InsetLeftIcon, InsetRightIcon, InsetBottomIcon, InsetTopIcon, InsetFullIcon } from '../icons/index.ts'
@@ -362,7 +363,8 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   )
 }
 
-export default function PositionSection(props: Props) {
+export default function PositionSection() {
+  const props: Props = useStylePanelContext()
   const { read } = props
 
   const rowLabel = (label: string, prop: string) => (

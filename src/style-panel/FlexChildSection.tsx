@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { StackedField, LiveInput, PropLabel, GroupLabel, displayOf, type Props } from './TypographySection'
+import { useStylePanelContext } from './StylePanelContext'
 import { parseFlexShorthand } from './lib/embed-sources'
 import { splitTopLevelSpaces } from './lib/background'
 import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
@@ -398,7 +399,8 @@ function PositionControl(props: Props) {
 
 // ─────────────────────────── Section ───────────────────────────
 
-export default function FlexChildSection(props: Props) {
+export default function FlexChildSection() {
+  const props: Props = useStylePanelContext()
   const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector } = props
   return (
     <>

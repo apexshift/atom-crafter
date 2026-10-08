@@ -1,6 +1,7 @@
 import { SpacingFill, useSpacingBox } from './SpacingBox'
 import type { ClearProp, LiveSetProp, Read, SelectSelector, SetProp } from './SpacingBox'
 import { CenterHorizontallyIcon } from '../icons/index.ts'
+import { useStylePanelContext } from './StylePanelContext'
 
 // The Spacing section — Webflow's nested margin/padding box. Composes the shared
 // SpacingBox primitives: two frames (margin, then padding nested in its centre
@@ -26,12 +27,8 @@ function sideValue(read: Read, prop: string): string {
 
 // "Center horizontally" = margin-left/right auto. Rendered in the Spacing section
 // header, next to the collapse arrow. Toggle: set both to auto, or clear both.
-export function SpacingCenterButton({ read, busy, setProp, clearProp }: {
-  read: Read
-  busy: boolean
-  setProp: SetProp
-  clearProp: ClearProp
-}) {
+export function SpacingCenterButton() {
+  const { read, busy, setProp, clearProp } = useStylePanelContext()
   const centered = sideValue(read, 'margin-left') === 'auto' && sideValue(read, 'margin-right') === 'auto'
   const toggle = () => {
     if (centered) { clearProp(['margin-left', 'margin-right']); return }
@@ -53,7 +50,8 @@ export function SpacingCenterButton({ read, busy, setProp, clearProp }: {
   )
 }
 
-export default function SpacingSection(props: Props) {
+export default function SpacingSection() {
+  const props: Props = useStylePanelContext()
   const { label, fillHandlers, editor } = useSpacingBox(props, { variableLabels: true })
 
   return (

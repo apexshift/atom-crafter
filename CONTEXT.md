@@ -273,6 +273,25 @@ The exported type from `useStyleStore.ts` that names all host-data fields plus t
 callback fields. Canonical type for the style panel host contract.
 _Avoid_: `HostState` (deprecated alias kept in `host.ts` until lib/ callers migrate in #499)
 
+**`StylePanelContext`**:
+The React context at `src/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
+ephemeral UI-local state so sections can read it directly instead of receiving it as
+drilled props. Provided by `StyleCard` (inside EmbedEditor); consumed by sections via
+`useStylePanelContext()`. Scope: state that does not survive across mounts and is not
+read outside the style panel. Distinct from `useStyleStore`, which owns host-data that
+survives remounts and is written from outside.
+
+Contract fields: `read`, `busy`, `setProp`, `clearProp`, `liveSetProp`, `onProvenance`,
+`onSelectSelector` (the common section write/read surface); `activeSelector`, `sourceSel`,
+`currentBreakpoint`, `effectiveSource`, `embedList` (the panel's in-flight selector and
+source state).
+
+**`useStylePanelContext()`**:
+The hook wrapper for `StylePanelContext`. Throws if called outside the provider so
+missing-provider bugs are caught at runtime, not silently. Sections call this instead
+of receiving a `Props` argument — the returned object is structurally compatible with
+each section's local `Props` type so existing `{...props}` spreads continue to work.
+
 ### Component props
 
 **Prop**:

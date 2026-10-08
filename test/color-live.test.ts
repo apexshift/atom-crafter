@@ -5,6 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import BackgroundSection from '../src/style-panel/BackgroundSection.js';
+import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import ColorSwatch from '../src/style-panel/components/ColorSwatch.js';
 // jsdom lays nothing out, and a zero-width track divides to NaN, so the picker
 // is given a geometry to measure.
@@ -45,21 +46,26 @@ describe('color-live — the number beside the swatch, while the swatch is being
 
     const live: string[] = [];
     const committed: string[] = [];
-    const props = {
-      read: (prop: string) => prop === 'background-color' ? resolvedColor(START) : undefined,
+    const mkCtx = (read: (prop: string) => unknown) => ({
+      read,
       busy: false,
       setProp: (prop: string, value: string) => committed.push(`${prop}=${value}`),
       clearProp: () => {},
       liveSetProp: (prop: string, value: string) => live.push(`${prop}=${value}`),
       onProvenance: () => {},
       onSelectSelector: () => {},
-    };
+      activeSelector: '',
+      sourceSel: null,
+      currentBreakpoint: 'xxl',
+      effectiveSource: 'embed' as const,
+      embedList: [],
+    });
 
-    function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
-      if (typeof c !== 'function') throw new Error('expected component');
-      return c as React.ComponentType<Record<string, unknown>>;
-    }
-    await act(async () => { root.render(React.createElement(asLoose(BackgroundSection), props)); });
+    const render = (read: (prop: string) => unknown) => root.render(
+      React.createElement(StylePanelContext.Provider, { value: mkCtx(read) as Parameters<typeof StylePanelContext.Provider>[0]['value'] },
+        React.createElement(BackgroundSection))
+    );
+    await act(async () => { render((prop) => prop === 'background-color' ? resolvedColor(START) : undefined); });
 
     const field = () => host.querySelector<HTMLInputElement>('input[data-prop="background-color"]');
     expect(field()?.value === START, ['the colour field shows what the model resolved', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -91,8 +97,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
     expect(committed.length === 1, ['releasing commits to the model', committed.join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(field()?.value === committed[0].split('=')[1], ['and the field holds the colour that was picked', `${field()?.value} vs ${committed[0]}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const newProps = { ...props, read: (prop: string) => prop === 'background-color' ? resolvedColor('rgb(9, 9, 9)') : undefined };
-    await act(async () => { root.render(React.createElement(asLoose(BackgroundSection), newProps)); });
+    await act(async () => { render((prop) => prop === 'background-color' ? resolvedColor('rgb(9, 9, 9)') : undefined); });
     await act(async () => {});
     expect(field()?.value === 'rgb(9, 9, 9)', ['a value from the model wins over the last drag', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

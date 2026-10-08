@@ -5,8 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PositionSection from '../src/style-panel/PositionSection.tsx';
-type LooseComponent = React.ComponentType<Record<string, unknown>>;
-function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
+import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 describe('inset-presets — pinning to a corner, an edge, or the whole box', () => {
   const mount = async (decls: Record<string, string>) => {
     const host = document.createElement('div');
@@ -24,17 +23,24 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
             selectedValue: { value: decls[prop], important: false },
           }
         : undefined;
+    const ctx = {
+      read,
+      busy: false,
+      setProp: (prop: string, value: string) => set.push([prop, value]),
+      clearProp: (prop: string | string[]) => cleared.push(...(Array.isArray(prop) ? prop : [prop])),
+      liveSetProp: () => {},
+      onProvenance: () => {},
+      onSelectSelector: () => {},
+      activeSelector: '',
+      sourceSel: null,
+      currentBreakpoint: 'xxl',
+      effectiveSource: 'embed' as const,
+      embedList: [],
+    };
     await act(async () => {
       root.render(
-        React.createElement(asLoose(PositionSection), {
-          read,
-          busy: false,
-          setProp: (prop: string, value: string) => set.push([prop, value]),
-          clearProp: (prop: string | string[]) => cleared.push(...(Array.isArray(prop) ? prop : [prop])),
-          liveSetProp: () => {},
-          onProvenance: () => {},
-          onSelectSelector: () => {},
-        })
+        React.createElement(StylePanelContext.Provider, { value: ctx },
+          React.createElement(PositionSection))
       );
     });
     const done = async () => {

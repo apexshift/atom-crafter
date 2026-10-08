@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import type { SegmentedOption } from './components/SegmentedControl'
@@ -545,7 +546,8 @@ function BorderControl(props: Props) {
   )
 }
 
-export default function BordersSection(props: Props) {
+export default function BordersSection() {
+  const props: Props = useStylePanelContext()
   return (
     <div className="embed-editor_borders">
       <RadiusControl {...props} />
