@@ -11,14 +11,20 @@ const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', ...p
 
 describe('undo-reach', () => {
   const app = read('src', 'App.tsx');
+  const undoShortcuts = read('src', 'page', 'useUndoShortcuts.ts');
   const preload = read('electron', 'preload.ts');
   const main = read('electron', 'main.ts');
 
-  // The handler, from the line that registers it to the one that registers redo.
-  const undoHandler = app.slice(
-    app.search(/ipc\.menu\.on\(['"]undo['"]/),
-    app.search(/ipc\.menu\.on\(['"]copy['"]/)
-  );
+  // The handler lives in useUndoShortcuts.ts (extracted from App.tsx).
+  // Slice from the undo registration to the copy registration.
+  const undoHandlerSrc = undoShortcuts.search(/ipc\.menu\.on\(['"]undo['"]/);
+  const undoHandlerEnd = undoShortcuts.search(/ipc\.menu\.on\(['"]copy['"]/);
+  const undoHandler = undoHandlerSrc >= 0 && undoHandlerEnd > undoHandlerSrc
+    ? undoShortcuts.slice(undoHandlerSrc, undoHandlerEnd)
+    : app.slice(
+        app.search(/ipc\.menu\.on\(['"]undo['"]/),
+        app.search(/ipc\.menu\.on\(['"]copy['"]/)
+      );
 
   test('the undo handler is wired and unrestricted', () => {
     expect(undoHandler.length > 0, ['undo is wired to the menu at all', 'no onMenu(undo) handler'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

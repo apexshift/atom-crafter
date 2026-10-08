@@ -660,9 +660,12 @@ describe('component-create — making a component out of what is selected', () =
       expect(!document.querySelector('.modal'), ['with nothing selected it asks nothing', 'asked for a name with nothing to name'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8').replace(/"/g, "'");
-      const binding = appSource.slice(
-        appSource.indexOf("case 'makeComponent':") - 50,
-        appSource.indexOf("case 'makeComponent':") + 400
+      // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
+      const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
+      const makeCompSrc = shortcutsSource.indexOf("case 'makeComponent':") >= 0 ? shortcutsSource : appSource;
+      const binding = makeCompSrc.slice(
+        makeCompSrc.indexOf("case 'makeComponent':") - 50,
+        makeCompSrc.indexOf("case 'makeComponent':") + 400
       );
       expect(/case 'makeComponent':/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/requestConvertRef\.current\(\)/.test(binding), ['and asks for the convert dialog', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

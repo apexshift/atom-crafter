@@ -107,6 +107,17 @@ import {
 } from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
 import { cleanError, stripAnsi } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
+import {
+  usePageStore,
+  usePageStoreEffects,
+  useCollectionSamplesReset,
+  type ProjectRef,
+  type EditStackEntry,
+  type CurrentPage,
+  type ProjectScan,
+  type DynamicEntry,
+} from './page/usePageStore';
+import { useUndoShortcuts } from './page/useUndoShortcuts';
 import type { GitInfo, GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
 import type { Breakpoint } from "./breakpoints/breakpointEditing.ts";
 import type {
@@ -210,8 +221,6 @@ import {
 // App-local types (pragmatic shapes for root typecheck)
 // ---------------------------------------------------------------------------
 
-type ProjectRef = { path: string; name: string };
-
 type AppSpacingHover = {
   kind: "padding" | "margin" | "gap";
   sides?: readonly string[] | null;
@@ -239,14 +248,6 @@ type ScanLayoutEntry = ScanLayout &
     [key: string]: unknown;
   };
 
-type ProjectScan = {
-  pages: ScanPage[];
-  layouts: ScanLayoutEntry[];
-  components: ScanComponent[];
-  pageFolders?: string[];
-  trailingSlash?: string;
-  [key: string]: unknown;
-};
 
 type TypedPageReadResult = PageReadResult & { model?: PageModel };
 
@@ -334,21 +335,6 @@ function isComponentUsage(value: unknown): value is ComponentUsage {
     (isRecord(value) && (value.files == null || Array.isArray(value.files)))
   );
 }
-
-type EditStackEntry = {
-  kind: string;
-  name: string;
-  path?: string;
-  route?: string;
-  from?: string;
-  focusPath?: string | null;
-  focusOcc?: number;
-  focusWhole?: boolean;
-  hostKey?: string | null;
-  [key: string]: unknown;
-};
-
-type CurrentPage = EditStackEntry;
 
 type ParentList = { list: Node[]; index: number };
 
@@ -442,15 +428,6 @@ function asResolveMergeChoices(
     throw new Error("Invalid merge choice");
   }
   return choices as GitResolveMergeRequest["choices"];
-}
-
-function isProjectScan(value: unknown): value is ProjectScan {
-  if (!isRecord(value)) return false;
-  return (
-    Array.isArray(value.pages) &&
-    Array.isArray(value.layouts) &&
-    Array.isArray(value.components)
-  );
 }
 
 function asPageNode(value: unknown): Node | null {
@@ -868,14 +845,6 @@ function holdsInlineText(node: Node | null | undefined): boolean {
 }
 
 export default function App() {
-  const [project, setProject] = useState<ProjectRef | null>(null); // [page-model] {path, name}
-  const [scan, setScan] = useState<ProjectScan>({ // [page-model]
-    pages: [],
-    layouts: [],
-    components: [],
-  });
-  const [projectClasses, setProjectClasses] = useState<string[]>([]); // [page-model]
-  const [currentPage, setCurrentPage] = useState<CurrentPage | null>(null); // [page-model] active file {path, name, route?, kind}
   // Drill-down trail: [page, component, nested component, …]. The last entry
   // is what's on screen; anything before it is what Back/Escape returns to.
   const [editStack, setEditStack] = useState<EditStackEntry[]>([]); // [workspace]
@@ -906,32 +875,34 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
   const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
   const [refreshKey, setRefreshKey] = useState(0); // [canvas]
-  // Concrete paths behind a dynamic route, and which one the canvas is showing.
-  type DynamicEntry = {
-    route?: string;
-    label?: string;
-    props?: unknown;
-    [key: string]: unknown;
-  };
-  const [dynamicPaths, setDynamicPaths] = useState<DynamicEntry[]>([]); // [page-model]
-  // Routes the dev server serves that aren't files here — pages an integration
-  // injected. A project can consist entirely of these (a site whose pages ship
-  // in a package), in which case they are the only pages there are to show.
-  const [injectedRoutes, setInjectedRoutes] = useState<InjectedRoute[]>([]); // [page-model]
-  // One sampled entry per collection the open file reads by name, for the
-  // binding picker. Keyed by collection; a name present with a null value has
-  // been asked for and has no answer, which stops it being asked again.
-  const [collectionSamples, setCollectionSamples] = useState< // [page-model]
-    Record<string, unknown>
-  >({});
-  // Every collection the project has, so data anywhere in the site is
-  // reachable from the picker — not only what this page already reads.
-  const [collections, setCollections] = useState<CollectionInfo[]>([]); // [page-model]
-  const sampleAskedRef = useRef<Set<string>>(new Set());
-  const [dynamicIndex, setDynamicIndex] = useState(0); // [page-model]
-  const [dynamicError, setDynamicError] = useState<string | null>(null); // [page-model]
   const leftTab = usePanelStore(selectPanelView('manager'));
   const setManagerView = usePanelStore((s) => s.setView);
+  const {
+    project,
+    scan,
+    projectClasses,
+    currentPage,
+    dynamicPaths,
+    setDynamicPaths,
+    injectedRoutes,
+    setInjectedRoutes,
+    collectionSamples,
+    setCollectionSamples,
+    collections,
+    dynamicIndex,
+    setDynamicIndex,
+    dynamicError,
+    setDynamicError,
+    loadProject,
+    leaveProject,
+    selectPage,
+    selectRoute,
+    reloadFromDisk,
+  } = usePageStore();
+  const insertables = useMemo(
+    () => [...scan.components, ...scan.layouts],
+    [scan.components, scan.layouts],
+  );
   const leftTabRef = useRef<string | null>(leftTab);
   leftTabRef.current = leftTab;
   const propSchemaRestoreRef = useRef<string | null>("navigator");
@@ -1047,15 +1018,6 @@ export default function App() {
   const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null); // [git]
 
   // A layout is just a component that lives in src/layouts — it can be
-  // placed on a page like any other. Every lookup that answers "what do we
-  // know about the component named X" has to search both lists, or a placed
-  // layout would come back with no props, no slots and no rest support.
-  // Components win a name collision: they're the more likely intent.
-  const insertables = useMemo( // [page-model]
-    () => [...scan.components, ...scan.layouts],
-    [scan.components, scan.layouts],
-  );
-
   const devLogRef = useRef("");
   const pageStateRef = useRef<PageStateMirror>({
     currentPage: null,
@@ -1140,20 +1102,8 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const persistPage = useCallback( // [page-model]
-    async (pagePath: string, model: PageModel) => {
-      const r = await ipc.page.write({ pagePath, model });
-      if (!r.ok) throw new Error(r.error.message);
-    },
-    [],
-  );
-  const persistSource = useCallback( // [page-model]
-    async (pagePath: string, source: string) => {
-      const r = await ipc.page.writeRaw({ pagePath, source });
-      if (!r.ok) throw new Error(r.error.message);
-    },
-    [],
-  );
+  const persistPage = usePageStore.getState().persistPage;
+  const persistSource = usePageStore.getState().persistSource;
 
   const {
     pageState,
@@ -1348,27 +1298,6 @@ export default function App() {
   // Project lifecycle
   // ----------------------------------------------------------------
 
-  const rescan = useCallback( // [page-model]
-    async (projectPath: string): Promise<ProjectScan | null> => {
-      const r = await ipc.project.scan(projectPath);
-      const result = r.ok && isProjectScan(r.value) ? r.value : null;
-      if (result) setScan(result);
-      if (result?.trailingSlash) setTrailingSlash(String(result.trailingSlash));
-      ipc.project
-        .listClasses(projectPath)
-        .then((rc) => {
-          const classes =
-            rc.ok && Array.isArray(rc.value)
-              ? rc.value.filter((c): c is string => typeof c === "string")
-              : [];
-          setProjectClasses(classes);
-        })
-        .catch(() => {});
-      return result;
-    },
-    [],
-  );
-
   const startPreview = useCallback( // [dev-server]
     async (projectPath: string) => {
       setDevStatus("starting");
@@ -1414,45 +1343,27 @@ export default function App() {
     [showToast, diagnose],
   );
 
-  const loadProject = useCallback( // [page-model]
-    async (projectPath: string) => {
-      const name =
-        projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
-      setProject({ path: projectPath, name });
-      setManagerView("manager", "navigator");
-      // Every project opens on its base breakpoint — a breakpoint left over
-      // from the last project isn't a choice the user made about this one.
-      // 'desktop' is a placeholder until the breakpoints-read effect below
-      // corrects it to whichever entry this project actually flags base.
-      setDevice("desktop");
-      ipc.recents.add(projectPath);
-      const result = await rescan(projectPath);
-      if (!result) {
-        setBusy(null);
-        showToast("Couldn't scan that project.", "error");
-        return;
-      }
+  // Wire the page store with external deps once on mount (after startPreview is defined).
+  useEffect(() => {
+    usePageStore.getState().wire({
+      flushSave,
+      setPageState,
+      setSelectedId,
+      dropPageHistory,
+      setEditStack,
+      setDevice,
+      startPreview,
+      showToast,
+      setBusy,
+      setManagerView,
+      setRefreshKey: (fn) => setRefreshKey(fn),
+      onTrailingSlash: (s) => setTrailingSlash(s),
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
-      const hasDeps = hasDepsResult.ok ? hasDepsResult.value : false;
-      if (!hasDeps) {
-        const installResult = await ipc.project.installDeps(projectPath);
-        if (!installResult.ok) {
-          showToast(installResult.error.message, "error");
-        }
-        setBusy(null);
-      }
-      startPreview(projectPath);
-      ipc.project.watch(projectPath);
-
-      const first =
-        result.pages.find((p) => p.name === "index.astro") ||
-        result.pages[0] ||
-        null;
-      if (first) selectPage(first);
-    },
-    [rescan, startPreview],
-  );
+  usePageStoreEffects({ setPageState, setSelectedId, pageStateRef, selectedIdRef });
+  useCollectionSamplesReset();
 
   // A window can come up owing a project: one was picked from the menu and the
   // window reloaded to let go of the last one, or (in dev) the code was reloaded
@@ -1465,33 +1376,18 @@ export default function App() {
     ipc.project
       .pending()
       .then((r) => {
-        if (r.ok && typeof r.value === "string") loadProject(r.value);
+        if (r.ok && typeof r.value === "string") void usePageStore.getState().loadProject(r.value);
       })
       .catch(() => {});
-  }, [loadProject]);
+  }, []);
 
   // ----------------------------------------------------------------
   // Page loading & saving
   // ----------------------------------------------------------------
 
-  // Leaving a project. Main lets go of everything the project had running and
-  // starts the window over — forty pieces of state, an undo stack, a canvas
-  // holding a page, a watcher and a dev server all belong to the project that
-  // was open, and a fresh renderer is the only way to be certain none of it is
-  // still here when the next one opens. `next` is the project to open after,
-  // which main holds for the window that comes back: a choice made before a
-  // reload has to survive it. Anything unsaved goes to disk first.
-  const leaveProject = useCallback( // [page-model]
-    async (next: string | null = null) => {
-      await flushSave();
-      await ipc.project.close(next);
-    },
-    [flushSave],
-  );
-
   useEffect(() => { // [page-model]
     const offClose = ipc.menu.on("closeProject", () => {
-      if (projectRef.current) void leaveProject(null);
+      if (usePageStore.getState().project) void usePageStore.getState().leaveProject(null);
     });
     const offOpen = ipc.menu.on("openProject", async () => {
       const openResult = await ipc.project.openDialog();
@@ -1501,81 +1397,22 @@ export default function App() {
       const next = typeof nextRaw === "string" ? nextRaw : null;
       if (!next) return;
       // Nothing open yet: this IS the welcome screen's own button.
-      if (!projectRef.current) {
-        loadProject(next);
+      if (!usePageStore.getState().project) {
+        void usePageStore.getState().loadProject(next);
         return;
       }
-      void leaveProject(next);
+      void usePageStore.getState().leaveProject(next);
     });
     return () => {
       offClose?.();
       offOpen?.();
     };
-  }, [leaveProject, loadProject]);
-
-  // Opens any .astro file for editing — a page, or a component drilled into.
-  // `currentPage` is simply whatever is being edited, so saving, undo, the
-  // navigator, and the props panel all follow without special cases.
-  const openFile = useCallback( // [page-model]
-    async (entry: CurrentPage) => {
-      await flushSave();
-      setCurrentPage(entry);
-      setSelectedId(null);
-      if (!entry.path) return;
-      const rp = await ipc.page.read(entry.path);
-      const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
-      if (!result) {
-        setPageState(null);
-        return;
-      }
-      setPageState({ ...result, dirty: false, path: entry.path });
-      // Whatever opens, opens on something rather than nothing: a component on
-      // its <body> when it has one, else the first element it renders; a page
-      // on its outermost node, which is the layout wrapper when it has one.
-      if (result?.model?.nodes) {
-        const start =
-          entry.kind === "component"
-            ? openingSelection(result.model.nodes)
-            : outermostNode(result.model.nodes);
-        if (start) setSelectedId(start.id);
-      }
-      dropPageHistory(); // page snapshots don't apply to another page; commands stay
-    },
-    [flushSave],
-  );
+  }, []);
 
   // What's typed in the URL bar while it's being edited; null means "show the
   // real one". Kept separate so the bar keeps tracking the canvas until you
   // actually start typing.
   const [urlDraft, setUrlDraft] = useState<string | null>(null); // [workspace]
-
-  const selectPage = useCallback( // [page-model]
-    async (page: ScanPage) => {
-      // Opening a page from the switcher leaves any component drill-down.
-      setEditStack([{ ...page, kind: "page" }]);
-      await openFile({ ...page, kind: "page" });
-    },
-    [openFile],
-  );
-
-  // An injected route has no file in this project to open — its source lives
-  // in a dependency — so this points the canvas at it and leaves the editor
-  // empty rather than pretending there is a model behind it.
-  const selectRoute = useCallback( // [page-model]
-    async (entry: InjectedRoute) => {
-      await flushSave();
-      setEditStack([]);
-      setCurrentPage({
-        kind: "route",
-        name: entry.route,
-        route: entry.route,
-        from: entry.from ?? undefined,
-      });
-      setPageState(null);
-      setSelectedId(null);
-    },
-    [flushSave],
-  );
 
   // Enter in the URL bar. A route names a page file, so this switches the
   // editor to it rather than pointing the canvas somewhere the panels know
@@ -1604,42 +1441,6 @@ export default function App() {
     },
     [scan.pages, showToast, selectPage],
   );
-
-  // Re-reads whatever is open straight from disk. A git checkout rewrites the
-  // working tree wholesale, and the file watcher can't be relied on for it:
-  // events for files the app itself wrote moments earlier are suppressed (so
-  // its own save isn't echoed back), which is exactly the case when you edit,
-  // switch branch, and expect to see the other branch's content.
-  const reloadFromDisk = useCallback(async () => { // [page-model]
-    const proj = projectRef.current;
-    const open = pageStateRef.current.currentPage;
-    if (!proj) return;
-    const result = await rescan(proj.path);
-    if (!open || !open.path || !result) return;
-    // The open file may not exist on the branch just switched to.
-    const stillThere =
-      result.pages.some((p) => p.path === open.path) ||
-      result.components.some((c) => c.path === open.path) ||
-      result.layouts.some((l) => l.path === open.path);
-    if (stillThere) {
-      const rf = await ipc.page.read(open.path);
-      const fresh = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
-      if (!fresh) return;
-      setPageState({ ...fresh, dirty: false, path: open.path });
-      setSelectedId(null);
-      dropPageHistory(); // page snapshots don't apply to another page; commands stay
-    } else {
-      const next = result.pages[0] || null;
-      setEditStack(next ? [{ ...next, kind: "page" }] : []);
-      if (next) await openFile({ ...next, kind: "page" });
-      else {
-        setCurrentPage(null);
-        setPageState(null);
-        setSelectedId(null);
-      }
-    }
-    setRefreshKey((k) => k + 1); // the preview is showing the old branch too
-  }, [rescan, openFile]);
 
   // Drill into a component: its own file becomes the edited document, and the
   // stack remembers what to come back to (pages and components alike, so
@@ -1746,9 +1547,9 @@ export default function App() {
       setEditStack((s) =>
         s.some((e) => e.path === comp.path) ? s : [...s, entry],
       );
-      await openFile(entry);
+      await usePageStore.getState().openFile(entry);
     },
-    [scan.components, scan.layouts, openFile, showToast],
+    [scan.components, scan.layouts, showToast],
   );
 
   // Back out one level: to the parent component if nested, else to the page.
@@ -1757,8 +1558,8 @@ export default function App() {
     if (stack.length < 2) return;
     const next = stack.slice(0, -1);
     setEditStack(next);
-    await openFile(next[next.length - 1]);
-  }, [openFile]);
+    await usePageStore.getState().openFile(next[next.length - 1]);
+  }, []);
 
   // Prop Schema rail gate (#393): unlock + auto-open on definition drill-in;
   // restore the prior left tab when leaving back to a page.
@@ -1862,69 +1663,6 @@ export default function App() {
   useEffect(() => { // [git]
     refreshGit();
   }, [refreshGit, refreshKey]);
-
-  // ----------------------------------------------------------------
-  // External file changes → refresh panels
-  // ----------------------------------------------------------------
-
-  useEffect(() => { // [page-model]
-    const off = ipc.fs.onChanged(async (data: unknown) => {
-      const filesUnknown = isRecord(data) ? data.files : undefined;
-      const files = Array.isArray(filesUnknown)
-        ? filesUnknown.filter((f): f is string => typeof f === "string")
-        : [];
-      const proj = projectRef.current;
-      if (!proj) return;
-
-      // Refresh pages list, palette, and prop schemas.
-      const scanResult = await rescan(proj.path);
-      if (!scanResult) return;
-
-      const { currentPage: page, pageState: state } = pageStateRef.current;
-      if (!page) return;
-      // Chunk .html files feed the open page's Fragment subtrees — treat a
-      // change to any of them like a change to the page itself.
-      const affectsPage =
-        files.includes(page.path || "") ||
-        files.some((f: string) => f.toLowerCase().endsWith(".html"));
-      if (!affectsPage) return;
-
-      // Current page deleted externally.
-      if (!scanResult.pages.some((p) => p.path === page.path)) {
-        setCurrentPage(null);
-        setPageState(null);
-        setSelectedId(null);
-        return;
-      }
-
-      // Hot-reload the current page's model unless the user has unsaved
-      // edits in flight (their pending save would win anyway).
-      if (state?.dirty) return;
-      if (!page.path) return;
-
-      const rr = await ipc.page.read(page.path);
-      if (!rr.ok || !isPageReadResult(rr.value)) return;
-      const result = rr.value;
-      if (!result.editable || !result.model || !state?.model) {
-        setPageState({ ...result, dirty: false, path: page.path });
-        setSelectedId(null);
-        return;
-      }
-
-      // Re-select the node at the same tree position (ids regenerate).
-      const selId = selectedIdRef.current;
-      let nextSelected = selId;
-      if (selId && selId !== "layout" && selId !== "frontmatter") {
-        const trail = pathOfNode(state.model.nodes, selId);
-        nextSelected = trail
-          ? (nodeAtPath(result.model.nodes, trail)?.id ?? null)
-          : null;
-      }
-      setPageState({ ...result, dirty: false, path: page.path });
-      setSelectedId(nextSelected);
-    });
-    return off;
-  }, [rescan]);
 
   // ----------------------------------------------------------------
   // Model operations
@@ -2222,7 +1960,7 @@ export default function App() {
       if (stack.some((e) => e.path === comp.path)) {
         const root = stack[0];
         setEditStack([root]);
-        await openFile(root);
+        await usePageStore.getState().openFile(root);
       }
       const dr = await ipc.page.delete(comp.path);
       if (!dr.ok) {
@@ -2230,10 +1968,10 @@ export default function App() {
         return;
       }
       const proj = projectRef.current;
-      if (proj) await rescan(proj.path);
+      if (proj) await usePageStore.getState().rescan(proj.path);
       showToast(`Deleted ${comp.name}`, "success");
     },
-    [componentUsage, openFile, rescan, showToast],
+    [componentUsage, showToast],
   );
 
   // The instances in the file that's already open — those a click can select
@@ -2325,7 +2063,7 @@ export default function App() {
       );
       if (newNodeId) setSelectedId(newNodeId);
       const proj = projectRef.current;
-      if (proj) await rescan(proj.path);
+      if (proj) await usePageStore.getState().rescan(proj.path);
       // Anything left reading the page's scope can't be reconnected on its own
       // — an expression naming something that isn't a value the page holds, or
       // props turned off. The person who just moved it knows what it needs.
@@ -2338,7 +2076,7 @@ export default function App() {
             : `Created ${created.rel}`,
       );
     },
-    [applyMutation, propsNeededFor, rescan, showToast],
+    [applyMutation, propsNeededFor,showToast],
   );
 
   // A component from nothing: write the starter file, then step into it the
@@ -2362,7 +2100,7 @@ export default function App() {
       }
       const created = cr.value;
       const proj = projectRef.current;
-      const freshScan = proj ? await rescan(proj.path) : null;
+      const freshScan = proj ? await usePageStore.getState().rescan(proj.path) : null;
 
       const page = pageStateRef.current.currentPage;
       const model = pageStateRef.current.pageState?.model;
@@ -2411,7 +2149,7 @@ export default function App() {
         `Created ${typeof created.rel === "string" ? created.rel : name}`,
       );
     },
-    [openComponent, rescan, showToast, resolveImportPath, applyMutation],
+    [openComponent,showToast, resolveImportPath, applyMutation],
   );
 
   // ----------------------------------------------------------------
@@ -3038,159 +2776,29 @@ export default function App() {
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
 
-  // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
-  // removes, ⌘D duplicates — unless the user is typing in a field.
-  // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  useEffect(() => { // [undo]
-    const onKeyDown = (e: KeyboardEvent) => {
-      switch (matchEvent(e, appModeRef.current)) {
-        case "redo": {
-          e.preventDefault();
-          if (isInTextField(e.target)) {
-            void ipc.native.redo();
-          } else {
-            void redo();
-          }
-          return;
-        }
-        case "insert": {
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          setInsertOpen(true);
-          return;
-        }
-        case "makeComponent": {
-          if (!pageStateRef.current.pageState?.editable) return;
-          if (!selectedIdRef.current || selectedIdRef.current === "frontmatter")
-            return;
-          e.preventDefault();
-          requestConvertRef.current();
-          return;
-        }
-        case "unlinkComponent": {
-          const unlinkId = selectedIdRef.current;
-          if (!unlinkId || !canUnlinkNodeRef.current(unlinkId)) return;
-          e.preventDefault();
-          void unlinkNodeRef.current(unlinkId);
-          return;
-        }
-        case "focusClassField": {
-          if (!selectedIdRef.current) return;
-          e.preventDefault();
-          usePanelStore.getState().setView("inspector", "settings");
-          setClassFocus((n) => n + 1);
-          return;
-        }
-        case "editCodeForSelection": {
-          if (!pageStateRef.current.pageState?.editable) return;
-          if (openCodeDockRef.current?.()) e.preventDefault();
-          return;
-        }
-        case "deleteElement": {
-          const selId = selectedIdRef.current;
-          if (!selId || selId === "frontmatter") return;
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          removeNode(selId);
-          return;
-        }
-        case "duplicateElement": {
-          const selId = selectedIdRef.current;
-          if (!selId || selId === "frontmatter") return;
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          duplicateNode(selId);
-          return;
-        }
-      }
-    };
-    // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
-    // makeComponent, editCodeForSelection, focusClassField — dispatched through the matcher.
-    // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [removeNode, duplicateNode, redo]);
-
-  // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
-  // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.
-  // ⌘Y is the one binding with no menu item and reaches the keyboard handler
-  // instead. The focus check uses isInTextField so SELECT is included (#152).
-  useEffect(() => { // [undo]
-    const offs = [
-      // ⌘Z is a menu accelerator, so the key never reaches the page: whatever
-      // this decides is the only undo there is.
-      //
-      // Typing has its own, and the field is the only thing that knows what was
-      // typed — a rename half-finished in a text box is not an entry on the
-      // app's stack. So a field gets its own undo handed back to it.
-      //
-      // Everything else is the app's. It used to run only while a page was open
-      // and the CMS was closed, which left every view that ISN'T a page unable
-      // to undo anything it had recorded: the variables panel, the assets
-      // panel, the CMS itself. A command carries its own inverse and needs no
-      // page — and a snapshot without one is dropped rather than applied, which
-      // undo already does.
-      ipc.menu.on("undo", () => {
-        if (isInTextField(document.activeElement)) {
-          ipc.native.undo();
-          return;
-        }
-        undo();
-      }),
-      ipc.menu.on("redo", () => {
-        if (isInTextField(document.activeElement)) {
-          ipc.native.redo();
-          return;
-        }
-        redo();
-      }),
-      ipc.menu.on("copy", () => {
-        if (
-          isInTextField(document.activeElement) ||
-          String(window.getSelection() || "")
-        ) {
-          ipc.native.copy();
-          return;
-        }
-        const selId = selectedIdRef.current;
-        if (
-          selId &&
-          pageStateRef.current.pageState?.editable &&
-          !cmsOpenRef.current
-        ) {
-          copyNode(selId);
-        }
-      }),
-      ipc.menu.on("paste", () => {
-        if (isInTextField(document.activeElement)) {
-          ipc.native.paste();
-          return;
-        }
-        if (
-          nodeClipboardRef.current &&
-          pageStateRef.current.pageState?.editable &&
-          !cmsOpenRef.current
-        ) {
-          pasteNode();
-        }
-      }),
-      // ⇧⌘C — the selection's file:line trail, for pasting into an AI chat.
-      // Copies markup coordinates, not markup: ⌘C already does the node.
-      ipc.menu.on("copySelection", async () => {
-        // The lines are read off the file on disk, and typing is saved on a
-        // 300 ms debounce — land the pending edit first or they're one edit old.
-        await flushSave();
-        const res = await ipc.src.copySelection({
-          projectPath: projectRef.current?.path,
-          keys: selectionKeysRef.current,
-        });
-        const copied = res.ok && isRecord(res.value) && res.value.ok === true;
-        if (copied) showToast("Selection copied — paste it into your AI chat.");
-        else showToast("Nothing selected to copy.", "error");
-      }),
-    ];
-    return () => offs.forEach((off) => off());
-  }, [undo, redo, copyNode, pasteNode, flushSave, showToast]);
+  useUndoShortcuts({
+    undo,
+    redo,
+    removeNode,
+    duplicateNode,
+    copyNode,
+    pasteNode,
+    flushSave,
+    showToast,
+    pageStateRef,
+    selectedIdRef,
+    appModeRef,
+    nodeClipboardRef,
+    cmsOpenRef,
+    selectionKeysRef,
+    projectRef,
+    setInsertOpen,
+    requestConvertRef,
+    canUnlinkNodeRef,
+    unlinkNodeRef,
+    openCodeDockRef,
+    setClassFocus,
+  });
 
   // ----------------------------------------------------------------
   // Interactive preview mode — browse the site inside the app; on exit,
@@ -3389,58 +2997,6 @@ export default function App() {
   // server can run the project's loaders, so without one the picker falls back
   // to whatever the source alone says.
   useEffect(() => { // [page-model]
-    setCollectionSamples({});
-    sampleAskedRef.current = new Set();
-  }, [project?.path]);
-  useEffect(() => { // [page-model]
-    if (!project?.path) return undefined;
-    let live = true;
-    ipc.content.collections(project.path).then((r) => {
-      if (!live) return;
-      const cols = (() => {
-        const emptyCols: CollectionInfo[] = [];
-        if (!(r.ok && isRecord(r.value) && Array.isArray(r.value.collections)))
-          return emptyCols;
-        const cols: CollectionInfo[] = [];
-        for (const c of r.value.collections) {
-          if (!isRecord(c) || typeof c.name !== "string") continue;
-          cols.push({
-            name: c.name,
-            count: typeof c.count === "number" ? c.count : undefined,
-          });
-        }
-        return cols;
-      })();
-      setCollections(cols);
-    });
-    const off = ipc.cms.onChanged(() => {
-      ipc.content.collections(project.path).then((r) => {
-        if (!live) return;
-        const cols = (() => {
-          const emptyCols: CollectionInfo[] = [];
-          if (
-            !(r.ok && isRecord(r.value) && Array.isArray(r.value.collections))
-          )
-            return emptyCols;
-          const cols: CollectionInfo[] = [];
-          for (const c of r.value.collections) {
-            if (!isRecord(c) || typeof c.name !== "string") continue;
-            cols.push({
-              name: c.name,
-              count: typeof c.count === "number" ? c.count : undefined,
-            });
-          }
-          return cols;
-        })();
-        setCollections(cols);
-      });
-    });
-    return () => {
-      live = false;
-      off?.();
-    };
-  }, [project?.path]);
-  useEffect(() => { // [page-model]
     if (!devUrl || devStatus !== "on") return undefined;
     const frontmatter = pageState?.model?.extraFrontmatter || "";
     // The entry on the canvas, which is what a reference in this file resolves
@@ -3475,9 +3031,11 @@ export default function App() {
     )
       .then((pairs) => {
         if (live)
-          setCollectionSamples((prev) => ({
-            ...prev,
-            ...Object.fromEntries(pairs),
+          usePageStore.setState((s) => ({
+            collectionSamples: {
+              ...s.collectionSamples,
+              ...Object.fromEntries(pairs),
+            },
           }));
       })
       .catch(() => {});
@@ -3712,13 +3270,13 @@ export default function App() {
           ? cp.value.pagePath
           : null;
       if (!pagePath) return;
-      const result = await rescan(project.path);
+      const result = await usePageStore.getState().rescan(project.path);
       if (!result) return;
       const page = result.pages.find((p) => p.path === pagePath);
       if (page) selectPage(page);
       showToast(`Created ${name}.astro`, "success");
     },
-    [project, scan.layouts, rescan, selectPage, showToast],
+    [project, scan.layouts,selectPage, showToast],
   );
 
   const deletePage = useCallback( // [page-model]
@@ -3740,19 +3298,19 @@ export default function App() {
         return;
       }
       if (!project) return;
-      const result = await rescan(project.path);
+      const result = await usePageStore.getState().rescan(project.path);
       if (!result) return;
       if (currentPage?.path === page.path) {
         const next = result.pages[0] || null;
         if (next) selectPage(next);
         else {
-          setCurrentPage(null);
+          usePageStore.setState({ currentPage: null });
           setPageState(null);
         }
       }
       showToast(`Deleted ${page.name}`, "success");
     },
-    [project, currentPage, rescan, selectPage, showToast],
+    [project, currentPage,selectPage, showToast],
   );
 
   // Moves/renames a page (drag between folders, inline rename). `to` is the
@@ -3774,14 +3332,14 @@ export default function App() {
           ? mp.value.newPath
           : null;
       if (!newPath) return;
-      const result = await rescan(project.path);
+      const result = await usePageStore.getState().rescan(project.path);
       if (!result) return;
       if (pageStateRef.current.currentPage?.path === page.path) {
         const np = result.pages.find((p) => p.path === newPath);
         if (np) selectPage(np);
       }
     },
-    [project, rescan, selectPage, showToast],
+    [project,selectPage, showToast],
   );
 
   // Creates an (empty) folder with a placeholder name; the panel opens an
@@ -3799,9 +3357,9 @@ export default function App() {
       showToast(cfr.error.message, "error");
       return null;
     }
-    await rescan(project.path);
+    await usePageStore.getState().rescan(project.path);
     return name;
-  }, [project, scan, rescan, showToast]);
+  }, [project, scan,showToast]);
 
   const renamePageFolder = useCallback( // [page-model]
     async (from: string, to: string) => {
@@ -3815,7 +3373,7 @@ export default function App() {
         showToast(rfr.error.message, "error");
         return;
       }
-      const result = await rescan(project.path);
+      const result = await usePageStore.getState().rescan(project.path);
       if (!result) return;
       // Re-select the current page if it lived inside the renamed folder.
       const cur = pageStateRef.current.currentPage;
@@ -3827,7 +3385,7 @@ export default function App() {
         if (np) selectPage(np);
       }
     },
-    [project, rescan, selectPage, showToast],
+    [project,selectPage, showToast],
   );
 
   const deletePageFolder = useCallback( // [page-model]
@@ -3854,19 +3412,19 @@ export default function App() {
         showToast(dfr.error.message, "error");
         return;
       }
-      const result = await rescan(project.path);
+      const result = await usePageStore.getState().rescan(project.path);
       if (!result) return;
       const cur = pageStateRef.current.currentPage;
       if (cur && !result.pages.some((p) => p.path === cur.path)) {
         const next = result.pages[0] || null;
         if (next) selectPage(next);
         else {
-          setCurrentPage(null);
+          usePageStore.setState({ currentPage: null });
           setPageState(null);
         }
       }
     },
-    [project, rescan, selectPage, showToast],
+    [project,selectPage, showToast],
   );
 
   // ----------------------------------------------------------------
@@ -3890,15 +3448,18 @@ export default function App() {
     : "";
 
   // One entry of a collection, asked for when someone opens it in the picker.
-  // The ref is what stops a row that has no answer from asking again forever.
+  // collectionSamples tracks asked names (null = asked, no answer).
   const requestCollectionSample = (name: string) => {
     if (!name || !devUrl || devStatus !== "on") return;
-    if (sampleAskedRef.current.has(name)) return;
-    sampleAskedRef.current.add(name);
+    if (name in collectionSamples) return;
+    // Mark as asked immediately so rapid re-renders don't double-request.
+    usePageStore.setState((s) => ({ collectionSamples: { ...s.collectionSamples, [name]: null } }));
     ipc.content.sampleEntry({ devUrl, name }).then((r) =>
-      setCollectionSamples((prev) => ({
-        ...prev,
-        [name]: r.ok && isRecord(r.value) ? (r.value.entry ?? null) : null,
+      usePageStore.setState((s) => ({
+        collectionSamples: {
+          ...s.collectionSamples,
+          [name]: r.ok && isRecord(r.value) ? (r.value.entry ?? null) : null,
+        },
       })),
     );
   };
@@ -5106,7 +4667,7 @@ export default function App() {
                     onSelect={selectPage}
                     onCreate={createPage}
                     onDelete={deletePage}
-                    onRescan={() => rescan(project.path)}
+                    onRescan={() => usePageStore.getState().rescan(project.path)}
                     onMovePage={movePageTo}
                     onCreateFolder={createPageFolder}
                     onRenameFolder={renamePageFolder}
