@@ -127,10 +127,6 @@ export default function StylePanel({
   // the store synchronously on mount, before its own effects run.
   if (breakpoints) setBreakpoints(breakpoints);
 
-  useEffect(() => {
-    useStyleStore.getState().setHostData(hostPatch);
-  }, [project?.path, model, node?.id, device, files, astroFiles, openFilePath, onWriteStyleNode, onSelectNode, onRecordUndo, onAddClass, onSpacingHover, renderedClasses, projectClasses, historyTick]);
-
   // The panel's popups (clip path, transitions, background, grid) are portaled
   // to <body> and were written for moden, where the panel filled the window —
   // so their backdrop spans the viewport and the sheets size to it. Publish

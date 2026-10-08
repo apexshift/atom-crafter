@@ -27,73 +27,9 @@ export type SpacingHover = {
   labels: Record<string, string>
 }
 
-export type HostState = {
-  projectPath: string | null
-  /** The page (or open component) being edited. */
-  nodes: HostNode[]
-  selectedId: string | null
-  /** The canvas's active breakpoint: a project breakpoint id, or the
-   *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
-  device: string
-  /** Stylesheets in the project, from style:listFiles. */
-  files: Array<{ rel: string; name: string; path: string; size: number }>
-  /** Component files holding a `<style is:global>` block, from
-   *  style:listAstroStyles. Their rules reach the whole page, so they belong to
-   *  the cascade even when the selection came from another file. */
-  astroFiles: Array<{ rel: string; name: string; path: string; size: number }>
-  /** Absolute path of the file being edited — its own <style> blocks come from
-   *  the model, so it must not also be read off disk. */
-  openFilePath: string | null
-  /**
-   * Bumped by the app whenever undo or redo runs. The panel reads its rules
-   * from files and from the page model, and an undo rewrites both behind its
-   * back: without a nudge it kept showing what it had cached until its own
-   * background refresh came round (throttled to seconds), so the canvas moved
-   * and the panel followed late.
-   */
-  historyTick: number
-  /**
-   * Classes the SELECTED element actually carries on the page, reported by the
-   * preview. `class:list={[…]}` and `class={expr}` are expressions — the source
-   * holds no class text — so this is the only way to know what a given instance
-   * resolved to. Empty when nothing is selected or the node isn't rendered.
-   */
-  renderedClasses: string[]
-  /** Every class name used anywhere in the project (the same list the Settings
-   *  panel's class field autocompletes from), for the selector input's suggestions. */
-  projectClasses: string[]
-  /** Write a <style> node's CSS back into the page model. `immediate` saves the page
-   *  right away (a committed edit) instead of coalescing like a typing burst. */
-  /** Writes a <style> node's text into the open file's model. Returns false when
-   *  that node isn't in the file currently open (a page's block while a component
-   *  is being edited) — the panel then keeps the edit and flushes it on exit
-   *  rather than reporting a save that never happened. */
-  writeStyleNode: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null
-  /** Select a node in the app (used when navigating from a provenance chip). */
-  selectNode: ((nodeId: string) => void) | null
-  /** Put a class on the selected element. Typing a bare class in the selector
-   *  box should land it on the element, the way a class field would — a rule
-   *  for a class the element doesn't carry would never apply. */
-  addClass: ((className: string) => void) | null
-  /** What the spacing box is pointing at, for the canvas to draw over the
-   *  selected element: hovering `padding-top` lights the strip of the page that
-   *  padding-top holds open. Null when the pointer leaves it. */
-  onSpacingHover: ((hover: SpacingHover | null) => void) | null
-  /**
-   * A node's path in the rendered page (`0.1.2`), which is how the canvas
-   * addresses elements. Lets the panel ask the real DOM about the selected
-   * element instead of inferring it from the source tree.
-   */
-  pathOf: ((nodeId: string) => string | null) | null
-  /** Record an already-applied change on the app's undo stack. Stylesheet edits
-   *  don't go through the page model, so without this ⌘Z would skip straight
-   *  past them to the last layout change. */
-  recordUndo: ((cmd: UndoCommand) => void) | null
-  /** Project breakpoint ids whose resolved values for the selected element
-   *  differ from the canvas's active breakpoint — drives the magenta overlay
-   *  on the canvas breakpoint buttons (#213). */
-  differingBreakpoints: string[]
-}
+/** @deprecated Use HostData from useStyleStore directly. Alias kept for callers
+ *  that migrate in #499. */
+export type HostState = HostData
 
 export type UndoCommand = {
   label?: string

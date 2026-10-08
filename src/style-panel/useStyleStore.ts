@@ -18,21 +18,49 @@ type StyleFile = { rel: string; name: string; path: string; size: number }
 /** All fields the host writes into the style panel (host-data layer). */
 export type HostData = {
   projectPath: string | null
+  /** The page (or open component) being edited. */
   nodes: HostNode[]
   selectedId: string | null
+  /** The canvas's active breakpoint: a project breakpoint id, or the
+   *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
   device: string
+  /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
+  /** Component files holding a `<style is:global>` block, from
+   *  style:listAstroStyles. Their rules reach the whole page, so they belong to
+   *  the cascade even when the selection came from another file. */
   astroFiles: StyleFile[]
+  /** Absolute path of the file being edited — its own <style> blocks come from
+   *  the model, so it must not also be read off disk. */
   openFilePath: string | null
+  /** Bumped by the app whenever undo or redo runs so the panel doesn't keep
+   *  showing stale cached rules after a history traversal. */
   historyTick: number
+  /** Classes the selected element actually carries on the page, reported by the
+   *  preview — the only way to know what `class:list={[…]}` resolved to. Empty
+   *  when nothing is selected or the node isn't rendered. */
   renderedClasses: string[]
+  /** Every class name used anywhere in the project, for the selector input's
+   *  suggestions. */
   projectClasses: string[]
+  /** Project breakpoint ids whose resolved values for the selected element
+   *  differ from the active breakpoint — drives the magenta overlay on the
+   *  canvas breakpoint buttons. Written by EmbedEditor; read by PreviewPane. */
   differingBreakpoints: string[]
+  /** Writes a <style> node's text into the open file's model. Returns false
+   *  when that node isn't in the file currently open — the panel then keeps the
+   *  edit and flushes it on exit. `immediate` commits rather than coalescing. */
   writeStyleNode: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null
+  /** Select a node in the app (used when navigating from a provenance chip). */
   selectNode: ((nodeId: string) => void) | null
+  /** Put a class on the selected element. */
   addClass: ((className: string) => void) | null
+  /** What the spacing box is pointing at, for the canvas overlay. Null when the
+   *  pointer leaves the spacing control. */
   onSpacingHover: ((hover: SpacingHover | null) => void) | null
+  /** A node's path in the rendered page (`0.1.2`), for DOM queries. */
   pathOf: ((nodeId: string) => string | null) | null
+  /** Record an already-applied change on the app's undo stack. */
   recordUndo: ((cmd: UndoCommand) => void) | null
 }
 
@@ -85,12 +113,8 @@ export const useStyleStore = create<StyleStoreState>((set) => ({
 
   setDifferingBreakpoints: (ids) =>
     set((prev) => {
-      if (
-        prev.differingBreakpoints.length === ids.length &&
-        prev.differingBreakpoints.every((id, i) => id === ids[i])
-      ) {
-        return prev
-      }
+      const prevSet = new Set(prev.differingBreakpoints)
+      if (ids.length === prevSet.size && ids.every((id) => prevSet.has(id))) return prev
       return { ...prev, differingBreakpoints: ids }
     }),
 }))

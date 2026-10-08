@@ -242,6 +242,37 @@ The dev-only view that lists every widget so a developer can find one before bui
 another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
 _Avoid_: component registry, component library, storybook, gallery
 
+### Style panel
+
+**Style panel host**:
+The data and callbacks `StylePanel` pushes into `EmbedEditor` so it can style the
+selected element — the selected node, active breakpoint, open file, stylesheet list, and
+write-back callbacks. Previously a module-level singleton (`HostState` in
+`src/style-panel/lib/host.ts`); replaced by `useStyleStore` in #498.
+_Avoid_: HostState (the old singleton name, now a deprecated alias)
+
+**`useStyleStore`**:
+The Zustand store at `src/style-panel/useStyleStore.ts` that is the authoritative source
+of truth for style panel host state. `StylePanel` writes into it during its render (not
+in an effect) so `EmbedEditor` sees current host data before its own effects run.
+`EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`.
+All other host fields are written only by the host (`StylePanel`, `VariablesView`).
+
+**`setHostData(patch)`**:
+The store action that merges a partial host-data update. No-op coalescing: if no field
+reference in the patch changes, subscribers are not notified. `StylePanel` calls it on
+every render cheaply because of this.
+
+**`setDifferingBreakpoints(ids)`**:
+The store action `EmbedEditor` calls to write back the set of project breakpoint ids
+whose resolved values differ from the active breakpoint. Set-semantic equality: order of
+the incoming array does not matter.
+
+**`HostData`**:
+The exported type from `useStyleStore.ts` that names all host-data fields plus the
+callback fields. Canonical type for the style panel host contract.
+_Avoid_: `HostState` (deprecated alias kept in `host.ts` until lib/ callers migrate in #499)
+
 ### Component props
 
 **Prop**:
