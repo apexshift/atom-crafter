@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import Panel, { usePanelViewHead } from '../src/ui/Panel.tsx';
-import { usePanelStore } from '../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
 
 function settle(ms = 0) {
   return new Promise((r) => setTimeout(r, ms));

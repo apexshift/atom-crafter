@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.ts';
 import StructurePanel from '../src/panels/StructurePanel.tsx';
 import Panel from '../src/ui/Panel.tsx';
-import { usePanelStore } from '../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
 import type { Node } from '../src/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;

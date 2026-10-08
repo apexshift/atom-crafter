@@ -15,7 +15,7 @@ import type { EditProperties, RenameProperty } from '../src/panels/useComponentP
 import type { ComponentProperties } from '../shared/componentProperties.ts';
 import type { AppError, Result } from '../shared/result.ts';
 import Panel from '../src/ui/Panel.tsx';
-import { usePanelStore } from '../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
 
 const PROJECT = '/proj';
 const FILE = '/proj/src/components/Button.astro';

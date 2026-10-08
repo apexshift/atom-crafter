@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
-import { usePanelStore } from '../store/panels.ts';
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from './usePageStore';
 
@@ -100,7 +100,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         case 'focusClassField': {
           if (!selectedIdRef.current) return;
           e.preventDefault();
-          usePanelStore.getState().setView('inspector', 'settings');
+          useWorkspaceStore.getState().setView('inspector', 'settings');
           setClassFocus((n) => n + 1);
           return;
         }

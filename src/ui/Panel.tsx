@@ -16,7 +16,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
-import { usePanelStore, selectPanelView, PANEL_SIDE, type PanelName } from '../store/panels.ts';
+import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../workspace/useWorkspaceStore.ts';
 import { matchEvent } from '../shortcuts/matcher.ts';
 import { AppModeContext } from '../shortcuts/appModeContext.ts';
 
@@ -89,8 +89,8 @@ export interface PanelRailProps {
 
 function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
   const { name, panelId } = usePanelContext();
-  const toggleView = usePanelStore((s) => s.toggleView);
-  const activeView = usePanelStore(selectPanelView(name));
+  const toggleView = useWorkspaceStore((s) => s.toggleView);
+  const activeView = useWorkspaceStore(selectPanelView(name));
   const appMode = useContext(AppModeContext);
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;
@@ -148,7 +148,7 @@ export interface PanelViewProps {
 function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }: PanelViewProps): React.JSX.Element {
   const { panelId, registerView, deregisterView } = usePanelContext();
   const name = usePanelName();
-  const activeView = usePanelStore(selectPanelView(name));
+  const activeView = useWorkspaceStore(selectPanelView(name));
   const isActive = activeView === id;
 
   useLayoutEffect(() => {
@@ -278,7 +278,7 @@ function partitionChildren(children: ReactNode): {
 function PanelRoot({ name, available = true, children }: PanelProps): React.JSX.Element {
   const panelId = useId();
   const state = available ? 'active' : 'inactive';
-  const activeView = usePanelStore(selectPanelView(name));
+  const activeView = useWorkspaceStore(selectPanelView(name));
   const registryRef = useRef<Record<string, RegistryEntry>>({});
   const listenersRef = useRef(new Set<() => void>());
 

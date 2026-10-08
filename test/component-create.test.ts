@@ -15,7 +15,7 @@ import { propsForExtraction, propsDestructure } from '../src/component-model/ext
 import type { Node, PropValue } from '../src/page/pageModel.ts';
 import PalettePanel from '../src/panels/PalettePanel.jsx';
 import Panel from '../src/ui/Panel.tsx';
-import { usePanelStore } from '../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
 import { TOOLTIP_OPEN_DELAY } from '../src/shortcuts/tooltipTimings.ts';
 
 function WithPanelView({ children }: { children: React.ReactNode }) {

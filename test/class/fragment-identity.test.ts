@@ -7,7 +7,7 @@ import { act } from 'react';
 import { rendersOwnElement, liveClassesById } from '../../src/class/liveClasses';
 import StructurePanel from '../../src/panels/StructurePanel';
 import Panel from '../../src/ui/Panel.tsx';
-import { usePanelStore } from '../../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../src/page/pageModel';
 import fs from 'fs';
 import path from 'path';

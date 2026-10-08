@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
 import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.tsx';
 import Panel from '../src/ui/Panel.tsx';
-import { usePanelStore } from '../src/store/panels.ts';
+import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {

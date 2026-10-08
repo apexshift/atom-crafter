@@ -48,7 +48,11 @@ import Panel from "./ui/Panel.tsx";
 import Button from "./ui/Button.tsx";
 import { railGroups } from "./ui/managerGroups.ts";
 import { inspectorRailGroups } from "./ui/inspectorGroups.ts";
-import { usePanelStore, selectPanelView } from "./store/panels.ts";
+import {
+  useWorkspaceStore,
+  selectPanelView,
+  type DevDiag,
+} from "./workspace/useWorkspaceStore.ts";
 import {
   PROP_SCHEMA_TAB,
   onPropSchemaGateEnter,
@@ -105,7 +109,7 @@ import {
   AnimationsTimeline,
   useAnimations,
 } from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
-import { cleanError, stripAnsi } from "./shell/cleanError.js";
+import { cleanError } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
 import {
   usePageStore,
@@ -145,11 +149,6 @@ import type {
   ComponentUsageResult,
 } from "./panels/PalettePanel.tsx";
 import type { SpacingBand } from "./canvas/spacingBands.ts";
-import {
-  localDockHeightStore,
-  readDockHeight,
-  writeDockHeight,
-} from "./shell/bottomDockHeight.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
 import {
   matchEvent,
@@ -327,13 +326,6 @@ function isComponentUsage(value: unknown): value is ComponentUsage {
 
 type ParentList = { list: Node[]; index: number };
 
-type DevDiag = {
-  kind?: string;
-  nodePath?: string;
-  nodeVersion?: string;
-  [key: string]: unknown;
-};
-
 type CodeWin = {
   kind: "file";
   rel: string;
@@ -417,8 +409,6 @@ function asPageNode(value: unknown): Node | null {
     return null;
   return value as Node;
 }
-
-const dockHeightStore = localDockHeightStore();
 
 let idCounter = 1000;
 const newId = () => `c${idCounter++}`;
@@ -867,15 +857,24 @@ export default function App() {
     pauseBreakpointAction: handleBreakpointPause,
     deleteBreakpointAction: handleBreakpointDelete,
   } = useCanvasStore();
-  const [devUrl, setDevUrl] = useState<string | null>(null); // [dev-server]
-  const [trailingSlash, setTrailingSlash] = useState("ignore"); // [dev-server]
-  const [devStatus, setDevStatus] = useState("off"); // [dev-server] off | starting | on
-  const [devLog, setDevLog] = useState(""); // [dev-server]
-  const [devDiag, setDevDiag] = useState<DevDiag | null>(null); // [dev-server] {kind, nodePath, nodeVersion, …}
+  const {
+    devUrl, setDevUrl,
+    trailingSlash, setTrailingSlash,
+    devStatus, setDevStatus,
+    devLog, setDevLog, appendDevLog,
+    devDiag, setDevDiag,
+    cmsRel, setCmsRel,
+    contentName, setContentName,
+    cmsTick, bumpCmsTick,
+    cmsSettings, setCmsSettings,
+    inPreview, setInPreview,
+    previewSrc, setPreviewSrc,
+    dockHeight, setDockHeight: setSharedDockHeight,
+  } = useWorkspaceStore();
+  const leftTab = useWorkspaceStore(selectPanelView('manager'));
+  const setManagerView = useWorkspaceStore((s) => s.setView);
   const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
   const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
-  const leftTab = usePanelStore(selectPanelView('manager'));
-  const setManagerView = usePanelStore((s) => s.setView);
   const {
     project,
     scan,
@@ -909,16 +908,8 @@ export default function App() {
     open: false,
     path: null,
   });
-  const [cmsRel, setCmsRel] = useState<string | null>(null); // [cms] JSON file open in the CMS editor
-  // Content collection open in the schema-driven editor. Only one of the two
-  // is ever open: they edit the same kind of thing in two different ways.
-  const [contentName, setContentName] = useState<string | null>(null); // [cms]
   // Which stylesheet group the variables sheet is showing: { file, index }.
   const [varsGroup, setVarsGroup] = useState<VarsGroup | null>(null); // [workspace]
-  const [cmsTick, setCmsTick] = useState(0); // [cms] bumped on save, refreshes counts
-  const [cmsSettings, setCmsSettings] = useState(false); // [cms] editing that collection's fields
-  const [inPreview, setInPreview] = useState(false); // [workspace] interactive full-site preview
-  const [previewSrc, setPreviewSrc] = useState<string | null>(null); // [workspace]
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
@@ -931,13 +922,6 @@ export default function App() {
   const [codeFullscreen, setCodeFullscreen] = useState(false); // [workspace]
   const codeOpenRef = useRef(codeOpen);
   codeOpenRef.current = codeOpen;
-  const [dockHeight, setDockHeight] = useState(() => // [workspace]
-    readDockHeight(dockHeightStore),
-  );
-  const setSharedDockHeight = useCallback((next: number) => { // [workspace]
-    setDockHeight(next);
-    writeDockHeight(dockHeightStore, next, window.innerHeight);
-  }, []);
   const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // [workspace] file-only: { kind:'file', rel, title, language, … }
   const [codeWinBuffer, setCodeWinBuffer] = useState<string | null>(null); // [workspace]
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
@@ -972,7 +956,6 @@ export default function App() {
   const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null); // [git]
 
   // A layout is just a component that lives in src/layouts — it can be
-  const devLogRef = useRef("");
   const pageStateRef = useRef<PageStateMirror>({
     currentPage: null,
     pageState: null,
@@ -1011,7 +994,7 @@ export default function App() {
   const endAssetPick = useCallback((picked?: boolean | Event) => { // [workspace]
     clearAssetRequest();
     setAssetPick(null);
-    if (usePanelStore.getState().manager.view === "assets") {
+    if (useWorkspaceStore.getState().manager.view === "assets") {
       setManagerView("manager", picked === true ? "navigator" : tabBeforePick.current || "navigator");
     }
     tabBeforePick.current = null;
@@ -1032,7 +1015,7 @@ export default function App() {
           endAssetPick(true);
         },
       });
-      const currentView = usePanelStore.getState().manager.view;
+      const currentView = useWorkspaceStore.getState().manager.view;
       if (currentView !== "assets") tabBeforePick.current = currentView;
       setManagerView("manager", "assets");
     });
@@ -1099,14 +1082,12 @@ export default function App() {
       setDevStatus("off");
       setDevUrl(null);
       if (log) {
-        devLogRef.current = log;
         setDevLog(log);
       }
       diagnose();
     });
     const offLog = ipc.dev.onLog((chunk) => {
-      devLogRef.current = stripAnsi(devLogRef.current + chunk).slice(-4000);
-      setDevLog(devLogRef.current);
+      appendDevLog(chunk);
     });
     return () => {
       offProgress();
@@ -1186,7 +1167,6 @@ export default function App() {
           "error",
         );
         const msg = cleanError(new Error(result.error.message));
-        devLogRef.current = msg;
         setDevLog(msg);
         diagnose();
         return;
@@ -1231,7 +1211,7 @@ export default function App() {
       startPreview,
       showToast,
       setBusy,
-      setManagerView,
+      setManagerView: (panel, view) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
       setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
       onTrailingSlash: (s) => setTrailingSlash(s),
     });
@@ -3379,10 +3359,10 @@ export default function App() {
   useEffect(() => {
     if (!selectedId) return;
     if (selectsComponentOrLayout) {
-      usePanelStore.getState().setView("inspector", "props");
+      useWorkspaceStore.getState().setView("inspector", "props");
     } else {
-      const current = usePanelStore.getState().inspector.view;
-      if (current === "props") usePanelStore.getState().setView("inspector", "settings");
+      const current = useWorkspaceStore.getState().inspector.view;
+      if (current === "props") useWorkspaceStore.getState().setView("inspector", "settings");
     }
   }, [selectedId, selectsComponentOrLayout]);
 
@@ -4971,7 +4951,7 @@ export default function App() {
                 // elements the double-click has nothing to offer and does
                 // nothing, rather than opening a panel to say so.
                 if (holdsInlineText(n)) {
-                  usePanelStore.getState().setView("inspector", "settings");
+                  useWorkspaceStore.getState().setView("inspector", "settings");
                   setContentFocus((t) => t + 1);
                 }
               }}
@@ -4996,7 +4976,7 @@ export default function App() {
                 name={contentName}
                 hidden={leftTab !== "cms"}
                 showToast={showToast}
-                onSaved={() => setCmsTick((t) => t + 1)}
+                onSaved={bumpCmsTick}
                 onClose={() => setContentName(null)}
               />
             )}
@@ -5009,7 +4989,7 @@ export default function App() {
                 settings={cmsSettings}
                 showToast={showToast}
                 onRecordUndo={pushCommand}
-                onSaved={() => setCmsTick((t) => t + 1)}
+                onSaved={bumpCmsTick}
                 onCloseSettings={() => setCmsSettings(false)}
                 onDeleted={() => {
                   setCmsRel(null);
