@@ -131,13 +131,19 @@ import {
 } from './canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
 import { useSelectionStore } from './selection/useSelectionStore';
-import type { GitInfo, GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
+import type { GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
 import type {
   WireConflictResult,
   WireMergeClash,
   ConflictChoices,
 } from "./panels/gitConflictModel.ts";
 import type { MergeConflictPayload } from "./git/gitActions.js";
+import {
+  useGitStore,
+  type PreviewInfo,
+  type BranchSwitch,
+} from "./git/useGitStore.ts";
+import { useGitSync } from "./git/useGitSync.ts";
 import type { AssetPickRequest } from "./asset/assetPick.ts";
 import type {
   ScanPage,
@@ -337,16 +343,7 @@ type CodeWin = {
 };
 
 
-type PreviewInfo = {
-  url: string;
-  subject?: string;
-  when?: string | number;
-  [key: string]: unknown;
-};
-
 type VarsGroup = { file: string; index: number };
-
-type BranchSwitch = { from: string; branch: string; files: string[] };
 
 type PageStateMirror = {
   currentPage: CurrentPage | null;
@@ -929,15 +926,17 @@ export default function App() {
   // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
   // (morph's page-changed path otherwise keeps the previous stylesheet).
   const [fileText, setFileText] = useState(""); // [workspace] loaded text for kind:'file'
-  // Git state, read here so the History panel and the title-bar chip cannot
-  // disagree about which branch is checked out. The chip still refreshes it on
-  // its own schedule; this is the copy the panel reads.
-  const [gitInfo, setGitInfo] = useState<GitInfo | null>(null); // [git]
-  // The commit being previewed, or null for the working tree. See phase 4:
-  // while this is set the canvas points at a separate server and the editor is
-  // read-only.
-  const [previewRef, setPreviewRef] = useState<string | null>(null); // [git]
-  const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // [git] {url, subject, when}
+  // Git state — sourced from useGitStore.
+  const {
+    gitInfo,
+    previewRef,
+    previewInfo,
+    commitRequest,
+    mergeConflict, setMergeConflict,
+    branchSwitch, setBranchSwitch,
+    branchSwitchBusy, setBranchSwitchBusy,
+    bumpCommitRequest,
+  } = useGitStore();
   // The asset request a field is waiting on, and the tab to go back to once
   // it's answered — "Choose Image…" borrows the left panel rather than
   // opening a window over the canvas.
@@ -945,15 +944,6 @@ export default function App() {
   const tabBeforePick = useRef<string | null>(null);
   // Bumped by ⌘⇧A: the Components panel opens its naming dialog when it changes.
   const [createRequest, setCreateRequest] = useState(0); // [workspace]
-  // Bumped by ⌘⇧G: GitChip commits when this increments (if dirty).
-  const [commitRequest, setCommitRequest] = useState(0); // [git]
-  const [mergeConflict, setMergeConflict] = useState<WireConflictResult | null>( // [git]
-    null,
-  );
-  // Branch switch refused because uncommitted work cannot come along —
-  // { from, branch, files }. Same question the chip asks; History opens it too.
-  const [branchSwitch, setBranchSwitch] = useState<BranchSwitch | null>(null); // [git]
-  const [branchSwitchBusy, setBranchSwitchBusy] = useState<string | null>(null); // [git]
 
   // A layout is just a component that lives in src/layouts — it can be
   const pageStateRef = useRef<PageStateMirror>({
@@ -1460,67 +1450,12 @@ export default function App() {
 
   // Previewing an old version points the canvas at a second dev server running
   // against a checkout of that commit, and makes the editor read-only. The
-  // read-only part is not decoration: the files behind that server are a
-  // disposable checkout, so anything typed into them would be thrown away the
-  // moment the preview ends, with nothing to say it had happened.
-  const previewCommit = useCallback( // [git]
-    async (commit: {
-      hash: string;
-      subject?: string;
-      when?: string | number;
-    }) => {
-      if (!project) return;
-      setBusy("Getting that version ready…");
-      try {
-        const r = await ipc.preview.atCommit({
-          projectPath: project.path,
-          ref: commit.hash,
-        });
-        if (!r.ok) throw new Error(r.error.message);
-        setPreviewRef(commit.hash);
-        const previewVal = isRecord(r.value) ? r.value : {};
-        setPreviewInfo({
-          url: typeof previewVal.url === "string" ? previewVal.url : "",
-          subject: commit.subject,
-          when: commit.when,
-        });
-      } catch (err) {
-        showToast(cleanError(err), "error");
-      } finally {
-        setBusy(null);
-      }
-    },
-    [project, showToast],
-  );
-
-  // Named apart from exitPreview below, which is the app's own interactive
-  // preview mode — a different thing entirely.
-  const exitCommitPreview = useCallback(async () => { // [git]
-    setPreviewRef(null);
-    setPreviewInfo(null);
-    if (project) await ipc.preview.stop({ projectPath: project.path });
-  }, [project]);
-
-  // Leaving the project (or closing it) must not leave a second server and a
-  // checkout behind inside it.
-  useEffect(() => { // [git]
-    if (!project) return undefined;
-    return () => {
-      ipc.preview.stop({ projectPath: project.path });
-    };
-  }, [project?.path]);
-
-  const refreshGit = useCallback(async () => { // [git]
-    if (!project) return null;
-    const r = await ipc.git.info(project.path);
-    const info = r.ok ? r.value : null;
-    setGitInfo(info);
-    return info;
-  }, [project]);
-
-  useEffect(() => { // [git]
-    refreshGit();
-  }, [refreshGit, refreshKey]);
+  const { refreshGit, previewCommit, exitCommitPreview } = useGitSync({
+    project,
+    refreshKey,
+    showToast,
+    setBusy,
+  });
 
   // ----------------------------------------------------------------
   // Model operations
@@ -2731,7 +2666,7 @@ export default function App() {
         setRefreshKey((k) => k + 1);
       } else if (id === "gitCommit") {
         e.preventDefault();
-        setCommitRequest((n) => n + 1);
+        bumpCommitRequest();
       }
     };
     document.addEventListener("keydown", onKey); // global-shortcut: enterPreview, openInBrowser, reloadPreview, gitCommit.
