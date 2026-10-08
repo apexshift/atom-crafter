@@ -1,5 +1,4 @@
-// canvas store — device/breakpoint state, canvas reports, and breakpoint engine actions.
-// This store must not import any other store.
+// consumer: canvas Zustand store — device/breakpoint state, canvas reports, and breakpoint engine actions.
 
 import { create } from 'zustand';
 import { useEffect } from 'react';

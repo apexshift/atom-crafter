@@ -85,7 +85,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
 
   const refresh = useCallback(async () => {
     const result = await ipc.assets.list(project.path);
-    if (!result.ok) {
+    if (!result.ok || !result.value) {
       setEntries([]);
       setMissing(false);
       return;
