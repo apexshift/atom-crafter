@@ -1,0 +1,25 @@
+# Atom Crafter
+
+The domain vocabulary for the Atom Crafter Electron app — a visual Astro site builder.
+
+## Language
+
+**Page model**:
+The in-memory tree representing the currently open Astro page: its nodes, their props, and their source spans. The authoritative mutable state of the editor session.
+_Avoid_: page tree, AST, DOM
+
+**Embed**:
+A pairing of a source file and a CSS node within it. The style panel writes to an embed; the cascade resolver reads from a list of embeds. An embed is identified by its origin kind (`file`, `node`, or `astro`) and a key.
+_Avoid_: style source, CSS target
+
+**Compositor**:
+The thin App.tsx shell (target: under 300 lines) whose sole job is to mount stores into the React tree and wire cross-store reactions. It owns no domain state of its own.
+_Avoid_: App, root component, shell
+
+**Cross-store reaction**:
+A `useEffect` inside the Compositor that subscribes to one store and dispatches into another. The only permitted mechanism for inter-store communication; stores themselves never import each other.
+_Avoid_: store subscriber, store effect
+
+**HostState**:
+A hand-rolled reactive singleton in `style-panel/lib/host.ts` that App.tsx patches on every render and the style panel reads via `onHostChange()` callbacks. Scheduled for replacement by `useStyleStore` in Phase 3.
+_Avoid_: host, panel state
