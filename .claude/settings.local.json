@@ -169,7 +169,18 @@
       "Bash(npm search *)",
       "Bash(./node_modules/.bin/tsc --noEmit)",
       "Skill(research)",
-      "Bash(pnpm check *)"
+      "Bash(pnpm check *)",
+      "Bash(xargs -n1 basename)",
+      "Bash(chmod +x /tmp/fix-imports.sh)",
+      "Bash(bash /tmp/fix-imports.sh)",
+      "Bash(node_modules/.bin/eslint --print-config src/ui/Button.tsx)",
+      "Bash(node_modules/.bin/eslint --print-config src/App.tsx)",
+      "Bash(grep -v \"WARNING\\\\|Warning\\\\|NODE_MODULE\\\\|Reparsing\\\\|eliminate\\\\|overhead\\\\|node --trace\\\\|problems\\\\|error$\\\\| 0 warning\")",
+      "Bash(grep \"problems\\\\|✖\\\\|error$\" /tmp/lint-full3.txt)",
+      "Bash(awk -F: '{print NR\": \"$0}')",
+      "Bash(awk *)",
+      "Bash(echo \"=== exit: $? ===\")",
+      "Bash(npx eslint *)"
     ]
   }
 }
