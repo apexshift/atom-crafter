@@ -118,6 +118,7 @@ import {
   type DynamicEntry,
 } from './page/usePageStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
+import { useSelectionStore } from './selection/useSelectionStore';
 import type { GitInfo, GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
 import type { Breakpoint } from "./breakpoints/breakpointEditing.ts";
 import type {
@@ -848,16 +849,22 @@ export default function App() {
   // Drill-down trail: [page, component, nested component, …]. The last entry
   // is what's on screen; anything before it is what Back/Escape returns to.
   const [editStack, setEditStack] = useState<EditStackEntry[]>([]); // [workspace]
-  // Classes the selected element actually carries on the page, reported by the
-  // preview. An expression-valued class attribute (`class:list={[…]}`,
-  // `class={x}`) has no readable text in the source, so this is what lets the
-  // style panel show the classes this instance resolved to.
-  const [selectedClasses, setSelectedClasses] = useState<string[]>([]); // [selection]
-  // Which selection the classes above describe, and a counter that lets the
-  // effect below re-check the moment a report lands rather than on a timer.
-  const classesForRef = useRef<string | null>(null);
-  const [classesTick, setClassesTick] = useState(0); // [selection]
-  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null); // [selection] navigator row hover
+  const {
+    selectedId,
+    setSelectedId,
+    selectedClasses,
+    _classesForId: classesForId,
+    classesTick,
+    hoverNodeId,
+    setHoverNodeId,
+    revealTick,
+    setRevealTick,
+    classFocus,
+    setClassFocus,
+    contentFocus,
+    setContentFocus,
+    receiveClasses,
+  } = useSelectionStore();
   // Paths the page reports as having actually rendered something. Null until
   // the page has said anything, which is not the same as "nothing rendered".
   const [renderedPaths, setRenderedPaths] = useState<RenderedPathsSet>(null); // [canvas]
@@ -983,12 +990,6 @@ export default function App() {
     setBreakpoints(next);
     ipc.breakpoints.write({ breakpoints: next });
   }, []);
-  // Bumped every time the page itself makes the selection, so the navigator
-  // scrolls the row into view — a counter, not the id, so clicking the same
-  // element twice still reveals it.
-  const [revealTick, setRevealTick] = useState(0); // [selection]
-  // ⌘Enter asks the props panel to open Settings and take the caret into the
-  // class field — a counter, so pressing it again re-focuses.
   // Git state, read here so the History panel and the title-bar chip cannot
   // disagree about which branch is checked out. The chip still refreshes it on
   // its own schedule; this is the copy the panel reads.
@@ -998,8 +999,6 @@ export default function App() {
   // read-only.
   const [previewRef, setPreviewRef] = useState<string | null>(null); // [git]
   const [previewInfo, setPreviewInfo] = useState<PreviewInfo | null>(null); // [git] {url, subject, when}
-  const [classFocus, setClassFocus] = useState(0); // [selection]
-  const [contentFocus, setContentFocus] = useState(0); // [selection]
   // The asset request a field is waiting on, and the tab to go back to once
   // it's answered — "Choose Image…" borrows the left panel rather than
   // opening a window over the canvas.
@@ -1025,16 +1024,6 @@ export default function App() {
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedIdRef = useRef<string | null>(null);
-
-  // A report from the canvas about what the selected element's classes really
-  // are. It is always about whatever is selected right now — the canvas is
-  // asked for the tracked path — so this records which element it answered
-  // for, which is what lets the panel tell a fresh answer from a stale one.
-  const receiveClasses = useCallback((list: string[]) => { // [selection]
-    classesForRef.current = selectedIdRef.current;
-    setSelectedClasses(list);
-    setClassesTick((n) => n + 1);
-  }, []);
   const editStackRef = useRef<EditStackEntry[]>([]);
   editStackRef.current = editStack;
   const inPreviewRef = useRef(false);
@@ -1108,8 +1097,6 @@ export default function App() {
   const {
     pageState,
     setPageState,
-    selectedId,
-    setSelectedId,
     setProp,
     setProps,
     moveNode,
@@ -1135,7 +1122,13 @@ export default function App() {
     dropPageHistory,
     applyMutation,
     setSource: setRawSource,
-  } = usePageModel({ insertables, showToast, persistPage, persistSource });
+  } = usePageModel({
+    insertables,
+    showToast,
+    persistPage,
+    persistSource,
+    setSelectedId: useSelectionStore.getState().setSelectedId,
+  });
 
   // Engine-backed breakpoint actions (#214): base flip / pause / delete rewrite
   // every compiled style-model file as one grouped undo command. Plain list
@@ -1348,7 +1341,7 @@ export default function App() {
     usePageStore.getState().wire({
       flushSave,
       setPageState,
-      setSelectedId,
+      setSelectedId: useSelectionStore.getState().setSelectedId,
       dropPageHistory,
       setEditStack,
       setDevice,
@@ -1362,7 +1355,7 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  usePageStoreEffects({ setPageState, setSelectedId, pageStateRef, selectedIdRef });
+  usePageStoreEffects({ setPageState, setSelectedId: useSelectionStore.getState().setSelectedId, pageStateRef });
   useCollectionSamplesReset();
 
   // A window can come up owing a project: one was picked from the menu and the
@@ -3500,7 +3493,8 @@ export default function App() {
   const anim = useAnimations(animLabel); // PROTOTYPE
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
-  useEffect(() => { // [selection]
+  // cross-store: [panels] ← [selection]
+  useEffect(() => {
     if (!selectedId) return;
     if (selectsComponentOrLayout) {
       usePanelStore.getState().setView("inspector", "props");
@@ -3557,14 +3551,15 @@ export default function App() {
   // So: keep the old ones, and only fall back to empty if nothing has arrived
   // by the time the gap stops being a gap. In practice the report lands first
   // and the timer never fires.
-  useEffect(() => { // [selection]
-    if (classesForRef.current === selectedId) return undefined;
-    const t = setTimeout(
-      () => setSelectedClasses((prev) => (prev.length ? [] : prev)),
-      600,
-    );
+  useEffect(() => { // stale-classes guard
+    if (classesForId === selectedId) return undefined;
+    const t = setTimeout(() => {
+      if (useSelectionStore.getState().selectedClasses.length) {
+        useSelectionStore.getState().setSelectedClasses([]);
+      }
+    }, 600);
     return () => clearTimeout(t);
-  }, [selectedId, classesTick]);
+  }, [selectedId, classesTick, classesForId]);
 
   const layoutNode = model ? findNodeById(model.nodes, "layout") : null;
   // The page may import its layout under any local name (e.g. `import Layout

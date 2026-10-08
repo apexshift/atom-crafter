@@ -5,6 +5,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
+import { useSelectionStore } from '../../src/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
@@ -60,8 +61,15 @@ function mount(insertables: Insertable[] = []) {
   const persistPage = vi.fn<PersistPage>(async () => {});
   const persistSource = vi.fn(async () => {});
   const showToast = vi.fn();
+  useSelectionStore.setState({ selectedId: null });
   const view = renderHook(() =>
-    usePageModel({ insertables, showToast, persistPage, persistSource })
+    usePageModel({
+      insertables,
+      showToast,
+      persistPage,
+      persistSource,
+      setSelectedId: useSelectionStore.getState().setSelectedId,
+    })
   );
   return { ...view, persistPage, persistSource, showToast };
 }
@@ -291,13 +299,13 @@ describe('usePageModel — selection', () => {
       result.current.setPageState(
         editable(page([element('a', 'div'), element('b', 'div'), element('c', 'div')]))
       );
-      result.current.setSelectedId('b');
+      useSelectionStore.getState().setSelectedId('b');
     });
     act(() => {
       result.current.removeNode('b');
     });
     expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['a', 'c']);
-    expect(result.current.selectedId).toBe('c');
+    expect(useSelectionStore.getState().selectedId).toBe('c');
     unmount();
   });
 });
@@ -563,13 +571,13 @@ describe('usePageModel — duplicateNode selection', () => {
     const { result, unmount } = mount();
     act(() => {
       result.current.setPageState(editable(page([element('a', 'div'), element('b', 'div')])));
-      result.current.setSelectedId('a');
+      useSelectionStore.getState().setSelectedId('a');
     });
     act(() => {
       result.current.duplicateNode('a');
     });
-    expect(result.current.selectedId).not.toBe('a');
-    expect(result.current.selectedId).toBe(result.current.pageState?.model?.nodes[1].id);
+    expect(useSelectionStore.getState().selectedId).not.toBe('a');
+    expect(useSelectionStore.getState().selectedId).toBe(result.current.pageState?.model?.nodes[1].id);
     unmount();
   });
 });

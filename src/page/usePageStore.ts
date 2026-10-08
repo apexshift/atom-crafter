@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
+import { useSelectionStore } from '../selection/useSelectionStore';
 import type { CollectionInfo } from './dataSuggest.js';
 import type { EditorPageState } from './usePageModel';
 import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
@@ -420,11 +421,10 @@ export type PageStoreEffectsDeps = {
   setPageState: (s: EditorPageState | null) => void;
   setSelectedId: (id: string | null) => void;
   pageStateRef: React.MutableRefObject<{ pageState: EditorPageState | null; currentPage: CurrentPage | null }>;
-  selectedIdRef: React.MutableRefObject<string | null>;
 };
 
 export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
-  const { setPageState, setSelectedId, pageStateRef, selectedIdRef } = deps;
+  const { setPageState, setSelectedId, pageStateRef } = deps;
 
   // File-watcher effect: external changes → rescan + hot-reload
   useEffect(() => {
@@ -468,7 +468,7 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
       }
 
       // Re-select the node at the same tree position (ids regenerate).
-      const selId = selectedIdRef.current;
+      const selId = useSelectionStore.getState().selectedId;
       let nextSelected = selId;
       if (selId && selId !== 'layout' && selId !== 'frontmatter') {
         const trail = pathOfNode(state.model.nodes, selId);

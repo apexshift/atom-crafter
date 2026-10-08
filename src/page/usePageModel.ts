@@ -47,6 +47,7 @@ export type UsePageModelArgs = {
   showToast: ShowToast;
   persistPage: PersistPage;
   persistSource?: PersistSource;
+  setSelectedId?: (id: string | null | ((prev: string | null) => string | null)) => void;
 };
 
 export type UndoCommand = {
@@ -94,10 +95,18 @@ function findNode(nodes: Node[] | undefined, id: string): Node | null {
   return null;
 }
 
-export function usePageModel({ insertables, showToast, persistPage, persistSource }: UsePageModelArgs) {
+export function usePageModel({ insertables, showToast, persistPage, persistSource, setSelectedId: setSelectedIdArg }: UsePageModelArgs) {
   const [pageState, setPageStateInner] = useState<EditorPageState>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [historyTick, setHistoryTick] = useState(0);
+
+  // Stable ref so applySnapshot / applyMutation / changeLayout can call the
+  // injected setter without it appearing in their useCallback dep arrays.
+  const setSelectedIdRef = useRef(setSelectedIdArg);
+  setSelectedIdRef.current = setSelectedIdArg;
+
+  function setSelectedId(id: string | null | ((prev: string | null) => string | null)) {
+    setSelectedIdRef.current?.(id);
+  }
 
   const pageStateRef = useRef(pageState);
   pageStateRef.current = pageState;
@@ -509,8 +518,6 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   return {
     pageState,
     setPageState,
-    selectedId,
-    setSelectedId,
     setProp,
     setProps,
     moveNode,
