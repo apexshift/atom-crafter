@@ -1462,46 +1462,6 @@
   justify-content: center;
 }
 
-/* Asset picker modal */
-.asset-picker {
-  width: min(680px, calc(100vw - 80px));
-  max-height: 70vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg-surface-overlay);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.asset-picker-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border-default);
-  flex-shrink: 0;
-}
-.asset-picker-body {
-  flex: 1;
-  min-height: 120px;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
-  padding: 14px;
-  align-content: start;
-}
-.asset-picker-body .asset-tile {
-  cursor: pointer;
-}
-.asset-picker-body .asset-tile.selected .asset-thumb {
-  outline: 2px solid var(--color-selection-bg);
-  outline-offset: -2px;
-  border-color: var(--color-selection-bg);
-}
-.asset-picker-body .asset-tile.folder .asset-thumb {
-  color: var(--color-text-secondary);
-}
 
 /* Floating code editor window */
 .code-window {
@@ -2872,10 +2832,6 @@ body > .embed-editor_provenance {
   background: var(--color-binding-bg-emphasis);
   color: var(--color-binding-text-hover);
 }
-.expr-menu {
-  max-height: 260px;
-  overflow-y: auto;
-}
 
 /* A prop's value as a field you type in, with the data in it shown as chips.
    Sized and coloured as an input because that is what it is — the chips are
@@ -4119,36 +4075,6 @@ body > .embed-editor_provenance {
   font-size: 12px;
 }
 
-/* Inline code editor for <style>/<script> nodes */
-.props-code {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 4px 12px 12px;
-}
-.props-code label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-.props-code label .type-tag {
-  font-size: 10px;
-  color: var(--color-text-tertiary);
-  font-weight: 400;
-  margin-left: 6px;
-}
-.props-code .cm-host {
-  flex: 1;
-  min-height: 120px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 4px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
-  user-select: text;
-}
 .cm-host .cm-editor {
   height: 100%;
 }
@@ -7232,88 +7158,6 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   overflow: hidden;
 }
-.git-pick-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--color-border-default);
-}
-.git-pick-head button {
-  font-size: 10.5px;
-  padding: 2px 4px;
-}
-.git-pick-count {
-  font-size: 10px;
-  color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-.git-pick-list {
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 2px;
-}
-/* The heading toggles its whole group — "just the stylesheets" is the shape of
-   most real picks, and hunting them out of a flat list is not. */
-.git-pick-group + .git-pick-group {
-  margin-top: 4px;
-}
-.git-pick-group-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 4px 4px 3px;
-  background: none;
-  border: none;
-  color: var(--color-text-tertiary);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.git-pick-group-head:hover {
-  color: var(--color-text-secondary);
-}
-.git-pick-group-count {
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.git-pick-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px;
-  border-radius: 4px;
-  font-size: 11.5px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-.git-pick-row:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-.git-pick-row input {
-  margin: 0;
-  flex-shrink: 0;
-}
-.git-pick-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The real filename, when the friendly name hides it: "Home" does not say
-   index.astro, and which file is being saved is the whole question here. */
-.git-pick-file {
-  margin-left: auto;
-  padding-left: 6px;
-  font-size: 10px;
-  color: var(--color-text-tertiary);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 /* ------------------------------------------------------------------ */
 /* File browser                                                        */
 /* ------------------------------------------------------------------ */
@@ -8490,8 +8334,7 @@ textarea::selection {
   padding-left: 6px;
   border-left: 1px solid var(--color-border-default);
 }
-.code-dock-bar .spacer,
-.code-dock-pane-head .spacer {
+.code-dock-bar .spacer {
   flex: 1;
   min-width: 0;
 }
@@ -8507,32 +8350,6 @@ textarea::selection {
   padding-top: 0;
 }
 
-.code-dock-rail {
-  flex: 0 0 28px;
-  width: 28px;
-  padding: 8px 0;
-  border: none;
-  border-right: 1px solid var(--color-border-default);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
-.code-dock-rail:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-.code-dock-rail-label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  user-select: none;
-}
 
 .code-dock-pane {
   flex: 1 1 0;
@@ -8558,39 +8375,7 @@ textarea::selection {
 .code-dock.is-fullscreen .code-dock-pane:last-child {
   border-bottom: none;
 }
-.code-dock.is-fullscreen .code-dock-rail {
-  width: auto;
-  min-width: 0;
-  min-height: 0;
-  flex: 0 0 auto;
-  padding: 6px 10px;
-  border-right: none;
-  border-bottom: 1px solid var(--color-border-default);
-  align-items: center;
-  justify-content: flex-start;
-}
-.code-dock.is-fullscreen .code-dock-rail-label {
-  writing-mode: horizontal-tb;
-  transform: none;
-}
 
-.code-dock-pane-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px 4px 10px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--color-border-default);
-  background: var(--color-bg-surface);
-}
-.code-dock-pane-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-.code-dock-pane-head .ghost {
-  padding: 3px;
-}
 
 .code-dock-pane-body {
   flex: 1;
@@ -8620,34 +8405,6 @@ textarea::selection {
   margin: 0 auto;
 }
 
-.code-dock-stub {
-  height: 100%;
-  margin: 0;
-  padding: 8px 12px;
-  overflow: auto;
-  font-family: var(--font-family-mono);
-  font-size: 11.5px;
-  line-height: 1.55;
-  color: var(--color-text-secondary);
-  white-space: pre;
-  user-select: text;
-}
-
-.code-dock-inline-error {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  padding: 6px 10px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-danger) 18%, #1c1c1c);
-  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
-  color: var(--color-text-primary);
-  font-size: 11.5px;
-  line-height: 1.4;
-  pointer-events: none;
-}
 
 /* Keycap chips — keyboard shortcut display (#159).
    Used in the shortcuts panel and shortcut tooltip. Parts come from
