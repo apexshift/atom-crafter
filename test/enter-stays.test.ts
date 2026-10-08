@@ -7,6 +7,7 @@ import { act } from 'react';
 import SizeSection from '../src/style-panel/SizeSection.tsx';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import { commitInPlace } from '../src/style-panel/lib/commit-in-place.ts';
+import { makeTestCtx } from './helpers/stylePanel';
 describe('enter-stays — type, Enter, arrow, Enter', () => {
   let rootEl: HTMLDivElement;
   let reactRoot: ReturnType<typeof createRoot>;
@@ -25,20 +26,10 @@ describe('enter-stays — type, Enter, arrow, Enter', () => {
     document.body.appendChild(rootEl);
     reactRoot = createRoot(rootEl);
 
-    const ctx = {
-      read: () => undefined,
-      busy: false,
-      setProp: (prop: string, value: string): void => { committed.push(`${prop}=${value}`); },
-      clearProp: (prop: string | string[]): void => { committed.push(`${prop}=cleared`); },
-      liveSetProp: () => {},
-      onProvenance: () => {},
-      onSelectSelector: () => {},
-      activeSelector: '',
-      sourceSel: null,
-      currentBreakpoint: 'xxl',
-      effectiveSource: 'embed' as const,
-      embedList: [],
-    };
+    const ctx = makeTestCtx({
+      setProp: (prop: string, value: string) => { committed.push(`${prop}=${value}`); },
+      clearProp: (prop: string | string[]) => { committed.push(`${prop}=cleared`); },
+    });
 
     await act(async () => {
       reactRoot.render(

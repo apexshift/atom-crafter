@@ -12,6 +12,7 @@ import { parseTransforms, serializeTransforms, type Transform } from '../src/sty
 import { parseHideable, serializeHideable, type Hideable } from '../src/style-panel/lib/hideable.js';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
+import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {
     expect(JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['left top is the top-left corner', JSON.stringify(parseOrigin('left top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -100,29 +101,12 @@ describe('transform-settings — origin, backface, and the two perspectives', ()
     const set: [string, string][] = [];
     const cleared: string[] = [];
     const read = (prop: string) =>
-      decls[prop] != null
-        ? {
-            source: 'selected',
-            overridden: false,
-            contributors: [],
-            winner: { selectorText: '.x', value: decls[prop], important: false },
-            selectedValue: { value: decls[prop], important: false },
-          }
-        : undefined;
-    const ctx = {
+      decls[prop] != null ? makeTestResolvedProp(prop, decls[prop]) : undefined;
+    const ctx = makeTestCtx({
       read,
-      busy: false,
       setProp: (prop: string, value: string) => set.push([prop, value]),
       clearProp: (prop: string | string[]) => cleared.push(...(Array.isArray(prop) ? prop : [prop])),
-      liveSetProp: () => {},
-      onProvenance: () => {},
-      onSelectSelector: () => {},
-      activeSelector: '',
-      sourceSel: null,
-      currentBreakpoint: 'xxl',
-      effectiveSource: 'embed' as const,
-      embedList: [],
-    };
+    });
     await act(async () => {
       root.render(
         React.createElement(StylePanelContext.Provider, { value: ctx },

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PositionSection from '../src/style-panel/PositionSection.tsx';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
+import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
 describe('inset-presets — pinning to a corner, an edge, or the whole box', () => {
   const mount = async (decls: Record<string, string>) => {
     const host = document.createElement('div');
@@ -14,29 +15,12 @@ describe('inset-presets — pinning to a corner, an edge, or the whole box', () 
     const set: [string, string][] = [];
     const cleared: string[] = [];
     const read = (prop: string) =>
-      decls[prop] != null
-        ? {
-            source: 'selected',
-            overridden: false,
-            contributors: [],
-            winner: { selectorText: '.x', value: decls[prop], important: false },
-            selectedValue: { value: decls[prop], important: false },
-          }
-        : undefined;
-    const ctx = {
+      decls[prop] != null ? makeTestResolvedProp(prop, decls[prop]) : undefined;
+    const ctx = makeTestCtx({
       read,
-      busy: false,
       setProp: (prop: string, value: string) => set.push([prop, value]),
       clearProp: (prop: string | string[]) => cleared.push(...(Array.isArray(prop) ? prop : [prop])),
-      liveSetProp: () => {},
-      onProvenance: () => {},
-      onSelectSelector: () => {},
-      activeSelector: '',
-      sourceSel: null,
-      currentBreakpoint: 'xxl',
-      effectiveSource: 'embed' as const,
-      embedList: [],
-    };
+    });
     await act(async () => {
       root.render(
         React.createElement(StylePanelContext.Provider, { value: ctx },

@@ -28,6 +28,7 @@ import EffectsSection from '../src/style-panel/EffectsSection.tsx';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import { setHost } from '../src/style-panel/lib/host.ts';
 import { forgetComputedStyles } from '../src/style-panel/lib/computed-style.ts';
+import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
   const origError = console.error;
 
@@ -50,29 +51,8 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
     let decls: Record<string, string> = {};
     const render = async () => {
       const read = (p: string) =>
-        decls[p] != null
-          ? {
-              source: 'selected',
-              overridden: false,
-              contributors: [],
-              winner: { selectorText: '.x', value: decls[p], important: false },
-              selectedValue: { value: decls[p], important: false },
-            }
-          : undefined;
-      const ctx = {
-        read,
-        busy: false,
-        setProp: () => {},
-        clearProp: () => {},
-        liveSetProp: () => {},
-        onProvenance: () => {},
-        onSelectSelector: () => {},
-        activeSelector: '',
-        sourceSel: null,
-        currentBreakpoint: 'xxl',
-        effectiveSource: 'embed' as const,
-        embedList: [],
-      };
+        decls[p] != null ? makeTestResolvedProp(p, decls[p]) : undefined;
+      const ctx = makeTestCtx({ read });
       await act(async () => {
         rootEl.render(
           React.createElement(StylePanelContext.Provider, { value: ctx },

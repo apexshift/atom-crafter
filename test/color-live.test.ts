@@ -7,6 +7,8 @@ import { act } from 'react';
 import BackgroundSection from '../src/style-panel/BackgroundSection.js';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
 import ColorSwatch from '../src/style-panel/components/ColorSwatch.js';
+import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
+import type { StylePanelContextValue } from '../src/style-panel/StylePanelContext.tsx';
 // jsdom lays nothing out, and a zero-width track divides to NaN, so the picker
 // is given a geometry to measure.
 const SIZE = 240;
@@ -23,14 +25,7 @@ describe('color-live — the number beside the swatch, while the swatch is being
     vi.stubGlobal('bridge', { listAssets: async () => ({ entries: [] }) });
   });
 
-  const resolvedColor = (value: string) => ({
-    prop: 'background-color',
-    source: 'selected',
-    selectedValue: { value, important: false },
-    winner: { selectorText: '.card', value, important: false },
-    overridden: false,
-    contributors: [],
-  });
+  const resolvedColor = (value: string) => makeTestResolvedProp('background-color', value);
 
   const at = (type: string, fx: number, fy: number, target?: EventTarget) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true });
@@ -46,23 +41,14 @@ describe('color-live — the number beside the swatch, while the swatch is being
 
     const live: string[] = [];
     const committed: string[] = [];
-    const mkCtx = (read: (prop: string) => unknown) => ({
+    const mkCtx = (read: StylePanelContextValue['read']) => makeTestCtx({
       read,
-      busy: false,
       setProp: (prop: string, value: string) => committed.push(`${prop}=${value}`),
-      clearProp: () => {},
-      liveSetProp: (prop: string, value: string) => live.push(`${prop}=${value}`),
-      onProvenance: () => {},
-      onSelectSelector: () => {},
-      activeSelector: '',
-      sourceSel: null,
-      currentBreakpoint: 'xxl',
-      effectiveSource: 'embed' as const,
-      embedList: [],
+      liveSetProp: (prop: string, value: string | null) => { if (value !== null) live.push(`${prop}=${value}`); },
     });
 
-    const render = (read: (prop: string) => unknown) => root.render(
-      React.createElement(StylePanelContext.Provider, { value: mkCtx(read) as Parameters<typeof StylePanelContext.Provider>[0]['value'] },
+    const render = (read: StylePanelContextValue['read']) => root.render(
+      React.createElement(StylePanelContext.Provider, { value: mkCtx(read) },
         React.createElement(BackgroundSection))
     );
     await act(async () => { render((prop) => prop === 'background-color' ? resolvedColor(START) : undefined); });
