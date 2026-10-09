@@ -218,6 +218,23 @@ coloring, which answers a different question (does the *picked selector* set thi
 versus the cascade winner).
 _Avoid_: style-panel control dot, responsive badge
 
+**CommandRegistry**:
+The thin `id → handler` map at `src/shortcuts/commandRegistry.ts` that lets the
+command palette (and future callers) invoke a shortcut by id without duplicating the
+labels and keys that `SHORTCUTS` already owns. `register(id, handler)` adds a handler;
+`invoke(id)` calls it (no-op if none is registered yet, throws for an id not in
+`SHORTCUTS`). Handler coverage is phased: Wave 1 wires the 15 store-backed ids
+(`registerWaveOneHandlers` in `waveOneHandlers.ts`); Waves 2–3 will add dock/preview
+and editing commands as their state is lifted out of `App.tsx`.
+
+Not to be confused with the **UndoCommand** pattern (`src/page/useUndoShortcuts.ts`),
+which is the `{ execute, undo }` Command pattern for reversible canvas edits. The
+two share command *ids* as a common vocabulary but are otherwise unrelated: an
+UndoCommand is a reversible edit that can be stacked and walked back; a
+CommandRegistry handler is a one-shot invoke with no undo mechanism of its own.
+_Avoid_: UndoCommand registry, action registry (UndoCommand is the Command pattern;
+this is just a lookup map)
+
 **Shortcuts panel**:
 The in-app dialog listing every registry command, grouped by category and
 filterable. Its scope is shortcuts and nothing else.

@@ -1,0 +1,33 @@
+// Wave 1 handler registration (#518) — store-backed commands only.
+// Waves 2/3 will add docks/preview/editing commands once their state is lifted.
+
+import { register } from './commandRegistry.ts';
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { useGitStore } from '../git/useGitStore.ts';
+import { useTourStore } from '../tours/useTourStore.ts';
+
+const tv = (panel: 'manager' | 'inspector', view: string) => () =>
+  useWorkspaceStore.getState().toggleView(panel, view);
+
+export function registerWaveOneHandlers(): void {
+  // Left rail — manager panel toggles
+  register('togglePagesPanel',      tv('manager', 'pages'));
+  register('toggleNavigatorPanel',  tv('manager', 'navigator'));
+  register('togglePropSchemaPanel', tv('manager', 'prop-schema'));
+  register('toggleLayoutsPanel',    tv('manager', 'layouts'));
+  register('toggleComponentsPanel', tv('manager', 'components'));
+  register('toggleAssetsPanel',     tv('manager', 'assets'));
+  register('toggleCmsPanel',        tv('manager', 'cms'));
+  register('toggleVariablesPanel',  tv('manager', 'variables'));
+  register('toggleFrameworkPanel',  tv('manager', 'framework'));
+  register('toggleHistoryPanel',    tv('manager', 'history'));
+
+  // Right panel — inspector toggles
+  register('showStylePanel',    tv('inspector', 'style'));
+  register('showSettingsPanel', tv('inspector', 'settings'));
+  register('showPropsPanel',    tv('inspector', 'props'));
+
+  // Project
+  register('showTours',  () => useTourStore.getState().openTours());
+  register('gitCommit',  () => useGitStore.getState().bumpCommitRequest());
+}

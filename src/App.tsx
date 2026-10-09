@@ -167,6 +167,9 @@ import {
 import { isInTextField } from "./shortcuts/focus-context";
 import { AppModeContext } from "./shortcuts/appModeContext";
 import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
+import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
+
+registerWaveOneHandlers();
 import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
