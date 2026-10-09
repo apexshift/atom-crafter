@@ -58,8 +58,9 @@ export default function SwitchBranchModal({
           )}
 
           <div>
-            <label>Or commit them first</label>
+            <label htmlFor="switch-branch-commit-msg">Or commit them first</label>
             <input
+              id="switch-branch-commit-msg"
               autoFocus
               placeholder={fallback}
               value={message}

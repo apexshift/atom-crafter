@@ -113,8 +113,9 @@ export default function PublishModal({
           <>
             <div className="modal-body">
               <div>
-                <label>Repository name</label>
+                <label htmlFor="publish-repo-name">Repository name</label>
                 <input
+                  id="publish-repo-name"
                   autoFocus
                   value={name}
                   disabled={publishing}

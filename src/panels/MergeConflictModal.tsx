@@ -69,9 +69,12 @@ export default function MergeConflictModal({ conflict, busy, onCancel, onResolve
               return (
                 <button
                   key={f.path}
+                  type="button"
                   className={`conflict-file-row ${f.path === openPath ? 'on' : ''}`}
                   onClick={() => setOpenPath(f.path)}
                   title={f.path}
+                  aria-label={`View conflict in ${f.path}`}
+                  aria-pressed={f.path === openPath}
                 >
                   <span className="conflict-file-name">{f.path.split('/').pop()}</span>
                   <span className="conflict-file-dir">{f.path.split('/').slice(0, -1).join('/')}</span>

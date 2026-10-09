@@ -97,6 +97,9 @@ export function ConfirmHost(): React.JSX.Element | null {
     };
   }, []);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = 'confirm-dialog-title';
+
   // The safe button takes focus on a destructive question, so Return cannot
   // confirm something unrecoverable by accident.
   useEffect(() => {
@@ -117,6 +120,25 @@ export function ConfirmHost(): React.JSX.Element | null {
         // Return does nothing, and the button has to be chosen deliberately.
         e.preventDefault();
         answer(true);
+      } else if (e.key === 'Tab') {
+        // Trap focus within the dialog.
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ));
+        if (focusable.length === 0) return;
+        // eslint-disable-next-line local/no-unvalidated-assertion
+        const first = focusable[0]!;
+        // eslint-disable-next-line local/no-unvalidated-assertion
+        const last = focusable[focusable.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     // Capture, so the app's own Escape and Enter handling does not act on a
@@ -139,8 +161,8 @@ export function ConfirmHost(): React.JSX.Element | null {
       className="modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && answer(false)}
     >
-      <div className="modal confirm-dialog" role="alertdialog" aria-modal="true">
-        <div className="modal-header">{ask.title}</div>
+      <div ref={dialogRef} className="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
+        <div id={titleId} className="modal-header">{ask.title}</div>
         {(ask.body || ask.checkbox) && (
           <div className="modal-body confirm-body">
             {ask.body}
@@ -160,10 +182,11 @@ export function ConfirmHost(): React.JSX.Element | null {
           </div>
         )}
         <div className="modal-footer">
-          <button ref={cancelRef} onClick={() => answer(false)}>
+          <button type="button" ref={cancelRef} onClick={() => answer(false)}>
             {ask.cancelLabel}
           </button>
           <button
+            type="button"
             ref={confirmRef}
             className={ask.danger ? 'danger' : 'primary'}
             onClick={() => answer(true)}

@@ -72,13 +72,17 @@ export default function NewProjectWizard({ directory, onClose, onDone }: NewProj
           {showForm && (
             <>
               <div>
-                <label>How would you like to start your new project?</label>
-                <div className="template-list">
+                <div id="template-group-label">How would you like to start your new project?</div>
+                <div className="template-list" role="radiogroup" aria-labelledby="template-group-label">
                   {TEMPLATES.map((t) => (
                     <div
                       key={t.value}
                       className={`template-option ${template === t.value ? 'on' : ''}`}
+                      role="radio"
+                      tabIndex={template === t.value ? 0 : -1}
+                      aria-checked={template === t.value}
                       onClick={() => setTemplate(t.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTemplate(t.value) } }}
                     >
                       <div className="template-name">{t.label}</div>
                       <div className="template-hint">{t.hint}</div>

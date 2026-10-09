@@ -114,6 +114,7 @@ export default function BreakpointManagerPopover({
       ref={rootRef}
       className="bp-manager"
       role="dialog"
+      aria-modal="true"
       aria-label="Manage breakpoints"
       style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
@@ -216,7 +217,8 @@ export default function BreakpointManagerPopover({
                         key={id}
                         type="button"
                         className={`bp-manager_icon-opt ${breakpointIconIdFor(bp) === id ? 'is-selected' : ''}`}
-                        aria-label={id}
+                        aria-label={`Select ${id} icon`}
+                        aria-pressed={breakpointIconIdFor(bp) === id}
                         title={id}
                         onClick={() => {
                           commit(updateBreakpoint(list, bp.id, { icon: id }));

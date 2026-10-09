@@ -185,12 +185,18 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
               <div
                 key={r.path}
                 className="recent-card"
+                role="button"
+                tabIndex={0}
                 title={r.path}
+                aria-label={`Open ${r.name}`}
                 onClick={() => onOpen(r.path)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r.path) } }}
               >
                 <button
+                  type="button"
                   className="recent-remove"
                   title="Remove from recent projects"
+                  aria-label={`Remove ${r.name} from recent projects`}
                   onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                     e.stopPropagation();
                     void ipc.recents.remove(r.path).then((res) => {

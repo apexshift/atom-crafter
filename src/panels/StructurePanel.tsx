@@ -339,16 +339,19 @@ export default function StructurePanel({
 
   return (
     <>
-      <div className="panel__body__view" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
+      <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}
+          role="treeitem"
+          aria-selected={selectedId === 'frontmatter'}
+          aria-level={1}
           style={{ paddingLeft: 6 }}
           onClick={() => onSelect('frontmatter')}
         >
-          <span className="drag-handle" style={{ visibility: 'hidden' }}>
+          <span className="drag-handle" style={{ visibility: 'hidden' }} aria-hidden="true">
             <DragIcon size={11} />
           </span>
-          <span className="icon">
+          <span className="icon" aria-hidden="true">
             <CodeIcon size={12} />
           </span>
           <span className="label">Frontmatter</span>
@@ -482,24 +485,28 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }
     shortcut?: string;
     disabled?: boolean;
   }) => (
-    <div
+    <button
+      type="button"
+      role="menuitem"
       className={`ctx-menu-item ${disabled ? 'disabled' : ''}`}
+      disabled={disabled}
+      aria-disabled={disabled}
       onClick={() => !disabled && onAction(action)}
     >
       <span>{label}</span>
-      {shortcut && <span className="ctx-shortcut">{shortcut}</span>}
-    </div>
+      {shortcut && <span className="ctx-shortcut" aria-hidden="true">{shortcut}</span>}
+    </button>
   );
 
   return (
-    <div ref={ref} className="ctx-menu" style={{ left: pos.x, top: pos.y }}>
+    <div ref={ref} className="ctx-menu" role="menu" aria-label="Node actions" style={{ left: pos.x, top: pos.y }}>
       <Item action="copy" label="Copy" shortcut="⌘C" />
       <Item action="paste" label="Paste" shortcut="⌘V" disabled={!canPaste} />
       <Item action="duplicate" label="Duplicate" shortcut="⌘D" />
-      <div className="ctx-divider" />
+      <div className="ctx-divider" role="separator" />
       <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
       <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
-      <div className="ctx-divider" />
+      <div className="ctx-divider" role="separator" />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
   );
@@ -697,6 +704,11 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         ref={rowRef}
         data-node-id={node.id}
         className={`structure-node ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
+        role="treeitem"
+        aria-selected={isSelected}
+        aria-expanded={showChildren ? !nodeCollapsed : undefined}
+        aria-level={depth + 1}
+        tabIndex={isSelected ? 0 : -1}
         style={{
           paddingLeft: 6 + depth * 16,
           ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
@@ -748,20 +760,24 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         {showChildren ? (
           <span
             className="drag-handle"
+            role="button"
+            tabIndex={-1}
+            aria-label={nodeCollapsed ? `Expand ${label}` : `Collapse ${label}`}
             style={{ cursor: 'pointer', opacity: 1 }}
             onClick={(e) => {
               e.stopPropagation();
               toggleCollapse(node);
             }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); toggleCollapse(node) } }}
           >
             {nodeCollapsed ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
           </span>
         ) : (
-          <span className="drag-handle">
+          <span className="drag-handle" aria-hidden="true">
             <DragIcon size={11} />
           </span>
         )}
-        <span className="icon">{icon}</span>
+        <span className="icon" aria-hidden="true">{icon}</span>
         <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
           {label}
           {note && (
@@ -781,11 +797,10 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           return directive ? (
             <span
               className="island-badge"
-              role="img"
               aria-label={`Astro Island: client:${directive}`}
               title={`client:${directive}`}
             >
-              {directive}
+              <span aria-hidden="true">{directive}</span>
             </span>
           ) : null;
         })()}
