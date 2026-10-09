@@ -925,6 +925,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   const [rename, setRename] = useState<RenameState | null>(null); // { to } while typing, then { plan }
   const pendingCreateId = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const result = await ipc.content.entries({ projectPath: project.path, name });
@@ -966,6 +967,10 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     pendingCreateId.current = null;
     setSel(idx);
     setRename({ to: id, plan: null, error: null });
+    // autoFocus only fires on the initial mount of the rename input, so if the
+    // rename section was already open from a previous flow, focus is moved
+    // imperatively after the next render instead.
+    requestAnimationFrame(() => renameInputRef.current?.focus());
   }, [entries]);
 
   const filtered = useMemo(() => {
@@ -1182,7 +1187,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
           className="cms-item-list"
           role="listbox"
           aria-label={`${labelize(name)} entries`}
-          aria-activedescendant={filtered.length ? `cms-entry-${sel}` : undefined}
+          aria-activedescendant={entry ? `cms-entry-${entry.id}` : undefined}
           tabIndex={filtered.length ? 0 : undefined}
           onKeyDown={(e) => {
             if (!filtered.length) return;
@@ -1201,7 +1206,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
           {filtered.map(({ entry: row, index }) => (
             <div
               key={row.id}
-              id={`cms-entry-${index}`}
+              id={`cms-entry-${row.id}`}
               role="option"
               aria-selected={index === sel}
               className={`cms-item ${index === sel ? 'on' : ''}`}
@@ -1271,6 +1276,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
               <div className="content-rename-row">
                 <label htmlFor="content-rename-id">Id</label>
                 <input
+                  ref={renameInputRef}
                   id="content-rename-id"
                   autoFocus
                   value={rename.to}

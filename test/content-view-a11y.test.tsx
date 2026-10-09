@@ -119,18 +119,28 @@ describe('ContentView a11y', () => {
     expect(selected.length).toBe(1);
   });
 
+  test('entry items have stable ids derived from entry.id, not position', async () => {
+    await mount();
+    const items = all('[role="option"]');
+    // IDs must use the entry id, not the array index, so they survive reordering.
+    const ids = items.map((el) => el.id);
+    expect(ids).toContain('cms-entry-alpha');
+    expect(ids).toContain('cms-entry-beta');
+    expect(ids).toContain('cms-entry-gamma');
+  });
+
   test('entry list is keyboard navigable with ArrowDown', async () => {
     await mount();
     const list = find('.cms-item-list') as HTMLElement;
     const firstSelected = find('[role="option"][aria-selected="true"]');
-    const firstId = firstSelected?.id;
+    const firstEntryId = firstSelected?.id;
 
     await act(async () => {
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     });
 
     const nowSelected = find('[role="option"][aria-selected="true"]');
-    expect(nowSelected?.id).not.toBe(firstId);
+    expect(nowSelected?.id).not.toBe(firstEntryId);
   });
 
   test('entry list is keyboard navigable with ArrowUp', async () => {
