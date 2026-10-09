@@ -37,16 +37,20 @@ vi.mock('../src/ipc/ipc', () => ({
       }),
       write: async () => ({ ok: true, value: { ok: true } }),
     },
-    style: {
-      readFile: async (filePath: string) => ({
-        ok: true as const,
-        value: { css: files.get(filePath) ?? '' },
-      }),
-      writeFile: async ({ filePath, css }: { filePath: string; css: string }) => {
-        writes.push({ path: filePath, css });
-        files.set(filePath, css);
-        return { ok: true as const, value: { ok: true } };
-      },
+    style: { readFile: async () => ({}), writeFile: async () => ({}) },
+  },
+}));
+
+vi.mock('../src/repos/styleRepo', () => ({
+  styleRepo: {
+    readFile: async (filePath: string) => ({
+      ok: true as const,
+      value: { css: files.get(filePath) ?? '' },
+    }),
+    writeFile: async ({ filePath, css }: { filePath: string; css: string }) => {
+      writes.push({ path: filePath, css });
+      files.set(filePath, css);
+      return { ok: true as const, value: { ok: true } };
     },
   },
 }));

@@ -10,7 +10,7 @@ import './StylePanel.css';
 import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
-import { ipc } from '../ipc/ipc';
+import { styleRepo } from '../repos/styleRepo';
 
 // Host for the style panel.
 //
@@ -77,7 +77,7 @@ export default function StylePanel({
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
-    ipc.style.listFiles(project.path).then((r) => {
+    styleRepo.listFiles(project.path).then((r) => {
       if (!live) return;
       setFiles(r.ok ? toHostFiles(r.value?.files) : []);
     });
@@ -92,7 +92,7 @@ export default function StylePanel({
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
-    ipc.style.listAstroFiles(project.path).then((r) => {
+    styleRepo.listAstroFiles(project.path).then((r) => {
       if (!live) return;
       setAstroFiles(r.ok ? toHostFiles(r.value?.files) : []);
     });

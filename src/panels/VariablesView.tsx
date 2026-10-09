@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc/ipc';
+import { styleRepo } from '../repos/styleRepo';
 import type { CssSetVariableEdit, CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssSectionTitleEdit, CssRemoveSectionEdit, CssMoveHeadingEdit, CssAddSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
@@ -180,7 +181,7 @@ async function bridge(name: BridgeName, payload: unknown): Promise<BridgeResult>
   let result: { ok: boolean; value?: unknown; error?: { message: string } };
   if (name === 'readStyleFile') {
     if (typeof payload !== 'string') return { ok: false, error: RESTART };
-    result = await ipc.style.readFile(payload);
+    result = await styleRepo.readFile(payload);
   } else if (name === 'writeStyleFile') {
     if (!payload || typeof payload !== 'object' || !('filePath' in payload) || !('css' in payload)) {
       return { ok: false, error: RESTART };
@@ -188,7 +189,7 @@ async function bridge(name: BridgeName, payload: unknown): Promise<BridgeResult>
     if (typeof payload.filePath !== 'string' || typeof payload.css !== 'string') {
       return { ok: false, error: RESTART };
     }
-    result = await ipc.style.writeFile({ filePath: payload.filePath, css: payload.css });
+    result = await styleRepo.writeFile({ filePath: payload.filePath, css: payload.css });
   } else if (name === 'setCssVariable') {
     if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
     result = await ipc.css.setVariable(payload as CssSetVariableEdit);

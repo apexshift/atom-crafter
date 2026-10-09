@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ipc } from '../ipc/ipc';
+import { assetRepo } from '../repos/assetRepo';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
 import { requestAsset, type AssetMediaKind } from '../asset/assetPick.js';
@@ -120,7 +120,7 @@ export default function AssetField({
   const justPicked = React.useRef(false);
 
   const refresh = React.useCallback(async () => {
-    const result = await ipc.assets.list(projectPath);
+    const result = await assetRepo.list(projectPath);
     if (!result.ok) {
       setEntries([]);
       return;
@@ -130,7 +130,7 @@ export default function AssetField({
 
   useEffect(() => {
     refresh();
-    const off = ipc.assets.onChanged(refresh);
+    const off = assetRepo.onChanged(refresh);
     return off;
   }, [refresh]);
 

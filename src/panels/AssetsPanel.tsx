@@ -11,7 +11,8 @@ import {
 import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import { ipc, type AssetEntry } from '../ipc/ipc';
+import type { AssetEntry } from '../ipc/ipc';
+import { assetRepo } from '../repos/assetRepo';
 import type { AssetMediaKind, AssetPickRequest } from '../asset/assetPick.js';
 import type { UndoCommand } from '../page/usePageModel.js';
 import type { Toast } from '../page/pageModel.js';
@@ -84,7 +85,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   cwdRef.current = cwd;
 
   const refresh = useCallback(async () => {
-    const result = await ipc.assets.list(project.path);
+    const result = await assetRepo.list(project.path);
     if (!result.ok || !result.value) {
       setEntries([]);
       setMissing(false);
@@ -101,7 +102,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
 
   useEffect(() => {
     refresh();
-    const off = ipc.assets.onChanged(refresh);
+    const off = assetRepo.onChanged(refresh);
     return off;
   }, [refresh]);
 
@@ -157,7 +158,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     if (rel) return { kind: 'asset', rel };
     if (e.dataTransfer.files?.length) {
       const paths = [...e.dataTransfer.files]
-        .map((f) => ipc.assets.getFilePath(f))
+        .map((f) => assetRepo.getFilePath(f))
         .filter((p): p is string => !!p);
       if (paths.length) return { kind: 'os', paths };
     }
@@ -179,7 +180,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       const name = payload.rel.slice(payload.rel.lastIndexOf('/') + 1);
       const landedRel = destRel ? `${destRel}/${name}` : name;
       const move = async (fromRel: string, toDirRel: string) => {
-        const r = await ipc.assets.move({ projectPath: project.path, fromRel, toDirRel });
+        const r = await assetRepo.move({ projectPath: project.path, fromRel, toDirRel });
         if (!r.ok) throw new Error(r.error.message);
         return r.value;
       };
@@ -193,7 +194,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       });
     } else {
       act(async () => {
-        const r = await ipc.assets.upload({ projectPath: project.path, destRel, filePaths: payload.paths });
+        const r = await assetRepo.upload({ projectPath: project.path, destRel, filePaths: payload.paths });
         if (!r.ok) throw new Error(r.error.message);
       });
     }
@@ -216,7 +217,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     const dir = parentOf(entry.rel);
     const toRel = dir ? `${dir}/${clean}` : clean;
     const rename = async (rel: string, newName: string) => {
-      const r = await ipc.assets.rename({ projectPath: project.path, rel, newName });
+      const r = await assetRepo.rename({ projectPath: project.path, rel, newName });
       if (!r.ok) throw new Error(r.error.message);
       return r.value;
     };
@@ -248,7 +249,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
         danger: true,
       });
       if (!yes) return;
-      const result = await ipc.assets.delete({ projectPath: project.path, rel: file.rel });
+      const result = await assetRepo.delete({ projectPath: project.path, rel: file.rel });
       if (!result.ok) throw new Error(result.error.message);
       if (result.value?.ok === false) showToast(`${file.name} was already gone.`, 'error');
     });
@@ -285,7 +286,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
           disabled={!cwd}
           onClick={() =>
             act(async () => {
-              const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: cwd });
+              const r = await assetRepo.pickUpload({ projectPath: project.path, destRel: cwd });
               if (!r.ok) throw new Error(r.error.message);
             })
           }
@@ -304,7 +305,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
           <button
             onClick={() =>
               act(async () => {
-                const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: '', name: '' });
+                const r = await assetRepo.mkdir({ projectPath: project.path, parentRel: '', name: '' });
                 if (!r.ok) throw new Error(r.error.message);
               })
             }
@@ -314,7 +315,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
             className="primary"
             onClick={() =>
               act(async () => {
-                const r = await ipc.assets.pickUpload({ projectPath: project.path, destRel: '' });
+                const r = await assetRepo.pickUpload({ projectPath: project.path, destRel: '' });
                 if (!r.ok) throw new Error(r.error.message);
               })
             }
@@ -377,7 +378,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
                 const name = e.target.value.trim();
                 if (name) {
                   act(async () => {
-                    const r = await ipc.assets.mkdir({ projectPath: project.path, parentRel: cwd, name });
+                    const r = await assetRepo.mkdir({ projectPath: project.path, parentRel: cwd, name });
                     if (!r.ok) throw new Error(r.error.message);
                   });
                 }

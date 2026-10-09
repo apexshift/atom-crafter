@@ -4,6 +4,21 @@ A visual builder for Astro projects — an Electron app whose renderer edits pag
 components and styles against a live preview. This glossary fixes the words the
 codebase and its issues use, so the same concept isn't called three things.
 
+## IPC boundary layer
+
+Renderer code talks to the Electron main process through `src/ipc/ipc.ts`, which wraps
+`window.bridge` calls in a typed `Result<T, IpcError>` shape. Callers should not import
+`ipc.*` directly for the three primary domains — instead use the repository modules:
+
+- `src/repos/pageRepo` — all page read/write operations (`ipc.page`)
+- `src/repos/styleRepo` — stylesheet list/read/write (`ipc.style`)
+- `src/repos/assetRepo` — asset list/upload/move/delete (`ipc.assets`)
+
+Each repository exports a `makeXxxRepo(api)` factory that accepts the IPC slice as a
+plain object, giving tests a seam without requiring `vi.mock` of the full IPC module.
+The singletons (`pageRepo`, `styleRepo`, `assetRepo`) wire the real `ipc.*` at module
+load time. See ADR-0012 for the rationale.
+
 Terms are added lazily, as they get resolved. An empty section is not a gap.
 
 ## Language

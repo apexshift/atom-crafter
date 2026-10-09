@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
+import { pageRepo } from '../repos/pageRepo';
 import { useSelectionStore } from '../selection/useSelectionStore';
 import type { CollectionInfo } from './dataSuggest.js';
 import type { EditorPageState } from './usePageModel';
@@ -258,11 +259,11 @@ export const usePageStore = create<PageStore>()((set, get) => ({
 
   // ---- persist helpers ----
   async persistPage(pagePath, model) {
-    const r = await ipc.page.write({ pagePath, model });
+    const r = await pageRepo.write({ pagePath, model });
     if (!r.ok) throw new Error(r.error.message);
   },
   async persistSource(pagePath, source) {
-    const r = await ipc.page.writeRaw({ pagePath, source });
+    const r = await pageRepo.writeRaw({ pagePath, source });
     if (!r.ok) throw new Error(r.error.message);
   },
 
@@ -341,7 +342,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     set({ currentPage: entry });
     deps.setSelectedId(null);
     if (!entry.path) return;
-    const rp = await ipc.page.read(entry.path);
+    const rp = await pageRepo.read(entry.path);
     const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
     if (!result) {
       deps.setPageState(null);
@@ -393,7 +394,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
       result.components.some((c) => c.path === open.path) ||
       result.layouts.some((l) => l.path === open.path);
     if (stillThere) {
-      const rf = await ipc.page.read(open.path);
+      const rf = await pageRepo.read(open.path);
       const fresh = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
       if (!fresh) return;
       deps.setPageState({ ...fresh, dirty: false, path: open.path });
@@ -458,7 +459,7 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
       if (state?.dirty) return;
       if (!page.path) return;
 
-      const rr = await ipc.page.read(page.path);
+      const rr = await pageRepo.read(page.path);
       if (!rr.ok || !isPageReadResult(rr.value)) return;
       const result = rr.value;
       if (!result.editable || !result.model || !state?.model) {

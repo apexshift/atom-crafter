@@ -34,7 +34,8 @@ import type {
 import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
-import { ipc } from '../../ipc/ipc'
+import { styleRepo } from '../../repos/styleRepo'
+import { assetRepo } from '../../repos/assetRepo'
 
 type AnyEl = unknown
 
@@ -383,7 +384,7 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
 
 async function readSource(source: EmbedSource): Promise<string> {
   if (source.origin.kind === 'file' || source.origin.kind === 'astro') {
-    const res = await ipc.style.readFile(source.origin.path)
+    const res = await styleRepo.readFile(source.origin.path)
     if (!res.ok) return ''
     return res.value?.css ?? ''
   }
@@ -447,7 +448,7 @@ export async function writeEmbedDoc(
     if (doc.source.origin.kind === 'file' || doc.source.origin.kind === 'astro') {
       const { path } = doc.source.origin
       {
-        const writeResult = await ipc.style.writeFile({ filePath: path, css: code })
+        const writeResult = await styleRepo.writeFile({ filePath: path, css: code })
         if (!writeResult.ok) throw new Error(writeResult.error.message)
       }
       // A <style> node's write goes through the page model, which the app
@@ -491,7 +492,7 @@ export function onDocsReloaded(fn: () => void): () => void {
 
 async function writeStyleFileAndReload(doc: EmbedDoc, path: string, text: string): Promise<void> {
   {
-    const writeResult = await ipc.style.writeFile({ filePath: path, css: text })
+    const writeResult = await styleRepo.writeFile({ filePath: path, css: text })
     if (!writeResult.ok) throw new Error(writeResult.error.message)
   }
   // Re-derive the doc from what the file now holds, the same way it was first
@@ -872,7 +873,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   let files = host.files
   if (!files.length && host.projectPath) {
     try {
-      const res = await ipc.style.listFiles(host.projectPath)
+      const res = await styleRepo.listFiles(host.projectPath)
       // eslint-disable-next-line local/no-unvalidated-assertion
       files = (res.ok ? res.value?.files || [] : []) as typeof host.files
     } catch {
@@ -886,7 +887,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   const read = await Promise.all(
     files.map(async (f) => {
       try {
-        const res = await ipc.style.readFile(f.path)
+        const res = await styleRepo.readFile(f.path)
         if (!res.ok) return null
         return { label: f.rel, css: res.value?.css ?? '' }
       } catch {
@@ -900,7 +901,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   let astro = host.astroFiles
   if (!astro.length && host.projectPath) {
     try {
-      const res = await ipc.style.listAstroFiles(host.projectPath)
+      const res = await styleRepo.listAstroFiles(host.projectPath)
       // eslint-disable-next-line local/no-unvalidated-assertion
       astro = (res.ok ? res.value?.files || [] : []) as typeof host.astroFiles
     } catch {
@@ -910,7 +911,7 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
   const readAstro = await Promise.all(
     astro.map(async (f) => {
       try {
-        const res = await ipc.style.readFile(f.path)
+        const res = await styleRepo.readFile(f.path)
         if (!res.ok) return null
         return { name: f.name, css: res.value?.css ?? '' }
       } catch {
@@ -1031,7 +1032,7 @@ export async function getImageAssets(): Promise<ImageAsset[]> {
   const host = getHost()
   if (!host.projectPath) return []
   try {
-    const listResult = await ipc.assets.list(host.projectPath)
+    const listResult = await assetRepo.list(host.projectPath)
     if (!listResult.ok) return []
     const { entries } = listResult.value
     return (entries || [])

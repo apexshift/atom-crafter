@@ -195,6 +195,9 @@ import {
   type MoveTarget,
 } from "./page/pageModel";
 import { ipc } from "./ipc/ipc";
+import { pageRepo } from "./repos/pageRepo";
+import { styleRepo } from "./repos/styleRepo";
+import { assetRepo } from "./repos/assetRepo";
 import { elementLabel } from "./class/classNames.js";
 import { unlinkComponent, type UnlinkResult } from "./page/unlinkComponent.ts";
 import {
@@ -1124,7 +1127,7 @@ export default function App() {
       onRecover: () => setRefreshKey((k) => k + 1),
     });
     // Every write the app makes, plus every change made outside it.
-    const offWrite = ipc.page.onMaybeChanged((d: unknown) => {
+    const offWrite = pageRepo.onMaybeChanged((d: unknown) => {
       watch.poke();
       // A change from outside the app — an editor, a script, a checkout. The
       // canvas normally hears about it over the dev server's HMR socket, and
@@ -1471,7 +1474,7 @@ export default function App() {
     async (targetPath: string): Promise<ImportPaths> => {
       const page = pageStateRef.current.currentPage;
       if (!page?.path) throw new Error("No page open");
-      const pr = await ipc.page.importPathFor({
+      const pr = await pageRepo.importPathFor({
         pagePath: page.path,
         targetPath,
         projectPath: projectRef.current?.path,
@@ -1643,7 +1646,7 @@ export default function App() {
         );
         return;
       }
-      const rf = await ipc.page.read(file);
+      const rf = await pageRepo.read(file);
       const readVal = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
       if (!readVal?.editable || !readVal.model || !host.path) {
         showToast(`Couldn't read <${node.name}> to unlink it.`, "error");
@@ -1652,7 +1655,7 @@ export default function App() {
       const cm = readVal.model;
       const imports: PageModel["imports"] = [];
       for (const imp of cm.imports || []) {
-        const rb = await ipc.page.rebaseImport({
+        const rb = await pageRepo.rebaseImport({
           fromPagePath: file,
           toPagePath: host.path,
           spec: imp.path,
@@ -1750,7 +1753,7 @@ export default function App() {
         setEditStack([root]);
         await usePageStore.getState().openFile(root);
       }
-      const dr = await ipc.page.delete(comp.path);
+      const dr = await pageRepo.delete(comp.path);
       if (!dr.ok) {
         showToast(dr.error.message, "error");
         return;
@@ -1814,7 +1817,7 @@ export default function App() {
       }
       const created = cr.value;
       if (!page.path) return;
-      const pr = await ipc.page.importPathFor({
+      const pr = await pageRepo.importPathFor({
         pagePath: page.path,
         targetPath: created.path,
         projectPath: projectRef.current?.path,
@@ -2024,7 +2027,7 @@ export default function App() {
       if (clip.pagePath && String(imp.path || "").startsWith(".")) {
         const toPage = pageStateRef.current.currentPage?.path;
         if (toPage) {
-          const rb = await ipc.page.rebaseImport({
+          const rb = await pageRepo.rebaseImport({
             fromPagePath: clip.pagePath,
             toPagePath: toPage,
             spec: imp.path,
@@ -2572,7 +2575,7 @@ export default function App() {
       return undefined;
     }
     let live = true;
-    ipc.page
+    pageRepo
       .dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
       .then((r) => {
         if (!live) return;
@@ -2755,7 +2758,7 @@ export default function App() {
         typeof picked.abs === "string"
           ? picked.abs
           : `${projectRef.current?.path || ""}/${picked.rel}`;
-      const ipr = await ipc.page.importPathFor({
+      const ipr = await pageRepo.importPathFor({
         pagePath: page.path,
         targetPath: abs,
         projectPath: projectRef.current?.path,
@@ -2862,7 +2865,7 @@ export default function App() {
     async (name: string, layoutName?: string | null) => {
       if (!project) return;
       const layout = scan.layouts.find((l) => l.name === layoutName) || null;
-      const cp = await ipc.page.create({
+      const cp = await pageRepo.create({
         projectPath: project.path,
         name,
         layout,
@@ -2898,7 +2901,7 @@ export default function App() {
       ) {
         return;
       }
-      const dp = await ipc.page.delete(page.path);
+      const dp = await pageRepo.delete(page.path);
       if (!dp.ok) {
         showToast(dp.error.message, "error");
         return;
@@ -2924,7 +2927,7 @@ export default function App() {
   const movePageTo = useCallback( // [page-model]
     async (page: { path: string; name: string }, to: string) => {
       if (!project) return;
-      const mp = await ipc.page.move({
+      const mp = await pageRepo.move({
         projectPath: project.path,
         from: page.path,
         to,
@@ -2955,7 +2958,7 @@ export default function App() {
     const existing = new Set(scan.pageFolders || []);
     let name = "new-folder";
     for (let i = 2; existing.has(name); i++) name = `new-folder-${i}`;
-    const cfr = await ipc.page.createFolder({
+    const cfr = await pageRepo.createFolder({
       projectPath: project.path,
       dir: name,
     });
@@ -2970,7 +2973,7 @@ export default function App() {
   const renamePageFolder = useCallback( // [page-model]
     async (from: string, to: string) => {
       if (!project) return;
-      const rfr = await ipc.page.renameFolder({
+      const rfr = await pageRepo.renameFolder({
         projectPath: project.path,
         from,
         to,
@@ -3010,7 +3013,7 @@ export default function App() {
       ) {
         return;
       }
-      const dfr = await ipc.page.deleteFolder({
+      const dfr = await pageRepo.deleteFolder({
         projectPath: project.path,
         dir,
       });
@@ -3329,7 +3332,7 @@ export default function App() {
     let dropped = false;
     void (async () => {
       try {
-        const rh = await ipc.page.read(hostFilePath);
+        const rh = await pageRepo.read(hostFilePath);
         const hostModel =
           rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
         if (dropped || !hostModel) return;
@@ -3466,7 +3469,7 @@ export default function App() {
   const openAssetFile = useCallback( // [workspace]
     async ({ rel, name }: { rel: string; name: string }) => {
       if (!project) return;
-      const ra = await ipc.assets.readText({ projectPath: project.path, rel });
+      const ra = await assetRepo.readText({ projectPath: project.path, rel });
       if (!ra.ok || !isRecord(ra.value) || typeof ra.value.text !== "string") {
         showToast(
           ra.ok ? "Couldn't read that file." : ra.error.message,
@@ -3555,7 +3558,7 @@ export default function App() {
       const ext = rel.slice(rel.lastIndexOf('.'));
       let text = '';
       if (ext === '.css') {
-        const r = await ipc.style.readFile(absPath);
+        const r = await styleRepo.readFile(absPath);
         if (!r.ok || typeof r.value?.css !== 'string') {
           showToast(`Couldn't read ${rel}`, "error");
           return;
@@ -3563,7 +3566,7 @@ export default function App() {
         // eslint-disable-next-line local/no-unvalidated-assertion
         text = r.value.css as string;
       } else if (ext === '.astro') {
-        const r = await ipc.page.read(absPath);
+        const r = await pageRepo.read(absPath);
         if (!r.ok || !isPageReadResult(r.value) || typeof r.value.source !== 'string') {
           showToast(`Couldn't read ${rel}`, "error");
           return;
@@ -3602,7 +3605,7 @@ export default function App() {
       if (!codeWin || codeWin.kind !== "file") return;
       const { rel, area } = codeWin;
       // Source files live anywhere in the project; assets are rooted in public/.
-      const write = area === "src" ? ipc.src.writeText : ipc.assets.writeText;
+      const write = area === "src" ? ipc.src.writeText : assetRepo.writeText;
       if (fileSaveTimer.current != null) clearTimeout(fileSaveTimer.current);
       fileSaveTimer.current = setTimeout(() => {
         const proj = project;
@@ -3622,10 +3625,10 @@ export default function App() {
     const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
     const text = codeWinBuffer;
     if (writeMode === 'style' && absPath) {
-      const r = await ipc.style.writeFile({ filePath: absPath, css: text });
+      const r = await styleRepo.writeFile({ filePath: absPath, css: text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
     } else if (writeMode === 'page' && absPath) {
-      const r = await ipc.page.writeRaw({ pagePath: absPath, source: text });
+      const r = await pageRepo.writeRaw({ pagePath: absPath, source: text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
     } else {
       const r = await ipc.src.writeText({ projectPath: project.path, rel, text });

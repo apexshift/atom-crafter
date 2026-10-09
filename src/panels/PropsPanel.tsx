@@ -9,6 +9,7 @@ import ExprInput from '../ui/ExprInput.jsx';
 import RichContent, { isInlineOnly } from '../ui/RichContent.jsx';
 import { scopeChips, scopeCompletions } from '../page/dataSuggest.js';
 import { ipc } from '../ipc/ipc';
+import { assetRepo } from '../repos/assetRepo';
 import {
   BindField,
   BindHandle,
@@ -716,7 +717,7 @@ function PropsPanelHostFields({
     let live = true;
     const fromRel = (rel: string | null | undefined) => {
       if (!rel) return;
-      ipc.assets.dimensions({ projectPath, rel }).then((r) => {
+      assetRepo.dimensions({ projectPath, rel }).then((r) => {
         if (live && r.ok && r.value?.dims) setSrcDims(r.value.dims ?? null);
       });
     };

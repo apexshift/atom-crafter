@@ -5,6 +5,7 @@ import '@xterm/xterm/css/xterm.css';
 import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from '../shell/terminalPaste.js';
 import { ArrowDownIcon } from '../icons/index.ts';
 import { ipc } from '../ipc/ipc';
+import { assetRepo } from '../repos/assetRepo';
 
 // One xterm instance bound to one pty. The dock owns the tabs; this owns a
 // single pane's whole lifecycle.
@@ -205,7 +206,7 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
         Array.from(data.items),
         data.getData('text/plain'),
         (file) => {
-          const path = ipc.assets.getFilePath(file);
+          const path = assetRepo.getFilePath(file);
           return typeof path === 'string' ? path : null;
         },
         isWindows()
@@ -237,7 +238,7 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
         Array.from(data.items),
         data.getData('text/plain'),
         (file) => {
-          const path = ipc.assets.getFilePath(file);
+          const path = assetRepo.getFilePath(file);
           return typeof path === 'string' ? path : null;
         },
         isWindows()

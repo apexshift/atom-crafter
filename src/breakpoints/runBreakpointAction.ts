@@ -6,6 +6,7 @@
 // usePageModel.pushCommand already records for multi-file CSS edits.
 
 import { ipc } from '../ipc/ipc';
+import { styleRepo } from '../repos/styleRepo';
 import type { Breakpoint } from './breakpointEditing';
 import {
   countRulesInFile,
@@ -35,7 +36,7 @@ async function loadModelFiles(): Promise<ModelFile[]> {
   const files = listed.value?.files ?? [];
   const out: ModelFile[] = [];
   for (const f of files) {
-    const read = await ipc.style.readFile(f.path);
+    const read = await styleRepo.readFile(f.path);
     if (!read.ok || typeof read.value?.css !== 'string') continue;
     out.push({ path: f.path, kind: f.kind, text: read.value.css });
   }
@@ -44,7 +45,7 @@ async function loadModelFiles(): Promise<ModelFile[]> {
 
 async function writeFiles(texts: Record<string, string>): Promise<void> {
   for (const [filePath, css] of Object.entries(texts)) {
-    const res = await ipc.style.writeFile({ filePath, css });
+    const res = await styleRepo.writeFile({ filePath, css });
     if (!res.ok) throw new Error(res.error.message);
   }
 }
