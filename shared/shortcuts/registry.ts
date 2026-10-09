@@ -501,6 +501,14 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'developer',
     devOnly: true,
   },
+  {
+    id: 'openRegistryBrowser',
+    label: 'Open Registry Browser',
+    description: 'Browse all registered style sections, panel views, and commands.',
+    keys: ['Shift+CmdOrCtrl+B'],
+    category: 'developer',
+    devOnly: true,
+  },
 ];
 
 /**

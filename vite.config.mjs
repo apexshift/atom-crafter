@@ -41,8 +41,9 @@ const catalogueUrlPlugin = {
       printUrls();
       const base = server.resolvedUrls?.local[0];
       if (base) {
-        console.log(`  ➜  Widget catalogue: ${new URL('catalogue.html', base).href}`);
-        console.log(`  ➜  Props gate proto: ${new URL('props-gate.html', base).href}`);
+        console.log(`  ➜  Widget catalogue:    ${new URL('catalogue.html', base).href}`);
+        console.log(`  ➜  Registry browser:    ${new URL('registry-browser.html', base).href}`);
+        console.log(`  ➜  Props gate proto:    ${new URL('props-gate.html', base).href}`);
       }
     };
   },

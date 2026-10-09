@@ -37,6 +37,11 @@ export function getCommand(id: string): Shortcut | undefined {
   return BY_ID[id];
 }
 
+/** True if a handler has been registered for `id`. */
+export function isRegistered(id: string): boolean {
+  return _handlers.has(id);
+}
+
 /** Remove all registered handlers. Test use only. */
 export function _reset(): void {
   _handlers.clear();

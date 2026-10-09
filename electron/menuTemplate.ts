@@ -21,6 +21,7 @@ export interface MenuHandlers {
   onRelaunch?: () => void;
   onReload?: () => void;
   onOpenCatalogue?: () => void;
+  onOpenRegistryBrowser?: () => void;
 }
 
 export function menuTemplate(
@@ -30,7 +31,7 @@ export function menuTemplate(
   send: MenuSend,
   handlers: MenuHandlers = {}
 ): MenuItemConstructorOptions[] {
-  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {} } = handlers;
+  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {}, onOpenRegistryBrowser = () => {} } = handlers;
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
@@ -123,6 +124,11 @@ export function menuTemplate(
                 label: 'Open Widget Catalogue',
                 accelerator: acceleratorFor('openCatalogue'),
                 click: onOpenCatalogue,
+              },
+              {
+                label: 'Open Registry Browser',
+                accelerator: acceleratorFor('openRegistryBrowser'),
+                click: onOpenRegistryBrowser,
               },
             ],
           },

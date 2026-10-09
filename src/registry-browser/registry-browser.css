@@ -1,0 +1,181 @@
+:root {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  background: var(--color-bg, #1a1a1a);
+  color: var(--color-text, #e0e0e0);
+}
+
+.rb-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.rb-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border, #333);
+  flex-shrink: 0;
+}
+
+.rb-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.rb-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.rb-tab {
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-subtle, #999);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.rb-tab:hover {
+  background: var(--color-bg-hover, #2a2a2a);
+  color: var(--color-text, #e0e0e0);
+}
+
+.rb-tab-active {
+  background: var(--color-bg-selected, #2c2c2c);
+  border-color: var(--color-border, #444);
+  color: var(--color-text, #e0e0e0);
+}
+
+.rb-panel {
+  flex: 1;
+  overflow: auto;
+  padding: 0;
+}
+
+.rb-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border, #333);
+  position: sticky;
+  top: 0;
+  background: var(--color-bg, #1a1a1a);
+  z-index: 1;
+}
+
+.rb-filter {
+  padding: 4px 8px;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 4px;
+  background: var(--color-bg-input, #222);
+  color: var(--color-text, #e0e0e0);
+  font-size: 13px;
+  width: 240px;
+}
+
+.rb-count {
+  font-size: 12px;
+  color: var(--color-text-subtle, #888);
+}
+
+.rb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rb-th {
+  padding: 8px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle, #888);
+  border-bottom: 1px solid var(--color-border, #333);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--color-bg, #1a1a1a);
+}
+
+.rb-th:hover {
+  color: var(--color-text, #e0e0e0);
+}
+
+.rb-th-active {
+  color: var(--color-text, #e0e0e0);
+}
+
+.rb-row:nth-child(even) {
+  background: var(--color-bg-stripe, rgba(255, 255, 255, 0.03));
+}
+
+.rb-row:hover {
+  background: var(--color-bg-hover, rgba(255, 255, 255, 0.06));
+}
+
+.rb-cell {
+  padding: 6px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle, #2a2a2a);
+}
+
+.rb-cell-id {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--color-accent, #7cb9ff);
+}
+
+.rb-cell-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  width: 80px;
+}
+
+.rb-cell-bool {
+  text-align: center;
+  width: 100px;
+}
+
+.rb-cell-keys {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rb-cell-desc {
+  color: var(--color-text-subtle, #aaa);
+}
+
+.rb-cell-props {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--color-text-subtle, #aaa);
+  word-break: break-word;
+}
+
+.rb-muted {
+  color: var(--color-text-subtle, #666);
+  font-style: italic;
+}
+
+.rb-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--color-text-subtle, #666);
+}
+
+.rb-sort-arrow {
+  font-size: 10px;
+}
