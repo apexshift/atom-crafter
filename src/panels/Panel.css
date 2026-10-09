@@ -1,5 +1,5 @@
 /* Panel chrome — rail, panel shell, section-block, shared utilities.
-   Imported by Panel.tsx so these rules are always available when
+   Imported by App.tsx so these rules are always available when
    either the manager or inspector panel is in the tree. */
 
 /* Left icon rail (Webflow-style panel tabs) */
