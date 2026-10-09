@@ -3624,19 +3624,37 @@ export default function App() {
     // eslint-disable-next-line local/no-unvalidated-assertion
     const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
     const text = codeWinBuffer;
+    const before = fileText;
     if (writeMode === 'style' && absPath) {
       const r = await styleRepo.writeFile({ filePath: absPath, css: text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
+      if (before !== text) {
+        pushCommand({
+          label: `styles in ${rel}`,
+          coalesceKey: `css:${absPath}`,
+          undo: async () => { await styleRepo.writeFile({ filePath: absPath, css: before }); },
+          redo: async () => { await styleRepo.writeFile({ filePath: absPath, css: text }); },
+        });
+      }
+      bumpHistoryTick();
     } else if (writeMode === 'page' && absPath) {
       const r = await pageRepo.writeRaw({ pagePath: absPath, source: text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
+      if (before !== text) {
+        pushCommand({
+          label: `code in ${rel}`,
+          coalesceKey: `raw-source:${absPath}`,
+          undo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: before }); },
+          redo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: text }); },
+        });
+      }
     } else {
       const r = await ipc.src.writeText({ projectPath: project.path, rel, text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
     }
     setFileText(text);
     setCodeWinBuffer(null);
-  }, [codeWin, codeWinBuffer, project, showToast]);
+  }, [codeWin, codeWinBuffer, project, showToast, fileText, pushCommand, bumpHistoryTick]);
 
   const editedRel = (() => {
     const top = editStack.length > 1 ? editStack[editStack.length - 1] : null;

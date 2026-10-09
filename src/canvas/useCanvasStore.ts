@@ -93,8 +93,23 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   setDevice(device) { set({ device }); },
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
+    const { breakpoints: before, _deps } = get();
     set({ breakpoints: next });
     ipc.breakpoints.write({ breakpoints: next });
+    if (_deps && before !== next) {
+      _deps.pushCommand({
+        label: 'update breakpoints',
+        coalesceKey: 'breakpoints',
+        undo: async () => {
+          useCanvasStore.setState({ breakpoints: before });
+          await ipc.breakpoints.write({ breakpoints: before });
+        },
+        redo: async () => {
+          useCanvasStore.setState({ breakpoints: next });
+          await ipc.breakpoints.write({ breakpoints: next });
+        },
+      });
+    }
   },
   setRenderedPaths(renderedPaths) { set({ renderedPaths }); },
   setNodeStates(nodeStates) { set({ nodeStates }); },
