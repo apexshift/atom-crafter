@@ -69,6 +69,7 @@ import {
 } from "./asset/astroAssets.js";
 import InsertSearch from "./ui/InsertSearch.jsx";
 import ShortcutsPanel from "./panels/ShortcutsPanel.tsx";
+import CommandPalette from "./shortcuts/CommandPalette.tsx";
 import ToursMenu from "./ui/ToursMenu.tsx";
 import CoachMark from "./ui/CoachMark.tsx";
 import { BY_ID as TOUR_BY_ID } from "../shared/tours/tours.ts";
@@ -2129,6 +2130,10 @@ export default function App() {
   const shortcutsOpenRef = useRef(false);
   shortcutsOpenRef.current = shortcutsOpen;
 
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false); // [workspace]
+  const commandPaletteOpenRef = useRef(false);
+  commandPaletteOpenRef.current = commandPaletteOpen;
+
   const {
     toursOpen,
     completedTourIds,
@@ -2171,6 +2176,21 @@ export default function App() {
         setShortcutsOpen(true);
       }
     });
+  }, []);
+
+  useEffect(() => { // [workspace]
+    const onKey = (e: KeyboardEvent) => {
+      const id = matchEvent(e, appModeRef.current);
+      if (id !== "commandPalette") return;
+      e.preventDefault();
+      if (commandPaletteOpenRef.current) {
+        setCommandPaletteOpen(false);
+      } else if (!document.querySelector(MODAL_SELECTOR)) {
+        setCommandPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey); // global-shortcut: commandPalette (⌘K).
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
 
@@ -5129,6 +5149,10 @@ export default function App() {
 
         {shortcutsOpen && (
           <ShortcutsPanel onClose={() => setShortcutsOpen(false)} />
+        )}
+
+        {commandPaletteOpen && (
+          <CommandPalette onClose={() => setCommandPaletteOpen(false)} />
         )}
 
         {toursOpen && compassButtonRef.current && (() => {

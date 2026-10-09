@@ -448,6 +448,15 @@ export const SHORTCUTS: Shortcut[] = [
     // No scope terms — same reasoning as showShortcuts: must be reachable
     // everywhere, including while a modal is open.
   },
+  {
+    id: 'commandPalette',
+    label: 'Command Palette',
+    description: 'Open the command palette to search and run any command.',
+    keys: ['CmdOrCtrl+K'],
+    category: 'help',
+    // No scope terms — same reasoning as showShortcuts: must be reachable
+    // everywhere, including while a modal is open.
+  },
 
   // `developer` — menu-delivered, and installed only in dev builds. `devOnly`
   // is a visibility flag and never a scope one: these accelerators are reserved

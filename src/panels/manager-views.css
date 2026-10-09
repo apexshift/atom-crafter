@@ -112,6 +112,23 @@
   color: var(--color-text-tertiary);
 }
 
+/* Command palette (⌘K) — extends insert-palette styles */
+.cmd-palette-item {
+  height: auto;
+  min-height: 38px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.cmd-palette-desc {
+  flex: 1;
+  min-width: 0;
+}
+.cmd-palette-keys {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 
 /* Assets panel (public/) */
 /* Assets panel (public/) */
