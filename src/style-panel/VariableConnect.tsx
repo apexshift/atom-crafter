@@ -332,7 +332,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
               <div key={collection} className="embed-editor_varpicker-collection">
                 <button type="button" className="embed-editor_varpicker-collection-head" aria-expanded={open} onClick={() => toggleCollapse(collection)}>
                   <span className="embed-editor_varpicker-collection-name">{collection}</span>
-                  <span className={`embed-editor_varpicker-collection-arrow ${open ? 'is-open' : ''}`}><ChevronRightIcon /></span>
+                  <span className={`embed-editor_varpicker-collection-arrow ${open ? 'is-open' : ''}`} aria-hidden="true"><ChevronRightIcon /></span>
                 </button>
                 {open ? groups.map(({ group, items }) => (
                   <div key={group || '_'} className="embed-editor_varpicker-group">

@@ -256,7 +256,21 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
       <div
         className="u-color-sb"
         style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hueColor})` }}
-        onPointerDown={(e) => { e.preventDefault(); dragSB(e.currentTarget, e) }}
+        tabIndex={0}
+        role="group"
+        aria-label={`Saturation ${hsva.s}%, brightness ${hsva.v}%. Arrow keys adjust.`}
+        onPointerDown={(e) => { e.preventDefault(); e.currentTarget.focus(); dragSB(e.currentTarget, e) }}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 10 : 1
+          let next: HSVA | null = null
+          if (e.key === 'ArrowRight') next = { ...hsva, s: clamp(hsva.s + step, 0, 100) }
+          else if (e.key === 'ArrowLeft') next = { ...hsva, s: clamp(hsva.s - step, 0, 100) }
+          else if (e.key === 'ArrowUp') next = { ...hsva, v: clamp(hsva.v + step, 0, 100) }
+          else if (e.key === 'ArrowDown') next = { ...hsva, v: clamp(hsva.v - step, 0, 100) }
+          if (!next) return
+          e.preventDefault()
+          emit(withAlpha(next), false)
+        }}
       >
         <span className="u-color-sb-thumb" style={{ left: `${hsva.s}%`, top: `${100 - hsva.v}%`, background: formatHex(rgba) }} />
       </div>
@@ -268,11 +282,54 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
         {/* eslint-disable-next-line local/no-unvalidated-assertion */}
         <button type="button" className={`u-color-eyedrop ${typeof (window as { EyeDropper?: unknown }).EyeDropper === 'function' ? '' : 'is-hidden'}`} onClick={eyedrop} title="Pick a color from the screen" aria-label="Eyedropper"><EyedropperIcon size={15} /></button>
         <div className="u-color-slider-stack">
-          <div className="u-color-slider" style={{ background: HUE_BAR }} onPointerDown={(e) => { e.preventDefault(); dragHue(e.currentTarget, e) }}>
+          <div
+            className="u-color-slider"
+            style={{ background: HUE_BAR }}
+            tabIndex={0}
+            role="slider"
+            aria-label="Hue"
+            aria-valuemin={0}
+            aria-valuemax={360}
+            aria-valuenow={hsva.h}
+            onPointerDown={(e) => { e.preventDefault(); e.currentTarget.focus(); dragHue(e.currentTarget, e) }}
+            onKeyDown={(e) => {
+              const step = e.shiftKey ? 10 : 1
+              let next: number | null = null
+              if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = clamp(hsva.h + step, 0, 360)
+              else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = clamp(hsva.h - step, 0, 360)
+              else if (e.key === 'Home') next = 0
+              else if (e.key === 'End') next = 360
+              if (next == null) return
+              e.preventDefault()
+              emit(withAlpha({ ...hsva, h: next }), false)
+            }}
+          >
             <span className="u-color-slider-thumb" style={{ left: `${(hsva.h / 360) * 100}%` }} />
           </div>
           {/* eslint-disable-next-line local/no-unvalidated-assertion */}
-          <div className="u-color-slider u-color-alpha" style={{ ['--picker-checker' as string]: CHECKER }} onPointerDown={(e) => { e.preventDefault(); dragAlpha(e.currentTarget, e) }}>
+          <div
+            className="u-color-slider u-color-alpha"
+            style={{ ['--picker-checker' as string]: CHECKER }}
+            tabIndex={0}
+            role="slider"
+            aria-label="Opacity"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={alphaPct}
+            onPointerDown={(e) => { e.preventDefault(); e.currentTarget.focus(); dragAlpha(e.currentTarget, e) }}
+            onKeyDown={(e) => {
+              const step = e.shiftKey ? 10 : 1
+              let next: number | null = null
+              if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = clamp(Math.round(hsva.a * 100) + step, 0, 100)
+              else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = clamp(Math.round(hsva.a * 100) - step, 0, 100)
+              else if (e.key === 'Home') next = 0
+              else if (e.key === 'End') next = 100
+              if (next == null) return
+              e.preventDefault()
+              chooseAlpha()
+              emit({ ...hsva, a: next / 100 }, false)
+            }}
+          >
             <span className="u-color-alpha-fill" style={{ background: `linear-gradient(to right, transparent, ${hueColorWithSat(hsva)})` }} />
             <span className="u-color-slider-thumb" style={{ left: `${alphaPct}%` }} />
           </div>
@@ -302,6 +359,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
           className={`u-color-mode is-hex ${asHex ? 'is-on' : ''}`}
           onClick={chooseHex}
           aria-pressed={asHex}
+          aria-label="Write colour as hex"
           title="Write this colour as hex"
         >
           HEX

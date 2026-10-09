@@ -69,7 +69,7 @@ function LayoutDisclosure({ label, open, onToggle, children }: {
   return (
     <div className={`embed-editor_disclosure ${open ? 'is-open' : ''}`}>
       <button type="button" className="embed-editor_disclosure-btn" aria-expanded={open} onClick={onToggle}>
-        <span className={`embed-editor_disclosure-arrow ${open ? 'is-open' : ''}`}><ChevronRightIcon /></span>
+        <span className={`embed-editor_disclosure-arrow ${open ? 'is-open' : ''}`} aria-hidden="true"><ChevronRightIcon /></span>
         <span className="embed-editor_disclosure-label">{label}</span>
       </button>
       {open ? <div className="embed-editor_disclosure-body">{children}</div> : null}

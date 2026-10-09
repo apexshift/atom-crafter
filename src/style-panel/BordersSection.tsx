@@ -385,7 +385,7 @@ function StyleControl({ value, prop, busy, write, clear }: {
   }
 
   return (
-    <div ref={rootRef} className={`u-segmented embed-editor_border-style${customMode ? ' is-custom' : ''}`} role="group" aria-label="Border style">
+    <div ref={rootRef} className={`u-segmented embed-editor_border-style${customMode ? ' is-custom' : ''}`} role={customMode ? 'group' : 'radiogroup'} aria-label="Border style">
       <span
         className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
         aria-hidden="true"

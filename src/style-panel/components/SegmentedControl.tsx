@@ -25,11 +25,12 @@ function parseImportant(input: string): { value: string; important: boolean } {
 }
 const joinImportant = (v: string, imp: boolean) => (imp ? `${v} !important` : v)
 
-function FieldInput({ value, important, busy, inputRef, onCommit, onLiveCommit, onClear }: {
+function FieldInput({ value, important, busy, inputRef, ariaLabel, onCommit, onLiveCommit, onClear }: {
   value: string
   important: boolean
   busy: boolean
   inputRef: React.RefObject<HTMLInputElement | null>
+  ariaLabel?: string
   onCommit: (value: string, important: boolean) => void
   onLiveCommit?: (value: string, important: boolean) => void
   onClear?: () => void
@@ -70,7 +71,7 @@ function FieldInput({ value, important, busy, inputRef, onCommit, onLiveCommit, 
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
       disabled={busy}
       spellCheck={false}
-      aria-label="Value"
+      aria-label={ariaLabel ?? 'Value'}
       placeholder="custom value"
     />
   )
@@ -282,6 +283,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
           important={fImportant}
           busy={fBusy}
           inputRef={inputRef}
+          {...(ariaLabel !== undefined ? { ariaLabel } : {})}
           // eslint-disable-next-line local/no-unvalidated-assertion
           onCommit={(props as FieldVariantProps).onCommit}
           // eslint-disable-next-line local/no-unvalidated-assertion
