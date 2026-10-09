@@ -433,4 +433,6 @@ export const ipcFake: AvbBridge = {
   nativePaste: resolve,
   nativeUndo: resolve,
   nativeRedo: resolve,
+
+  devDepGraph: resolve,
 };

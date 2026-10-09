@@ -22,6 +22,7 @@ export interface MenuHandlers {
   onReload?: () => void;
   onOpenCatalogue?: () => void;
   onOpenRegistryBrowser?: () => void;
+  onOpenDepGraph?: () => void;
 }
 
 export function menuTemplate(
@@ -31,7 +32,7 @@ export function menuTemplate(
   send: MenuSend,
   handlers: MenuHandlers = {}
 ): MenuItemConstructorOptions[] {
-  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {}, onOpenRegistryBrowser = () => {} } = handlers;
+  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {}, onOpenRegistryBrowser = () => {}, onOpenDepGraph = () => {} } = handlers;
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
@@ -129,6 +130,11 @@ export function menuTemplate(
                 label: 'Open Registry Browser',
                 accelerator: acceleratorFor('openRegistryBrowser'),
                 click: onOpenRegistryBrowser,
+              },
+              {
+                label: 'Open Dependency Graph',
+                accelerator: acceleratorFor('openDepGraph'),
+                click: onOpenDepGraph,
               },
             ],
           },

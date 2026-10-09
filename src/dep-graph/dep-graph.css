@@ -1,0 +1,156 @@
+:root {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  background: var(--color-bg, #111);
+  color: var(--color-text, #e0e0e0);
+}
+
+.dg-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.dg-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--color-border, #333);
+  flex-shrink: 0;
+}
+
+.dg-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.dg-stats {
+  font-size: 12px;
+  color: var(--color-text-subtle, #888);
+}
+
+.dg-violations {
+  color: #ef4444;
+}
+
+.dg-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text, #e0e0e0);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.dg-btn:hover {
+  background: var(--color-bg-hover, #2a2a2a);
+}
+
+.dg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dg-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-subtle, #aaa);
+}
+
+.dg-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dg-tooltip {
+  position: absolute;
+  top: 50px;
+  left: 14px;
+  background: var(--color-bg-overlay, #222);
+  border: 1px solid var(--color-border, #444);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 360px;
+  word-break: break-all;
+}
+
+.dg-tooltip-stat {
+  color: var(--color-text-subtle, #aaa);
+}
+
+.dg-canvas {
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+  position: relative;
+}
+
+.dg-canvas:active {
+  cursor: grabbing;
+}
+
+.dg-svg {
+  display: block;
+  transform-origin: top left;
+  user-select: none;
+}
+
+.dg-edge {
+  stroke: #444;
+  fill: none;
+}
+
+.dg-edge-violation {
+  stroke: #ef4444;
+  fill: none;
+}
+
+.dg-node {
+  cursor: pointer;
+}
+
+.dg-node:focus {
+  outline: none;
+}
+
+.dg-node:focus circle {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.dg-hint {
+  font-size: 11px;
+  color: var(--color-text-subtle, #555);
+  text-align: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.dg-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-size: 14px;
+  color: var(--color-text-subtle, #888);
+}
+
+.dg-error {
+  color: #ef4444;
+}

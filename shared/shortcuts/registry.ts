@@ -509,6 +509,14 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'developer',
     devOnly: true,
   },
+  {
+    id: 'openDepGraph',
+    label: 'Open Dependency Graph',
+    description: 'Visualise the module-import graph for src/ and electron/, with layer violations highlighted.',
+    keys: ['Shift+CmdOrCtrl+G'],
+    category: 'developer',
+    devOnly: true,
+  },
 ];
 
 /**

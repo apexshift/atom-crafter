@@ -2158,5 +2158,8 @@ if (process.isMainFrame) {
     nativePaste: invoke('native:paste'),
     nativeUndo: invoke('native:undo'),
     nativeRedo: invoke('native:redo'),
+
+    // Dev tools
+    devDepGraph: invoke('dev:depGraph'),
   });
 }

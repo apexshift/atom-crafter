@@ -43,6 +43,7 @@ const catalogueUrlPlugin = {
       if (base) {
         console.log(`  ➜  Widget catalogue:    ${new URL('catalogue.html', base).href}`);
         console.log(`  ➜  Registry browser:    ${new URL('registry-browser.html', base).href}`);
+        console.log(`  ➜  Dependency graph:    ${new URL('dep-graph.html', base).href}`);
         console.log(`  ➜  Props gate proto:    ${new URL('props-gate.html', base).href}`);
       }
     };

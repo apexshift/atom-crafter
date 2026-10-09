@@ -45,6 +45,7 @@ import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
 import { registerComponentProperties } from './componentPropertiesIpc.ts';
 import { nodeCliCommand } from './nodeBin.ts';
 import { findFreePort, serverAlive } from './netProbe.ts';
+import { buildDepGraph } from './depGraph.ts';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -221,6 +222,17 @@ function buildMenu(): void {
         onOpenRegistryBrowser: () => {
           const dev = process.env['VITE_DEV_SERVER_URL'];
           if (dev) void shell.openExternal(new URL('registry-browser.html', dev).href);
+        },
+        onOpenDepGraph: () => {
+          const dev = process.env['VITE_DEV_SERVER_URL'];
+          if (!dev) return;
+          const win = new BrowserWindow({
+            width: 1200,
+            height: 800,
+            title: 'Dependency Graph',
+            webPreferences: { preload: preloadPath() },
+          });
+          void win.loadURL(new URL('dep-graph.html', dev).href);
         },
       })
     )
@@ -769,6 +781,9 @@ function writeSettings(): void {
 
 // The renderer asks once on load; the menu pushes every change after that.
 ipcMain.handle('settings:get', () => settings);
+
+// Dev-only: static module-import graph for the dep-graph window.
+ipcMain.handle('dev:depGraph', () => buildDepGraph());
 
 // ---------------------------------------------------------------------------
 // Recent projects + preview thumbnails
