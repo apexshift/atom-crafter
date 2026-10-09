@@ -147,6 +147,13 @@ function asRenamePlan(value: ContentRenamePlanResult | null | undefined): Rename
   };
 }
 
+type UndoCommand = {
+  label?: string;
+  coalesceKey?: string | null;
+  undo: () => void | Promise<void>;
+  redo: () => void | Promise<void>;
+};
+
 interface ContentViewProps {
   project: { path: string; [key: string]: unknown };
   name: string;
@@ -154,6 +161,7 @@ interface ContentViewProps {
   showToast?: (msg: string, kind?: string) => void;
   onClose: () => void;
   onSaved?: () => void;
+  onRecordUndo?: (cmd: UndoCommand) => void;
 }
 
 type OnFieldChange = (value: unknown) => void;
@@ -887,7 +895,7 @@ function asValidateIssues(value: unknown): ValidateIssue[] {
   return out;
 }
 
-export default function ContentView({ project, name, hidden, showToast, onClose, onSaved }: ContentViewProps) {
+export default function ContentView({ project, name, hidden, showToast, onClose, onSaved, onRecordUndo }: ContentViewProps) {
   const [state, setState] = useState<ContentViewState | null>(null); // { collection, entries, ... }
   const [sel, setSel] = useState(0);
   const [query, setQuery] = useState('');
@@ -970,14 +978,19 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   const save = useCallback(
     async (next: DraftState) => {
       if (!entry) return;
-      const edits = editsBetween(entry.data, next.data);
+      const beforeData = entry.data;
+      const beforeBody = entry.body;
+      const edits = editsBetween(beforeData, next.data);
       const bodyChanged = next.body !== undefined && next.body !== entry.body;
       if (!edits.length && !bodyChanged) return;
+      const entryFile = entry.file;
+      const entryLocator = entry.locator;
+      const entryId = entry.id;
       try {
         {
           const writeResult = await ipc.content.writeEntry({
             projectPath: project.path,
-            entry: { file: entry.file, locator: entry.locator },
+            entry: { file: entryFile, locator: entryLocator },
             edits,
             body: bodyChanged ? next.body : undefined,
           });
@@ -998,11 +1011,33 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
               }
             : s
         );
+        if (onRecordUndo) {
+          const afterData = next.data;
+          const afterBody = next.body;
+          const write = async (fromData: unknown, toData: unknown, toBody: unknown) => {
+            const writeEdits = editsBetween(fromData, toData);
+            const applyResult = await ipc.content.writeEntry({
+              projectPath: project.path,
+              entry: { file: entryFile, locator: entryLocator },
+              edits: writeEdits,
+              body: bodyChanged ? toBody : undefined,
+            });
+            if (!applyResult.ok) throw new Error(applyResult.error.message);
+            await load();
+            onSaved?.();
+          };
+          onRecordUndo({
+            label: 'content edit',
+            coalesceKey: `content:${name}:${entryId}`,
+            undo: () => write(afterData, beforeData, beforeBody),
+            redo: () => write(beforeData, afterData, afterBody),
+          });
+        }
       } catch (err) {
         showToast?.(cleanMessage(err), 'error');
       }
     },
-    [entry, project.path, sel, onSaved, showToast]
+    [entry, project.path, sel, onSaved, showToast, onRecordUndo, load, name]
   );
 
   const change = useCallback(

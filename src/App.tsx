@@ -4758,6 +4758,7 @@ export default function App() {
                 hidden={leftTab !== "cms"}
                 showToast={showToast}
                 onSaved={bumpCmsTick}
+                onRecordUndo={pushCommand}
                 onClose={() => setContentName(null)}
               />
             )}
