@@ -291,6 +291,24 @@ export type ContentTargetsResult = { targets: Array<{ id: string; title?: string
 
 export type ContentRenameRequest = ContentNameRequest & { from: string; to: string };
 
+export type ContentCreateEntryRequest = ContentProjectPath & {
+  name: string;
+  format?: string;
+};
+
+export type ContentCreateEntryResult = {
+  file: string;
+  id: string;
+};
+
+export type ContentDeleteEntryRequest = ContentProjectPath & {
+  entryFile: string;
+};
+
+export type ContentDeleteEntryResult = {
+  file: string;
+};
+
 export type ContentRenamePlanResult = {
   move?: Record<string, unknown>;
   pointers?: unknown[];

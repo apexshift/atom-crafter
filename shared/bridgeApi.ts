@@ -11,6 +11,10 @@ import type {
   ProjectDialogResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
+  ContentCreateEntryRequest,
+  ContentCreateEntryResult,
+  ContentDeleteEntryRequest,
+  ContentDeleteEntryResult,
   AssetsListResult,
   AssetsDestRequest,
   AssetsUploadRequest,
@@ -182,6 +186,8 @@ export interface AvbBridge {
   contentTargets: (payload: ContentNameRequest) => Promise<ContentTargetsResult>;
   contentRenamePlan: (payload: ContentRenameRequest) => Promise<ContentRenamePlanResult>;
   renameContentEntry: (payload: ContentRenameRequest) => Promise<ContentRenameResult>;
+  createContentEntry: (payload: ContentCreateEntryRequest) => Promise<ContentCreateEntryResult>;
+  deleteContentEntry: (payload: ContentDeleteEntryRequest) => Promise<ContentDeleteEntryResult>;
   setCmsMeta: (payload: CmsSetMetaRequest) => Promise<CmsSetMetaResult>;
   onCmsChanged: (cb: () => void) => () => void;
 

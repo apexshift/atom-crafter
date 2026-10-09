@@ -442,6 +442,95 @@ export function countEntries(projectPath: string, collection: ContentCollection)
   return 0;
 }
 
+export interface CreateEntryResult {
+  file: string;
+  id: string;
+}
+
+function inferExtension(root: string, loader: ContentLoader): string | null {
+  const matchers = patternsOf(loader.pattern).map(globToRegExp);
+  const files = walkFiles(root).filter((rel) => matchers.some((re) => re.test(rel)));
+  if (!files.length) return null;
+  const counts: Record<string, number> = {};
+  for (const f of files) {
+    const ext = extensionOf(f);
+    if (FORMATS[ext]) counts[ext] = (counts[ext] || 0) + 1;
+  }
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+function generateSlug(dir: string, ext: string): string {
+  const existing = new Set(
+    walkFiles(dir)
+      .map((f) => f.split('/').pop() || '')
+  );
+  for (let n = 1; n <= 9999; n++) {
+    const name = `untitled-${n}.${ext}`;
+    if (!existing.has(name)) return name;
+  }
+  return `untitled-${Date.now()}.${ext}`;
+}
+
+function defaultsFromSchema(schema: unknown): Record<string, unknown> {
+  if (!isPlainObject(schema)) return {};
+  const properties = isPlainObject(schema['properties']) ? schema['properties'] : {};
+  const required = Array.isArray(schema['required']) ? (schema['required'] as string[]) : [];
+  const result: Record<string, unknown> = {};
+  for (const key of required) {
+    const prop = isPlainObject(properties[key]) ? (properties[key] as Record<string, unknown>) : {};
+    if ('default' in prop) {
+      result[key] = prop['default'];
+    } else {
+      const type = prop['type'];
+      if (type === 'string') result[key] = '';
+      else if (type === 'number' || type === 'integer') result[key] = 0;
+      else if (type === 'boolean') result[key] = false;
+      else if (type === 'array') result[key] = [];
+    }
+  }
+  return result;
+}
+
+function scaffoldContent(ext: string, schema: unknown): string {
+  const data = defaultsFromSchema(schema);
+  const format = FORMATS[ext];
+  if (!format) return '';
+  const edits = Object.entries(data).map(([key, value]) => ({ path: [key], value }));
+  if (format === frontmatter) {
+    return frontmatter.applyEdits('', edits, {});
+  }
+  try {
+    return format.applyEdits(ext === 'json' ? '{}' : '', edits);
+  } catch {
+    return ext === 'json' ? '{}' : '';
+  }
+}
+
+/**
+ * Creates a new entry file in a glob collection. Infers the file extension from
+ * existing entries (or falls back to `md`), generates an `untitled-N` slug that
+ * does not collide, scaffolds required schema fields, and writes the file.
+ */
+export function createEntry(
+  projectPath: string,
+  collection: ContentCollection,
+  options: { format?: string } = {}
+): CreateEntryResult {
+  const loader = loaderOf(collection);
+  if (loader.kind !== 'glob') throw new Error(`${collection.name} does not support entry creation.`);
+  const base = typeof loader.base === 'string' ? loader.base : '.';
+  const root = path.resolve(projectPath, base.replace(/^\.\//, ''));
+  const ext = options.format || inferExtension(root, loader) || 'md';
+  const slug = generateSlug(root, ext);
+  const content = scaffoldContent(ext, collection.schema);
+  fs.mkdirSync(root, { recursive: true });
+  const abs = path.join(root, slug);
+  fs.writeFileSync(abs, content, 'utf8');
+  const file = toPosix(path.relative(projectPath, abs));
+  const id = toPosix(path.relative(root, abs)).replace(/\.[^./]+$/, '');
+  return { file, id };
+}
+
 /**
  * The files a content collection already owns. They are edited through their
  * schema, not as loose JSON, so the file-based editor leaves them alone rather

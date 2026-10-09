@@ -1989,6 +1989,8 @@ if (process.isMainFrame) {
     contentTargets: invoke('content:targets'),
     contentRenamePlan: invoke('content:renamePlan'),
     renameContentEntry: invoke('content:rename'),
+    createContentEntry: invoke('content:createEntry'),
+    deleteContentEntry: invoke('content:deleteEntry'),
     setCmsMeta: invoke('cms:setMeta'),
     onCmsChanged: (cb: () => void) => {
       const listener = () => cb();

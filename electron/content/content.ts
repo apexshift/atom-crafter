@@ -5,7 +5,7 @@
 
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ipcMain } from 'electron';
+import { ipcMain, shell } from 'electron';
 import { MODULE_EXT } from '../appPaths.ts';
 import {
   readContentConfig,
@@ -14,7 +14,7 @@ import {
   type ContentCollection,
   type ContentConfigManifest,
 } from './contentConfig.ts';
-import { listEntries, writeEntry, countEntries, coveredPaths } from './contentEntries.ts';
+import { listEntries, writeEntry, countEntries, coveredPaths, createEntry } from './contentEntries.ts';
 import { planRename, applyRename } from './contentRefs.ts';
 
 const requireFromHere = createRequire(__filename);
@@ -166,6 +166,30 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
       for (const file of result.files) stampSelfWrite(path.resolve(root, file));
       send('cms:changed', {});
       return result;
+    }
+  );
+
+  ipcMain.handle(
+    'content:createEntry',
+    async (_e, { name, format }: { name: string; format?: string }) => {
+      const root = requireRoot();
+      const { collection } = await collectionOf(root, name);
+      const result = createEntry(root, collection, format ? { format } : {});
+      stampSelfWrite(path.resolve(root, result.file));
+      send('cms:changed', {});
+      return result;
+    }
+  );
+
+  ipcMain.handle(
+    'content:deleteEntry',
+    async (_e, { entryFile }: { entryFile: string }) => {
+      const root = requireRoot();
+      const abs = path.resolve(root, entryFile);
+      stampSelfWrite(abs);
+      await shell.trashItem(abs);
+      send('cms:changed', {});
+      return { file: entryFile };
     }
   );
 
