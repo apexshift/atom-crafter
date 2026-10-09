@@ -261,6 +261,7 @@ export default function CmsPanel({
           <input
             autoFocus
             placeholder="Collection name"
+            aria-label="New collection name"
             onBlur={(e) => create(e.target.value)}
             onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
               if (e.key === 'Enter') e.currentTarget.blur();
@@ -276,7 +277,10 @@ export default function CmsPanel({
       {!open && contentCollections.length > 0 && (
         <div
           className="cms-collection"
+          role="button"
+          tabIndex={0}
           onClick={() => setOpenKey(CONTENT_KEY)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenKey(CONTENT_KEY) } }}
           title={content.configPath ? `Declared in ${content.configPath}` : undefined}
         >
           <CollectionIcon size={14} />
@@ -284,7 +288,7 @@ export default function CmsPanel({
           <span className="cms-collection-count">
             {contentCollections.length === 1 ? '1 collection' : `${contentCollections.length} collections`}
           </span>
-          <span className="cms-collection-chevron">
+          <span className="cms-collection-chevron" aria-hidden="true">
             <ChevronRightIcon size={10} />
           </span>
         </div>

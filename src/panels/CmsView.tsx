@@ -757,13 +757,16 @@ function FieldSchema({ items, declared, path, ...ops }: { items: CmsValue[]; dec
               className={`cms-schema-row ${reorder.rowClass(fieldIndex)}`}
               {...reorder.rowProps(fieldIndex)}
             >
-              <span className="cms-schema-grip">
-                <DragIcon size={11} />
+              <span className="cms-schema-grip" aria-label="Drag to reorder" role="img">
+                <DragIcon size={11} aria-hidden="true" />
               </span>
               {nested ? (
                 <button
+                  type="button"
                   className="ghost cms-schema-expand"
                   title={open ? 'Hide its fields' : 'Show its fields'}
+                  aria-label={open ? 'Hide nested fields' : 'Show nested fields'}
+                  aria-expanded={open}
                   onClick={() =>
                     setExpanded((prev) => {
                       const next = new Set(prev);

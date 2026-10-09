@@ -237,8 +237,10 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
                 <button
                   type="button"
                   role="tab"
+                  id={`framework-tab-${t.id}`}
                   aria-label={t.label}
                   aria-selected={tab === t.id}
+                  aria-controls="framework-tab-panel"
                   className={tab === t.id ? 'on' : ''}
                   onClick={() => setTab(t.id)}
                 >
@@ -247,7 +249,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
               </IconTip>
             ))}
           </div>
-          <div className="framework-tab-body" role="tabpanel">
+          <div id="framework-tab-panel" className="framework-tab-body" role="tabpanel" aria-labelledby={`framework-tab-${tab}`}>
             {tab === 'colors' && (
               <FrameworkColorsTab
                 colors={settings.colors ?? []}

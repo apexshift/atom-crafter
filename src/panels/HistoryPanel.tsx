@@ -206,10 +206,10 @@ interface SectionProps {
 function Section({ title, count, open, onToggle, children }: SectionProps) {
   return (
     <div className={`history-section ${open ? 'open' : ''}`}>
-      <button className="history-section-head" onClick={onToggle}>
-        {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+      <button type="button" className="history-section-head" aria-expanded={open} onClick={onToggle}>
+        <span aria-hidden="true">{open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}</span>
         <span className="history-section-title">{title}</span>
-        {count != null && <span className="history-section-count">{count}</span>}
+        {count != null && <span className="history-section-count" aria-label={`${count} items`}>{count}</span>}
       </button>
       {open && children}
     </div>
@@ -380,7 +380,9 @@ export default function HistoryPanel({
                   className={`history-commit ${isOpen ? 'open' : ''} ${isPreviewing ? 'previewing' : ''}`}
                 >
                   <button
+                    type="button"
                     className="history-commit-head"
+                    aria-expanded={isOpen}
                     onClick={() => setExpanded(isOpen ? null : c.hash)}
                   >
                     <span className="history-dot" />
@@ -468,9 +470,13 @@ export default function HistoryPanel({
             <div
               key={b}
               className={`list-item ${b === branch ? 'active' : ''}`}
+              role="option"
+              aria-selected={b === branch}
+              tabIndex={b !== branch ? 0 : undefined}
               onClick={() => b !== branch && onSwitchBranch?.(b)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (b !== branch) onSwitchBranch?.(b) } }}
             >
-              <span className="icon" style={{ width: 14 }}>
+              <span className="icon" style={{ width: 14 }} aria-hidden="true">
                 {b === branch ? <CheckIcon size={12} /> : <BranchIcon size={12} />}
               </span>
               <span className="label">{b}</span>

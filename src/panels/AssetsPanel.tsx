@@ -338,26 +338,32 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
         </div>
       )}
 
-      <div className="asset-crumbs">
-        {crumbs.map((c, i) => (
-          <React.Fragment key={c.rel}>
-            {i > 0 && (
-              <span className="crumb-sep">
-                <ChevronRightIcon size={9} />
+      <nav className="asset-crumbs" aria-label="Asset folder breadcrumb">
+        <ol style={{ display: 'contents', listStyle: 'none', margin: 0, padding: 0 }}>
+          {crumbs.map((c, i) => (
+            <li key={c.rel} style={{ display: 'contents' }}>
+              {i > 0 && (
+                <span className="crumb-sep" aria-hidden="true">
+                  <ChevronRightIcon size={9} />
+                </span>
+              )}
+              <span
+                className={`crumb ${i === crumbs.length - 1 ? 'last' : ''} ${dragTarget === c.rel && cwd !== c.rel ? 'drop' : ''}`}
+                role="button"
+                tabIndex={i === crumbs.length - 1 ? undefined : 0}
+                aria-current={i === crumbs.length - 1 ? 'page' : undefined}
+                onClick={() => setCwd(c.rel)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCwd(c.rel) } }}
+                onDragOver={dragOverInto(c.rel)}
+                onDragLeave={() => setDragTarget(null)}
+                onDrop={dropInto(c.rel)}
+              >
+                {c.label}
               </span>
-            )}
-            <span
-              className={`crumb ${i === crumbs.length - 1 ? 'last' : ''} ${dragTarget === c.rel && cwd !== c.rel ? 'drop' : ''}`}
-              onClick={() => setCwd(c.rel)}
-              onDragOver={dragOverInto(c.rel)}
-              onDragLeave={() => setDragTarget(null)}
-              onDrop={dropInto(c.rel)}
-            >
-              {c.label}
-            </span>
-          </React.Fragment>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
       <div
         className={`panel__body__view asset-body ${dragTarget === cwd ? 'drop' : ''}`}
@@ -373,6 +379,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
             <input
               autoFocus
               placeholder="Folder name"
+              aria-label="New folder name"
               onBlur={(e) => {
                 setNewFolder(false);
                 const name = e.target.value.trim();
@@ -398,6 +405,9 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
           <div
             key={folder.rel}
             className={`asset-folder ${dragTarget === folder.rel ? 'drop' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${folder.name} folder`}
             draggable={renaming !== folder.rel}
             onDragStart={(e) => {
               e.dataTransfer.setData('avb/asset', folder.rel);
@@ -407,6 +417,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
             onDragLeave={() => setDragTarget(null)}
             onDrop={dropInto(folder.rel)}
             onClick={() => renaming !== folder.rel && setCwd(folder.rel)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (renaming !== folder.rel) setCwd(folder.rel) } }}
             onDoubleClick={(e) => {
               e.stopPropagation();
               setRenaming(folder.rel);

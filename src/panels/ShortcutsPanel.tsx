@@ -64,19 +64,22 @@ export default function ShortcutsPanel({
             ref={inputRef}
             value={query}
             placeholder="Filter shortcuts…"
+            aria-label="Filter shortcuts"
             spellCheck={false}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="shortcuts-body">
+        <div className="shortcuts-body" role="list" aria-label="Keyboard shortcuts">
           {groups.map((group) => (
             <React.Fragment key={group.id}>
-              <div className="shortcuts-group-header">{group.label}</div>
+              <div className="shortcuts-group-header" role="presentation">
+                <h3 className="shortcuts-group-label">{group.label}</h3>
+              </div>
               {group.commands.map((cmd) => (
-                <div key={cmd.id} className="shortcuts-row">
+                <div key={cmd.id} className="shortcuts-row" role="listitem">
                   <span className="shortcuts-label">{cmd.label}</span>
                   <span className="shortcuts-desc">{cmd.description}</span>
-                  <span className="shortcuts-keys">
+                  <span className="shortcuts-keys" aria-label={`Keys: ${cmd.keys.join(', ')}`}>
                     {cmd.keys.map((acc, i) => {
                       let parts: string[];
                       try {
@@ -88,6 +91,7 @@ export default function ShortcutsPanel({
                         <span
                           key={acc}
                           className={i > 0 ? 'shortcuts-alt-binding' : undefined}
+                          aria-hidden="true"
                         >
                           <KeycapChip parts={parts} />
                         </span>
@@ -99,7 +103,7 @@ export default function ShortcutsPanel({
             </React.Fragment>
           ))}
           {groups.length === 0 && query.trim() && (
-            <div className="props-empty">No shortcuts match "{query.trim()}".</div>
+            <div className="props-empty" role="status">No shortcuts match "{query.trim()}".</div>
           )}
         </div>
       </div>

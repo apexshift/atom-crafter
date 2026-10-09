@@ -236,8 +236,10 @@ export default function PagesPanel({
           <span className="label">{stripExt(page.base)}</span>
         )}
         <button
+          type="button"
           className="row-action"
           title="Delete page"
+          aria-label={`Delete ${stripExt(page.base)}`}
           onClick={(e) => {
             e.stopPropagation();
             onDelete(page);
@@ -258,6 +260,10 @@ export default function PagesPanel({
         <div
           className={`list-item folder ${dropDir === rel ? 'drop' : ''}`}
           style={{ paddingLeft: 8 + depth * 14 }}
+          role="button"
+          tabIndex={0}
+          aria-expanded={!isCollapsed}
+          aria-label={`${name} folder, ${count} ${count === 1 ? 'page' : 'pages'}`}
           onClick={() =>
             !isEditing &&
             setCollapsed((prev) => {
@@ -267,6 +273,17 @@ export default function PagesPanel({
               return next;
             })
           }
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            if (isEditing) return;
+            setCollapsed((prev) => {
+              const next = new Set(prev);
+              if (next.has(rel)) next.delete(rel);
+              else next.add(rel);
+              return next;
+            });
+          }}
           onDoubleClick={(e) => {
             e.stopPropagation();
             setEditing({ type: 'folder', key: rel });

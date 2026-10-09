@@ -96,8 +96,10 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
     <div className="cms-crumb">
       {open && (
         <button
+          type="button"
           className="ghost"
           title="All stylesheets"
+          aria-label="Back to all stylesheets"
           onClick={() => {
             setOpenFile(null);
             onSelect(null);
@@ -119,12 +121,22 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
             className={`cms-collection ${file.error ? 'broken' : ''} ${
               onlyGroup(file) && selected?.file === file.rel ? 'on' : ''
             }`}
+            role="button"
+            tabIndex={0}
+            aria-disabled={!file.groups?.length || undefined}
             title={file.rel}
             onClick={() => {
               // Opening a stylesheet opens what is in it. A list of group
               // names with an empty sheet beside it is a second click to
               // reach the thing you came for — and where there is only one
               // group, the list of names is not worth a level of its own.
+              if (!file.groups?.length) return;
+              if (!onlyGroup(file)) setOpenFile(file.rel);
+              onSelect({ file: file.rel, index: 0 });
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
               if (!file.groups?.length) return;
               if (!onlyGroup(file)) setOpenFile(file.rel);
               onSelect({ file: file.rel, index: 0 });
@@ -137,7 +149,7 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
             </span>
             {/* Nothing to go into, so nothing pointing further in. */}
             {!onlyGroup(file) && (
-              <span className="cms-collection-chevron">
+              <span className="cms-collection-chevron" aria-hidden="true">
                 <ChevronRightIcon size={10} />
               </span>
             )}
@@ -151,8 +163,12 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
             className={`cms-collection ${
               selected && selected.file === open.rel && selected.index === index ? 'on' : ''
             }`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={!!(selected && selected.file === open.rel && selected.index === index)}
             title={group.columns.map((c) => c.selector).join(',\n')}
             onClick={() => onSelect({ file: open.rel, index })}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({ file: open.rel, index }) } }}
           >
             <VariableIcon size={14} />
             <span className="cms-collection-name">{group.label}</span>
