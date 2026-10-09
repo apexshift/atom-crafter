@@ -899,6 +899,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   // A rename is shown before it is done: the id is what other entries point at,
   // so the plan says how many of them this touches (see electron/content/contentRefs.js).
   const [rename, setRename] = useState<RenameState | null>(null); // { to } while typing, then { plan }
+  const pendingCreateId = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await ipc.content.entries({ projectPath: project.path, name });
@@ -931,6 +932,17 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   }, [name, sel]);
 
   const entries = state?.entries || [];
+
+  useEffect(() => {
+    if (!pendingCreateId.current) return;
+    const id = pendingCreateId.current;
+    const idx = entries.findIndex((e) => e.id === id);
+    if (idx < 0) return;
+    pendingCreateId.current = null;
+    setSel(idx);
+    setRename({ to: id, plan: null, error: null });
+  }, [entries]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return entries.map((entry, index) => ({ entry, index }));
@@ -1057,6 +1069,18 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   if (!state) return <div className={`cms-view ${hidden ? 'hidden' : ''}`} />;
 
   const readOnly = state.readOnly;
+  const canCreateEntries = state.collection?.loader?.['kind'] === 'glob';
+
+  const handleCreateEntry = async () => {
+    try {
+      const result = await ipc.content.createEntry({ projectPath: project.path, name });
+      if (!result.ok) throw new Error(result.error.message);
+      pendingCreateId.current = result.value.id;
+      await load();
+    } catch (err) {
+      showToast?.(cleanMessage(err), 'error');
+    }
+  };
 
   return (
     <div className={`cms-view content-view ${hidden ? 'hidden' : ''}`}>
@@ -1064,6 +1088,11 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
         <div className="cms-items-head">
           <span className="cms-items-title">{labelize(name)}</span>
           <span className="content-count">{entries.length}</span>
+          {!readOnly && canCreateEntries && (
+            <button className="ghost cms-create-entry" title="New entry" onClick={handleCreateEntry}>
+              <PlusIcon size={12} />
+            </button>
+          )}
         </div>
         {entries.length > 7 && (
           <div className="cms-search">
