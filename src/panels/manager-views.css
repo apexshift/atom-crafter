@@ -2663,7 +2663,7 @@
 }
 .content-warn {
   font-size: 10.5px;
-  color: var(--yellow, #e0b341);
+  color: var(--color-warning);
   margin-top: 4px;
 }
 .content-null {
