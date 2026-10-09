@@ -348,3 +348,24 @@ A node's children — text, marks, and nested elements in its element body or de
 slot. Distinct from **instance props**, which are attribute/bindings only. Still edited
 in Settings alongside instance props.
 _Avoid_: children, inline body, body
+
+### Content collections
+
+**Glob collection**:
+An Astro content collection whose loader has `kind: 'glob'` — one file per entry, stored
+under a base directory. Create means writing a new file; delete means moving that file to
+the OS Trash. The editor fully supports create/delete for glob collections.
+_Avoid_: file-per-entry collection
+
+**File collection**:
+An Astro content collection whose loader has `kind: 'file'` — all entries are stored
+inside a single data file (JSON, YAML, CSV, etc.), identified by their position or key
+within it. The editor can browse and edit entries but does not support create/delete via
+the glob create path; those actions are hidden in the UI.
+_Avoid_: single-file collection
+
+**Custom collection**:
+An Astro content collection whose entries are produced by a project-supplied loader
+(`kind: 'custom'`). The editor cannot write to it — entries are rebuilt from scratch on
+every sync. Shown read-only in the UI.
+_Avoid_: built-in collection, programmatic collection

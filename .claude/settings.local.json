@@ -181,7 +181,14 @@
       "Bash(awk *)",
       "Bash(echo \"=== exit: $? ===\")",
       "Bash(npx eslint *)",
-      "Bash(gh auth *)"
+      "Bash(gh auth *)",
+      "Bash(grep -v \"^\\\\s*$\")",
+      "Bash(Read /private/tmp/claude-501/-Users-aaron-Sites-apex-atom-crafter/1c86e9d1-f198-4f43-a1f9-f6f9fc4ac2f2/tasks/b0bts8osr.output)",
+      "Bash(read -t 60)",
+      "Bash(grep -rn \"recordUndo\\\\|writeWithUndo\\\\|css:\\\\${\" src/style-panel/ --include=\"*.ts\" --include=\"*.tsx\")",
+      "Bash(grep -v \"^src/App\\\\.tsx:[0-9]\\\\{1,3\\\\}:\")",
+      "Bash(gh search *)",
+      "Bash(xargs -I{} echo docs/{})"
     ]
   }
 }
