@@ -40,13 +40,13 @@ describe('ipc.css — invoke normalisation', () => {
 
   test('setVariable successful invoke returns { ok: true, value }', async () => {
     avb().setCssVariable = () => Promise.resolve({ ok: true });
-    const result = await ipc.css.setVariable({ name: '--color-primary', value: '#000' });
+    const result = await ipc.css.setVariable({ file: 'vars.css', valueStart: 10, valueEnd: 15, value: '#000' });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 
   test('addSection thrown error returns { ok: false, error }', async () => {
     avb().addCssSection = () => Promise.reject(new Error('write failed'));
-    const result = await ipc.css.addSection({ title: 'Typography' });
+    const result = await ipc.css.addSection({ file: 'vars.css', selector: ':root', title: 'Typography' });
     expect(result).toEqual({ ok: false, error: { code: 'css/unknown', message: 'write failed' } });
   });
 });
@@ -73,7 +73,7 @@ describe('makeCssFakes', () => {
       cssVariables: () => Promise.resolve({ files: [], values: { '--spacing': '8px' } }),
     });
     expect(await stubs.cssVariables('/tmp/proj')).toEqual({ files: [], values: { '--spacing': '8px' } });
-    expect(await stubs.setCssVariable({ file: 'a.css', name: '--x', value: '1' })).toBeUndefined();
-    expect(await stubs.addCssSection({ file: 'a.css', title: 'T' })).toBeUndefined();
+    expect(await stubs.setCssVariable({ file: 'a.css', valueStart: 0, valueEnd: 5, value: '1' })).toBeUndefined();
+    expect(await stubs.addCssSection({ file: 'a.css', selector: ':root', title: 'T' })).toBeUndefined();
   });
 });

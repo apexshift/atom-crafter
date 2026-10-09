@@ -378,3 +378,115 @@ export type BreakpointModelFile = {
 export type BreakpointsWriteRequest = {
   breakpoints: Breakpoint[];
 };
+
+// Assets text read/write
+// projectPath is accepted but unused by handlers (requireRoot pattern)
+export type AssetsReadTextRequest = { projectPath?: string | undefined; rel: string };
+export type AssetsReadTextResult = { text: string };
+export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: string; text: string };
+
+// Page and folder mutations
+// projectPath is accepted but ignored by handlers — they use requireRoot().
+export type PageOkResult = { ok: true };
+export type PageWriteRequest = { pagePath: string; model: unknown };
+export type PageWriteRawRequest = { pagePath: string; source: string };
+export type PageCreateRequest = {
+  projectPath?: string;
+  name: string;
+  layout?: { name: string; path?: string } | null;
+};
+export type PageCreateResult = { pagePath: string };
+export type PageMoveRequest = { projectPath?: string; from: string; to: string };
+export type PageMoveResult = { newPath: string };
+export type PageFolderDirRequest = { projectPath?: string; dir: string };
+export type PageFolderRenameRequest = { projectPath?: string; from: string; to: string };
+export type PageDynamicPathsRequest = { projectPath?: string; pagePath: string; devUrl?: string };
+export type PageDynamicPathsEntry = {
+  params: Record<string, unknown>;
+  props: unknown;
+  route: string;
+  label: string;
+};
+export type PageDynamicPathsResult = { entries: PageDynamicPathsEntry[]; error?: string | null };
+export type PageImportPathForRequest = { projectPath?: string | undefined; pagePath: string; targetPath: string };
+export type PageImportPathForResult = { relative: string; srcRelative: string | null };
+export type PageRebaseImportRequest = { fromPagePath: string; toPagePath: string; spec?: string | undefined };
+export type PageRebaseImportResult = { path: string };
+
+/** Push event from the watcher: `{ external }` for out-of-app edits, `{ styles, path }` for style reloads. */
+export type PageMaybeChangedData = { external?: boolean; styles?: boolean; path?: string };
+
+// Component create / usage
+export type ComponentCreateRequest = {
+  projectPath?: string | undefined;
+  pagePath?: string | undefined;
+  name: string;
+  nodes?: unknown[];
+  imports?: unknown[];
+  props?: string[];
+  blank?: boolean;
+};
+export type ComponentCreateResult = { path: string; rel: string; name: string };
+export type ComponentUsageKind = 'page' | 'layout' | 'component' | 'file';
+export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsageKind; count: number };
+export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
+export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };
+
+// CSS edit envelopes — promoted from electron/cssVars.ts local interfaces.
+// #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
+export type CssSetVariableEdit = {
+  file: string;
+  valueStart: number;
+  valueEnd: number;
+  expect?: string;
+  value: string;
+};
+export type CssAddVariableEdit = {
+  file: string;
+  selector: string;
+  name: string;
+  value?: string;
+  after?: string;
+};
+export type CssMoveVariableEdit = {
+  file: string;
+  selector: string;
+  name: string;
+  target?: string | null;
+  at?: number;
+};
+export type CssMoveSectionEdit = {
+  file: string;
+  selector: string;
+  names: string[];
+  target?: string | null;
+};
+export type CssSectionTitleEdit = {
+  file: string;
+  start: number;
+  end: number;
+  expect?: string;
+  title?: string;
+};
+export type CssRemoveSectionEdit = {
+  file: string;
+  start: number;
+  end: number;
+  expect?: string;
+};
+export type CssMoveHeadingEdit = {
+  file: string;
+  selector: string;
+  start: number;
+  end: number;
+  expect?: string;
+  before?: string | null;
+};
+export type CssAddSectionEdit = {
+  file: string;
+  selector: string;
+  title?: string;
+  before?: string;
+  at?: number;
+};
+export type CssRenameVariablesPair = { from: string; to: string };

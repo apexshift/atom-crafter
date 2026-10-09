@@ -1477,14 +1477,9 @@ export default function App() {
         projectPath: projectRef.current?.path,
       });
       if (!pr.ok) throw new Error(pr.error.message);
-      if (!isRecord(pr.value)) return {};
       return {
-        relative:
-          typeof pr.value.relative === "string" ? pr.value.relative : undefined,
-        srcRelative:
-          typeof pr.value.srcRelative === "string"
-            ? pr.value.srcRelative
-            : undefined,
+        relative: pr.value.relative,
+        ...(pr.value.srcRelative != null ? { srcRelative: pr.value.srcRelative } : {}),
       };
     },
     [],
@@ -1662,10 +1657,7 @@ export default function App() {
           toPagePath: host.path,
           spec: imp.path,
         });
-        const nextPath =
-          rb.ok && isRecord(rb.value) && typeof rb.value.path === "string"
-            ? rb.value.path
-            : imp.path;
+        const nextPath = rb.ok ? rb.value.path : imp.path;
         imports.push({ ...imp, path: nextPath });
       }
       // Asked once the component is known to be readable, so a refusal never
@@ -1827,19 +1819,9 @@ export default function App() {
         targetPath: created.path,
         projectPath: projectRef.current?.path,
       });
-      const paths: ImportPaths | null =
-        pr.ok && isRecord(pr.value)
-          ? {
-              relative:
-                typeof pr.value.relative === "string"
-                  ? pr.value.relative
-                  : undefined,
-              srcRelative:
-                typeof pr.value.srcRelative === "string"
-                  ? pr.value.srcRelative
-                  : undefined,
-            }
-          : null;
+      const paths: ImportPaths | null = pr.ok
+        ? { relative: pr.value.relative, ...(pr.value.srcRelative != null ? { srcRelative: pr.value.srcRelative } : {}) }
+        : null;
       // The instance passes each value straight back in under its own name.
       // That's what reconnects it: `title` meant the page's title where this
       // markup used to sit, and it still does, one level out.
@@ -2047,11 +2029,7 @@ export default function App() {
             toPagePath: toPage,
             spec: imp.path,
           });
-          if (
-            rb.ok &&
-            isRecord(rb.value) &&
-            typeof rb.value.path === "string"
-          ) {
+          if (rb.ok) {
             nextPath = rb.value.path;
           }
         }
@@ -2602,18 +2580,12 @@ export default function App() {
           setDynamicPaths([]);
           return;
         }
-        const entries =
-          isRecord(r.value) && Array.isArray(r.value.entries)
-            ? r.value.entries.filter((x): x is DynamicEntry => isRecord(x))
-            : [];
+        const entries = r.value.entries as DynamicEntry[];
         setDynamicPaths(entries);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list.
         setDynamicIndex((i) => (i < entries.length ? i : 0));
-        const dynErr =
-          isRecord(r.value) && typeof r.value.error === "string"
-            ? r.value.error
-            : null;
+        const dynErr = r.value.error ?? null;
         if (dynErr) setDynamicError(dynErr);
         else setDynamicError(null);
       });
@@ -2788,16 +2760,10 @@ export default function App() {
         targetPath: abs,
         projectPath: projectRef.current?.path,
       });
-      if (!ipr.ok || !isRecord(ipr.value)) return;
+      if (!ipr.ok) return;
       const paths: ImportPaths = {
-        relative:
-          typeof ipr.value.relative === "string"
-            ? ipr.value.relative
-            : undefined,
-        srcRelative:
-          typeof ipr.value.srcRelative === "string"
-            ? ipr.value.srcRelative
-            : undefined,
+        relative: ipr.value.relative,
+        ...(ipr.value.srcRelative != null ? { srcRelative: ipr.value.srcRelative } : {}),
       };
       // Reuse the binding if this file is already imported — importing the
       // same asset twice under two names is just noise. Picking a second

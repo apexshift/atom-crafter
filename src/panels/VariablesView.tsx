@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc/ipc';
+import type { CssSetVariableEdit, CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssSectionTitleEdit, CssRemoveSectionEdit, CssMoveHeadingEdit, CssAddSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';
@@ -190,36 +191,25 @@ async function bridge(name: BridgeName, payload: unknown): Promise<BridgeResult>
     result = await ipc.style.writeFile({ filePath: payload.filePath, css: payload.css });
   } else if (name === 'setCssVariable') {
     if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
-    {
-      const record: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(payload)) record[k] = v;
-      result = await ipc.css.setVariable(record);
-    }
+    result = await ipc.css.setVariable(payload as CssSetVariableEdit);
   } else if (name === 'moveCssVariables') {
     const body = asProjectMoves(payload);
     if (!body || !('moves' in body) || !Array.isArray(body.moves)) return { ok: false, error: RESTART };
-    result = await ipc.css.moveVariables({ projectPath: body.projectPath, moves: body.moves });
+    result = await ipc.css.moveVariables({ projectPath: body.projectPath, moves: body.moves as Array<CssMoveVariableEdit | CssMoveSectionEdit> });
   } else if (name === 'addCssVariables') {
     const body = asProjectMoves(payload);
     if (!body || !('adds' in body) || !Array.isArray(body.adds)) return { ok: false, error: RESTART };
-    result = await ipc.css.addVariables({ projectPath: body.projectPath, adds: body.adds });
+    result = await ipc.css.addVariables({ projectPath: body.projectPath, adds: body.adds as CssAddVariableEdit[] });
   } else if (name === 'renameCssVariables') {
     const body = asProjectMoves(payload);
     if (!body || !('renames' in body) || !Array.isArray(body.renames)) return { ok: false, error: RESTART };
-    result = await ipc.css.renameVariables({ projectPath: body.projectPath, renames: body.renames });
+    result = await ipc.css.renameVariables({ projectPath: body.projectPath, renames: body.renames as CssRenameVariablesPair[] });
   } else if (name === 'moveCssHeading' || name === 'setCssSectionTitle' || name === 'addCssSection' || name === 'removeCssSection') {
     if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
-    const call =
-      name === 'moveCssHeading'
-        ? ipc.css.moveHeading
-        : name === 'setCssSectionTitle'
-          ? ipc.css.setSectionTitle
-          : name === 'addCssSection'
-            ? ipc.css.addSection
-            : ipc.css.removeSection;
-    const record: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(payload)) record[k] = v;
-    result = await call(record);
+    if (name === 'moveCssHeading') result = await ipc.css.moveHeading(payload as CssMoveHeadingEdit);
+    else if (name === 'setCssSectionTitle') result = await ipc.css.setSectionTitle(payload as CssSectionTitleEdit);
+    else if (name === 'addCssSection') result = await ipc.css.addSection(payload as CssAddSectionEdit);
+    else result = await ipc.css.removeSection(payload as CssRemoveSectionEdit);
   } else {
     return { ok: false, error: RESTART };
   }

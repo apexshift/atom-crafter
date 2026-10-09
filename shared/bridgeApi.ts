@@ -20,6 +20,9 @@ import type {
   AssetsMutationResult,
   AssetsRelRequest,
   AssetsMkdirRequest,
+  AssetsReadTextRequest,
+  AssetsReadTextResult,
+  AssetsWriteTextRequest,
   SrcResolveRequest,
   SrcResolveResult,
   AssetsDimensionsRequest,
@@ -36,6 +39,15 @@ import type {
   CssVariablesResult,
   CssMutationResult,
   CssProjectPath,
+  CssSetVariableEdit,
+  CssAddVariableEdit,
+  CssMoveVariableEdit,
+  CssMoveSectionEdit,
+  CssSectionTitleEdit,
+  CssRemoveSectionEdit,
+  CssMoveHeadingEdit,
+  CssAddSectionEdit,
+  CssRenameVariablesPair,
   ContentCollectionsResult,
   ContentNameRequest,
   ContentEntriesResult,
@@ -54,6 +66,26 @@ import type {
   StyleReadResult,
   StyleWriteRequest,
   PageReadResult,
+  PageOkResult,
+  PageWriteRequest,
+  PageWriteRawRequest,
+  PageCreateRequest,
+  PageCreateResult,
+  PageMoveRequest,
+  PageMoveResult,
+  PageFolderDirRequest,
+  PageFolderRenameRequest,
+  PageDynamicPathsRequest,
+  PageDynamicPathsResult,
+  PageImportPathForRequest,
+  PageImportPathForResult,
+  PageRebaseImportRequest,
+  PageRebaseImportResult,
+  PageMaybeChangedData,
+  ComponentCreateRequest,
+  ComponentCreateResult,
+  ComponentUsageRequest,
+  ComponentUsageResult,
   MenuOnCallback,
   GitInfo,
   GitGhStatus,
@@ -108,8 +140,8 @@ export interface AvbBridge {
   renameAsset: (payload: AssetsRenameRequest) => Promise<AssetsMutationResult>;
   deleteAsset: (payload: AssetsRelRequest) => Promise<AssetsMutationResult>;
   mkdirAssets: (payload: AssetsMkdirRequest) => Promise<AssetsMutationResult>;
-  readAssetText: (payload?: unknown) => Promise<unknown>;
-  writeAssetText: (payload?: unknown) => Promise<unknown>;
+  readAssetText: (payload: AssetsReadTextRequest) => Promise<AssetsReadTextResult>;
+  writeAssetText: (payload: AssetsWriteTextRequest) => Promise<AssetsMutationResult>;
   readSymbolSource: (payload?: unknown) => Promise<unknown>;
   resolveSourcePath: (payload: SrcResolveRequest) => Promise<SrcResolveResult>;
   assetDimensions: (payload: AssetsDimensionsRequest) => Promise<AssetsDimensionsResult>;
@@ -133,14 +165,14 @@ export interface AvbBridge {
 
   // Variables (CSS custom properties)
   cssVariables: (projectPath?: string) => Promise<CssVariablesResult>;
-  setCssVariable: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
-  moveCssVariables: (payload: CssProjectPath & { moves: unknown[] }) => Promise<CssMutationResult>;
-  addCssVariables: (payload: CssProjectPath & { adds: unknown[] }) => Promise<CssMutationResult>;
-  renameCssVariables: (payload: CssProjectPath & { renames: unknown[] }) => Promise<CssMutationResult>;
-  setCssSectionTitle: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
-  removeCssSection: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
-  addCssSection: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
-  moveCssHeading: (payload: Record<string, unknown>) => Promise<CssMutationResult>;
+  setCssVariable: (edit: CssSetVariableEdit) => Promise<CssMutationResult>;
+  moveCssVariables: (payload: CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> }) => Promise<CssMutationResult>;
+  addCssVariables: (payload: CssProjectPath & { adds: CssAddVariableEdit[] }) => Promise<CssMutationResult>;
+  renameCssVariables: (payload: CssProjectPath & { renames?: CssRenameVariablesPair[] | null }) => Promise<CssMutationResult>;
+  setCssSectionTitle: (edit: CssSectionTitleEdit) => Promise<CssMutationResult>;
+  removeCssSection: (edit: CssRemoveSectionEdit) => Promise<CssMutationResult>;
+  addCssSection: (edit: CssAddSectionEdit) => Promise<CssMutationResult>;
+  moveCssHeading: (edit: CssMoveHeadingEdit) => Promise<CssMutationResult>;
   onCssChanged: (cb: () => void) => () => void;
 
   contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;
@@ -166,22 +198,22 @@ export interface AvbBridge {
 
   // Pages
   readPage: (payload: string) => Promise<PageReadResult>;
-  writePage: (payload?: unknown) => Promise<unknown>;
-  writePageRaw: (payload?: unknown) => Promise<unknown>;
-  createPage: (payload?: unknown) => Promise<unknown>;
-  deletePage: (payload?: unknown) => Promise<unknown>;
-  movePage: (payload?: unknown) => Promise<unknown>;
-  createPageFolder: (payload?: unknown) => Promise<unknown>;
-  renamePageFolder: (payload?: unknown) => Promise<unknown>;
-  deletePageFolder: (payload?: unknown) => Promise<unknown>;
-  importPathFor: (payload?: unknown) => Promise<unknown>;
-  rebaseImport: (payload?: unknown) => Promise<unknown>;
-  createComponent: (payload?: unknown) => Promise<unknown>;
-  componentUsage: (payload?: unknown) => Promise<unknown>;
+  writePage: (payload: PageWriteRequest) => Promise<PageOkResult>;
+  writePageRaw: (payload: PageWriteRawRequest) => Promise<PageOkResult>;
+  createPage: (payload: PageCreateRequest) => Promise<PageCreateResult>;
+  deletePage: (pagePath: string) => Promise<PageOkResult>;
+  movePage: (payload: PageMoveRequest) => Promise<PageMoveResult>;
+  createPageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
+  renamePageFolder: (payload: PageFolderRenameRequest) => Promise<PageOkResult>;
+  deletePageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
+  importPathFor: (payload: PageImportPathForRequest) => Promise<PageImportPathForResult>;
+  rebaseImport: (payload: PageRebaseImportRequest) => Promise<PageRebaseImportResult>;
+  createComponent: (payload: ComponentCreateRequest) => Promise<ComponentCreateResult>;
+  componentUsage: (payload: ComponentUsageRequest) => Promise<ComponentUsageResult>;
   readComponentProperties: (payload: { projectPath: string; file: string }) => Promise<ComponentProperties>;
   editComponentProperties: (payload: { projectPath: string; file: string; source: string; change: PropertyChange }) => Promise<SharedResult<ComponentProperties>>;
   renameComponentProperty: (payload: { projectPath: string; file: string; source: string; rename: { from: string; to: string } }) => Promise<SharedResult<ComponentProperties>>;
-  dynamicPaths: (payload?: unknown) => Promise<unknown>;
+  dynamicPaths: (payload: PageDynamicPathsRequest) => Promise<PageDynamicPathsResult>;
   injectedRoutes: (payload?: unknown) => Promise<unknown>;
   sampleEntry: (payload?: unknown) => Promise<unknown>;
 
@@ -248,7 +280,7 @@ export interface AvbBridge {
   onTerminalProcess: (cb: (data: unknown) => void) => () => void;
 
   // Events
-  onPageMaybeChanged: (cb: (data?: unknown) => void) => () => void;
+  onPageMaybeChanged: (cb: (data?: PageMaybeChangedData) => void) => () => void;
   onDevLog: (cb: (data: unknown) => void) => () => void;
   onDevExit: (cb: (data: unknown) => void) => () => void;
   onProgress: (cb: (data: unknown) => void) => () => void;

@@ -44,14 +44,14 @@ describe('ipc.assets — invoke normalisation', () => {
 
 describe('ipc.assets — sync wrapper', () => {
   test('getFilePath returns the path directly (no Result)', () => {
-    const mockFile = {};
+    const mockFile = {} as unknown as File;
     avb().getFilePath = () => '/tmp/upload.png';
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBe('/tmp/upload.png');
   });
 
   test('getFilePath returns null when bridge returns null', () => {
-    const mockFile = {};
+    const mockFile = {} as unknown as File;
     avb().getFilePath = () => null;
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBeNull();
@@ -110,7 +110,7 @@ describe('makeAssetsFakes', () => {
       entries: [{ rel: 'public/bg.jpg', name: 'bg.jpg', parent: 'public', isDir: false }],
       missing: false,
     });
-    expect(await stubs.readAssetText()).toBeUndefined();
+    expect(await stubs.readAssetText({ rel: 'public/a.txt' })).toBeUndefined();
   });
 });
 
