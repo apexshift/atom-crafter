@@ -33,6 +33,7 @@ import {
 } from '../icons/index.ts';
 import type { EditorPageState } from '../page/usePageModel.js';
 import type { MoveTarget, Node } from '../page/pageModel.js';
+import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from './astroMeta.ts';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -775,6 +776,19 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
             {hint}
           </span>
         )}
+        {(() => {
+          const directive = node.kind === 'component' && !node.dynamicTag ? clientDirectiveOf(node) : null;
+          return directive ? (
+            <span
+              className="island-badge"
+              role="img"
+              aria-label={`Astro Island: client:${directive}`}
+              title={`client:${directive}`}
+            >
+              {directive}
+            </span>
+          ) : null;
+        })()}
         {selectedId === node.id && onUnlinkNode && canUnlinkNode?.(node.id) && (
           <ShortcutTooltip commandId="unlinkComponent" side="bottom">
             <button
@@ -812,9 +826,31 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
       </div>
 
       {showChildren && !nodeCollapsed && (
-        <NodeList nodes={kids} parentId={host.id} depth={depth + 1} {...ctx} />
+        node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
+          ? slotGroupsOf(kids).map((group) => (
+              <React.Fragment key={group.slot ?? '__default__'}>
+                {group.slot !== null && (
+                  <SlotDivider name={group.slot} depth={depth + 1} />
+                )}
+                <NodeList nodes={group.nodes} parentId={host.id} depth={depth + 1} {...ctx} />
+              </React.Fragment>
+            ))
+          : <NodeList nodes={kids} parentId={host.id} depth={depth + 1} {...ctx} />
       )}
     </>
+  );
+}
+
+function SlotDivider({ name, depth }: { name: string; depth: number }) {
+  return (
+    <div
+      className="slot-divider"
+      role="separator"
+      aria-label={`Slot: ${name}`}
+      style={{ paddingLeft: 6 + depth * 16 }}
+    >
+      <span className="slot-divider-name">{name}</span>
+    </div>
   );
 }
 

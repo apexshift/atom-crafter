@@ -592,3 +592,10 @@
 .node-outline.hover.bound .node-outline-tag {
   color: var(--color-bound-tag-hover);
 }
+/* Island directive badge inside the canvas overlay tag */
+.outline-island-badge {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  opacity: 0.85;
+  letter-spacing: 0.03em;
+}

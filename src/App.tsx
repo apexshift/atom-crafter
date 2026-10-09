@@ -35,6 +35,7 @@ import PropsPanel from "./panels/PropsPanel.tsx";
 import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
+import { clientDirectiveOf } from "./panels/astroMeta.ts";
 import GitChip from "./panels/GitChip.jsx";
 import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
 import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
@@ -3894,6 +3895,7 @@ export default function App() {
       nodeKind: n.kind,
       isLayout: n.id === "layout",
       bound: kind === "element" && isDataBound(n),
+      clientDirective: kind === "component" ? clientDirectiveOf(n) : null,
     };
   };
 

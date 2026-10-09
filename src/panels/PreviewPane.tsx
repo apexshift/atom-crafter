@@ -48,6 +48,7 @@ type OverlayInfo = {
   nodeKind?: string;
   isLayout?: boolean;
   bound?: boolean;
+  clientDirective?: string | null;
 };
 
 type Crumb = {
@@ -1088,6 +1089,9 @@ export default function PreviewPane({
                       <span className={`node-outline-tag ${r.y < 20 ? 'inside' : ''}`}>
                         {outlineIcon(info)}
                         {info.label}
+                        {info.clientDirective && (
+                          <span className="outline-island-badge">{info.clientDirective}</span>
+                        )}
                       </span>
                     </div>
                   ));
