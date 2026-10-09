@@ -1,3 +1,4 @@
+import './CodeWindow.css';
 import React, { useCallback, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import CodeEditor from './CodeEditor.jsx';

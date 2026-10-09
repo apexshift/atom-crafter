@@ -1,3 +1,4 @@
+import './CodeDock.css';
 import React, { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import {

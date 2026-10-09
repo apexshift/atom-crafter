@@ -1,0 +1,177 @@
+/* Code dock CSS.
+   Imported by CodeDock.tsx so these rules travel with the component. */
+
+/* Base CodeMirror host rules — owned here because CodeDock is the primary consumer. */
+.cm-host .cm-editor {
+  height: 100%;
+}
+.cm-host.meta-held .cm-local-import {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .code-dock {
+    transition:
+      height var(--ui-anim),
+      visibility 0s linear var(--ui-anim-duration);
+  }
+  .code-dock.on {
+    transition:
+      height var(--ui-anim),
+      visibility 0s;
+  }
+  .code-dock.dragging {
+    transition: none;
+  }
+}
+
+/* Code dock — same bottom slot as the terminal; mutually exclusive in App. */
+.code-dock {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-page);
+}
+.code-dock:not(.on) {
+  border-top-width: 0;
+  visibility: hidden;
+}
+
+/* Workspace fullscreen (#110): fill below the app titlebar; .main is hidden. */
+.app.code-fullscreen .main {
+  display: none;
+}
+.app.code-fullscreen .code-dock.on {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+.code-dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 10px;
+  flex-shrink: 0;
+}
+.code-dock-title {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+}
+.code-dock-file-chip {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border-default);
+  border-radius: 4px;
+  padding: 1px 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+.code-dock-file-chip[data-kind="component"] {
+  background: var(--color-component-tag-bg);
+  border-color: color-mix(in srgb, var(--color-component-tag) 30%, transparent);
+}
+.code-dock-file-chip[data-kind="component"] .code-dock-file-chip-name {
+  color: var(--color-component-tag);
+}
+.code-dock-file-chip[data-kind="component"] .code-dock-file-chip-path {
+  color: var(--color-component-tag);
+  border-left-color: color-mix(in srgb, var(--color-component-tag) 30%, transparent);
+}
+.code-dock-file-chip-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-right: 6px;
+}
+.code-dock-file-chip-path {
+  font-size: 11px;
+  font-family: var(--font-family-mono);
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  padding-left: 6px;
+  border-left: 1px solid var(--color-border-default);
+}
+.code-dock-bar .spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-dock-panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  padding-top: 0;
+}
+
+
+.code-dock-pane {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
+}
+.code-dock-pane:last-child {
+  border-right: none;
+}
+
+.code-dock.is-fullscreen .code-dock-panes {
+  flex-direction: column;
+}
+.code-dock.is-fullscreen .code-dock-pane {
+  min-width: 0;
+  min-height: 0;
+  border-right: none;
+  border-bottom: 1px solid var(--color-border-default);
+}
+.code-dock.is-fullscreen .code-dock-pane:last-child {
+  border-bottom: none;
+}
+
+
+.code-dock-pane-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--color-bg-page);
+}
+.code-dock-pane-body .cm-host {
+  height: 100%;
+}
+.code-dock-pane-body .cm-host .cm-editor {
+  height: 100%;
+}
+
+.code-dock-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  line-height: 1.45;
+  max-width: 280px;
+  margin: 0 auto;
+}

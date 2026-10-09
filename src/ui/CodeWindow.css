@@ -1,0 +1,106 @@
+/* Floating code editor window and CodeEditor host rules.
+   Imported by CodeWindow.tsx so these rules travel with the component. */
+
+.code-window {
+  position: fixed;
+  z-index: 250;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface-overlay);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.code-window-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  cursor: grab;
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+.code-window-header:active {
+  cursor: grabbing;
+}
+.code-window-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.code-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.code-window-body .cm-host {
+  height: 100%;
+}
+.code-window-body .cm-host .cm-editor {
+  height: 100%;
+}
+
+.cw-rz {
+  position: absolute;
+  z-index: 2;
+}
+.cw-rz-n {
+  top: -3px;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.cw-rz-s {
+  bottom: -3px;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.cw-rz-e {
+  right: -3px;
+  top: 8px;
+  bottom: 8px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.cw-rz-w {
+  left: -3px;
+  top: 8px;
+  bottom: 8px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.cw-rz-se {
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.cw-rz-nw {
+  left: -3px;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.cw-rz-sw {
+  left: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.cw-rz-ne {
+  right: -3px;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+

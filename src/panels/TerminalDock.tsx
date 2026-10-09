@@ -1,3 +1,4 @@
+import './TerminalDock.css';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import TerminalPane from './TerminalPane.jsx';
 import type { TerminalPaneHandle } from './TerminalPane.jsx';
