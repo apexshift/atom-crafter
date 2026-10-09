@@ -385,7 +385,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     expect(/spacingBands\(/.test(pane), 'the preview draws the bands').toBe(true);
     expect(/rects\[selPath\]/.test(pane), 'over the selected element').toBe(true);
     expect(/spacing\[selPath\]/.test(pane), 'from what the page measured').toBe(true);
-    const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.css'), 'utf8');
     expect(/\.spacing-band\.is-padding \{\s*--band: #ec4899;\s*\}/.test(css), 'padding is pink').toBe(true);
     expect(/\.spacing-band\.is-margin \{\s*--band: #3b82f6;\s*\}/.test(css), 'and margin is blue').toBe(true);
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');

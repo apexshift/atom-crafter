@@ -1,3 +1,4 @@
+import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
