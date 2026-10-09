@@ -221,6 +221,7 @@ export interface AvbBridge {
   renameComponentProperty: (payload: { projectPath: string; file: string; source: string; rename: { from: string; to: string } }) => Promise<SharedResult<ComponentProperties>>;
   dynamicPaths: (payload: PageDynamicPathsRequest) => Promise<PageDynamicPathsResult>;
   injectedRoutes: (payload?: unknown) => Promise<unknown>;
+  integrationsData: () => Promise<unknown>;
   sampleEntry: (payload?: unknown) => Promise<unknown>;
 
   // Dev server

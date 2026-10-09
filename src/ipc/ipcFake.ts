@@ -10,7 +10,7 @@ type ProjectChannels = Pick<AvbBridge,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
   | 'parentDialog' | 'createStarter' | 'hasNodeModules' | 'installDeps'
   | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
-  | 'injectedRoutes' | 'pendingProject' | 'closeProject'
+  | 'injectedRoutes' | 'integrationsData' | 'pendingProject' | 'closeProject'
 >;
 
 export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): ProjectChannels {
@@ -19,7 +19,7 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
     createAstroProject: resolve, parentDialog: resolve, createStarter: resolve,
     hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
     listProjectClasses: resolve, watchProject: resolve, resolveImport: resolve,
-    injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
+    injectedRoutes: resolve, integrationsData: resolve, pendingProject: resolve, closeProject: resolve,
     ...overrides,
   };
 }
@@ -350,6 +350,7 @@ export const ipcFake: AvbBridge = {
   renameComponentProperty: resolve,
   dynamicPaths: resolve,
   injectedRoutes: resolve,
+  integrationsData: resolve,
   sampleEntry: resolve,
 
   // Dev server

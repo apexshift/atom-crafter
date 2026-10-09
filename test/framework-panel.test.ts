@@ -999,11 +999,11 @@ describe('framework-panel — left rail command', () => {
       await settle(0);
     });
     const buttons = [...host.querySelectorAll('[role="tab"][data-tab]')];
-    expect(buttons.length).toBe(9);
+    expect(buttons.length).toBe(11);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
-      'pages', 'navigator',
+      'pages', 'sitemap', 'navigator',
       'layouts', 'components',
-      'framework', 'variables',
+      'framework', 'integrations', 'variables',
       'assets', 'cms',
       'history',
     ]);

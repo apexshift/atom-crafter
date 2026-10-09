@@ -77,10 +77,12 @@ describe('Prop Schema rail (#393)', () => {
     );
     expect(tabs).toEqual([
       'pages',
+      'sitemap',
       'navigator',
       'layouts',
       'components',
       'framework',
+      'integrations',
       'variables',
       'assets',
       'cms',
@@ -107,10 +109,12 @@ describe('Prop Schema rail (#393)', () => {
     expect(tabs).toEqual([
       'prop-schema',
       'pages',
+      'sitemap',
       'navigator',
       'layouts',
       'components',
       'framework',
+      'integrations',
       'variables',
       'assets',
       'cms',

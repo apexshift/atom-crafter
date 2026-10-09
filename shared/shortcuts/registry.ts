@@ -342,6 +342,22 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'toggleIntegrationsPanel',
+    label: 'Integrations',
+    description: 'Show or hide the Integrations panel.',
+    keys: ['Alt+I'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
+    id: 'toggleSiteMapPanel',
+    label: 'Site Map',
+    description: 'Show or hide the Site Map panel.',
+    keys: ['Alt+M'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'toggleHistoryPanel',
     label: 'History',
     description: 'Show or hide the History panel.',

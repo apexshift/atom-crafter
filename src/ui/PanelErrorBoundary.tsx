@@ -1,3 +1,4 @@
+// consumer: Panel.View error boundary — catches render failures and shows an error fallback
 import React from 'react';
 import type { ReactNode } from 'react';
 

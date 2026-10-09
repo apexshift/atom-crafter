@@ -83,6 +83,8 @@ import CmsView from "./panels/CmsView.jsx";
 import ContentView from "./panels/ContentView.jsx";
 import VariablesPanel from "./panels/VariablesPanel.jsx";
 import FrameworkPanel from "./panels/FrameworkPanel.jsx";
+import IntegrationsPanel from "./panels/IntegrationsPanel.jsx";
+import SiteMapPanel from "./panels/SiteMapPanel.jsx";
 import VariablesView from "./panels/VariablesView.jsx";
 import {
   getElementSchema,
@@ -4313,6 +4315,23 @@ export default function App() {
                     onDeleteFolder={deletePageFolder}
                   />
             </Panel.View>
+            <Panel.View id="sitemap">
+                  <SiteMapPanel
+                    scan={scan}
+                    currentPage={
+                      currentPage?.path && typeof currentPage.route === "string"
+                        ? {
+                            path: currentPage.path,
+                            name: currentPage.name,
+                            route: currentPage.route,
+                          }
+                        : null
+                    }
+                    injectedRoutes={injectedRoutes}
+                    onSelectRoute={selectRoute}
+                    onSelect={selectPage}
+                  />
+            </Panel.View>
             <Panel.View id="navigator" data-tour="navigator-panel">
                   <StructurePanel
                     pageState={pageState}
@@ -4439,6 +4458,9 @@ export default function App() {
             </Panel.View>
             <Panel.View id="framework">
                   <FrameworkPanel project={project} showToast={showToast} />
+            </Panel.View>
+            <Panel.View id="integrations">
+                  <IntegrationsPanel project={project} />
             </Panel.View>
             <Panel.View id="history" title={<h2>History</h2>}>
                   <HistoryPanel

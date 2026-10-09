@@ -195,6 +195,7 @@ export const ipc = {
     watch:          (payload?: unknown) => invoke(() => window.bridge.watchProject(payload), 'project/unknown'),
     resolveImport:  (payload?: unknown) => invoke(() => window.bridge.resolveImport(payload), 'project/unknown'),
     injectedRoutes: (payload?: unknown) => invoke(() => window.bridge.injectedRoutes(payload), 'project/unknown'),
+    integrations:   () => invoke(() => window.bridge.integrationsData(), 'project/unknown'),
     pending:        (payload?: unknown) => invoke(() => window.bridge.pendingProject(payload), 'project/unknown'),
     close:          (payload?: unknown) => invoke(() => window.bridge.closeProject(payload), 'project/unknown'),
   },

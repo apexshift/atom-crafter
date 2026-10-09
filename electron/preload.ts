@@ -2040,6 +2040,7 @@ if (process.isMainFrame) {
     renameComponentProperty: invoke('component:renameProperty'),
     dynamicPaths: invoke('page:dynamicPaths'),
     injectedRoutes: invoke('project:injectedRoutes'),
+    integrationsData: invoke('project:integrations'),
     sampleEntry: invoke('content:sampleEntry'),
 
     // Dev server
