@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc/ipc';
+import { confirmDialog } from '../ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
   CloseIcon,
@@ -1082,6 +1083,31 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     }
   };
 
+  const handleDeleteEntry = async () => {
+    if (!entry) return;
+    const deletedSel = sel;
+    const title = entry.title ?? entry.id;
+    const confirmed = await confirmDialog({
+      title: `Move "${title}" to Trash?`,
+      confirmLabel: 'Move to Trash',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      const result = await ipc.content.deleteEntry({ projectPath: project.path, entryFile: entry.file });
+      if (!result.ok) throw new Error(result.error.message);
+      setState((s) => {
+        if (!s) return s;
+        const next = (s.entries || []).filter((_, i) => i !== deletedSel);
+        return { ...s, entries: next };
+      });
+      setSel(Math.min(deletedSel, Math.max(0, entries.length - 2)));
+      onSaved?.();
+    } catch (err) {
+      showToast?.(cleanMessage(err), 'error');
+    }
+  };
+
   return (
     <div className={`cms-view content-view ${hidden ? 'hidden' : ''}`}>
       <div className="cms-items">
@@ -1134,6 +1160,11 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
               onClick={() => setRename({ to: entry.id, plan: null, error: null })}
             >
               {entry.id}
+            </button>
+          )}
+          {entry && !readOnly && canCreateEntries && (
+            <button className="ghost danger" title="Move to Trash" onClick={handleDeleteEntry}>
+              <TrashIcon size={13} />
             </button>
           )}
           <span className="cms-detail-path">{entry ? entry.file : state.collection?.loader?.file || ''}</span>

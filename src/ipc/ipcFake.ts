@@ -315,6 +315,8 @@ export const ipcFake: AvbBridge = {
   contentTargets: resolve,
   contentRenamePlan: resolve,
   renameContentEntry: resolve,
+  createContentEntry: resolve,
+  deleteContentEntry: resolve,
   setCmsMeta: resolve,
   onCmsChanged: unsub,
 
