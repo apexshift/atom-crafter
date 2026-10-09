@@ -1,3 +1,4 @@
+import './PropsPanel.css';
 import React, { useEffect, useRef, useState } from 'react';
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { elementIcon } from '../icons/index.ts';

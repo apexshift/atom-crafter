@@ -6,6 +6,7 @@ import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import '../style-panel/utilities.css';
 import '../style-panel/embed-editor.css';
+import './StylePanel.css';
 import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';

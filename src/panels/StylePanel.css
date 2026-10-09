@@ -1,0 +1,151 @@
+/* Style panel host and portal hooks.
+   Imported by StylePanel.tsx so these rules travel with the component. */
+
+/* Palette */
+/* Style-panel popups (clip path, transitions, background, grid) portal to
+   <body> and share one backdrop. moden sized them to the window because there
+   the panel WAS the window; here the panel is a right-hand column, so bind the
+   backdrop to its published box and let each sheet fill that.
+
+   The zoom matters: sheets that re-apply moden's 0.75 panel zoom render at 75%
+   of their layout width, so those are widened by 1/0.75 to land back at exactly
+   the panel width. Sheets without zoom take the width as-is. */
+body > .embed-editor_bg-modal-backdrop {
+  left: var(--style-panel-left, 0);
+  top: var(--style-panel-top, 0);
+  right: auto;
+  bottom: auto;
+  width: var(--style-panel-width, 100vw);
+  height: var(--style-panel-height, 100vh);
+  justify-content: center;
+}
+body > .embed-editor_bg-modal-backdrop > .embed-editor_clip-modal,
+body > .embed-editor_bg-modal-backdrop > .embed-editor_bg-modal {
+  width: calc(100% / 0.75);
+  max-width: calc(100% / 0.75);
+}
+body > .embed-editor_bg-modal-backdrop > .embed-editor_ease-modal,
+body > .embed-editor_bg-modal-backdrop > .embed-editor_grid-modal {
+  width: 100%;
+  max-width: 100%;
+}
+/* A popup opened from somewhere OTHER than the style panel (the variables
+   sheet passes its own box — see the `frame` prop) can't live in the style
+   panel's coordinates: its box is in window ones, and measured against a
+   backdrop pinned to the panel it landed off the right of the screen, taking
+   the app's layout with it. Framed popups get the whole window to sit in, and
+   place themselves inside it. */
+body > .embed-editor_bg-modal-backdrop.is-framed {
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: auto;
+}
+body > .embed-editor_bg-modal-backdrop.is-framed > .embed-editor_ease-modal {
+  width: auto;
+  max-width: none;
+}
+/* The provenance card sizes to its content (up to 320px in moden, wider than
+   this panel) — cap it at the panel too. Its left edge is clamped to the panel
+   in ProvenancePopover. */
+body > .embed-editor_provenance {
+  max-width: var(--style-panel-width, 320px);
+}
+
+/* The panel is moden's markup, styled by moden's CSS — which assumes moden's
+   reset, where a button is an unstyled box. This app styles bare <button> and
+   <input> globally (centred inline-flex, filled, rounded, full-width inputs),
+   and those opinions land on every control inside the panel: section titles
+   come out centred, spacing values grow pill backgrounds. Re-apply the reset
+   the panel was written against, scoped to it, so its own CSS governs.
+
+   `.style-panel-surface` is the same scope for the parts of the panel that are
+   NOT inside the host: every popover and modal it opens portals to <body> to
+   escape clipping, and lands outside `.style-panel-host` — where this reset
+   stops and the global rules start again. That is exactly what happened to the
+   grid settings modal: its track rows centred their own labels, and hovering a
+   row painted a pill around the inner button instead of the row. Same defect
+   the comment above describes, one portal away from the fix. */
+:where(.style-panel-host, .style-panel-surface) button {
+  /* moden's reset … */
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  /* … plus the declarations this app adds on top, returned to default.
+     `display: revert` is the important one: as inline-flex with
+     justify-content:center every button centred its own content, which is
+     what pushed the section titles to the middle. Back at the UA default a
+     button shrink-wraps, and moden's CSS sets flex where it wants it. */
+  display: revert;
+  justify-content: normal;
+  align-items: normal;
+  gap: normal;
+  border-radius: 0;
+  transition: none;
+}
+:where(.style-panel-host, .style-panel-surface) input,
+:where(.style-panel-host, .style-panel-surface) textarea,
+:where(.style-panel-host, .style-panel-surface) select {
+  font: inherit;
+  color: inherit;
+  width: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  transition: none;
+}
+:where(.style-panel-host, .style-panel-surface) img,
+:where(.style-panel-host, .style-panel-surface) svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* The style panel expects the shell around it to supply padding and to be the
+   single scroll container — its own root sets neither (see .app_body in moden).
+   Reproduce that here: pad the sides, scroll vertically, clip horizontally so a
+   long selector chip can't push the whole panel sideways. */
+/* The panel kit runs its own z-index scale (--z-modal: 1000, --z-tooltip: 10000)
+   which is unrelated to this app's (max ~600), so its sticky header at
+   --z-modal + 1 would paint over app chrome like the floating .code-window
+   (250). `isolation` makes the host a stacking context, keeping those values
+   internal — panel vs app order is then decided here, in app terms. Its
+   popovers are unaffected: every one of them portals to <body>. */
+.style-panel-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+/* While a popup is open the panel under it doesn't scroll: a menu or a colour
+   picker is positioned against its anchor at the moment it opens, so scrolling
+   the field out from under it leaves the two in different places. The gutter
+   below is `stable`, so losing the scrollbar costs no layout — the panel simply
+   stops moving. A popup with a list of its own still scrolls, since the pointer
+   is over it rather than over this. */
+.style-panel-host.is-locked > * {
+  overflow-y: hidden;
+}
+.style-panel-host > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-5, 16px);
+  overflow-x: clip;
+  overflow-y: auto;
+  /* Same gutter as the Settings tab: opening a section pushes past the fold,
+     and without this the whole tab jogs sideways when the bar appears — and
+     again when switching tabs, since the two would disagree by 8px. */
+  scrollbar-gutter: stable;
+}
+
+.embed-editor_varconnect.is-multiline {
+  display: block;
+  width: 100%;
+}

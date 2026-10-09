@@ -1,0 +1,42 @@
+/* Fluid type accessibility badge — imported by FluidBadge.tsx. */
+
+/* A badge beside a clamp() that a reader cannot enlarge: red where the value
+   never doubles at 500% zoom, orange where it ignores the reader's font size.
+   The message itself is drawn on the document (see FluidBadge), because the
+   column the badge sits in scrolls and would crop it. */
+.fluid-badge {
+  --fluid-badge-size: 13px;
+  flex-shrink: 0;
+  width: var(--fluid-badge-size);
+  height: var(--fluid-badge-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: help;
+}
+.fluid-badge.is-error {
+  color: var(--fluid-badge-error-color);
+  cursor: pointer;
+}
+.fluid-badge.is-warning {
+  color: var(--fluid-badge-warning-color);
+}
+.fluid-badge-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fluid-badge-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fluid-tip-more {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-selection-bg);
+}

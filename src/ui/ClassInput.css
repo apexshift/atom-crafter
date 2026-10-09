@@ -1,0 +1,74 @@
+/* Class tag input — imported by ClassInput.tsx. */
+
+.class-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-bg-inset);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 6px;
+  min-height: 32px;
+  cursor: text;
+  transition:
+    border-color 0.1s,
+    background 0.1s;
+}
+.class-input:hover {
+  background: var(--color-bg-hover);
+}
+.class-input.focused {
+  border-color: var(--color-selection-bg);
+  background: var(--color-bg-inset);
+}
+.class-tag {
+  background: var(--color-selection-bg);
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.class-input-field,
+.class-input-field:hover,
+.class-input-field:focus {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  width: 2ch;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+/* Empty caret between tags: just wide enough for the cursor, and swallow
+   the flex gap on both sides so tags keep their normal spacing. */
+.class-input-field.empty {
+  width: 2px;
+  margin: 0 -4px;
+}
+.popup-surface.class-suggest {
+  z-index: 500;
+}
+/* The open tag stays lit while its family menu is up, so it's clear which
+   class the list belongs to when several are on the element. */
+.class-tag.open {
+  box-shadow:
+    0 0 0 2px var(--color-bg-inset),
+    0 0 0 3px var(--color-selection-bg);
+}
+/* Sized to its longest class rather than to the field: a family menu is a
+   short list of near-identical names, and stretching it to the panel width
+   reads as a different control than the suggestion list. */
+.popup-surface.class-family {
+  z-index: 500;
+  min-width: 120px;
+  max-height: 300px;
+  overflow-y: auto;
+}

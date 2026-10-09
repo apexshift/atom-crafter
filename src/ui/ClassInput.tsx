@@ -1,3 +1,4 @@
+import './ClassInput.css';
 import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';

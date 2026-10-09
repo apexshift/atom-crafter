@@ -1,3 +1,4 @@
+import './FluidBadge.css';
 import React from 'react';
 import Tooltip from './Tooltip.tsx';
 import { ErrorIcon, WarningIcon } from '../icons/index.ts';
