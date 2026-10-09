@@ -143,3 +143,10 @@ App (`clampDockHeight`).
   `source` must match on-disk text exactly, or the write is rejected as a
   conflict. Any new caller of `useComponentProperties`'s save must go through
   the hook rather than reimplementing the read-then-write.
+- **CSS co-location**: Panel-specific CSS lives alongside its panel here in
+  `src/panels/`, not in `src/styles.css`. `Panel.css` covers shared panel
+  chrome (rail, shell, section-block); `manager-views.css` covers all
+  Manager-panel views. Both are imported once from `App.tsx`. New Manager CSS
+  goes into `manager-views.css`; Inspector CSS stays in `src/styles.css` (or a
+  future `inspector-views.css` when that beachhead is claimed). Do not add
+  panel-scoped rules back to `src/styles.css`.

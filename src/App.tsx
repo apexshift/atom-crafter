@@ -6,6 +6,8 @@ import React, {
   useRef,
   useState,
 } from "react";
+import './panels/Panel.css';
+import './panels/manager-views.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import PagesPanel from "./panels/PagesPanel.jsx";
 import PalettePanel from "./panels/PalettePanel.jsx";
