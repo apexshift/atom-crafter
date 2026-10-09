@@ -6,7 +6,7 @@
 // usePageModel.pushCommand already records for multi-file CSS edits.
 
 import { ipc } from '../ipc/ipc';
-import { styleRepo } from '../repos/styleRepo';
+import { styleRepo, type StyleRepo } from '../repos/styleRepo';
 import type { Breakpoint } from './breakpointEditing';
 import {
   countRulesInFile,
@@ -30,22 +30,25 @@ export type BreakpointActionResult = {
 
 type ModelFile = { path: string; kind: 'css' | 'astro'; text: string };
 
-async function loadModelFiles(): Promise<ModelFile[]> {
+type Deps = { styleRepo: StyleRepo };
+const realDeps: Deps = { styleRepo };
+
+async function loadModelFiles(deps: Deps): Promise<ModelFile[]> {
   const listed = await ipc.breakpoints.listModelFiles();
   if (!listed.ok) return [];
   const files = listed.value?.files ?? [];
   const out: ModelFile[] = [];
   for (const f of files) {
-    const read = await styleRepo.readFile(f.path);
+    const read = await deps.styleRepo.readFile(f.path);
     if (!read.ok || typeof read.value?.css !== 'string') continue;
     out.push({ path: f.path, kind: f.kind, text: read.value.css });
   }
   return out;
 }
 
-async function writeFiles(texts: Record<string, string>): Promise<void> {
+async function writeFiles(texts: Record<string, string>, deps: Deps): Promise<void> {
   for (const [filePath, css] of Object.entries(texts)) {
-    const res = await styleRepo.writeFile({ filePath, css });
+    const res = await deps.styleRepo.writeFile({ filePath, css });
     if (!res.ok) throw new Error(res.error.message);
   }
 }
@@ -64,7 +67,7 @@ function platformUndoHint(): string {
 
 /** Scope the delete confirmation quotes ("affects N rules across M files"). */
 export async function measureDeleteImpact(breakpointId: string): Promise<{ rules: number; files: number }> {
-  const files = await loadModelFiles();
+  const files = await loadModelFiles(realDeps);
   const impacts: FileImpact[] = files.map((f) => ({
     path: f.path,
     rules: countRulesInFile(f.text, f.kind, breakpointId),
@@ -74,7 +77,7 @@ export async function measureDeleteImpact(breakpointId: string): Promise<{ rules
 
 type Patch = { before: Record<string, string>; after: Record<string, string>; beforeBreakpoints: Breakpoint[]; afterBreakpoints: Breakpoint[] };
 
-function commandFromPatch(label: string, patch: Patch): UndoCommand | null {
+function commandFromPatch(label: string, patch: Patch, deps: Deps): UndoCommand | null {
   const paths = Object.keys(patch.after);
   if (!paths.length && patch.beforeBreakpoints === patch.afterBreakpoints) return null;
   return {
@@ -82,12 +85,12 @@ function commandFromPatch(label: string, patch: Patch): UndoCommand | null {
     undo: async () => {
       setBreakpoints(patch.beforeBreakpoints);
       await ipc.breakpoints.write({ breakpoints: patch.beforeBreakpoints });
-      if (Object.keys(patch.before).length) await writeFiles(patch.before);
+      if (Object.keys(patch.before).length) await writeFiles(patch.before, deps);
     },
     redo: async () => {
       setBreakpoints(patch.afterBreakpoints);
       await ipc.breakpoints.write({ breakpoints: patch.afterBreakpoints });
-      if (Object.keys(patch.after).length) await writeFiles(patch.after);
+      if (Object.keys(patch.after).length) await writeFiles(patch.after, deps);
     },
   };
 }
@@ -97,8 +100,9 @@ export async function runSetBase(
   current: Breakpoint[],
   next: Breakpoint[],
   label: string,
+  deps: Deps = realDeps,
 ): Promise<BreakpointActionResult> {
-  const files = await loadModelFiles();
+  const files = await loadModelFiles(deps);
   // Capture models BEFORE flipping BREAKPOINTS so root-level rules keep their
   // old base id (see style-model base-flip tests).
   const preserved = new Map<string, { kind: 'css' | 'astro'; text: string; model?: StyleModel; models?: Array<StyleModel | null> }>();
@@ -127,7 +131,7 @@ export async function runSetBase(
     before[filePath] = entry.text;
     after[filePath] = nextText;
   }
-  if (Object.keys(after).length) await writeFiles(after);
+  if (Object.keys(after).length) await writeFiles(after, deps);
 
   return {
     breakpoints: next,
@@ -136,7 +140,7 @@ export async function runSetBase(
       after,
       beforeBreakpoints,
       afterBreakpoints: next,
-    }),
+    }, deps),
     toast: { msg: `Base changed to ${label} — ${platformUndoHint()}`, kind: 'info' },
   };
 }
@@ -145,8 +149,9 @@ export async function runSetBase(
 export async function runPauseToggle(
   current: Breakpoint[],
   next: Breakpoint[],
+  deps: Deps = realDeps,
 ): Promise<BreakpointActionResult> {
-  const files = await loadModelFiles();
+  const files = await loadModelFiles(deps);
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
   await persistBreakpoints(next);
 
@@ -158,7 +163,7 @@ export async function runPauseToggle(
     before[f.path] = f.text;
     after[f.path] = nextText;
   }
-  if (Object.keys(after).length) await writeFiles(after);
+  if (Object.keys(after).length) await writeFiles(after, deps);
 
   return {
     breakpoints: next,
@@ -167,7 +172,7 @@ export async function runPauseToggle(
       after,
       beforeBreakpoints,
       afterBreakpoints: next,
-    }),
+    }, deps),
   };
 }
 
@@ -176,8 +181,9 @@ export async function runDeleteBreakpoint(
   current: Breakpoint[],
   next: Breakpoint[],
   breakpointId: string,
+  deps: Deps = realDeps,
 ): Promise<BreakpointActionResult> {
-  const files = await loadModelFiles();
+  const files = await loadModelFiles(deps);
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
 
   const before: Record<string, string> = {};
@@ -190,7 +196,7 @@ export async function runDeleteBreakpoint(
   }
 
   await persistBreakpoints(next);
-  if (Object.keys(after).length) await writeFiles(after);
+  if (Object.keys(after).length) await writeFiles(after, deps);
 
   return {
     breakpoints: next,
@@ -199,6 +205,6 @@ export async function runDeleteBreakpoint(
       after,
       beforeBreakpoints,
       afterBreakpoints: next,
-    }),
+    }, deps),
   };
 }

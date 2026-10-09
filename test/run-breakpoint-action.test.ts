@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
 import { runDeleteBreakpoint, runSetBase } from '../src/breakpoints/runBreakpointAction.ts';
+import { makeStyleRepo } from '../src/repos/styleRepo.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
@@ -37,23 +38,22 @@ vi.mock('../src/ipc/ipc', () => ({
       }),
       write: async () => ({ ok: true, value: { ok: true } }),
     },
-    style: { readFile: async () => ({}), writeFile: async () => ({}) },
   },
 }));
 
-vi.mock('../src/repos/styleRepo', () => ({
-  styleRepo: {
-    readFile: async (filePath: string) => ({
-      ok: true as const,
-      value: { css: files.get(filePath) ?? '' },
-    }),
-    writeFile: async ({ filePath, css }: { filePath: string; css: string }) => {
-      writes.push({ path: filePath, css });
-      files.set(filePath, css);
-      return { ok: true as const, value: { ok: true } };
-    },
+const fakeStyleRepo = makeStyleRepo({
+  listFiles: async () => ({ ok: true as const, value: { files: [] } }),
+  listAstroFiles: async () => ({ ok: true as const, value: { files: [] } }),
+  readFile: async (filePath: string) => ({
+    ok: true as const,
+    value: { css: files.get(filePath) ?? '' },
+  }),
+  writeFile: async ({ filePath, css }: { filePath: string; css: string }) => {
+    writes.push({ path: filePath, css });
+    files.set(filePath, css);
+    return { ok: true as const, value: { ok: true } };
   },
-}));
+});
 
 afterEach(() => {
   files.clear();
@@ -77,7 +77,7 @@ describe('runDeleteBreakpoint — grouped undo', () => {
     files.set(path, original);
     const current = DEFAULT_BREAKPOINTS;
     const next = deleteBreakpoint(current, TABLET);
-    const result = await runDeleteBreakpoint(current, next, TABLET);
+    const result = await runDeleteBreakpoint(current, next, TABLET, { styleRepo: fakeStyleRepo });
     expect(result.command).not.toBeNull();
     expect(getModelValue(readModelFromRoot(postcss.parse(files.get(path)!)), '.hero', TABLET, '', 'color')).toBeUndefined();
 
@@ -96,7 +96,7 @@ describe('runSetBase — toast + recompile', () => {
     files.set(path, seedCss());
     const current = DEFAULT_BREAKPOINTS;
     const next = setBaseBreakpoint(current, 'mobile-portrait');
-    const result = await runSetBase(current, next, 'Mobile portrait');
+    const result = await runSetBase(current, next, 'Mobile portrait', { styleRepo: fakeStyleRepo });
     expect(result.toast?.msg).toMatch(/Base changed to Mobile portrait/);
     expect(files.get(path)!).toContain('(min-width: 768px)');
   });
