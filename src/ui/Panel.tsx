@@ -19,6 +19,7 @@ import Rail, { type RailTab } from './Rail.tsx';
 import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../workspace/useWorkspaceStore.ts';
 import { matchEvent } from '../shortcuts/matcher.ts';
 import { AppModeContext } from '../shortcuts/appModeContext.ts';
+import PanelErrorBoundary from './PanelErrorBoundary.tsx';
 
 export type ViewRegistration = {
   title?: ReactNode;
@@ -168,7 +169,7 @@ function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }
         tabIndex={0}
         hidden={!isActive}
       >
-        {children}
+        <PanelErrorBoundary>{children}</PanelErrorBoundary>
       </div>
     </PanelViewIdContext.Provider>
   );
