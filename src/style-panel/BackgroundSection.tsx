@@ -866,6 +866,8 @@ export default function BackgroundSection() {
         </LayerEditorModal>
       ) : null}
 
+      <hr className="u-divider" />
+
       {/* Colour — painted behind every layer. */}
       <div className="embed-editor_size-row">
         <BgField {...props} prop="background-color" label="Color" placeholder="transparent" swatchLabel="Background color" />

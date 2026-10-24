@@ -552,6 +552,7 @@ export default function BordersSection() {
   return (
     <div className="embed-editor_borders">
       <RadiusControl {...props} />
+      <hr className="u-divider" />
       <div className="embed-editor_border-heading">Borders</div>
       <BorderControl {...props} />
     </div>

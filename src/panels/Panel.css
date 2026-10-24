@@ -292,12 +292,11 @@
 /* Sections inside .panel__body__view need to bleed past its 8px side padding so
    their borders run edge-to-edge like the style panel. Header and body
    content get the 8px back as their own padding. */
-.panel__body__view .section-block {
+/* .panel__body__view .section-block {
   margin: 0 -8px;
-}
+} */
 .panel__body__view .section-block-header {
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-inline: var(--space-4);
 }
 .panel__body__view .section-block-body {
   padding-left: 8px;
@@ -313,7 +312,7 @@
   align-items: center;
   gap: 4px;
   width: 100%;
-  padding: 12px 0;
+  padding: var(--space-4) 0;
 }
 
 /* The title button fills the row so the click target is wide. Only the chevron
@@ -342,9 +341,13 @@
   background: transparent;
 }
 
+.section-block-toggle[aria-expanded="true"] .section-block-title {
+  font-weight: 500;
+  text-decoration: underline;
+}
+
 .section-block-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--font-size-md);
   color: var(--color-text-primary);
 }
 

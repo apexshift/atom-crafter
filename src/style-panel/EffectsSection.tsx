@@ -1098,10 +1098,12 @@ export default function EffectsSection() {
           ariaLabel="Outline style"
         />
       </div>
-      <div className="embed-editor_size-row">
-        <EffLabel label="Width" prop="outline-width" props={props} />
-        <div className="embed-editor_eff-outline-pair">
+      <div className="embed-editor_size-grid">
+        <div className="embed-editor_size-cell">
+          <EffLabel label="Width" prop="outline-width" props={props} />
           <LiveText prop="outline-width" placeholder="0" props={props} />
+        </div>
+        <div className="embed-editor_size-cell">
           <EffLabel label="Offset" prop="outline-offset" props={props} />
           <LiveText prop="outline-offset" placeholder="0" props={props} />
         </div>
@@ -1113,11 +1115,15 @@ export default function EffectsSection() {
         </div>
       </div>
 
+      <hr className="u-divider" />
+
       <BoxShadowsRow props={props} />
       <TransformsRow props={props} />
       <TransitionsRow props={props} />
       <FiltersRow prop="filter" label="Filters" props={props} />
       <FiltersRow prop="backdrop-filter" label="Backdrop filters" props={props} />
+
+      <hr className="u-divider" />
 
       <ClipPathRow props={props} />
 

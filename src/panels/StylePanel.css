@@ -136,13 +136,14 @@ body > .embed-editor_provenance {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: var(--space-5, 16px);
+  /* padding: var(--space-5, 16px); */
+  padding-block: var(--space-3, 6px);
   overflow-x: clip;
   overflow-y: auto;
   /* Same gutter as the Settings tab: opening a section pushes past the fold,
      and without this the whole tab jogs sideways when the bar appears — and
      again when switching tabs, since the two would disagree by 8px. */
-  scrollbar-gutter: stable;
+  /* scrollbar-gutter: stable; */
 }
 
 .embed-editor_varconnect.is-multiline {

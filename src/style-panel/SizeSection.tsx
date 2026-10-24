@@ -1,5 +1,5 @@
 import Button from '../ui/Button.tsx'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { createPortal } from 'react-dom'
@@ -823,9 +823,9 @@ export default function SizeSection() {
     <div className="embed-editor_size">
       <div className="embed-editor_size-grid">
         {LENGTH_FIELDS.map((field) => (
-          <Fragment key={field.prop}>
+          <div key={field.prop} className="embed-editor_size-cell">
             <LivePropField prop={field.prop} label={field.label} placeholder={field.placeholder} {...props} />
-          </Fragment>
+          </div>
         ))}
       </div>
       <OverflowField {...props} />

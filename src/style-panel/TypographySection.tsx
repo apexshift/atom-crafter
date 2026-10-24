@@ -1019,9 +1019,9 @@ function ColumnsRow(props: Props) {
   return (
     <div className="embed-editor_columns">
       <div className="embed-editor_type-triple">
-        <StackedField prop="letter-spacing" label="Letter spacing" placeholder="0em" {...props} />
-        <StackedField prop="text-indent" label="Text indent" placeholder="0px" {...props} />
-        <StackedField prop="column-count" label="Columns" placeholder="Auto" {...props} />
+        <StackedField prop="letter-spacing" label="LS" placeholder="0em" {...props} />
+        <StackedField prop="text-indent" label="TI" placeholder="0px" {...props} />
+        <StackedField prop="column-count" label="Cols" placeholder="Auto" {...props} />
       </div>
       <MorePopover title="Columns" active={anySet} busy={props.busy}>
         <ColumnsPopover {...props} />
@@ -1441,6 +1441,7 @@ export default function TypographySection() {
   const props: Props = useStylePanelContext()
   return (
     <div className="embed-editor_size embed-editor_type">
+      {/* Font identity */}
       <FontFamilyField {...props} />
       <WeightField {...props} />
       <div className="embed-editor_size-grid">
@@ -1448,17 +1449,33 @@ export default function TypographySection() {
         <TextField prop="line-height" label="Height" placeholder="1.5" {...props} />
       </div>
       <ColorField {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Text layout */}
       <AlignRow {...props} />
-      <DecorRow {...props} />
       <ColumnsRow {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Decoration & style transforms */}
+      <DecorRow {...props} />
       <div className="embed-editor_type-triple embed-editor_type-segs">
-        <SegCell prop="font-style" label="Italicize" ariaLabel="Font style" options={ITALIC_OPTIONS} fallback="normal" {...props} />
-        <SegCell prop="text-transform" label="Capitalize" ariaLabel="Text transform" options={TRANSFORM_OPTIONS} fallback="none" {...props} />
+        <SegCell prop="font-style" label="Style" ariaLabel="Font style" options={ITALIC_OPTIONS} fallback="normal" {...props} />
+        <SegCell prop="text-transform" label="Case" ariaLabel="Text transform" options={TRANSFORM_OPTIONS} fallback="none" {...props} />
         <SegCell prop="direction" label="Direction" ariaLabel="Text direction" options={DIRECTION_OPTIONS} fallback="ltr" {...props} />
       </div>
+
+      <hr className="u-divider" />
+
+      {/* Overflow behaviour */}
       <BreakingRow {...props} />
       <WrapRow {...props} />
       <TruncateRow {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Stroke & shadows */}
       <StrokeRow {...props} />
       <TextShadowsRow {...props} />
     </div>

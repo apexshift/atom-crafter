@@ -1,0 +1,302 @@
+uid=2_0 RootWebArea "AtomCrafter" url="http://localhost:5173/"
+  uid=139_0 "claude.astro"
+  uid=139_1 button "index" description="Switch page"
+  uid=139_2 generic description="Dev server: on"
+  uid=139_3 button
+  uid=139_4 textbox "Preview offline" value="http://127.0.0.1:4321/"
+  uid=139_5 button "Tours"
+  uid=139_6 button "Show Code"
+  uid=139_7 button "Show Terminal"
+  uid=139_8 button "Animations"
+  uid=139_9 button "Preview the site"
+  uid=139_10 button "Open in Browser"
+  uid=139_11 button "main"
+  uid=139_12 region "Navigator"
+    uid=139_13 tab "Pages" selectable
+    uid=139_14 tab "Site Map" selectable
+    uid=139_15 tab "Navigator" selectable selected
+    uid=139_16 tab "Layouts" selectable
+    uid=139_17 tab "Components" selectable
+    uid=139_18 tab "Framework" selectable
+    uid=139_19 tab "Integrations" selectable
+    uid=139_20 tab "Variables" selectable
+    uid=139_21 tab "Assets" selectable
+    uid=139_22 tab "CMS" selectable
+    uid=139_23 tab "History" selectable
+    uid=139_24 button "Keyboard Shortcuts"
+    uid=139_25 heading "Navigator" level="2"
+    uid=141_0 button
+    uid=141_1 tabpanel "Navigator"
+      uid=141_2 tree "Page structure" orientation="vertical"
+        uid=141_3 treeitem "Frontmatter 1 import" level="1" selectable
+        uid=141_4 treeitem "Collapse html html" expandable expanded level="1" selectable
+          uid=141_5 button "Collapse html"
+        uid=141_6 treeitem "Expand head head" expandable level="2" selectable
+          uid=141_7 button "Expand head"
+        uid=141_8 treeitem "Collapse body body" expandable expanded level="2" selectable
+          uid=141_9 button "Collapse body"
+        uid=141_10 treeitem "Expand nav nav" expandable level="3" selectable
+          uid=141_11 button "Expand nav"
+        uid=141_12 treeitem "Collapse hero hero" expandable expanded level="3" selectable
+          uid=141_13 button "Collapse hero"
+        uid=146_0 treeitem "Expand h1 h1" expandable level="4" selectable
+          uid=146_1 button "Expand h1"
+        uid=146_2 treeitem "hero-sub" level="4" selectable
+        uid=146_3 treeitem "btn-primary" level="4" selectable selected
+        uid=141_14 treeitem "Collapse features features" expandable expanded level="3" selectable
+          uid=141_15 button "Collapse features"
+        uid=141_16 treeitem "h2" level="4" selectable
+        uid=141_17 treeitem "Collapse cards cards" expandable expanded level="4" selectable
+          uid=141_18 button "Collapse cards"
+        uid=141_19 treeitem "Card" level="5" selectable
+        uid=141_20 treeitem "Card" level="5" selectable
+        uid=141_21 treeitem "Card" level="5" selectable
+        uid=141_23 treeitem "Expand cta cta" expandable level="3" selectable
+          uid=141_24 button "Expand cta"
+        uid=141_25 treeitem "Expand footer footer" expandable level="3" selectable
+          uid=141_26 button "Expand footer"
+        uid=141_27 treeitem "style" level="3" selectable
+  uid=139_35 "index"
+  uid=142_0 "html"
+  uid=142_1 "body"
+  uid=146_4 "hero"
+  uid=146_5 "btn-primary"
+  uid=139_36 button "Desktop"
+  uid=139_37 button "Tablet portrait"
+  uid=139_38 button "Mobile landscape"
+  uid=139_39 button "Mobile portrait"
+  uid=139_40 button "All Breakpoints"
+  uid=139_41 button "Manage breakpoints" description="Manage breakpoints"
+  uid=139_42 button "Lock width"
+  uid=139_43 textbox "Width" value="2022"
+  uid=139_44 "H"
+  uid=139_45 textbox "Height"
+  uid=139_46 "%"
+  uid=139_47 textbox "Zoom" readonly value="100"
+  uid=139_48 Iframe "Site preview"
+    uid=139_49 RootWebArea "Atom Crafter — Visual Builder for Astro" url="http://127.0.0.1:4321/#avb-design"
+      uid=139_50 navigation
+        uid=139_51 "Atom Crafter"
+        uid=139_52 link "Features" url="http://127.0.0.1:4321/#features"
+        uid=139_54 link "Get Started" url="http://127.0.0.1:4321/#cta"
+      uid=139_56 heading "Build Astro sites without writing HTML." level="1"
+      uid=139_57 "A visual editor that writes clean, real Astro code as you design. No lock-in. No runtime overhead."
+      uid=139_58 link "See how it works" url="http://127.0.0.1:4321/#features"
+      uid=139_60 heading "Everything you need" level="2"
+      uid=139_61 "◈"
+      uid=139_62 heading "Visual CSS editor" level="3"
+      uid=139_63 "Layout, spacing, typography, effects — every CSS property in one panel. No guessing, no context switching."
+      uid=139_64 "⟳"
+      uid=139_65 heading "Live preview" level="3"
+      uid=139_66 "Changes reflect instantly in a real Astro dev server. What you see is exactly what ships."
+      uid=139_67 "◎"
+      uid=139_68 heading "Animations built in" level="3"
+      uid=139_69 "GSAP timelines, scroll triggers, and Lenis smooth scroll — add production-quality motion without a single line of code."
+      uid=139_70 heading "Ship faster, stay in control." level="2"
+      uid=139_71 "Your code. Your repo. Your design system. Atom Crafter just makes it faster to build."
+      uid=139_72 link "Download for Mac" url="http://127.0.0.1:4321/#"
+      uid=139_74 contentinfo
+        uid=139_75 "© 2026 Atom Crafter"
+  uid=146_6 "btn-primary"
+  uid=139_76 region "Style"
+    uid=139_77 tab "Show Style Panel" selectable selected
+    uid=139_78 tab "Show Settings Panel" selectable
+    uid=142_4 heading "Style" level="2"
+    uid=142_5 tabpanel "Show Style Panel"
+      uid=142_6 button "Style context" expandable haspopup="listbox"
+      uid=142_7 "a.btn-primary[data-astro-cid-lcdefpme]"
+      uid=142_8 generic "All changes saved"
+      uid=146_7 button ".btn-primary" description=".btn-primary — click to deselect"
+      uid=146_8 button ".btn-primary:hover"
+      uid=142_10 checkbox "Show global selectors (0)" disableable disabled
+      uid=142_11 "Show global selectors ("
+      uid=142_12 "0"
+      uid=142_13 ")"
+      uid=142_14 "Add custom styles in:"
+      uid=142_15 button "Style source — the Webflow class or embed edits go to" expandable haspopup="listbox"
+      uid=142_16 button "Flex/Grid Child" expandable expanded focusable focused
+      uid=142_17 button "Collapse Flex/Grid Child" expandable expanded
+      uid=150_0 "Sizing"
+      uid=150_1 radio "Shrink if needed" checked description="Shrink if needed"
+      uid=150_2 radio "Grow if possible" description="Grow if possible"
+      uid=150_3 radio "Don't shrink or grow" description="Don't shrink or grow"
+      uid=150_4 button "Customize grow and shrink behavior" description="Customize grow and shrink behavior"
+      uid=150_5 button "More flex sizing options" expandable haspopup="menu"
+      uid=150_6 "Column"
+      uid=150_7 textbox "Column Start"
+      uid=150_8 textbox "Connect Column Start to a variable"
+      uid=150_9 button "Connect Column Start to a variable" description="Connect Column Start to a variable" expandable haspopup="dialog"
+      uid=150_10 "Start"
+      uid=150_11 textbox "Column End"
+      uid=150_12 textbox "Connect Column End to a variable"
+      uid=150_13 button "Connect Column End to a variable" description="Connect Column End to a variable" expandable haspopup="dialog"
+      uid=150_14 "End"
+      uid=150_15 "Row"
+      uid=150_16 textbox "Row Start"
+      uid=150_17 textbox "Connect Row Start to a variable"
+      uid=150_18 button "Connect Row Start to a variable" description="Connect Row Start to a variable" expandable haspopup="dialog"
+      uid=150_19 "Start"
+      uid=150_20 textbox "Row End"
+      uid=150_21 textbox "Connect Row End to a variable"
+      uid=150_22 button "Connect Row End to a variable" description="Connect Row End to a variable" expandable haspopup="dialog"
+      uid=150_23 "End"
+      uid=150_24 "Align"
+      uid=150_25 radio "Auto" checked
+      uid=150_26 radio "Start"
+      uid=150_27 radio "Center"
+      uid=150_28 radio "End"
+      uid=150_29 radio "Stretch"
+      uid=150_30 radio "Baseline"
+      uid=150_31 button "More options" expandable haspopup="menu"
+      uid=150_32 "Justify"
+      uid=150_33 radio "Auto" checked
+      uid=150_34 radio "Start"
+      uid=150_35 radio "Center"
+      uid=150_36 radio "End"
+      uid=150_37 radio "Stretch"
+      uid=150_38 radio "Baseline"
+      uid=150_39 button "More options" expandable haspopup="menu"
+      uid=150_40 "Order"
+      uid=150_41 radio "Default order" checked
+      uid=150_42 radio "First"
+      uid=150_43 radio "Last"
+      uid=150_44 button "More options" expandable haspopup="menu"
+      uid=142_18 button "Layout" expandable
+      uid=148_0 image "Layout has styles on this selector"
+      uid=142_19 button "Expand Layout" expandable
+      uid=142_20 button "Spacing" expandable expanded
+      uid=142_21 button "Center horizontally (margin left and right auto)" description="Center element horizontally. Requires fixed width."
+      uid=142_22 button "Collapse Spacing" expandable expanded
+      uid=150_45 "MARGIN"
+      uid=150_46 button "2.5rem"
+      uid=150_47 button "0"
+      uid=150_48 button "0"
+      uid=150_49 button "0"
+      uid=150_50 "PADDING"
+      uid=150_51 button "0"
+      uid=150_52 button "0"
+      uid=150_53 button "0"
+      uid=150_54 button "0"
+      uid=142_23 button "Size" expandable
+      uid=148_1 image "Size has styles from another selector"
+      uid=142_25 button "Expand Size" expandable
+      uid=142_26 button "Position" expandable
+      uid=142_28 button "Expand Position" expandable
+      uid=142_29 button "Typography" expandable
+      uid=148_2 image "Typography has styles on this selector"
+      uid=142_30 button "Expand Typography" expandable
+      uid=142_31 button "Backgrounds" expandable expanded
+      uid=142_33 button "Collapse Backgrounds" expandable expanded
+      uid=145_5 "Image & gradient"
+      uid=145_6 button "Add a background layer" description="Add a layer"
+      uid=146_17 button "Color" expandable haspopup="menu"
+      uid=145_8 button "Background color"
+      uid=145_9 textbox "Color" value="#ccff3e"
+      uid=145_10 textbox "Connect Color to a variable" value="#ccff3e"
+        uid=150_55 "#ccff3e"
+      uid=145_12 button "Connect Color to a variable" description="Connect Color to a variable" expandable haspopup="dialog"
+      uid=145_13 "Clipping"
+      uid=145_14 button "Background clipping" expandable haspopup="listbox"
+      uid=142_34 button "Borders" expandable expanded
+      uid=142_35 button "Collapse Borders" expandable expanded
+      uid=149_0 button "Radius" expandable haspopup="menu"
+      uid=149_1 textbox "Border radius" value="8px"
+      uid=149_2 textbox "Connect Border radius to a variable" value="8
+px"
+        uid=150_56 "8"
+        uid=150_57 "px"
+      uid=149_5 button "Connect Border radius to a variable" description="Connect Border radius to a variable" expandable haspopup="dialog"
+      uid=149_6 "Top left"
+      uid=149_7 " radius"
+      uid=149_8 textbox "Top left radius"
+      uid=149_9 textbox "Connect Top left radius to a variable"
+      uid=149_10 button "Connect Top left radius to a variable" description="Connect Top left radius to a variable" expandable haspopup="dialog"
+      uid=149_11 "Top right"
+      uid=149_12 " radius"
+      uid=149_13 textbox "Top right radius"
+      uid=149_14 textbox "Connect Top right radius to a variable"
+      uid=149_15 button "Connect Top right radius to a variable" description="Connect Top right radius to a variable" expandable haspopup="dialog"
+      uid=149_16 "Bottom left"
+      uid=149_17 " radius"
+      uid=149_18 textbox "Bottom left radius"
+      uid=149_19 textbox "Connect Bottom left radius to a variable"
+      uid=149_20 button "Connect Bottom left radius to a variable" description="Connect Bottom left radius to a variable" expandable haspopup="dialog"
+      uid=149_21 "Bottom right"
+      uid=149_22 " radius"
+      uid=149_23 textbox "Bottom right radius"
+      uid=149_24 textbox "Connect Bottom right radius to a variable"
+      uid=149_25 button "Connect Bottom right radius to a variable" description="Connect Bottom right radius to a variable" expandable haspopup="dialog"
+      uid=149_26 "Borders"
+      uid=149_27 button "Top border"
+      uid=149_28 button "Left border"
+      uid=149_29 button "All borders" pressed
+      uid=149_30 button "Right border"
+      uid=149_31 button "Bottom border"
+      uid=149_32 "Style"
+      uid=149_33 radio "None" checked description="None"
+      uid=149_34 radio "Solid" description="Solid"
+      uid=149_35 radio "Dashed" description="Dashed"
+      uid=149_36 radio "Dotted" description="Dotted"
+      uid=149_37 button "More border style options" expandable haspopup="menu"
+      uid=149_38 "Width"
+      uid=149_39 textbox "all border width"
+      uid=149_40 textbox "Connect all border width to a variable"
+      uid=149_41 button "Connect all border width to a variable" description="Connect all border width to a variable" expandable haspopup="dialog"
+      uid=149_42 "Color"
+      uid=149_43 button "all border color"
+      uid=149_44 textbox "all border color"
+      uid=149_45 textbox "Connect all border color to a variable"
+      uid=149_46 button "Connect all border color to a variable" description="Connect all border color to a variable" expandable haspopup="dialog"
+      uid=142_36 button "Effects" expandable expanded
+      uid=142_38 button "Collapse Effects" expandable expanded
+      uid=145_15 "Blending"
+      uid=145_16 button "Blending" expandable haspopup="listbox"
+      uid=145_17 "Opacity"
+      uid=145_18 slider "Opacity" orientation="horizontal" value="100" valuemax="100" valuemin="0" valuetext=""
+      uid=145_19 textbox "Opacity percent" value="100%"
+      uid=145_20 button "Connect Opacity to a variable" description="Connect Opacity to a variable" expandable haspopup="dialog"
+      uid=145_21 "Outline"
+      uid=145_22 radio "None" checked
+      uid=145_23 radio "Solid"
+      uid=145_24 radio "Dashed"
+      uid=145_25 radio "Dotted"
+      uid=145_26 button "More options" expandable haspopup="menu"
+      uid=145_27 "Width"
+      uid=145_28 textbox "outline-width"
+      uid=145_29 textbox "Connect outline-width to a variable"
+      uid=145_30 button "Connect outline-width to a variable" description="Connect outline-width to a variable" expandable haspopup="dialog"
+      uid=145_31 "Offset"
+      uid=145_32 textbox "outline-offset"
+      uid=145_33 textbox "Connect outline-offset to a variable"
+      uid=145_34 button "Connect outline-offset to a variable" description="Connect outline-offset to a variable" expandable haspopup="dialog"
+      uid=145_35 "Color"
+      uid=145_36 button "Outline color"
+      uid=145_37 textbox "outline-color"
+      uid=145_38 textbox "Connect outline-color to a variable"
+      uid=145_39 button "Connect outline-color to a variable" description="Connect outline-color to a variable" expandable haspopup="dialog"
+      uid=145_40 "Box shadows"
+      uid=145_41 button "Add a box shadow" description="Add a shadow"
+      uid=145_42 "2D & 3D transforms"
+      uid=145_43 button "Transform settings" description="Transform settings" expandable
+      uid=145_44 button "Add a transform" description="Add a transform"
+      uid=146_20 button "Transitions" expandable haspopup="menu"
+      uid=145_46 button "Add transition" description="Add transition"
+      uid=146_21 group "Drag to reorder" description="Drag to reorder"
+      uid=146_22 button "Opacity: 0.15s" description="Edit layer"
+      uid=146_23 button "Hide layer" description="Hide"
+      uid=146_24 button "Remove layer" description="Remove layer"
+      uid=145_47 "Filters"
+      uid=145_48 button "Add a filter" description="Add a filters filter"
+      uid=146_25 "Backdrop filters"
+      uid=145_50 button "Add a filter" description="Add a backdrop filters filter"
+      uid=145_55 "Clip"
+      uid=145_56 button "None" haspopup="dialog"
+      uid=145_57 "Cursor"
+      uid=145_58 button "Cursor" expandable haspopup="listbox"
+      uid=145_59 "Events"
+      uid=145_60 radio "Auto" checked
+      uid=145_61 radio "None"
+      uid=145_62 button "More options" expandable haspopup="menu"
+      uid=142_39 button "Custom properties" expandable
+      uid=150_58 image "Custom properties has styles on this selector"
+      uid=142_41 button "Expand Custom properties" expandable
