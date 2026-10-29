@@ -321,6 +321,13 @@ canvas) and Visual docks (code dock, terminal, anim) are unmounted. Monaco theme
 the app theme.
 _Avoid_: IDE layout, code workbench, VS Code chrome
 
+**IDE session state**:
+Per-project persistence for **IDE mode**: ordered open tab paths, the active path, and
+File tree width. Stored in `localStorage` keyed by project path; written on every
+change. Dirty buffer text is never persisted. Missing paths are dropped on restore.
+_Avoid_: IDE layout cache, workspace state (too broad), Monaco view state (cursor/scroll
+are out of v1 scope)
+
 ### Style panel
 
 **Style panel host**:
