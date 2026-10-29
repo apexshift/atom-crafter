@@ -300,6 +300,19 @@ delete. Distinct from the History/commit **FileBrowser** widget, which is a diff
 surface that happens to also list files.
 _Avoid_: FileBrowser (that names the History/commit widget), file explorer, sidebar tree
 
+**Dirty buffer**:
+An open Monaco buffer in **IDE mode** whose in-memory text differs from what is on disk.
+Cleared by Cmd+S (active file) or by **Apply-on-exit**. Distinct from the page model's
+`dirty` flag in **Visual mode**.
+_Avoid_: unsaved file, modified tab (when naming the domain state)
+
+**Apply-on-exit**:
+The v1 sync contract for **IDE mode**: leaving IDE writes dirty buffers to disk (Apply)
+or abandons them (Discard), then reloads the **page model** before **Visual mode**
+continues. Cmd+S may write the active file earlier; it does not replace this boundary.
+See [ADR 0013](docs/adr/0013-ide-mode-apply-on-exit.md).
+_Avoid_: live sync (the deferred evolution), auto-apply, flush-on-toggle
+
 ### Style panel
 
 **Style panel host**:
