@@ -313,6 +313,14 @@ continues. Cmd+S may write the active file earlier; it does not replace this bou
 See [ADR 0013](docs/adr/0013-ide-mode-apply-on-exit.md).
 _Avoid_: live sync (the deferred evolution), auto-apply, flush-on-toggle
 
+**IDE shell**:
+The **IDE mode** workspace chrome: resizable **File tree** beside a custom tab strip and
+Monaco editor, plus a minimal status bar (line/col, language). Title bar keeps site
+title, **Mode toggle**, and GitChip; the Visual workspace (manager rail, inspector,
+canvas) and Visual docks (code dock, terminal, anim) are unmounted. Monaco theme follows
+the app theme.
+_Avoid_: IDE layout, code workbench, VS Code chrome
+
 ### Style panel
 
 **Style panel host**:
