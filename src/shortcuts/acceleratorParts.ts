@@ -70,7 +70,7 @@ function resolveKey(token: string, platform: Platform): string {
   if (token in map) return map[token];
   if (/^[A-Za-z]$/.test(token)) return token.toUpperCase();
   if (/^[0-9]$/.test(token)) return token;
-  if (token === '/' || token === '`') return token;
+  if (token === '/' || token === '`' || token === '\\') return token;
   if (F_KEY.test(token)) return token;
   throw new Error(
     `acceleratorParts: unrecognised token "${token}" — ` +

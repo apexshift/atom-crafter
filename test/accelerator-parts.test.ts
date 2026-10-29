@@ -47,6 +47,10 @@ describe('acceleratorParts — macOS', () => {
     expect(acceleratorParts('CmdOrCtrl+/', 'darwin')).toEqual(['⌘', '/']);
   });
 
+  test('punctuation: backslash passes through (toggleIdeMode)', () => {
+    expect(acceleratorParts('CmdOrCtrl+\\', 'darwin')).toEqual(['⌘', '\\']);
+  });
+
   test('named key: Return → ↩', () => {
     expect(acceleratorParts('CmdOrCtrl+Return', 'darwin')).toEqual(['⌘', '↩']);
   });

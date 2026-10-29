@@ -96,6 +96,17 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'project',
     scope: ['!modal'],
   },
+  // Mode toggle (#590): renderer-delivered. No `not-in-code-editor` — must be
+  // heard while Monaco / the code dock has focus. Applicability (project open)
+  // lives in the Compositor handler.
+  {
+    id: 'toggleIdeMode',
+    label: 'Toggle IDE Mode',
+    description: 'Switch between Visual mode and IDE mode.',
+    keys: ['CmdOrCtrl+\\'],
+    category: 'project',
+    scope: ['!modal'],
+  },
 
   // `editing` — the first four are unscoped because they are heard everywhere
   // and then *routed*: a focused field is handed back its own undo, copy and

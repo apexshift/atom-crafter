@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import './panels/Panel.css';
 import './panels/manager-views.css';
@@ -163,6 +164,12 @@ import type {
 } from "./panels/PalettePanel.tsx";
 import type { SpacingBand } from "./canvas/spacingBands.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
+import {
+  createIdeModeController,
+  type EditorMode,
+} from "./ide/ideModeController.ts";
+import ModeToggle from "./ide/ModeToggle.tsx";
+import IdeShell from "./ide/IdeShell.tsx";
 import {
   matchEvent,
   commandIsActive,
@@ -1073,6 +1080,81 @@ export default function App() {
 
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
+
+  // IDE mode controller (#590): flush / reload injected via refs so the
+  // Compositor owns the wiring and the controller stays independently testable.
+  const flushVisualRef = useRef(flushSave);
+  flushVisualRef.current = flushSave;
+  const reloadPageModelRef = useRef(reloadFromDisk);
+  reloadPageModelRef.current = reloadFromDisk;
+  const ideController = useMemo(
+    () =>
+      createIdeModeController({
+        flushVisual: () => flushVisualRef.current(),
+        reloadPageModel: () => reloadPageModelRef.current(),
+      }),
+    [],
+  );
+  const editorMode = useSyncExternalStore(
+    ideController.subscribe,
+    ideController.getMode,
+    ideController.getMode,
+  );
+  const ideMode = editorMode === "ide";
+
+  const closeVisualDocks = useCallback(() => {
+    setCodeOpen(false);
+    setTermOpen(false);
+    setAnimOpen(false);
+  }, []);
+
+  const enterIdeMode = useCallback(async () => {
+    const result = await ideController.enterIde();
+    if (!result.ok) {
+      showToast(result.error || "Couldn’t enter IDE mode", "error");
+      return;
+    }
+    closeVisualDocks();
+  }, [ideController, showToast, closeVisualDocks]);
+
+  const leaveIdeModeClean = useCallback(async () => {
+    const result = await ideController.leaveClean();
+    if (!result.ok) {
+      showToast(result.error || "Couldn’t leave IDE mode", "error");
+    }
+  }, [ideController, showToast]);
+
+  const requestEditorMode = useCallback(
+    async (next: EditorMode) => {
+      if (next === "ide") await enterIdeMode();
+      else await leaveIdeModeClean();
+    },
+    [enterIdeMode, leaveIdeModeClean],
+  );
+
+  const toggleIdeMode = useCallback(async () => {
+    if (ideController.getMode() === "ide") await leaveIdeModeClean();
+    else await enterIdeMode();
+  }, [ideController, enterIdeMode, leaveIdeModeClean]);
+
+  // Drop IDE mode when the project closes — no reload; there is nothing to show.
+  useEffect(() => {
+    if (!project) ideController.resetToVisual();
+  }, [project, ideController]);
+
+  useEffect(() => { // [workspace]
+    const onKey = (e: KeyboardEvent) => {
+      if (!usePageStore.getState().project) return;
+      const id = matchEvent(e, appModeRef.current);
+      if (id !== "toggleIdeMode") return;
+      e.preventDefault();
+      e.stopPropagation();
+      void toggleIdeMode();
+    };
+    // global-shortcut: toggleIdeMode (⌘\) — capture so code editors cannot swallow it.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [toggleIdeMode]);
 
   useEffect(() => { // [dev-server]
     const offProgress = ipc.dev.onProgress((data: unknown) => {
@@ -4045,227 +4127,236 @@ export default function App() {
       >
         <div className="titlebar">
           <span className="app-title">{project.name}</span>
-          <span className="spacer" />
-          {editStack.length > 1 ? (
-            <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
-              <button
-                className="page-switch-btn comp-back"
-                aria-label={BY_ID["backOutOfComponent"].label}
-                onClick={closeComponent}
-              >
-                <ChevronLeftIcon size={13} />
-                <span className="comp-back-sep" />
-                <ElementComponentIcon size={13} />
-                <span className="page-switch-label">{currentPage?.name}</span>
-              </button>
-            </ShortcutTooltip>
-          ) : (
-            <PageSwitcher
-              pages={scan.pages}
-              currentPage={
-                currentPage?.path && typeof currentPage.route === "string"
-                  ? {
-                      name: currentPage.name,
-                      route: currentPage.route,
-                      path: currentPage.path,
-                    }
-                  : null
-              }
-              onSelect={selectPage}
-            />
-          )}
-          <div className="url-group">
-            <span
-              className={`status-dot ${devStatus === "on" ? "on" : devStatus === "starting" ? "starting" : "off"}`}
-              title={`Dev server: ${devStatus}`}
-            />
-            <ShortcutTooltip commandId="reloadPreview" side="bottom">
-              <button
-                className="ghost"
-                disabled={!liveUrl}
-                onClick={() => setRefreshKey((k) => k + 1)}
-              >
-                <RefreshIcon size={13} />
-              </button>
-            </ShortcutTooltip>
-            {/* A real input, not a label: the URL is something you copy out and
-              something you type a route into. Focus selects it all, so one
-              click and ⌘C gets the whole thing. */}
-            <input
-              className="url"
-              spellCheck={false}
-              value={urlDraft ?? liveUrl ?? ""}
-              placeholder={
-                devStatus === "starting"
-                  ? "Starting Astro dev server…"
-                  : "Preview offline"
-              }
-              readOnly={!liveUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => setUrlDraft(e.target.value)}
-              onBlur={() => setUrlDraft(null)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setUrlDraft(null);
-                  e.currentTarget.blur();
-                  return;
-                }
-                if (e.key !== "Enter") return;
-                e.currentTarget.blur();
-                goToUrl(e.currentTarget.value);
-              }}
-            />
-            {/* Which entry of a dynamic route the canvas is showing. The template
-              is what gets edited either way — this only changes the data it's
-              rendered against. */}
-            {patternRoute?.includes("[") && (
-              <DynamicPicker
-                entries={dynamicPaths.map((e) => ({
-                  label:
-                    typeof e.label === "string"
-                      ? e.label
-                      : String(e.route || ""),
-                }))}
-                index={dynamicIndex}
-                onPick={setDynamicIndex}
-                error={dynamicError}
-                pattern={patternRoute}
-              />
-            )}
-          </div>
-          <ShortcutTooltip commandId="showTours" side="bottom">
-            <button
-              ref={compassButtonRef}
-              className={`titlebar-btn ${toursOpen || tourRunning ? "on" : ""}`}
-              aria-label="Tours"
-              onClick={() => {
-                if (toursOpen) {
-                  closeTours();
-                } else {
-                  openTours();
-                }
-              }}
-            >
-              <CompassIcon size={14} />
-            </button>
+          <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
+            <span className="mode-toggle-wrap">
+              <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
+            </span>
           </ShortcutTooltip>
           <span className="spacer" />
-          {/* Both ways of viewing the site, kept together. */}
-          <div className="titlebar-actions">
-            <FloatingDelayGroup
-              delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
-              timeoutMs={TOOLTIP_WARMUP_MS}
-            >
-              <ShortcutTooltip
-                commandId="toggleCodeDock"
-                label={codeOpen ? "Hide Code" : "Show Code"}
-                side="bottom"
-              >
-                <button
-                  data-tour="code-dock-trigger"
-                  className={`titlebar-btn ${codeOpen ? "on" : ""}`}
-                  aria-label={codeOpen ? "Hide Code" : "Show Code"}
-                  onClick={() => {
-                    setCodeOpen((v) => {
-                      if (!v) {
-                        setTermOpen(false);
-                        setAnimOpen(false);
-                      }
-                      return !v;
-                    });
-                  }}
-                >
-                  <CodeIcon size={14} />
-                </button>
-              </ShortcutTooltip>
-              <ShortcutTooltip
-                commandId="toggleTerminal"
-                label={termOpen ? "Hide Terminal" : "Show Terminal"}
-                side="bottom"
-              >
-                <button
-                  className={`titlebar-btn ${termOpen ? "on" : ""}`}
-                  aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
-                  onClick={() => {
-                    setTermOpen((v) => {
-                      if (!v) {
-                        setCodeOpen(false);
-                        setAnimOpen(false);
-                      }
-                      return !v;
-                    });
-                  }}
-                >
-                  <TerminalIcon size={14} />
-                </button>
-              </ShortcutTooltip>
-              {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-              <Tooltip content="Animations (prototype)" side="bottom">
-                <button
-                  className={`titlebar-btn ${animOpen ? "on" : ""}`}
-                  aria-label="Animations"
-                  onClick={() => {
-                    if (!animOpen) {
-                      setCodeOpen(false);
-                      setTermOpen(false);
+          {!ideMode && (
+            <>
+              {editStack.length > 1 ? (
+                <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
+                  <button
+                    className="page-switch-btn comp-back"
+                    aria-label={BY_ID["backOutOfComponent"].label}
+                    onClick={closeComponent}
+                  >
+                    <ChevronLeftIcon size={13} />
+                    <span className="comp-back-sep" />
+                    <ElementComponentIcon size={13} />
+                    <span className="page-switch-label">{currentPage?.name}</span>
+                  </button>
+                </ShortcutTooltip>
+              ) : (
+                <PageSwitcher
+                  pages={scan.pages}
+                  currentPage={
+                    currentPage?.path && typeof currentPage.route === "string"
+                      ? {
+                          name: currentPage.name,
+                          route: currentPage.route,
+                          path: currentPage.path,
+                        }
+                      : null
+                  }
+                  onSelect={selectPage}
+                />
+              )}
+              <div className="url-group">
+                <span
+                  className={`status-dot ${devStatus === "on" ? "on" : devStatus === "starting" ? "starting" : "off"}`}
+                  title={`Dev server: ${devStatus}`}
+                />
+                <ShortcutTooltip commandId="reloadPreview" side="bottom">
+                  <button
+                    className="ghost"
+                    disabled={!liveUrl}
+                    onClick={() => setRefreshKey((k) => k + 1)}
+                  >
+                    <RefreshIcon size={13} />
+                  </button>
+                </ShortcutTooltip>
+                {/* A real input, not a label: the URL is something you copy out and
+                  something you type a route into. Focus selects it all, so one
+                  click and ⌘C gets the whole thing. */}
+                <input
+                  className="url"
+                  spellCheck={false}
+                  value={urlDraft ?? liveUrl ?? ""}
+                  placeholder={
+                    devStatus === "starting"
+                      ? "Starting Astro dev server…"
+                      : "Preview offline"
+                  }
+                  readOnly={!liveUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => setUrlDraft(e.target.value)}
+                  onBlur={() => setUrlDraft(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setUrlDraft(null);
+                      e.currentTarget.blur();
+                      return;
                     }
-                    setAnimOpen((v) => !v);
+                    if (e.key !== "Enter") return;
+                    e.currentTarget.blur();
+                    goToUrl(e.currentTarget.value);
+                  }}
+                />
+                {/* Which entry of a dynamic route the canvas is showing. The template
+                  is what gets edited either way — this only changes the data it's
+                  rendered against. */}
+                {patternRoute?.includes("[") && (
+                  <DynamicPicker
+                    entries={dynamicPaths.map((e) => ({
+                      label:
+                        typeof e.label === "string"
+                          ? e.label
+                          : String(e.route || ""),
+                    }))}
+                    index={dynamicIndex}
+                    onPick={setDynamicIndex}
+                    error={dynamicError}
+                    pattern={patternRoute}
+                  />
+                )}
+              </div>
+              <ShortcutTooltip commandId="showTours" side="bottom">
+                <button
+                  ref={compassButtonRef}
+                  className={`titlebar-btn ${toursOpen || tourRunning ? "on" : ""}`}
+                  aria-label="Tours"
+                  onClick={() => {
+                    if (toursOpen) {
+                      closeTours();
+                    } else {
+                      openTours();
+                    }
                   }}
                 >
-                  <PlayIcon size={14} />
+                  <CompassIcon size={14} />
                 </button>
-              </Tooltip>
-            </FloatingDelayGroup>
-            <div className="titlebar-divider" role="separator" />
-            {/* Two things put the canvas into a state you are looking at rather
-              than working in — the interactive preview, and an older version —
-              and this button is where both of them end. Lit for either, so it
-              is never on while the only button that turns it off looks idle. */}
-            <ShortcutTooltip
-              commandId="enterPreview"
-              label={
-                previewRef
-                  ? "Back to now"
-                  : inPreview
-                    ? "Exit preview"
-                    : undefined
-              }
-              side="bottom"
-            >
-              <button
-                className={`titlebar-btn preview-btn ${inPreview || previewRef ? "on" : ""}`}
-                aria-label={
-                  previewRef
-                    ? "Back to now"
-                    : inPreview
-                      ? "Exit preview"
-                      : "Preview the site"
-                }
-                disabled={!devUrl}
-                onClick={() =>
-                  previewRef
-                    ? exitCommitPreview()
-                    : inPreview
-                      ? exitPreview()
-                      : enterPreview()
-                }
-              >
-                <PreviewIcon size={15} />
-              </button>
-            </ShortcutTooltip>
-            <ShortcutTooltip commandId="openInBrowser" side="bottom">
-              <button
-                className="titlebar-btn"
-                aria-label="Open in Browser"
-                disabled={!liveUrl}
-                onClick={() => {
-                  if (liveUrl) ipc.shell.openExternal(liveUrl);
-                }}
-              >
-                <ExternalIcon size={14} />
-              </button>
-            </ShortcutTooltip>
-          </div>
+              </ShortcutTooltip>
+              <span className="spacer" />
+              {/* Both ways of viewing the site, kept together. */}
+              <div className="titlebar-actions">
+                <FloatingDelayGroup
+                  delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+                  timeoutMs={TOOLTIP_WARMUP_MS}
+                >
+                  <ShortcutTooltip
+                    commandId="toggleCodeDock"
+                    label={codeOpen ? "Hide Code" : "Show Code"}
+                    side="bottom"
+                  >
+                    <button
+                      data-tour="code-dock-trigger"
+                      className={`titlebar-btn ${codeOpen ? "on" : ""}`}
+                      aria-label={codeOpen ? "Hide Code" : "Show Code"}
+                      onClick={() => {
+                        setCodeOpen((v) => {
+                          if (!v) {
+                            setTermOpen(false);
+                            setAnimOpen(false);
+                          }
+                          return !v;
+                        });
+                      }}
+                    >
+                      <CodeIcon size={14} />
+                    </button>
+                  </ShortcutTooltip>
+                  <ShortcutTooltip
+                    commandId="toggleTerminal"
+                    label={termOpen ? "Hide Terminal" : "Show Terminal"}
+                    side="bottom"
+                  >
+                    <button
+                      className={`titlebar-btn ${termOpen ? "on" : ""}`}
+                      aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
+                      onClick={() => {
+                        setTermOpen((v) => {
+                          if (!v) {
+                            setCodeOpen(false);
+                            setAnimOpen(false);
+                          }
+                          return !v;
+                        });
+                      }}
+                    >
+                      <TerminalIcon size={14} />
+                    </button>
+                  </ShortcutTooltip>
+                  {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
+                  <Tooltip content="Animations (prototype)" side="bottom">
+                    <button
+                      className={`titlebar-btn ${animOpen ? "on" : ""}`}
+                      aria-label="Animations"
+                      onClick={() => {
+                        if (!animOpen) {
+                          setCodeOpen(false);
+                          setTermOpen(false);
+                        }
+                        setAnimOpen((v) => !v);
+                      }}
+                    >
+                      <PlayIcon size={14} />
+                    </button>
+                  </Tooltip>
+                </FloatingDelayGroup>
+                <div className="titlebar-divider" role="separator" />
+                {/* Two things put the canvas into a state you are looking at rather
+                  than working in — the interactive preview, and an older version —
+                  and this button is where both of them end. Lit for either, so it
+                  is never on while the only button that turns it off looks idle. */}
+                <ShortcutTooltip
+                  commandId="enterPreview"
+                  label={
+                    previewRef
+                      ? "Back to now"
+                      : inPreview
+                        ? "Exit preview"
+                        : undefined
+                  }
+                  side="bottom"
+                >
+                  <button
+                    className={`titlebar-btn preview-btn ${inPreview || previewRef ? "on" : ""}`}
+                    aria-label={
+                      previewRef
+                        ? "Back to now"
+                        : inPreview
+                          ? "Exit preview"
+                          : "Preview the site"
+                    }
+                    disabled={!devUrl}
+                    onClick={() =>
+                      previewRef
+                        ? exitCommitPreview()
+                        : inPreview
+                          ? exitPreview()
+                          : enterPreview()
+                    }
+                  >
+                    <PreviewIcon size={15} />
+                  </button>
+                </ShortcutTooltip>
+                <ShortcutTooltip commandId="openInBrowser" side="bottom">
+                  <button
+                    className="titlebar-btn"
+                    aria-label="Open in Browser"
+                    disabled={!liveUrl}
+                    onClick={() => {
+                      if (liveUrl) ipc.shell.openExternal(liveUrl);
+                    }}
+                  >
+                    <ExternalIcon size={14} />
+                  </button>
+                </ShortcutTooltip>
+              </div>
+            </>
+          )}
           <GitChip
             project={project}
             showToast={showToast}
@@ -4275,6 +4366,9 @@ export default function App() {
           />
         </div>
 
+        {ideMode ? (
+          <IdeShell />
+        ) : (
         <div className="main">
           <Panel name="manager">
             <Panel.Rail
@@ -5110,11 +5204,15 @@ export default function App() {
           ) : null}
           </div>
         </div>
+        )}
 
         {/* Below `.main`, so it spans the full window rather than being boxed in
           by the panels. Always mounted but inert until opened: terminal spawns
           no shell until then; both docks hide rather than unmount so state
-          (scrollback / editors) survives toggles. Mutually exclusive. */}
+          (scrollback / editors) survives toggles. Mutually exclusive.
+          Unmounted entirely in IDE mode (#590). */}
+        {!ideMode && (
+          <>
         <AnimationsTimeline
           open={animOpen}
           s={anim}
@@ -5148,6 +5246,8 @@ export default function App() {
           })}
           onImportClick={openImportFile}
         />
+          </>
+        )}
 
         {isFileWin && codeWinValue !== null && (
           <CodeWindow
