@@ -1,0 +1,55 @@
+// consumer: IDE session state localStorage adapter (#592). Paths only — never dirty text.
+
+import type { IdeSessionState } from './ideModeController.ts';
+
+const KEY_PREFIX = 'atomcrafter.ide.session:';
+
+export function sessionKeyForProject(projectPath: string): string {
+  return `${KEY_PREFIX}${projectPath}`;
+}
+
+function isSessionState(value: unknown): value is IdeSessionState {
+  if (!value || typeof value !== 'object') return false;
+  const rec = value as Record<string, unknown>;
+  if (!Array.isArray(rec.tabs) || !rec.tabs.every((t) => typeof t === 'string')) {
+    return false;
+  }
+  if (rec.active != null && typeof rec.active !== 'string') return false;
+  if (rec.treeWidth != null && typeof rec.treeWidth !== 'number') return false;
+  return true;
+}
+
+export type IdeSessionStore = {
+  readSession: () => IdeSessionState | null;
+  writeSession: (state: IdeSessionState) => void;
+};
+
+/** Per-project localStorage session; swallows private-mode / quota failures. */
+export function localIdeSessionStore(projectPath: string): IdeSessionStore {
+  const key = sessionKeyForProject(projectPath);
+  return {
+    readSession: () => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed: unknown = JSON.parse(raw);
+        return isSessionState(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    },
+    writeSession: (state) => {
+      try {
+        // Never persist buffer text — state is paths (+ optional tree width) only.
+        const safe: IdeSessionState = {
+          tabs: [...state.tabs],
+          active: state.active,
+        };
+        if (typeof state.treeWidth === 'number') safe.treeWidth = state.treeWidth;
+        localStorage.setItem(key, JSON.stringify(safe));
+      } catch {
+        /* private mode / quota — session just won't persist */
+      }
+    },
+  };
+}

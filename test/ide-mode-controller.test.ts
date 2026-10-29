@@ -13,6 +13,8 @@ function makeController(
     reloadPageModel: vi.fn().mockResolvedValue(undefined),
     readFile: vi.fn().mockResolvedValue(''),
     writeFile: vi.fn().mockResolvedValue(undefined),
+    readSession: vi.fn().mockReturnValue(null),
+    writeSession: vi.fn(),
     ...overrides,
   });
 }
@@ -182,5 +184,248 @@ describe('IDE mode controller — dirty + save-active (#591)', () => {
     expect(result).toEqual({ ok: false, error: 'EACCES' });
     expect(controller.getActiveBuffer()?.dirty).toBe(true);
     expect(controller.getMode()).toBe('ide');
+  });
+});
+
+describe('IDE mode controller — tabs (#592)', () => {
+  test('openTab loads a file, appends a tab, and activates it', async () => {
+    const readFile = vi.fn(async (path: string) => {
+      if (path.endsWith('a.ts')) return 'A';
+      if (path.endsWith('b.ts')) return 'B';
+      throw new Error('ENOENT');
+    });
+    const controller = makeController({ readFile });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+
+    const result = await controller.openTab('/proj/b.ts');
+
+    expect(result).toEqual({ ok: true });
+    expect(controller.getBuffers().map((b) => b.path)).toEqual([
+      '/proj/a.ts',
+      '/proj/b.ts',
+    ]);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/b.ts');
+    expect(controller.getActiveBuffer()?.text).toBe('B');
+  });
+
+  test('openTab on an already-open path only activates it', async () => {
+    const readFile = vi.fn(async (path: string) =>
+      path.endsWith('a.ts') ? 'A' : 'B',
+    );
+    const controller = makeController({ readFile });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    await controller.openTab('/proj/b.ts');
+    readFile.mockClear();
+
+    await controller.openTab('/proj/a.ts');
+
+    expect(readFile).not.toHaveBeenCalled();
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
+    expect(controller.getBuffers()).toHaveLength(2);
+  });
+
+  test('activateTab switches the active buffer without re-reading', async () => {
+    const readFile = vi.fn(async (path: string) =>
+      path.endsWith('a.ts') ? 'A' : 'B',
+    );
+    const controller = makeController({ readFile });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    await controller.openTab('/proj/b.ts');
+    readFile.mockClear();
+
+    controller.activateTab('/proj/a.ts');
+
+    expect(readFile).not.toHaveBeenCalled();
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
+  });
+
+  test('closeTab on a clean buffer removes it and activates a neighbour', async () => {
+    const controller = makeController({
+      readFile: vi.fn(async (path: string) =>
+        path.endsWith('a.ts') ? 'A' : path.endsWith('b.ts') ? 'B' : 'C',
+      ),
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    await controller.openTab('/proj/b.ts');
+    await controller.openTab('/proj/c.ts');
+    controller.activateTab('/proj/b.ts');
+
+    const result = await controller.closeTab('/proj/b.ts');
+
+    expect(result).toEqual({ ok: true });
+    expect(controller.getBuffers().map((b) => b.path)).toEqual([
+      '/proj/a.ts',
+      '/proj/c.ts',
+    ]);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/c.ts');
+  });
+
+  test('closeTab on a dirty buffer without action reports dirty and keeps the tab', async () => {
+    const controller = makeController({
+      readFile: vi.fn().mockResolvedValue('original'),
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    controller.setActiveText('edited');
+
+    const result = await controller.closeTab('/proj/a.ts');
+
+    expect(result).toEqual({ ok: false, reason: 'dirty' });
+    expect(controller.getBuffers()).toHaveLength(1);
+    expect(controller.getActiveBuffer()?.dirty).toBe(true);
+  });
+
+  test('closeTab with action save writes then closes', async () => {
+    const writeFile = vi.fn().mockResolvedValue(undefined);
+    const controller = makeController({
+      readFile: vi.fn().mockResolvedValue('original'),
+      writeFile,
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    await controller.openTab('/proj/b.ts');
+    controller.activateTab('/proj/a.ts');
+    controller.setActiveText('edited');
+
+    const result = await controller.closeTab('/proj/a.ts', { action: 'save' });
+
+    expect(result).toEqual({ ok: true });
+    expect(writeFile).toHaveBeenCalledWith('/proj/a.ts', 'edited');
+    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/b.ts']);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/b.ts');
+  });
+
+  test('closeTab with action discard closes without writing', async () => {
+    const writeFile = vi.fn();
+    const controller = makeController({
+      readFile: vi.fn().mockResolvedValue('original'),
+      writeFile,
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    controller.setActiveText('edited');
+
+    const result = await controller.closeTab('/proj/a.ts', { action: 'discard' });
+
+    expect(result).toEqual({ ok: true });
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(controller.getBuffers()).toEqual([]);
+    expect(controller.getActiveBuffer()).toBeNull();
+  });
+});
+
+describe('IDE mode controller — session state (#592)', () => {
+  test('writes session on enter seed and never stores buffer text', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({
+      readFile: vi.fn().mockResolvedValue('secret body'),
+      writeSession,
+    });
+
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+
+    expect(writeSession).toHaveBeenCalled();
+    const last = writeSession.mock.calls.at(-1)?.[0];
+    expect(last).toEqual({
+      tabs: ['/proj/a.ts'],
+      active: '/proj/a.ts',
+    });
+    expect(JSON.stringify(last)).not.toContain('secret body');
+  });
+
+  test('writes session on open / activate / close', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({
+      readFile: vi.fn(async (path: string) =>
+        path.endsWith('a.ts') ? 'A' : 'B',
+      ),
+      writeSession,
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    writeSession.mockClear();
+
+    await controller.openTab('/proj/b.ts');
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: ['/proj/a.ts', '/proj/b.ts'],
+      active: '/proj/b.ts',
+    });
+
+    controller.activateTab('/proj/a.ts');
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: ['/proj/a.ts', '/proj/b.ts'],
+      active: '/proj/a.ts',
+    });
+
+    await controller.closeTab('/proj/a.ts');
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: ['/proj/b.ts'],
+      active: '/proj/b.ts',
+    });
+  });
+
+  test('setTreeWidth persists width in session', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({
+      readFile: vi.fn().mockResolvedValue('A'),
+      writeSession,
+    });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    writeSession.mockClear();
+
+    controller.setTreeWidth(280);
+
+    expect(controller.getTreeWidth()).toBe(280);
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: ['/proj/a.ts'],
+      active: '/proj/a.ts',
+      treeWidth: 280,
+    });
+  });
+
+  test('restore opens stored tabs, drops missing paths, activates fallback', async () => {
+    const readFile = vi.fn(async (path: string) => {
+      if (path === '/proj/gone.ts') throw new Error('ENOENT');
+      if (path === '/proj/a.ts') return 'A';
+      if (path === '/proj/b.ts') return 'B';
+      throw new Error('ENOENT');
+    });
+    const writeSession = vi.fn();
+    const controller = makeController({
+      readFile,
+      readSession: vi.fn().mockReturnValue({
+        tabs: ['/proj/a.ts', '/proj/gone.ts', '/proj/b.ts'],
+        active: '/proj/gone.ts',
+        treeWidth: 260,
+      }),
+      writeSession,
+    });
+
+    await controller.enterIde({ seedPath: '/proj/seed.ts' });
+
+    expect(readFile).not.toHaveBeenCalledWith('/proj/seed.ts');
+    expect(controller.getBuffers().map((b) => b.path)).toEqual([
+      '/proj/a.ts',
+      '/proj/b.ts',
+    ]);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
+    expect(controller.getTreeWidth()).toBe(260);
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: ['/proj/a.ts', '/proj/b.ts'],
+      active: '/proj/a.ts',
+      treeWidth: 260,
+    });
+  });
+
+  test('restore with all paths missing yields empty editor', async () => {
+    const controller = makeController({
+      readFile: vi.fn().mockRejectedValue(new Error('ENOENT')),
+      readSession: vi.fn().mockReturnValue({
+        tabs: ['/proj/gone.ts'],
+        active: '/proj/gone.ts',
+      }),
+    });
+
+    await controller.enterIde({ seedPath: '/proj/seed.ts' });
+
+    expect(controller.getMode()).toBe('ide');
+    expect(controller.getBuffers()).toEqual([]);
+    expect(controller.getActiveBuffer()).toBeNull();
   });
 });

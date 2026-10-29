@@ -167,7 +167,9 @@ import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
 import {
   createIdeModeController,
   type EditorMode,
+  type IdeSessionState,
 } from "./ide/ideModeController.ts";
+import { localIdeSessionStore } from "./ide/ideSessionStorage.ts";
 import ModeToggle from "./ide/ModeToggle.tsx";
 import IdeShell from "./ide/IdeShell.tsx";
 import {
@@ -1121,6 +1123,16 @@ export default function App() {
           if (!r.ok) {
             throw new Error(r.error.message || `Couldn't write ${rel}`);
           }
+        },
+        readSession: () => {
+          const root = projectPathRef.current;
+          if (!root) return null;
+          return localIdeSessionStore(root).readSession();
+        },
+        writeSession: (state: IdeSessionState) => {
+          const root = projectPathRef.current;
+          if (!root) return;
+          localIdeSessionStore(root).writeSession(state);
         },
       }),
     [absToRel],
@@ -4419,7 +4431,11 @@ export default function App() {
         </div>
 
         {ideMode ? (
-          <IdeShell controller={ideController} onSaveActive={() => void saveIdeBuffer()} />
+          <IdeShell
+            controller={ideController}
+            onSaveActive={() => void saveIdeBuffer()}
+            showToast={showToast}
+          />
         ) : (
         <div className="main">
           <Panel name="manager">

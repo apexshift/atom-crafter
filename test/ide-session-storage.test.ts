@@ -1,0 +1,55 @@
+// @vitest-environment node
+// IDE session localStorage adapter (#592) — paths only, never dirty text.
+
+import { describe, test, expect, beforeEach } from 'vitest';
+import {
+  localIdeSessionStore,
+  sessionKeyForProject,
+} from '../src/ide/ideSessionStorage.ts';
+
+const memory = new Map<string, string>();
+
+beforeEach(() => {
+  memory.clear();
+  (globalThis as { localStorage: Storage }).localStorage = {
+    getItem: (k) => memory.get(k) ?? null,
+    setItem: (k, v) => {
+      memory.set(k, String(v));
+    },
+    removeItem: (k) => {
+      memory.delete(k);
+    },
+    clear: () => memory.clear(),
+    key: () => null,
+    length: 0,
+  };
+});
+
+describe('localIdeSessionStore', () => {
+  test('round-trips tabs, active, and tree width per project', () => {
+    const store = localIdeSessionStore('/proj');
+    expect(store.readSession()).toBeNull();
+
+    store.writeSession({
+      tabs: ['/proj/a.ts', '/proj/b.ts'],
+      active: '/proj/b.ts',
+      treeWidth: 280,
+    });
+
+    expect(store.readSession()).toEqual({
+      tabs: ['/proj/a.ts', '/proj/b.ts'],
+      active: '/proj/b.ts',
+      treeWidth: 280,
+    });
+    expect(memory.get(sessionKeyForProject('/proj'))).not.toContain('buffer text');
+  });
+
+  test('rejects malformed JSON and keeps projects isolated', () => {
+    memory.set(sessionKeyForProject('/proj'), '{not-json');
+    expect(localIdeSessionStore('/proj').readSession()).toBeNull();
+
+    localIdeSessionStore('/a').writeSession({ tabs: ['/a/x'], active: '/a/x' });
+    expect(localIdeSessionStore('/b').readSession()).toBeNull();
+    expect(localIdeSessionStore('/a').readSession()?.tabs).toEqual(['/a/x']);
+  });
+});

@@ -33,11 +33,13 @@ export type ConfirmDialogOptions = {
   body?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Optional middle action (e.g. Discard between Cancel and Save). */
+  secondaryLabel?: string;
   danger?: boolean;
   checkbox?: ConfirmCheckbox | null;
 };
 
-export type ConfirmDialogResult = false | true | { checked: boolean };
+export type ConfirmDialogResult = false | true | 'secondary' | { checked: boolean };
 
 type AskState = ConfirmDialogOptions & {
   resolve: (value: ConfirmDialogResult) => void;
@@ -63,6 +65,7 @@ export function confirmDialog({
   body = null,
   confirmLabel = 'Continue',
   cancelLabel = 'Cancel',
+  secondaryLabel,
   danger = false,
   checkbox = null,
 }: ConfirmDialogOptions = { title: '' }): Promise<ConfirmDialogResult> {
@@ -75,7 +78,16 @@ export function confirmDialog({
       resolve(false);
       return;
     }
-    open({ title, body, confirmLabel, cancelLabel, danger, checkbox, resolve });
+    open({
+      title,
+      body,
+      confirmLabel,
+      cancelLabel,
+      secondaryLabel,
+      danger,
+      checkbox,
+      resolve,
+    });
   });
 }
 
@@ -147,10 +159,10 @@ export function ConfirmHost(): React.JSX.Element | null {
     return () => document.removeEventListener('keydown', onKey, true);
   });
 
-  const answer = (value: boolean) => {
+  const answer = (value: ConfirmDialogResult) => {
     if (!ask) return;
     // With a tick box the answer is not just yes or no — it is yes-and-what.
-    ask.resolve(value && ask.checkbox ? { checked } : value);
+    ask.resolve(value === true && ask.checkbox ? { checked } : value);
     setAsk(null);
   };
 
@@ -185,6 +197,11 @@ export function ConfirmHost(): React.JSX.Element | null {
           <button type="button" ref={cancelRef} onClick={() => answer(false)}>
             {ask.cancelLabel}
           </button>
+          {ask.secondaryLabel ? (
+            <button type="button" onClick={() => answer('secondary')}>
+              {ask.secondaryLabel}
+            </button>
+          ) : null}
           <button
             type="button"
             ref={confirmRef}
