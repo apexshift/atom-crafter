@@ -245,6 +245,9 @@ export const ipc = {
     resolvePath:      (payload: SrcResolveRequest) => invoke(() => window.bridge.resolveSourcePath(payload), 'src/unknown'),
     readText:         (payload?: unknown) => invoke(() => window.bridge.readSourceText(payload), 'src/unknown'),
     writeText:        (payload?: unknown) => invoke(() => window.bridge.writeSourceText(payload), 'src/unknown'),
+    mkdir:            (payload?: unknown) => invoke(() => window.bridge.mkdirSource(payload), 'src/unknown'),
+    rename:           (payload?: unknown) => invoke(() => window.bridge.renameSource(payload), 'src/unknown'),
+    remove:           (payload?: unknown) => invoke(() => window.bridge.removeSource(payload), 'src/unknown'),
     copySelection:    (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'src/unknown'),
   },
   style: {

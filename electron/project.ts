@@ -1329,7 +1329,51 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     markSelfWrite(abs);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text, 'utf8');
+    return { ok: true };
+  });
+
+  // IDE File tree CRUD (#594) — mkdir / rename / remove inside the open project.
+  ipcMain.handle('src:mkdir', async (_e, payload: unknown) => {
+    const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
+    if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
+    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    if (fs.existsSync(abs)) throw new Error('Something with that name already exists.');
+    markSelfWrite(abs);
+    fs.mkdirSync(abs, { recursive: true });
+    return { ok: true };
+  });
+
+  ipcMain.handle('src:rename', async (_e, payload: unknown) => {
+    const projectPath = requireRoot();
+    const record = isRecord(payload) ? payload : {};
+    const fromRel = record['fromRel'];
+    const toRel = record['toRel'];
+    if (typeof fromRel !== 'string' || typeof toRel !== 'string') {
+      throw new Error('Invalid rename.');
+    }
+    const from = assertInProject(path.resolve(projectPath, fromRel), projectPath);
+    const to = assertInProject(path.resolve(projectPath, toRel), projectPath);
+    if (from === to) return { ok: true };
+    if (!fs.existsSync(from)) throw new Error('That path no longer exists.');
+    if (fs.existsSync(to)) throw new Error('Something with that name already exists.');
+    markSelfWrite(from);
+    markSelfWrite(to);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.renameSync(from, to);
+    return { ok: true };
+  });
+
+  ipcMain.handle('src:remove', async (_e, payload: unknown) => {
+    const projectPath = requireRoot();
+    const rel = isRecord(payload) ? payload['rel'] : undefined;
+    if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
+    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    if (!fs.existsSync(abs)) return { ok: true };
+    markSelfWrite(abs);
+    await shell.trashItem(abs);
     return { ok: true };
   });
 }

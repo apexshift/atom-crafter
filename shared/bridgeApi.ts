@@ -151,6 +151,9 @@ export interface AvbBridge {
   assetDimensions: (payload: AssetsDimensionsRequest) => Promise<AssetsDimensionsResult>;
   readSourceText: (payload?: unknown) => Promise<unknown>;
   writeSourceText: (payload?: unknown) => Promise<unknown>;
+  mkdirSource: (payload?: unknown) => Promise<unknown>;
+  renameSource: (payload?: unknown) => Promise<unknown>;
+  removeSource: (payload?: unknown) => Promise<unknown>;
   getFilePath: (file: unknown) => string | null;
   onAssetsChanged: (cb: () => void) => () => void;
 

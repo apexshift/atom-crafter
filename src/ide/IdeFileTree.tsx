@@ -1,30 +1,64 @@
-// consumer: IDE shell File tree — whole-project navigate, single-click open (#593).
+// consumer: IDE shell File tree — navigate + CRUD (#593/#594).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FolderTree from '../ui/FolderTree.tsx';
 import type { FolderHeadProps } from '../ui/FolderTree.tsx';
-import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from '../icons/index.ts';
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  PlusIcon,
+} from '../icons/index.ts';
 import { buildIdeFolderNodes, type IdeTreeEntry } from './fileTreeModel.ts';
+import { joinRel, sanitizeEntryName } from './fileTreeOps.ts';
+import IdeNameDialog from './IdeNameDialog.tsx';
+import { fileName } from './fileName.ts';
+
+export type IdeFileTreeTarget =
+  | { kind: 'root' }
+  | { kind: 'folder'; rel: string }
+  | { kind: 'file'; rel: string };
 
 export type IdeFileTreeProps = {
   /** Project-relative paths already filtered by the listing source. */
   rels: string[] | null;
   activeRel: string | null;
   onOpenRel: (rel: string) => void;
+  onCreateFile: (parentRel: string, name: string) => Promise<void>;
+  onCreateFolder: (parentRel: string, name: string) => Promise<void>;
+  onRename: (fromRel: string, newName: string) => Promise<void>;
+  onDelete: (rel: string) => Promise<void>;
   error?: string | null;
 };
 
+type CtxMenu = {
+  x: number;
+  y: number;
+  target: IdeFileTreeTarget;
+};
+
+type NamePrompt =
+  | { mode: 'file'; parentRel: string }
+  | { mode: 'folder'; parentRel: string }
+  | { mode: 'rename'; fromRel: string };
+
 function FolderHead({
   label,
+  path: folderRel,
   open,
   toggleOpen,
-}: FolderHeadProps<IdeTreeEntry>) {
+  onContextMenu,
+}: FolderHeadProps<IdeTreeEntry> & {
+  onContextMenu: (e: React.MouseEvent, target: IdeFileTreeTarget) => void;
+}) {
   return (
     <button
       type="button"
       className="folder-tree-toggle ide-file-tree-folder"
       onClick={toggleOpen}
       aria-expanded={open}
+      onContextMenu={(e) => onContextMenu(e, { kind: 'folder', rel: folderRel })}
     >
       <span className="folder-tree-caret">
         {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
@@ -41,16 +75,125 @@ export default function IdeFileTree({
   rels,
   activeRel,
   onOpenRel,
+  onCreateFile,
+  onCreateFolder,
+  onRename,
+  onDelete,
   error,
 }: IdeFileTreeProps) {
+  const [extraFolders, setExtraFolders] = useState<string[]>([]);
   const nodes = useMemo(
-    () => (rels ? buildIdeFolderNodes(rels) : []),
-    [rels],
+    () => (rels ? buildIdeFolderNodes(rels, extraFolders) : []),
+    [rels, extraFolders],
   );
+  const [ctx, setCtx] = useState<CtxMenu | null>(null);
+  const [prompt, setPrompt] = useState<NamePrompt | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Drop optimistic folders once the listing (or a file under them) would show them.
+    if (!rels) return;
+    setExtraFolders((prev) =>
+      prev.filter(
+        (folder) =>
+          !rels.some((r) => r === folder || r.startsWith(`${folder}/`)),
+      ),
+    );
+  }, [rels]);
+
+  const openContextMenu = (e: React.MouseEvent, target: IdeFileTreeTarget) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCtx({ x: e.clientX, y: e.clientY, target });
+  };
+
+  useEffect(() => {
+    if (!ctx) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && e.target instanceof Node && !menuRef.current.contains(e.target)) {
+        setCtx(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtx(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [ctx]);
+
+  const parentRelFor = (target: IdeFileTreeTarget): string => {
+    if (target.kind === 'root') return '';
+    if (target.kind === 'folder') return target.rel;
+    const parts = target.rel.split('/');
+    parts.pop();
+    return parts.join('/');
+  };
+
+  const runMenu = (action: 'file' | 'folder' | 'rename' | 'delete') => {
+    if (!ctx) return;
+    const { target } = ctx;
+    setCtx(null);
+    if (action === 'file') {
+      setPrompt({ mode: 'file', parentRel: parentRelFor(target) });
+      return;
+    }
+    if (action === 'folder') {
+      setPrompt({ mode: 'folder', parentRel: parentRelFor(target) });
+      return;
+    }
+    if (action === 'rename' && target.kind !== 'root') {
+      setPrompt({ mode: 'rename', fromRel: target.rel });
+      return;
+    }
+    if (action === 'delete' && target.kind !== 'root') {
+      void onDelete(target.rel);
+    }
+  };
+
+  const submitPrompt = async (raw: string) => {
+    if (!prompt) return;
+    const current = prompt;
+    setPrompt(null);
+    if (current.mode === 'file') {
+      await onCreateFile(current.parentRel, raw);
+      return;
+    }
+    if (current.mode === 'folder') {
+      const name = sanitizeEntryName(raw);
+      if (name) {
+        const folderRel = joinRel(current.parentRel, name);
+        setExtraFolders((prev) =>
+          prev.includes(folderRel) ? prev : [...prev, folderRel],
+        );
+      }
+      await onCreateFolder(current.parentRel, raw);
+      return;
+    }
+    await onRename(current.fromRel, raw);
+  };
 
   return (
     <div className="ide-file-tree" role="navigation" aria-label="File tree">
-      <div className="ide-file-tree-scroll">
+      <div className="ide-file-tree-toolbar">
+        <button
+          type="button"
+          className="ide-file-tree-new"
+          title="New file"
+          aria-label="New file"
+          onClick={() => setPrompt({ mode: 'file', parentRel: '' })}
+        >
+          <PlusIcon size={12} />
+          <span>New file</span>
+        </button>
+      </div>
+      <div
+        className="ide-file-tree-scroll"
+        onContextMenu={(e) => openContextMenu(e, { kind: 'root' })}
+      >
         {error ? (
           <p className="ide-file-tree-empty">{error}</p>
         ) : rels == null ? (
@@ -62,13 +205,16 @@ export default function IdeFileTree({
             nodes={nodes}
             defaultOpen
             className="ide-file-tree-folders"
-            renderFolderHead={(props) => <FolderHead {...props} />}
+            renderFolderHead={(props) => (
+              <FolderHead {...props} onContextMenu={openContextMenu} />
+            )}
             renderLeaf={(data, label) => (
               <button
                 type="button"
                 className={`ide-file-tree-file${activeRel === data.rel ? ' on' : ''}`}
                 title={data.rel}
                 onClick={() => onOpenRel(data.rel)}
+                onContextMenu={(e) => openContextMenu(e, { kind: 'file', rel: data.rel })}
               >
                 <span className="ide-file-tree-label">{label}</span>
               </button>
@@ -76,6 +222,49 @@ export default function IdeFileTree({
           />
         )}
       </div>
+
+      {ctx ? (
+        <div
+          ref={menuRef}
+          className="ctx-menu"
+          role="menu"
+          aria-label="File tree actions"
+          style={{ left: ctx.x, top: ctx.y }}
+        >
+          <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('file')}>
+            New file
+          </button>
+          <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('folder')}>
+            New folder
+          </button>
+          {ctx.target.kind !== 'root' ? (
+            <>
+              <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('rename')}>
+                Rename
+              </button>
+              <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('delete')}>
+                Delete
+              </button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {prompt ? (
+        <IdeNameDialog
+          title={
+            prompt.mode === 'file'
+              ? 'New file'
+              : prompt.mode === 'folder'
+                ? 'New folder'
+                : `Rename ${fileName(prompt.fromRel)}`
+          }
+          initialValue={prompt.mode === 'rename' ? fileName(prompt.fromRel) : ''}
+          confirmLabel={prompt.mode === 'rename' ? 'Rename' : 'Create'}
+          onCancel={() => setPrompt(null)}
+          onSubmit={(value) => void submitPrompt(value)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -84,9 +273,10 @@ export default function IdeFileTree({
 export function useIdeFileListing(
   projectPath: string | null,
   listRels: (projectPath: string) => Promise<string[]>,
-): { rels: string[] | null; error: string | null } {
+): { rels: string[] | null; error: string | null; reload: () => void } {
   const [rels, setRels] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (!projectPath) {
@@ -111,7 +301,11 @@ export function useIdeFileListing(
     return () => {
       cancelled = true;
     };
-  }, [projectPath, listRels]);
+  }, [projectPath, listRels, tick]);
 
-  return { rels, error };
+  return {
+    rels,
+    error,
+    reload: () => setTick((n) => n + 1),
+  };
 }

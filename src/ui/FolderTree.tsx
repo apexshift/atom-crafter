@@ -9,6 +9,8 @@ export type FolderTreeNode<T> =
 
 export interface FolderHeadProps<T> {
   label: string;
+  /** Folder path within the tree (posix-ish), when the node provides one. */
+  path: string;
   open: boolean;
   toggleOpen: () => void;
   isEmpty: boolean;
@@ -87,6 +89,7 @@ function FolderItem<T>({
     <li className={`folder-tree-folder${isEmpty ? ' folder-tree-folder--empty' : ''}`}>
       {renderFolderHead({
         label: node.label,
+        path: node.path,
         open: effectiveOpen,
         toggleOpen: () => setOpen((o) => !o),
         isEmpty,

@@ -37,13 +37,31 @@ function emptyNode(): MutableNode {
 }
 
 /**
- * Nested FolderTree nodes from project-relative paths.
+ * Nested FolderTree nodes from project-relative file paths.
+ * `folderRels` adds empty directories (e.g. just-created folders) that have no files yet.
  * Folders before files; both sorted by name.
  */
 export function buildIdeFolderNodes(
   rels: readonly string[],
+  folderRels: readonly string[] = [],
 ): FolderTreeNode<IdeTreeEntry>[] {
   const root = emptyNode();
+
+  const ensureDir = (dirRel: string) => {
+    const parts = filterProjectRels([dirRel])[0]?.split('/').filter(Boolean) ?? [];
+    let node = root;
+    for (const part of parts) {
+      let child = node.dirs.get(part);
+      if (!child) {
+        child = emptyNode();
+        node.dirs.set(part, child);
+      }
+      node = child;
+    }
+  };
+
+  for (const folder of folderRels) ensureDir(folder);
+
   for (const rel of filterProjectRels(rels)) {
     const parts = rel.split('/').filter(Boolean);
     if (parts.length === 0) continue;

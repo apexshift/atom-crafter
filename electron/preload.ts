@@ -1918,6 +1918,9 @@ if (process.isMainFrame) {
     assetDimensions: invoke('assets:dimensions'),
     readSourceText: invoke('src:readText'),
     writeSourceText: invoke('src:writeText'),
+    mkdirSource: invoke('src:mkdir'),
+    renameSource: invoke('src:rename'),
+    removeSource: invoke('src:remove'),
     // OS drag-and-drop: resolve a DOM File to its filesystem path.
     getFilePath: (file: unknown): string | null => {
       // Not narrowed to `instanceof File`: webUtils.getPathForFile exists

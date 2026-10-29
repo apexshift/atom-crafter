@@ -1,4 +1,4 @@
-// consumer: IDE-mode workspace — File tree, tabs, Monaco, status (#590–#593).
+// consumer: IDE-mode workspace — File tree CRUD, tabs, Monaco, status (#590–#594).
 
 import {
   useCallback,
@@ -16,6 +16,12 @@ import {
   defaultTreeWidth,
   filterProjectRels,
 } from './fileTreeModel.ts';
+import {
+  isPathOrUnder,
+  joinRel,
+  renameRel,
+  sanitizeEntryName,
+} from './fileTreeOps.ts';
 import type { IdeModeController } from './ideModeController.ts';
 import IdeFileTree, { useIdeFileListing } from './IdeFileTree.tsx';
 import IdeTabStrip from './IdeTabStrip.tsx';
@@ -106,7 +112,10 @@ export default function IdeShell({
     return filterProjectRels(rels);
   }, []);
 
-  const { rels, error: listError } = useIdeFileListing(projectPath, listRels);
+  const { rels, error: listError, reload: reloadTree } = useIdeFileListing(
+    projectPath,
+    listRels,
+  );
 
   const onChange = useCallback(
     (text: string) => {
@@ -124,6 +133,92 @@ export default function IdeShell({
       }
     },
     [controller, projectPath, showToast],
+  );
+
+  const createFileAt = useCallback(
+    async (parentRel: string, rawName: string) => {
+      const name = sanitizeEntryName(rawName);
+      if (!name) {
+        showToast('Enter a valid file name', 'error');
+        return;
+      }
+      const rel = joinRel(parentRel, name);
+      const result = await controller.createFile(joinProjectPath(projectPath, rel));
+      if (!result.ok) {
+        showToast(result.error || `Couldn't create ${rel}`, 'error');
+        return;
+      }
+      reloadTree();
+    },
+    [controller, projectPath, showToast, reloadTree],
+  );
+
+  const createFolderAt = useCallback(
+    async (parentRel: string, rawName: string) => {
+      const name = sanitizeEntryName(rawName);
+      if (!name) {
+        showToast('Enter a valid folder name', 'error');
+        return;
+      }
+      const rel = joinRel(parentRel, name);
+      const result = await controller.createFolder(joinProjectPath(projectPath, rel));
+      if (!result.ok) {
+        showToast(result.error || `Couldn't create ${rel}`, 'error');
+        return;
+      }
+      reloadTree();
+    },
+    [controller, projectPath, showToast, reloadTree],
+  );
+
+  const renameAt = useCallback(
+    async (fromRel: string, rawName: string) => {
+      const name = sanitizeEntryName(rawName);
+      if (!name) {
+        showToast('Enter a valid name', 'error');
+        return;
+      }
+      const toRel = renameRel(fromRel, name);
+      if (toRel === fromRel) return;
+      const result = await controller.renamePath(
+        joinProjectPath(projectPath, fromRel),
+        joinProjectPath(projectPath, toRel),
+      );
+      if (!result.ok) {
+        showToast(result.error || `Couldn't rename ${fromRel}`, 'error');
+        return;
+      }
+      reloadTree();
+    },
+    [controller, projectPath, showToast, reloadTree],
+  );
+
+  const deleteAt = useCallback(
+    async (rel: string) => {
+      const abs = joinProjectPath(projectPath, rel);
+      const dirty = controller
+        .getBuffers()
+        .some((b) => isPathOrUnder(b.path, abs) && b.dirty);
+
+      const answer = await confirmDialog({
+        title: dirty ? 'Delete with unsaved changes?' : 'Delete?',
+        body: dirty
+          ? `${fileName(rel)} has unsaved edits. Delete anyway and discard those changes?`
+          : `Delete ${fileName(rel)}? This moves it to the Trash.`,
+        confirmLabel: 'Delete',
+        cancelLabel: 'Cancel',
+        danger: true,
+      });
+      if (!answer) return;
+
+      const result = await controller.deletePath(abs, { discardDirty: true });
+      if (!result.ok) {
+        showToast(('error' in result && result.error) || `Couldn't delete ${rel}`, 'error');
+        return;
+      }
+      reloadTree();
+    },
+    [controller, projectPath, showToast, reloadTree],
   );
 
   const closeTab = useCallback(
@@ -194,6 +289,10 @@ export default function IdeShell({
             rels={rels}
             activeRel={relFromAbs(projectPath, active?.path ?? null)}
             onOpenRel={(rel) => void openRel(rel)}
+            onCreateFile={(parent, name) => createFileAt(parent, name)}
+            onCreateFolder={(parent, name) => createFolderAt(parent, name)}
+            onRename={(from, name) => renameAt(from, name)}
+            onDelete={(rel) => deleteAt(rel)}
             error={listError}
           />
         </div>

@@ -60,13 +60,15 @@ export function makeAssetsFakes(overrides: Partial<AssetsChannels> = {}): Assets
 }
 
 type SrcChannels = Pick<AvbBridge,
-  | 'readSymbolSource' | 'resolveSourcePath' | 'readSourceText' | 'writeSourceText' | 'copySelection'
+  | 'readSymbolSource' | 'resolveSourcePath' | 'readSourceText' | 'writeSourceText'
+  | 'mkdirSource' | 'renameSource' | 'removeSource' | 'copySelection'
 >;
 
 export function makeSrcFakes(overrides: Partial<SrcChannels> = {}): SrcChannels {
   return {
     readSymbolSource: resolve, resolveSourcePath: resolve, readSourceText: resolve,
-    writeSourceText: resolve, copySelection: resolve,
+    writeSourceText: resolve, mkdirSource: resolve, renameSource: resolve,
+    removeSource: resolve, copySelection: resolve,
     ...overrides,
   };
 }
@@ -280,6 +282,9 @@ export const ipcFake: AvbBridge = {
   assetDimensions: resolve,
   readSourceText: resolve,
   writeSourceText: resolve,
+  mkdirSource: resolve,
+  renameSource: resolve,
+  removeSource: resolve,
   getFilePath: () => null,
   onAssetsChanged: unsub,
 

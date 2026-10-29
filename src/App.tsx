@@ -1124,6 +1124,28 @@ export default function App() {
             throw new Error(r.error.message || `Couldn't write ${rel}`);
           }
         },
+        mkdir: async (absPath) => {
+          const rel = absToRel(absPath);
+          const r = await ipc.src.mkdir({ rel });
+          if (!r.ok) {
+            throw new Error(r.error.message || `Couldn't create ${rel}`);
+          }
+        },
+        rename: async (fromAbs, toAbs) => {
+          const fromRel = absToRel(fromAbs);
+          const toRel = absToRel(toAbs);
+          const r = await ipc.src.rename({ fromRel, toRel });
+          if (!r.ok) {
+            throw new Error(r.error.message || `Couldn't rename ${fromRel}`);
+          }
+        },
+        remove: async (absPath) => {
+          const rel = absToRel(absPath);
+          const r = await ipc.src.remove({ rel });
+          if (!r.ok) {
+            throw new Error(r.error.message || `Couldn't delete ${rel}`);
+          }
+        },
         readSession: () => {
           const root = projectPathRef.current;
           if (!root) return null;

@@ -1,9 +1,10 @@
-// consumer: Compositor enter/leave IDE orchestration (#590–#592); injectable I/O.
-// IDE mode controller: enter / clean-leave, tabs, dirty tracking, Cmd+S, session.
+// consumer: Compositor enter/leave IDE orchestration (#590–#594); injectable I/O.
+// IDE mode controller: enter / clean-leave, tabs, dirty tracking, Cmd+S, session, CRUD.
 // Flush, reload, file I/O, and session storage are injected so tests use fakes;
 // mode and buffers live here so leave can await reload before flipping (ADR 0009 / 0013).
 
 import { cleanError } from '../shell/cleanError.ts';
+import { isPathOrUnder, retargetUnder } from './fileTreeOps.ts';
 import { languageForPath } from './languageForPath.ts';
 
 export type EditorMode = 'visual' | 'ide';
@@ -41,6 +42,11 @@ export type CloseTabOptions = {
   action?: 'save' | 'discard';
 };
 
+export type DeletePathOptions = {
+  /** Required when any affected open buffer is dirty — discard those buffers then delete. */
+  discardDirty?: boolean;
+};
+
 export type IdeModeControllerDeps = {
   /** Flush pending Visual writes (e.g. page-model dirty save). */
   flushVisual: () => Promise<void>;
@@ -50,6 +56,12 @@ export type IdeModeControllerDeps = {
   readFile: (path: string) => Promise<string>;
   /** Write a project file's text (absolute path). Disk save only — not page-model sync. */
   writeFile: (path: string, text: string) => Promise<void>;
+  /** Create a directory (absolute path). */
+  mkdir: (path: string) => Promise<void>;
+  /** Rename a file or directory (absolute paths). */
+  rename: (from: string, to: string) => Promise<void>;
+  /** Remove a file or directory tree (absolute path). */
+  remove: (path: string) => Promise<void>;
   /** Load per-project IDE session chrome (or null on first visit). */
   readSession: () => IdeSessionState | null;
   /** Persist session chrome on every tab / width change. */
@@ -77,6 +89,14 @@ export type IdeModeController = {
   openTab(path: string): Promise<IdeModeResult>;
   activateTab(path: string): void;
   closeTab(path: string, options?: CloseTabOptions): Promise<CloseTabResult>;
+  /** Create an empty file on disk and open it as the active tab. */
+  createFile(path: string): Promise<IdeModeResult>;
+  /** Create a directory on disk (no tab). */
+  createFolder(path: string): Promise<IdeModeResult>;
+  /** Rename on disk and retarget any open tabs for that path (or under it). */
+  renamePath(from: string, to: string): Promise<IdeModeResult>;
+  /** Delete on disk; dirty open buffers require discardDirty. Closes affected tabs. */
+  deletePath(path: string, options?: DeletePathOptions): Promise<CloseTabResult>;
   getTreeWidth(): number | null;
   setTreeWidth(width: number): void;
 };
@@ -308,6 +328,84 @@ export function createIdeModeController(
       }
 
       removeTab(path);
+      persistSession();
+      notify();
+      return { ok: true };
+    },
+
+    async createFile(path) {
+      if (buffers.has(path)) {
+        return this.openTab(path);
+      }
+      try {
+        await deps.readFile(path);
+        return { ok: false, error: 'Something with that name already exists.' };
+      } catch {
+        /* missing — create */
+      }
+      try {
+        await deps.writeFile(path, '');
+      } catch (err) {
+        return { ok: false, error: cleanError(err) };
+      }
+      return this.openTab(path);
+    },
+
+    async createFolder(path) {
+      try {
+        await deps.mkdir(path);
+      } catch (err) {
+        return { ok: false, error: cleanError(err) };
+      }
+      return { ok: true };
+    },
+
+    async renamePath(from, to) {
+      if (from === to) return { ok: true };
+      try {
+        await deps.rename(from, to);
+      } catch (err) {
+        return { ok: false, error: cleanError(err) };
+      }
+
+      const nextBuffers = new Map<string, BufferState>();
+      const nextOrder: string[] = [];
+      for (const oldPath of tabOrder) {
+        const mapped = retargetUnder(oldPath, from, to) ?? oldPath;
+        const buf = buffers.get(oldPath);
+        if (!buf) continue;
+        nextBuffers.set(mapped, { ...buf, path: mapped });
+        nextOrder.push(mapped);
+      }
+      buffers = nextBuffers;
+      tabOrder = nextOrder;
+      if (activePath) {
+        activePath = retargetUnder(activePath, from, to) ?? activePath;
+      }
+      persistSession();
+      notify();
+      return { ok: true };
+    },
+
+    async deletePath(path, options = {}) {
+      const affected = tabOrder.filter((p) => isPathOrUnder(p, path));
+      const dirtyAffected = affected.filter((p) => {
+        const buf = buffers.get(p);
+        return buf != null && buf.text !== buf.diskText;
+      });
+      if (dirtyAffected.length > 0 && !options.discardDirty) {
+        return { ok: false, reason: 'dirty' };
+      }
+
+      try {
+        await deps.remove(path);
+      } catch (err) {
+        return { ok: false, error: cleanError(err) };
+      }
+
+      for (const p of [...affected]) {
+        removeTab(p);
+      }
       persistSession();
       notify();
       return { ok: true };
