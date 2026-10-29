@@ -282,7 +282,7 @@ preview. One of two top-level modes; the other is **IDE mode**.
 _Avoid_: Design mode, canvas mode, builder mode
 
 **IDE mode**:
-The Monaco-centred editor surface: file tree plus whole-file buffers, entered via the
+The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).
 Distinct from the **code dock**, which is a Visual-mode panel, not a mode.
 _Avoid_: Code mode, code view, Monaco mode
@@ -292,6 +292,13 @@ The title-bar control that switches between **Visual mode** and **IDE mode**. A 
 control labelled Visual | IDE, placed immediately after the site title, shown only when a
 project is open. Not the code-dock button (also labelled in places as "Code").
 _Avoid_: view switcher, Design/Code toggle, editor switch
+
+**File tree**:
+The project explorer in **IDE mode**: the whole project on disk (minus gitignore,
+`node_modules`, and `.git`), with single-click open into Monaco and full create / rename /
+delete. Distinct from the History/commit **FileBrowser** widget, which is a different
+surface that happens to also list files.
+_Avoid_: FileBrowser (that names the History/commit widget), file explorer, sidebar tree
 
 ### Style panel
 
