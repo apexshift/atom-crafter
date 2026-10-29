@@ -107,6 +107,17 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'project',
     scope: ['!modal'],
   },
+  // IDE buffer save (#591): disk write for the active Monaco buffer. Heard in
+  // IDE even when the editor has focus (no not-in-code-editor). Applicability
+  // (IDE mode + active buffer) lives in the Compositor handler.
+  {
+    id: 'saveIdeBuffer',
+    label: 'Save File',
+    description: 'Save the active IDE buffer to disk without leaving IDE mode.',
+    keys: ['CmdOrCtrl+S'],
+    category: 'project',
+    scope: ['!modal'],
+  },
 
   // `editing` — the first four are unscoped because they are heard everywhere
   // and then *routed*: a focused field is handed back its own undo, copy and

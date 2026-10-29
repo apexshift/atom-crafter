@@ -1087,13 +1087,43 @@ export default function App() {
   flushVisualRef.current = flushSave;
   const reloadPageModelRef = useRef(reloadFromDisk);
   reloadPageModelRef.current = reloadFromDisk;
+  const projectPathRef = useRef(project?.path ?? null);
+  projectPathRef.current = project?.path ?? null;
+
+  const absToRel = useCallback((abs: string): string => {
+    const root = projectPathRef.current;
+    if (!root) throw new Error("No project open.");
+    const prefix = root.endsWith("/") ? root : `${root}/`;
+    if (!abs.startsWith(prefix) && abs !== root) {
+      throw new Error("Path is outside the project.");
+    }
+    return abs === root ? "" : abs.slice(prefix.length);
+  }, []);
+
   const ideController = useMemo(
     () =>
       createIdeModeController({
         flushVisual: () => flushVisualRef.current(),
         reloadPageModel: () => reloadPageModelRef.current(),
+        readFile: async (absPath) => {
+          const rel = absToRel(absPath);
+          const r = await ipc.src.readText({ rel });
+          if (!r.ok || !isRecord(r.value) || typeof r.value.text !== "string") {
+            throw new Error(
+              r.ok ? `Couldn't read ${rel}` : r.error.message || `Couldn't read ${rel}`,
+            );
+          }
+          return r.value.text;
+        },
+        writeFile: async (absPath, text) => {
+          const rel = absToRel(absPath);
+          const r = await ipc.src.writeText({ rel, text });
+          if (!r.ok) {
+            throw new Error(r.error.message || `Couldn't write ${rel}`);
+          }
+        },
       }),
-    [],
+    [absToRel],
   );
   const editorMode = useSyncExternalStore(
     ideController.subscribe,
@@ -1109,7 +1139,8 @@ export default function App() {
   }, []);
 
   const enterIdeMode = useCallback(async () => {
-    const result = await ideController.enterIde();
+    const seedPath = pageStateRef.current.currentPage?.path ?? null;
+    const result = await ideController.enterIde({ seedPath });
     if (!result.ok) {
       showToast(result.error || "Couldn’t enter IDE mode", "error");
       return;
@@ -1118,9 +1149,22 @@ export default function App() {
   }, [ideController, showToast, closeVisualDocks]);
 
   const leaveIdeModeClean = useCallback(async () => {
+    // Dirty abandon dialog is #595 — until then, block leave so edits aren't lost.
+    if (ideController.hasDirtyBuffers()) {
+      showToast("Save your changes (⌘S) before leaving IDE mode", "info");
+      return;
+    }
     const result = await ideController.leaveClean();
     if (!result.ok) {
       showToast(result.error || "Couldn’t leave IDE mode", "error");
+    }
+  }, [ideController, showToast]);
+
+  const saveIdeBuffer = useCallback(async () => {
+    if (ideController.getMode() !== "ide") return;
+    const result = await ideController.saveActive();
+    if (!result.ok) {
+      showToast(result.error || "Couldn’t save file", "error");
     }
   }, [ideController, showToast]);
 
@@ -1146,15 +1190,23 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (!usePageStore.getState().project) return;
       const id = matchEvent(e, appModeRef.current);
-      if (id !== "toggleIdeMode") return;
-      e.preventDefault();
-      e.stopPropagation();
-      void toggleIdeMode();
+      if (id === "toggleIdeMode") {
+        e.preventDefault();
+        e.stopPropagation();
+        void toggleIdeMode();
+        return;
+      }
+      if (id === "saveIdeBuffer") {
+        if (ideController.getMode() !== "ide") return;
+        e.preventDefault();
+        e.stopPropagation();
+        void saveIdeBuffer();
+      }
     };
-    // global-shortcut: toggleIdeMode (⌘\) — capture so code editors cannot swallow it.
+    // global-shortcut: toggleIdeMode (⌘\) + saveIdeBuffer (⌘S) — capture so Monaco cannot swallow them alone.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [toggleIdeMode]);
+  }, [toggleIdeMode, saveIdeBuffer, ideController]);
 
   useEffect(() => { // [dev-server]
     const offProgress = ipc.dev.onProgress((data: unknown) => {
@@ -4367,7 +4419,7 @@ export default function App() {
         </div>
 
         {ideMode ? (
-          <IdeShell />
+          <IdeShell controller={ideController} onSaveActive={() => void saveIdeBuffer()} />
         ) : (
         <div className="main">
           <Panel name="manager">

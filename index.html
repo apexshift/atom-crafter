@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Monaco: unsafe-eval for tokenisers; worker-src blob: for Vite ?worker (#582/#591). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https: atomcrafter-asset:; font-src 'self' data:; connect-src 'self' http: https: ws: wss:; frame-src 'self' http: https:;"
+    />
     <title>AtomCrafter</title>
   </head>
   <body>

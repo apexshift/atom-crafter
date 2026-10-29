@@ -1,0 +1,136 @@
+// consumer: IDE shell Monaco surface (#591) — raw monaco-editor, no React CDN wrapper.
+
+import './monaco-env.ts';
+import { useEffect, useRef } from 'react';
+import * as monaco from 'monaco-editor';
+import 'monaco-editor/min/vs/editor/editor.main.css';
+
+export type MonacoCursor = { line: number; column: number };
+
+export type MonacoEditorProps = {
+  path: string | null;
+  value: string;
+  language: string;
+  onChange: (text: string) => void;
+  onCursorChange?: (cursor: MonacoCursor) => void;
+  onSave?: () => void;
+};
+
+function prefersDark(): boolean {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+}
+
+function applyTheme() {
+  monaco.editor.setTheme(prefersDark() ? 'vs-dark' : 'vs');
+}
+
+/** Monaco has no native Astro grammar yet — fall back to HTML highlighting. */
+function monacoLanguage(language: string): string {
+  return language === 'astro' ? 'html' : language;
+}
+
+export default function MonacoEditor({
+  path,
+  value,
+  language,
+  onChange,
+  onCursorChange,
+  onSave,
+}: MonacoEditorProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const modelRef = useRef<monaco.editor.ITextModel | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onCursorRef = useRef(onCursorChange);
+  onCursorRef.current = onCursorChange;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  // Suppress echoing editor→parent→editor while applying an external value.
+  const applyingRef = useRef(false);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    applyTheme();
+    const editor = monaco.editor.create(host, {
+      value: '',
+      language: 'plaintext',
+      automaticLayout: true,
+      minimap: { enabled: false },
+      fontSize: 13,
+      fontFamily: 'var(--font-family-mono)',
+      scrollBeyondLastLine: false,
+      renderLineHighlight: 'line',
+      padding: { top: 8 },
+    });
+    editorRef.current = editor;
+
+    const subContent = editor.onDidChangeModelContent(() => {
+      if (applyingRef.current) return;
+      const text = editor.getValue();
+      onChangeRef.current(text);
+    });
+    const subCursor = editor.onDidChangeCursorPosition((e) => {
+      onCursorRef.current?.({
+        line: e.position.lineNumber,
+        column: e.position.column,
+      });
+    });
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      onSaveRef.current?.();
+    });
+
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onScheme = () => applyTheme();
+    mq.addEventListener('change', onScheme);
+
+    return () => {
+      mq.removeEventListener('change', onScheme);
+      subContent.dispose();
+      subCursor.dispose();
+      modelRef.current?.dispose();
+      modelRef.current = null;
+      editor.dispose();
+      editorRef.current = null;
+    };
+  }, []);
+
+  // Path / language → model swap. Value sync when parent text differs.
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    if (!path) {
+      applyingRef.current = true;
+      editor.setModel(null);
+      modelRef.current?.dispose();
+      modelRef.current = null;
+      applyingRef.current = false;
+      return;
+    }
+
+    const uri = monaco.Uri.file(path);
+    let model = monaco.editor.getModel(uri);
+    if (!model) {
+      model = monaco.editor.createModel(value, monacoLanguage(language), uri);
+    } else {
+      monaco.editor.setModelLanguage(model, monacoLanguage(language));
+      if (model.getValue() !== value) {
+        applyingRef.current = true;
+        model.setValue(value);
+        applyingRef.current = false;
+      }
+    }
+    modelRef.current = model;
+    if (editor.getModel() !== model) editor.setModel(model);
+
+    const pos = editor.getPosition();
+    if (pos) {
+      onCursorRef.current?.({ line: pos.lineNumber, column: pos.column });
+    }
+  }, [path, language, value]);
+
+  return <div className="ide-monaco" ref={hostRef} />;
+}

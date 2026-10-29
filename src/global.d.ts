@@ -5,6 +5,18 @@ declare module '*.svg?raw' {
   export default content;
 }
 
+// Vite `?worker` imports return a Worker constructor class (#591 Monaco).
+declare module '*?worker' {
+  const workerConstructor: {
+    new (): Worker;
+  };
+  export default workerConstructor;
+}
+
+interface MonacoEnvironment {
+  getWorker(workerId: string, label: string): Worker;
+}
+
 // Ambient declarations for globals the tsc gate must know about.
 
 // Vite injects import.meta.env; we don't pull in vite/client types repo-wide.
@@ -37,6 +49,7 @@ interface Window {
   Node: typeof Node;
   MouseEvent: typeof MouseEvent;
   MessageEvent: typeof MessageEvent;
+  MonacoEnvironment?: MonacoEnvironment;
 }
 
 // The Webflow designer API — present only in the Webflow editor context.
