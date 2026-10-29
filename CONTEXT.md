@@ -274,6 +274,25 @@ The dev-only view that lists every widget so a developer can find one before bui
 another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
 _Avoid_: component registry, component library, storybook, gallery
 
+### Editor modes
+
+**Visual mode**:
+The default editor surface: canvas, manager rail, and visual panels against the live
+preview. One of two top-level modes; the other is **IDE mode**.
+_Avoid_: Design mode, canvas mode, builder mode
+
+**IDE mode**:
+The Monaco-centred editor surface: file tree plus whole-file buffers, entered via the
+**Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).
+Distinct from the **code dock**, which is a Visual-mode panel, not a mode.
+_Avoid_: Code mode, code view, Monaco mode
+
+**Mode toggle**:
+The title-bar control that switches between **Visual mode** and **IDE mode**. A segmented
+control labelled Visual | IDE, placed immediately after the site title, shown only when a
+project is open. Not the code-dock button (also labelled in places as "Code").
+_Avoid_: view switcher, Design/Code toggle, editor switch
+
 ### Style panel
 
 **Style panel host**:
