@@ -4431,11 +4431,14 @@ export default function App() {
         </div>
 
         {ideMode ? (
-          <IdeShell
-            controller={ideController}
-            onSaveActive={() => void saveIdeBuffer()}
-            showToast={showToast}
-          />
+          project?.path ? (
+            <IdeShell
+              controller={ideController}
+              projectPath={project.path}
+              onSaveActive={() => void saveIdeBuffer()}
+              showToast={showToast}
+            />
+          ) : null
         ) : (
         <div className="main">
           <Panel name="manager">
