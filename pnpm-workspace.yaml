@@ -12,3 +12,4 @@ minimumReleaseAgeExclude:
   - "@rolldown/*"
 overrides:
   "@codemirror/state": "$@codemirror/state"
+  dompurify: "^3.4.17"
