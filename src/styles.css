@@ -194,23 +194,28 @@
   color: var(--color-text-tertiary);
 }
 .ide-file-tree-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* No ellipsis: the tree scrolls sideways for long names and deep nesting. */
+  flex-shrink: 0;
   white-space: nowrap;
 }
 /* One clear step per level; files start where sibling folders start, so a
    folder's children (files or folders) are all indented by the same step. */
 .ide-file-tree-folders {
   --folder-tree-indent: var(--space-5);
+  /* Roomier rows than the shared FolderTree default. */
+  --folder-tree-toggle-pad-y: var(--space-2);
 }
 /* Indent guides: each open folder's children hang off a line under its caret.
    The step stays --folder-tree-indent — the guide's offset is taken out of
    the padding. Doubled class: FolderTree.css loads later and sets this padding. */
 .ide-file-tree-folders.folder-tree {
-  /* Centre of the 12px caret. */
-  --ide-file-tree-guide-x: calc(var(--folder-tree-toggle-pad-x) + 5.5px);
+  /* Centre of the 14px caret. */
+  --ide-file-tree-guide-x: calc(var(--folder-tree-toggle-pad-x) + 6.5px);
   /* Folder rows inherit this (FolderTree's toggle sets font: inherit). */
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
+  /* As wide as the widest row (or the pane), so the scroller can go sideways
+     and every row's hover / active band still spans the full width. */
+  min-width: max-content;
 }
 .ide-file-tree-folders.folder-tree ul {
   margin-left: var(--ide-file-tree-guide-x);
@@ -231,7 +236,7 @@
   cursor: pointer;
   font: inherit;
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   text-align: left;
 }
 .ide-file-tree-file:hover {

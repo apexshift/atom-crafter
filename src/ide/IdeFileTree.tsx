@@ -75,10 +75,10 @@ function FolderHead({
       onContextMenu={(e) => onContextMenu(e, { kind: 'folder', rel: folderRel })}
     >
       <span className="folder-tree-caret">
-        {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+        {open ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
       </span>
       <span className="ide-file-tree-folder-icon" aria-hidden>
-        {open ? <FolderOpenIcon size={14} /> : <FolderIcon size={14} />}
+        {open ? <FolderOpenIcon size={16} /> : <FolderIcon size={16} />}
       </span>
       <span className="ide-file-tree-label">{label}</span>
     </button>
