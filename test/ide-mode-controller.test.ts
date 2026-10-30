@@ -64,7 +64,7 @@ describe('IDE mode controller — clean leave', () => {
       if (controller.getMode() === 'visual') order.push('mode-flip');
     });
 
-    const result = await controller.leaveClean();
+    const result = await controller.leaveIde();
     unsub();
 
     expect(result).toEqual({ ok: true });
@@ -78,9 +78,9 @@ describe('IDE mode controller — clean leave', () => {
     const controller = makeController({ reloadPageModel });
 
     await controller.enterIde();
-    const result = await controller.leaveClean();
+    const result = await controller.leaveIde();
 
-    expect(result).toEqual({ ok: false, error: 'parse failed' });
+    expect(result).toEqual({ ok: false, reason: 'reload', error: 'parse failed' });
     expect(controller.getMode()).toBe('ide');
   });
 });

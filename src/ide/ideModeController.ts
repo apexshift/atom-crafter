@@ -1,5 +1,5 @@
 // consumer: Compositor enter/leave IDE orchestration (#590–#594); injectable I/O.
-// IDE mode controller: enter / clean-leave, tabs, dirty tracking, Cmd+S, session, CRUD.
+// IDE mode controller: enter / leave (clean, Apply, Discard), tabs, dirty tracking, Cmd+S, session, CRUD.
 // Flush, reload, file I/O, and session storage are injected so tests use fakes;
 // mode and buffers live here so leave can await reload before flipping (ADR 0009 / 0013).
 
@@ -12,6 +12,19 @@ export type EditorMode = 'visual' | 'ide';
 export type IdeModeResult =
   | { ok: true }
   | { ok: false; error: string };
+
+export type LeaveIdeOptions = {
+  /** Required when buffers are dirty: apply writes them all then reloads; discard reloads without writing. */
+  action?: 'apply' | 'discard';
+};
+
+export type LeaveIdeResult =
+  | { ok: true }
+  | { ok: false; reason: 'dirty'; dirtyPaths: string[] }
+  | { ok: false; reason: 'write' | 'reload'; error: string };
+
+/** Leave-IDE banner: page-model reload failed; `applied` → dirty buffers were written first. */
+export type IdeLeaveError = { message: string; applied: boolean };
 
 export type CloseTabResult =
   | { ok: true }
@@ -78,7 +91,15 @@ export type IdeModeController = {
   getMode(): EditorMode;
   subscribe(listener: () => void): () => void;
   enterIde(options?: EnterIdeOptions): Promise<IdeModeResult>;
-  leaveClean(): Promise<IdeModeResult>;
+  /**
+   * Leave IDE (Apply-on-exit, ADR 0013). Clean → reload then Visual. Dirty with no
+   * action → `reason: 'dirty'` and nothing changes (Cancel is not calling again).
+   * Reload failure stays in IDE and raises the leave error banner.
+   */
+  leaveIde(options?: LeaveIdeOptions): Promise<LeaveIdeResult>;
+  /** Banner after a failed page-model reload on leave; null when none. */
+  getLeaveError(): IdeLeaveError | null;
+  dismissLeaveError(): void;
   /** Drop to Visual without reload — used when the project closes. */
   resetToVisual(): void;
   getActiveBuffer(): IdeBufferView | null;
@@ -118,6 +139,7 @@ export function createIdeModeController(
   let tabOrder: string[] = [];
   let buffers = new Map<string, BufferState>();
   let treeWidth: number | null = null;
+  let leaveError: IdeLeaveError | null = null;
   const listeners = new Set<() => void>();
 
   const notify = () => {
@@ -127,6 +149,20 @@ export function createIdeModeController(
   const setMode = (next: EditorMode) => {
     if (mode === next) return;
     mode = next;
+    notify();
+  };
+
+  const isDirty = (buf: BufferState) => buf.text !== buf.diskText;
+
+  const dirtyPaths = () =>
+    tabOrder.filter((path) => {
+      const buf = buffers.get(path);
+      return buf != null && isDirty(buf);
+    });
+
+  const setLeaveError = (next: IdeLeaveError | null) => {
+    if (leaveError === next) return;
+    leaveError = next;
     notify();
   };
 
@@ -223,19 +259,52 @@ export function createIdeModeController(
       return { ok: true };
     },
 
-    async leaveClean() {
+    async leaveIde(options = {}) {
       if (mode === 'visual') return { ok: true };
+
+      const dirty = dirtyPaths();
+      if (dirty.length > 0 && !options.action) {
+        return { ok: false, reason: 'dirty', dirtyPaths: dirty };
+      }
+
+      if (options.action === 'apply') {
+        for (const path of dirty) {
+          const buf = buffers.get(path);
+          if (!buf) continue;
+          try {
+            await deps.writeFile(path, buf.text);
+          } catch (err) {
+            // Earlier buffers in this loop are now clean — let tabs drop their dot.
+            notify();
+            return { ok: false, reason: 'write', error: cleanError(err) };
+          }
+          buffers.set(path, { ...buf, diskText: buf.text });
+        }
+      }
+
       try {
         await deps.reloadPageModel();
       } catch (err) {
-        return { ok: false, error: cleanError(err) };
+        const error = cleanError(err);
+        setLeaveError({ message: error, applied: options.action === 'apply' });
+        return { ok: false, reason: 'reload', error };
       }
+      setLeaveError(null);
       clearBuffers();
       setMode('visual');
       return { ok: true };
     },
 
+    getLeaveError() {
+      return leaveError;
+    },
+
+    dismissLeaveError() {
+      setLeaveError(null);
+    },
+
     resetToVisual() {
+      setLeaveError(null);
       clearBuffers();
       setMode('visual');
     },
@@ -254,10 +323,7 @@ export function createIdeModeController(
     },
 
     hasDirtyBuffers() {
-      for (const buf of buffers.values()) {
-        if (buf.text !== buf.diskText) return true;
-      }
-      return false;
+      return dirtyPaths().length > 0;
     },
 
     setActiveText(text) {

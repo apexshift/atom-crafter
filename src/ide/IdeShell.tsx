@@ -58,14 +58,16 @@ export default function IdeShell({
     const buffers = controller.getBuffers();
     const active = controller.getActiveBuffer();
     const width = controller.getTreeWidth();
+    const leaveError = controller.getLeaveError();
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|w:${width ?? ''}`);
+      .concat(`#${active?.path ?? ''}|w:${width ?? ''}|e:${leaveError?.message ?? ''}`);
   });
 
   const buffers = controller.getBuffers();
   const active = controller.getActiveBuffer();
+  const leaveError = controller.getLeaveError();
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const [dragging, setDragging] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -305,6 +307,24 @@ export default function IdeShell({
           aria-valuenow={treeWidth}
         />
         <div className="ide-shell-main">
+          {leaveError ? (
+            <div className="ide-leave-banner" role="alert">
+              <span className="ide-leave-banner-text">
+                <strong>Couldn’t reload the page model.</strong>{' '}
+                {leaveError.applied
+                  ? 'Your changes are saved to disk — fix the source and leave IDE again.'
+                  : 'Your edits are still here — fix the source and leave IDE again.'}{' '}
+                {leaveError.message}
+              </span>
+              <button
+                type="button"
+                className="ide-leave-banner-dismiss"
+                onClick={() => controller.dismissLeaveError()}
+              >
+                Dismiss
+              </button>
+            </div>
+          ) : null}
           <IdeTabStrip
             buffers={buffers}
             activePath={active?.path ?? null}

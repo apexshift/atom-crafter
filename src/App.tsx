@@ -170,6 +170,7 @@ import {
   type IdeSessionState,
 } from "./ide/ideModeController.ts";
 import { localIdeSessionStore } from "./ide/ideSessionStorage.ts";
+import { dirtyLeaveBody } from "./ide/dirtyPathSummary.ts";
 import ModeToggle from "./ide/ModeToggle.tsx";
 import IdeShell from "./ide/IdeShell.tsx";
 import {
@@ -1182,17 +1183,27 @@ export default function App() {
     closeVisualDocks();
   }, [ideController, showToast, closeVisualDocks]);
 
-  const leaveIdeModeClean = useCallback(async () => {
-    // Dirty abandon dialog is #595 — until then, block leave so edits aren't lost.
-    if (ideController.hasDirtyBuffers()) {
-      showToast("Save your changes (⌘S) before leaving IDE mode", "info");
-      return;
+  // Apply-on-exit (ADR 0013): the controller awaits reload and branches; a
+  // reload failure stays in IDE behind its own banner, so only write errors toast.
+  const leaveIdeMode = useCallback(async () => {
+    let result = await ideController.leaveIde();
+    if (!result.ok && result.reason === "dirty") {
+      const answer = await confirmDialog({
+        title: "Apply changes before leaving IDE?",
+        body: dirtyLeaveBody(result.dirtyPaths.map(absToRel)),
+        confirmLabel: "Apply",
+        secondaryLabel: "Discard",
+        cancelLabel: "Cancel",
+      });
+      if (answer === false) return;
+      result = await ideController.leaveIde({
+        action: answer === "secondary" ? "discard" : "apply",
+      });
     }
-    const result = await ideController.leaveClean();
-    if (!result.ok) {
-      showToast(result.error || "Couldn’t leave IDE mode", "error");
+    if (!result.ok && result.reason === "write") {
+      showToast(result.error || "Couldn’t save files", "error");
     }
-  }, [ideController, showToast]);
+  }, [ideController, showToast, absToRel]);
 
   const saveIdeBuffer = useCallback(async () => {
     if (ideController.getMode() !== "ide") return;
@@ -1205,15 +1216,15 @@ export default function App() {
   const requestEditorMode = useCallback(
     async (next: EditorMode) => {
       if (next === "ide") await enterIdeMode();
-      else await leaveIdeModeClean();
+      else await leaveIdeMode();
     },
-    [enterIdeMode, leaveIdeModeClean],
+    [enterIdeMode, leaveIdeMode],
   );
 
   const toggleIdeMode = useCallback(async () => {
-    if (ideController.getMode() === "ide") await leaveIdeModeClean();
+    if (ideController.getMode() === "ide") await leaveIdeMode();
     else await enterIdeMode();
-  }, [ideController, enterIdeMode, leaveIdeModeClean]);
+  }, [ideController, enterIdeMode, leaveIdeMode]);
 
   // Drop IDE mode when the project closes — no reload; there is nothing to show.
   useEffect(() => {
