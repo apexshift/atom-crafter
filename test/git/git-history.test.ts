@@ -24,7 +24,7 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { afterEach, describe, expect, test } from 'vitest';
-import { log, commitFiles, status, fileAt, worktrees, describeFile, describeFiles } from '../../electron/git/gitHistory.ts';
+import { log, commitFiles, status, fileAt, worktrees, describeFile, describeFiles, allFiles } from '../../electron/git/gitHistory.ts';
 import type { GitRunner, StatusFile } from '../../electron/git/gitHistory.ts';
 const git: GitRunner = (cwd, args) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
@@ -172,6 +172,20 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     expect(files[0].status === 'R', ['marked as a rename', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(files[0].path === 'src/pages/contact.astro', ['with the new path', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(files[0].from === 'src/pages/about.astro', ['and where it came from', JSON.stringify(files[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('every file lists an untracked folder by its files, never as a bare directory', async () => {
+    // Porcelain status reports a wholly untracked folder as one `docs/` entry;
+    // ls-files --others already lists the files inside it. Passing the
+    // directory through gave trees a file named `docs` beside the folder.
+    const dir = await repo('allfiles');
+    write(dir, 'src/index.astro', 'x\n');
+    await commit(dir, 'base');
+    write(dir, 'docs/guide.md', 'g\n');
+    write(dir, 'docs/deep/more.md', 'm\n');
+
+    const paths = (await allFiles(git, { projectPath: dir })).map((f) => f.path);
+    expect(paths).toEqual(['docs/deep/more.md', 'docs/guide.md', 'src/index.astro']);
   });
 
   test('the working tree right now', async () => {

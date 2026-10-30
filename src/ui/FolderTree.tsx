@@ -101,7 +101,7 @@ function FolderItem<T>({
             if (child.kind === 'folder') {
               return (
                 <FolderItem
-                  key={child.path}
+                  key={`folder:${child.path}`}
                   node={child}
                   renderLeaf={renderLeaf}
                   renderFolderHead={renderFolderHead}
@@ -113,7 +113,7 @@ function FolderItem<T>({
             }
             if (isVisible && !isVisible(child.data)) return null;
             return (
-              <li key={child.label} className="folder-tree-leaf">
+              <li key={`leaf:${child.label}`} className="folder-tree-leaf">
                 {renderLeaf(child.data, child.label)}
               </li>
             );
@@ -141,7 +141,7 @@ export default function FolderTree<T>({
         if (node.kind === 'folder') {
           return (
             <FolderItem
-              key={node.path}
+              key={`folder:${node.path}`}
               node={node}
               renderLeaf={renderLeaf}
               renderFolderHead={resolvedHead}
@@ -153,7 +153,7 @@ export default function FolderTree<T>({
         }
         if (isVisible && !isVisible(node.data)) return null;
         return (
-          <li key={node.label} className="folder-tree-leaf">
+          <li key={`leaf:${node.label}`} className="folder-tree-leaf">
             {renderLeaf(node.data, node.label)}
           </li>
         );

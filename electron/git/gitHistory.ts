@@ -319,7 +319,9 @@ export async function allFiles(
   // A deleted file is gone from the working tree, so ls-files still lists it
   // from the index — but a file deleted and staged is not listed at all, and
   // it is exactly the one somebody may want to find and put back.
-  for (const [p] of changed) if (!paths.includes(p)) paths.push(p);
+  // Status names a wholly untracked folder as one `dir/` entry; ls-files has
+  // already listed the files inside it, and a directory is not a file.
+  for (const [p] of changed) if (!p.endsWith('/') && !paths.includes(p)) paths.push(p);
   return paths.sort().map((p) => {
     const c = changed.get(p);
     return { path: p, status: c ? c.status : null, staged: c ? c.staged : false };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import FolderTree, { collectLeaves } from '../src/ui/FolderTree.tsx';
 import type { FolderTreeNode } from '../src/ui/FolderTree.tsx';
 
@@ -277,6 +277,27 @@ describe('FolderTree', () => {
       />,
     );
     expect(received[0]?.map((l) => l.id)).toEqual(['x', 'y']);
+  });
+
+  it('a folder and a leaf with the same name keep separate keys across re-renders', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const docsFolder: FolderTreeNode<Item> = {
+      kind: 'folder', label: 'docs', path: 'docs', children: [leaf('g', 'guide.md')],
+    };
+    const docsLeaf = leaf('docs-file', 'docs');
+    const root = createRoot((host = document.createElement('div')));
+    document.body.append(host);
+    const render = (nodes: FolderTreeNode<Item>[]) =>
+      act(() => root.render(<FolderTree nodes={nodes} renderLeaf={renderLeaf} />));
+
+    render([docsFolder, docsLeaf]);
+    render([docsFolder, folder('public', [leaf('p')]), docsLeaf]);
+    render([docsFolder, docsLeaf]);
+
+    expect(host.querySelectorAll('.folder-tree-folder')).toHaveLength(1);
+    expect(host.querySelectorAll(':scope > ul > .folder-tree-leaf')).toHaveLength(1);
+    expect(errors.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
+    errors.mockRestore();
   });
 
   it('applies className to the root ul', () => {
