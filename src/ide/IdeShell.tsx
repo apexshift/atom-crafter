@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type * as monaco from 'monaco-editor';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { ipc } from '../ipc/ipc.ts';
 import { fileName } from './fileName.ts';
@@ -48,6 +49,10 @@ export default function IdeShell({
   onSaveActive,
   showToast,
 }: IdeShellProps) {
+  const [markers, setMarkers] = useState<monaco.editor.IMarker[]>([]);
+  const errorCount = markers.filter((m) => m.severity === 8).length;
+  const warningCount = markers.filter((m) => m.severity === 4).length;
+
   // Re-render when buffers / active change.
   useSyncExternalStore(controller.subscribe, () => {
     const buffers = controller.getBuffers();
@@ -57,7 +62,7 @@ export default function IdeShell({
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}`);
+      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}|err:${errorCount}|warn:${warningCount}`);
   });
 
   const buffers = controller.getBuffers();
@@ -292,6 +297,7 @@ export default function IdeShell({
                 onSave={onSaveActive}
                 onOpenImport={(from, specifier) => void openImport(from, specifier)}
                 importAliases={importAliases}
+                onMarkersChange={setMarkers}
               />
             ) : (
               <div className="ide-shell-placeholder">

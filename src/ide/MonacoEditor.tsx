@@ -25,6 +25,7 @@ export type MonacoEditorProps = {
   onOpenImport?: (fromPath: string, specifier: string) => void;
   /** tsconfig `paths`, so alias imports (`@/…`) are linked too. */
   importAliases?: ImportAliases | null;
+  onMarkersChange?: (markers: monaco.editor.IMarker[]) => void;
 };
 
 function prefersDark(): boolean {
@@ -46,6 +47,7 @@ export default function MonacoEditor({
   onSave,
   onOpenImport,
   importAliases = null,
+  onMarkersChange,
 }: MonacoEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -58,6 +60,8 @@ export default function MonacoEditor({
   onSaveRef.current = onSave;
   const onOpenImportRef = useRef(onOpenImport);
   onOpenImportRef.current = onOpenImport;
+  const onMarkersChangeRef = useRef(onMarkersChange);
+  onMarkersChangeRef.current = onMarkersChange;
   // Suppress echoing editor→parent→editor while applying an external value.
   const applyingRef = useRef(false);
 
@@ -93,6 +97,9 @@ export default function MonacoEditor({
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       onSaveRef.current?.();
     });
+    const subMarkers = monaco.editor.onDidChangeMarkers(() => {
+      onMarkersChangeRef.current?.(monaco.editor.getModelMarkers({}));
+    });
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onScheme = () => applyTheme();
@@ -102,6 +109,7 @@ export default function MonacoEditor({
       mq.removeEventListener('change', onScheme);
       subContent.dispose();
       subCursor.dispose();
+      subMarkers.dispose();
       modelRef.current?.dispose();
       modelRef.current = null;
       editor.dispose();
