@@ -59,10 +59,11 @@ export default function IdeShell({
     const active = controller.getActiveBuffer();
     const leaveError = controller.getLeaveError();
     const showAll = controller.getShowAllFiles() ? 1 : 0;
+    const panelOpen = controller.getPanelOpen() ? 1 : 0;
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}|err:${errorCount}|warn:${warningCount}`);
+      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}|err:${errorCount}|warn:${warningCount}|panel:${panelOpen}`);
   });
 
   const buffers = controller.getBuffers();
@@ -314,6 +315,9 @@ export default function IdeShell({
             column={cursor.column}
             language={active?.language ?? null}
             path={active?.path ?? null}
+            errorCount={errorCount}
+            warningCount={warningCount}
+            onToggleProblems={() => controller.setPanelOpen(!controller.getPanelOpen())}
           />
         </div>
       </div>

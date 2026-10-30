@@ -361,6 +361,32 @@
   font-variant-numeric: tabular-nums;
   text-transform: lowercase;
 }
+.ide-status-bar-diagnostics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  border-radius: 3px;
+}
+.ide-status-bar-diagnostics:hover {
+  background: var(--color-bg-elevated);
+}
+.ide-diag-error {
+  color: var(--color-error, #f87171);
+  font-variant-numeric: tabular-nums;
+}
+.ide-diag-warning {
+  color: var(--color-warning, #fbbf24);
+  font-variant-numeric: tabular-nums;
+}
+.ide-diag-clean {
+  color: var(--color-success, #4ade80);
+}
 
 .titlebar .url-group {
   display: flex;
@@ -1262,8 +1288,10 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  gap: var(--space-2);
   background: var(--welcome-bg);
+  padding: var(--space-2);
 }
 /* Interactive WebGL backdrop; content stacks above it. */
 .welcome-bg {
@@ -1271,13 +1299,21 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: var(--welcome-bg);
+  background: var(--color-bg-surface);
 }
+
 .welcome-bg-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
+
+.welcome-bg-canvas {
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* The wave sweeps through near-white, which would swallow the white logo and
    buttons — a soft scrim keeps the hero readable wherever the wave drifts. */
 .welcome-bg::after {
@@ -1318,7 +1354,11 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 32px 24px;
+  margin-top: var(--space-10);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
+  background: color-mix(in srgb, var(--color-bg-inset) 80%, transparent);
 }
 .welcome .logo {
   color: var(--color-selection-bg);
@@ -1388,35 +1428,55 @@
 .welcome .recents {
   position: relative;
   flex-shrink: 0;
-  border-top: 1px solid var(--color-border-default);
-  padding: 16px 0 20px;
+  display: flex;
+  flex-direction: column;
+  max-width: 258px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
+  margin-top: var(--space-10);
+  background: var(--color-bg-surface);
+  order: -1;
+  overflow: hidden;
 }
 /* Fade the trailing edge so a rail that runs past the window reads as
    scrollable rather than abruptly cut. */
 .welcome .recents::after {
   content: "";
   position: absolute;
-  top: 0;
+  left: 0;
   right: 0;
   bottom: 0;
-  width: 56px;
+  height: 56px;
   pointer-events: none;
-  background: linear-gradient(to left, rgba(10, 10, 10, 0.9), transparent);
+  background: linear-gradient(
+    to top,
+    rgba(var(--color-bg-inset), 0.9),
+    transparent
+  );
 }
+
+.recents-title,
+.recent-rail {
+  padding: var(--space-4);
+}
+
 .recents-title {
-  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-bottom: 1px solid var(--color-border-default);
+  font-size: inherit;
   font-weight: 600;
   color: var(--color-text-primary);
   /* 24px rail padding + the card's 1px border + its 6px padding, so the label
      lines up with the thumbnails rather than the card's outer edge. */
-  margin: 0 0 10px 31px;
 }
 .recent-rail {
   display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 2px 24px 6px;
+  flex-direction: column;
+  gap: var(--space-6) 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
 }
@@ -1424,20 +1484,23 @@
   scroll-snap-align: start;
 }
 .recent-card {
+  --timing-speed: 0.4s;
   position: relative;
-  width: 190px;
+  width: 100%;
   flex: 0 0 auto;
-  padding: 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  border-radius: var(--space-2);
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  padding: var(--space-2);
   cursor: pointer;
   transition:
-    background 0.12s,
-    border-color 0.12s;
+    background var(--timing-speed),
+    border-color var(--timing-speed);
+  transition-timing-function: cubic-bezier(0.87, 0, 0.13, 1);
 }
 .recent-card:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-border-default);
+  background: var(--color-component-tag-bg);
+  border-color: var(--color-component-tag);
 }
 .recent-remove {
   position: absolute;
@@ -1447,7 +1510,7 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--space-2);
   background: rgba(0, 0, 0, 0.55);
   color: var(--color-text-secondary);
   opacity: 0;
@@ -1462,7 +1525,7 @@
 }
 .recent-thumb {
   aspect-ratio: 16 / 10;
-  border-radius: 4px;
+  border-radius: var(--space-2);
   overflow: hidden;
   background: var(--recent-thumb-bg);
   border: 1px solid var(--color-border-default);
@@ -1495,9 +1558,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.recent-card:hover .recent-name {
+  color: var(--color-component-tag);
+}
+
 .recent-path {
   font-size: 10.5px;
-  color: var(--color-text-tertiary);
+  color: var(--color-component-tag-text);
   margin: 0 3px 2px;
   white-space: nowrap;
   overflow: hidden;
