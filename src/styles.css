@@ -61,10 +61,6 @@
   gap: var(--space-2);
   padding: var(--space-2);
 }
-.ide-shell-body.dragging {
-  cursor: col-resize;
-  user-select: none;
-}
 .ide-shell-tree {
   flex-shrink: 0;
   min-width: 259px;
@@ -73,18 +69,6 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
-}
-.ide-split-handle {
-  flex-shrink: 0;
-  width: 5px;
-  margin: 0 -2px;
-  cursor: col-resize;
-  position: relative;
-  z-index: 2;
-}
-.ide-split-handle:hover,
-.ide-split-handle.on {
-  background: color-mix(in srgb, var(--color-accent, #6c8cff) 35%, transparent);
 }
 .ide-shell-main {
   flex: 1;

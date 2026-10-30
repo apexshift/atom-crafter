@@ -1,5 +1,5 @@
 // @vitest-environment node
-// IDE File tree pure helpers (#593): path filtering + width clamp.
+// IDE File tree pure helpers (#593): path filtering.
 // Fake listings only — no IPC, no React.
 
 import { describe, test, expect } from 'vitest';
@@ -7,11 +7,6 @@ import {
   shouldHideRelPath,
   filterProjectRels,
   buildIdeFolderNodes,
-  clampTreeWidth,
-  defaultTreeWidth,
-  MIN_TREE_WIDTH,
-  MIN_EDITOR_WIDTH,
-  DEFAULT_TREE_WIDTH,
 } from '../src/ide/fileTreeModel.ts';
 
 describe('File tree path filtering (#593)', () => {
@@ -97,15 +92,3 @@ describe('File tree expand / collapse all', () => {
   });
 });
 
-describe('File tree width (#593)', () => {
-  test('default is ~20% of container, floored by DEFAULT_TREE_WIDTH when larger', () => {
-    expect(defaultTreeWidth(2000)).toBe(400); // 20% of 2000
-    expect(defaultTreeWidth(1000)).toBe(DEFAULT_TREE_WIDTH); // 20%=200 < 260 → 260
-  });
-
-  test('clamp enforces min tree and min editor widths', () => {
-    expect(clampTreeWidth(50, 1000)).toBe(MIN_TREE_WIDTH);
-    expect(clampTreeWidth(900, 1000)).toBe(1000 - MIN_EDITOR_WIDTH);
-    expect(clampTreeWidth(260, 1000)).toBe(260);
-  });
-});

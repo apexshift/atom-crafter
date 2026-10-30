@@ -363,25 +363,6 @@ describe('IDE mode controller — session state (#592)', () => {
     });
   });
 
-  test('setTreeWidth persists width in session', async () => {
-    const writeSession = vi.fn();
-    const controller = makeController({
-      readFile: vi.fn().mockResolvedValue('A'),
-      writeSession,
-    });
-    await controller.enterIde({ seedPath: '/proj/a.ts' });
-    writeSession.mockClear();
-
-    controller.setTreeWidth(280);
-
-    expect(controller.getTreeWidth()).toBe(280);
-    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
-      tabs: ['/proj/a.ts'],
-      active: '/proj/a.ts',
-      treeWidth: 280,
-    });
-  });
-
   test('restore opens stored tabs, drops missing paths, activates fallback', async () => {
     const readFile = vi.fn(async (path: string) => {
       if (path === '/proj/gone.ts') throw new Error('ENOENT');
@@ -395,7 +376,6 @@ describe('IDE mode controller — session state (#592)', () => {
       readSession: vi.fn().mockReturnValue({
         tabs: ['/proj/a.ts', '/proj/gone.ts', '/proj/b.ts'],
         active: '/proj/gone.ts',
-        treeWidth: 260,
       }),
       writeSession,
     });
@@ -409,11 +389,9 @@ describe('IDE mode controller — session state (#592)', () => {
       '/proj/b.ts',
     ]);
     expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
-    expect(controller.getTreeWidth()).toBe(260);
     expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
       tabs: ['/proj/a.ts', '/proj/b.ts'],
       active: '/proj/a.ts',
-      treeWidth: 260,
     });
   });
 

@@ -2,20 +2,13 @@
 
 import {
   useCallback,
-  useEffect,
-  useRef,
   useState,
   useSyncExternalStore,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { ipc } from '../ipc/ipc.ts';
 import { fileName } from './fileName.ts';
-import {
-  clampTreeWidth,
-  defaultTreeWidth,
-  filterProjectRels,
-} from './fileTreeModel.ts';
+import { filterProjectRels } from './fileTreeModel.ts';
 import {
   isPathOrUnder,
   joinRel,
@@ -55,44 +48,22 @@ export default function IdeShell({
   onSaveActive,
   showToast,
 }: IdeShellProps) {
-  // Re-render when buffers / active / tree width change.
+  // Re-render when buffers / active change.
   useSyncExternalStore(controller.subscribe, () => {
     const buffers = controller.getBuffers();
     const active = controller.getActiveBuffer();
-    const width = controller.getTreeWidth();
     const leaveError = controller.getLeaveError();
     const showAll = controller.getShowAllFiles() ? 1 : 0;
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|w:${width ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}`);
+      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}`);
   });
 
   const buffers = controller.getBuffers();
   const active = controller.getActiveBuffer();
   const leaveError = controller.getLeaveError();
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
-  const [dragging, setDragging] = useState(false);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(1200);
-
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (typeof w === 'number' && w > 0) setContainerWidth(w);
-    });
-    ro.observe(el);
-    setContainerWidth(el.getBoundingClientRect().width || 1200);
-    return () => ro.disconnect();
-  }, []);
-
-  const storedWidth = controller.getTreeWidth();
-  const treeWidth = clampTreeWidth(
-    storedWidth ?? defaultTreeWidth(containerWidth),
-    containerWidth,
-  );
 
   const listRels = useCallback(async (root: string) => {
     const r = await ipc.git.allFiles({ projectPath: root });
@@ -268,43 +239,10 @@ export default function IdeShell({
     [controller, showToast],
   );
 
-  const onSplitDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startWidth = treeWidth;
-    setDragging(true);
-
-    const onMove = (ev: PointerEvent) => {
-      const next = clampTreeWidth(
-        startWidth + (ev.clientX - startX),
-        bodyRef.current?.getBoundingClientRect().width || containerWidth,
-      );
-      controller.setTreeWidth(next);
-    };
-    const onUp = (ev: PointerEvent) => {
-      onMove(ev);
-      setDragging(false);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  };
-
-  // Persist the resolved default once so session restore has a width next time.
-  useEffect(() => {
-    if (storedWidth == null && containerWidth > 0) {
-      controller.setTreeWidth(defaultTreeWidth(containerWidth));
-    }
-  }, [storedWidth, containerWidth, controller]);
-
   return (
     <div className="ide-shell" role="region" aria-label="IDE">
-      <div
-        ref={bodyRef}
-        className={`ide-shell-body${dragging ? ' dragging' : ''}`}
-      >
-        <div className="ide-shell-tree" style={{ width: treeWidth }}>
+      <div className="ide-shell-body">
+        <div className="ide-shell-tree">
           <IdeFileTree
             rels={rels}
             activeRel={relFromAbs(projectPath, active?.path ?? null)}
@@ -318,14 +256,6 @@ export default function IdeShell({
             error={listError}
           />
         </div>
-        <div
-          className={`ide-split-handle${dragging ? ' on' : ''}`}
-          onPointerDown={onSplitDown}
-          title="Drag to resize"
-          role="separator"
-          aria-orientation="vertical"
-          aria-valuenow={treeWidth}
-        />
         <div className="ide-shell-main">
           {leaveError ? (
             <div className="ide-leave-banner" role="alert">

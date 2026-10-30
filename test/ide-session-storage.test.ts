@@ -33,13 +33,11 @@ describe('localIdeSessionStore', () => {
     store.writeSession({
       tabs: ['/proj/a.ts', '/proj/b.ts'],
       active: '/proj/b.ts',
-      treeWidth: 280,
     });
 
     expect(store.readSession()).toEqual({
       tabs: ['/proj/a.ts', '/proj/b.ts'],
       active: '/proj/b.ts',
-      treeWidth: 280,
     });
     expect(memory.get(sessionKeyForProject('/proj'))).not.toContain('buffer text');
   });

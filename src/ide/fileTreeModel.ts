@@ -1,13 +1,7 @@
-// consumer: IDE File tree listing filter + width + folder nodes (#593).
+// consumer: IDE File tree listing filter + folder nodes (#593).
 // Pure helpers — fake listings in tests; IPC listing stays in the shell.
 
 import type { FolderTreeNode } from '../ui/FolderTree.tsx';
-
-/** Default tree pane width (~240–280px band from the IDE shell spec). */
-export const DEFAULT_TREE_WIDTH = 260;
-export const MIN_TREE_WIDTH = 180;
-/** Leave at least this much for tabs + Monaco. */
-export const MIN_EDITOR_WIDTH = 320;
 
 export type IdeTreeEntry = {
   /** Project-relative posix path. */
@@ -135,13 +129,3 @@ export function buildIdeFolderNodes(
   return toNodes(root, '');
 }
 
-export function clampTreeWidth(width: number, containerWidth: number): number {
-  const max = Math.max(MIN_TREE_WIDTH, containerWidth - MIN_EDITOR_WIDTH);
-  return Math.min(max, Math.max(MIN_TREE_WIDTH, Math.round(width)));
-}
-
-/** ~20% of the shell, preferring DEFAULT_TREE_WIDTH on typical window sizes. */
-export function defaultTreeWidth(containerWidth: number): number {
-  const preferred = Math.round(containerWidth * 0.2);
-  return clampTreeWidth(Math.max(preferred, DEFAULT_TREE_WIDTH), containerWidth);
-}

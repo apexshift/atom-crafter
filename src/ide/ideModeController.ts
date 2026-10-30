@@ -42,7 +42,6 @@ export type IdeBufferView = {
 export type IdeSessionState = {
   tabs: string[];
   active: string | null;
-  treeWidth?: number;
   /** File tree shows every project file, not just src / public / docs. */
   showAllFiles?: boolean;
 };
@@ -120,8 +119,6 @@ export type IdeModeController = {
   renamePath(from: string, to: string): Promise<IdeModeResult>;
   /** Delete on disk; dirty open buffers require discardDirty. Closes affected tabs. */
   deletePath(path: string, options?: DeletePathOptions): Promise<CloseTabResult>;
-  getTreeWidth(): number | null;
-  setTreeWidth(width: number): void;
   getShowAllFiles(): boolean;
   setShowAllFiles(showAll: boolean): void;
 };
@@ -142,7 +139,6 @@ export function createIdeModeController(
   let activePath: string | null = null;
   let tabOrder: string[] = [];
   let buffers = new Map<string, BufferState>();
-  let treeWidth: number | null = null;
   let showAllFiles = false;
   let leaveError: IdeLeaveError | null = null;
   const listeners = new Set<() => void>();
@@ -182,7 +178,6 @@ export function createIdeModeController(
       tabs: [...tabOrder],
       active: activePath,
     };
-    if (treeWidth != null) state.treeWidth = treeWidth;
     if (showAllFiles) state.showAllFiles = true;
     return state;
   };
@@ -232,14 +227,10 @@ export function createIdeModeController(
       }
 
       clearBuffers();
-      treeWidth = null;
       showAllFiles = false;
 
       const session = deps.readSession();
       if (session) {
-        if (typeof session.treeWidth === 'number') {
-          treeWidth = session.treeWidth;
-        }
         showAllFiles = session.showAllFiles === true;
         for (const path of session.tabs) {
           if (buffers.has(path)) continue;
@@ -483,17 +474,6 @@ export function createIdeModeController(
       persistSession();
       notify();
       return { ok: true };
-    },
-
-    getTreeWidth() {
-      return treeWidth;
-    },
-
-    setTreeWidth(width) {
-      if (treeWidth === width) return;
-      treeWidth = width;
-      persistSession();
-      notify();
     },
 
     getShowAllFiles() {

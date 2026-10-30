@@ -15,7 +15,6 @@ function isSessionState(value: unknown): value is IdeSessionState {
     return false;
   }
   if (rec.active != null && typeof rec.active !== 'string') return false;
-  if (rec.treeWidth != null && typeof rec.treeWidth !== 'number') return false;
   if (rec.showAllFiles != null && typeof rec.showAllFiles !== 'boolean') return false;
   return true;
 }
@@ -41,12 +40,11 @@ export function localIdeSessionStore(projectPath: string): IdeSessionStore {
     },
     writeSession: (state) => {
       try {
-        // Never persist buffer text — state is paths (+ optional tree width) only.
+        // Never persist buffer text — state is paths only.
         const safe: IdeSessionState = {
           tabs: [...state.tabs],
           active: state.active,
         };
-        if (typeof state.treeWidth === 'number') safe.treeWidth = state.treeWidth;
         if (state.showAllFiles === true) safe.showAllFiles = true;
         localStorage.setItem(key, JSON.stringify(safe));
       } catch {
