@@ -23,6 +23,7 @@ import {
 } from './fileTreeModel.ts';
 import { joinRel, sanitizeEntryName } from './fileTreeOps.ts';
 import IdeNameDialog from './IdeNameDialog.tsx';
+import Tooltip from '../ui/Tooltip.tsx';
 import { fileName } from './fileName.ts';
 
 export type IdeFileTreeTarget =
@@ -102,6 +103,7 @@ export default function IdeFileTree({
   const [openMode, setOpenMode] = useState<FolderOpenMode>('default');
   const [treeKey, setTreeKey] = useState(0);
   const allOpen = openMode === 'all';
+  const toggleAllLabel = allOpen ? 'Collapse all folders' : 'Expand all folders';
   const toggleAllOpen = () => {
     setOpenMode(allOpen ? 'none' : 'all');
     setTreeKey((k) => k + 1);
@@ -123,6 +125,7 @@ export default function IdeFileTree({
   const canRenameOrDelete = (target: IdeFileTreeTarget) =>
     target.kind !== 'root' && !(scoped && target.kind === 'folder' && isScopeRoot(target.rel));
   const defaultParentRel = scoped ? (SCOPED_ROOTS[0] ?? '') : '';
+  const newFileLabel = defaultParentRel ? `New file in ${defaultParentRel}/` : 'New file';
   const [ctx, setCtx] = useState<CtxMenu | null>(null);
   const [prompt, setPrompt] = useState<NamePrompt | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -219,38 +222,43 @@ export default function IdeFileTree({
   return (
     <div className="ide-file-tree" role="navigation" aria-label="File tree">
       <div className="ide-file-tree-toolbar">
-        <button
-          type="button"
-          className="ide-file-tree-new"
-          title="New file"
-          aria-label="New file"
-          onClick={() => setPrompt({ mode: 'file', parentRel: defaultParentRel })}
-        >
-          <PlusIcon size={12} />
-          <span>New file</span>
-        </button>
-        <button
-          type="button"
-          className="ide-file-tree-icon-btn"
-          title={allOpen ? 'Collapse all folders' : 'Expand all folders'}
-          aria-label={allOpen ? 'Collapse all folders' : 'Expand all folders'}
-          onClick={toggleAllOpen}
-        >
-          {allOpen ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
-        </button>
-        <button
-          type="button"
-          className={`ide-file-tree-scope${showAllFiles ? ' on' : ''}`}
-          aria-pressed={showAllFiles}
-          title={
+        <Tooltip content={newFileLabel} side="bottom">
+          <button
+            type="button"
+            className="ide-file-tree-icon-btn"
+            aria-label={newFileLabel}
+            onClick={() => setPrompt({ mode: 'file', parentRel: defaultParentRel })}
+          >
+            <PlusIcon size={14} />
+          </button>
+        </Tooltip>
+        <Tooltip content={toggleAllLabel} side="bottom">
+          <button
+            type="button"
+            className="ide-file-tree-icon-btn"
+            aria-label={toggleAllLabel}
+            onClick={toggleAllOpen}
+          >
+            {allOpen ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+          </button>
+        </Tooltip>
+        <Tooltip
+          content={
             showAllFiles
               ? 'Showing every project file — config and tooling included'
               : `Showing ${SCOPED_ROOTS.join(', ')} — turn on to see every project file`
           }
-          onClick={() => onShowAllFilesChange(!showAllFiles)}
+          side="bottom"
         >
-          All files
-        </button>
+          <button
+            type="button"
+            className={`ide-file-tree-scope${showAllFiles ? ' on' : ''}`}
+            aria-pressed={showAllFiles}
+            onClick={() => onShowAllFilesChange(!showAllFiles)}
+          >
+            All files
+          </button>
+        </Tooltip>
       </div>
       <div
         className="ide-file-tree-scroll"
