@@ -28,6 +28,7 @@ import IdeTabStrip from './IdeTabStrip.tsx';
 import MonacoEditor from './MonacoEditor.tsx';
 import IdeStatusBar from './IdeStatusBar.tsx';
 import { importCandidates } from './importLinks.ts';
+import { useImportAliases } from './useImportAliases.ts';
 
 export type IdeShellProps = {
   controller: IdeModeController;
@@ -139,17 +140,19 @@ export default function IdeShell({
     [controller, projectPath, showToast],
   );
 
+  const importAliases = useImportAliases(projectPath);
+
   // Cmd+click an import: open the first candidate file that exists.
   const openImport = useCallback(
     async (fromPath: string, specifier: string) => {
-      for (const candidate of importCandidates(fromPath, specifier, projectPath)) {
+      for (const candidate of importCandidates(fromPath, specifier, projectPath, importAliases)) {
         if (!candidate.startsWith(`${projectPath}/`)) continue;
         const result = await controller.openTab(candidate);
         if (result.ok) return;
       }
       showToast(`Couldn't find ${specifier}`, 'error');
     },
-    [controller, projectPath, showToast],
+    [controller, projectPath, importAliases, showToast],
   );
 
   const createFileAt = useCallback(
@@ -358,6 +361,7 @@ export default function IdeShell({
                 onCursorChange={setCursor}
                 onSave={onSaveActive}
                 onOpenImport={(from, specifier) => void openImport(from, specifier)}
+                importAliases={importAliases}
               />
             ) : (
               <div className="ide-shell-placeholder">

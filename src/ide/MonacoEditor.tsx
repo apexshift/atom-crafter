@@ -5,38 +5,12 @@ import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
-import { findImportSpecifiers } from './importLinks.ts';
+import { registerImportLinks } from './importLinkProvider.ts';
+import type { ImportAliases } from './importLinks.ts';
 
 registerAstroLanguage(monaco);
 
-// Cmd+click an import: relative / root-relative specifiers become links in a
-// private scheme; the opener hands them to whichever editor is mounted, which
-// resolves them against disk (IdeShell tries candidates in order).
-const IMPORT_LINK_SCHEME = 'atomcrafter-import';
-let openImport: ((fromPath: string, specifier: string) => void) | null = null;
-
-monaco.languages.registerLinkProvider(['astro', 'typescript', 'javascript'], {
-  provideLinks(model) {
-    const links = findImportSpecifiers(model.getValue()).map((s) => {
-      const a = model.getPositionAt(s.start);
-      const b = model.getPositionAt(s.end);
-      return {
-        range: new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column),
-        url: monaco.Uri.from({ scheme: IMPORT_LINK_SCHEME, path: model.uri.path, query: s.specifier }),
-        tooltip: `Open ${s.specifier}`,
-      };
-    });
-    return { links };
-  },
-});
-
-monaco.editor.registerLinkOpener({
-  open(resource) {
-    if (resource.scheme !== IMPORT_LINK_SCHEME) return false;
-    openImport?.(resource.path, resource.query);
-    return true;
-  },
-});
+const importLinks = registerImportLinks(monaco);
 
 export type MonacoCursor = { line: number; column: number };
 
@@ -49,6 +23,8 @@ export type MonacoEditorProps = {
   onSave?: () => void;
   /** Cmd+click on an import specifier (absolute importing path, raw specifier). */
   onOpenImport?: (fromPath: string, specifier: string) => void;
+  /** tsconfig `paths`, so alias imports (`@/…`) are linked too. */
+  importAliases?: ImportAliases | null;
 };
 
 function prefersDark(): boolean {
@@ -69,6 +45,7 @@ export default function MonacoEditor({
   onCursorChange,
   onSave,
   onOpenImport,
+  importAliases = null,
 }: MonacoEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -101,9 +78,6 @@ export default function MonacoEditor({
       padding: { top: 8 },
     });
     editorRef.current = editor;
-    const handleImport = (fromPath: string, specifier: string) =>
-      onOpenImportRef.current?.(fromPath, specifier);
-    openImport = handleImport;
 
     const subContent = editor.onDidChangeModelContent(() => {
       if (applyingRef.current) return;
@@ -125,7 +99,6 @@ export default function MonacoEditor({
     mq.addEventListener('change', onScheme);
 
     return () => {
-      if (openImport === handleImport) openImport = null;
       mq.removeEventListener('change', onScheme);
       subContent.dispose();
       subCursor.dispose();
@@ -135,6 +108,16 @@ export default function MonacoEditor({
       editorRef.current = null;
     };
   }, []);
+
+  // Import links route here; a new alias set relinks open editors.
+  useEffect(
+    () =>
+      importLinks.setTarget({
+        open: (fromPath, specifier) => onOpenImportRef.current?.(fromPath, specifier),
+        aliases: importAliases,
+      }),
+    [importAliases],
+  );
 
   // Path / language → model swap. Value sync when parent text differs.
   useEffect(() => {

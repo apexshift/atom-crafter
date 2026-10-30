@@ -3,7 +3,7 @@
 // then the candidate files a specifier could mean. Pure — no Monaco, no I/O.
 
 import { describe, test, expect } from 'vitest';
-import { findImportSpecifiers, importCandidates } from '../src/ide/importLinks.ts';
+import { findImportSpecifiers, importCandidates, parseTsconfigAliases } from '../src/ide/importLinks.ts';
 
 const specs = (src: string) =>
   findImportSpecifiers(src).map((s) => ({ ...s, text: src.slice(s.start, s.end) }));
@@ -80,6 +80,80 @@ describe('importCandidates', () => {
   test('normalises . and .. segments', () => {
     expect(importCandidates('/proj/src/a/b/c.ts', '../../x/./y.ts', ROOT)).toEqual([
       '/proj/src/x/y.ts',
+    ]);
+  });
+});
+
+describe('tsconfig path aliases', () => {
+  const TSCONFIG = `{
+    // Astro starter
+    "$schema": "https://json.schemastore.org/tsconfig", /* block */
+    "extends": "astro/tsconfigs/strict",
+    "compilerOptions": {
+      "baseUrl": ".",
+      "paths": {
+        "@/*": ["src/*"],
+        "@components/*": ["src/components/*", "src/ui/*"],
+        "@config": ["src/config.ts"],
+      },
+    },
+  }`;
+
+  test('reads paths from JSONC, keeping // inside strings intact', () => {
+    expect(parseTsconfigAliases(TSCONFIG)).toEqual({
+      baseDir: '',
+      paths: {
+        '@/*': ['src/*'],
+        '@components/*': ['src/components/*', 'src/ui/*'],
+        '@config': ['src/config.ts'],
+      },
+    });
+  });
+
+  test('baseUrl sets the directory targets resolve from', () => {
+    const a = parseTsconfigAliases('{"compilerOptions":{"baseUrl":"./src","paths":{"~/*":["*"]}}}');
+    expect(a).toEqual({ baseDir: 'src', paths: { '~/*': ['*'] } });
+  });
+
+  test('no paths, or unreadable JSON, means no aliases', () => {
+    expect(parseTsconfigAliases('{"compilerOptions":{}}')).toBeNull();
+    expect(parseTsconfigAliases('{ not json')).toBeNull();
+  });
+
+  const ALIASES = parseTsconfigAliases(TSCONFIG);
+
+  test('alias imports are linked; bare packages still are not', () => {
+    const src = [
+      "import Btn from '@/components/Btn.astro';",
+      "import Card from '@components/Card';",
+      "import config from '@config';",
+      "import React from 'react';",
+    ].join('\n');
+    expect(findImportSpecifiers(src, ALIASES).map((s) => s.specifier)).toEqual([
+      '@/components/Btn.astro',
+      '@components/Card',
+      '@config',
+    ]);
+    expect(findImportSpecifiers(src)).toEqual([]);
+  });
+
+  test('alias candidates substitute the wildcard into each target, in order', () => {
+    const FROM = '/proj/src/pages/index.astro';
+    expect(importCandidates(FROM, '@/components/Btn.astro', '/proj', ALIASES)).toEqual([
+      '/proj/src/components/Btn.astro',
+    ]);
+    const card = importCandidates(FROM, '@components/Card', '/proj', ALIASES);
+    expect(card[0]).toBe('/proj/src/components/Card.ts');
+    expect(card).toContain('/proj/src/components/Card.astro');
+    expect(card).toContain('/proj/src/ui/Card.astro');
+    expect(card.indexOf('/proj/src/components/Card.astro')).toBeLessThan(card.indexOf('/proj/src/ui/Card.astro'));
+    expect(importCandidates(FROM, '@config', '/proj', ALIASES)).toEqual(['/proj/src/config.ts']);
+  });
+
+  test('the longest matching pattern prefix wins, as in TypeScript', () => {
+    const aliases = { baseDir: '', paths: { '@/*': ['src/*'], '@/components/*': ['lib/components/*'] } };
+    expect(importCandidates('/proj/src/a.ts', '@/components/Btn.astro', '/proj', aliases)).toEqual([
+      '/proj/lib/components/Btn.astro',
     ]);
   });
 });
