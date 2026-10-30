@@ -377,14 +377,18 @@ export default function IdeShell({
             />
           </div>
 
+          {/* Resize handle — boundary between zone 2 and zone 3 */}
+          {panelOpen && (
+            <div
+              className="ide-bottom-dock-handle"
+              onPointerDown={onHandleDown}
+              title="Drag to resize"
+            />
+          )}
+
           {/* Zone 3 — bottom dock */}
           {panelOpen && (
             <div className="ide-bottom-dock" style={{ height: panelHeight }}>
-              <div
-                className="ide-bottom-dock-handle"
-                onPointerDown={onHandleDown}
-                title="Drag to resize"
-              />
               <div className="ide-bottom-dock-tabs" role="tablist">
                 <button
                   type="button"
