@@ -203,6 +203,17 @@
 .ide-file-tree-folders {
   --folder-tree-indent: var(--space-5);
 }
+/* Indent guides: each open folder's children hang off a line under its caret.
+   The step stays --folder-tree-indent — the guide's offset is taken out of
+   the padding. Doubled class: FolderTree.css loads later and sets this padding. */
+.ide-file-tree-folders.folder-tree {
+  --ide-file-tree-guide-x: calc(var(--folder-tree-toggle-pad-x) + 5px);
+}
+.ide-file-tree-folders.folder-tree ul {
+  margin-left: var(--ide-file-tree-guide-x);
+  padding-left: calc(var(--folder-tree-indent) - var(--ide-file-tree-guide-x));
+  border-left: var(--border-width-thin) solid var(--color-border-subtle);
+}
 .ide-file-tree-file {
   display: flex;
   align-items: center;
