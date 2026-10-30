@@ -1,7 +1,7 @@
 // consumer: IDE shell Monaco surface (#591) — raw monaco-editor, no React CDN wrapper.
 
 import './monaco-env.ts';
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
@@ -13,6 +13,10 @@ registerAstroLanguage(monaco);
 const importLinks = registerImportLinks(monaco);
 
 export type MonacoCursor = { line: number; column: number };
+
+export type MonacoEditorHandle = {
+  reveal(line: number, column: number): void;
+};
 
 export type MonacoEditorProps = {
   path: string | null;
@@ -38,7 +42,7 @@ function applyTheme() {
 
 
 
-export default function MonacoEditor({
+const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function MonacoEditor({
   path,
   value,
   language,
@@ -48,7 +52,7 @@ export default function MonacoEditor({
   onOpenImport,
   importAliases = null,
   onMarkersChange,
-}: MonacoEditorProps) {
+}, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const modelRef = useRef<monaco.editor.ITextModel | null>(null);
@@ -64,6 +68,17 @@ export default function MonacoEditor({
   onMarkersChangeRef.current = onMarkersChange;
   // Suppress echoing editor→parent→editor while applying an external value.
   const applyingRef = useRef(false);
+
+  useImperativeHandle(ref, () => ({
+    reveal(line, column) {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const pos = { lineNumber: line, column };
+      editor.setPosition(pos);
+      editor.revealPositionInCenterIfOutsideViewport(pos);
+      editor.focus();
+    },
+  }));
 
   useEffect(() => {
     const host = hostRef.current;
@@ -163,4 +178,6 @@ export default function MonacoEditor({
   }, [path, language, value]);
 
   return <div className="ide-monaco" ref={hostRef} />;
-}
+});
+
+export default MonacoEditor;

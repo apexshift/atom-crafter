@@ -335,6 +335,81 @@
   line-height: 1.45;
   color: var(--color-text-tertiary);
 }
+.ide-problems-handle {
+  flex-shrink: 0;
+  height: var(--space-2, 4px);
+  cursor: ns-resize;
+  background: transparent;
+  transition: background 120ms ease;
+}
+.ide-problems-handle:hover,
+.ide-problems-handle:active {
+  background: var(--color-component-tag);
+}
+.ide-problems-panel {
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border-default);
+  font-size: 12px;
+}
+.ide-problems-group {
+  display: flex;
+  flex-direction: column;
+}
+.ide-problems-group-header {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-inset);
+  border-bottom: 1px solid var(--color-border-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ide-problems-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 12px 3px 20px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.ide-problems-row:hover {
+  background: var(--color-bg-elevated);
+}
+.ide-problems-row--error .ide-problems-icon {
+  color: var(--color-error, #f87171);
+  flex-shrink: 0;
+}
+.ide-problems-row--warning .ide-problems-icon {
+  color: var(--color-warning, #fbbf24);
+  flex-shrink: 0;
+}
+.ide-problems-message {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ide-problems-location {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+.ide-problems-empty {
+  padding: 12px;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
 .ide-status-bar {
   flex-shrink: 0;
   display: flex;

@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -19,10 +20,15 @@ import {
 import type { IdeModeController } from './ideModeController.ts';
 import IdeFileTree, { useIdeFileListing } from './IdeFileTree.tsx';
 import IdeTabStrip from './IdeTabStrip.tsx';
-import MonacoEditor from './MonacoEditor.tsx';
+import MonacoEditor, { type MonacoEditorHandle } from './MonacoEditor.tsx';
 import IdeStatusBar from './IdeStatusBar.tsx';
+import IdeProblemsPanel from './IdeProblemsPanel.tsx';
 import { importCandidates } from './importLinks.ts';
 import { useImportAliases } from './useImportAliases.ts';
+
+const PANEL_HEIGHT_DEFAULT = 200;
+const PANEL_HEIGHT_MIN = 80;
+const PANEL_HEIGHT_MAX = 0.7;
 
 export type IdeShellProps = {
   controller: IdeModeController;
@@ -69,7 +75,48 @@ export default function IdeShell({
   const buffers = controller.getBuffers();
   const active = controller.getActiveBuffer();
   const leaveError = controller.getLeaveError();
+  const panelOpen = controller.getPanelOpen();
+  const panelHeight = controller.getPanelHeight() ?? PANEL_HEIGHT_DEFAULT;
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const monacoRef = useRef<MonacoEditorHandle>(null);
+
+  const onNavigate = useCallback(
+    async (path: string, line: number, column: number) => {
+      const result = await controller.openTab(path);
+      if (!result.ok) {
+        showToast(result.error || `Couldn't open file`, 'error');
+        return;
+      }
+      requestAnimationFrame(() => {
+        monacoRef.current?.reveal(line, column);
+      });
+    },
+    [controller, showToast],
+  );
+
+  const onHandleDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const startY = e.clientY;
+      const startHeight = panelHeight;
+      const maxHeight = Math.floor(window.innerHeight * PANEL_HEIGHT_MAX);
+      const onMove = (ev: PointerEvent) => {
+        const next = Math.min(
+          maxHeight,
+          Math.max(PANEL_HEIGHT_MIN, startHeight + (startY - ev.clientY)),
+        );
+        controller.setPanelHeight(next);
+      };
+      const onUp = (ev: PointerEvent) => {
+        onMove(ev);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    },
+    [controller, panelHeight],
+  );
 
   const listRels = useCallback(async (root: string) => {
     const r = await ipc.git.allFiles({ projectPath: root });
@@ -290,6 +337,7 @@ export default function IdeShell({
           <div className="ide-shell-editor">
             {active ? (
               <MonacoEditor
+                ref={monacoRef}
                 path={active.path}
                 value={active.text}
                 language={active.language}
@@ -310,6 +358,21 @@ export default function IdeShell({
               </div>
             )}
           </div>
+          {panelOpen && (
+            <>
+              <div
+                className="ide-problems-handle"
+                onPointerDown={onHandleDown}
+                title="Drag to resize"
+              />
+              <IdeProblemsPanel
+                markers={markers}
+                projectPath={projectPath}
+                height={panelHeight}
+                onNavigate={(path, line, col) => void onNavigate(path, line, col)}
+              />
+            </>
+          )}
           <IdeStatusBar
             line={cursor.line}
             column={cursor.column}
