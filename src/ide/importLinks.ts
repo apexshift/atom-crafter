@@ -11,8 +11,10 @@ export type ImportSpecifier = {
   end: number;
 };
 
-// `from '…'`, `import '…'`, `import('…')` — the quote must follow directly.
-const IMPORT_RE = /(?:\bfrom|\bimport)\s*\(?\s*(['"])([^'"\n]+)\1/g;
+// `from '…'`, `import '…'`, `import('…')`, `require('…')` — the quote must follow directly.
+const IMPORT_RE = /(?:\bfrom|(?<!@)\bimport|\brequire)\s*\(?\s*(['"])([^'"\n]+)\1/g;
+// CSS / Sass: `@import "…"`, `@import url(…)` (quoted or not), `@use` / `@forward`.
+const CSS_IMPORT_RE = /@(?:import|use|forward)\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1/g;
 
 /** tsconfig `compilerOptions.paths`, with targets relative to `baseDir`. */
 export type ImportAliases = {
@@ -101,23 +103,43 @@ export function isResolvableSpecifier(specifier: string, aliases?: ImportAliases
   return aliases ? aliasTargets(specifier, aliases) !== null : false;
 }
 
+/**
+ * CSS reads `@import "theme.css"` as relative to the file, so a name with a
+ * path or an extension is linked too; a bare name (`tailwindcss`) is a package,
+ * and anything with a scheme (`https:`, `sass:math`) is not a file.
+ */
+function isResolvableCssSpecifier(specifier: string, aliases?: ImportAliases | null): boolean {
+  if (specifier.includes(':')) return false;
+  return isResolvableSpecifier(specifier, aliases) || specifier.includes('/') || /\.[a-z]+$/i.test(specifier);
+}
+
+function collect(
+  source: string,
+  re: RegExp,
+  linkable: (specifier: string) => boolean,
+  out: ImportSpecifier[],
+) {
+  for (const m of source.matchAll(re)) {
+    const quote = m[1];
+    const specifier = m[2];
+    if (quote === undefined || specifier === undefined || !linkable(specifier)) continue;
+    const start = (m.index ?? 0) + m[0].length - specifier.length - quote.length;
+    out.push({ specifier, start, end: start + specifier.length });
+  }
+}
+
+/** JS / TS imports and CSS imports alike — an .astro file can hold both. */
 export function findImportSpecifiers(
   source: string,
   aliases?: ImportAliases | null,
 ): ImportSpecifier[] {
   const out: ImportSpecifier[] = [];
-  for (const m of source.matchAll(IMPORT_RE)) {
-    const quote = m[1];
-    const specifier = m[2];
-    if (quote === undefined || specifier === undefined) continue;
-    if (!isResolvableSpecifier(specifier, aliases)) continue;
-    const start = (m.index ?? 0) + m[0].length - specifier.length - quote.length;
-    out.push({ specifier, start, end: start + specifier.length });
-  }
-  return out;
+  collect(source, IMPORT_RE, (s) => isResolvableSpecifier(s, aliases), out);
+  collect(source, CSS_IMPORT_RE, (s) => isResolvableCssSpecifier(s, aliases), out);
+  return out.sort((a, b) => a.start - b.start);
 }
 
-const SOURCE_EXTS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.astro', '.json', '.css'];
+const SOURCE_EXTS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.astro', '.json', '.css', '.scss', '.less'];
 /** TS ESM imports name the emitted `.js`; the file on disk may be TypeScript. */
 const JS_TO_TS = ['.ts', '.tsx'];
 
@@ -143,15 +165,16 @@ export function importCandidates(
   aliases?: ImportAliases | null,
 ): string[] {
   const aliased = aliases && !/^[./]/.test(specifier) ? aliasTargets(specifier, aliases) : null;
+  const sass = /\.s[ac]ss$/i.test(fromPath);
   if (aliased) {
-    return aliased.flatMap((t) => expandTarget(normalise(`${projectRoot}/${t}`)));
+    return aliased.flatMap((t) => expandTarget(normalise(`${projectRoot}/${t}`), sass));
   }
   const base = specifier.startsWith('/') ? projectRoot : dirname(fromPath);
-  return expandTarget(normalise(`${base}/${specifier}`));
+  return expandTarget(normalise(`${base}/${specifier}`), sass);
 }
 
-/** One resolved path → the files it could mean (extension, .js→.ts, index files). */
-function expandTarget(target: string): string[] {
+/** One resolved path → the files it could mean (extension, .js→.ts, Sass partial, index files). */
+function expandTarget(target: string, sass: boolean): string[] {
   const ext = /\.[a-z0-9]+$/i.exec(target.slice(target.lastIndexOf('/')))?.[0] ?? '';
 
   if (ext === '.js') {
@@ -159,8 +182,11 @@ function expandTarget(target: string): string[] {
     return [target, ...JS_TO_TS.map((e) => stem + e)];
   }
   if (ext) return [target];
+  const slash = target.lastIndexOf('/');
   return [
     ...SOURCE_EXTS.map((e) => target + e),
+    // Sass partial: `@use 'partials/buttons'` → partials/_buttons.scss
+    ...(sass ? [`${target.slice(0, slash)}/_${target.slice(slash + 1)}.scss`] : []),
     ...SOURCE_EXTS.map((e) => `${target}/index${e}`),
   ];
 }

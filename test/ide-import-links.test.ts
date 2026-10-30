@@ -157,3 +157,62 @@ describe('tsconfig path aliases', () => {
     ]);
   });
 });
+
+describe('CSS and CommonJS imports', () => {
+  test('CSS @import (quoted or url()) and Sass @use / @forward are found', () => {
+    const src = [
+      '@import "./reset.css";',
+      "@import 'theme.css';",
+      '@import url("../fonts/fonts.css");',
+      '@import url(./plain.css);',
+      "@use 'partials/buttons';",
+      "@forward './tokens';",
+    ].join('\n');
+    expect(findImportSpecifiers(src).map((s) => s.specifier)).toEqual([
+      './reset.css',
+      'theme.css',
+      '../fonts/fonts.css',
+      './plain.css',
+      'partials/buttons',
+      './tokens',
+    ]);
+  });
+
+  test('CSS packages and remote URLs are not linked', () => {
+    const src = [
+      '@import "tailwindcss";',
+      '@import url("https://fonts.googleapis.com/css2?family=Inter");',
+      "@use 'sass:math';",
+    ].join('\n');
+    expect(findImportSpecifiers(src)).toEqual([]);
+  });
+
+  test('CSS aliases are linked when declared', () => {
+    const aliases = { baseDir: '', paths: { '@/*': ['src/*'] } };
+    expect(findImportSpecifiers("@import '@/styles/base.css';", aliases).map((s) => s.specifier)).toEqual([
+      '@/styles/base.css',
+    ]);
+  });
+
+  test('offsets cover the specifier inside url() too', () => {
+    const src = '@import url("./x.css");';
+    expect(findImportSpecifiers(src)).toEqual([{ specifier: './x.css', start: 13, end: 20 }]);
+  });
+
+  test('a CSS name without ./ resolves next to the importing file', () => {
+    expect(importCandidates('/proj/src/styles/global.css', 'theme.css', '/proj')).toEqual([
+      '/proj/src/styles/theme.css',
+    ]);
+  });
+
+  test('an extensionless Sass import also tries the _partial', () => {
+    const c = importCandidates('/proj/src/styles/main.scss', 'partials/buttons', '/proj');
+    expect(c).toContain('/proj/src/styles/partials/buttons.scss');
+    expect(c).toContain('/proj/src/styles/partials/_buttons.scss');
+  });
+
+  test('CommonJS require() is found', () => {
+    const src = "const util = require('./util.cjs');\nconst fs = require('node:fs');";
+    expect(findImportSpecifiers(src).map((s) => s.specifier)).toEqual(['./util.cjs']);
+  });
+});

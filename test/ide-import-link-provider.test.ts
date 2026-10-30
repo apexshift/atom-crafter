@@ -89,4 +89,12 @@ describe('import link provider', () => {
     release();
     model.dispose();
   });
+
+  test('css models are linked too', async () => {
+    const release = links.setTarget({ open: vi.fn(), aliases: null });
+    const model = monaco.editor.createModel('@import "./reset.css";', 'css', monaco.Uri.file('/proj/src/styles/global.css'));
+    expect(await linksFor(model)).toHaveLength(1);
+    release();
+    model.dispose();
+  });
 });

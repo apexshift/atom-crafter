@@ -7,7 +7,7 @@ import type * as Monaco from 'monaco-editor';
 import { findImportSpecifiers, type ImportAliases } from './importLinks.ts';
 
 export const IMPORT_LINK_SCHEME = 'atomcrafter-import';
-export const IMPORT_LINK_LANGUAGES = ['astro', 'typescript', 'javascript'];
+export const IMPORT_LINK_LANGUAGES = ['astro', 'typescript', 'javascript', 'css', 'scss', 'less'];
 
 export type ImportLinkTarget = {
   open: (fromPath: string, specifier: string) => void;
