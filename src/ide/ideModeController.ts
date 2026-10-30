@@ -251,14 +251,16 @@ export function createIdeModeController(
         } else {
           activePath = tabOrder[0] ?? null;
         }
-      } else {
-        const seed = options.seedPath ?? null;
-        if (seed) {
-          const ok = await loadBuffer(seed);
-          if (ok) {
-            tabOrder = [seed];
-            activePath = seed;
-          }
+      }
+
+      // First visit, or every tab closed (or gone): land on the canvas page
+      // rather than an empty editor. Missing page → empty editor.
+      const seed = options.seedPath ?? null;
+      if (tabOrder.length === 0 && seed) {
+        const ok = await loadBuffer(seed);
+        if (ok) {
+          tabOrder = [seed];
+          activePath = seed;
         }
       }
 
