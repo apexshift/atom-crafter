@@ -383,7 +383,8 @@ export default function IdeShell({
             <div
               className="ide-bottom-dock-handle"
               onPointerDown={onHandleDown}
-              title="Drag to resize"
+              onDoubleClick={() => controller.setPanelHeight(PANEL_HEIGHT_DEFAULT)}
+              title="Drag to resize · Double-click to reset"
             />
           )}
 
