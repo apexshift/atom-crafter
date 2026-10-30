@@ -19,7 +19,7 @@
   /* Active/selected background for rail buttons. */
   --rail-btn-bg-active: var(--color-bg-active);
   /* Rail button icon color on hover and when on. */
-  --rail-btn-color-active: var(--color-text-primary);
+  --rail-btn-color-active: var(--color-component-tag);
   /* Divider stripe color between rail button groups. */
   --rail-divider-color: var(--color-border-default);
 

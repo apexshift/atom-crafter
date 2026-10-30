@@ -19,7 +19,7 @@
 }
 /* Icon-only is square. */
 .ui-button.is-icon {
-  width: var(--button-size);
+  /* width: var(--button-size); */
   padding: 0;
 }
 /* The button owns its glyph size so every icon matches. */

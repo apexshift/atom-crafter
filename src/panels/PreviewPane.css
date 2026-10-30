@@ -167,7 +167,7 @@
 }
 .device-btns button.on {
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-component-tag);
 }
 .device-btns .section-block-dot.is-responsive {
   position: absolute;
