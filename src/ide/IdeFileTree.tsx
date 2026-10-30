@@ -118,6 +118,7 @@ export default function IdeFileTree({
       if (e.key === 'Escape') setCtx(null);
     };
     document.addEventListener('mousedown', onDown);
+    // widget-local: Escape dismisses the open File tree context menu.
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('mousedown', onDown);

@@ -108,8 +108,10 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'monaco-editor': ['monaco-editor'],
+        // Rolldown (Vite 8) takes the function form only.
+        manualChunks(id) {
+          if (id.includes('/node_modules/') && id.includes('/monaco-editor/')) return 'monaco-editor';
+          return undefined;
         },
       },
     },

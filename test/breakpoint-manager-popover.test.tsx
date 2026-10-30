@@ -164,7 +164,7 @@ describe('BreakpointManagerPopover', () => {
     });
     const grid = document.querySelector('.bp-manager_icon-grid');
     expect(grid).toBeTruthy();
-    const option = grid!.querySelector<HTMLButtonElement>('[aria-label="layout"]')!;
+    const option = grid!.querySelector<HTMLButtonElement>('[aria-label="Select layout icon"]')!;
     expect(option).toBeTruthy();
     await act(async () => {
       option.click();

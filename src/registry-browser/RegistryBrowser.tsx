@@ -1,3 +1,4 @@
+// consumer: dev-only Registry Browser window (5D-4, #552).
 import React, { useMemo, useState } from 'react';
 import { StyleSectionRegistry } from '../style-panel/StyleSectionRegistry.ts';
 import { PanelViewRegistry } from '../ui/PanelViewRegistry.ts';

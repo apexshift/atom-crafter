@@ -132,7 +132,7 @@ describe('selector-well — spinner while the scan is running', () => {
       const chipHeight = /--embed-editor_chip-h:/.test(css);
       expect(chipHeight, 'a chip row has one stated height').toBe(true);
       const loading = css.slice(css.indexOf('.embed-editor_selector-loading {'));
-      expect(/min-height: var\(--embed-editor_chip-h\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/min-height:\s*var\(\s*--embed-editor_chip-h\s*\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const src = fs.readFileSync(
         path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'),
         'utf8'

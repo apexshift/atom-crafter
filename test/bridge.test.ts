@@ -134,6 +134,9 @@ const propsDeclared = (base: string) => {
     const text = stripComments(fs.readFileSync(file, 'utf8'));
     // Optional `: Props` after the destructuring — TypeScript parameter types.
     const typedClose = String.raw`\}\s*(?::\s*[\w$.<>,\s|&[\]]+)?\s*\)`;
+    // A default export that takes a bare `props` can't be read here — say so,
+    // rather than falling back to whichever inner function destructures first.
+    if (/export default function\s+[\w$]*\s*(?:<[^>]*>)?\s*\(\s*[\w$]+\s*[:)]/.test(text)) return null;
     const m =
       text.match(new RegExp(String.raw`export default function\s+[\w$]*\s*\(\s*\{([\s\S]*?)${typedClose}`)) ||
       text.match(new RegExp(String.raw`function\s+[\w$]+\(\s*\{([\s\S]*?)${typedClose}\s*\{`));

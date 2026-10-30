@@ -38,5 +38,5 @@
 .fluid-tip-more {
   display: block;
   margin-top: 4px;
-  color: var(--color-selection-bg);
+  color: var(--fluid-badge-link-color);
 }

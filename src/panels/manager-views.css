@@ -118,7 +118,7 @@
   min-height: 38px;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--space-3) var(--space-5);
 }
 .cmd-palette-desc {
   flex: 1;

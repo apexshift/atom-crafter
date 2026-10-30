@@ -1,3 +1,4 @@
+// consumer: entry for the dev-only Dependency Graph window (#553).
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../tokens/primitive.css';

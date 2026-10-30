@@ -157,6 +157,30 @@
   --fluid-badge-error-color: var(--color-danger);
   /* Icon color for warning-level badges. */
   --fluid-badge-warning-color: var(--color-warning);
+  /* "More" link color in the fluid tooltip. */
+  --fluid-badge-link-color: var(--color-selection-bg);
+
+  /* ── ClassInput ─────────────────────────────────────────────────────────── */
+
+  /* Well background (resting, focused, and the open-tag focus gap). */
+  --class-input-bg: var(--color-bg-inset);
+  /* Well background on hover. */
+  --class-input-bg-hover: var(--color-bg-hover);
+  /* Accent for the focused well border, active tag, and open-tag ring. */
+  --class-input-accent: var(--color-selection-bg);
+
+  /* ── CodeWindow ─────────────────────────────────────────────────────────── */
+
+  /* Floating window background. */
+  --code-window-bg: var(--color-bg-surface-overlay);
+  /* Floating window border color. */
+  --code-window-border-color: var(--color-border-strong);
+  /* Divider under the header. */
+  --code-window-header-divider: var(--color-border-default);
+  /* Header text color. */
+  --code-window-header-color: var(--color-text-secondary);
+  /* Title text color. */
+  --code-window-title-color: var(--color-text-primary);
 
   /* ── SegmentedControl ───────────────────────────────────────────────────── */
 

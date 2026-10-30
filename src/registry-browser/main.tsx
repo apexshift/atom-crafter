@@ -1,3 +1,4 @@
+// consumer: entry for the dev-only Registry Browser window (#552).
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../tokens/primitive.css';

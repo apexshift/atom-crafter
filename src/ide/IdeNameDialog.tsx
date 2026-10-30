@@ -33,6 +33,7 @@ export default function IdeNameDialog({
         onCancel();
       }
     };
+    // widget-local: Enter / Escape answer the name dialog — its own keys.
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [onCancel]);

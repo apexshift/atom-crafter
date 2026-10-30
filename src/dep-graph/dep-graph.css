@@ -1,8 +1,8 @@
 :root {
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: 13px;
-  background: var(--color-bg, #111);
-  color: var(--color-text, #e0e0e0);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
 }
 
 .dg-root {
@@ -16,53 +16,53 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--color-border, #333);
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
 }
 
 .dg-title {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
 }
 
 .dg-stats {
-  font-size: 12px;
-  color: var(--color-text-subtle, #888);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .dg-violations {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .dg-btn {
-  padding: 3px 10px;
-  border: 1px solid var(--color-border, #444);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-default);
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text, #e0e0e0);
+  color: var(--color-text-primary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
 }
 
 .dg-btn:hover {
-  background: var(--color-bg-hover, #2a2a2a);
+  background: var(--color-bg-hover);
 }
 
 .dg-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-4);
   margin-left: auto;
 }
 
 .dg-legend-item {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--color-text-subtle, #aaa);
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 .dg-legend-dot {
@@ -76,22 +76,22 @@
   position: absolute;
   top: 50px;
   left: 14px;
-  background: var(--color-bg-overlay, #222);
-  border: 1px solid var(--color-border, #444);
+  background: var(--color-bg-surface-overlay);
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--font-size-sm);
   z-index: 10;
   pointer-events: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
   max-width: 360px;
   word-break: break-all;
 }
 
 .dg-tooltip-stat {
-  color: var(--color-text-subtle, #aaa);
+  color: var(--color-text-secondary);
 }
 
 .dg-canvas {
@@ -112,12 +112,12 @@
 }
 
 .dg-edge {
-  stroke: #444;
+  stroke: var(--color-border-strong);
   fill: none;
 }
 
 .dg-edge-violation {
-  stroke: #ef4444;
+  stroke: var(--color-danger);
   fill: none;
 }
 
@@ -130,15 +130,15 @@
 }
 
 .dg-node:focus circle {
-  stroke: #fff;
+  stroke: var(--color-text-primary);
   stroke-width: 1.5;
 }
 
 .dg-hint {
-  font-size: 11px;
-  color: var(--color-text-subtle, #555);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
   text-align: center;
-  padding: 4px;
+  padding: var(--space-2);
   flex-shrink: 0;
 }
 
@@ -147,10 +147,10 @@
   align-items: center;
   justify-content: center;
   height: 100vh;
-  font-size: 14px;
-  color: var(--color-text-subtle, #888);
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
 }
 
 .dg-error {
-  color: #ef4444;
+  color: var(--color-danger);
 }

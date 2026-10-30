@@ -24,3 +24,17 @@ if (typeof globalThis.requestAnimationFrame !== 'function') {
 if (typeof globalThis.cancelAnimationFrame !== 'function') {
   globalThis.cancelAnimationFrame = (id: number) => clearTimeout(id);
 }
+
+// Monaco can't boot under jsdom (document.queryCommandSupported, workers), and the
+// IDE contract is tested at the controller seam (#589) — stand it in with a textarea.
+vi.mock('../src/ide/MonacoEditor.tsx', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ value, onChange }: { value: string; onChange: (text: string) => void }) =>
+      createElement('textarea', {
+        'data-testid': 'monaco-stub',
+        value,
+        onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+      }),
+  };
+});

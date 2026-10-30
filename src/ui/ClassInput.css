@@ -5,7 +5,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  background: var(--color-bg-inset);
+  background: var(--class-input-bg);
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 6px;
@@ -16,14 +16,14 @@
     background 0.1s;
 }
 .class-input:hover {
-  background: var(--color-bg-hover);
+  background: var(--class-input-bg-hover);
 }
 .class-input.focused {
-  border-color: var(--color-selection-bg);
-  background: var(--color-bg-inset);
+  border-color: var(--class-input-accent);
+  background: var(--class-input-bg);
 }
 .class-tag {
-  background: var(--color-selection-bg);
+  background: var(--class-input-accent);
   color: white;
   font-size: 12px;
   font-weight: 500;
@@ -60,8 +60,8 @@
    class the list belongs to when several are on the element. */
 .class-tag.open {
   box-shadow:
-    0 0 0 2px var(--color-bg-inset),
-    0 0 0 3px var(--color-selection-bg);
+    0 0 0 2px var(--class-input-bg),
+    0 0 0 3px var(--class-input-accent);
 }
 /* Sized to its longest class rather than to the field: a family menu is a
    short list of near-identical names, and stretching it to the panel width

@@ -4758,7 +4758,7 @@ textarea.embed-editor_value-input.is-expanded {
   color: var(--color-cx-function);
 }
 .cx-ident {
-  color: var(--color-text-primary, #f5f5f5);
+  color: var(--color-text-primary);
 }
 .cx-string {
   color: var(--color-cx-string);
@@ -4770,7 +4770,7 @@ textarea.embed-editor_value-input.is-expanded {
   color: var(--color-binding-text);
 }
 .cx-comment {
-  color: var(--color-text-tertiary, #666);
+  color: var(--color-text-tertiary);
   font-style: italic;
 }
 

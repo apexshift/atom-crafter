@@ -1,8 +1,8 @@
 :root {
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: 13px;
-  background: var(--color-bg, #1a1a1a);
-  color: var(--color-text, #e0e0e0);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
 }
 
 .rb-root {
@@ -15,43 +15,43 @@
 .rb-header {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border, #333);
+  gap: var(--space-8);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
 }
 
 .rb-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   margin: 0;
   white-space: nowrap;
 }
 
 .rb-tabs {
   display: flex;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 .rb-tab {
-  padding: 4px 12px;
+  padding: var(--space-2) var(--space-5);
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-subtle, #999);
+  color: var(--color-text-secondary);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-size-md);
 }
 
 .rb-tab:hover {
-  background: var(--color-bg-hover, #2a2a2a);
-  color: var(--color-text, #e0e0e0);
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
 }
 
 .rb-tab-active {
-  background: var(--color-bg-selected, #2c2c2c);
-  border-color: var(--color-border, #444);
-  color: var(--color-text, #e0e0e0);
+  background: var(--color-bg-active);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
 }
 
 .rb-panel {
@@ -63,28 +63,28 @@
 .rb-filter-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--color-border, #333);
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border-default);
   position: sticky;
   top: 0;
-  background: var(--color-bg, #1a1a1a);
+  background: var(--color-bg-page);
   z-index: 1;
 }
 
 .rb-filter {
-  padding: 4px 8px;
-  border: 1px solid var(--color-border, #444);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-default);
   border-radius: 4px;
-  background: var(--color-bg-input, #222);
-  color: var(--color-text, #e0e0e0);
-  font-size: 13px;
+  background: var(--color-bg-inset);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
   width: 240px;
 }
 
 .rb-count {
-  font-size: 12px;
-  color: var(--color-text-subtle, #888);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .rb-table {
@@ -93,48 +93,48 @@
 }
 
 .rb-th {
-  padding: 8px 16px;
+  padding: var(--space-4) var(--space-6);
   text-align: left;
-  font-weight: 600;
-  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-subtle, #888);
-  border-bottom: 1px solid var(--color-border, #333);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-default);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
   position: sticky;
   top: 0;
-  background: var(--color-bg, #1a1a1a);
+  background: var(--color-bg-page);
 }
 
 .rb-th:hover {
-  color: var(--color-text, #e0e0e0);
+  color: var(--color-text-primary);
 }
 
 .rb-th-active {
-  color: var(--color-text, #e0e0e0);
+  color: var(--color-text-primary);
 }
 
 .rb-row:nth-child(even) {
-  background: var(--color-bg-stripe, rgba(255, 255, 255, 0.03));
+  background: var(--color-bg-surface);
 }
 
 .rb-row:hover {
-  background: var(--color-bg-hover, rgba(255, 255, 255, 0.06));
+  background: var(--color-bg-hover);
 }
 
 .rb-cell {
-  padding: 6px 16px;
+  padding: var(--space-3) var(--space-6);
   vertical-align: top;
-  border-bottom: 1px solid var(--color-border-subtle, #2a2a2a);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .rb-cell-id {
-  font-family: var(--font-mono, monospace);
-  font-size: 12px;
-  color: var(--color-accent, #7cb9ff);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-accent);
 }
 
 .rb-cell-num {
@@ -149,33 +149,33 @@
 }
 
 .rb-cell-keys {
-  font-family: var(--font-mono, monospace);
-  font-size: 12px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
 .rb-cell-desc {
-  color: var(--color-text-subtle, #aaa);
+  color: var(--color-text-secondary);
 }
 
 .rb-cell-props {
-  font-family: var(--font-mono, monospace);
-  font-size: 11px;
-  color: var(--color-text-subtle, #aaa);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
   word-break: break-word;
 }
 
 .rb-muted {
-  color: var(--color-text-subtle, #666);
+  color: var(--color-text-secondary);
   font-style: italic;
 }
 
 .rb-empty {
-  padding: 24px 16px;
+  padding: var(--space-8) var(--space-6);
   text-align: center;
-  color: var(--color-text-subtle, #666);
+  color: var(--color-text-secondary);
 }
 
 .rb-sort-arrow {
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
 }

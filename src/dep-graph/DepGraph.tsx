@@ -1,29 +1,40 @@
+// consumer: dev-only Dependency Graph window (5D-5, #553).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ipc } from '../ipc/ipc.ts';
 
 type Edge = { from: string; to: string; violation: boolean };
 type GraphData = { nodes: string[]; edges: Edge[] };
 
+function isGraphData(v: unknown): v is GraphData {
+  return (
+    typeof v === 'object' && v !== null &&
+    'nodes' in v && Array.isArray(v.nodes) &&
+    'edges' in v && Array.isArray(v.edges)
+  );
+}
+
 // Layer colour-coding, matched to electron/depGraph.ts layerOf().
+// Layers by prefix, first match wins. Colours are semantic tokens picked for
+// distinct hues; SVG reads them through `style`, since presentation attributes
+// don't resolve var().
+const LAYERS: { prefix: string; label: string; color: string }[] = [
+  { prefix: 'electron/', label: 'electron/', color: 'var(--color-prop-orange)' },
+  { prefix: 'shared/', label: 'shared/', color: 'var(--color-binding)' },
+  { prefix: 'src/ui/', label: 'src/ui/', color: 'var(--color-success)' },
+  { prefix: 'src/panels/', label: 'src/panels/', color: 'var(--color-info)' },
+  { prefix: 'src/style-panel/', label: 'src/style-panel/', color: 'var(--color-cx-function)' },
+  { prefix: 'src/ipc/', label: 'src/ipc/', color: 'var(--color-warning)' },
+  { prefix: 'src/shortcuts/', label: 'src/shortcuts/', color: 'var(--color-code-property)' },
+];
+const OTHER_LAYER_COLOR = 'var(--color-text-tertiary)';
+
 function layerColor(path: string): string {
-  if (path.startsWith('electron/')) return '#f97316';    // orange
-  if (path.startsWith('shared/')) return '#a78bfa';      // violet
-  if (path.startsWith('src/ui/')) return '#34d399';      // emerald
-  if (path.startsWith('src/panels/')) return '#60a5fa';  // blue
-  if (path.startsWith('src/style-panel/')) return '#f472b6'; // pink
-  if (path.startsWith('src/ipc/')) return '#fbbf24';     // amber
-  if (path.startsWith('src/shortcuts/')) return '#a3e635'; // lime
-  return '#94a3b8';                                      // slate (src/ other)
+  return LAYERS.find((l) => path.startsWith(l.prefix))?.color ?? OTHER_LAYER_COLOR;
 }
 
 const LAYER_LEGEND: { label: string; color: string }[] = [
-  { label: 'electron/', color: '#f97316' },
-  { label: 'shared/', color: '#a78bfa' },
-  { label: 'src/ui/', color: '#34d399' },
-  { label: 'src/panels/', color: '#60a5fa' },
-  { label: 'src/style-panel/', color: '#f472b6' },
-  { label: 'src/ipc/', color: '#fbbf24' },
-  { label: 'src/shortcuts/', color: '#a3e635' },
-  { label: 'src/ (other)', color: '#94a3b8' },
+  ...LAYERS.map(({ label, color }) => ({ label, color })),
+  { label: 'src/ (other)', color: OTHER_LAYER_COLOR },
 ];
 
 // --- Force simulation -------------------------------------------------------
@@ -171,7 +182,10 @@ export default function DepGraph() {
     setLoading(true);
     setError(null);
     try {
-      const result = await window.bridge.devDepGraph() as GraphData;
+      const r = await ipc.dev.depGraph();
+      if (!r.ok) throw new Error(r.error.message);
+      if (!isGraphData(r.value)) throw new Error('Unexpected dependency graph shape');
+      const result = r.value;
       setData(result);
       posRef.current = initPositions(result.nodes.length, W, H);
     } catch (e) {
@@ -337,9 +351,11 @@ export default function DepGraph() {
                 >
                   <circle
                     r={NODE_R + (isFocused ? 2 : 0)}
-                    fill={color}
+                    style={{
+                      fill: color,
+                      stroke: isFocused ? 'var(--color-text-primary)' : 'none',
+                    }}
                     opacity={neighborSet && !neighborSet.has(id) ? 0.2 : 0.85}
-                    stroke={isFocused ? '#fff' : 'none'}
                     strokeWidth={isFocused ? 1.5 : 0}
                   />
                 </g>
@@ -348,10 +364,10 @@ export default function DepGraph() {
           </g>
           <defs>
             <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#555" />
+              <path d="M0,0 L0,6 L6,3 z" style={{ fill: 'var(--color-border-strong)' }} />
             </marker>
             <marker id="arrow-red" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#ef4444" />
+              <path d="M0,0 L0,6 L6,3 z" style={{ fill: 'var(--color-danger)' }} />
             </marker>
           </defs>
         </svg>

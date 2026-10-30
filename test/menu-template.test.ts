@@ -200,7 +200,7 @@ describe('menu template', () => {
       expect(menu, `isMac=${isMac}: dev build should have a Developer menu`).toBeTruthy();
       expect(prod.some((m) => m.label === 'Developer')).toBe(false);
       expect(dev.findIndex((m) => m.label === 'Developer')).toBe(dev.findIndex((m) => m.label === 'Help') - 1);
-      expect((menu!.submenu ?? []).map((i) => i.label)).toEqual(['Open Widget Catalogue']);
+      expect((menu!.submenu ?? []).map((i) => i.label)).toEqual(['Open Widget Catalogue', 'Open Registry Browser', 'Open Dependency Graph']);
       // Reload and devtools are constant tools: they stay in View.
       const viewLabels = (dev.find((m) => m.label === 'View')!.submenu ?? []).map((i) => i.label);
       expect(viewLabels).toEqual(expect.arrayContaining(['Reload All Code', 'Reload Window Only']));
