@@ -48,6 +48,9 @@ export function scopeRels(rels: readonly string[], showAll: boolean): string[] {
   return showAll ? [...rels] : rels.filter(isInProjectContent);
 }
 
+/** How folders start: top level open (default), every folder open, or all closed. */
+export type FolderOpenMode = 'default' | 'all' | 'none';
+
 type MutableNode = {
   dirs: Map<string, MutableNode>;
   files: string[];
@@ -60,11 +63,13 @@ function emptyNode(): MutableNode {
 /**
  * Nested FolderTree nodes from project-relative file paths.
  * `folderRels` adds empty directories (e.g. just-created folders) that have no files yet.
+ * `openMode` seeds each folder's open state (FolderTree keeps it from there).
  * Folders before files; both sorted by name.
  */
 export function buildIdeFolderNodes(
   rels: readonly string[],
   folderRels: readonly string[] = [],
+  openMode: FolderOpenMode = 'default',
 ): FolderTreeNode<IdeTreeEntry>[] {
   const root = emptyNode();
 
@@ -111,7 +116,7 @@ export function buildIdeFolderNodes(
           label: name,
           path,
           children: toNodes(child, path),
-          defaultOpen: prefix === '',
+          defaultOpen: openMode === 'default' ? prefix === '' : openMode === 'all',
         };
       });
     const leaves: FolderTreeNode<IdeTreeEntry>[] = [...node.files]

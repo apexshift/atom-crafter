@@ -6,6 +6,8 @@ import type { FolderHeadProps } from '../ui/FolderTree.tsx';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  CollapseVerticalIcon,
+  ExpandVerticalIcon,
   FolderIcon,
   FolderOpenIcon,
   PlusIcon,
@@ -16,6 +18,7 @@ import {
   isScopeRoot,
   scopeRels,
   SCOPED_ROOTS,
+  type FolderOpenMode,
   type IdeTreeEntry,
 } from './fileTreeModel.ts';
 import { joinRel, sanitizeEntryName } from './fileTreeOps.ts';
@@ -94,15 +97,25 @@ export default function IdeFileTree({
   error,
 }: IdeFileTreeProps) {
   const [extraFolders, setExtraFolders] = useState<string[]>([]);
+  // Expand / collapse all: FolderTree owns each folder's open state, seeded from
+  // the nodes — so re-seed and remount (key) rather than reach into it.
+  const [openMode, setOpenMode] = useState<FolderOpenMode>('default');
+  const [treeKey, setTreeKey] = useState(0);
+  const allOpen = openMode === 'all';
+  const toggleAllOpen = () => {
+    setOpenMode(allOpen ? 'none' : 'all');
+    setTreeKey((k) => k + 1);
+  };
   const nodes = useMemo(
     () =>
       rels
         ? buildIdeFolderNodes(
             scopeRels(rels, showAllFiles),
             showAllFiles ? extraFolders : extraFolders.filter(isInProjectContent),
+            openMode,
           )
         : [],
-    [rels, extraFolders, showAllFiles],
+    [rels, extraFolders, showAllFiles, openMode],
   );
   // Project content: the scope's own folders can't be renamed or deleted, and
   // there is no project root to create into — new files land in src/.
@@ -218,6 +231,15 @@ export default function IdeFileTree({
         </button>
         <button
           type="button"
+          className="ide-file-tree-icon-btn"
+          title={allOpen ? 'Collapse all folders' : 'Expand all folders'}
+          aria-label={allOpen ? 'Collapse all folders' : 'Expand all folders'}
+          onClick={toggleAllOpen}
+        >
+          {allOpen ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+        </button>
+        <button
+          type="button"
           className={`ide-file-tree-scope${showAllFiles ? ' on' : ''}`}
           aria-pressed={showAllFiles}
           title={
@@ -242,6 +264,7 @@ export default function IdeFileTree({
           <p className="ide-file-tree-empty">No files in this project.</p>
         ) : (
           <FolderTree
+            key={treeKey}
             nodes={nodes}
             defaultOpen
             className="ide-file-tree-folders"

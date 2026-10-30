@@ -4,6 +4,9 @@ import './monaco-env.ts';
 import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
+import { registerAstroLanguage } from './astroLanguage.ts';
+
+registerAstroLanguage(monaco);
 
 export type MonacoCursor = { line: number; column: number };
 
@@ -24,10 +27,7 @@ function applyTheme() {
   monaco.editor.setTheme(prefersDark() ? 'vs-dark' : 'vs');
 }
 
-/** Monaco has no native Astro grammar yet — fall back to HTML highlighting. */
-function monacoLanguage(language: string): string {
-  return language === 'astro' ? 'html' : language;
-}
+
 
 export default function MonacoEditor({
   path,
@@ -114,9 +114,9 @@ export default function MonacoEditor({
     const uri = monaco.Uri.file(path);
     let model = monaco.editor.getModel(uri);
     if (!model) {
-      model = monaco.editor.createModel(value, monacoLanguage(language), uri);
+      model = monaco.editor.createModel(value, language, uri);
     } else {
-      monaco.editor.setModelLanguage(model, monacoLanguage(language));
+      monaco.editor.setModelLanguage(model, language);
       if (model.getValue() !== value) {
         applyingRef.current = true;
         model.setValue(value);

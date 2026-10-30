@@ -63,6 +63,40 @@ describe('File tree folder nodes (#593)', () => {
   });
 });
 
+describe('File tree expand / collapse all', () => {
+  const REL = ['src/pages/blog/post.md', 'src/components/Hero.astro', 'docs/a.md'];
+
+  function openFlags(
+    nodes: ReturnType<typeof buildIdeFolderNodes>,
+    out: Record<string, boolean | undefined> = {},
+  ) {
+    for (const n of nodes) {
+      if (n.kind !== 'folder') continue;
+      out[n.path] = n.defaultOpen;
+      openFlags(n.children, out);
+    }
+    return out;
+  }
+
+  test('by default only top-level folders start open', () => {
+    expect(openFlags(buildIdeFolderNodes(REL))).toEqual({
+      docs: true,
+      src: true,
+      'src/components': false,
+      'src/pages': false,
+      'src/pages/blog': false,
+    });
+  });
+
+  test('"all" opens every folder; "none" closes every folder', () => {
+    const all = Object.values(openFlags(buildIdeFolderNodes(REL, [], 'all')));
+    const none = Object.values(openFlags(buildIdeFolderNodes(REL, [], 'none')));
+    expect(all.every((v) => v === true)).toBe(true);
+    expect(none.every((v) => v === false)).toBe(true);
+    expect(all).toHaveLength(5);
+  });
+});
+
 describe('File tree width (#593)', () => {
   test('default is ~20% of container, floored by DEFAULT_TREE_WIDTH when larger', () => {
     expect(defaultTreeWidth(2000)).toBe(400); // 20% of 2000
