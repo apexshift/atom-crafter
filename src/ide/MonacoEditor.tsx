@@ -5,8 +5,38 @@ import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
+import { findImportSpecifiers } from './importLinks.ts';
 
 registerAstroLanguage(monaco);
+
+// Cmd+click an import: relative / root-relative specifiers become links in a
+// private scheme; the opener hands them to whichever editor is mounted, which
+// resolves them against disk (IdeShell tries candidates in order).
+const IMPORT_LINK_SCHEME = 'atomcrafter-import';
+let openImport: ((fromPath: string, specifier: string) => void) | null = null;
+
+monaco.languages.registerLinkProvider(['astro', 'typescript', 'javascript'], {
+  provideLinks(model) {
+    const links = findImportSpecifiers(model.getValue()).map((s) => {
+      const a = model.getPositionAt(s.start);
+      const b = model.getPositionAt(s.end);
+      return {
+        range: new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column),
+        url: monaco.Uri.from({ scheme: IMPORT_LINK_SCHEME, path: model.uri.path, query: s.specifier }),
+        tooltip: `Open ${s.specifier}`,
+      };
+    });
+    return { links };
+  },
+});
+
+monaco.editor.registerLinkOpener({
+  open(resource) {
+    if (resource.scheme !== IMPORT_LINK_SCHEME) return false;
+    openImport?.(resource.path, resource.query);
+    return true;
+  },
+});
 
 export type MonacoCursor = { line: number; column: number };
 
@@ -17,6 +47,8 @@ export type MonacoEditorProps = {
   onChange: (text: string) => void;
   onCursorChange?: (cursor: MonacoCursor) => void;
   onSave?: () => void;
+  /** Cmd+click on an import specifier (absolute importing path, raw specifier). */
+  onOpenImport?: (fromPath: string, specifier: string) => void;
 };
 
 function prefersDark(): boolean {
@@ -36,6 +68,7 @@ export default function MonacoEditor({
   onChange,
   onCursorChange,
   onSave,
+  onOpenImport,
 }: MonacoEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -46,6 +79,8 @@ export default function MonacoEditor({
   onCursorRef.current = onCursorChange;
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
+  const onOpenImportRef = useRef(onOpenImport);
+  onOpenImportRef.current = onOpenImport;
   // Suppress echoing editor→parent→editor while applying an external value.
   const applyingRef = useRef(false);
 
@@ -66,6 +101,9 @@ export default function MonacoEditor({
       padding: { top: 8 },
     });
     editorRef.current = editor;
+    const handleImport = (fromPath: string, specifier: string) =>
+      onOpenImportRef.current?.(fromPath, specifier);
+    openImport = handleImport;
 
     const subContent = editor.onDidChangeModelContent(() => {
       if (applyingRef.current) return;
@@ -87,6 +125,7 @@ export default function MonacoEditor({
     mq.addEventListener('change', onScheme);
 
     return () => {
+      if (openImport === handleImport) openImport = null;
       mq.removeEventListener('change', onScheme);
       subContent.dispose();
       subCursor.dispose();
