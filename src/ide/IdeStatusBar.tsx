@@ -1,5 +1,7 @@
 // consumer: IDE shell status bar — line:col + language (#591).
 
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+
 export type IdeStatusBarProps = {
   line: number;
   column: number;
@@ -24,25 +26,27 @@ export default function IdeStatusBar({
   const hasProblems = errorCount > 0 || warningCount > 0;
   return (
     <div className="ide-status-bar" role="status">
-      <button
-        type="button"
-        className="ide-status-bar-diagnostics"
-        onClick={onToggleProblems}
-        aria-label={
-          hasProblems
-            ? `${errorCount} error${errorCount !== 1 ? 's' : ''}, ${warningCount} warning${warningCount !== 1 ? 's' : ''}`
-            : 'No problems'
-        }
-      >
-        {hasProblems ? (
-          <>
-            <span className="ide-diag-error">✕ {errorCount}</span>
-            <span className="ide-diag-warning">⚠ {warningCount}</span>
-          </>
-        ) : (
-          <span className="ide-diag-clean">✓</span>
-        )}
-      </button>
+      <ShortcutTooltip commandId="toggleProblemsPanel" side="top">
+        <button
+          type="button"
+          className="ide-status-bar-diagnostics"
+          onClick={onToggleProblems}
+          aria-label={
+            hasProblems
+              ? `${errorCount} error${errorCount !== 1 ? 's' : ''}, ${warningCount} warning${warningCount !== 1 ? 's' : ''}`
+              : 'No problems'
+          }
+        >
+          {hasProblems ? (
+            <>
+              <span className="ide-diag-error">✕ {errorCount}</span>
+              <span className="ide-diag-warning">⚠ {warningCount}</span>
+            </>
+          ) : (
+            <span className="ide-diag-clean">✓</span>
+          )}
+        </button>
+      </ShortcutTooltip>
       <span className="ide-status-bar-file">{file ?? 'No file'}</span>
       <span className="ide-status-bar-spacer" />
       <span className="ide-status-bar-cursor">
