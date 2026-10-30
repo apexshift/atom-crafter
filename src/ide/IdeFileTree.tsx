@@ -10,7 +10,14 @@ import {
   FolderOpenIcon,
   PlusIcon,
 } from '../icons/index.ts';
-import { buildIdeFolderNodes, type IdeTreeEntry } from './fileTreeModel.ts';
+import {
+  buildIdeFolderNodes,
+  isInProjectContent,
+  isScopeRoot,
+  scopeRels,
+  SCOPED_ROOTS,
+  type IdeTreeEntry,
+} from './fileTreeModel.ts';
 import { joinRel, sanitizeEntryName } from './fileTreeOps.ts';
 import IdeNameDialog from './IdeNameDialog.tsx';
 import { fileName } from './fileName.ts';
@@ -29,6 +36,9 @@ export type IdeFileTreeProps = {
   onCreateFolder: (parentRel: string, name: string) => Promise<void>;
   onRename: (fromRel: string, newName: string) => Promise<void>;
   onDelete: (rel: string) => Promise<void>;
+  /** Advanced: every project file, not just project content (src / public / docs). */
+  showAllFiles: boolean;
+  onShowAllFilesChange: (showAll: boolean) => void;
   error?: string | null;
 };
 
@@ -79,13 +89,27 @@ export default function IdeFileTree({
   onCreateFolder,
   onRename,
   onDelete,
+  showAllFiles,
+  onShowAllFilesChange,
   error,
 }: IdeFileTreeProps) {
   const [extraFolders, setExtraFolders] = useState<string[]>([]);
   const nodes = useMemo(
-    () => (rels ? buildIdeFolderNodes(rels, extraFolders) : []),
-    [rels, extraFolders],
+    () =>
+      rels
+        ? buildIdeFolderNodes(
+            scopeRels(rels, showAllFiles),
+            showAllFiles ? extraFolders : extraFolders.filter(isInProjectContent),
+          )
+        : [],
+    [rels, extraFolders, showAllFiles],
   );
+  // Project content: the scope's own folders can't be renamed or deleted, and
+  // there is no project root to create into — new files land in src/.
+  const scoped = !showAllFiles;
+  const canRenameOrDelete = (target: IdeFileTreeTarget) =>
+    target.kind !== 'root' && !(scoped && target.kind === 'folder' && isScopeRoot(target.rel));
+  const defaultParentRel = scoped ? (SCOPED_ROOTS[0] ?? '') : '';
   const [ctx, setCtx] = useState<CtxMenu | null>(null);
   const [prompt, setPrompt] = useState<NamePrompt | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -104,6 +128,7 @@ export default function IdeFileTree({
   const openContextMenu = (e: React.MouseEvent, target: IdeFileTreeTarget) => {
     e.preventDefault();
     e.stopPropagation();
+    if (scoped && target.kind === 'root') return;
     setCtx({ x: e.clientX, y: e.clientY, target });
   };
 
@@ -146,11 +171,12 @@ export default function IdeFileTree({
       setPrompt({ mode: 'folder', parentRel: parentRelFor(target) });
       return;
     }
-    if (action === 'rename' && target.kind !== 'root') {
+    if (!canRenameOrDelete(target) || target.kind === 'root') return;
+    if (action === 'rename') {
       setPrompt({ mode: 'rename', fromRel: target.rel });
       return;
     }
-    if (action === 'delete' && target.kind !== 'root') {
+    if (action === 'delete') {
       void onDelete(target.rel);
     }
   };
@@ -185,10 +211,23 @@ export default function IdeFileTree({
           className="ide-file-tree-new"
           title="New file"
           aria-label="New file"
-          onClick={() => setPrompt({ mode: 'file', parentRel: '' })}
+          onClick={() => setPrompt({ mode: 'file', parentRel: defaultParentRel })}
         >
           <PlusIcon size={12} />
           <span>New file</span>
+        </button>
+        <button
+          type="button"
+          className={`ide-file-tree-scope${showAllFiles ? ' on' : ''}`}
+          aria-pressed={showAllFiles}
+          title={
+            showAllFiles
+              ? 'Showing every project file — config and tooling included'
+              : `Showing ${SCOPED_ROOTS.join(', ')} — turn on to see every project file`
+          }
+          onClick={() => onShowAllFilesChange(!showAllFiles)}
+        >
+          All files
         </button>
       </div>
       <div
@@ -238,7 +277,7 @@ export default function IdeFileTree({
           <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('folder')}>
             New folder
           </button>
-          {ctx.target.kind !== 'root' ? (
+          {canRenameOrDelete(ctx.target) ? (
             <>
               <button type="button" className="ctx-menu-item" role="menuitem" onClick={() => runMenu('rename')}>
                 Rename

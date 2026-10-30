@@ -27,6 +27,27 @@ export function filterProjectRels(rels: readonly string[]): string[] {
   return rels.filter((rel) => !shouldHideRelPath(rel));
 }
 
+/**
+ * Project content — the top-level folders the File tree shows by default, so
+ * config and tooling at the root stay out of reach unless "All files" is on.
+ */
+export const SCOPED_ROOTS: readonly string[] = ['src', 'public', 'docs'];
+
+/** True for one of the scope's top-level folders (guarded from rename / delete). */
+export function isScopeRoot(rel: string): boolean {
+  return SCOPED_ROOTS.includes(rel);
+}
+
+/** True for a scope root or anything under one. */
+export function isInProjectContent(rel: string): boolean {
+  return SCOPED_ROOTS.some((root) => rel === root || rel.startsWith(`${root}/`));
+}
+
+/** Project content only, unless `showAll`; preserves input order. */
+export function scopeRels(rels: readonly string[], showAll: boolean): string[] {
+  return showAll ? [...rels] : rels.filter(isInProjectContent);
+}
+
 type MutableNode = {
   dirs: Map<string, MutableNode>;
   files: string[];

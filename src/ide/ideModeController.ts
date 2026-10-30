@@ -43,6 +43,8 @@ export type IdeSessionState = {
   tabs: string[];
   active: string | null;
   treeWidth?: number;
+  /** File tree shows every project file, not just src / public / docs. */
+  showAllFiles?: boolean;
 };
 
 export type EnterIdeOptions = {
@@ -120,6 +122,8 @@ export type IdeModeController = {
   deletePath(path: string, options?: DeletePathOptions): Promise<CloseTabResult>;
   getTreeWidth(): number | null;
   setTreeWidth(width: number): void;
+  getShowAllFiles(): boolean;
+  setShowAllFiles(showAll: boolean): void;
 };
 
 function toView(buf: BufferState): IdeBufferView {
@@ -139,6 +143,7 @@ export function createIdeModeController(
   let tabOrder: string[] = [];
   let buffers = new Map<string, BufferState>();
   let treeWidth: number | null = null;
+  let showAllFiles = false;
   let leaveError: IdeLeaveError | null = null;
   const listeners = new Set<() => void>();
 
@@ -178,6 +183,7 @@ export function createIdeModeController(
       active: activePath,
     };
     if (treeWidth != null) state.treeWidth = treeWidth;
+    if (showAllFiles) state.showAllFiles = true;
     return state;
   };
 
@@ -227,12 +233,14 @@ export function createIdeModeController(
 
       clearBuffers();
       treeWidth = null;
+      showAllFiles = false;
 
       const session = deps.readSession();
       if (session) {
         if (typeof session.treeWidth === 'number') {
           treeWidth = session.treeWidth;
         }
+        showAllFiles = session.showAllFiles === true;
         for (const path of session.tabs) {
           if (buffers.has(path)) continue;
           const ok = await loadBuffer(path);
@@ -484,6 +492,17 @@ export function createIdeModeController(
     setTreeWidth(width) {
       if (treeWidth === width) return;
       treeWidth = width;
+      persistSession();
+      notify();
+    },
+
+    getShowAllFiles() {
+      return showAllFiles;
+    },
+
+    setShowAllFiles(showAll) {
+      if (showAllFiles === showAll) return;
+      showAllFiles = showAll;
       persistSession();
       notify();
     },

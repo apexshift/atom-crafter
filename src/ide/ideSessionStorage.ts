@@ -1,4 +1,4 @@
-// consumer: IDE session state localStorage adapter (#592). Paths only — never dirty text.
+// consumer: IDE session state localStorage adapter (#592). Paths + chrome only — never dirty text.
 
 import type { IdeSessionState } from './ideModeController.ts';
 
@@ -16,6 +16,7 @@ function isSessionState(value: unknown): value is IdeSessionState {
   }
   if (rec.active != null && typeof rec.active !== 'string') return false;
   if (rec.treeWidth != null && typeof rec.treeWidth !== 'number') return false;
+  if (rec.showAllFiles != null && typeof rec.showAllFiles !== 'boolean') return false;
   return true;
 }
 
@@ -46,6 +47,7 @@ export function localIdeSessionStore(projectPath: string): IdeSessionStore {
           active: state.active,
         };
         if (typeof state.treeWidth === 'number') safe.treeWidth = state.treeWidth;
+        if (state.showAllFiles === true) safe.showAllFiles = true;
         localStorage.setItem(key, JSON.stringify(safe));
       } catch {
         /* private mode / quota — session just won't persist */

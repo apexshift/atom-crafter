@@ -148,6 +148,25 @@
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
+/* Advanced scope toggle: off = project content (src / public / docs). */
+.ide-file-tree-scope {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 var(--space-4);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+}
+.ide-file-tree-scope:hover {
+  color: var(--color-text-primary);
+}
+.ide-file-tree-scope.on {
+  background: var(--color-bg-active);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
 .ide-file-tree-scroll {
   flex: 1;
   min-height: 0;
@@ -183,11 +202,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Nest one clear step per level, and start file labels where a sibling
+   folder's label starts (past its caret + icon), so names line up. */
+.ide-file-tree-folders {
+  --folder-tree-indent: var(--space-5);
+  --ide-file-tree-caret-w: 11px;
+  --ide-file-tree-icon-w: 13px;
+}
 .ide-file-tree-file {
   display: flex;
   align-items: center;
+  justify-content: flex-start; /* base.css centres button content */
   width: 100%;
-  padding: 3px 8px 3px 4px;
+  padding: var(--folder-tree-toggle-pad-y) var(--space-4) var(--folder-tree-toggle-pad-y)
+    calc(
+      var(--folder-tree-toggle-pad-x) + var(--ide-file-tree-caret-w) +
+        var(--ide-file-tree-icon-w) + 2 * var(--folder-tree-gap)
+    );
   border: 0;
   border-radius: 4px;
   background: transparent;

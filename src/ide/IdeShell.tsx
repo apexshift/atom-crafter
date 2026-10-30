@@ -59,10 +59,11 @@ export default function IdeShell({
     const active = controller.getActiveBuffer();
     const width = controller.getTreeWidth();
     const leaveError = controller.getLeaveError();
+    const showAll = controller.getShowAllFiles() ? 1 : 0;
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|w:${width ?? ''}|e:${leaveError?.message ?? ''}`);
+      .concat(`#${active?.path ?? ''}|w:${width ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}`);
   });
 
   const buffers = controller.getBuffers();
@@ -295,6 +296,8 @@ export default function IdeShell({
             onCreateFolder={(parent, name) => createFolderAt(parent, name)}
             onRename={(from, name) => renameAt(from, name)}
             onDelete={(rel) => deleteAt(rel)}
+            showAllFiles={controller.getShowAllFiles()}
+            onShowAllFilesChange={(showAll) => controller.setShowAllFiles(showAll)}
             error={listError}
           />
         </div>

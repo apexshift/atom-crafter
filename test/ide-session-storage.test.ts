@@ -44,6 +44,12 @@ describe('localIdeSessionStore', () => {
     expect(memory.get(sessionKeyForProject('/proj'))).not.toContain('buffer text');
   });
 
+  test('round-trips the show-all-files toggle', () => {
+    const store = localIdeSessionStore('/proj');
+    store.writeSession({ tabs: [], active: null, showAllFiles: true });
+    expect(store.readSession()).toEqual({ tabs: [], active: null, showAllFiles: true });
+  });
+
   test('rejects malformed JSON and keeps projects isolated', () => {
     memory.set(sessionKeyForProject('/proj'), '{not-json');
     expect(localIdeSessionStore('/proj').readSession()).toBeNull();
