@@ -56,4 +56,47 @@ describe('localIdeSessionStore', () => {
     expect(localIdeSessionStore('/b').readSession()).toBeNull();
     expect(localIdeSessionStore('/a').readSession()?.tabs).toEqual(['/a/x']);
   });
+
+  test('round-trips panelOpen and panelHeight', () => {
+    const store = localIdeSessionStore('/proj');
+    store.writeSession({ tabs: [], active: null, panelOpen: true, panelHeight: 240 });
+    expect(store.readSession()).toEqual({
+      tabs: [],
+      active: null,
+      panelOpen: true,
+      panelHeight: 240,
+    });
+  });
+
+  test('omits panelOpen and panelHeight when not set', () => {
+    const store = localIdeSessionStore('/proj');
+    store.writeSession({ tabs: [], active: null });
+    const result = store.readSession();
+    expect(result).not.toHaveProperty('panelOpen');
+    expect(result).not.toHaveProperty('panelHeight');
+  });
+
+  test('rejects panelOpen: "yes" as invalid', () => {
+    memory.set(
+      sessionKeyForProject('/proj'),
+      JSON.stringify({ tabs: [], active: null, panelOpen: 'yes' }),
+    );
+    expect(localIdeSessionStore('/proj').readSession()).toBeNull();
+  });
+
+  test('rejects panelHeight: "240" as invalid', () => {
+    memory.set(
+      sessionKeyForProject('/proj'),
+      JSON.stringify({ tabs: [], active: null, panelHeight: '240' }),
+    );
+    expect(localIdeSessionStore('/proj').readSession()).toBeNull();
+  });
+
+  test('accepts absent panelOpen and panelHeight fields', () => {
+    memory.set(
+      sessionKeyForProject('/proj'),
+      JSON.stringify({ tabs: ['/proj/a.ts'], active: '/proj/a.ts' }),
+    );
+    expect(localIdeSessionStore('/proj').readSession()).not.toBeNull();
+  });
 });

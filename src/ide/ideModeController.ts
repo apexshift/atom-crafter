@@ -44,6 +44,8 @@ export type IdeSessionState = {
   active: string | null;
   /** File tree shows every project file, not just src / public / docs. */
   showAllFiles?: boolean;
+  panelOpen?: boolean;
+  panelHeight?: number;
 };
 
 export type EnterIdeOptions = {
@@ -121,6 +123,10 @@ export type IdeModeController = {
   deletePath(path: string, options?: DeletePathOptions): Promise<CloseTabResult>;
   getShowAllFiles(): boolean;
   setShowAllFiles(showAll: boolean): void;
+  getPanelOpen(): boolean;
+  setPanelOpen(open: boolean): void;
+  getPanelHeight(): number | null;
+  setPanelHeight(height: number): void;
 };
 
 function toView(buf: BufferState): IdeBufferView {
@@ -140,6 +146,8 @@ export function createIdeModeController(
   let tabOrder: string[] = [];
   let buffers = new Map<string, BufferState>();
   let showAllFiles = false;
+  let panelOpen = false;
+  let panelHeight: number | null = null;
   let leaveError: IdeLeaveError | null = null;
   const listeners = new Set<() => void>();
 
@@ -179,6 +187,8 @@ export function createIdeModeController(
       active: activePath,
     };
     if (showAllFiles) state.showAllFiles = true;
+    if (panelOpen) state.panelOpen = true;
+    if (panelHeight !== null) state.panelHeight = panelHeight;
     return state;
   };
 
@@ -228,10 +238,14 @@ export function createIdeModeController(
 
       clearBuffers();
       showAllFiles = false;
+      panelOpen = false;
+      panelHeight = null;
 
       const session = deps.readSession();
       if (session) {
         showAllFiles = session.showAllFiles === true;
+        panelOpen = session.panelOpen === true;
+        panelHeight = typeof session.panelHeight === 'number' ? session.panelHeight : null;
         for (const path of session.tabs) {
           if (buffers.has(path)) continue;
           const ok = await loadBuffer(path);
@@ -483,6 +497,28 @@ export function createIdeModeController(
     setShowAllFiles(showAll) {
       if (showAllFiles === showAll) return;
       showAllFiles = showAll;
+      persistSession();
+      notify();
+    },
+
+    getPanelOpen() {
+      return panelOpen;
+    },
+
+    setPanelOpen(open) {
+      if (panelOpen === open) return;
+      panelOpen = open;
+      persistSession();
+      notify();
+    },
+
+    getPanelHeight() {
+      return panelHeight;
+    },
+
+    setPanelHeight(height) {
+      if (panelHeight === height) return;
+      panelHeight = height;
       persistSession();
       notify();
     },

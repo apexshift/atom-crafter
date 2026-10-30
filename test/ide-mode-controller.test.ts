@@ -540,3 +540,94 @@ describe('IDE mode controller — File tree CRUD (#594)', () => {
     expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/keep.ts']);
   });
 });
+
+describe('IDE mode controller — panel state (#601)', () => {
+  test('getPanelOpen returns false by default', async () => {
+    const controller = makeController();
+    await controller.enterIde({ seedPath: null });
+    expect(controller.getPanelOpen()).toBe(false);
+  });
+
+  test('setPanelOpen / getPanelOpen round-trips and persists to session', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    writeSession.mockClear();
+
+    controller.setPanelOpen(true);
+
+    expect(controller.getPanelOpen()).toBe(true);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession.mock.calls[0][0]).toMatchObject({ panelOpen: true });
+  });
+
+  test('setPanelOpen is idempotent — no writeSession when value unchanged', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    controller.setPanelOpen(true);
+    writeSession.mockClear();
+
+    controller.setPanelOpen(true);
+
+    expect(writeSession).not.toHaveBeenCalled();
+  });
+
+  test('getPanelHeight returns null by default', async () => {
+    const controller = makeController();
+    await controller.enterIde({ seedPath: null });
+    expect(controller.getPanelHeight()).toBeNull();
+  });
+
+  test('setPanelHeight / getPanelHeight round-trips and persists to session', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    writeSession.mockClear();
+
+    controller.setPanelHeight(240);
+
+    expect(controller.getPanelHeight()).toBe(240);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession.mock.calls[0][0]).toMatchObject({ panelHeight: 240 });
+  });
+
+  test('setPanelHeight is idempotent — no writeSession when value unchanged', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    controller.setPanelHeight(240);
+    writeSession.mockClear();
+
+    controller.setPanelHeight(240);
+
+    expect(writeSession).not.toHaveBeenCalled();
+  });
+
+  test('session restore populates panelOpen and panelHeight', async () => {
+    const controller = makeController({
+      readSession: vi.fn().mockReturnValue({
+        tabs: [],
+        active: null,
+        panelOpen: true,
+        panelHeight: 300,
+      }),
+    });
+
+    await controller.enterIde({ seedPath: null });
+
+    expect(controller.getPanelOpen()).toBe(true);
+    expect(controller.getPanelHeight()).toBe(300);
+  });
+
+  test('session restore with absent panel fields uses defaults', async () => {
+    const controller = makeController({
+      readSession: vi.fn().mockReturnValue({ tabs: [], active: null }),
+    });
+
+    await controller.enterIde({ seedPath: null });
+
+    expect(controller.getPanelOpen()).toBe(false);
+    expect(controller.getPanelHeight()).toBeNull();
+  });
+});

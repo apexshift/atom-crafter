@@ -16,6 +16,8 @@ function isSessionState(value: unknown): value is IdeSessionState {
   }
   if (rec.active != null && typeof rec.active !== 'string') return false;
   if (rec.showAllFiles != null && typeof rec.showAllFiles !== 'boolean') return false;
+  if (rec.panelOpen != null && typeof rec.panelOpen !== 'boolean') return false;
+  if (rec.panelHeight != null && typeof rec.panelHeight !== 'number') return false;
   return true;
 }
 
@@ -46,6 +48,8 @@ export function localIdeSessionStore(projectPath: string): IdeSessionStore {
           active: state.active,
         };
         if (state.showAllFiles === true) safe.showAllFiles = true;
+        if (state.panelOpen === true) safe.panelOpen = true;
+        if (typeof state.panelHeight === 'number') safe.panelHeight = state.panelHeight;
         localStorage.setItem(key, JSON.stringify(safe));
       } catch {
         /* private mode / quota — session just won't persist */
