@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type * as monaco from 'monaco-editor';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
@@ -94,8 +95,10 @@ export default function IdeShell({
     [controller, showToast],
   );
 
+  const [activeTab, setActiveTab] = useState<'problems'>('problems');
+
   const onHandleDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
+    (e: ReactPointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       const startY = e.clientY;
       const startHeight = panelHeight;
@@ -295,6 +298,7 @@ export default function IdeShell({
   return (
     <div className="ide-shell" role="region" aria-label="IDE">
       <div className="ide-shell-body">
+        {/* Zone 1 — file tree */}
         <div className="ide-shell-tree">
           <IdeFileTree
             rels={rels}
@@ -309,79 +313,100 @@ export default function IdeShell({
             error={listError}
           />
         </div>
+
+        {/* Zones 2 + 3 stacked in ide-shell-main */}
         <div className="ide-shell-main">
-          {leaveError ? (
-            <div className="ide-leave-banner" role="alert">
-              <span className="ide-leave-banner-text">
-                <strong>Couldn’t reload the page model.</strong>{' '}
-                {leaveError.applied
-                  ? 'Your changes are saved to disk — fix the source and leave IDE again.'
-                  : 'Your edits are still here — fix the source and leave IDE again.'}{' '}
-                {leaveError.message}
-              </span>
-              <button
-                type="button"
-                className="ide-leave-banner-dismiss"
-                onClick={() => controller.dismissLeaveError()}
-              >
-                Dismiss
-              </button>
-            </div>
-          ) : null}
-          <IdeTabStrip
-            buffers={buffers}
-            activePath={active?.path ?? null}
-            onActivate={(path) => controller.activateTab(path)}
-            onClose={(path) => void closeTab(path)}
-          />
-          <div className="ide-shell-editor">
-            {active ? (
-              <MonacoEditor
-                ref={monacoRef}
-                path={active.path}
-                value={active.text}
-                language={active.language}
-                onChange={onChange}
-                onCursorChange={setCursor}
-                onSave={onSaveActive}
-                onOpenImport={(from, specifier) => void openImport(from, specifier)}
-                importAliases={importAliases}
-                onMarkersChange={setMarkers}
-              />
-            ) : (
-              <div className="ide-shell-placeholder">
-                <p className="ide-shell-placeholder-title">IDE</p>
-                <p className="ide-shell-placeholder-body">
-                  No file open. Pick a file in the File tree, or use Mode toggle / ⌘\ to
-                  return to Visual.
-                </p>
+          {/* Zone 2 — editor column */}
+          <div className="ide-shell-editor-col">
+            {leaveError ? (
+              <div className="ide-leave-banner" role="alert">
+                <span className="ide-leave-banner-text">
+                  <strong>Couldn't reload the page model.</strong>{' '}
+                  {leaveError.applied
+                    ? 'Your changes are saved to disk — fix the source and leave IDE again.'
+                    : 'Your edits are still here — fix the source and leave IDE again.'}{' '}
+                  {leaveError.message}
+                </span>
+                <button
+                  type="button"
+                  className="ide-leave-banner-dismiss"
+                  onClick={() => controller.dismissLeaveError()}
+                >
+                  Dismiss
+                </button>
               </div>
-            )}
+            ) : null}
+            <IdeTabStrip
+              buffers={buffers}
+              activePath={active?.path ?? null}
+              onActivate={(path) => controller.activateTab(path)}
+              onClose={(path) => void closeTab(path)}
+            />
+            <div className="ide-shell-editor">
+              {active ? (
+                <MonacoEditor
+                  ref={monacoRef}
+                  path={active.path}
+                  value={active.text}
+                  language={active.language}
+                  onChange={onChange}
+                  onCursorChange={setCursor}
+                  onSave={onSaveActive}
+                  onOpenImport={(from, specifier) => void openImport(from, specifier)}
+                  importAliases={importAliases}
+                  onMarkersChange={setMarkers}
+                />
+              ) : (
+                <div className="ide-shell-placeholder">
+                  <p className="ide-shell-placeholder-title">IDE</p>
+                  <p className="ide-shell-placeholder-body">
+                    No file open. Pick a file in the File tree, or use Mode toggle / ⌘\ to
+                    return to Visual.
+                  </p>
+                </div>
+              )}
+            </div>
+            <IdeStatusBar
+              line={cursor.line}
+              column={cursor.column}
+              language={active?.language ?? null}
+              path={active?.path ?? null}
+              errorCount={errorCount}
+              warningCount={warningCount}
+              onToggleProblems={() => controller.setPanelOpen(!controller.getPanelOpen())}
+            />
           </div>
+
+          {/* Zone 3 — bottom dock */}
           {panelOpen && (
-            <>
+            <div className="ide-bottom-dock" style={{ height: panelHeight }}>
               <div
-                className="ide-problems-handle"
+                className="ide-bottom-dock-handle"
                 onPointerDown={onHandleDown}
                 title="Drag to resize"
               />
-              <IdeProblemsPanel
-                markers={markers}
-                projectPath={projectPath}
-                height={panelHeight}
-                onNavigate={(path, line, col) => void onNavigate(path, line, col)}
-              />
-            </>
+              <div className="ide-bottom-dock-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'problems'}
+                  className={`ide-bottom-dock-tab${activeTab === 'problems' ? ' ide-bottom-dock-tab--active' : ''}`}
+                  onClick={() => setActiveTab('problems')}
+                >
+                  Problems
+                </button>
+              </div>
+              <div className="ide-bottom-dock-content">
+                {activeTab === 'problems' && (
+                  <IdeProblemsPanel
+                    markers={markers}
+                    projectPath={projectPath}
+                    onNavigate={(path, line, col) => void onNavigate(path, line, col)}
+                  />
+                )}
+              </div>
+            </div>
           )}
-          <IdeStatusBar
-            line={cursor.line}
-            column={cursor.column}
-            language={active?.language ?? null}
-            path={active?.path ?? null}
-            errorCount={errorCount}
-            warningCount={warningCount}
-            onToggleProblems={() => controller.setPanelOpen(!controller.getPanelOpen())}
-          />
         </div>
       </div>
     </div>

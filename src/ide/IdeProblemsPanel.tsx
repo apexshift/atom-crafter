@@ -5,7 +5,6 @@ import type * as monaco from 'monaco-editor';
 export type IdeProblemsProps = {
   markers: monaco.editor.IMarker[];
   projectPath: string;
-  height: number;
   onNavigate: (path: string, line: number, column: number) => void;
 };
 
@@ -36,11 +35,11 @@ function groupMarkers(markers: monaco.editor.IMarker[], projectPath: string): Fi
   return [...map.values()];
 }
 
-export default function IdeProblemsPanel({ markers, projectPath, height, onNavigate }: IdeProblemsProps) {
+export default function IdeProblemsPanel({ markers, projectPath, onNavigate }: IdeProblemsProps) {
   const groups = groupMarkers(markers, projectPath);
 
   return (
-    <div className="ide-problems-panel" style={{ height }} role="region" aria-label="Problems">
+    <div className="ide-problems-panel" role="region" aria-label="Problems">
       {groups.length === 0 ? (
         <div className="ide-problems-empty">No problems detected</div>
       ) : (
