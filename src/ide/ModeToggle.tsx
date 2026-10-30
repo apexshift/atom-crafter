@@ -2,12 +2,12 @@
 // Reuses the shared SegmentedControl chrome; placed immediately after the
 // site title.
 
-import SegmentedControl from '../style-panel/components/SegmentedControl.tsx';
-import type { EditorMode } from './ideModeController.ts';
+import SegmentedControl from "../style-panel/components/SegmentedControl.tsx";
+import type { EditorMode } from "./ideModeController.ts";
 
 const OPTIONS = [
-  { value: 'visual' as const, label: 'Visual' },
-  { value: 'ide' as const, label: 'IDE' },
+  { value: "visual" as const, label: "Visual" },
+  { value: "ide" as const, label: "Code" },
 ];
 
 export type ModeToggleProps = {
@@ -16,7 +16,11 @@ export type ModeToggleProps = {
   disabled?: boolean;
 };
 
-export default function ModeToggle({ value, onChange, disabled }: ModeToggleProps) {
+export default function ModeToggle({
+  value,
+  onChange,
+  disabled,
+}: ModeToggleProps) {
   return (
     <SegmentedControl
       className="mode-toggle"
