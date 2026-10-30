@@ -6,7 +6,7 @@
 .rail {
   width: 40px;
   flex-shrink: 0;
-  background: var(--color-bg-inset);
+  background: var(--color-bg-surface);
   order: 0;
   display: flex;
   flex-direction: column;
