@@ -132,8 +132,8 @@
 }
 /* Expand / collapse all folders (one toggle). */
 .ide-file-tree-icon-btn {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -147,13 +147,13 @@
 /* Advanced scope toggle: off = project content (src / public / docs). */
 .ide-file-tree-scope {
   margin-left: auto;
-  height: 24px;
+  height: 28px;
   padding: 0 var(--space-4);
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-tertiary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 .ide-file-tree-scope:hover {
   color: var(--color-text-primary);
@@ -184,7 +184,7 @@
 }
 .ide-file-tree-empty {
   margin: 16px 10px;
-  font-size: 11px;
+  font-size: var(--font-size-sm);
   line-height: 1.4;
   color: var(--color-text-tertiary);
 }
@@ -207,12 +207,15 @@
    The step stays --folder-tree-indent — the guide's offset is taken out of
    the padding. Doubled class: FolderTree.css loads later and sets this padding. */
 .ide-file-tree-folders.folder-tree {
-  --ide-file-tree-guide-x: calc(var(--folder-tree-toggle-pad-x) + 5px);
+  /* Centre of the 12px caret. */
+  --ide-file-tree-guide-x: calc(var(--folder-tree-toggle-pad-x) + 5.5px);
+  /* Folder rows inherit this (FolderTree's toggle sets font: inherit). */
+  font-size: var(--font-size-md);
 }
 .ide-file-tree-folders.folder-tree ul {
   margin-left: var(--ide-file-tree-guide-x);
   padding-left: calc(var(--folder-tree-indent) - var(--ide-file-tree-guide-x));
-  border-left: var(--border-width-thin) solid var(--color-border-subtle);
+  border-left: var(--border-width-thin) solid var(--color-border-strong);
 }
 .ide-file-tree-file {
   display: flex;
@@ -228,7 +231,7 @@
   cursor: pointer;
   font: inherit;
   font-family: var(--font-family-mono);
-  font-size: 11px;
+  font-size: var(--font-size-sm);
   text-align: left;
 }
 .ide-file-tree-file:hover {

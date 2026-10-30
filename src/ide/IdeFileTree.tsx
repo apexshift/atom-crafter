@@ -75,10 +75,10 @@ function FolderHead({
       onContextMenu={(e) => onContextMenu(e, { kind: 'folder', rel: folderRel })}
     >
       <span className="folder-tree-caret">
-        {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
+        {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
       </span>
       <span className="ide-file-tree-folder-icon" aria-hidden>
-        {open ? <FolderOpenIcon size={13} /> : <FolderIcon size={13} />}
+        {open ? <FolderOpenIcon size={14} /> : <FolderIcon size={14} />}
       </span>
       <span className="ide-file-tree-label">{label}</span>
     </button>
@@ -229,7 +229,7 @@ export default function IdeFileTree({
             aria-label={newFileLabel}
             onClick={() => setPrompt({ mode: 'file', parentRel: defaultParentRel })}
           >
-            <PlusIcon size={14} />
+            <PlusIcon size={16} />
           </button>
         </Tooltip>
         <Tooltip content={toggleAllLabel} side="bottom">
@@ -239,7 +239,7 @@ export default function IdeFileTree({
             aria-label={toggleAllLabel}
             onClick={toggleAllOpen}
           >
-            {allOpen ? <CollapseVerticalIcon size={14} /> : <ExpandVerticalIcon size={14} />}
+            {allOpen ? <CollapseVerticalIcon size={16} /> : <ExpandVerticalIcon size={16} />}
           </button>
         </Tooltip>
         <Tooltip
