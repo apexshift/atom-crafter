@@ -23,3 +23,19 @@ _Avoid_: store subscriber, store effect
 **HostState**:
 A hand-rolled reactive singleton in `style-panel/lib/host.ts` that App.tsx patches on every render and the style panel reads via `onHostChange()` callbacks. Scheduled for replacement by `useStyleStore` in Phase 3.
 _Avoid_: host, panel state
+
+**Marker**:
+Monaco's raw diagnostic unit (`editor.IMarker`): severity, message, file URI, and position range. The authoritative source of truth for IDE diagnostics; never rendered directly.
+_Avoid_: diagnostic, error, lint result
+
+**Problem**:
+The view-model projection of a Marker shown in the Problems panel: severity, message, buffer-relative file path, line, and column. The Problems panel renders Problems, not Markers.
+_Avoid_: marker, diagnostic, error item
+
+**Problems panel**:
+The bottom-docked, toggleable, resizable pane in the IDE view that lists Problems grouped by buffer path.
+_Avoid_: errors panel, diagnostics panel, output panel
+
+**Diagnostic badge**:
+The status-bar element that shows aggregated error and warning counts across all open buffers and toggles the Problems panel open or closed.
+_Avoid_: error badge, problems indicator, status badge
