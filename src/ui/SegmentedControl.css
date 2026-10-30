@@ -58,7 +58,7 @@
 .u-segmented.is-hug .u-segmented-button { flex: 0 0 auto; }
 /* Hover lifts the label only; background would paint over the indicator. */
 .u-segmented-button:hover:not(:disabled) { background: none; color: var(--segmented-control-button-color-hover); }
-.u-segmented-button.is-selected { color: var(--segmented-control-button-color-selected); }
+.u-segmented-button.is-selected { color: var(--color-component-tag); }
 .u-segmented-button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 var(--segmented-control-focus-width) var(--segmented-control-focus-color);
