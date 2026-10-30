@@ -1246,9 +1246,16 @@ export default function App() {
         e.preventDefault();
         e.stopPropagation();
         void saveIdeBuffer();
+        return;
+      }
+      if (id === "toggleProblemsPanel") {
+        if (ideController.getMode() !== "ide") return;
+        e.preventDefault();
+        e.stopPropagation();
+        ideController.setPanelOpen(!ideController.getPanelOpen());
       }
     };
-    // global-shortcut: toggleIdeMode (⌘\) + saveIdeBuffer (⌘S) — capture so Monaco cannot swallow them alone.
+    // global-shortcut: toggleIdeMode (⌘\) + saveIdeBuffer (⌘S) + toggleProblemsPanel (⌘⇧M) — capture so Monaco cannot swallow them alone.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggleIdeMode, saveIdeBuffer, ideController]);

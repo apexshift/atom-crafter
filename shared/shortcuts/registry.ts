@@ -118,6 +118,16 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'project',
     scope: ['!modal'],
   },
+  // IDE Problems panel toggle (#604): matches VS Code's ⌘⇧M binding. Heard in
+  // IDE even when Monaco has focus. Applicability (IDE mode) lives in the handler.
+  {
+    id: 'toggleProblemsPanel',
+    label: 'Toggle Problems Panel',
+    description: 'Show or hide the Problems panel in IDE mode.',
+    keys: ['CmdOrCtrl+Shift+M'],
+    category: 'docks',
+    scope: ['!modal'],
+  },
 
   // `editing` — the first four are unscoped because they are heard everywhere
   // and then *routed*: a focused field is handed back its own undo, copy and
