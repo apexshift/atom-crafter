@@ -1,6 +1,6 @@
 // @vitest-environment node
-// IDE session restore vs the canvas page seed: closing every tab and coming
-// back to IDE reopens the page being edited, rather than an empty editor.
+// IDE entry always opens the canvas page (the file being edited in Visual)
+// as the active tab; the rest of the session is restored around it.
 
 import { describe, test, expect, vi } from 'vitest';
 import { createIdeModeController } from '../src/ide/ideModeController.ts';
@@ -24,7 +24,7 @@ function makeController(
   });
 }
 
-describe('IDE entry — seed when the session has no tabs', () => {
+describe('IDE entry — the canvas page is always open and active', () => {
   test('a session whose tabs were all closed reopens the canvas page', async () => {
     const writeSession = vi.fn();
     const controller = makeController({
@@ -59,13 +59,44 @@ describe('IDE entry — seed when the session has no tabs', () => {
     expect(controller.getActiveBuffer()?.path).toBe(PAGE);
   });
 
-  test('restored tabs are kept as they were — the page is not forced in', async () => {
+  test('with other tabs restored, the page is added at the end and made active', async () => {
+    const writeSession = vi.fn();
     const controller = makeController({
+      readSession: vi.fn().mockReturnValue({ tabs: ['/proj/src/a.ts'], active: '/proj/src/a.ts' }),
+      writeSession,
+    });
+
+    await controller.enterIde({ seedPath: PAGE });
+
+    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/src/a.ts', PAGE]);
+    expect(controller.getActiveBuffer()?.path).toBe(PAGE);
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({ tabs: ['/proj/src/a.ts', PAGE], active: PAGE });
+  });
+
+  test('a page already among the restored tabs keeps its place and becomes active', async () => {
+    const controller = makeController({
+      readSession: vi.fn().mockReturnValue({ tabs: [PAGE, '/proj/src/a.ts'], active: '/proj/src/a.ts' }),
+    });
+
+    await controller.enterIde({ seedPath: PAGE });
+
+    expect(controller.getBuffers().map((b) => b.path)).toEqual([PAGE, '/proj/src/a.ts']);
+    expect(controller.getActiveBuffer()?.path).toBe(PAGE);
+  });
+
+  test('a missing page leaves the restored tabs and their active tab alone', async () => {
+    const readFile = vi.fn(async (path: string) => {
+      if (path === PAGE) throw new Error('ENOENT');
+      return 'A';
+    });
+    const controller = makeController({
+      readFile,
       readSession: vi.fn().mockReturnValue({ tabs: ['/proj/src/a.ts'], active: '/proj/src/a.ts' }),
     });
 
     await controller.enterIde({ seedPath: PAGE });
 
     expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/src/a.ts']);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/src/a.ts');
   });
 });

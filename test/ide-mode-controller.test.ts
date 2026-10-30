@@ -402,7 +402,8 @@ describe('IDE mode controller — session state (#592)', () => {
 
     await controller.enterIde({ seedPath: '/proj/seed.ts' });
 
-    expect(readFile).not.toHaveBeenCalledWith('/proj/seed.ts');
+    // The seed is always tried (IDE opens the canvas page); here it is missing.
+    expect(readFile).toHaveBeenCalledWith('/proj/seed.ts');
     expect(controller.getBuffers().map((b) => b.path)).toEqual([
       '/proj/a.ts',
       '/proj/b.ts',

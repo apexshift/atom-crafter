@@ -48,7 +48,7 @@ export type IdeSessionState = {
 };
 
 export type EnterIdeOptions = {
-  /** Absolute path of the canvas page to open when no session exists. Missing → empty. */
+  /** Absolute path of the canvas page — always opened and made active. Missing → skipped. */
   seedPath?: string | null;
 };
 
@@ -253,15 +253,13 @@ export function createIdeModeController(
         }
       }
 
-      // First visit, or every tab closed (or gone): land on the canvas page
-      // rather than an empty editor. Missing page → empty editor.
+      // Always land on the canvas page — the file being edited in Visual — as
+      // the active tab: kept in place if restored, else appended. A missing
+      // page leaves the restored tabs (or the empty editor) as they were.
       const seed = options.seedPath ?? null;
-      if (tabOrder.length === 0 && seed) {
-        const ok = await loadBuffer(seed);
-        if (ok) {
-          tabOrder = [seed];
-          activePath = seed;
-        }
+      if (seed && (buffers.has(seed) || (await loadBuffer(seed)))) {
+        if (!tabOrder.includes(seed)) tabOrder.push(seed);
+        activePath = seed;
       }
 
       persistSession();
