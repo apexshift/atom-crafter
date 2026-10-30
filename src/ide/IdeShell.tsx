@@ -67,10 +67,11 @@ export default function IdeShell({
     const leaveError = controller.getLeaveError();
     const showAll = controller.getShowAllFiles() ? 1 : 0;
     const panelOpen = controller.getPanelOpen() ? 1 : 0;
+    const panelH = controller.getPanelHeight() ?? PANEL_HEIGHT_DEFAULT;
     return buffers
       .map((b) => `${b.path}:${b.dirty ? 1 : 0}:${b.text.length}`)
       .join('|')
-      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}|err:${errorCount}|warn:${warningCount}|panel:${panelOpen}`);
+      .concat(`#${active?.path ?? ''}|e:${leaveError?.message ?? ''}|all:${showAll}|err:${errorCount}|warn:${warningCount}|panel:${panelOpen}|ph:${panelH}`);
   });
 
   const buffers = controller.getBuffers();
