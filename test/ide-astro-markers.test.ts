@@ -5,7 +5,9 @@
 import { beforeAll, describe, expect, test, afterEach } from 'vitest';
 import {
   attachAstroMarkers,
+  buildShadowContent,
   configureAstroTypeScript,
+  extractDeclaredNames,
   extractFrontmatter,
   shadowUriFor,
 } from '../src/ide/astroMarkers.ts';
@@ -41,12 +43,13 @@ function makeAstroModel(src: string) {
 }
 
 afterEach(() => {
-  // Clean up real and shadow models between tests.
   const uri = monaco.Uri.file(PATH);
   monaco.editor.getModel(uri)?.dispose();
   const shadow = shadowUriFor(monaco, PATH);
   monaco.editor.getModel(shadow)?.dispose();
 });
+
+// ─── extractFrontmatter ──────────────────────────────────────────────────────
 
 describe('extractFrontmatter', () => {
   test('returns content string for valid frontmatter', () => {
@@ -73,6 +76,105 @@ describe('extractFrontmatter', () => {
   });
 });
 
+// ─── extractDeclaredNames ────────────────────────────────────────────────────
+
+describe('extractDeclaredNames', () => {
+  test('captures default import', () => {
+    expect(extractDeclaredNames("import Layout from '@/layouts/BaseLayout.astro';")).toContain('Layout');
+  });
+
+  test('captures namespace import', () => {
+    expect(extractDeclaredNames("import * as Utils from './utils';")).toContain('Utils');
+  });
+
+  test('captures named imports', () => {
+    const names = extractDeclaredNames("import { Section, ContentWrapper } from '@/components';");
+    expect(names).toContain('Section');
+    expect(names).toContain('ContentWrapper');
+  });
+
+  test('captures aliased named import (local name)', () => {
+    expect(extractDeclaredNames("import { Foo as Bar } from './types';")).toContain('Bar');
+    expect(extractDeclaredNames("import { Foo as Bar } from './types';")).not.toContain('Foo');
+  });
+
+  test('captures default + named combo', () => {
+    const names = extractDeclaredNames("import X, { Y, Z } from './mod';");
+    expect(names).toContain('X');
+    expect(names).toContain('Y');
+    expect(names).toContain('Z');
+  });
+
+  test('skips type-only imports', () => {
+    expect(extractDeclaredNames("import type { Foo } from './types';")).not.toContain('Foo');
+  });
+
+  test('captures const declarations', () => {
+    expect(extractDeclaredNames('const projects = await getCollection("projects");')).toContain('projects');
+  });
+
+  test('captures typed const declarations', () => {
+    expect(extractDeclaredNames('const n: number = 42;')).toContain('n');
+  });
+
+  test('captures let and var declarations', () => {
+    const names = extractDeclaredNames('let a = 1;\nvar b = 2;');
+    expect(names).toContain('a');
+    expect(names).toContain('b');
+  });
+
+  test('deduplicated when same name appears multiple times', () => {
+    const names = extractDeclaredNames('import X from "./a";\nconst X = 1;');
+    expect(names.filter((n) => n === 'X')).toHaveLength(1);
+  });
+
+  test('real Astro frontmatter pattern', () => {
+    const fm = [
+      "import Layout from '@/layouts/BaseLayout.astro';",
+      "import { Section } from '@/components/wrapper/Section.astro';",
+      'const projects = await getCollection("projects");',
+      "import type { CollectionEntry } from 'astro:content';",
+    ].join('\n');
+    const names = extractDeclaredNames(fm);
+    expect(names).toContain('Layout');
+    expect(names).toContain('Section');
+    expect(names).toContain('projects');
+    expect(names).not.toContain('CollectionEntry'); // type-only
+  });
+});
+
+// ─── buildShadowContent ──────────────────────────────────────────────────────
+
+describe('buildShadowContent', () => {
+  test('appends void reference for all declared names', () => {
+    const result = buildShadowContent("import Layout from '@/layouts/BaseLayout.astro';");
+    expect(result).toContain('// @ts-ignore');
+    expect(result).toContain('void [Layout]');
+  });
+
+  test('returns frontmatter unchanged when no names are declared', () => {
+    expect(buildShadowContent('')).toBe('');
+    expect(buildShadowContent('// just a comment')).toBe('// just a comment');
+  });
+
+  test('void reference comes after frontmatter content', () => {
+    const fm = 'const x = 1;';
+    const result = buildShadowContent(fm);
+    expect(result.indexOf('const x = 1;')).toBeLessThan(result.indexOf('void ['));
+  });
+
+  test('includes all names in the void expression', () => {
+    const fm = "import A from './a';\nimport B from './b';\nconst c = 1;";
+    const result = buildShadowContent(fm);
+    expect(result).toContain('void [');
+    expect(result).toMatch(/void \[.*A.*\]/);
+    expect(result).toMatch(/void \[.*B.*\]/);
+    expect(result).toMatch(/void \[.*c.*\]/);
+  });
+});
+
+// ─── shadowUriFor ────────────────────────────────────────────────────────────
+
 describe('shadowUriFor', () => {
   test('produces a deterministic .ts URI', () => {
     const uri = shadowUriFor(monaco, PATH);
@@ -92,6 +194,8 @@ describe('shadowUriFor', () => {
   });
 });
 
+// ─── attachAstroMarkers ──────────────────────────────────────────────────────
+
 describe('attachAstroMarkers', () => {
   const ASTRO_SRC = [
     '---',
@@ -101,14 +205,17 @@ describe('attachAstroMarkers', () => {
     '<h1>{title}</h1>',
   ].join('\n');
 
-  test('creates a shadow TypeScript model with frontmatter content', () => {
+  const FRONTMATTER = 'const title: string = "Hello";\nconst n: number = 42;';
+
+  test('creates a shadow TypeScript model with frontmatter + synthetic usage', () => {
     const model = makeAstroModel(ASTRO_SRC);
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
     const shadowModel = monaco.editor.getModel(shadowUri);
     expect(shadowModel).not.toBeNull();
-    expect(shadowModel?.getValue()).toBe('const title: string = "Hello";\nconst n: number = 42;');
+    expect(shadowModel?.getValue()).toBe(buildShadowContent(FRONTMATTER));
+    expect(shadowModel?.getValue()).toContain('void [');
 
     disposable.dispose();
   });
@@ -121,7 +228,7 @@ describe('attachAstroMarkers', () => {
 
     const shadowUri = shadowUriFor(monaco, PATH);
     const shadowModel = monaco.editor.getModel(shadowUri);
-    expect(shadowModel?.getValue()).toBe('const x = 99;');
+    expect(shadowModel?.getValue()).toBe(buildShadowContent('const x = 99;'));
 
     disposable.dispose();
   });
@@ -131,7 +238,6 @@ describe('attachAstroMarkers', () => {
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
-    // Seed a marker on the real model as if it was previously remapped.
     monaco.editor.setModelMarkers(model, 'astro-frontmatter', [
       {
         severity: monaco.MarkerSeverity.Error,
@@ -143,7 +249,6 @@ describe('attachAstroMarkers', () => {
       },
     ]);
 
-    // Edit the frontmatter — stale markers should clear synchronously.
     model.setValue('---\nconst x = 99;\n---\n<p />\n');
 
     const markers = monaco.editor.getModelMarkers({
@@ -151,9 +256,7 @@ describe('attachAstroMarkers', () => {
       owner: 'astro-frontmatter',
     });
     expect(markers).toHaveLength(0);
-
-    // Shadow model content should also be up to date.
-    expect(monaco.editor.getModel(shadowUri)?.getValue()).toBe('const x = 99;');
+    expect(monaco.editor.getModel(shadowUri)?.getValue()).toBe(buildShadowContent('const x = 99;'));
 
     disposable.dispose();
   });
@@ -163,8 +266,7 @@ describe('attachAstroMarkers', () => {
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
-    const shadowModel = monaco.editor.getModel(shadowUri);
-    expect(shadowModel?.getValue()).toBe('');
+    expect(monaco.editor.getModel(shadowUri)?.getValue()).toBe('');
 
     disposable.dispose();
   });
@@ -174,7 +276,6 @@ describe('attachAstroMarkers', () => {
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
-    // Simulate TS worker producing a marker on shadow line 1.
     monaco.editor.setModelMarkers(monaco.editor.getModel(shadowUri)!, 'typescript', [
       {
         severity: monaco.MarkerSeverity.Error,
@@ -186,7 +287,6 @@ describe('attachAstroMarkers', () => {
       },
     ]);
 
-    // Give onDidChangeMarkers a tick to fire.
     return new Promise<void>((resolve) => {
       setTimeout(() => {
         // Shadow line 1 → real line 2 (FRONTMATTER_LINE_OFFSET = 1).
@@ -245,13 +345,14 @@ describe('attachAstroMarkers', () => {
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
-    // Shadow model only contains frontmatter; template is not present in shadow.
-    const shadowModel = monaco.editor.getModel(shadowUri);
-    expect(shadowModel?.getValue()).not.toContain('<h1>');
+    // Template is not present in shadow model at all.
+    expect(monaco.editor.getModel(shadowUri)?.getValue()).not.toContain('<h1>');
 
     disposable.dispose();
   });
 });
+
+// ─── configureAstroTypeScript ────────────────────────────────────────────────
 
 describe('configureAstroTypeScript', () => {
   test('sets ESNext module and ES2022 target compiler options', () => {
@@ -259,13 +360,6 @@ describe('configureAstroTypeScript', () => {
     const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
     expect(opts.module).toBe(99);   // ModuleKind.ESNext
     expect(opts.target).toBe(9);    // ScriptTarget.ES2022
-  });
-
-  test('disables noUnusedLocals and noUnusedParameters', () => {
-    configureAstroTypeScript(monaco, null);
-    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
-    expect(opts.noUnusedLocals).toBe(false);
-    expect(opts.noUnusedParameters).toBe(false);
   });
 
   test('configures path aliases when importAliases are provided', () => {
@@ -286,5 +380,13 @@ describe('configureAstroTypeScript', () => {
     expect(shim?.content).toContain("declare module '*.astro'");
     expect(shim?.content).toContain("declare module 'astro:content'");
     expect(shim?.content).toContain('getCollection');
+  });
+
+  test('CollectionEntry.data is Record<string, unknown> allowing property access', () => {
+    configureAstroTypeScript(monaco, null);
+    const extras = monaco.languages.typescript.typescriptDefaults.getExtraLibs();
+    const shim = extras['file:///astro-shims.d.ts'];
+    expect(shim?.content).toContain('data: Record<string, unknown>');
+    expect(shim?.content).not.toContain('data: unknown;');
   });
 });

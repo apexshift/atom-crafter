@@ -29,17 +29,12 @@ export function configureAstroTypeScript(
   // Compiler options appropriate for Astro frontmatter:
   //   - ESNext module + ES2022 target: enables top-level await in frontmatter
   //   - Bundler moduleResolution: matches Astro/Vite's resolver
-  //   - noUnusedLocals/Parameters off: imported components and variables used
-  //     only in the template are invisible to the shadow model — they aren't
-  //     unused, the template just isn't in scope here
   const existing = tsDefaults.getCompilerOptions();
   tsDefaults.setCompilerOptions({
     ...existing,
     module: 99,            // ModuleKind.ESNext
     target: 9,             // ScriptTarget.ES2022
     moduleResolution: 100, // ModuleResolutionKind.Bundler
-    noUnusedLocals: false,
-    noUnusedParameters: false,
     ...(importAliases ? { baseUrl: '.', paths: importAliases.paths } : {}),
   });
 
@@ -62,8 +57,9 @@ declare module 'astro:content' {
     id: string;
     slug: string;
     collection: C;
-    /** Parsed front matter. Typed by the collection schema when inferring, otherwise unknown. */
-    data: unknown;
+    /** Field values from the collection's schema. Record allows property access
+     *  without errors; real projects get precise types via \`z.infer\`. */
+    data: Record<string, unknown>;
     body: string;
     render(): Promise<{ Content: unknown; headings: { depth: number; slug: string; text: string }[] }>;
   };
@@ -147,6 +143,66 @@ export function extractFrontmatter(source: string): string | null {
 }
 
 /**
+ * Extract the locally-bound names from all import declarations and top-level
+ * variable declarations in a frontmatter block.
+ *
+ * These names are appended to a synthetic `void [...]` expression so the TS
+ * language service sees them as "used". The language service always reports
+ * TS6133 for unreferenced symbols in IDE mode regardless of `noUnusedLocals`;
+ * the only real fix is to genuinely reference them.
+ */
+export function extractDeclaredNames(frontmatter: string): string[] {
+  const names = new Set<string>();
+
+  for (const line of frontmatter.split('\n')) {
+    const t = line.trim();
+
+    // Skip type-only imports — they have no runtime value binding
+    if (/^import\s+type\b/.test(t)) continue;
+
+    if (/^import\b/.test(t)) {
+      // import X from '...'   or   import X, { Y } from '...'
+      const def = /^import\s+(\w+)\s*(?:,\s*\{|\s+from)/.exec(t);
+      if (def?.[1]) names.add(def[1]);
+
+      // import * as X from '...'
+      const ns = /^import\s+\*\s+as\s+(\w+)\s+from/.exec(t);
+      if (ns?.[1]) names.add(ns[1]);
+
+      // import { X, Y as Z } from '...'   (also handles default + named combo)
+      const block = /\{([^}]+)\}/.exec(t);
+      if (block?.[1]) {
+        for (const spec of block[1].split(',')) {
+          // "Y as Z" → local name is Z;  "X" → local name is X
+          const parts = spec.trim().split(/\s+as\s+/);
+          const local = (parts.length > 1 ? parts[1] : parts[0])?.trim();
+          if (local && /^\w+$/.test(local)) names.add(local);
+        }
+      }
+    }
+
+    // const/let/var X = ...  or  const X: T = ...  (simple, non-destructuring)
+    const varDecl = /^(?:const|let|var)\s+(\w+)\s*(?:=|:)/.exec(t);
+    if (varDecl?.[1]) names.add(varDecl[1]);
+  }
+
+  return [...names];
+}
+
+/**
+ * Build the full content for the shadow TypeScript model.
+ * Appends a synthetic `void [name, ...]` expression so the TS worker sees all
+ * imported components and declared variables as genuinely "used".
+ */
+export function buildShadowContent(frontmatter: string): string {
+  const names = extractDeclaredNames(frontmatter);
+  if (names.length === 0) return frontmatter;
+  // @ts-ignore on the void line guards against edge-case type errors when the
+  // .astro / astro: shim types interact unexpectedly with the array literal.
+  return `${frontmatter}\n// @ts-ignore\nvoid [${names.join(', ')}];`;
+}
+
+/**
  * Attach frontmatter diagnostics to an Astro model.
  * Creates a shadow TypeScript model, keeps it in sync with the frontmatter, and
  * remaps markers from shadow space back to real file line numbers.
@@ -165,13 +221,13 @@ export function attachAstroMarkers(
   monaco.editor.getModel(shadowUri)?.dispose();
 
   const shadowModel = monaco.editor.createModel(
-    extractFrontmatter(model.getValue()) ?? '',
+    buildShadowContent(extractFrontmatter(model.getValue()) ?? ''),
     'typescript',
     shadowUri,
   );
 
   function syncFrontmatter(): void {
-    const next = extractFrontmatter(model.getValue()) ?? '';
+    const next = buildShadowContent(extractFrontmatter(model.getValue()) ?? '');
     if (shadowModel.getValue() !== next) {
       // Clear stale markers immediately so the panel doesn't show outdated errors
       // while waiting for the TS worker to re-analyse the updated shadow model.
