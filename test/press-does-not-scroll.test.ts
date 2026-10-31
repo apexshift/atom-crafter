@@ -3,6 +3,7 @@
 // Ported from test/press-does-not-scroll.js
 
 import fs from 'fs';
+import { afterAll, describe, beforeAll, expect, test } from 'vitest';
 import { designHash, iframeWindow, loadPreload, PRELOAD, type CanvasCommand } from './loadPreload.ts';
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,6 +48,10 @@ describe('press-does-not-scroll — a press selects, it does not travel', () => 
     post = loaded.post;
     await settle(50);
   });
+
+  // Drain any pending timers (e.g. the 120 ms settleTimer in queueRects)
+  // before jsdom tears down, so they don't fire as unhandled RAF errors.
+  afterAll(() => settle(200));
 
   test('design mode: a press is refused', () => {
     const link = document.querySelector('[data-box="link"]')!;
