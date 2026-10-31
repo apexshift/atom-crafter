@@ -13,6 +13,7 @@ jobs:
   create-release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       # electron-updater hits the feed without a token. A private releases
       # repo makes Check for Updates… return HttpError: 404.
       - name: Ensure releases feed is public
@@ -24,6 +25,16 @@ jobs:
             echo "::error::apexshift/atom-crafter-releases must be public for electron-updater (got ${visibility})"
             exit 1
           fi
+      - name: Extract release notes from CHANGELOG
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          awk "/^## \[$VERSION\]/{found=1; next} found && /^## \[/{exit} found{print}" CHANGELOG.md \
+            > /tmp/release-notes.md
+          if [ ! -s /tmp/release-notes.md ]; then
+            echo "::warning::No release notes found for $VERSION in CHANGELOG.md"
+          fi
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -33,7 +44,7 @@ jobs:
             --repo apexshift/atom-crafter-releases \
             --title "${TAG#v}" \
             --draft \
-            --notes ""
+            --notes-file /tmp/release-notes.md
 
   build-mac:
     needs: create-release
