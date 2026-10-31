@@ -6,6 +6,7 @@ import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
 import { attachAstroMarkers } from './astroMarkers.ts';
+import { attachHtmlMarkers } from './htmlMarkers.ts';
 import { registerImportLinks } from './importLinkProvider.ts';
 import type { ImportAliases } from './importLinks.ts';
 
@@ -190,6 +191,15 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
     const disposable = attachAstroMarkers(monaco, model, importAliases);
     return () => disposable.dispose();
   }, [path, language, importAliases]);
+
+  // HTML structural diagnostics: validate open/close tag structure.
+  useEffect(() => {
+    if (language !== 'html' && language !== 'astro') return;
+    const model = modelRef.current;
+    if (!model) return;
+    const disposable = attachHtmlMarkers(monaco, model);
+    return () => disposable.dispose();
+  }, [path, language]);
 
   return <div className="ide-monaco" ref={hostRef} />;
 });
