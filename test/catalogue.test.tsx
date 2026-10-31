@@ -8,13 +8,19 @@ import { ipcFake } from '../src/ipc/ipcFake.ts';
 import type { CatalogueEntry } from '../src/catalogue/types.ts';
 
 let host: HTMLElement | null = null;
+let reactRoot: ReturnType<typeof createRoot> | null = null;
 function mount(list: CatalogueEntry[]): HTMLElement {
   host = document.createElement('div');
   document.body.append(host);
-  act(() => createRoot(host!).render(<Catalogue entries={list} />));
+  reactRoot = createRoot(host);
+  act(() => reactRoot!.render(<Catalogue entries={list} />));
   return host;
 }
 afterEach(() => {
+  if (reactRoot) {
+    act(() => reactRoot!.unmount());
+    reactRoot = null;
+  }
   host?.remove();
   host = null;
 });
