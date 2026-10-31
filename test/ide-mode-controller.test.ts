@@ -191,7 +191,7 @@ describe('IDE mode controller — dirty + save-active (#591)', () => {
 });
 
 describe('IDE mode controller — tabs (#592)', () => {
-  test('openTab loads a file, appends a tab, and activates it', async () => {
+  test('openTab closes the existing buffer and opens the new one (single-file limit)', async () => {
     const readFile = vi.fn(async (path: string) => {
       if (path.endsWith('a.ts')) return 'A';
       if (path.endsWith('b.ts')) return 'B';
@@ -203,37 +203,45 @@ describe('IDE mode controller — tabs (#592)', () => {
     const result = await controller.openTab('/proj/b.ts');
 
     expect(result).toEqual({ ok: true });
-    expect(controller.getBuffers().map((b) => b.path)).toEqual([
-      '/proj/a.ts',
-      '/proj/b.ts',
-    ]);
+    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/b.ts']);
     expect(controller.getActiveBuffer()?.path).toBe('/proj/b.ts');
     expect(controller.getActiveBuffer()?.text).toBe('B');
   });
 
-  test('openTab on an already-open path only activates it', async () => {
+  test('openTab auto-saves a dirty buffer before replacing it', async () => {
+    const writeFile = vi.fn().mockResolvedValue(undefined);
     const readFile = vi.fn(async (path: string) =>
       path.endsWith('a.ts') ? 'A' : 'B',
     );
+    const controller = makeController({ readFile, writeFile });
+    await controller.enterIde({ seedPath: '/proj/a.ts' });
+    controller.setActiveText('edited');
+
+    const result = await controller.openTab('/proj/b.ts');
+
+    expect(result).toEqual({ ok: true });
+    expect(writeFile).toHaveBeenCalledWith('/proj/a.ts', 'edited');
+    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/b.ts']);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/b.ts');
+  });
+
+  test('openTab on an already-open path only activates it', async () => {
+    const readFile = vi.fn(async () => 'A');
     const controller = makeController({ readFile });
     await controller.enterIde({ seedPath: '/proj/a.ts' });
-    await controller.openTab('/proj/b.ts');
     readFile.mockClear();
 
     await controller.openTab('/proj/a.ts');
 
     expect(readFile).not.toHaveBeenCalled();
     expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
-    expect(controller.getBuffers()).toHaveLength(2);
+    expect(controller.getBuffers()).toHaveLength(1);
   });
 
-  test('activateTab switches the active buffer without re-reading', async () => {
-    const readFile = vi.fn(async (path: string) =>
-      path.endsWith('a.ts') ? 'A' : 'B',
-    );
+  test('activateTab on the open buffer does not re-read', async () => {
+    const readFile = vi.fn(async () => 'A');
     const controller = makeController({ readFile });
     await controller.enterIde({ seedPath: '/proj/a.ts' });
-    await controller.openTab('/proj/b.ts');
     readFile.mockClear();
 
     controller.activateTab('/proj/a.ts');
@@ -242,25 +250,17 @@ describe('IDE mode controller — tabs (#592)', () => {
     expect(controller.getActiveBuffer()?.path).toBe('/proj/a.ts');
   });
 
-  test('closeTab on a clean buffer removes it and activates a neighbour', async () => {
+  test('closeTab on a clean buffer removes it and leaves no active buffer', async () => {
     const controller = makeController({
-      readFile: vi.fn(async (path: string) =>
-        path.endsWith('a.ts') ? 'A' : path.endsWith('b.ts') ? 'B' : 'C',
-      ),
+      readFile: vi.fn(async () => 'A'),
     });
     await controller.enterIde({ seedPath: '/proj/a.ts' });
-    await controller.openTab('/proj/b.ts');
-    await controller.openTab('/proj/c.ts');
-    controller.activateTab('/proj/b.ts');
 
-    const result = await controller.closeTab('/proj/b.ts');
+    const result = await controller.closeTab('/proj/a.ts');
 
     expect(result).toEqual({ ok: true });
-    expect(controller.getBuffers().map((b) => b.path)).toEqual([
-      '/proj/a.ts',
-      '/proj/c.ts',
-    ]);
-    expect(controller.getActiveBuffer()?.path).toBe('/proj/c.ts');
+    expect(controller.getBuffers()).toEqual([]);
+    expect(controller.getActiveBuffer()).toBeNull();
   });
 
   test('closeTab on a dirty buffer without action reports dirty and keeps the tab', async () => {
@@ -284,16 +284,14 @@ describe('IDE mode controller — tabs (#592)', () => {
       writeFile,
     });
     await controller.enterIde({ seedPath: '/proj/a.ts' });
-    await controller.openTab('/proj/b.ts');
-    controller.activateTab('/proj/a.ts');
     controller.setActiveText('edited');
 
     const result = await controller.closeTab('/proj/a.ts', { action: 'save' });
 
     expect(result).toEqual({ ok: true });
     expect(writeFile).toHaveBeenCalledWith('/proj/a.ts', 'edited');
-    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/b.ts']);
-    expect(controller.getActiveBuffer()?.path).toBe('/proj/b.ts');
+    expect(controller.getBuffers()).toEqual([]);
+    expect(controller.getActiveBuffer()).toBeNull();
   });
 
   test('closeTab with action discard closes without writing', async () => {
@@ -344,22 +342,17 @@ describe('IDE mode controller — session state (#592)', () => {
     await controller.enterIde({ seedPath: '/proj/a.ts' });
     writeSession.mockClear();
 
+    // Opening b.ts replaces a.ts (single-file limit).
     await controller.openTab('/proj/b.ts');
-    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
-      tabs: ['/proj/a.ts', '/proj/b.ts'],
-      active: '/proj/b.ts',
-    });
-
-    controller.activateTab('/proj/a.ts');
-    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
-      tabs: ['/proj/a.ts', '/proj/b.ts'],
-      active: '/proj/a.ts',
-    });
-
-    await controller.closeTab('/proj/a.ts');
     expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
       tabs: ['/proj/b.ts'],
       active: '/proj/b.ts',
+    });
+
+    await controller.closeTab('/proj/b.ts');
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({
+      tabs: [],
+      active: null,
     });
   });
 
@@ -465,26 +458,20 @@ describe('IDE mode controller — File tree CRUD (#594)', () => {
     expect(controller.getActiveBuffer()?.dirty).toBe(true);
   });
 
-  test('renamePath retargets open tabs under a renamed folder prefix', async () => {
+  test('renamePath retargets the open buffer when it is under a renamed folder prefix', async () => {
     const rename = vi.fn().mockResolvedValue(undefined);
     const controller = makeController({
-      readFile: vi.fn(async (path: string) =>
-        path.endsWith('a.ts') ? 'A' : 'B',
-      ),
+      readFile: vi.fn(async () => 'A'),
       rename,
     });
     await controller.enterIde({ seedPath: '/proj/src/a.ts' });
-    await controller.openTab('/proj/src/nested/b.ts');
 
     const result = await controller.renamePath('/proj/src', '/proj/app');
 
     expect(result).toEqual({ ok: true });
     expect(rename).toHaveBeenCalledWith('/proj/src', '/proj/app');
-    expect(controller.getBuffers().map((b) => b.path)).toEqual([
-      '/proj/app/a.ts',
-      '/proj/app/nested/b.ts',
-    ]);
-    expect(controller.getActiveBuffer()?.path).toBe('/proj/app/nested/b.ts');
+    expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/app/a.ts']);
+    expect(controller.getActiveBuffer()?.path).toBe('/proj/app/a.ts');
   });
 
   test('deletePath without discard reports dirty and keeps the file', async () => {
@@ -538,5 +525,96 @@ describe('IDE mode controller — File tree CRUD (#594)', () => {
     expect(result).toEqual({ ok: true });
     expect(remove).toHaveBeenCalledWith('/proj/src');
     expect(controller.getBuffers().map((b) => b.path)).toEqual(['/proj/keep.ts']);
+  });
+});
+
+describe('IDE mode controller — panel state (#601)', () => {
+  test('getPanelOpen returns false by default', async () => {
+    const controller = makeController();
+    await controller.enterIde({ seedPath: null });
+    expect(controller.getPanelOpen()).toBe(false);
+  });
+
+  test('setPanelOpen / getPanelOpen round-trips and persists to session', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    writeSession.mockClear();
+
+    controller.setPanelOpen(true);
+
+    expect(controller.getPanelOpen()).toBe(true);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession.mock.calls[0][0]).toMatchObject({ panelOpen: true });
+  });
+
+  test('setPanelOpen is idempotent — no writeSession when value unchanged', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    controller.setPanelOpen(true);
+    writeSession.mockClear();
+
+    controller.setPanelOpen(true);
+
+    expect(writeSession).not.toHaveBeenCalled();
+  });
+
+  test('getPanelHeight returns null by default', async () => {
+    const controller = makeController();
+    await controller.enterIde({ seedPath: null });
+    expect(controller.getPanelHeight()).toBeNull();
+  });
+
+  test('setPanelHeight / getPanelHeight round-trips and persists to session', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    writeSession.mockClear();
+
+    controller.setPanelHeight(240);
+
+    expect(controller.getPanelHeight()).toBe(240);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession.mock.calls[0][0]).toMatchObject({ panelHeight: 240 });
+  });
+
+  test('setPanelHeight is idempotent — no writeSession when value unchanged', async () => {
+    const writeSession = vi.fn();
+    const controller = makeController({ writeSession });
+    await controller.enterIde({ seedPath: null });
+    controller.setPanelHeight(240);
+    writeSession.mockClear();
+
+    controller.setPanelHeight(240);
+
+    expect(writeSession).not.toHaveBeenCalled();
+  });
+
+  test('session restore populates panelOpen and panelHeight', async () => {
+    const controller = makeController({
+      readSession: vi.fn().mockReturnValue({
+        tabs: [],
+        active: null,
+        panelOpen: true,
+        panelHeight: 300,
+      }),
+    });
+
+    await controller.enterIde({ seedPath: null });
+
+    expect(controller.getPanelOpen()).toBe(true);
+    expect(controller.getPanelHeight()).toBe(300);
+  });
+
+  test('session restore with absent panel fields uses defaults', async () => {
+    const controller = makeController({
+      readSession: vi.fn().mockReturnValue({ tabs: [], active: null }),
+    });
+
+    await controller.enterIde({ seedPath: null });
+
+    expect(controller.getPanelOpen()).toBe(false);
+    expect(controller.getPanelHeight()).toBeNull();
   });
 });

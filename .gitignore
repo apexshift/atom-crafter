@@ -9,6 +9,9 @@ src/catalogue/widget-usage.json
 # Agent worktrees — ephemeral scratch space, never commit
 .claude/worktrees/
 
+# Editor workspace settings — local to each developer's machine
+.vscode/
+
 # Signing material and credentials — never commit these
 .env
 .env.*

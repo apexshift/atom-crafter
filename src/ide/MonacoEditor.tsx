@@ -1,10 +1,12 @@
 // consumer: IDE shell Monaco surface (#591) — raw monaco-editor, no React CDN wrapper.
 
 import './monaco-env.ts';
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
+import { attachAstroMarkers } from './astroMarkers.ts';
+import { attachHtmlMarkers } from './htmlMarkers.ts';
 import { registerImportLinks } from './importLinkProvider.ts';
 import type { ImportAliases } from './importLinks.ts';
 
@@ -13,6 +15,10 @@ registerAstroLanguage(monaco);
 const importLinks = registerImportLinks(monaco);
 
 export type MonacoCursor = { line: number; column: number };
+
+export type MonacoEditorHandle = {
+  reveal(line: number, column: number): void;
+};
 
 export type MonacoEditorProps = {
   path: string | null;
@@ -25,6 +31,7 @@ export type MonacoEditorProps = {
   onOpenImport?: (fromPath: string, specifier: string) => void;
   /** tsconfig `paths`, so alias imports (`@/…`) are linked too. */
   importAliases?: ImportAliases | null;
+  onMarkersChange?: (markers: monaco.editor.IMarker[]) => void;
 };
 
 function prefersDark(): boolean {
@@ -37,7 +44,7 @@ function applyTheme() {
 
 
 
-export default function MonacoEditor({
+const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function MonacoEditor({
   path,
   value,
   language,
@@ -46,7 +53,8 @@ export default function MonacoEditor({
   onSave,
   onOpenImport,
   importAliases = null,
-}: MonacoEditorProps) {
+  onMarkersChange,
+}, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const modelRef = useRef<monaco.editor.ITextModel | null>(null);
@@ -58,8 +66,21 @@ export default function MonacoEditor({
   onSaveRef.current = onSave;
   const onOpenImportRef = useRef(onOpenImport);
   onOpenImportRef.current = onOpenImport;
+  const onMarkersChangeRef = useRef(onMarkersChange);
+  onMarkersChangeRef.current = onMarkersChange;
   // Suppress echoing editor→parent→editor while applying an external value.
   const applyingRef = useRef(false);
+
+  useImperativeHandle(ref, () => ({
+    reveal(line, column) {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const pos = { lineNumber: line, column };
+      editor.setPosition(pos);
+      editor.revealPositionInCenterIfOutsideViewport(pos);
+      editor.focus();
+    },
+  }));
 
   useEffect(() => {
     const host = hostRef.current;
@@ -93,6 +114,12 @@ export default function MonacoEditor({
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       onSaveRef.current?.();
     });
+    const subMarkers = monaco.editor.onDidChangeMarkers(() => {
+      // Exclude shadow models (file:///shadow/…) — their markers are already
+      // remapped onto the real Astro model by attachAstroMarkers.
+      const all = monaco.editor.getModelMarkers({});
+      onMarkersChangeRef.current?.(all.filter((m) => !m.resource.path.startsWith('/shadow/')));
+    });
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onScheme = () => applyTheme();
@@ -102,6 +129,7 @@ export default function MonacoEditor({
       mq.removeEventListener('change', onScheme);
       subContent.dispose();
       subCursor.dispose();
+      subMarkers.dispose();
       modelRef.current?.dispose();
       modelRef.current = null;
       editor.dispose();
@@ -154,5 +182,26 @@ export default function MonacoEditor({
     }
   }, [path, language, value]);
 
+  // Astro frontmatter diagnostics: shadow TS model → remap markers to real file.
+  // importAliases is included so path-alias changes reconfigure the TS worker.
+  useEffect(() => {
+    if (language !== 'astro') return;
+    const model = modelRef.current;
+    if (!model) return;
+    const disposable = attachAstroMarkers(monaco, model, importAliases);
+    return () => disposable.dispose();
+  }, [path, language, importAliases]);
+
+  // HTML structural diagnostics: validate open/close tag structure.
+  useEffect(() => {
+    if (language !== 'html' && language !== 'astro') return;
+    const model = modelRef.current;
+    if (!model) return;
+    const disposable = attachHtmlMarkers(monaco, model);
+    return () => disposable.dispose();
+  }, [path, language]);
+
   return <div className="ide-monaco" ref={hostRef} />;
-}
+});
+
+export default MonacoEditor;
