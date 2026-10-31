@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-31
+
 ## [0.1.24] - 2026-09-30
 
 The largest single stretch of work in the project's history: the entire
