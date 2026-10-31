@@ -5,6 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
+import { attachAstroMarkers } from './astroMarkers.ts';
 import { registerImportLinks } from './importLinkProvider.ts';
 import type { ImportAliases } from './importLinks.ts';
 
@@ -176,6 +177,15 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
       onCursorRef.current?.({ line: pos.lineNumber, column: pos.column });
     }
   }, [path, language, value]);
+
+  // Astro frontmatter diagnostics: shadow TS model → remap markers to real file.
+  useEffect(() => {
+    if (language !== 'astro') return;
+    const model = modelRef.current;
+    if (!model) return;
+    const disposable = attachAstroMarkers(monaco, model);
+    return () => disposable.dispose();
+  }, [path, language]);
 
   return <div className="ide-monaco" ref={hostRef} />;
 });
