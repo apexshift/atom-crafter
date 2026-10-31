@@ -10,6 +10,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PKG_PATH = path.join(ROOT, 'package.json');
+const CHANGELOG_PATH = path.join(ROOT, 'CHANGELOG.md');
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -65,11 +66,20 @@ if (existing) die(`tag v${newVersion} already exists`);
 pkg.version = newVersion;
 writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + '\n');
 
+const today = new Date().toISOString().slice(0, 10);
+const changelog = readFileSync(CHANGELOG_PATH, 'utf8');
+if (!changelog.includes('## [Unreleased]')) die('CHANGELOG.md has no [Unreleased] section — add one before releasing');
+const updatedChangelog = changelog.replace(
+  '## [Unreleased]',
+  `## [Unreleased]\n\n## [${newVersion}] - ${today}`,
+);
+writeFileSync(CHANGELOG_PATH, updatedChangelog);
+
 console.log(`  ${oldVersion} → ${newVersion}`);
 
 // ── commit + tag + push ───────────────────────────────────────────────────────
 
-git('add', 'package.json');
+git('add', 'package.json', 'CHANGELOG.md');
 git('commit', '--message', `chore: release v${newVersion}`);
 git('tag', `v${newVersion}`);
 
