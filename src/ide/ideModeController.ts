@@ -371,6 +371,17 @@ export function createIdeModeController(
         }
         return { ok: true };
       }
+      // Hard single-file limit: auto-save any dirty buffers then close all others.
+      for (const [p, buf] of buffers) {
+        if (buf.text !== buf.diskText) {
+          try {
+            await deps.writeFile(buf.path, buf.text);
+          } catch (err) {
+            return { ok: false, error: cleanError(err) };
+          }
+        }
+        removeTab(p);
+      }
       const ok = await loadBuffer(path);
       if (!ok) {
         return { ok: false, error: `Couldn't open ${path}` };
