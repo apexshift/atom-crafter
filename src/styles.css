@@ -368,6 +368,7 @@
   position: relative;
   display: flex;
 }
+
 .ide-monaco {
   flex: 1;
   min-width: 0;
@@ -377,6 +378,12 @@
 .ide-monaco .margin,
 .ide-monaco .monaco-editor-background {
   background: var(--color-bg-page);
+}
+
+.ide-monaco .view-overlays .current-line-exact {
+  border: unset;
+  background: var(--color-selection-bg);
+  opacity: 0.2;
 }
 
 .ide-shell-placeholder {
