@@ -70,6 +70,49 @@ two new manager panels, a Command Palette, and a broad WCAG AA accessibility pas
   Pages, History, Variables, Framework), and app chrome (Structure, Props, canvas
   overlays, code dock, terminal, welcome screen, modals).
 
+## [0.1.27] - 2026-10-06
+
+### Added
+
+- **Code dock: Cmd+click import navigation.** Cmd+clicking any local import path in
+  the code dock jumps directly to that file. Hovering while holding Cmd underlines
+  the path to signal it is clickable.
+- **Code dock: single-editor with staged apply (#461).** The dock now shows one
+  editor at a time with an explicit Apply button, replacing the multi-pane layout.
+  Changes stage locally and are written to disk on apply.
+- **Code dock: edit-target chip.** The current file's name is shown inline in the
+  dock bar so you always know which file you are editing.
+
+### Fixed
+
+- Astro files in the code dock now render correct mixed-language highlighting,
+  distinguishing the TypeScript frontmatter from the HTML template.
+- Unsigned Mac builds now show a clear explanation dialog instead of a cryptic
+  Squirrel code-signature error when checking for updates.
+
+## [0.1.26] - 2026-10-01
+
+### Added
+
+- **UI tours — coach marks and guided walkthroughs.** An in-app tour system with
+  coach mark cards, a gradient highlight ring, and auto-opening panels guides users
+  through key features. The Tours menu (compass icon) launches or continues a tour.
+
+### Fixed
+
+- Props panel host fields are now extracted into a dedicated component, keeping
+  always-mounted views hook-safe and preventing hook order violations.
+- Panel compound component overhauled to production quality — more robust layout,
+  consistent sizing, and correct scroll behaviour across panel variants.
+
+## [0.1.25] - 2026-10-01
+
+### Added
+
+- **UI tours — coach marks and guided walkthroughs.** An in-app tour system with
+  coach mark cards, a gradient highlight ring, and auto-opening panels guides users
+  through key features. The Tours menu (compass icon) launches or continues a tour.
+
 ## [0.1.24] - 2026-09-30
 
 The largest single stretch of work in the project's history: the entire
