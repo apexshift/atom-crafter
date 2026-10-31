@@ -212,6 +212,8 @@
   --segmented-control-button-color-hover: var(--color-text-primary);
   /* Active segment button text color. */
   --segmented-control-button-color-selected: var(--color-text-primary);
+  /* Accent color for the active button label (e.g. ModeToggle). */
+  --segmented-control-button-color-accent: var(--color-component-tag);
   /* Segment button font family. */
   --segmented-control-font-family: var(--font-family-sans);
   /* Segment button font size. */

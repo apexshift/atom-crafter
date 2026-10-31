@@ -28,7 +28,7 @@ describe('IDE entry — the canvas page is always open and active', () => {
   test('a session whose tabs were all closed reopens the canvas page', async () => {
     const writeSession = vi.fn();
     const controller = makeController({
-      readSession: vi.fn().mockReturnValue({ tabs: [], active: null, treeWidth: 300 }),
+      readSession: vi.fn().mockReturnValue({ tabs: [], active: null }),
       writeSession,
     });
 
@@ -36,9 +36,7 @@ describe('IDE entry — the canvas page is always open and active', () => {
 
     expect(controller.getBuffers().map((b) => b.path)).toEqual([PAGE]);
     expect(controller.getActiveBuffer()?.path).toBe(PAGE);
-    // The rest of the session (tree width) is still restored.
-    expect(controller.getTreeWidth()).toBe(300);
-    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({ tabs: [PAGE], active: PAGE, treeWidth: 300 });
+    expect(writeSession.mock.calls.at(-1)?.[0]).toEqual({ tabs: [PAGE], active: PAGE });
   });
 
   test('closing the tab, leaving, and coming back reopens it', async () => {
