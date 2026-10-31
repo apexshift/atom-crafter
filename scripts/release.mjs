@@ -69,6 +69,13 @@ writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + '\n');
 const today = new Date().toISOString().slice(0, 10);
 const changelog = readFileSync(CHANGELOG_PATH, 'utf8');
 if (!changelog.includes('## [Unreleased]')) die('CHANGELOG.md has no [Unreleased] section — add one before releasing');
+
+// Extract the content between [Unreleased] and the next ## heading (or EOF).
+const unreleasedContent = changelog.split('## [Unreleased]')[1] ?? '';
+const nextHeading = unreleasedContent.indexOf('\n## ');
+const body = (nextHeading === -1 ? unreleasedContent : unreleasedContent.slice(0, nextHeading)).trim();
+if (!body) die('CHANGELOG.md [Unreleased] section is empty — document what changed before releasing');
+
 const updatedChangelog = changelog.replace(
   '## [Unreleased]',
   `## [Unreleased]\n\n## [${newVersion}] - ${today}`,
