@@ -20,6 +20,18 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 - **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables.
 - **Code dock** — a workspace for editing a component's frontmatter, CSS, JS, and HTML as live, bound panes. Edits apply immediately and invalidate the affected modules in the preview.
 - **Code fallback** — pages with markup too complex for the visual model open in a built-in code editor, still with live preview.
+- **Astro Islands & Slots** — the canvas identifies client directive islands (`client:load`, `client:idle`, etc.) and named slots, so the visual structure stays accurate for component-heavy pages.
+
+### Code editor
+
+Switch to a full Monaco-based code editor with **⌘\\**. The same toggle returns you to Visual mode; entering Code mode always opens the current Visual canvas page as the active tab.
+
+- **File tree** — scoped to project content by default, with an "All files" toggle. Create, rename, and delete files and folders from the toolbar. The tree is resizable via a drag handle and scrolls horizontally for deep paths.
+- **Tabs and session** — open buffers are remembered between sessions; the file list and active tab are restored on re-entry. **⌘S** saves the active buffer to disk.
+- **Astro syntax** — `.astro` files get dedicated frontmatter syntax highlighting. Expand and collapse all regions with the toolbar toggle.
+- **Cmd+click navigation** — jump to any imported file by Cmd+clicking its path, including ES imports, CSS `@import`, Sass `@use`, CommonJS `require`, and tsconfig path aliases (`@/…`).
+- **Problems panel** — **⌘⇧M** lists all Monaco diagnostics. HTML and `.astro` files are also checked for unclosed or mismatched tags.
+- **Apply-on-exit** — leaving Code mode with unsaved changes prompts you to apply or discard them.
 
 ### Preview & Responsive
 
@@ -29,10 +41,12 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ### Content & Assets
 
-- **CMS panel** — browse and edit JSON collections, with reference tracking to keep bindings pointed at the right entries.
+- **CMS panel** — browse, create, and delete entries in JSON collections, with reference tracking to keep bindings pointed at the right entries.
 - **Assets panel** — browse and manage media under both `public/` and `src/assets`. Assets can be deleted (moved to trash with confirmation) from their tile.
 - **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
 - **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
+- **Integrations panel** — browse and manage Astro integrations configured in `astro.config.mjs`.
+- **Site Map panel** — a top-level view of every page and route in the project.
 
 ### Git & Collaboration
 
@@ -43,6 +57,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 ### Shell
 
 - **Terminal** — an embedded terminal (**⌘J**) powered by node-pty and xterm, so you can run Astro CLI commands, install packages, or run scripts without leaving the app.
+- **Command Palette** — **⌘K** opens a searchable list of every registered command.
 - **Keyboard shortcuts** — every bound command is listed in a Shortcuts panel and the Help menu, with accelerator chips and scope labels.
 - **New project** — "New Project…" scaffolds a minimal Astro starter (layout + 5 components + home page) and runs `npm install` for you.
 
@@ -104,6 +119,10 @@ The script guards against common mistakes before touching anything — it
 will refuse to run if you're not on `main`, the working tree is dirty, or
 local `main` is behind `origin/main`. If the push fails for any reason,
 the local commit and tag are rolled back automatically.
+
+Before releasing, fill in the `[Unreleased]` section of `CHANGELOG.md` with
+what changed. The release script promotes that section to the new version
+heading automatically as part of the release commit.
 
 Pushing the tag triggers `.github/workflows/release.yml`, which:
 

@@ -7,11 +7,12 @@ process — file I/O, `astro dev` process management, git/`gh` shelling out, nat
 dialogs, menus); the renderer never touches the filesystem or shells out directly —
 it goes through the IPC bridge described below.
 
-## Orientation: one screen
+## Orientation: two modes
 
-Opening a project lands you on the main editor screen, assembled in
-[App.tsx](./App.tsx) (~14k lines — the root component and the biggest file in the
-codebase by far). Roughly:
+The app has two modes, toggled with **⌘\\**:
+
+**Visual mode** — the main editor screen, assembled in [App.tsx](./App.tsx) (the root
+component and the biggest file in the codebase). Roughly:
 
 - A **canvas** (center) — [panels/PreviewPane.tsx](./panels/PreviewPane.tsx) renders
   the live preview iframe and the selection/hover overlay on top of it.
@@ -25,14 +26,17 @@ codebase by far). Roughly:
   ([code-dock/](./code-dock)) for pages too complex for the visual model.
 - A **branch chip** in the title bar backed by [git/](./git).
 
-`App.tsx` owns almost all of this as plain `useState`/`useEffect` — there is no
-Redux/Zustand/global store. State is threaded down as props; a handful of narrow
-`React.createContext`s exist for cross-cutting concerns that don't fit prop drilling
-well ([shortcuts/appModeContext.ts](./shortcuts/appModeContext.ts) for the current
-keyboard scope, [style-panel/ProvenanceList.tsx](./style-panel/ProvenanceList.tsx)
-for embedded-preview navigation, [ui/soundScope.tsx](./ui/soundScope.tsx)). The one
-piece of real "model" state pulled out of `App.tsx` is the open page's document
-model, via the [page/usePageModel](./page/usePageModel.ts) hook.
+**IDE mode** — a Monaco-based code editor, assembled in [ide/IdeShell.tsx](./ide/IdeShell.tsx).
+Contains a resizable file tree ([ide/IdeFileTree.tsx](./ide/IdeFileTree.tsx)), a tab
+strip, the Monaco editor, and a Problems panel. Session state (open tabs, active buffer)
+is persisted across app restarts. See [ide/](./ide/) for the full module breakdown.
+
+`App.tsx` owns the Visual mode shell as `useState`/`useEffect`; cross-cutting state
+lives in a set of Zustand stores extracted from it: `usePageStore`, `useCanvasStore`,
+`useSelectionStore`, `useWorkspaceStore`, `useGitStore`, `useTourStore`, `useStyleStore`
+(and a few narrower ones). A handful of `React.createContext`s handle concerns that
+don't belong in a store ([shortcuts/appModeContext.ts](./shortcuts/appModeContext.ts)
+for the current keyboard scope, [ui/soundScope.tsx](./ui/soundScope.tsx)).
 
 [main.tsx](./main.tsx) is the actual entry point: it mounts `<App/>` and imports the
 global stylesheets (design tokens from [tokens/](./tokens), then
@@ -43,7 +47,7 @@ generated-feeling stylesheet, not hand-authored component CSS).
 
 [ipc.ts](./ipc.ts) is how the renderer talks to the main process. It re-exports the
 shared request/response types from `../shared/ipcContracts` and wraps every call to
-`window.avb` (the `contextBridge`-exposed API, typed by `../shared/avbBridge`) in an
+`window.bridge` (the `contextBridge`-exposed API, typed by `../shared/avbBridge`) in an
 `invoke()` helper that turns a throwing async call into a `Result<T, IpcError>` —
 callers get `{ ok: true, value }` or `{ ok: false, error: { code, message } }` rather
 than a try/catch. Channels are grouped by domain (project, page, assets, src, git,
@@ -56,8 +60,8 @@ overridable per-field. It's for running the renderer outside a real Electron
 `window.avb` — tests and any dev/preview mode that doesn't have the main process
 wired up. If you're adding a new IPC channel, it needs an entry in
 `../shared/avbBridge` and `../shared/ipcContracts`, a real call site in `ipc.ts`, and
-usually a fake in `ipcFake.ts` or the relevant test will hang waiting on a promise
-that never resolves.
+a fake in `ipcFake.ts` (or the relevant test will hang waiting on a promise that never
+resolves).
 
 ## Top-level files worth knowing
 
@@ -100,6 +104,7 @@ Each has its own README with the file-level detail:
 - [schema/](./schema/README.md) — parsing component prop types / CMS / content
   schemas.
 - [class/](./class/README.md) — CSS class handling on elements.
+- [ide/](./ide/) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [code-dock/](./code-dock/README.md) — the code-editor fallback for complex pages.
 - [asset/](./asset/README.md) — the project's image/asset library.
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
