@@ -114,7 +114,10 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
       onSaveRef.current?.();
     });
     const subMarkers = monaco.editor.onDidChangeMarkers(() => {
-      onMarkersChangeRef.current?.(monaco.editor.getModelMarkers({}));
+      // Exclude shadow models (file:///shadow/…) — their markers are already
+      // remapped onto the real Astro model by attachAstroMarkers.
+      const all = monaco.editor.getModelMarkers({});
+      onMarkersChangeRef.current?.(all.filter((m) => !m.resource.path.startsWith('/shadow/')));
     });
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');

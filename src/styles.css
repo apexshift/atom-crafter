@@ -76,8 +76,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--space-2);
   overflow: hidden;
 }
 /* Zone 2 — editor column: tab strip + Monaco + status bar. */
@@ -86,6 +84,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
+  overflow: hidden;
 }
 /* Zone 3 — bottom dock: drag handle + tab strip + content area. */
 .ide-bottom-dock {
@@ -93,6 +94,8 @@
   display: flex;
   flex-direction: column;
   background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--space-2);
   overflow: hidden;
 }
 .ide-bottom-dock-handle {
@@ -110,21 +113,19 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  height: 30px;
-  padding: 0 8px;
-  gap: 2px;
+  height: var(--space-10);
+  gap: var(--space-2);
   border-bottom: 1px solid var(--color-border-default);
-  background: var(--color-bg-inset);
+  background: var(--color-bg-surface);
 }
 .ide-bottom-dock-tab {
   padding: 0 10px;
-  height: 24px;
-  font-size: 11px;
+  height: inherit;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-text-secondary);
   background: none;
   border: none;
-  border-radius: 4px;
   cursor: pointer;
 }
 .ide-bottom-dock-tab:hover {
@@ -302,8 +303,7 @@
   align-items: stretch;
   flex-shrink: 0;
   gap: 2px;
-  min-height: 32px;
-  padding: 4px 6px 0;
+  min-height: var(--space-10);
   overflow-x: auto;
   border-bottom: 1px solid var(--color-border-default);
   background: var(--color-bg-page);
@@ -314,30 +314,30 @@
 .ide-tab {
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 8px;
+  gap: var(--space-4);
+  height: inherit;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 6px 6px 0 0;
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-tertiary);
   cursor: pointer;
   max-width: 180px;
 }
 .ide-tab:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  background: var(--color-component-tag-bg-hover);
+  color: var(--color-component-tag);
 }
 .ide-tab.on {
-  background: var(--color-bg-active);
-  color: var(--color-text-primary);
+  background-color: var(--color-component-tag-bg);
+  color: var(--color-component-tag);
 }
 .ide-tab-dirty {
-  width: 8px;
+  width: var(--space-4);
   flex-shrink: 0;
-  font-size: 8px;
+  font-size: var(--space-4);
   line-height: 1;
-  color: var(--color-text-secondary);
+  color: var(--color-component-tag);
 }
 .ide-tab-label {
   overflow: hidden;
@@ -350,9 +350,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--space-1);
   color: var(--color-text-tertiary);
   opacity: 0.7;
   flex-shrink: 0;
@@ -360,7 +360,7 @@
 .ide-tab-close:hover {
   opacity: 1;
   background: var(--color-bg-active);
-  color: var(--color-text-primary);
+  color: var(--color-danger);
 }
 .ide-shell-editor {
   flex: 1;
@@ -373,6 +373,12 @@
   min-width: 0;
   min-height: 0;
 }
+
+.ide-monaco .margin,
+.ide-monaco .monaco-editor-background {
+  background: var(--color-bg-page);
+}
+
 .ide-shell-placeholder {
   flex: 1;
   display: flex;
@@ -407,15 +413,42 @@
   flex-direction: column;
 }
 .ide-problems-group-header {
-  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 12px;
   font-size: 11px;
   font-weight: 600;
   color: var(--color-text-secondary);
   background: var(--color-bg-inset);
   border-bottom: 1px solid var(--color-border-default);
+}
+.ide-problems-group-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ide-problems-copy-btn {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  background: none;
+  border: 1px solid var(--color-border-default);
+  border-radius: 3px;
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.ide-problems-group:hover .ide-problems-copy-btn,
+.ide-problems-copy-btn:focus-visible {
+  opacity: 1;
+}
+.ide-problems-copy-btn:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-tertiary);
 }
 .ide-problems-row {
   display: flex;

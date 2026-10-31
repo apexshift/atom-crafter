@@ -1,5 +1,6 @@
 // consumer: IDE Problems panel — lists diagnostics grouped by file (#604).
 
+import { useState } from 'react';
 import type * as monaco from 'monaco-editor';
 
 export type IdeProblemsProps = {
@@ -13,6 +14,15 @@ type FileGroup = {
   rel: string;
   markers: monaco.editor.IMarker[];
 };
+
+function formatGroupForCopy(group: FileGroup): string {
+  const lines = [group.rel];
+  for (const m of group.markers) {
+    const sev = m.severity === 8 ? 'Error' : 'Warning';
+    lines.push(`  ${sev}: ${m.message} (${m.startLineNumber}:${m.startColumn})`);
+  }
+  return lines.join('\n');
+}
 
 function relPath(fsPath: string, projectPath: string): string {
   const prefix = projectPath.endsWith('/') ? projectPath : `${projectPath}/`;
@@ -37,6 +47,14 @@ function groupMarkers(markers: monaco.editor.IMarker[], projectPath: string): Fi
 
 export default function IdeProblemsPanel({ markers, projectPath, onNavigate }: IdeProblemsProps) {
   const groups = groupMarkers(markers, projectPath);
+  const [copiedPath, setCopiedPath] = useState<string | null>(null);
+
+  function copyGroup(group: FileGroup) {
+    navigator.clipboard.writeText(formatGroupForCopy(group)).then(() => {
+      setCopiedPath(group.fsPath);
+      setTimeout(() => setCopiedPath((p) => (p === group.fsPath ? null : p)), 1500);
+    });
+  }
 
   return (
     <div className="ide-problems-panel" role="region" aria-label="Problems">
@@ -46,7 +64,15 @@ export default function IdeProblemsPanel({ markers, projectPath, onNavigate }: I
         groups.map((group) => (
           <div key={group.fsPath} className="ide-problems-group">
             <div className="ide-problems-group-header" title={group.fsPath}>
-              {group.rel}
+              <span className="ide-problems-group-name">{group.rel}</span>
+              <button
+                type="button"
+                className="ide-problems-copy-btn"
+                title="Copy problems"
+                onClick={() => copyGroup(group)}
+              >
+                {copiedPath === group.fsPath ? 'Copied' : 'Copy'}
+              </button>
             </div>
             {group.markers.map((m, i) => (
               <button
