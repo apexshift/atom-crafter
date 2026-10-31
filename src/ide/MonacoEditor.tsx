@@ -182,13 +182,14 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
   }, [path, language, value]);
 
   // Astro frontmatter diagnostics: shadow TS model → remap markers to real file.
+  // importAliases is included so path-alias changes reconfigure the TS worker.
   useEffect(() => {
     if (language !== 'astro') return;
     const model = modelRef.current;
     if (!model) return;
-    const disposable = attachAstroMarkers(monaco, model);
+    const disposable = attachAstroMarkers(monaco, model, importAliases);
     return () => disposable.dispose();
-  }, [path, language]);
+  }, [path, language, importAliases]);
 
   return <div className="ide-monaco" ref={hostRef} />;
 });

@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, test, afterEach } from 'vitest';
 import {
   attachAstroMarkers,
+  configureAstroTypeScript,
   extractFrontmatter,
   shadowUriFor,
 } from '../src/ide/astroMarkers.ts';
@@ -249,5 +250,41 @@ describe('attachAstroMarkers', () => {
     expect(shadowModel?.getValue()).not.toContain('<h1>');
 
     disposable.dispose();
+  });
+});
+
+describe('configureAstroTypeScript', () => {
+  test('sets ESNext module and ES2022 target compiler options', () => {
+    configureAstroTypeScript(monaco, null);
+    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    expect(opts.module).toBe(99);   // ModuleKind.ESNext
+    expect(opts.target).toBe(9);    // ScriptTarget.ES2022
+  });
+
+  test('disables noUnusedLocals and noUnusedParameters', () => {
+    configureAstroTypeScript(monaco, null);
+    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    expect(opts.noUnusedLocals).toBe(false);
+    expect(opts.noUnusedParameters).toBe(false);
+  });
+
+  test('configures path aliases when importAliases are provided', () => {
+    configureAstroTypeScript(monaco, {
+      baseDir: '',
+      paths: { '@/*': ['src/*'] },
+    });
+    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    expect(opts.paths).toEqual({ '@/*': ['src/*'] });
+    expect(opts.baseUrl).toBe('.');
+  });
+
+  test('registers Astro shim declarations covering .astro and astro:content', () => {
+    configureAstroTypeScript(monaco, null);
+    const extras = monaco.languages.typescript.typescriptDefaults.getExtraLibs();
+    const shim = extras['file:///astro-shims.d.ts'];
+    expect(shim).toBeDefined();
+    expect(shim?.content).toContain("declare module '*.astro'");
+    expect(shim?.content).toContain("declare module 'astro:content'");
+    expect(shim?.content).toContain('getCollection');
   });
 });

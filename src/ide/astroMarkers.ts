@@ -3,11 +3,128 @@
 // into a synthetic `.ts` model, and remap resulting markers back to real line numbers.
 
 import type * as Monaco from 'monaco-editor';
+import type { ImportAliases } from './importLinks.ts';
 
 const OWNER = 'astro-frontmatter';
 
 // Opening fence occupies real line 1; frontmatter starts at real line 2.
 const FRONTMATTER_LINE_OFFSET = 1;
+
+const ASTRO_SHIM_URI = 'file:///astro-shims.d.ts';
+
+// Track which Monaco instances have already had shims installed.
+const shimmedInstances = new WeakSet<object>();
+
+/**
+ * Configure Monaco's TypeScript language service for Astro frontmatter analysis.
+ * Called once per Monaco instance for shims; called on every attach for compiler
+ * options so that path-alias changes propagate without a full remount.
+ */
+export function configureAstroTypeScript(
+  monaco: typeof Monaco,
+  importAliases: ImportAliases | null,
+): void {
+  const tsDefaults = monaco.languages.typescript.typescriptDefaults;
+
+  // Compiler options appropriate for Astro frontmatter:
+  //   - ESNext module + ES2022 target: enables top-level await in frontmatter
+  //   - Bundler moduleResolution: matches Astro/Vite's resolver
+  //   - noUnusedLocals/Parameters off: imported components and variables used
+  //     only in the template are invisible to the shadow model — they aren't
+  //     unused, the template just isn't in scope here
+  const existing = tsDefaults.getCompilerOptions();
+  tsDefaults.setCompilerOptions({
+    ...existing,
+    module: 99,            // ModuleKind.ESNext
+    target: 9,             // ScriptTarget.ES2022
+    moduleResolution: 100, // ModuleResolutionKind.Bundler
+    noUnusedLocals: false,
+    noUnusedParameters: false,
+    ...(importAliases ? { baseUrl: '.', paths: importAliases.paths } : {}),
+  });
+
+  // Add shims once per Monaco instance (addExtraLib with the same URI replaces).
+  if (!shimmedInstances.has(monaco)) {
+    shimmedInstances.add(monaco);
+    tsDefaults.addExtraLib(
+      `// Astro ambient declarations for the shadow frontmatter model.
+// Lets the TS worker treat .astro component imports and astro: virtual
+// modules as valid, with enough type information to be useful.
+
+declare module '*.astro' {
+  interface Props {}
+  const component: (props: Props) => unknown;
+  export default component;
+}
+
+declare module 'astro:content' {
+  export type CollectionEntry<C extends string = string> = {
+    id: string;
+    slug: string;
+    collection: C;
+    /** Parsed front matter. Typed by the collection schema when inferring, otherwise unknown. */
+    data: unknown;
+    body: string;
+    render(): Promise<{ Content: unknown; headings: { depth: number; slug: string; text: string }[] }>;
+  };
+  export function getCollection<C extends string>(
+    collection: C,
+    filter?: (entry: CollectionEntry<C>) => boolean,
+  ): Promise<CollectionEntry<C>[]>;
+  export function getEntry<C extends string>(
+    collection: C,
+    id: string,
+  ): Promise<CollectionEntry<C> | undefined>;
+  export function getEntryBySlug<C extends string>(
+    collection: C,
+    slug: string,
+  ): Promise<CollectionEntry<C> | undefined>;
+  export function reference<C extends string>(collection: C): { collection: C };
+  export function defineCollection(config: { schema?: unknown }): { schema?: unknown };
+}
+
+declare module 'astro:assets' {
+  export interface ImageMetadata {
+    src: string;
+    width: number;
+    height: number;
+    format: string;
+  }
+  export function getImage(options: { src: ImageMetadata | string; [key: string]: unknown }): Promise<{ src: string; attributes: Record<string, unknown> }>;
+  export const Image: unknown;
+  export const Picture: unknown;
+}
+
+declare module 'astro:transitions' {
+  export const ViewTransitions: unknown;
+  export const fade: unknown;
+  export const slide: unknown;
+  export const navigate: unknown;
+}
+
+declare module 'astro:middleware' {
+  export function defineMiddleware(fn: (context: unknown, next: () => Promise<Response>) => unknown): unknown;
+  export function sequence(...handlers: unknown[]): unknown;
+}
+
+declare module 'astro:actions' {
+  const actions: Record<string, unknown>;
+  export = actions;
+}
+
+declare module 'astro:env' {
+  const env: Record<string, string | undefined>;
+  export = env;
+}
+
+declare module 'astro:i18n' {
+  export function getRelativeLocaleUrl(locale: string, path?: string): string;
+  export function getAbsoluteLocaleUrl(locale: string, path?: string): string;
+}`,
+      ASTRO_SHIM_URI,
+    );
+  }
+}
 
 function djb2(s: string): string {
   let h = 5381;
@@ -38,7 +155,10 @@ export function extractFrontmatter(source: string): string | null {
 export function attachAstroMarkers(
   monaco: typeof Monaco,
   model: Monaco.editor.ITextModel,
+  importAliases?: ImportAliases | null,
 ): Monaco.IDisposable {
+  configureAstroTypeScript(monaco, importAliases ?? null);
+
   const shadowUri = shadowUriFor(monaco, model.uri.path);
 
   // Dispose any stale shadow model at this URI (re-open of same path).
