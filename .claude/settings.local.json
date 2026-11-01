@@ -189,7 +189,10 @@
       "Bash(grep -v \"^src/App\\\\.tsx:[0-9]\\\\{1,3\\\\}:\")",
       "Bash(gh search *)",
       "Bash(xargs -I{} echo docs/{})",
-      "Read(//Users/aaron/.agents/skills/domain-modeling/**)"
+      "Read(//Users/aaron/.agents/skills/domain-modeling/**)",
+      "WebFetch(domain:developer.wordpress.org)",
+      "WebFetch(domain:docs.astro.build)",
+      "WebSearch"
     ]
   }
 }

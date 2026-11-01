@@ -422,4 +422,26 @@ _Avoid_: single-file collection
 An Astro content collection whose entries are produced by a project-supplied loader
 (`kind: 'custom'`). The editor cannot write to it — entries are rebuilt from scratch on
 every sync. Shown read-only in the UI.
+
+### WordPress connector
+
+**WordPress source**:
+A project-level connection to a WordPress site's REST API — a site URL and a chosen set of **WP content types**. At most one per project in v1. Public-only (no auth). Stored in `.atomcrafter/sources.json` and reflected on disk as the **WP loader file**.
+_Avoid_: WP integration, WP connection, WP plugin
+
+**WP source config**:
+The record inside `.atomcrafter/sources.json` that defines a project's **WordPress source**: the site URL and the list of selected **WP content type** slugs. Read by Atom Crafter to generate and regenerate the **WP loader file**; not hand-edited.
+_Avoid_: sources config, WP settings
+
+**WP content type**:
+One selectable unit from a **WordPress source** — Posts (`post`), Pages (`page`), or any registered Custom Post Type. Each selected type becomes one Astro content collection in the **WP loader file**. Available types are discovered at connection setup by querying `/wp-json/wp/v2/types`; the resulting list is what the user ticks during setup and later edits in the **Data Sources panel**.
+_Avoid_: post type, WP collection, content kind
+
+**WP loader file**:
+The Atom Crafter-generated `src/wordpress.ts` containing inline fetch code that registers each selected **WP content type** as a custom Astro content collection. A derived artefact — re-generated whenever the **WP source config** changes. Appears read-only in the CMS panel. User edits belong in IDE mode but will be overwritten on re-generation.
+_Avoid_: WP connector file, WP integration file
+
+**Data Sources panel**:
+The "Data Sources" tab in Project Settings where external data sources are added, edited, and removed. In v1, WordPress is the only source type. Also provides a read-only entry browser — the management surface that complements the **CMS panel**, which surfaces the same WP collections for day-to-day content browsing.
+_Avoid_: integrations panel, sources panel, CMS settings
 _Avoid_: built-in collection, programmatic collection
