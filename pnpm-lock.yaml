@@ -108,6 +108,9 @@ importers:
       smol-toml:
         specifier: ^1.9.0
         version: 1.9.0
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -163,9 +166,6 @@ importers:
       react-docgen-typescript:
         specifier: ^2.4.0
         version: 2.4.0(typescript@5.9.3)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
       typescript-eslint:
         specifier: ^8.71.0
         version: 8.71.0(eslint@10.11.0(jiti@2.7.0))(typescript@5.9.3)
