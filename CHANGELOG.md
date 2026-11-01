@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-01
+
 ### Fixed
 
 - **App failed to launch on first open.** The TypeScript compiler package was missing from the packaged app because it was listed as a dev dependency. Five Electron main-process modules use the TypeScript Compiler API at runtime to parse and edit Astro component frontmatter — moving `typescript` to `dependencies` and including it in the electron-builder bundle resolves the crash.
