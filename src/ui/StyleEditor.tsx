@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   EditorView,
   keymap,
@@ -158,7 +158,10 @@ export default function StyleEditor({ value, onChange, autoFocus, placeholder = 
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  const isSyncingRef = useRef(false);
+  // Update the ref in a layout effect so discarded concurrent-mode renders
+  // never leave a stale closure pointing at the wrong element's callback.
+  useLayoutEffect(() => { onChangeRef.current = onChange; });
   // Mounted once with the expanded text; from then on the effect below decides
   // when the incoming value is news and when it's this editor's own echo.
   const [initial] = useState(() => expandDeclarations(value));
@@ -181,7 +184,7 @@ export default function StyleEditor({ value, onChange, autoFocus, placeholder = 
           appHighlight,
           EditorView.lineWrapping,
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
+            if (u.docChanged && !isSyncingRef.current) onChangeRef.current?.(u.state.doc.toString());
           }),
         ],
       }),
@@ -205,9 +208,11 @@ export default function StyleEditor({ value, onChange, autoFocus, placeholder = 
     if (!view) return;
     const next = value || '';
     if (collapseDeclarations(view.state.doc.toString()) === next) return;
+    isSyncingRef.current = true;
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: expandDeclarations(next) },
     });
+    isSyncingRef.current = false;
   }, [value]);
 
   return <div ref={hostRef} className="style-editor" />;
