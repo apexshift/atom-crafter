@@ -4,8 +4,6 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
-## [0.2.3] - 2026-11-03
-
 ### Fixed
 
 - **Escape key still exited component edit context when focus had not yet moved to the dropdown listbox (#626).** The initial fix (`stopPropagation` on the listbox) covered the steady-state case but missed a timing gap: `openMenu()` defers the focus-move to the listbox via `requestAnimationFrame`, so if Escape is pressed immediately after opening, focus is still on the trigger `<button>` and the event bubbled unhandled to the global `backOutOfComponent` listener. Added an Escape case to `onButtonKeyDown` that intercepts and cancels the menu whenever the popup is open, closing the gap.
