@@ -574,6 +574,21 @@ describe('pageModel — setNodeInline', () => {
     expect(next.nodes[0].children![1].children![0].id).toBeTruthy();
     expect(next.nodes[0].children![0].value).toBe('new');
   });
+
+  // RichContent.onChange emits nodes with no id property at all (id?: string).
+  // asPageNode in App.tsx must pass these through — setNodeInline regenerates
+  // ids anyway, so requiring a string id before the call is wrong. (#622)
+  test('accepts id-less nodes as emitted by RichContent (#622)', () => {
+    const model = page([element('a', 'a', { href: str('/page') }, [])]);
+    // Nodes have no `id` property — exactly what RichContent.onChange emits
+    const kids = [{ kind: 'text', value: 'Get Started' }] as Node[];
+    const { model: next } = setNodeInline(model, 'a', kids);
+    expect(next.nodes[0].children).toHaveLength(1);
+    expect(next.nodes[0].children![0].value).toBe('Get Started');
+    expect(next.nodes[0].children![0].id).toBeTruthy();
+    // props untouched — href is not affected by inline content changes
+    expect(next.nodes[0].props?.href).toEqual(str('/page'));
+  });
 });
 
 describe('pageModel — changeLayout', () => {

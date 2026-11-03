@@ -425,8 +425,10 @@ function asResolveMergeChoices(
 
 function asPageNode(value: unknown): Node | null {
   if (!isRecord(value)) return null;
-  if (typeof value.id !== "string" || typeof value.kind !== "string")
-    return null;
+  // id is not required — setNodeInline regenerates all ids via withIds().
+  // RichContent.onChange emits id-less nodes (id?: string); dropping them
+  // here caused inline content edits to be silently discarded (#622).
+  if (typeof value.kind !== "string") return null;
   return value as Node;
 }
 
