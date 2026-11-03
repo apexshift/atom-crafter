@@ -31,6 +31,7 @@ export interface BindInputApi {
 export interface BindInputProps {
   parts: BindPart[] | null;
   placeholder?: string;
+  autoFocus?: boolean;
   onChange?: (parts: BindPart[]) => void;
   onChipClick?: (chip: Element) => void;
   onFocus?: () => void;
@@ -89,7 +90,7 @@ function readParts(host: HTMLElement): BindPart[] {
 }
 
 const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
-  { parts, placeholder, onChange, onChipClick, onFocus, onBlur },
+  { parts, placeholder, autoFocus, onChange, onChipClick, onFocus, onBlur },
   ref
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -120,6 +121,7 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
     const html = partsToHtml(parts);
     lastHtmlRef.current = html;
     host.innerHTML = html;
+    if (autoFocus) host.focus();
     // Mount only: everything after comes through the sync below.
   }, []);
 

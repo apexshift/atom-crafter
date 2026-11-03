@@ -394,6 +394,7 @@ export function AttrEditor({
             // stores it as bare on the way out.
             value={attrFieldValue(draftValue)}
             placeholder="Type, or insert data"
+            autoFocus={focusValue}
             bindCtx={bindCtx}
             dataCtx={dataCtx}
             apiRef={bindApiRef}

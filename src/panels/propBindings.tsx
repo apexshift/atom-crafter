@@ -460,6 +460,7 @@ export function BindField({
   value,
   field,
   placeholder,
+  autoFocus,
   bindCtx,
   dataCtx,
   apiRef,
@@ -468,6 +469,7 @@ export function BindField({
   value?: PropValue;
   field?: FieldSpec;
   placeholder?: string;
+  autoFocus?: boolean;
   bindCtx: BindCtx;
   dataCtx: DataCtx;
   apiRef?: RefObject<{ insert: (path: string) => void } | null>;
@@ -668,6 +670,7 @@ export function BindField({
           ref={inputRef}
           parts={parts}
           placeholder={placeholder || 'Type, or insert data'}
+          autoFocus={autoFocus}
           // A code prop's parts join as code: text beside a chip is an
           // expression with a value in it, not a sentence with one quoted into
           // it, so `[...items, other]` stays what was typed.
