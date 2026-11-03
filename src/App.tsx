@@ -4586,7 +4586,13 @@ export default function App() {
             <Panel.View id="layouts" title={<h2>Layouts</h2>}>
                   <LayoutsPanel
                     layouts={scan.layouts}
-                    onInsert={(name) => addComponent(name, null)}
+                    onInsert={(name) => {
+                      const state = pageStateRef.current.pageState;
+                      const target = state?.editable && state.model
+                        ? insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
+                        : null;
+                      addComponent(name, target);
+                    }}
                     onDragBegin={() => setManagerView("manager", "navigator")}
                   />
             </Panel.View>
@@ -4594,7 +4600,13 @@ export default function App() {
                   <PalettePanel
                     components={scan.components}
                     devUrl={devUrl}
-                    onInsert={(name) => addComponent(name, null)}
+                    onInsert={(name) => {
+                      const state = pageStateRef.current.pageState;
+                      const target = state?.editable && state.model
+                        ? insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
+                        : null;
+                      addComponent(name, target);
+                    }}
                     onDragBegin={() => setManagerView("manager", "navigator")}
                     createFrom={createFrom}
                     createRequest={createRequest}

@@ -70,6 +70,19 @@ describe('insert-target — inside, or beside', () => {
     expect(span.parentId === 'head', ['while a <span> goes inside it', JSON.stringify(span)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
+  // Guard for #624: PalettePanel was calling addComponent(name, null), bypassing
+  // insertTargetFor entirely and appending components after the Layout wrapper.
+  // The fix wires PalettePanel's onInsert through insertTargetFor first.
+  test('a component inserted with a void-child of a container selected lands inside the container — not appended to root (#624)', () => {
+    // `img` is a void child of `sec` (a container with slots). Inserting a
+    // Section component should land alongside img inside `sec`, not at root
+    // (which is what addComponent(name, null) produced before the fix).
+    const section = { type: 'component', name: 'Section' } as const;
+    const target = insertTargetFor(model, 'img', section, insertables);
+    expect(target.parentId === 'sec', ['new component lands inside sec, not at root', JSON.stringify(target)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(target.parentId !== null, ['parentId is not null — not appended to root', JSON.stringify(target)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
   test('with nothing selected it goes at the end', () => {
     expect(JSON.stringify(at(null)) === JSON.stringify({ parentId: null, index: 4 }), ['with nothing selected it goes at the end', JSON.stringify(at(null))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(JSON.stringify(at('frontmatter')) === JSON.stringify({ parentId: null, index: 4 }), 'and the frontmatter row is not a place').toBe(true);
