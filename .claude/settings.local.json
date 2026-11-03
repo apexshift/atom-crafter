@@ -219,7 +219,8 @@
       "mcp__chrome-devtools__evaluate_script",
       "Read(//Users/aaron/Sites/astro/agent-demo.astro/src/pages/**)",
       "Bash(grep -rn \"backOutOfComponent\" /Users/aaron/ai-projects/atom-crafter/src/shortcuts/registry* /Users/aaron/ai-projects/atom-crafter/src/shortcuts/commands*)",
-      "Bash(ls CHANGELOG*)"
+      "Bash(ls CHANGELOG*)",
+      "Bash(xargs kill:*)"
     ]
   }
 }
