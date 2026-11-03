@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Escape key exited component edit context instead of closing open dropdown (#626).** Pressing Escape while a `Select` popup was open (e.g. the link `target` picker) caused the global `backOutOfComponent` handler to fire, dropping the user back to the parent page and discarding any unsaved changes. The `Select` listbox popup focuses a `div[role="listbox"]` that is not covered by the `not-in-text-field` scope guard, so the event was reaching the global listener. Fixed by calling `stopPropagation()` in `Select`'s Escape handler to complete the widget-local handling contract.
+
 ## [0.2.1] - 2026-11-01
 
 ### Fixed
