@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-11-03
+
+### Fixed
+
+- **CMD+Enter (Focus Class Field) not invokable via Command Palette (#623).** The shortcut appeared in the CMD+/ keyboard shortcuts overlay but had no registered handler in `waveOneHandlers.ts`, so selecting it from the Command Palette (CMD+K) was a silent no-op. Registered the handler: checks `selectedId` for applicability, switches the inspector to Settings, and bumps `classFocus` — matching the existing keyboard handler.
+
 ## [0.2.5] - 2026-11-03
 
 ### Fixed
