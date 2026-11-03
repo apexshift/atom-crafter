@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-11-03
+
+### Fixed
+
+- **Double-clicking a component in the Components or Layouts panel inserted it after the Layout wrapper, not inside it (#624).** `PalettePanel` and `LayoutsPanel` called `addComponent(name, null)`, bypassing `insertTargetFor` and always appending to the end of root nodes. Both `onInsert` callbacks now compute the insertion target via `insertTargetFor` — matching the behaviour of the Insert palette — so the selection context is respected and the new component lands inside the correct container.
+
 ## [0.2.6] - 2026-11-03
 
 ### Fixed
