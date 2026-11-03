@@ -6,6 +6,7 @@ import { register } from './commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useGitStore } from '../git/useGitStore.ts';
 import { useTourStore } from '../tours/useTourStore.ts';
+import { useSelectionStore } from '../selection/useSelectionStore.ts';
 
 const tv = (panel: 'manager' | 'inspector', view: string) => () =>
   useWorkspaceStore.getState().toggleView(panel, view);
@@ -29,6 +30,15 @@ export function registerWaveOneHandlers(): void {
   register('showStylePanel',    tv('inspector', 'style'));
   register('showSettingsPanel', tv('inspector', 'settings'));
   register('showPropsPanel',    tv('inspector', 'props'));
+  // Switch to Settings and focus the class field. Applicability (a node must
+  // be selected) mirrors the keyboard handler in useUndoShortcuts.ts — the
+  // handler is a no-op when nothing is selected, same as pressing ⌘Enter.
+  register('focusClassField', () => {
+    const sel = useSelectionStore.getState();
+    if (!sel.selectedId) return;
+    useWorkspaceStore.getState().setView('inspector', 'settings');
+    sel.setClassFocus((n: number) => n + 1);
+  });
 
   // Project
   register('showTours',  () => useTourStore.getState().openTours());

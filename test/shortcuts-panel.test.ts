@@ -9,6 +9,8 @@
 import { describe, expect, test } from 'vitest';
 import { filterShortcuts } from '../src/shortcuts/shortcutRows.ts';
 import { SHORTCUTS, CATEGORIES } from '../shared/shortcuts/registry.ts';
+import { isRegistered, _reset } from '../src/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../src/shortcuts/waveOneHandlers.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture registry — a small, stable set designed to exercise every rule.
@@ -210,5 +212,34 @@ describe('shortcuts panel — real registry', () => {
     const helpGroup = groups.find((g) => g.id === 'help');
     expect(helpGroup, 'help category must have at least one command').toBeTruthy();
     expect(helpGroup!.commands.length).toBeGreaterThan(0);
+  });
+
+  // Guard: focusClassField must remain visible in the shortcuts panel (#623).
+  // Its absence would make the CMD+Enter workflow undiscoverable to new users.
+  test('focusClassField appears in the Right Panel section (#623)', () => {
+    const groups = filterShortcuts(SHORTCUTS, CATEGORIES, '', false);
+    const rightPanel = groups.find((g) => g.id === 'rightPanel');
+    expect(rightPanel, 'rightPanel category must have commands').toBeTruthy();
+    const panelIds = rightPanel!.commands.map((c) => c.id);
+    expect(panelIds).toContain('focusClassField');
+  });
+
+  test('focusClassField is found when searching "class" or "settings" (#623)', () => {
+    const byClass = filterShortcuts(SHORTCUTS, CATEGORIES, 'class', false);
+    const bySettings = filterShortcuts(SHORTCUTS, CATEGORIES, 'settings', false);
+    const idsClass = byClass.flatMap((g) => g.commands.map((c) => c.id));
+    const idsSettings = bySettings.flatMap((g) => g.commands.map((c) => c.id));
+    expect(idsClass).toContain('focusClassField');
+    expect(idsSettings).toContain('focusClassField');
+  });
+
+  // Guard: the CommandPalette (CMD+K) must be able to invoke focusClassField.
+  // Without a registered handler, selecting the command in the palette is a
+  // silent no-op — the shortcut exists but cannot be run palette-first (#623).
+  test('focusClassField has a registered handler so the CommandPalette can invoke it (#623)', () => {
+    _reset();
+    registerWaveOneHandlers();
+    expect(isRegistered('focusClassField')).toBe(true);
+    _reset(); // leave the registry clean for other tests
   });
 });
