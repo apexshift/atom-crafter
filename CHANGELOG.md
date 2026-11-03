@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-11-03
+
+### Fixed
+
+- **Data-attribute value not saved — bare attribute written instead (#620).** After committing a new attribute name in the Attributes panel, `AttrEditor` remounted with `isNew=false` but the value field (BindField/BindInput) received no auto-focus signal. Keystrokes typed immediately after pressing Enter went to the browser body rather than the value input, leaving the attribute bare. Threaded `autoFocus` through `BindField → BindInput` and pass `focusValue` from `AttrEditor`, so the value field grabs focus immediately after name commit.
+- **Inline content edits not persisted for heading elements (h1–h6) (#621).** Typing into the Content field for a heading in the Settings panel was silently discarded. Same root cause as #622 — covered by that fix.
+- **Anchor content and href value not persisted from Settings panel (#622).** Editing the content or `href` of an `<a>` element via the Settings panel had no visible effect. `RichContent.onChange` emits id-less `RichContentInputNode[]` from DOM parsing, but `asPageNode` in `App.tsx` required `typeof value.id === "string"` and silently dropped every node that lacked one. Removed the unnecessary id check; `setNodeInline` regenerates all node ids via `withIds()` anyway.
+
 ## [0.2.4] - 2026-11-03
 
 ### Fixed
