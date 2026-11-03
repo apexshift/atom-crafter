@@ -151,6 +151,22 @@ describe('select — merged widget', () => {
     expect(popup()).toBeNull();
   });
 
+  test('Escape does not bubble to document when popup is open', async () => {
+    // Regression: #626 — Escape bubbled past the listbox, reaching the global
+    // backOutOfComponent handler and exiting the component edit context.
+    const docListener = vi.fn();
+    document.addEventListener('keydown', docListener);
+    try {
+      await render(React.createElement(Select, { value: 'a', options: OPTIONS, onChange: () => {} }));
+      await open();
+      const listbox = popup();
+      await key('Escape', listbox);
+      expect(docListener).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener('keydown', docListener);
+    }
+  });
+
   test('Tab closes without committing', async () => {
     const onChange = vi.fn();
     await render(React.createElement(Select, { value: 'a', options: OPTIONS, onChange }));

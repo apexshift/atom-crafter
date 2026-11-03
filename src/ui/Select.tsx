@@ -494,7 +494,7 @@ export default function Select<T extends string>({
       case ' ':
         event.preventDefault(); choose(activeIndex); return true
       case 'Escape':
-        event.preventDefault(); cancelMenu(); buttonRef.current?.focus({ preventScroll: true }); return true
+        event.stopPropagation(); event.preventDefault(); cancelMenu(); buttonRef.current?.focus({ preventScroll: true }); return true
       case 'Tab':
         cancelMenu(); return true
       default:
