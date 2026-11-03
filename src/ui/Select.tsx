@@ -471,6 +471,13 @@ export default function Select<T extends string>({
         event.preventDefault()
         openMenu(firstSelectable)
         return
+      case 'Escape':
+        if (open) {
+          event.stopPropagation()
+          event.preventDefault()
+          cancelMenu()
+        }
+        return
       default:
         if (!searchable && runTypeahead(event.key)) {
           event.preventDefault()

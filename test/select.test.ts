@@ -167,6 +167,24 @@ describe('select — merged widget', () => {
     }
   });
 
+  test('Escape does not bubble to document when focus is still on the trigger button (#626 timing gap)', async () => {
+    // Regression: #626 — after openMenu() the rAF that moves focus to the listbox
+    // has not fired yet, so focus remains on the trigger button. Escape must still
+    // be intercepted and must not reach the global backOutOfComponent handler.
+    const docListener = vi.fn();
+    document.addEventListener('keydown', docListener);
+    try {
+      await render(React.createElement(Select, { value: 'a', options: OPTIONS, onChange: () => {} }));
+      await open();
+      // Dispatch Escape on the trigger button (simulates the pre-rAF timing window).
+      await key('Escape', trigger());
+      expect(docListener).not.toHaveBeenCalled();
+      expect(popup()).toBeNull(); // menu should still close
+    } finally {
+      document.removeEventListener('keydown', docListener);
+    }
+  });
+
   test('Tab closes without committing', async () => {
     const onChange = vi.fn();
     await render(React.createElement(Select, { value: 'a', options: OPTIONS, onChange }));
