@@ -365,7 +365,7 @@ export default function CmsPanel({
 
       {!open && openKey !== CONTENT_KEY && openKey !== WP_KEY && showWpGroup && (
         <div
-          className="cms-collection"
+          className="cms-collection cms-collection--wp-group"
           role="button"
           tabIndex={0}
           onClick={() => setOpenKey(WP_KEY)}
@@ -374,18 +374,18 @@ export default function CmsPanel({
         >
           <CollectionIcon size={14} />
           <span className="cms-collection-name">WordPress</span>
+          <span className="cms-collection-count">
+            {wpRows.length === 1 ? '1 collection' : `${wpRows.length} collections`}
+          </span>
           {onOpenDataSources && (
             <button
               className="ghost row-action"
               title="Manage in Data Sources"
               onClick={(e) => { e.stopPropagation(); onOpenDataSources(); }}
             >
-              Manage
+              <GearIcon size={13} />
             </button>
           )}
-          <span className="cms-collection-count">
-            {wpRows.length === 1 ? '1 collection' : `${wpRows.length} collections`}
-          </span>
           <span className="cms-collection-chevron" aria-hidden="true">
             <ChevronRightIcon size={10} />
           </span>

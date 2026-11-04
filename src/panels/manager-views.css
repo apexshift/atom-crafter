@@ -1817,6 +1817,20 @@
   background: transparent;
 }
 
+/* WordPress source group — card treatment so it reads as a data-source entry
+   rather than a plain file row, and the gear action stays at the far right. */
+.cms-collection--wp-group {
+  border: 1px solid var(--color-border-default);
+  margin: var(--space-1) 0;
+}
+.cms-collection--wp-group:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-strong);
+}
+.cms-collection--wp-group .row-action:hover {
+  color: var(--color-text-primary);
+}
+
 /* The editor itself, covering the canvas while the CMS panel is open. */
 .cms-view {
   position: absolute;

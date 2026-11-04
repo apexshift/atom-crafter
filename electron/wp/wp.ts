@@ -156,9 +156,10 @@ function addWpImportBlock(root: string): void {
   const block = hasCollectionsExport(src)
     // Existing collections object: mutate it at module load time.
     ? `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nObject.assign(collections, _wp);\n${WP_MARKER_END}\n`
-    // No collections export: expose WP loaders as top-level named exports.
-    // (Requires the project to use the new Astro 5+ direct-export API.)
-    : `\n${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
+    // No collections export yet: create one so the content system's describe()
+    // can read mod.collections. `export * from './wordpress'` does not set
+    // mod.collections and breaks CMS panel introspection.
+    : `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
   stampSelfWrite(cfgPath);
   fs.writeFileSync(cfgPath, src + block, 'utf8');
 }
