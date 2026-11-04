@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-11-04
+
+### Fixed
+
+- **Spurious blank line after each property in generated `interface Props` block (#625).** `renderDefinition` returned a string with an implicit leading `\n` (the per-property separator). The insert-into-existing-block path also had a `\n` already present in the source before `}`, producing a double newline — a blank line between every consecutive property. Removed the implicit leading `\n` from `renderDefinition` and made each of the four call sites explicit about their separator.
+
 ## [0.2.7] - 2026-11-03
 
 ### Fixed
