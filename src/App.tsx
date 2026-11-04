@@ -5033,6 +5033,7 @@ export default function App() {
             {wpCollectionMeta && (
               <WpCollectionView
                 name={wpCollectionMeta.name}
+                label={wpCollectionMeta.label}
                 sourceId={wpCollectionMeta.sourceId}
                 restBase={wpCollectionMeta.restBase}
                 hidden={leftTab !== "cms"}

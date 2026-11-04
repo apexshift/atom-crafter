@@ -128,6 +128,7 @@ function contentLoader(loader: unknown): ContentLoaderInfo | null {
 
 export type WpCollectionMeta = {
   name: string;
+  label: string;
   sourceId: string;
   restBase: string;
 };
@@ -270,14 +271,24 @@ export default function CmsPanel({
   };
   const wpRows: WpRow[] =
     wpCollections.length > 0
-      ? wpCollections.map((c) => ({
-          key: c.name,
-          label: labelize(c.name),
-          collectionName: c.name,
-          navigable: true,
-          ...(c.sourceId ? { sourceId: c.sourceId } : {}),
-          ...(c.restBase ? { restBase: c.restBase } : {}),
-        }))
+      ? wpCollections.map((c) => {
+          // Prefer the human-readable label from sources.json over labelize(name),
+          // which would leak the generated loader export name (e.g. "Posts Loader").
+          const ctLabel =
+            c.sourceId && c.restBase
+              ? wpSources
+                  .find((s) => s.id === c.sourceId)
+                  ?.contentTypes.find((ct) => ct.restBase === c.restBase)?.label
+              : undefined;
+          return {
+            key: c.name,
+            label: ctLabel ?? labelize(c.name),
+            collectionName: c.name,
+            navigable: true,
+            ...(c.sourceId ? { sourceId: c.sourceId } : {}),
+            ...(c.restBase ? { restBase: c.restBase } : {}),
+          };
+        })
       : wpSources
           .filter((s) => s.enabled !== false)
           .flatMap((s) =>
@@ -551,6 +562,7 @@ export default function CmsPanel({
               if (row.sourceId && row.restBase && onSelectWpCollection) {
                 onSelectWpCollection({
                   name: row.collectionName,
+                  label: row.label,
                   sourceId: row.sourceId,
                   restBase: row.restBase,
                 });
@@ -564,6 +576,7 @@ export default function CmsPanel({
                 if (row.sourceId && row.restBase && onSelectWpCollection) {
                   onSelectWpCollection({
                     name: row.collectionName,
+                    label: row.label,
                     sourceId: row.sourceId,
                     restBase: row.restBase,
                   });

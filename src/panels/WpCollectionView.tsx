@@ -91,6 +91,7 @@ function PluginSection({ label, data }: { label: string; data: unknown }) {
 
 interface WpCollectionViewProps {
   name: string;
+  label: string;
   sourceId: string;
   restBase: string;
   hidden?: boolean;
@@ -100,6 +101,7 @@ interface WpCollectionViewProps {
 
 export default function WpCollectionView({
   name,
+  label,
   sourceId,
   restBase,
   hidden,
@@ -164,7 +166,8 @@ export default function WpCollectionView({
     <div className={`cms-view content-view ${hidden ? 'hidden' : ''}`}>
       <div className="cms-items">
         <div className="cms-items-head">
-          <span className="cms-items-title">{labelize(name)}</span>
+          <span className="cms-items-title">{label}</span>
+          <span className="badge">WP</span>
           <span className="content-count">{allEntries.length}</span>
         </div>
 
@@ -196,7 +199,7 @@ export default function WpCollectionView({
                 />
               </div>
             )}
-            <div className="cms-item-list" role="listbox" aria-label={`${labelize(name)} entries`}>
+            <div className="cms-item-list" role="listbox" aria-label={`${label} entries`}>
               {filtered.map(({ entry: row, index }) => (
                 <div
                   key={index}
@@ -223,7 +226,7 @@ export default function WpCollectionView({
             <CloseIcon size={13} />
           </button>
           <span className="cms-detail-title">
-            {entry ? titleOf(entry, sel) : labelize(name)}
+            {entry ? titleOf(entry, sel) : label}
           </span>
         </div>
 
