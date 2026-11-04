@@ -89,19 +89,19 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     const root = requireRoot();
     const config = await readContentConfig(root);
     if (config.missing || config.error) return { ...config, collections: [] };
-    // Build a map from collection name → WP source id using sources.json.
+    // Build a map from collection name → WP source id/restBase using sources.json.
     // The WP loader generator exports each content type as `${restBase}Loader`.
     // readSources never throws — it returns emptyFile() when the file is absent.
-    const wpByName = new Map<string, string>();
+    const wpByName = new Map<string, { sourceId: string; restBase: string }>();
     const sources = readSources(root);
     for (const src of sources.sources) {
       if (src.enabled === false) continue;
       for (const ct of src.contentTypes) {
-        wpByName.set(`${restBaseToIdentifier(ct.restBase)}Loader`, src.id);
+        wpByName.set(`${restBaseToIdentifier(ct.restBase)}Loader`, { sourceId: src.id, restBase: ct.restBase });
       }
     }
     const collections = (config.collections || []).map((collection) => {
-      const wpSourceId = wpByName.get(collection.name);
+      const wpMeta = wpByName.get(collection.name);
       return {
         name: collection.name,
         editable: collection.editable,
@@ -110,7 +110,7 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
         freeform: !!collection.freeform,
         error: collection.error || null,
         count: countEntries(root, collection),
-        ...(wpSourceId ? { sourceType: 'wordpress' as const, sourceId: wpSourceId } : {}),
+        ...(wpMeta ? { sourceType: 'wordpress' as const, sourceId: wpMeta.sourceId, restBase: wpMeta.restBase } : {}),
       };
     });
     return {

@@ -67,16 +67,31 @@ describe('ipc.wordpress.save — invoke normalisation', () => {
 });
 
 describe('ipc.wordpress.collections — invoke normalisation', () => {
-  test('returns collections wrapped in Result', async () => {
-    const data = { collections: [{ name: 'Posts', restBase: 'posts', items: [] }] };
+  test('returns entries wrapped in Result for a successful fetch', async () => {
+    const data = { entries: [{ id: 1, title: 'Post One', slug: 'post-one' }], total: 1 };
     avb().wordpressCollections = () => Promise.resolve(data);
-    const result = await ipc.wordpress.collections();
+    const result = await ipc.wordpress.collections({ sourceId: 'src-1', restBase: 'posts' });
     expect(result).toEqual({ ok: true, value: data });
+  });
+
+  test('flattened fields are preserved in the returned entries', async () => {
+    const data = { entries: [{ id: 1, title: 'Post One', content: '<p>Hello</p>', excerpt: 'Hello', slug: 'post-one', date: '2024-01-01', link: 'https://example.com/post-one', status: 'publish' }], total: 1 };
+    avb().wordpressCollections = () => Promise.resolve(data);
+    const result = await ipc.wordpress.collections({ sourceId: 'src-1', restBase: 'posts' });
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.value.entries[0]!['title']).toBe('Post One');
+    expect(result.value.entries[0]!['content']).toBe('<p>Hello</p>');
+  });
+
+  test('unreachable source returns { ok: false, error } with host-unreachable kind', async () => {
+    avb().wordpressCollections = () => Promise.reject(new Error('host-unreachable'));
+    const result = await ipc.wordpress.collections({ sourceId: 'src-1', restBase: 'posts' });
+    expect(result).toEqual({ ok: false, error: { code: 'wordpress/unknown', message: 'host-unreachable' } });
   });
 
   test('thrown error returns { ok: false, error }', async () => {
     avb().wordpressCollections = () => Promise.reject(new Error('fetch failed'));
-    const result = await ipc.wordpress.collections();
+    const result = await ipc.wordpress.collections({ sourceId: 'src-1', restBase: 'posts' });
     expect(result).toEqual({ ok: false, error: { code: 'wordpress/unknown', message: 'fetch failed' } });
   });
 });
@@ -91,8 +106,8 @@ describe('makeWordpressFakes', () => {
     expect(await stubs.wordpressSave({ url: 'https://example.com', contentTypes: [] })).toBeUndefined();
   });
 
-  test('wordpressCollections default stub returns empty collections', async () => {
+  test('wordpressCollections default stub returns empty entries', async () => {
     const stubs = makeWordpressFakes();
-    expect(await stubs.wordpressCollections()).toEqual({ collections: [] });
+    expect(await stubs.wordpressCollections({ sourceId: 'src-1', restBase: 'posts' })).toEqual({ entries: [], total: 0 });
   });
 });

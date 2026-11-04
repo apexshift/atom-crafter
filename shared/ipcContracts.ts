@@ -252,6 +252,8 @@ export type ContentCollectionSummary = {
   sourceType?: 'wordpress';
   /** Links back to the sources.json entry id. */
   sourceId?: string;
+  /** WP REST API base path, e.g. "posts". Only present when sourceType is "wordpress". */
+  restBase?: string;
   [key: string]: unknown;
 };
 
@@ -551,7 +553,9 @@ export type WpCollectionGroup = {
   items: Record<string, unknown>[];
 };
 
-export type WpCollectionsResult = { collections: WpCollectionGroup[] };
+export type WpEntriesRequest = { sourceId: string; restBase: string };
+
+export type WpCollectionsResult = { entries: Record<string, unknown>[]; total: number };
 
 export type WpSourceEntry = {
   id: string;

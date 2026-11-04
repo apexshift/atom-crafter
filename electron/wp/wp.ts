@@ -33,6 +33,7 @@ import type {
   WpSaveRequest,
   WpIdRequest,
   WpCollectionGroup,
+  WpEntriesRequest,
   WpScaffoldProjectRequest,
 } from '../../shared/ipcContracts.ts';
 
@@ -341,20 +342,16 @@ export function registerWp({
     return { ok: true, contentTypes: cptResult.types };
   });
 
-  ipcMain.handle('wordpress:collections', async () => {
+  ipcMain.handle('wordpress:collections', async (_e, payload: unknown) => {
+    const { sourceId, restBase } = (payload ?? {}) as Partial<WpEntriesRequest>;
+    if (!sourceId || !restBase) throw new Error('sourceId and restBase are required');
     const root = requireRoot();
     const file = readSources(root);
-    const enabled = file.sources.filter((s) => s.type === 'wordpress' && s.enabled !== false);
-    const collections: WpCollectionGroup[] = [];
-    for (const source of enabled) {
-      for (const ct of source.contentTypes) {
-        const result = await fetchCollection(source.url, ct.restBase, nodeFetch);
-        if (result.ok) {
-          collections.push({ name: ct.label, restBase: ct.restBase, items: result.items });
-        }
-      }
-    }
-    return { collections };
+    const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
+    if (!source) throw new Error(`WordPress source ${JSON.stringify(sourceId)} not found`);
+    const result = await fetchCollection(source.url, restBase, nodeFetch);
+    if (!result.ok) throw new Error(result.kind);
+    return { entries: result.items, total: result.items.length };
   });
 
   // Valid folder name: letters, numbers, dashes, dots, underscores.

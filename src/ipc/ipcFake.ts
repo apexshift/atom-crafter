@@ -266,7 +266,7 @@ export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): 
     wordpressEnable: resolve,
     wordpressRemove: resolve,
     wordpressSync: resolve,
-    wordpressCollections: async () => ({ collections: [] }),
+    wordpressCollections: async () => ({ entries: [], total: 0 }),
     wordpressScaffoldProject: resolve,
     onWpChanged: unsub,
     ...overrides,
@@ -436,7 +436,7 @@ export const ipcFake: AvbBridge = {
   wordpressEnable: resolve,
   wordpressRemove: resolve,
   wordpressSync: resolve,
-  wordpressCollections: async () => ({ collections: [] }),
+  wordpressCollections: async () => ({ entries: [], total: 0 }),
   wordpressScaffoldProject: resolve,
   onWpChanged: unsub,
 

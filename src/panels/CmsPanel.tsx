@@ -104,6 +104,8 @@ function contentLoader(loader: unknown): ContentLoaderInfo | null {
   };
 }
 
+export type WpCollectionMeta = { name: string; sourceId: string; restBase: string };
+
 export interface CmsPanelProps {
   project: { path: string };
   selectedRel: string | null | undefined;
@@ -112,6 +114,7 @@ export interface CmsPanelProps {
   refreshKey?: number | string | null;
   onSelect: (rel: string | null) => void;
   onSelectContent: (name: string | null) => void;
+  onSelectWpCollection?: (meta: WpCollectionMeta | null) => void;
   onOpenSettings: (rel: string) => void;
   onOpenDataSources?: () => void;
   showToast: ShowToast;
@@ -128,6 +131,7 @@ export default function CmsPanel({
   refreshKey,
   onSelect,
   onSelectContent,
+  onSelectWpCollection,
   onOpenSettings,
   onOpenDataSources,
   showToast,
@@ -214,9 +218,9 @@ export default function CmsPanel({
   // `${restBase}Loader` for every configured content type, so these rows are navigable
   // by their deterministic loader name — the content service catching up is a matter of
   // milliseconds, not something the user should ever have to unblock manually.
-  type WpRow = { key: string; label: string; collectionName: string; navigable: boolean };
+  type WpRow = { key: string; label: string; collectionName: string; navigable: boolean; sourceId?: string; restBase?: string };
   const wpRows: WpRow[] = wpCollections.length > 0
-    ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name, navigable: true }))
+    ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name, navigable: true, ...(c.sourceId ? { sourceId: c.sourceId } : {}), ...(c.restBase ? { restBase: c.restBase } : {}) }))
     : wpSources
         .filter((s) => s.enabled !== false)
         .flatMap((s) =>
@@ -225,6 +229,8 @@ export default function CmsPanel({
             label: ct.label,
             collectionName: `${restBaseToIdentifier(ct.restBase)}Loader`,
             navigable: true,
+            sourceId: s.id,
+            restBase: ct.restBase,
           }))
         );
 
@@ -286,6 +292,7 @@ export default function CmsPanel({
             // last one as if it were still open.
             onSelect(null);
             onSelectContent(null);
+            onSelectWpCollection?.(null);
           }}
         >
           <ChevronLeftIcon size={14} />
@@ -415,8 +422,23 @@ export default function CmsPanel({
             className={`cms-collection ${selectedContent === row.collectionName ? 'on' : ''}`}
             role="button"
             tabIndex={0}
-            onClick={() => onSelectContent(row.collectionName)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } }}
+            onClick={() => {
+              if (row.sourceId && row.restBase && onSelectWpCollection) {
+                onSelectWpCollection({ name: row.collectionName, sourceId: row.sourceId, restBase: row.restBase });
+              } else {
+                onSelectContent(row.collectionName);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (row.sourceId && row.restBase && onSelectWpCollection) {
+                  onSelectWpCollection({ name: row.collectionName, sourceId: row.sourceId, restBase: row.restBase });
+                } else {
+                  onSelectContent(row.collectionName);
+                }
+              }
+            }}
             title="WordPress — read-only"
           >
             <HideIcon size={14} />

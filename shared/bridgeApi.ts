@@ -121,6 +121,7 @@ import type {
   WpOkResult,
   WpIdRequest,
   WpSyncResult,
+  WpEntriesRequest,
   WpCollectionsResult,
   WpSourcesResult,
   WpScaffoldProjectRequest,
@@ -293,7 +294,7 @@ export interface AvbBridge {
   wordpressEnable: (payload: WpIdRequest) => Promise<WpOkResult>;
   wordpressRemove: (payload: WpIdRequest) => Promise<WpOkResult>;
   wordpressSync: (payload: WpIdRequest) => Promise<WpSyncResult>;
-  wordpressCollections: (payload?: unknown) => Promise<WpCollectionsResult>;
+  wordpressCollections: (payload: WpEntriesRequest) => Promise<WpCollectionsResult>;
   wordpressScaffoldProject: (payload: WpScaffoldProjectRequest) => Promise<WpScaffoldProjectResult>;
   onWpChanged: (cb: () => void) => () => void;
 
