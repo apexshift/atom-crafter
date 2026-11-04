@@ -252,12 +252,13 @@ export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
 }
 
 type WordpressChannels = Pick<AvbBridge,
-  | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
+  | 'wordpressInit' | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
   | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'onWpChanged'
 >;
 
 export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): WordpressChannels {
   return {
+    wordpressInit: resolve,
     wordpressReadSources: async () => ({ version: 1, sources: [] }),
     wordpressTest: resolve,
     wordpressSave: resolve,
@@ -426,6 +427,7 @@ export const ipcFake: AvbBridge = {
   breakpointsListModelFiles: async () => ({ files: [] }),
 
   // WordPress headless connector
+  wordpressInit: resolve,
   wordpressReadSources: async () => ({ version: 1 as const, sources: [] }),
   wordpressTest: resolve,
   wordpressSave: resolve,

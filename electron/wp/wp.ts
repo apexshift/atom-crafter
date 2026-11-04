@@ -115,8 +115,17 @@ function removeWpImportBlock(root: string): void {
 }
 
 function addWpImportBlock(root: string): void {
-  const cfgPath = findContentConfig(root);
-  if (!cfgPath) return;
+  let cfgPath = findContentConfig(root);
+  if (!cfgPath) {
+    // No content.config.ts exists yet — create a minimal one so the WP loader
+    // is visible to the content system (and therefore to the CMS panel).
+    cfgPath = path.join(root, 'src', 'content.config.ts');
+    fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+    const block = `${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
+    stampSelfWrite(cfgPath);
+    fs.writeFileSync(cfgPath, block, 'utf8');
+    return;
+  }
   let src: string;
   try {
     src = fs.readFileSync(cfgPath, 'utf8');
@@ -189,8 +198,9 @@ export function registerWp({
     return result;
   });
 
-  // Called by the renderer on project open: ensures src/wordpress.ts exists
-  // when sources.json has at least one enabled source with content types.
+  // Called by the renderer on project open: ensures src/wordpress.ts and the
+  // content.config.ts import block both exist when sources are configured.
+  // `regenerateLoader` is idempotent — safe to call even when the file exists.
   ipcMain.handle('wp:init', () => {
     const root = projectRoot();
     if (!root) return;
@@ -199,10 +209,9 @@ export function registerWp({
       (s) => s.enabled !== false && s.contentTypes.length > 0,
     );
     if (!hasEnabled) return;
-    const loaderAbs = path.join(root, LOADER_REL);
-    if (!fs.existsSync(loaderAbs)) {
-      regenerateLoader(root);
-    }
+    // Always regenerate so that addWpImportBlock runs and can create
+    // content.config.ts if it was absent when the source was first saved.
+    regenerateLoader(root);
   });
 
   // Thin wrapper so the Node `fetch` global matches the WpFetcher interface.

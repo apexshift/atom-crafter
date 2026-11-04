@@ -1986,6 +1986,7 @@ if (process.isMainFrame) {
     breakpointsListModelFiles: invoke('breakpoints:listModelFiles'),
 
     // WordPress headless connector
+    wordpressInit: invoke('wp:init'),
     wordpressReadSources: invoke('wp:readSources'),
     wordpressTest: invoke('wordpress:test'),
     wordpressSave: invoke('wordpress:save'),

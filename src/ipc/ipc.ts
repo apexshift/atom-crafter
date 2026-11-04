@@ -383,6 +383,7 @@ export const ipc = {
     listModelFiles: () => invoke(() => window.bridge.breakpointsListModelFiles(), 'breakpoints/unknown'),
   },
   wordpress: {
+    init:        () => invoke(() => window.bridge.wordpressInit(), 'wordpress/unknown'),
     readSources: () => invoke(() => window.bridge.wordpressReadSources(), 'wordpress/unknown'),
     test:        (payload: WpTestRequest) => invoke(() => window.bridge.wordpressTest(payload), 'wordpress/unknown'),
     save:        (payload: WpSaveRequest) => invoke(() => window.bridge.wordpressSave(payload), 'wordpress/unknown'),

@@ -283,6 +283,7 @@ export interface AvbBridge {
   breakpointsListModelFiles: () => Promise<{ files: BreakpointModelFile[] }>;
 
   // WordPress headless connector
+  wordpressInit: () => Promise<void>;
   wordpressReadSources: (payload?: unknown) => Promise<WpSourcesResult>;
   wordpressTest: (payload: WpTestRequest) => Promise<WpTestResult>;
   wordpressSave: (payload: WpSaveRequest) => Promise<WpOkResult>;

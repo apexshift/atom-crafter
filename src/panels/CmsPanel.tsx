@@ -163,6 +163,11 @@ export default function CmsPanel({
   // refreshKey bumps when the editor saves — our own writes don't come back
   // through the watcher, so the item counts would otherwise go stale.
   useEffect(() => {
+    // Ensure content.config.ts has the WP import block for projects that were
+    // configured before the auto-create logic existed.
+    if (typeof window.bridge?.wordpressInit === 'function') {
+      ipc.wordpress.init();
+    }
     refresh();
     const unsubCms = ipc.cms.onChanged(refresh);
     // Older preloads may not expose the WP watcher — guard before subscribing.
