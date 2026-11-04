@@ -16,6 +16,10 @@ import type { ShowToast } from '../page/usePageModel.ts';
 
 // The one group that is not a folder of files.
 const CONTENT_KEY = '\u0000content';
+
+/** Mirrors the main-process helper: 'self-storage' → 'selfStorage'. */
+const restBaseToIdentifier = (restBase: string): string =>
+  restBase.replace(/-([a-z0-9])/g, (_, c: string) => (c as string).toUpperCase());
 // The WordPress collections group.
 const WP_KEY = '\u0000wordpress';
 
@@ -205,11 +209,11 @@ export default function CmsPanel({
   // The WordPress group is shown when there are WP collections or enabled sources with content types.
   const hasWpSources = wpSources.some((s) => s.enabled !== false && s.contentTypes.length > 0);
   const showWpGroup = wpCollections.length > 0 || hasWpSources;
-  // When the content system hasn't registered WP collections yet (e.g. content.config.ts
-  // doesn't import wordpress.ts), fall back to building rows directly from sources.json so
-  // the user can see their configured content types rather than a false "unreachable" state.
-  // `navigable` is false for fallback rows — the collection name doesn't exist in the content
-  // system yet, so opening ContentView for it would throw a "not a collection" error.
+  // When the content system hasn't registered WP collections yet, fall back to building
+  // rows directly from sources.json. wp:init guarantees src/wordpress.ts exports
+  // `${restBase}Loader` for every configured content type, so these rows are navigable
+  // by their deterministic loader name — the content service catching up is a matter of
+  // milliseconds, not something the user should ever have to unblock manually.
   type WpRow = { key: string; label: string; collectionName: string; navigable: boolean };
   const wpRows: WpRow[] = wpCollections.length > 0
     ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name, navigable: true }))
@@ -219,8 +223,8 @@ export default function CmsPanel({
           s.contentTypes.map((ct) => ({
             key: `${s.id}:${ct.restBase}`,
             label: ct.label,
-            collectionName: `${ct.restBase}Loader`,
-            navigable: false,
+            collectionName: `${restBaseToIdentifier(ct.restBase)}Loader`,
+            navigable: true,
           }))
         );
 
@@ -411,9 +415,9 @@ export default function CmsPanel({
             className={`cms-collection ${selectedContent === row.collectionName ? 'on' : ''}`}
             role="button"
             tabIndex={0}
-            onClick={() => row.navigable ? onSelectContent(row.collectionName) : onOpenDataSources?.()}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.navigable ? onSelectContent(row.collectionName) : onOpenDataSources?.(); } }}
-            title={row.navigable ? 'WordPress — read-only' : 'Sync content types in Data Sources to browse entries'}
+            onClick={() => onSelectContent(row.collectionName)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } }}
+            title="WordPress — read-only"
           >
             <HideIcon size={14} />
             <span className="cms-collection-name">{row.label}</span>
