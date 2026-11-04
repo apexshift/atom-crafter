@@ -253,7 +253,6 @@ export function registerWp({
   };
 
   ipcMain.handle('wordpress:test', async (_e, payload: unknown) => {
-    requireRoot();
     const { url } = payload as WpTestRequest;
     const connResult = await testConnection(url, nodeFetch);
     if (!connResult.ok) return { ok: false, kind: connResult.kind };
