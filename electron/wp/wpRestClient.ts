@@ -4,6 +4,8 @@
 // inject a fake HTTP layer in tests (Seam 2). No IPC, no UI, no side effects
 // beyond the fetch calls themselves.
 
+import type { WpCollectionSchema, WpFieldMapping, WpFieldNamespace } from './sourcesJson.ts';
+
 export type WpFetcher = (url: string) => Promise<WpFetchResult>;
 
 export interface WpFetchResult {
@@ -366,4 +368,106 @@ export async function fetchCollection(
   } while (page <= totalPages);
 
   return { ok: true, items };
+}
+
+// ── Field inference ───────────────────────────────────────────────────────────
+
+type InferredFieldType = WpFieldMapping['type'];
+
+const FIELD_IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i;
+const FIELD_DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}|$)/;
+const FIELD_COLOR_RE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const FIELD_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function inferWpFieldType(value: unknown): InferredFieldType {
+  if (value === null || value === undefined || value === '') return 'empty';
+  if (typeof value === 'boolean') return 'boolean';
+  if (typeof value === 'number') return 'number';
+  if (Array.isArray(value)) {
+    if (value.length && value.every((v) => v !== null && typeof v === 'object' && !Array.isArray(v)))
+      return 'objects';
+    return 'list';
+  }
+  if (typeof value === 'object') return 'object';
+  const s = String(value);
+  if (FIELD_IMAGE_RE.test(s)) return 'image';
+  if (FIELD_COLOR_RE.test(s)) return 'color';
+  if (FIELD_DATE_RE.test(s)) return 'date';
+  if (s.startsWith('mailto:') || FIELD_EMAIL_RE.test(s)) return 'email';
+  if (s.startsWith('tel:')) return 'phone';
+  if (/^https?:\/\//.test(s)) return 'link';
+  if (s.length > 80 || s.includes('\n')) return 'longtext';
+  return 'text';
+}
+
+const FIELD_DENYLIST = new Set(['id', 'guid', '_links']);
+
+const PRIORITY_FIELDS = new Set(['title', 'slug', 'date', 'status', 'link', 'excerpt', 'content']);
+
+function humaniseKey(key: string): string {
+  return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export type InferFieldSchemaResult =
+  | { ok: true; schema: WpCollectionSchema }
+  | { ok: false; kind: ConnectionErrorKind | 'no-entries' };
+
+/**
+ * Fetches entries for a content type, infers the field schema, and returns a
+ * `WpCollectionSchema`. Type inference runs inline — no import from the
+ * renderer-side `cmsSchema.ts` (ADR-0009 cross-process boundary).
+ *
+ * Returns `{ ok: false; kind: 'no-entries' }` when the content type has zero
+ * published entries, or one of the four connection error kinds on fetch failure.
+ */
+export async function inferFieldSchema(
+  siteUrl: string,
+  restBase: string,
+  fetcher: WpFetcher,
+): Promise<InferFieldSchemaResult> {
+  const collectionResult = await fetchCollection(siteUrl, restBase, fetcher);
+  if (!collectionResult.ok) return { ok: false, kind: collectionResult.kind };
+
+  const { items } = collectionResult;
+  if (items.length === 0) return { ok: false, kind: 'no-entries' };
+
+  // Collect per-key: best (non-empty) inferred type and namespace.
+  const fieldTypes = new Map<string, InferredFieldType>();
+  const fieldNamespaces = new Map<string, WpFieldNamespace>();
+
+  for (const item of items) {
+    for (const [key, value] of Object.entries(item)) {
+      if (FIELD_DENYLIST.has(key)) continue;
+
+      if (key === 'acf' && value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        // Expand ACF sub-fields — assign namespace 'acf'.
+        for (const [acfKey, acfValue] of Object.entries(value as Record<string, unknown>)) {
+          const existing = fieldTypes.get(acfKey);
+          if (existing === undefined || existing === 'empty') {
+            fieldTypes.set(acfKey, inferWpFieldType(acfValue));
+            fieldNamespaces.set(acfKey, 'acf');
+          }
+        }
+        continue;
+      }
+
+      const existing = fieldTypes.get(key);
+      if (existing === undefined || existing === 'empty') {
+        fieldTypes.set(key, inferWpFieldType(value));
+        fieldNamespaces.set(key, 'core');
+      }
+    }
+  }
+
+  const mappings: WpFieldMapping[] = [];
+  for (const [key, type] of fieldTypes) {
+    const namespace = fieldNamespaces.get(key) ?? 'core';
+    const included = namespace === 'acf' || PRIORITY_FIELDS.has(key);
+    mappings.push({ key, namespace, type, label: humaniseKey(key), included });
+  }
+
+  return {
+    ok: true,
+    schema: { mappings, inferredAt: new Date().toISOString() },
+  };
 }
