@@ -114,6 +114,14 @@ function removeWpImportBlock(root: string): void {
   fs.writeFileSync(cfgPath, updated, 'utf8');
 }
 
+// Does the config already export a `collections` object (Astro ≤4 / atom-crafter
+// introspect style)? If so we have to mutate it at load time — the describe()
+// function in introspect.mjs reads `mod.collections`, not top-level named exports.
+function hasCollectionsExport(src: string): boolean {
+  return /export\s+(const|let|var)\s+collections\b/.test(src) ||
+         /export\s*\{[^}]*\bcollections\b/.test(src);
+}
+
 function addWpImportBlock(root: string): void {
   let cfgPath = findContentConfig(root);
   if (!cfgPath) {
@@ -121,7 +129,8 @@ function addWpImportBlock(root: string): void {
     // is visible to the content system (and therefore to the CMS panel).
     cfgPath = path.join(root, 'src', 'content.config.ts');
     fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
-    const block = `${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
+    // New file: declare a collections object directly from the WP exports.
+    const block = `${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
     stampSelfWrite(cfgPath);
     fs.writeFileSync(cfgPath, block, 'utf8');
     return;
@@ -132,8 +141,20 @@ function addWpImportBlock(root: string): void {
   } catch {
     return;
   }
-  if (src.includes(WP_MARKER_BEGIN)) return;
-  const block = `\n${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
+  if (src.includes(WP_MARKER_BEGIN)) {
+    // Already present — re-write the block in case the strategy changed
+    // (e.g. the user later added a `collections` export).
+    removeWpImportBlock(root);
+    src = src.slice(); // re-read not needed: removeWpImportBlock writes to disk
+    try { src = fs.readFileSync(cfgPath, 'utf8'); } catch { return; }
+  }
+  // Choose the injection strategy based on the existing file shape.
+  const block = hasCollectionsExport(src)
+    // Existing collections object: mutate it at module load time.
+    ? `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nObject.assign(collections, _wp);\n${WP_MARKER_END}\n`
+    // No collections export: expose WP loaders as top-level named exports.
+    // (Requires the project to use the new Astro 5+ direct-export API.)
+    : `\n${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
   stampSelfWrite(cfgPath);
   fs.writeFileSync(cfgPath, src + block, 'utf8');
 }
@@ -200,18 +221,20 @@ export function registerWp({
 
   // Called by the renderer on project open: ensures src/wordpress.ts and the
   // content.config.ts import block both exist when sources are configured.
-  // `regenerateLoader` is idempotent — safe to call even when the file exists.
+  // Returns true when files were written so the caller can decide to re-fetch.
   ipcMain.handle('wp:init', () => {
     const root = projectRoot();
-    if (!root) return;
+    if (!root) return false;
     const file = readSources(root);
     const hasEnabled = file.sources.some(
       (s) => s.enabled !== false && s.contentTypes.length > 0,
     );
-    if (!hasEnabled) return;
+    if (!hasEnabled) return false;
     // Always regenerate so that addWpImportBlock runs and can create
     // content.config.ts if it was absent when the source was first saved.
     regenerateLoader(root);
+    send('cms:changed', {});
+    return true;
   });
 
   // Thin wrapper so the Node `fetch` global matches the WpFetcher interface.

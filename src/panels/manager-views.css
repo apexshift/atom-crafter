@@ -1804,11 +1804,13 @@
 }
 .cms-collection .row-action {
   opacity: 0;
+  pointer-events: none;
   padding: 2px;
   color: var(--color-text-tertiary);
 }
 .cms-collection:hover .row-action {
   opacity: 1;
+  pointer-events: auto;
 }
 .cms-collection .row-action:hover {
   color: var(--color-danger);

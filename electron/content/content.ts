@@ -17,6 +17,7 @@ import {
 import { listEntries, writeEntry, countEntries, coveredPaths, createEntry } from './contentEntries.ts';
 import { planRename, applyRename } from './contentRefs.ts';
 import { readSources } from '../wp/sourcesJson.ts';
+import { restBaseToIdentifier } from '../wp/wpLoaderGenerator.ts';
 
 const requireFromHere = createRequire(__filename);
 
@@ -96,7 +97,7 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     for (const src of sources.sources) {
       if (src.enabled === false) continue;
       for (const ct of src.contentTypes) {
-        wpByName.set(`${ct.restBase}Loader`, src.id);
+        wpByName.set(`${restBaseToIdentifier(ct.restBase)}Loader`, src.id);
       }
     }
     const collections = (config.collections || []).map((collection) => {

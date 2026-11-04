@@ -163,18 +163,18 @@ export default function CmsPanel({
   // refreshKey bumps when the editor saves — our own writes don't come back
   // through the watcher, so the item counts would otherwise go stale.
   useEffect(() => {
-    // Ensure content.config.ts has the WP import block for projects that were
-    // configured before the auto-create logic existed.
-    if (typeof window.bridge?.wordpressInit === 'function') {
-      ipc.wordpress.init();
-    }
-    refresh();
+    // Ensure content.config.ts has the WP import block before the first
+    // collection fetch. wp:init emits cms:changed when it writes files,
+    // which triggers a second refresh — but we still await it here so the
+    // initial refresh sees up-to-date files rather than losing a race.
+    const run = async () => {
+      await ipc.wordpress.init();
+      refresh();
+    };
+    run();
     const unsubCms = ipc.cms.onChanged(refresh);
-    // Older preloads may not expose the WP watcher — guard before subscribing.
-    const unsubWp = typeof window.bridge?.onWpChanged === 'function'
-      ? ipc.wordpress.onChanged(refresh)
-      : null;
-    return () => { unsubCms(); unsubWp?.(); };
+    const unsubWp = ipc.wordpress.onChanged(refresh);
+    return () => { unsubCms(); unsubWp(); };
   }, [refresh, refreshKey]);
 
   const act = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
