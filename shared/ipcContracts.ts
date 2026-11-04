@@ -508,3 +508,34 @@ export type CssAddSectionEdit = {
   at?: number;
 };
 export type CssRenameVariablesPair = { from: string; to: string };
+
+// WordPress connector
+export type WpContentTypeRef = { restBase: string; label: string };
+
+export type WpTestRequest = { url: string };
+export type WpTestResult =
+  | { ok: true; contentTypes: WpContentTypeRef[] }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
+
+export type WpSaveRequest = {
+  id?: string | null;
+  url: string;
+  label?: string;
+  contentTypes: WpContentTypeRef[];
+};
+
+export type WpOkResult = { ok: true };
+
+export type WpIdRequest = { id: string };
+
+export type WpSyncResult =
+  | { ok: true; contentTypes: WpContentTypeRef[] }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
+
+export type WpCollectionGroup = {
+  name: string;
+  restBase: string;
+  items: Record<string, unknown>[];
+};
+
+export type WpCollectionsResult = { collections: WpCollectionGroup[] };

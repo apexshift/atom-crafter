@@ -18,6 +18,18 @@ import {
   type SourceEntry,
 } from './sourcesJson.ts';
 import { generateLoader } from './wpLoaderGenerator.ts';
+import {
+  testConnection,
+  discoverCpts,
+  fetchCollection,
+  type WpFetcher,
+} from './wpRestClient.ts';
+import type {
+  WpTestRequest,
+  WpSaveRequest,
+  WpIdRequest,
+  WpCollectionGroup,
+} from '../../shared/ipcContracts.ts';
 
 const requireFromHere = createRequire(__filename);
 
@@ -62,6 +74,68 @@ function regenerateLoader(root: string): void {
   stampSelfWrite(loaderAbs);
   fs.mkdirSync(path.dirname(loaderAbs), { recursive: true });
   fs.writeFileSync(loaderAbs, content, 'utf8');
+  addWpImportBlock(root);
+}
+
+const CONFIG_CANDIDATES = [
+  path.join('src', 'content.config.ts'),
+  path.join('src', 'content.config.js'),
+  path.join('src', 'content.config.mjs'),
+  path.join('src', 'content.config.mts'),
+];
+const WP_MARKER_BEGIN = '// @atomcrafter:wp-begin';
+const WP_MARKER_END = '// @atomcrafter:wp-end';
+
+function findContentConfig(root: string): string | null {
+  for (const rel of CONFIG_CANDIDATES) {
+    const abs = path.join(root, rel);
+    if (fs.existsSync(abs)) return abs;
+  }
+  return null;
+}
+
+function removeWpImportBlock(root: string): void {
+  const cfgPath = findContentConfig(root);
+  if (!cfgPath) return;
+  let src: string;
+  try {
+    src = fs.readFileSync(cfgPath, 'utf8');
+  } catch {
+    return;
+  }
+  const beginIdx = src.indexOf(WP_MARKER_BEGIN);
+  if (beginIdx === -1) return;
+  const endIdx = src.indexOf(WP_MARKER_END, beginIdx);
+  if (endIdx === -1) return;
+  const before = src.slice(0, beginIdx).replace(/\n+$/, '');
+  const after = src.slice(endIdx + WP_MARKER_END.length).replace(/^\n/, '');
+  const updated = (before ? before + '\n' : '') + (after || '');
+  stampSelfWrite(cfgPath);
+  fs.writeFileSync(cfgPath, updated, 'utf8');
+}
+
+function addWpImportBlock(root: string): void {
+  const cfgPath = findContentConfig(root);
+  if (!cfgPath) return;
+  let src: string;
+  try {
+    src = fs.readFileSync(cfgPath, 'utf8');
+  } catch {
+    return;
+  }
+  if (src.includes(WP_MARKER_BEGIN)) return;
+  const block = `\n${WP_MARKER_BEGIN}\nexport * from './wordpress';\n${WP_MARKER_END}\n`;
+  stampSelfWrite(cfgPath);
+  fs.writeFileSync(cfgPath, src + block, 'utf8');
+}
+
+function deleteLoader(root: string): void {
+  const loaderAbs = path.join(root, LOADER_REL);
+  if (fs.existsSync(loaderAbs)) {
+    stampSelfWrite(loaderAbs);
+    fs.rmSync(loaderAbs, { force: true });
+  }
+  removeWpImportBlock(root);
 }
 
 export function registerWp({
@@ -129,6 +203,105 @@ export function registerWp({
     if (!fs.existsSync(loaderAbs)) {
       regenerateLoader(root);
     }
+  });
+
+  // Thin wrapper so the Node `fetch` global matches the WpFetcher interface.
+  const nodeFetch: WpFetcher = async (url) => {
+    const res = await fetch(url);
+    return {
+      ok: res.ok,
+      status: res.status,
+      json: () => res.json(),
+      headers: { get: (name) => res.headers.get(name) },
+    };
+  };
+
+  ipcMain.handle('wordpress:test', async (_e, payload: unknown) => {
+    requireRoot();
+    const { url } = payload as WpTestRequest;
+    const connResult = await testConnection(url, nodeFetch);
+    if (!connResult.ok) return { ok: false, kind: connResult.kind };
+    const cptResult = await discoverCpts(url, nodeFetch);
+    if (!cptResult.ok) return { ok: false, kind: cptResult.kind };
+    return { ok: true, contentTypes: cptResult.types };
+  });
+
+  ipcMain.handle('wordpress:save', async (_e, payload: unknown) => {
+    const root = requireRoot();
+    const { id, url, label, contentTypes } = payload as WpSaveRequest;
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    if (id) {
+      const patch: Partial<Omit<SourceEntry, 'id'>> = { url, contentTypes };
+      if (label !== undefined) patch.label = label;
+      updateSource(root, id, patch);
+    } else {
+      const newId = `wp-${Date.now()}`;
+      addSource(root, { id: newId, type: 'wordpress', url, label: label ?? url, enabled: true, contentTypes });
+    }
+    regenerateLoader(root);
+    send('cms:changed', {});
+    return { ok: true };
+  });
+
+  ipcMain.handle('wordpress:disable', (_e, payload: unknown) => {
+    const root = requireRoot();
+    const { id } = payload as WpIdRequest;
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    setEnabled(root, id, false);
+    deleteLoader(root);
+    send('cms:changed', {});
+    return { ok: true };
+  });
+
+  ipcMain.handle('wordpress:enable', (_e, payload: unknown) => {
+    const root = requireRoot();
+    const { id } = payload as WpIdRequest;
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    setEnabled(root, id, true);
+    regenerateLoader(root);
+    send('cms:changed', {});
+    return { ok: true };
+  });
+
+  ipcMain.handle('wordpress:remove', (_e, payload: unknown) => {
+    const root = requireRoot();
+    const { id } = payload as WpIdRequest;
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    deleteSource(root, id);
+    deleteLoader(root);
+    send('cms:changed', {});
+    return { ok: true };
+  });
+
+  ipcMain.handle('wordpress:sync', async (_e, payload: unknown) => {
+    const root = requireRoot();
+    const { id } = payload as WpIdRequest;
+    const file = readSources(root);
+    const entry = file.sources.find((s) => s.id === id);
+    if (!entry) throw new Error(`No WP source with id "${id}"`);
+    const cptResult = await discoverCpts(entry.url, nodeFetch);
+    if (!cptResult.ok) return { ok: false, kind: cptResult.kind };
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    updateSource(root, id, { contentTypes: cptResult.types });
+    regenerateLoader(root);
+    send('cms:changed', {});
+    return { ok: true, contentTypes: cptResult.types };
+  });
+
+  ipcMain.handle('wordpress:collections', async () => {
+    const root = requireRoot();
+    const file = readSources(root);
+    const enabled = file.sources.filter((s) => s.type === 'wordpress' && s.enabled !== false);
+    const collections: WpCollectionGroup[] = [];
+    for (const source of enabled) {
+      for (const ct of source.contentTypes) {
+        const result = await fetchCollection(source.url, ct.restBase, nodeFetch);
+        if (result.ok) {
+          collections.push({ name: ct.label, restBase: ct.restBase, items: result.items });
+        }
+      }
+    }
+    return { collections };
   });
 }
 

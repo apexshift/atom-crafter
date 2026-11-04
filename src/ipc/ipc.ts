@@ -1,4 +1,9 @@
 import type {
+  WpTestRequest,
+  WpSaveRequest,
+  WpIdRequest,
+} from '../../shared/ipcContracts';
+import type {
   ProjectDialogResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
@@ -157,7 +162,9 @@ export type FrameworkErrorCode = 'framework/unknown';
 
 export type BreakpointsErrorCode = 'breakpoints/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode | BreakpointsErrorCode;
+export type WordpressErrorCode = 'wordpress/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode | BreakpointsErrorCode | WordpressErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -370,6 +377,15 @@ export const ipc = {
     write: (payload: BreakpointsWriteRequest) => invoke(() => window.bridge.breakpointsWrite(payload), 'breakpoints/unknown'),
     remove: () => invoke(() => window.bridge.breakpointsRemove(), 'breakpoints/unknown'),
     listModelFiles: () => invoke(() => window.bridge.breakpointsListModelFiles(), 'breakpoints/unknown'),
+  },
+  wordpress: {
+    test:        (payload: WpTestRequest) => invoke(() => window.bridge.wordpressTest(payload), 'wordpress/unknown'),
+    save:        (payload: WpSaveRequest) => invoke(() => window.bridge.wordpressSave(payload), 'wordpress/unknown'),
+    disable:     (payload: WpIdRequest) => invoke(() => window.bridge.wordpressDisable(payload), 'wordpress/unknown'),
+    enable:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressEnable(payload), 'wordpress/unknown'),
+    remove:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressRemove(payload), 'wordpress/unknown'),
+    sync:        (payload: WpIdRequest) => invoke(() => window.bridge.wordpressSync(payload), 'wordpress/unknown'),
+    collections: (payload?: unknown) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'selection/unknown'),

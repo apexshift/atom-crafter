@@ -1985,6 +1985,15 @@ if (process.isMainFrame) {
     breakpointsRemove: invoke('breakpoints:remove'),
     breakpointsListModelFiles: invoke('breakpoints:listModelFiles'),
 
+    // WordPress headless connector
+    wordpressTest: invoke('wordpress:test'),
+    wordpressSave: invoke('wordpress:save'),
+    wordpressDisable: invoke('wordpress:disable'),
+    wordpressEnable: invoke('wordpress:enable'),
+    wordpressRemove: invoke('wordpress:remove'),
+    wordpressSync: invoke('wordpress:sync'),
+    wordpressCollections: invoke('wordpress:collections'),
+
     contentCollections: invoke('content:collections'),
     contentEntries: invoke('content:entries'),
     writeContentEntry: invoke('content:writeEntry'),

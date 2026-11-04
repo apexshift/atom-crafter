@@ -251,6 +251,24 @@ export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
   return { onFsChanged: unsub, ...overrides };
 }
 
+type WordpressChannels = Pick<AvbBridge,
+  | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
+  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections'
+>;
+
+export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): WordpressChannels {
+  return {
+    wordpressTest: resolve,
+    wordpressSave: resolve,
+    wordpressDisable: resolve,
+    wordpressEnable: resolve,
+    wordpressRemove: resolve,
+    wordpressSync: resolve,
+    wordpressCollections: async () => ({ collections: [] }),
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
@@ -404,6 +422,15 @@ export const ipcFake: AvbBridge = {
   breakpointsWrite: resolve,
   breakpointsRemove: resolve,
   breakpointsListModelFiles: async () => ({ files: [] }),
+
+  // WordPress headless connector
+  wordpressTest: resolve,
+  wordpressSave: resolve,
+  wordpressDisable: resolve,
+  wordpressEnable: resolve,
+  wordpressRemove: resolve,
+  wordpressSync: resolve,
+  wordpressCollections: async () => ({ collections: [] }),
 
   openExternal: resolve,
   pendingProject: resolve,

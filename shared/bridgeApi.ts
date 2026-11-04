@@ -115,6 +115,13 @@ import type {
   BreakpointsWriteRequest,
   BreakpointModelFile,
   MenuChannel,
+  WpTestRequest,
+  WpTestResult,
+  WpSaveRequest,
+  WpOkResult,
+  WpIdRequest,
+  WpSyncResult,
+  WpCollectionsResult,
 } from './ipcContracts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type { ComponentProperties, PropertyChange } from './componentProperties';
@@ -273,6 +280,15 @@ export interface AvbBridge {
   breakpointsWrite: (payload: BreakpointsWriteRequest) => Promise<{ ok: true }>;
   breakpointsRemove: () => Promise<{ ok: true }>;
   breakpointsListModelFiles: () => Promise<{ files: BreakpointModelFile[] }>;
+
+  // WordPress headless connector
+  wordpressTest: (payload: WpTestRequest) => Promise<WpTestResult>;
+  wordpressSave: (payload: WpSaveRequest) => Promise<WpOkResult>;
+  wordpressDisable: (payload: WpIdRequest) => Promise<WpOkResult>;
+  wordpressEnable: (payload: WpIdRequest) => Promise<WpOkResult>;
+  wordpressRemove: (payload: WpIdRequest) => Promise<WpOkResult>;
+  wordpressSync: (payload: WpIdRequest) => Promise<WpSyncResult>;
+  wordpressCollections: (payload?: unknown) => Promise<WpCollectionsResult>;
 
   openExternal: (url: string) => Promise<{ ok: true }>;
   pendingProject: (payload?: unknown) => Promise<unknown>;
