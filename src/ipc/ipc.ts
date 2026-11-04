@@ -7,6 +7,9 @@ import type {
   WpSourcesResult,
   WpScaffoldProjectRequest,
   WpScaffoldProjectResult,
+  WpInferSchemaRequest,
+  WpInferSchemaResult,
+  WpSaveSchemaRequest,
 } from '../../shared/ipcContracts';
 
 export type { WpSourceEntry, WpSourcesResult };
@@ -396,6 +399,8 @@ export const ipc = {
     sync:        (payload: WpIdRequest) => invoke(() => window.bridge.wordpressSync(payload), 'wordpress/unknown'),
     collections:      (payload: WpEntriesRequest) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
     scaffoldProject:  (payload: WpScaffoldProjectRequest) => invoke<WpScaffoldProjectResult>(() => window.bridge.wordpressScaffoldProject(payload), 'wordpress/unknown'),
+    inferSchema:      (payload: WpInferSchemaRequest) => invoke<WpInferSchemaResult>(() => window.bridge.wordpressInferSchema(payload), 'wordpress/unknown'),
+    saveSchema:       (payload: WpSaveSchemaRequest) => invoke(() => window.bridge.wordpressSaveSchema(payload), 'wordpress/unknown'),
     onChanged:        (cb: () => void) => typeof window.bridge?.onWpChanged === 'function' ? window.bridge.onWpChanged(cb) : () => {},
   },
   selection: {

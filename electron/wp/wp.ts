@@ -23,6 +23,7 @@ import {
   discoverCpts,
   fetchCollection,
   fetchPublishedPages,
+  inferFieldSchema,
   type WpFetcher,
   type PageNode,
 } from './wpRestClient.ts';
@@ -35,6 +36,8 @@ import type {
   WpCollectionGroup,
   WpEntriesRequest,
   WpScaffoldProjectRequest,
+  WpInferSchemaRequest,
+  WpSaveSchemaRequest,
 } from '../../shared/ipcContracts.ts';
 
 const requireFromHere = createRequire(__filename);
@@ -432,6 +435,31 @@ export function registerWp({
     }
 
     return { ok: true as const, projectPath: dir };
+  });
+
+  ipcMain.handle('wordpress:inferSchema', async (_e, payload: unknown) => {
+    const { sourceId, restBase } = (payload ?? {}) as Partial<WpInferSchemaRequest>;
+    if (!sourceId || !restBase) throw new Error('sourceId and restBase are required');
+    const root = requireRoot();
+    const file = readSources(root);
+    const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
+    if (!source) throw new Error(`WordPress source ${JSON.stringify(sourceId)} not found`);
+    return inferFieldSchema(source.url, restBase, nodeFetch);
+  });
+
+  ipcMain.handle('wordpress:saveSchema', (_e, payload: unknown) => {
+    const { sourceId, restBase, schema } = (payload ?? {}) as Partial<WpSaveSchemaRequest>;
+    if (!sourceId || !restBase || !schema) throw new Error('sourceId, restBase, and schema are required');
+    const root = requireRoot();
+    const file = readSources(root);
+    const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
+    if (!source) throw new Error(`WordPress source ${JSON.stringify(sourceId)} not found`);
+    const schemas = { ...(source.schemas ?? {}), [restBase]: schema };
+    stampSelfWrite(path.join(root, SOURCES_REL));
+    updateSource(root, sourceId, { schemas });
+    regenerateLoader(root);
+    send('wp:changed', {});
+    return { ok: true as const };
   });
 }
 

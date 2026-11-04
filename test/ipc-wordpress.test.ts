@@ -96,6 +96,50 @@ describe('ipc.wordpress.collections — invoke normalisation', () => {
   });
 });
 
+describe('ipc.wordpress.inferSchema — invoke normalisation', () => {
+  test('successful inference returns { ok: true, value: { ok: true, schema } }', async () => {
+    const schema = { mappings: [], inferredAt: '2024-01-01T00:00:00.000Z' };
+    avb().wordpressInferSchema = () => Promise.resolve({ ok: true as const, schema });
+    const result = await ipc.wordpress.inferSchema({ sourceId: 'src-1', restBase: 'posts' });
+    expect(result).toEqual({ ok: true, value: { ok: true, schema } });
+  });
+
+  test('no-entries response normalises to { ok: true, value: { ok: false, kind: "no-entries" } }', async () => {
+    avb().wordpressInferSchema = () => Promise.resolve({ ok: false as const, kind: 'no-entries' as const });
+    const result = await ipc.wordpress.inferSchema({ sourceId: 'src-1', restBase: 'posts' });
+    expect(result).toEqual({ ok: true, value: { ok: false, kind: 'no-entries' } });
+  });
+
+  test('thrown error returns { ok: false, error: { code, message } }', async () => {
+    avb().wordpressInferSchema = () => Promise.reject(new Error('source not found'));
+    const result = await ipc.wordpress.inferSchema({ sourceId: 'src-1', restBase: 'posts' });
+    expect(result).toEqual({ ok: false, error: { code: 'wordpress/unknown', message: 'source not found' } });
+  });
+});
+
+describe('ipc.wordpress.saveSchema — invoke normalisation', () => {
+  const schema = { mappings: [], inferredAt: '2024-01-01T00:00:00.000Z' };
+
+  test('successful save passes sourceId, restBase, and schema through', async () => {
+    let captured: unknown;
+    avb().wordpressSaveSchema = (payload) => { captured = payload; return Promise.resolve({ ok: true }); };
+    await ipc.wordpress.saveSchema({ sourceId: 'src-1', restBase: 'posts', schema });
+    expect(captured).toEqual({ sourceId: 'src-1', restBase: 'posts', schema });
+  });
+
+  test('successful save returns { ok: true, value: { ok: true } }', async () => {
+    avb().wordpressSaveSchema = () => Promise.resolve({ ok: true });
+    const result = await ipc.wordpress.saveSchema({ sourceId: 'src-1', restBase: 'posts', schema });
+    expect(result).toEqual({ ok: true, value: { ok: true } });
+  });
+
+  test('thrown error returns { ok: false, error: { code, message } }', async () => {
+    avb().wordpressSaveSchema = () => Promise.reject(new Error('no project open'));
+    const result = await ipc.wordpress.saveSchema({ sourceId: 'src-1', restBase: 'posts', schema });
+    expect(result).toEqual({ ok: false, error: { code: 'wordpress/unknown', message: 'no project open' } });
+  });
+});
+
 describe('makeWordpressFakes', () => {
   test('override one stub without touching the others', async () => {
     const data = { ok: true as const, contentTypes: [{ restBase: 'posts', label: 'Posts' }] };
@@ -109,5 +153,16 @@ describe('makeWordpressFakes', () => {
   test('wordpressCollections default stub returns empty entries', async () => {
     const stubs = makeWordpressFakes();
     expect(await stubs.wordpressCollections({ sourceId: 'src-1', restBase: 'posts' })).toEqual({ entries: [], total: 0 });
+  });
+
+  test('wordpressInferSchema default stub resolves undefined', async () => {
+    const stubs = makeWordpressFakes();
+    expect(await stubs.wordpressInferSchema({ sourceId: 'src-1', restBase: 'posts' })).toBeUndefined();
+  });
+
+  test('wordpressSaveSchema default stub resolves undefined', async () => {
+    const stubs = makeWordpressFakes();
+    const schema = { mappings: [], inferredAt: '2024-01-01T00:00:00.000Z' };
+    expect(await stubs.wordpressSaveSchema({ sourceId: 'src-1', restBase: 'posts', schema })).toBeUndefined();
   });
 });

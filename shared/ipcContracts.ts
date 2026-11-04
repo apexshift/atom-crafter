@@ -600,3 +600,11 @@ export type WpScaffoldProjectResult = {
   ok: true;
   projectPath: string;
 };
+
+export type WpInferSchemaRequest = { sourceId: string; restBase: string };
+
+export type WpInferSchemaResult =
+  | { ok: true; schema: WpCollectionSchema }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' | 'no-entries' };
+
+export type WpSaveSchemaRequest = { sourceId: string; restBase: string; schema: WpCollectionSchema };

@@ -126,6 +126,9 @@ import type {
   WpSourcesResult,
   WpScaffoldProjectRequest,
   WpScaffoldProjectResult,
+  WpInferSchemaRequest,
+  WpInferSchemaResult,
+  WpSaveSchemaRequest,
 } from './ipcContracts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type { ComponentProperties, PropertyChange } from './componentProperties';
@@ -296,6 +299,8 @@ export interface AvbBridge {
   wordpressSync: (payload: WpIdRequest) => Promise<WpSyncResult>;
   wordpressCollections: (payload: WpEntriesRequest) => Promise<WpCollectionsResult>;
   wordpressScaffoldProject: (payload: WpScaffoldProjectRequest) => Promise<WpScaffoldProjectResult>;
+  wordpressInferSchema: (payload: WpInferSchemaRequest) => Promise<WpInferSchemaResult>;
+  wordpressSaveSchema: (payload: WpSaveSchemaRequest) => Promise<WpOkResult>;
   onWpChanged: (cb: () => void) => () => void;
 
   openExternal: (url: string) => Promise<{ ok: true }>;

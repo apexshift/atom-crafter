@@ -253,7 +253,8 @@ export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
 
 type WordpressChannels = Pick<AvbBridge,
   | 'wordpressInit' | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
-  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'wordpressScaffoldProject' | 'onWpChanged'
+  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'wordpressScaffoldProject'
+  | 'wordpressInferSchema' | 'wordpressSaveSchema' | 'onWpChanged'
 >;
 
 export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): WordpressChannels {
@@ -268,6 +269,8 @@ export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): 
     wordpressSync: resolve,
     wordpressCollections: async () => ({ entries: [], total: 0 }),
     wordpressScaffoldProject: resolve,
+    wordpressInferSchema: resolve,
+    wordpressSaveSchema: resolve,
     onWpChanged: unsub,
     ...overrides,
   };
@@ -438,6 +441,8 @@ export const ipcFake: AvbBridge = {
   wordpressSync: resolve,
   wordpressCollections: async () => ({ entries: [], total: 0 }),
   wordpressScaffoldProject: resolve,
+  wordpressInferSchema: resolve,
+  wordpressSaveSchema: resolve,
   onWpChanged: unsub,
 
   openExternal: resolve,
