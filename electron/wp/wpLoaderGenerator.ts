@@ -23,7 +23,7 @@ function loaderBlock(url: string, restBase: string): string {
     `  loader: async () => {`,
     `    const response = await fetch(${JSON.stringify(fetchUrl)});`,
     `    const items = (await response.json()) as Array<Record<string, unknown>>;`,
-    `    return items.map((item) => ({ id: String(item['id']), ...item }));`,
+    `    return items.map((item) => ({ ...item, id: String(item['id']) }));`,
     `  },`,
     `});`,
   ].join('\n');
