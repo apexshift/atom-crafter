@@ -461,3 +461,23 @@ _Avoid_: type blocklist, hidden types, excluded types
 The "Data Sources" tab in Project Settings where external data sources are added, edited, and removed. In v1, WordPress is the only source type. Also provides a read-only entry browser — the management surface that complements the **CMS panel**, which surfaces the same WP collections for day-to-day content browsing. See [ADR-0015](docs/adr/0015-wp-rest-over-graphql-for-v1.md) (REST vs GraphQL) and [ADR-0016](docs/adr/0016-wp-loader-inline-fetch-for-v1.md) (inline-fetch vs npm package) for the connector's key design decisions.
 _Avoid_: integrations panel, sources panel, CMS settings
 _Avoid_: built-in collection, programmatic collection
+
+**WP Field Mapping**:
+One row in a **WP Collection Schema**: the association between a WP REST field key, its display label, its inferred or user-chosen type, its **Field Namespace**, and whether it is included in the generated schema. Stored as `WpFieldMapping` in TypeScript; persisted inside **sources.json** via the containing `WpCollectionSchema`.
+_Avoid_: field definition, field row, field config
+
+**WP Collection Schema**:
+The ordered set of **WP Field Mappings** for one WP content type, plus an `inferredAt` timestamp. Stored under `schemas[restBase]` on the parent `WpSourceEntry` in **sources.json**. When present, drives Zod schema generation in the **WP loader file**; when absent, the loader falls back to an untyped collection. See [ADR-0017](docs/adr/0017-wp-field-mappings-in-sources-json.md).
+_Avoid_: field schema, mapping schema, WP schema
+
+**Field Namespace**:
+Classifies the origin of a **WP Field Mapping**: `core` for standard WP REST fields (title, slug, date, …) and `acf` for Advanced Custom Fields plugin fields. Determines how the field is grouped in the **Fields tab** UI and how its key is resolved at fetch time.
+_Avoid_: field source, field origin, field plugin
+
+**Field Inference**:
+The automatic derivation of a **WP Collection Schema** from live WP REST entries. Triggered by the "Infer from live data" button in the **Fields tab**. Calls `inferType()` over the first batch of published entries to propose a type for each field. The result is editable before saving.
+_Avoid_: type detection, auto-mapping, schema discovery
+
+**Fields tab**:
+The second tab inside `WpCollectionView`, shown alongside the Browse tab. Provides the full field-mapping editor: a sidebar field list with include checkboxes, an "Infer from live data" / Save footer, and a wide detail table showing Label, WP key, Type dropdown, and Status pill per field. Changes are local until Save is clicked, which persists the **WP Collection Schema** and regenerates the **WP loader file**.
+_Avoid_: mapping tab, schema tab, field editor tab
