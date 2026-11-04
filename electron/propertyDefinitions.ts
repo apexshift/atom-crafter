@@ -173,6 +173,8 @@ function toSaveChange(p: {
   return change;
 }
 
+// Returns the property line(s) for one definition — indented but without a
+// leading newline. Callers prepend '\n' to separate from whatever precedes.
 function renderDefinition(
   change: Extract<PropertyChange, { kind: 'save' }>,
   typeText: string,
@@ -184,7 +186,7 @@ function renderDefinition(
     : '';
   const readonlyPrefix = readonly ? 'readonly ' : '';
   return (
-    `\n${description}  ${readonlyPrefix}${change.name}` +
+    `${description}  ${readonlyPrefix}${change.name}` +
     `${change.optional ? '?' : ''}: ${typeText};`
   );
 }
@@ -215,18 +217,20 @@ function saveDefinition(
     edits.push({
       start: member.getFullStart(),
       end: member.end,
-      replacement: renderDefinition(change, typeText, readonly),
+      replacement: '\n' + renderDefinition(change, typeText, readonly),
     });
   } else if (definitions.container) {
     edits.push({
       start: definitions.container.end - 1,
       end: definitions.container.end - 1,
+      // The source already has '\n' before '}'; prepend none here so there is
+      // no blank line between consecutive properties (#625).
       replacement: renderDefinition(change, change.type, readonly) + '\n',
     });
   } else {
     const fields = snapshot.props;
     const rendered = [...fields.map((p) => toSaveChange(p)), change]
-      .map((p) => renderDefinition(p, p.type, p.readonly ?? false))
+      .map((p) => '\n' + renderDefinition(p, p.type, p.readonly ?? false))
       .join('');
     edits.push({
       start: 0,
@@ -317,7 +321,7 @@ function reorderDefinitions(definitions: Definitions, names: readonly string[]):
 
   const chunks = new Map(fields.map((field) => [
     field.name,
-    renderDefinition(toSaveChange(field), field.type, field.readonly),
+    '\n' + renderDefinition(toSaveChange(field), field.type, field.readonly),
   ]));
   for (const member of definitions.members) {
     const name = memberName(member);

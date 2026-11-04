@@ -265,6 +265,25 @@ const { title } = Astro.props;`);
     expect(count.defaultValue).toBe('0');
     expect(result.value).toContain('count = 0');
   });
+
+  // Guard for #625: added properties must not carry blank lines between them.
+  test('no blank lines between consecutive properties (#625)', () => {
+    // Build up four props one at a time, matching the scenario in the issue.
+    let src = astro(`interface Props {
+  title?: string;
+}
+const { title } = Astro.props;`);
+    for (const name of ['subtitle', 'ctaLabel', 'ctaHref']) {
+      const r = editPropertyDefinition(src, { kind: 'save', name, type: 'string', optional: true });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      src = r.value;
+    }
+    // All four props must appear on adjacent lines — no blank line between any pair.
+    expect(src).toContain(
+      '  title?: string;\n  subtitle?: string;\n  ctaLabel?: string;\n  ctaHref?: string;'
+    );
+  });
 });
 
 describe('editPropertyDefinition — save edit', () => {
