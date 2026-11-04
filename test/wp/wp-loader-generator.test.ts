@@ -1,0 +1,166 @@
+// @vitest-environment node
+// WP loader generator — Seam 3 tests (direct function call, string/snapshot assertions).
+//
+// Covers: soft header presence, named exports per restBase, ordered output,
+// empty contentTypes → header-only, fetch URL construction from restBase.
+
+import { describe, test, expect } from 'vitest';
+import { generateLoader, SOFT_HEADER } from '../../electron/wp/wpLoaderGenerator.ts';
+import type { SourceEntry } from '../../electron/wp/sourcesJson.ts';
+
+function makeEntry(overrides: Partial<SourceEntry> = {}): SourceEntry {
+  return {
+    id: 'site-1',
+    type: 'wordpress',
+    url: 'https://example.com',
+    contentTypes: [],
+    ...overrides,
+  };
+}
+
+// ── Soft header ───────────────────────────────────────────────────────────────
+
+describe('soft header', () => {
+  test('is present in every generated file', () => {
+    const output = generateLoader(makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }));
+    expect(output.startsWith(SOFT_HEADER)).toBe(true);
+  });
+
+  test('is present even when contentTypes is empty', () => {
+    const output = generateLoader(makeEntry());
+    expect(output.startsWith(SOFT_HEADER)).toBe(true);
+  });
+});
+
+// ── Empty contentTypes ────────────────────────────────────────────────────────
+
+describe('empty contentTypes', () => {
+  test('produces header-only output', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).toBe(SOFT_HEADER + '\n');
+  });
+
+  test('contains no export statements', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).not.toContain('export');
+  });
+
+  test('contains no import statements', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).not.toContain('import');
+  });
+});
+
+// ── Single content type ───────────────────────────────────────────────────────
+
+describe('single content type', () => {
+  test('produces a named export using restBase + Loader suffix', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }),
+    );
+    expect(output).toContain('export const postsLoader =');
+  });
+
+  test('uses restBase in the fetch URL, not the label', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'projects', label: 'Portfolio Projects' }] }),
+    );
+    expect(output).toContain('/wp-json/wp/v2/projects');
+    expect(output).not.toContain('Portfolio Projects');
+  });
+
+  test('includes the site URL in the fetch call', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://myblog.com',
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+      }),
+    );
+    expect(output).toContain('https://myblog.com/wp-json/wp/v2/posts');
+  });
+
+  test('strips a trailing slash from the URL before building fetch URL', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com/',
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+      }),
+    );
+    expect(output).toContain('https://example.com/wp-json/wp/v2/posts');
+    expect(output).not.toContain('//wp-json');
+  });
+
+  test('calls defineCollection from astro:content', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }),
+    );
+    expect(output).toContain("import { defineCollection } from 'astro:content'");
+    expect(output).toContain('defineCollection({');
+  });
+});
+
+// ── Multiple content types ────────────────────────────────────────────────────
+
+describe('multiple content types', () => {
+  test('produces one export per content type', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [
+          { restBase: 'posts', label: 'Posts' },
+          { restBase: 'pages', label: 'Pages' },
+          { restBase: 'projects', label: 'Projects' },
+        ],
+      }),
+    );
+    expect(output).toContain('export const postsLoader =');
+    expect(output).toContain('export const pagesLoader =');
+    expect(output).toContain('export const projectsLoader =');
+  });
+
+  test('preserves contentTypes order', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [
+          { restBase: 'pages', label: 'Pages' },
+          { restBase: 'posts', label: 'Posts' },
+        ],
+      }),
+    );
+    const pagesIdx = output.indexOf('pagesLoader');
+    const postsIdx = output.indexOf('postsLoader');
+    expect(pagesIdx).toBeLessThan(postsIdx);
+  });
+
+  test('snapshot: two content types', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com',
+        contentTypes: [
+          { restBase: 'posts', label: 'Posts' },
+          { restBase: 'pages', label: 'Pages' },
+        ],
+      }),
+    );
+    expect(output).toMatchInlineSnapshot(`
+"// Generated by Atom Crafter — changes will be overwritten on sync.
+import { defineCollection } from 'astro:content';
+
+export const postsLoader = defineCollection({
+  loader: async () => {
+    const response = await fetch("https://example.com/wp-json/wp/v2/posts?per_page=100");
+    const items = (await response.json()) as Array<Record<string, unknown>>;
+    return items.map((item) => ({ id: String(item['id']), ...item }));
+  },
+});
+
+export const pagesLoader = defineCollection({
+  loader: async () => {
+    const response = await fetch("https://example.com/wp-json/wp/v2/pages?per_page=100");
+    const items = (await response.json()) as Array<Record<string, unknown>>;
+    return items.map((item) => ({ id: String(item['id']), ...item }));
+  },
+});
+"
+`);
+  });
+});
