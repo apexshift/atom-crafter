@@ -200,6 +200,21 @@ export default function CmsPanel({
   // The WordPress group is shown when there are WP collections or enabled sources with content types.
   const hasWpSources = wpSources.some((s) => s.enabled !== false && s.contentTypes.length > 0);
   const showWpGroup = wpCollections.length > 0 || hasWpSources;
+  // When the content system hasn't registered WP collections yet (e.g. content.config.ts
+  // doesn't import wordpress.ts), fall back to building rows directly from sources.json so
+  // the user can see their configured content types rather than a false "unreachable" state.
+  type WpRow = { key: string; label: string; collectionName: string };
+  const wpRows: WpRow[] = wpCollections.length > 0
+    ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name }))
+    : wpSources
+        .filter((s) => s.enabled !== false)
+        .flatMap((s) =>
+          s.contentTypes.map((ct) => ({
+            key: `${s.id}:${ct.restBase}`,
+            label: ct.label,
+            collectionName: `${ct.restBase}Loader`,
+          }))
+        );
 
   const groups: CmsGroup[] = [];
   for (const c of collections) {
@@ -361,7 +376,7 @@ export default function CmsPanel({
             </button>
           )}
           <span className="cms-collection-count">
-            {wpCollections.length === 1 ? '1 collection' : `${wpCollections.length} collections`}
+            {wpRows.length === 1 ? '1 collection' : `${wpRows.length} collections`}
           </span>
           <span className="cms-collection-chevron" aria-hidden="true">
             <ChevronRightIcon size={10} />
@@ -369,7 +384,7 @@ export default function CmsPanel({
         </div>
       )}
 
-      {openKey === WP_KEY && wpCollections.length === 0 && (
+      {openKey === WP_KEY && wpRows.length === 0 && (
         <div className="props-empty">
           WordPress site unreachable.
           <div style={{ marginTop: 8 }}>
@@ -382,18 +397,18 @@ export default function CmsPanel({
       )}
 
       {openKey === WP_KEY &&
-        wpCollections.map((c) => (
+        wpRows.map((row) => (
           <div
-            key={c.name}
-            className={`cms-collection ${selectedContent === c.name ? 'on' : ''}`}
+            key={row.key}
+            className={`cms-collection ${selectedContent === row.collectionName ? 'on' : ''}`}
             role="button"
             tabIndex={0}
-            onClick={() => onSelectContent(c.name)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(c.name); } }}
+            onClick={() => onSelectContent(row.collectionName)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } }}
             title="WordPress — read-only"
           >
             <HideIcon size={14} />
-            <span className="cms-collection-name">{labelize(c.name)}</span>
+            <span className="cms-collection-name">{row.label}</span>
             <span className="badge">WP</span>
             <span className="cms-collection-chevron">
               <ChevronRightIcon size={10} />
