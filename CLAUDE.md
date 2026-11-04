@@ -16,6 +16,8 @@ run a single targeted test file during implementation, full suite only once befo
 
 ### Workflow
 
+Spec tickets (a parent spec issue with multiple sub-tickets) must be worked on a shared feature branch, not directly on `main`. Name the branch after the spec — e.g. `feature/wp-headless-connector` for the WordPress connector spec. All tickets under that spec land on the same branch; a single PR merges the whole feature.
+
 In order to close an open ticket we must have both of the following to be true.
 
 1. All tests must be green.
