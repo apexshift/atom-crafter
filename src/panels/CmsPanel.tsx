@@ -203,9 +203,11 @@ export default function CmsPanel({
   // When the content system hasn't registered WP collections yet (e.g. content.config.ts
   // doesn't import wordpress.ts), fall back to building rows directly from sources.json so
   // the user can see their configured content types rather than a false "unreachable" state.
-  type WpRow = { key: string; label: string; collectionName: string };
+  // `navigable` is false for fallback rows — the collection name doesn't exist in the content
+  // system yet, so opening ContentView for it would throw a "not a collection" error.
+  type WpRow = { key: string; label: string; collectionName: string; navigable: boolean };
   const wpRows: WpRow[] = wpCollections.length > 0
-    ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name }))
+    ? wpCollections.map((c) => ({ key: c.name, label: labelize(c.name), collectionName: c.name, navigable: true }))
     : wpSources
         .filter((s) => s.enabled !== false)
         .flatMap((s) =>
@@ -213,6 +215,7 @@ export default function CmsPanel({
             key: `${s.id}:${ct.restBase}`,
             label: ct.label,
             collectionName: `${ct.restBase}Loader`,
+            navigable: false,
           }))
         );
 
@@ -401,18 +404,21 @@ export default function CmsPanel({
           <div
             key={row.key}
             className={`cms-collection ${selectedContent === row.collectionName ? 'on' : ''}`}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectContent(row.collectionName)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } }}
-            title="WordPress — read-only"
+            role={row.navigable ? 'button' : undefined}
+            tabIndex={row.navigable ? 0 : undefined}
+            onClick={row.navigable ? () => onSelectContent(row.collectionName) : undefined}
+            onKeyDown={row.navigable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } } : undefined}
+            title={row.navigable ? 'WordPress — read-only' : 'Sync content types in Data Sources to browse entries'}
+            style={row.navigable ? undefined : { cursor: 'default' }}
           >
             <HideIcon size={14} />
             <span className="cms-collection-name">{row.label}</span>
             <span className="badge">WP</span>
-            <span className="cms-collection-chevron">
-              <ChevronRightIcon size={10} />
-            </span>
+            {row.navigable && (
+              <span className="cms-collection-chevron">
+                <ChevronRightIcon size={10} />
+              </span>
+            )}
           </div>
         ))}
 
