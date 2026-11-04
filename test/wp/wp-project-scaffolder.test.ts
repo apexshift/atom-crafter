@@ -138,7 +138,7 @@ describe('generateWpProjectFiles — file tree shape', () => {
     expect(parsed.sources[0]!.type).toBe('wordpress');
   });
 
-  test('content.config.ts contains wp markers and re-exports', () => {
+  test('content.config.ts has stable collections export outside the wp markers', () => {
     const files = generateWpProjectFiles({
       name: 'my-site',
       url: BASE_URL,
@@ -150,7 +150,13 @@ describe('generateWpProjectFiles — file tree shape', () => {
     expect(cfg).toContain('@atomcrafter:wp-begin');
     expect(cfg).toContain('@atomcrafter:wp-end');
     expect(cfg).toContain("import * as _wp from './wordpress'");
-    expect(cfg).toContain('export const collections = _wp');
+    expect(cfg).toContain('Object.assign(collections, _wp)');
+    // collections export must appear BEFORE the wp-begin marker so it
+    // survives addWpImportBlock stripping the block on subsequent wp:init calls.
+    const collectionsIdx = cfg.indexOf('export const collections');
+    const markerIdx = cfg.indexOf('@atomcrafter:wp-begin');
+    expect(collectionsIdx).toBeGreaterThanOrEqual(0);
+    expect(collectionsIdx).toBeLessThan(markerIdx);
   });
 
   test('wordpress.ts is header-only when contentTypes is empty', () => {

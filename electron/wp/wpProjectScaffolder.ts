@@ -49,7 +49,13 @@ function sourcesJson(url: string, contentTypes: WpContentTypeRef[], id: string):
 }
 
 function contentConfigTs(): string {
-  return `${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
+  // The stable `collections` export must sit OUTSIDE the WP marker block.
+  // addWpImportBlock strips the block on every wp:init run, then checks
+  // the remaining file for a `collections` export to decide the strategy.
+  // If the export is inside the block it disappears on strip, causing
+  // addWpImportBlock to fall back to `export * from './wordpress'` which
+  // the content system's describe() cannot introspect (it reads mod.collections).
+  return `export const collections = {};\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nObject.assign(collections, _wp);\n${WP_MARKER_END}\n`;
 }
 
 // ── Astro page stubs ──────────────────────────────────────────────────────────
