@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult } from '../ipc/ipc';
+import { ipc, type CmsFile, type ContentCollectionSummary, type ContentCollectionsResult, type WpSourceEntry } from '../ipc/ipc';
 import {
   CmsIcon,
   PlusIcon,
@@ -16,6 +16,8 @@ import type { ShowToast } from '../page/usePageModel.ts';
 
 // The one group that is not a folder of files.
 const CONTENT_KEY = '\u0000content';
+// The WordPress collections group.
+const WP_KEY = '\u0000wordpress';
 
 type CmsGroupKind = 'file' | 'folder';
 
@@ -107,6 +109,7 @@ export interface CmsPanelProps {
   onSelect: (rel: string | null) => void;
   onSelectContent: (name: string | null) => void;
   onOpenSettings: (rel: string) => void;
+  onOpenDataSources?: () => void;
   showToast: ShowToast;
 }
 
@@ -122,6 +125,7 @@ export default function CmsPanel({
   onSelect,
   onSelectContent,
   onOpenSettings,
+  onOpenDataSources,
   showToast,
 }: CmsPanelProps) {
   const [files, setFiles] = useState<CmsFile[]>([]);
@@ -130,6 +134,7 @@ export default function CmsPanel({
   // read-only, spread over folders — so they get their own group rather than
   // being mixed in.
   const [content, setContent] = useState<ContentCollectionsResult>({ collections: [], covered: null });
+  const [wpSources, setWpSources] = useState<WpSourceEntry[]>([]);
   const [creating, setCreating] = useState(false);
   // Which group is open; null is the list of groups.
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -138,9 +143,10 @@ export default function CmsPanel({
     // Two independent questions, asked independently. A project with no content
     // config, an older preload, a config that will not load — none of those are
     // reasons to show an empty panel to somebody whose src/ is full of JSON.
-    const [filesResult, contentResult] = await Promise.all([
+    const [filesResult, contentResult, wpResult] = await Promise.all([
       ipc.cms.list(project.path),
       ipc.content.collections(project.path),
+      ipc.wordpress.readSources(),
     ]);
     setFiles(filesResult.ok ? filesResult.value?.files || [] : []);
     setContent(
@@ -148,13 +154,22 @@ export default function CmsPanel({
         ? contentResult.value
         : { collections: [], covered: null }
     );
+    if (wpResult.ok && wpResult.value) {
+      const data = wpResult.value as { sources?: WpSourceEntry[] } | null;
+      setWpSources(data?.sources ?? []);
+    }
   }, [project.path]);
 
   // refreshKey bumps when the editor saves — our own writes don't come back
   // through the watcher, so the item counts would otherwise go stale.
   useEffect(() => {
     refresh();
-    return ipc.cms.onChanged(refresh);
+    const unsubCms = ipc.cms.onChanged(refresh);
+    // Older preloads may not expose the WP watcher — guard before subscribing.
+    const unsubWp = typeof window.bridge?.onWpChanged === 'function'
+      ? ipc.wordpress.onChanged(refresh)
+      : null;
+    return () => { unsubCms(); unsubWp?.(); };
   }, [refresh, refreshKey]);
 
   const act = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
@@ -179,7 +194,12 @@ export default function CmsPanel({
   const collections = files
     .filter((f) => !ownedByContent(f.rel.split('#')[0]))
     .map((f) => collectionOf(asCmsFileInput(f)));
-  const contentCollections: ContentCollectionSummary[] = content.collections || [];
+  const allContentCollections: ContentCollectionSummary[] = content.collections || [];
+  const wpCollections = allContentCollections.filter((c) => c.sourceType === 'wordpress');
+  const contentCollections = allContentCollections.filter((c) => c.sourceType !== 'wordpress');
+  // The WordPress group is shown when there are WP collections or enabled sources with content types.
+  const hasWpSources = wpSources.some((s) => s.enabled !== false && s.contentTypes.length > 0);
+  const showWpGroup = wpCollections.length > 0 || hasWpSources;
 
   const groups: CmsGroup[] = [];
   for (const c of collections) {
@@ -228,7 +248,7 @@ export default function CmsPanel({
 
   usePanelViewHead(
     <div className="cms-crumb">
-      {(open || openKey === CONTENT_KEY) && (
+      {(open || openKey === CONTENT_KEY || openKey === WP_KEY) && (
         <button
           className="ghost"
           title="All collections"
@@ -245,7 +265,7 @@ export default function CmsPanel({
         </button>
       )}
       <h2 title={open ? open.path : undefined}>
-        {openKey === CONTENT_KEY ? 'Content collections' : open ? open.label : 'CMS Collections'}
+        {openKey === CONTENT_KEY ? 'Content collections' : openKey === WP_KEY ? 'WordPress' : open ? open.label : 'CMS Collections'}
       </h2>
     </div>,
     <button className="ghost" title="New collection" onClick={() => setCreating(true)}>
@@ -274,7 +294,7 @@ export default function CmsPanel({
         </div>
       )}
 
-      {!open && contentCollections.length > 0 && (
+      {!open && openKey !== CONTENT_KEY && openKey !== WP_KEY && contentCollections.length > 0 && (
         <div
           className="cms-collection"
           role="button"
@@ -320,7 +340,68 @@ export default function CmsPanel({
           );
         })}
 
-      {!open &&
+      {!open && openKey !== CONTENT_KEY && openKey !== WP_KEY && showWpGroup && (
+        <div
+          className="cms-collection"
+          role="button"
+          tabIndex={0}
+          onClick={() => setOpenKey(WP_KEY)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenKey(WP_KEY); } }}
+          title="WordPress — read-only collections"
+        >
+          <CollectionIcon size={14} />
+          <span className="cms-collection-name">WordPress</span>
+          {onOpenDataSources && (
+            <button
+              className="ghost row-action"
+              title="Manage in Data Sources"
+              onClick={(e) => { e.stopPropagation(); onOpenDataSources(); }}
+            >
+              Manage
+            </button>
+          )}
+          <span className="cms-collection-count">
+            {wpCollections.length === 1 ? '1 collection' : `${wpCollections.length} collections`}
+          </span>
+          <span className="cms-collection-chevron" aria-hidden="true">
+            <ChevronRightIcon size={10} />
+          </span>
+        </div>
+      )}
+
+      {openKey === WP_KEY && wpCollections.length === 0 && (
+        <div className="props-empty">
+          WordPress site unreachable.
+          <div style={{ marginTop: 8 }}>
+            <button className="primary" style={{ marginRight: 8 }} onClick={refresh}>Retry</button>
+            {onOpenDataSources && (
+              <button className="ghost" onClick={onOpenDataSources}>Check connection in Data Sources</button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {openKey === WP_KEY &&
+        wpCollections.map((c) => (
+          <div
+            key={c.name}
+            className={`cms-collection ${selectedContent === c.name ? 'on' : ''}`}
+            role="button"
+            tabIndex={0}
+            onClick={() => onSelectContent(c.name)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(c.name); } }}
+            title="WordPress — read-only"
+          >
+            <HideIcon size={14} />
+            <span className="cms-collection-name">{labelize(c.name)}</span>
+            <span className="badge">WP</span>
+            <span className="cms-collection-chevron">
+              <ChevronRightIcon size={10} />
+            </span>
+          </div>
+        ))}
+
+      {!open && openKey !== CONTENT_KEY && openKey !== WP_KEY &&
         groups.map((group) => (
           <div
             key={group.key}
@@ -376,7 +457,7 @@ export default function CmsPanel({
           </div>
         ))}
 
-      {collections.length === 0 && contentCollections.length === 0 && !creating && (
+      {collections.length === 0 && contentCollections.length === 0 && !showWpGroup && !creating && (
         <div className="props-empty">
           No content found in <code>src/</code>.
           <div style={{ marginTop: 10 }}>

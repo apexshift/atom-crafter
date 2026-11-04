@@ -248,6 +248,10 @@ export type ContentCollectionSummary = {
   freeform?: boolean;
   error?: string | null;
   count?: number;
+  /** Distinguishes WP collections from native Astro loader collections. */
+  sourceType?: 'wordpress';
+  /** Links back to the sources.json entry id. */
+  sourceId?: string;
   [key: string]: unknown;
 };
 

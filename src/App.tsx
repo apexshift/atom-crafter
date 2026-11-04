@@ -4666,6 +4666,7 @@ export default function App() {
                       setCmsRel(r);
                       setCmsSettings(true);
                     }}
+                    onOpenDataSources={() => setManagerView('manager', 'data-sources')}
                     showToast={showToast}
                   />
             </Panel.View>

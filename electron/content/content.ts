@@ -16,6 +16,7 @@ import {
 } from './contentConfig.ts';
 import { listEntries, writeEntry, countEntries, coveredPaths, createEntry } from './contentEntries.ts';
 import { planRename, applyRename } from './contentRefs.ts';
+import { readSources } from '../wp/sourcesJson.ts';
 
 const requireFromHere = createRequire(__filename);
 
@@ -87,15 +88,30 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     const root = requireRoot();
     const config = await readContentConfig(root);
     if (config.missing || config.error) return { ...config, collections: [] };
-    const collections = (config.collections || []).map((collection) => ({
-      name: collection.name,
-      editable: collection.editable,
-      loader: collection.loader,
-      hasSchema: !!collection.schema,
-      freeform: !!collection.freeform,
-      error: collection.error || null,
-      count: countEntries(root, collection),
-    }));
+    // Build a map from collection name → WP source id using sources.json.
+    // The WP loader generator exports each content type as `${restBase}Loader`.
+    // readSources never throws — it returns emptyFile() when the file is absent.
+    const wpByName = new Map<string, string>();
+    const sources = readSources(root);
+    for (const src of sources.sources) {
+      if (src.enabled === false) continue;
+      for (const ct of src.contentTypes) {
+        wpByName.set(`${ct.restBase}Loader`, src.id);
+      }
+    }
+    const collections = (config.collections || []).map((collection) => {
+      const wpSourceId = wpByName.get(collection.name);
+      return {
+        name: collection.name,
+        editable: collection.editable,
+        loader: collection.loader,
+        hasSchema: !!collection.schema,
+        freeform: !!collection.freeform,
+        error: collection.error || null,
+        count: countEntries(root, collection),
+        ...(wpSourceId ? { sourceType: 'wordpress' as const, sourceId: wpSourceId } : {}),
+      };
+    });
     return {
       collections,
       covered: coveredPaths(config.collections || []),
