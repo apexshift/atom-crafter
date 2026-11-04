@@ -441,7 +441,23 @@ _Avoid_: post type, WP collection, content kind
 The Atom Crafter-generated `src/wordpress.ts` containing inline fetch code that registers each selected **WP content type** as a custom Astro content collection. A derived artefact — re-generated whenever the **WP source config** changes. Appears read-only in the CMS panel. User edits belong in IDE mode but will be overwritten on re-generation.
 _Avoid_: WP connector file, WP integration file
 
+**sources.json**:
+The `.atomcrafter/sources.json` file. Records every external data source as a JSON array of source entries, each with `id`, `type`, `url`, `label`, `enabled` flag, and `contentTypes` (a cached array of `{ restBase, label }` pairs from **CPT discovery**). The **WP loader file** is regenerated from this file whenever it changes.
+_Avoid_: sources config (that names the logical record; this names the file)
+
+**Soft-disconnect**:
+Deactivating a **WordPress source** without removing its configuration: sets `enabled: false` on the source entry in **sources.json** and removes that source's exports from the **WP loader file**, while retaining all configuration so the source can be re-enabled in one click.
+_Avoid_: delete, remove, disconnect (reserve those for a full removal that discards the config)
+
+**CPT discovery**:
+The process of querying `/wp-json/wp/v2/types` on a **WordPress source** to enumerate available public post types. The response is filtered through the **content type denylist**, and the surviving `{ restBase, label }` pairs are cached as `contentTypes` in **sources.json**. Run at initial connection and on demand via the refresh action in the **Data Sources panel**.
+_Avoid_: type discovery, post-type fetch
+
+**Content type denylist**:
+The fixed set of nine WordPress-internal post types always excluded from **CPT discovery** results, regardless of what `/wp-json/wp/v2/types` returns: `attachment`, `nav_menu_item`, `wp_block`, `wp_template`, `wp_template_part`, `wp_global_styles`, `wp_navigation`, `wp_font_family`, `wp_font_face`. Hard-coded in the discovery logic; not user-configurable.
+_Avoid_: type blocklist, hidden types, excluded types
+
 **Data Sources panel**:
-The "Data Sources" tab in Project Settings where external data sources are added, edited, and removed. In v1, WordPress is the only source type. Also provides a read-only entry browser — the management surface that complements the **CMS panel**, which surfaces the same WP collections for day-to-day content browsing.
+The "Data Sources" tab in Project Settings where external data sources are added, edited, and removed. In v1, WordPress is the only source type. Also provides a read-only entry browser — the management surface that complements the **CMS panel**, which surfaces the same WP collections for day-to-day content browsing. See [ADR-0015](docs/adr/0015-wp-rest-over-graphql-for-v1.md) (REST vs GraphQL) and [ADR-0016](docs/adr/0016-wp-loader-inline-fetch-for-v1.md) (inline-fetch vs npm package) for the connector's key design decisions.
 _Avoid_: integrations panel, sources panel, CMS settings
 _Avoid_: built-in collection, programmatic collection
