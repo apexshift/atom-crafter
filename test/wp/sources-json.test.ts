@@ -2,7 +2,7 @@
 // sources.json reader/writer — Seam 4 tests (file tree shape assertions).
 //
 // Covers: read on missing file, read on corrupt file, round-trip write→read,
-// addSource, updateSource, setEnabled, deleteSource.
+// addSource, updateSource, setEnabled, deleteSource, WpCollectionSchema persistence.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,7 +16,7 @@ import {
   setEnabled,
   deleteSource,
 } from '../../electron/wp/sourcesJson.ts';
-import type { SourceEntry, SourcesFile } from '../../electron/wp/sourcesJson.ts';
+import type { SourceEntry, SourcesFile, WpCollectionSchema } from '../../electron/wp/sourcesJson.ts';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -223,5 +223,43 @@ describe('deleteSource', () => {
     addSource(dir, makeEntry({ id: 'site-1' }));
     deleteSource(dir, 'unknown');
     expect(readSources(dir).sources).toHaveLength(1);
+  });
+});
+
+// ── WpCollectionSchema persistence ───────────────────────────────────────────
+
+describe('WpCollectionSchema persistence', () => {
+  const schema: WpCollectionSchema = {
+    mappings: [
+      { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+      { key: 'content', namespace: 'core', type: 'longtext', label: 'Content', included: true },
+      { key: 'my_field', namespace: 'acf', type: 'text', label: 'My Field', included: false },
+    ],
+    inferredAt: '2026-11-04T12:00:00.000Z',
+  };
+
+  test('round-trips a SourceEntry with schemas through writeSources → readSources', () => {
+    const dir = makeTmp();
+    const entry = makeEntry({ schemas: { posts: schema } });
+    const file: SourcesFile = { version: 1, sources: [entry] };
+    writeSources(dir, file);
+    expect(readSources(dir)).toEqual(file);
+  });
+
+  test('a SourceEntry without schemas reads without error (backward compat)', () => {
+    const dir = makeTmp();
+    const entry = makeEntry(); // no schemas field
+    addSource(dir, entry);
+    const sources = readSources(dir).sources;
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.schemas).toBeUndefined();
+  });
+
+  test('updateSource with a schemas patch persists the schema on next readSources', () => {
+    const dir = makeTmp();
+    addSource(dir, makeEntry({ id: 'site-1' }));
+    updateSource(dir, 'site-1', { schemas: { posts: schema } });
+    const sources = readSources(dir).sources;
+    expect(sources[0]?.schemas).toEqual({ posts: schema });
   });
 });

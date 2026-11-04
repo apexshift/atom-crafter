@@ -7,12 +7,28 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import type { PageNode } from './wpRestClient.ts';
+import type { CmsFieldType } from '../../src/schema/cmsSchema.ts';
 
 export type { PageNode };
 
 export interface WpContentTypeRef {
   restBase: string;
   label: string;
+}
+
+export type WpFieldNamespace = 'core' | 'acf';
+
+export interface WpFieldMapping {
+  key: string;
+  namespace: WpFieldNamespace;
+  type: Exclude<CmsFieldType, 'code'>;
+  label: string;
+  included: boolean;
+}
+
+export interface WpCollectionSchema {
+  mappings: WpFieldMapping[];
+  inferredAt: string; // ISO 8601 timestamp
 }
 
 export interface SourceEntry {
@@ -23,6 +39,7 @@ export interface SourceEntry {
   enabled?: boolean;
   contentTypes: WpContentTypeRef[];
   pages?: PageNode[];
+  schemas?: Record<string, WpCollectionSchema>;
 }
 
 export interface SourcesFile {

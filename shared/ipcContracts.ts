@@ -7,6 +7,7 @@
 // they describe how the renderer wraps a call, not what a channel sends.
 
 import type { FrameworkSettings } from './frameworkSettings';
+import type { CmsFieldType } from '../src/schema/cmsSchema.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -518,6 +519,21 @@ export type CssRenameVariablesPair = { from: string; to: string };
 // WordPress connector
 export type WpContentTypeRef = { restBase: string; label: string };
 
+export type WpFieldNamespace = 'core' | 'acf';
+
+export type WpFieldMapping = {
+  key: string;
+  namespace: WpFieldNamespace;
+  type: Exclude<CmsFieldType, 'code'>;
+  label: string;
+  included: boolean;
+};
+
+export type WpCollectionSchema = {
+  mappings: WpFieldMapping[];
+  inferredAt: string; // ISO 8601 timestamp
+};
+
 export type PageNode = {
   id: number;
   slug: string;
@@ -565,6 +581,7 @@ export type WpSourceEntry = {
   enabled?: boolean;
   contentTypes: WpContentTypeRef[];
   pages?: PageNode[];
+  schemas?: Record<string, WpCollectionSchema>;
 };
 
 export type WpSourcesResult = {
