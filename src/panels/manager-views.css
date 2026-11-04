@@ -129,7 +129,6 @@
   flex-shrink: 0;
 }
 
-
 /* Assets panel (public/) */
 /* Assets panel (public/) */
 .asset-crumbs {
@@ -436,7 +435,6 @@
   margin-top: 8px;
   justify-content: center;
 }
-
 
 /* Framework panel header chrome (mixed with panel chrome above) */
 .framework-header-actions {
@@ -1088,7 +1086,6 @@
   gap: 8px;
 }
 
-
 /* Lists / Pages tree */
 /* ------------------------------------------------------------------ */
 /* Lists                                                               */
@@ -1192,7 +1189,6 @@
   font-size: 12px;
   font-weight: 500;
 }
-
 
 /* Asset-pick mode + Palette */
 /* Assets panel while a field is waiting for a pick. */
@@ -1600,7 +1596,7 @@
   user-select: none;
 }
 .slot-divider::after {
-  content: '';
+  content: "";
   flex: 1;
   height: 1px;
   background: var(--color-border-subtle);
@@ -1727,7 +1723,6 @@
   line-height: 1.5;
 }
 
-
 /* CMS */
 /* ------------------------------------------------------------------ */
 /* CMS — JSON under src/ edited as collections                         */
@@ -1762,11 +1757,11 @@
 
 .cms-collection {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 6px 0 8px;
-  border-radius: 4px;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--space-2);
   cursor: pointer;
   color: var(--color-text-secondary);
 }
@@ -1781,6 +1776,24 @@
 .cms-collection.broken {
   color: var(--cms-collection-color-error);
 }
+
+.cms-collection__head,
+.cms-collection__body {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.cms-collection__head__title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .cms-collection input {
   height: 24px;
   padding: 2px 6px;
@@ -2936,7 +2949,6 @@
   color: var(--color-text-tertiary);
 }
 
-
 /* Variables sheet */
 /* Variables sheet -----------------------------------------------------------
    The same sheet the CMS uses, with a table in it. Columns are either the
@@ -3365,7 +3377,6 @@
 .var-input:focus {
   border-color: var(--color-selection-bg);
 }
-
 
 /* History panel */
 /* ------------------------------------------------------------------ */
@@ -3844,4 +3855,3 @@
   cursor: pointer;
   line-height: 1;
 }
-

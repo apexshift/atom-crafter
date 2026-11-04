@@ -6,11 +6,30 @@ import { labelize } from '../schema/cmsSchema.js';
 
 type WpEntry = Record<string, unknown>;
 
-/** Fields shown first in the detail view. */
+/** Core WP REST fields shown first. */
 const PRIORITY_FIELDS = ['title', 'slug', 'date', 'status', 'link', 'excerpt', 'content'];
 
-/** Fields to suppress (too noisy or already represented). */
-const SUPPRESS_FIELDS = new Set(['_links', 'guid', 'yoast_head', 'yoast_head_json', 'yoast_breadcrumbs']);
+/**
+ * Plugin namespaces that contain custom field objects — flattened into their
+ * own labelled section in the detail view.
+ *   acf          → Advanced Custom Fields
+ *   meta         → Metabox / WP core meta
+ *   yoast_head_json → Yoast SEO structured data
+ *   rank_math    → RankMath SEO
+ *   rank_math_seo→ RankMath (alternate key)
+ */
+const PLUGIN_SECTIONS: { key: string; label: string }[] = [
+  { key: 'acf',             label: 'ACF' },
+  { key: 'meta',            label: 'Meta' },
+  { key: 'yoast_head_json', label: 'Yoast SEO' },
+  { key: 'rank_math',       label: 'RankMath' },
+  { key: 'rank_math_seo',   label: 'RankMath SEO' },
+];
+
+const PLUGIN_KEYS = new Set(PLUGIN_SECTIONS.map((s) => s.key));
+
+/** Fields to suppress entirely — raw HTML blobs and internal WP noise. */
+const SUPPRESS_FIELDS = new Set(['_links', 'guid', 'yoast_head', 'yoast_breadcrumbs']);
 
 function titleOf(entry: WpEntry, index: number): string {
   if (typeof entry['title'] === 'string' && entry['title']) return entry['title'];
@@ -19,7 +38,6 @@ function titleOf(entry: WpEntry, index: number): string {
   return `Entry ${index + 1}`;
 }
 
-/** Strip HTML tags and trim for display. */
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
 }
@@ -28,16 +46,15 @@ function asDisplayString(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return JSON.stringify(value);
+  return '';
 }
 
-function FieldRow({ label, value }: { label: string; value: unknown }) {
+function FieldRow({ label, value, htmlFields }: { label: string; value: unknown; htmlFields?: boolean }) {
   if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'object') return null; // skip nested objects
+  if (typeof value === 'object' || Array.isArray(value)) return null;
 
   let display = asDisplayString(value);
-  // Strip HTML for content-heavy fields
-  if (label === 'content' || label === 'excerpt') {
+  if (htmlFields || label === 'content' || label === 'excerpt') {
     display = stripHtml(display);
   }
   if (!display) return null;
@@ -49,6 +66,26 @@ function FieldRow({ label, value }: { label: string; value: unknown }) {
       </div>
       <div className="content-read">{display}</div>
     </div>
+  );
+}
+
+/** Renders a flat plugin namespace (acf, yoast_head_json, etc.) as a labelled section. */
+function PluginSection({ label, data }: { label: string; data: unknown }) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const fields = Object.entries(data as Record<string, unknown>).filter(([, v]) =>
+    v !== null && v !== undefined && v !== '' && typeof v !== 'object' && !Array.isArray(v)
+  );
+  if (!fields.length) return null;
+
+  return (
+    <>
+      <div className="cms-field-group-label" style={{ padding: '8px 12px 2px', fontSize: '11px', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        {label}
+      </div>
+      {fields.map(([key, value]) => (
+        <FieldRow key={key} label={key} value={value} />
+      ))}
+    </>
   );
 }
 
@@ -86,9 +123,7 @@ export default function WpCollectionView({
     setSel(0);
   }, [sourceId, restBase]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
     setSel(0);
@@ -110,12 +145,19 @@ export default function WpCollectionView({
 
   const entry = allEntries[sel] ?? null;
 
-  const orderedFields = useMemo(() => {
+  // Core scalar fields (priority first, then rest, excluding plugin namespaces + suppressed)
+  const coreFields = useMemo(() => {
     if (!entry) return [];
-    const keys = Object.keys(entry).filter((k) => !SUPPRESS_FIELDS.has(k));
+    const excluded = new Set([...SUPPRESS_FIELDS, ...PLUGIN_KEYS, ...PRIORITY_FIELDS]);
     const prioritized = PRIORITY_FIELDS.filter((k) => k in entry);
-    const rest = keys.filter((k) => !PRIORITY_FIELDS.includes(k));
+    const rest = Object.keys(entry).filter((k) => !excluded.has(k) && typeof entry[k] !== 'object');
     return [...prioritized, ...rest];
+  }, [entry]);
+
+  // Plugin sections present in this entry
+  const pluginSections = useMemo(() => {
+    if (!entry) return [];
+    return PLUGIN_SECTIONS.filter((s) => s.key in entry && entry[s.key] !== null);
   }, [entry]);
 
   return (
@@ -154,11 +196,7 @@ export default function WpCollectionView({
                 />
               </div>
             )}
-            <div
-              className="cms-item-list"
-              role="listbox"
-              aria-label={`${labelize(name)} entries`}
-            >
+            <div className="cms-item-list" role="listbox" aria-label={`${labelize(name)} entries`}>
               {filtered.map(({ entry: row, index }) => (
                 <div
                   key={index}
@@ -196,9 +234,15 @@ export default function WpCollectionView({
               <span>WordPress — read-only</span>
             </div>
           )}
-          {entry && orderedFields.map((key) => (
+
+          {entry && coreFields.map((key) => (
             <FieldRow key={key} label={key} value={entry[key]} />
           ))}
+
+          {entry && pluginSections.map((section) => (
+            <PluginSection key={section.key} label={section.label} data={entry[section.key]} />
+          ))}
+
           {!entry && entries !== null && !error && (
             <div className="props-empty">Select an entry to view its fields.</div>
           )}

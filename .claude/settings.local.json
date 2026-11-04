@@ -220,7 +220,28 @@
       "Read(//Users/aaron/Sites/astro/agent-demo.astro/src/pages/**)",
       "Bash(grep -rn \"backOutOfComponent\" /Users/aaron/ai-projects/atom-crafter/src/shortcuts/registry* /Users/aaron/ai-projects/atom-crafter/src/shortcuts/commands*)",
       "Bash(ls CHANGELOG*)",
-      "Bash(xargs kill:*)"
+      "Bash(xargs kill:*)",
+      "Bash(grep:*)",
+      "Bash(ls /Users/aaron/ai-projects/atom-crafter/vitest*)",
+      "Bash(ls /Users/aaron/ai-projects/atom-crafter/*.config.*)",
+      "Bash(npm version:*)",
+      "Bash(npx tsx:*)",
+      "Bash(ls /Users/aaron/ai-projects/atom-crafter/test/insert-target*.test.*)",
+      "Bash(ls:*)",
+      "Bash(ssh -T git@github.com)",
+      "Bash(DataSourcesPanel.tsx)",
+      "Bash(src/ui/manager-views/data-sources.ts)",
+      "Bash(find:*)",
+      "Bash(kill 29223)",
+      "Bash(VITE_DEV_SERVER_URL=http://localhost:5173 node scripts/dev-electron.mjs --remote-debugging-port=9222)",
+      "Bash(pkill -f \"Electron.*atom-crafter\\\\|electron.*atom-crafter\")",
+      "Bash(kill 34986)",
+      "Bash(npm run:*)",
+      "Bash(echo \"Started PID $!\")",
+      "Bash(echo \"Supervisor PID $!\")",
+      "Bash(npx astro:*)",
+      "mcp__chrome-devtools__select_page",
+      "mcp__chrome-devtools__list_console_messages"
     ]
   }
 }
