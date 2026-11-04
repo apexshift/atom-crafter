@@ -404,21 +404,18 @@ export default function CmsPanel({
           <div
             key={row.key}
             className={`cms-collection ${selectedContent === row.collectionName ? 'on' : ''}`}
-            role={row.navigable ? 'button' : undefined}
-            tabIndex={row.navigable ? 0 : undefined}
-            onClick={row.navigable ? () => onSelectContent(row.collectionName) : undefined}
-            onKeyDown={row.navigable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectContent(row.collectionName); } } : undefined}
+            role="button"
+            tabIndex={0}
+            onClick={() => row.navigable ? onSelectContent(row.collectionName) : onOpenDataSources?.()}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.navigable ? onSelectContent(row.collectionName) : onOpenDataSources?.(); } }}
             title={row.navigable ? 'WordPress — read-only' : 'Sync content types in Data Sources to browse entries'}
-            style={row.navigable ? undefined : { cursor: 'default' }}
           >
             <HideIcon size={14} />
             <span className="cms-collection-name">{row.label}</span>
             <span className="badge">WP</span>
-            {row.navigable && (
-              <span className="cms-collection-chevron">
-                <ChevronRightIcon size={10} />
-              </span>
-            )}
+            <span className="cms-collection-chevron">
+              <ChevronRightIcon size={10} />
+            </span>
           </div>
         ))}
 
