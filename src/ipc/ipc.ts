@@ -2,7 +2,11 @@ import type {
   WpTestRequest,
   WpSaveRequest,
   WpIdRequest,
+  WpSourceEntry,
+  WpSourcesResult,
 } from '../../shared/ipcContracts';
+
+export type { WpSourceEntry, WpSourcesResult };
 import type {
   ProjectDialogResult,
   ProjectCreateStarterRequest,
@@ -379,6 +383,7 @@ export const ipc = {
     listModelFiles: () => invoke(() => window.bridge.breakpointsListModelFiles(), 'breakpoints/unknown'),
   },
   wordpress: {
+    readSources: () => invoke(() => window.bridge.wordpressReadSources(), 'wordpress/unknown'),
     test:        (payload: WpTestRequest) => invoke(() => window.bridge.wordpressTest(payload), 'wordpress/unknown'),
     save:        (payload: WpSaveRequest) => invoke(() => window.bridge.wordpressSave(payload), 'wordpress/unknown'),
     disable:     (payload: WpIdRequest) => invoke(() => window.bridge.wordpressDisable(payload), 'wordpress/unknown'),
@@ -386,6 +391,7 @@ export const ipc = {
     remove:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressRemove(payload), 'wordpress/unknown'),
     sync:        (payload: WpIdRequest) => invoke(() => window.bridge.wordpressSync(payload), 'wordpress/unknown'),
     collections: (payload?: unknown) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
+    onChanged:   (cb: () => void) => window.bridge.onWpChanged(cb),
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'selection/unknown'),

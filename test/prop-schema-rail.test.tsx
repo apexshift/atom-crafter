@@ -86,6 +86,7 @@ describe('Prop Schema rail (#393)', () => {
       'variables',
       'assets',
       'cms',
+      'data-sources',
       'history',
     ]);
     expect(tabs).not.toContain('prop-schema');
@@ -118,6 +119,7 @@ describe('Prop Schema rail (#393)', () => {
       'variables',
       'assets',
       'cms',
+      'data-sources',
       'history',
     ]);
     // Prop Schema is the first group, followed by Nav and the rest — 6 groups → 5 inter-group dividers.

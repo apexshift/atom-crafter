@@ -539,3 +539,17 @@ export type WpCollectionGroup = {
 };
 
 export type WpCollectionsResult = { collections: WpCollectionGroup[] };
+
+export type WpSourceEntry = {
+  id: string;
+  type: 'wordpress';
+  url: string;
+  label?: string;
+  enabled?: boolean;
+  contentTypes: WpContentTypeRef[];
+};
+
+export type WpSourcesResult = {
+  version: 1;
+  sources: WpSourceEntry[];
+};

@@ -252,12 +252,13 @@ export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
 }
 
 type WordpressChannels = Pick<AvbBridge,
-  | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
-  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections'
+  | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
+  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'onWpChanged'
 >;
 
 export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): WordpressChannels {
   return {
+    wordpressReadSources: async () => ({ version: 1, sources: [] }),
     wordpressTest: resolve,
     wordpressSave: resolve,
     wordpressDisable: resolve,
@@ -265,6 +266,7 @@ export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): 
     wordpressRemove: resolve,
     wordpressSync: resolve,
     wordpressCollections: async () => ({ collections: [] }),
+    onWpChanged: unsub,
     ...overrides,
   };
 }
@@ -424,6 +426,7 @@ export const ipcFake: AvbBridge = {
   breakpointsListModelFiles: async () => ({ files: [] }),
 
   // WordPress headless connector
+  wordpressReadSources: async () => ({ version: 1 as const, sources: [] }),
   wordpressTest: resolve,
   wordpressSave: resolve,
   wordpressDisable: resolve,
@@ -431,6 +434,7 @@ export const ipcFake: AvbBridge = {
   wordpressRemove: resolve,
   wordpressSync: resolve,
   wordpressCollections: async () => ({ collections: [] }),
+  onWpChanged: unsub,
 
   openExternal: resolve,
   pendingProject: resolve,

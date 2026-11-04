@@ -1986,6 +1986,7 @@ if (process.isMainFrame) {
     breakpointsListModelFiles: invoke('breakpoints:listModelFiles'),
 
     // WordPress headless connector
+    wordpressReadSources: invoke('wp:readSources'),
     wordpressTest: invoke('wordpress:test'),
     wordpressSave: invoke('wordpress:save'),
     wordpressDisable: invoke('wordpress:disable'),
@@ -1993,6 +1994,11 @@ if (process.isMainFrame) {
     wordpressRemove: invoke('wordpress:remove'),
     wordpressSync: invoke('wordpress:sync'),
     wordpressCollections: invoke('wordpress:collections'),
+    onWpChanged: (cb: () => void) => {
+      const listener = () => cb();
+      ipcRenderer.on('wp:changed', listener);
+      return () => ipcRenderer.removeListener('wp:changed', listener);
+    },
 
     contentCollections: invoke('content:collections'),
     contentEntries: invoke('content:entries'),

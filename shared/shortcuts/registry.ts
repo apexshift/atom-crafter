@@ -382,6 +382,14 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'toggleDataSourcesPanel',
+    label: 'Data Sources',
+    description: 'Show or hide the Data Sources panel.',
+    keys: ['Alt+D'],
+    category: 'leftRail',
+    scope: ['not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'toggleSiteMapPanel',
     label: 'Site Map',
     description: 'Show or hide the Site Map panel.',

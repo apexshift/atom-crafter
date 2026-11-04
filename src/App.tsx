@@ -85,6 +85,7 @@ import ContentView from "./panels/ContentView.jsx";
 import VariablesPanel from "./panels/VariablesPanel.jsx";
 import FrameworkPanel from "./panels/FrameworkPanel.jsx";
 import IntegrationsPanel from "./panels/IntegrationsPanel.jsx";
+import DataSourcesPanel from "./panels/DataSourcesPanel.jsx";
 import SiteMapPanel from "./panels/SiteMapPanel.jsx";
 import VariablesView from "./panels/VariablesView.jsx";
 import {
@@ -4680,6 +4681,13 @@ export default function App() {
             </Panel.View>
             <Panel.View id="integrations">
                   <IntegrationsPanel project={project} />
+            </Panel.View>
+            <Panel.View id="data-sources">
+                  <DataSourcesPanel
+                    project={project}
+                    showToast={showToast}
+                    onOpenCms={() => setManagerView('manager', 'cms')}
+                  />
             </Panel.View>
             <Panel.View id="history" title={<h2>History</h2>}>
                   <HistoryPanel
