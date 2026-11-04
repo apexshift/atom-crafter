@@ -24,6 +24,7 @@ import {
   fetchCollection,
   fetchPublishedPages,
   type WpFetcher,
+  type PageNode,
 } from './wpRestClient.ts';
 import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
 import { scaffoldProject } from '../scaffold.ts';
@@ -265,14 +266,22 @@ export function registerWp({
   ipcMain.handle('wordpress:save', async (_e, payload: unknown) => {
     const root = requireRoot();
     const { id, url, label, contentTypes } = payload as WpSaveRequest;
+    // Best-effort: fetch page tree at connection time.
+    let pages: PageNode[] = [];
+    try {
+      const pagesResult = await fetchPublishedPages(url, nodeFetch);
+      if (pagesResult.ok) pages = pagesResult.pages;
+    } catch {
+      // Network failure is non-fatal for the save operation.
+    }
     stampSelfWrite(path.join(root, SOURCES_REL));
     if (id) {
-      const patch: Partial<Omit<SourceEntry, 'id'>> = { url, contentTypes };
+      const patch: Partial<Omit<SourceEntry, 'id'>> = { url, contentTypes, pages };
       if (label !== undefined) patch.label = label;
       updateSource(root, id, patch);
     } else {
       const newId = `wp-${Date.now()}`;
-      addSource(root, { id: newId, type: 'wordpress', url, label: label ?? url, enabled: true, contentTypes });
+      addSource(root, { id: newId, type: 'wordpress', url, label: label ?? url, enabled: true, contentTypes, pages });
     }
     regenerateLoader(root);
     send('cms:changed', {});
@@ -317,8 +326,16 @@ export function registerWp({
     if (!entry) throw new Error(`No WP source with id "${id}"`);
     const cptResult = await discoverCpts(entry.url, nodeFetch);
     if (!cptResult.ok) return { ok: false, kind: cptResult.kind };
+    // Also refresh the page tree on every sync (best-effort).
+    let pages: PageNode[] = entry.pages ?? [];
+    try {
+      const pagesResult = await fetchPublishedPages(entry.url, nodeFetch);
+      if (pagesResult.ok) pages = pagesResult.pages;
+    } catch {
+      // Network failure for pages is non-fatal.
+    }
     stampSelfWrite(path.join(root, SOURCES_REL));
-    updateSource(root, id, { contentTypes: cptResult.types });
+    updateSource(root, id, { contentTypes: cptResult.types, pages });
     regenerateLoader(root);
     send('cms:changed', {});
     return { ok: true, contentTypes: cptResult.types };
@@ -372,7 +389,7 @@ export function registerWp({
 
     // Best-effort: fetch published WP pages for individual stubs.
     // A failure here does not abort the project creation.
-    let pages: { id: number; title: string; path: string }[] = [];
+    let pages: PageNode[] = [];
     try {
       const pagesResult = await fetchPublishedPages(url, nodeFetch);
       if (pagesResult.ok) pages = pagesResult.pages;

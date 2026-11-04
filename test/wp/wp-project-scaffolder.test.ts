@@ -5,13 +5,20 @@
 
 import { describe, test, expect } from 'vitest';
 import { generateWpProjectFiles } from '../../electron/wp/wpProjectScaffolder.ts';
+import type { PageNode } from '../../electron/wp/wpRestClient.ts';
 
 const BASE_URL = 'https://example.com';
 
-const PAGES = [
-  { id: 1, title: 'About', path: '/about' },
-  { id: 2, title: 'Team', path: '/about/team' },
-  { id: 3, title: 'Contact', path: '/contact' },
+function makeNode(id: number, slug: string, title: string, parent: number, children: PageNode[] = []): PageNode {
+  return { id, slug, title, link: `${BASE_URL}/${slug}`, parent, children };
+}
+
+// Tree: about (children: team), contact
+const PAGES: PageNode[] = [
+  makeNode(1, 'about', 'About', 0, [
+    makeNode(2, 'team', 'Team', 1),
+  ]),
+  makeNode(3, 'contact', 'Contact', 0),
 ];
 
 const CONTENT_TYPES = [
@@ -62,7 +69,7 @@ describe('generateWpProjectFiles — file tree shape', () => {
       name: 'my-site',
       url: BASE_URL,
       contentTypes: [],
-      pages: [{ id: 1, title: 'About', path: '/about' }],
+      pages: [makeNode(1, 'about', 'About', 0)],
     });
 
     expect(files['src/pages/about.astro']).toContain("getEntry('pagesLoader', 'about')");
@@ -73,7 +80,7 @@ describe('generateWpProjectFiles — file tree shape', () => {
       name: 'my-site',
       url: BASE_URL,
       contentTypes: [],
-      pages: [{ id: 2, title: 'Team', path: '/about/team' }],
+      pages: [makeNode(1, 'about', 'About', 0, [makeNode(2, 'team', 'Team', 1)])],
     });
 
     expect(files['src/pages/about/team.astro']).toContain("getEntry('pagesLoader', 'about/team')");
@@ -136,6 +143,22 @@ describe('generateWpProjectFiles — file tree shape', () => {
     expect(parsed.sources[0]!.enabled).toBe(true);
     expect(parsed.sources[0]!.contentTypes).toHaveLength(2);
     expect(parsed.sources[0]!.type).toBe('wordpress');
+  });
+
+  test('sources.json includes the pages tree', () => {
+    const files = generateWpProjectFiles({
+      name: 'my-site',
+      url: BASE_URL,
+      contentTypes: [],
+      pages: PAGES,
+    });
+
+    const parsed = JSON.parse(files['.atomcrafter/sources.json']!) as {
+      sources: Array<{ pages: unknown[] }>;
+    };
+    // Top-level nodes only stored; children nested inside
+    expect(parsed.sources[0]!.pages).toHaveLength(2);
+    expect((parsed.sources[0]!.pages[0] as { slug: string }).slug).toBe('about');
   });
 
   test('content.config.ts has stable collections export outside the wp markers', () => {

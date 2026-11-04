@@ -6,6 +6,9 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
+import type { PageNode } from './wpRestClient.ts';
+
+export type { PageNode };
 
 export interface WpContentTypeRef {
   restBase: string;
@@ -19,6 +22,7 @@ export interface SourceEntry {
   label?: string;
   enabled?: boolean;
   contentTypes: WpContentTypeRef[];
+  pages?: PageNode[];
 }
 
 export interface SourcesFile {

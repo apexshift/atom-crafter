@@ -516,6 +516,15 @@ export type CssRenameVariablesPair = { from: string; to: string };
 // WordPress connector
 export type WpContentTypeRef = { restBase: string; label: string };
 
+export type PageNode = {
+  id: number;
+  slug: string;
+  title: string;
+  link: string;
+  parent: number;
+  children: PageNode[];
+};
+
 export type WpTestRequest = { url: string };
 export type WpTestResult =
   | { ok: true; contentTypes: WpContentTypeRef[] }
@@ -551,6 +560,7 @@ export type WpSourceEntry = {
   label?: string;
   enabled?: boolean;
   contentTypes: WpContentTypeRef[];
+  pages?: PageNode[];
 };
 
 export type WpSourcesResult = {

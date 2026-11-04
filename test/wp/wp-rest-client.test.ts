@@ -156,13 +156,14 @@ describe('discoverCpts', () => {
     expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
   });
 
-  test('strips all 9 internal types from results', async () => {
+  test('strips all 10 internal types (including page) from results', async () => {
     const result = await discoverCpts('https://example.com', always(makeRes(200, WP_TYPES_BODY)));
     if (!result.ok) throw new Error('expected ok');
     const restBases = result.types.map((t) => t.restBase);
     // Internal types must not appear
     expect(restBases).not.toContain('media');
     expect(restBases).not.toContain('menu-items');
+    expect(restBases).not.toContain('pages');
     expect(restBases).not.toContain('blocks');
     expect(restBases).not.toContain('templates');
     expect(restBases).not.toContain('template-parts');
@@ -176,8 +177,9 @@ describe('discoverCpts', () => {
     const result = await discoverCpts('https://example.com', always(makeRes(200, WP_TYPES_BODY)));
     if (!result.ok) throw new Error('expected ok');
     expect(result.types).toContainEqual({ restBase: 'posts', label: 'Posts' });
-    expect(result.types).toContainEqual({ restBase: 'pages', label: 'Pages' });
     expect(result.types).toContainEqual({ restBase: 'projects', label: 'Projects' });
+    // `page` slug is in the denylist — pages restBase must not appear
+    expect(result.types.map((t) => t.restBase)).not.toContain('pages');
   });
 
   test('uses rest_base not the slug key', async () => {
@@ -227,50 +229,85 @@ describe('fetchPublishedPages', () => {
     expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
   });
 
-  test('builds root-level page paths correctly', async () => {
+  test('parent=0 pages are returned as top-level nodes', async () => {
     const pages = [
-      { id: 1, slug: 'home', parent: 0, title: { rendered: 'Home' } },
-      { id: 2, slug: 'about', parent: 0, title: { rendered: 'About' } },
+      { id: 1, slug: 'home', parent: 0, link: 'https://example.com/home', title: { rendered: 'Home' } },
+      { id: 2, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
     ];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/home' }));
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/about' }));
+    expect(result.pages).toHaveLength(2);
+    expect(result.pages.map((p) => p.slug)).toContain('home');
+    expect(result.pages.map((p) => p.slug)).toContain('about');
   });
 
-  test('builds nested page paths from parent IDs', async () => {
+  test('builds nested tree from parent IDs', async () => {
     const pages = [
-      { id: 1, slug: 'about', parent: 0, title: { rendered: 'About' } },
-      { id: 2, slug: 'team', parent: 1, title: { rendered: 'Team' } },
-      { id: 3, slug: 'leadership', parent: 2, title: { rendered: 'Leadership' } },
+      { id: 1, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
+      { id: 2, slug: 'team', parent: 1, link: 'https://example.com/about/team', title: { rendered: 'Team' } },
+      { id: 3, slug: 'leadership', parent: 2, link: 'https://example.com/about/team/leadership', title: { rendered: 'Leadership' } },
     ];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/about/team' }));
-    expect(result.pages).toContainEqual(
-      expect.objectContaining({ path: '/about/team/leadership' }),
-    );
+    // Only one top-level node
+    expect(result.pages).toHaveLength(1);
+    expect(result.pages[0]!.slug).toBe('about');
+    // Child nested under about
+    expect(result.pages[0]!.children).toHaveLength(1);
+    expect(result.pages[0]!.children[0]!.slug).toBe('team');
+    // Grandchild nested under team
+    expect(result.pages[0]!.children[0]!.children[0]!.slug).toBe('leadership');
   });
 
-  test('caps at 20 published pages', async () => {
+  test('fetches all pages when X-WP-TotalPages > 1 (pagination loop)', async () => {
+    const page1 = [{ id: 1, slug: 'page-1', parent: 0, link: '', title: { rendered: 'Page 1' } }];
+    const page2 = [{ id: 2, slug: 'page-2', parent: 0, link: '', title: { rendered: 'Page 2' } }];
+    const fetcher: WpFetcher = (url) => {
+      if (url.includes('&page=1')) return Promise.resolve(makeRes(200, page1, { 'X-WP-TotalPages': '2' }));
+      if (url.includes('&page=2')) return Promise.resolve(makeRes(200, page2, { 'X-WP-TotalPages': '2' }));
+      return Promise.resolve(makeRes(404, []));
+    };
+    const result = await fetchPublishedPages('https://example.com', fetcher);
+    if (!result.ok) throw new Error('expected ok');
+    const slugs = result.pages.map((p) => p.slug);
+    expect(slugs).toContain('page-1');
+    expect(slugs).toContain('page-2');
+  });
+
+  test('returns all pages (no client-side cap) for large sites', async () => {
     const pages = Array.from({ length: 30 }, (_, i) => ({
       id: i + 1,
       slug: `page-${i + 1}`,
       parent: 0,
+      link: '',
       title: { rendered: `Page ${i + 1}` },
     }));
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toHaveLength(20);
-    expect(result.pages[0].path).toBe('/page-1');
-    expect(result.pages[19].path).toBe('/page-20');
+    expect(result.pages).toHaveLength(30);
   });
 
   test('extracts title.rendered from nested title object', async () => {
-    const pages = [{ id: 1, slug: 'home', parent: 0, title: { rendered: 'Welcome Home' } }];
+    const pages = [{ id: 1, slug: 'home', parent: 0, link: '', title: { rendered: 'Welcome Home' } }];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages[0].title).toBe('Welcome Home');
+    expect(result.pages[0]!.title).toBe('Welcome Home');
+  });
+
+  test('includes slug, link, parent and children on each PageNode', async () => {
+    const pages = [
+      { id: 1, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
+    ];
+    const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.pages[0]).toMatchObject({
+      id: 1,
+      slug: 'about',
+      title: 'About',
+      link: 'https://example.com/about',
+      parent: 0,
+      children: [],
+    });
   });
 });
 

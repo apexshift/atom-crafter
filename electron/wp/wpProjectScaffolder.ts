@@ -7,25 +7,20 @@
 
 import { generateLoader, restBaseToIdentifier } from './wpLoaderGenerator.ts';
 import type { WpContentTypeRef } from '../../shared/ipcContracts.ts';
-
-export interface WpPage {
-  id: number;
-  title: string;
-  path: string;
-}
+import type { PageNode } from './wpRestClient.ts';
 
 export interface WpScaffoldOptions {
   name: string;
   url: string;
   contentTypes: WpContentTypeRef[];
-  pages: WpPage[];
+  pages: PageNode[];
 }
 
 // Markers used to let the app locate and update the WP block later.
 const WP_MARKER_BEGIN = '// @atomcrafter:wp-begin';
 const WP_MARKER_END = '// @atomcrafter:wp-end';
 
-function sourcesJson(url: string, contentTypes: WpContentTypeRef[], id: string): string {
+function sourcesJson(url: string, contentTypes: WpContentTypeRef[], id: string, pages: PageNode[]): string {
   const hostname = (() => {
     try { return new URL(url).hostname; } catch { return url; }
   })();
@@ -40,6 +35,7 @@ function sourcesJson(url: string, contentTypes: WpContentTypeRef[], id: string):
           label: hostname,
           enabled: true,
           contentTypes,
+          pages,
         },
       ],
     },
@@ -190,7 +186,7 @@ export function generateWpProjectFiles(opts: WpScaffoldOptions): Record<string, 
 
   // ── Core WP files ─────────────────────────────────────────────────────────
 
-  files[posix(['.atomcrafter', 'sources.json'])] = sourcesJson(url, contentTypes, id);
+  files[posix(['.atomcrafter', 'sources.json'])] = sourcesJson(url, contentTypes, id, pages);
 
   // The SourceEntry type in sourcesJson.ts mirrors WpContentTypeRef exactly.
   const loaderEntry = {
@@ -209,11 +205,25 @@ export function generateWpProjectFiles(opts: WpScaffoldOptions): Record<string, 
 
   files[posix(['src', 'pages', '[...slug].astro'])] = catchAllPage();
 
-  // ── Individual WP page stubs (up to 20) ───────────────────────────────────
+  // ── Individual WP page stubs (up to 20, driven by tree) ──────────────────
 
-  for (const page of pages) {
-    // path is like "/about" or "/about/team"; strip leading slash
-    const stripped = page.path.replace(/^\//, '');
+  /** Walk the page tree depth-first, collecting full slug paths. */
+  function collectPaths(nodes: PageNode[], prefix = ''): string[] {
+    const paths: string[] = [];
+    for (const node of nodes) {
+      const fullPath = prefix ? `${prefix}/${node.slug}` : node.slug;
+      paths.push(fullPath);
+      if (node.children.length > 0) {
+        paths.push(...collectPaths(node.children, fullPath));
+      }
+    }
+    return paths;
+  }
+
+  const PAGE_STUB_CAP = 20;
+  const pagePaths = collectPaths(pages).slice(0, PAGE_STUB_CAP);
+
+  for (const stripped of pagePaths) {
     if (!stripped) continue;
     // Build the Astro file path: src/pages/{full/path}.astro
     const segments = stripped.split('/');
