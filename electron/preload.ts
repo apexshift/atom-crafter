@@ -1995,6 +1995,7 @@ if (process.isMainFrame) {
     wordpressRemove: invoke('wordpress:remove'),
     wordpressSync: invoke('wordpress:sync'),
     wordpressCollections: invoke('wordpress:collections'),
+    wordpressScaffoldProject: invoke('wordpress:scaffoldProject'),
     onWpChanged: (cb: () => void) => {
       const listener = () => cb();
       ipcRenderer.on('wp:changed', listener);

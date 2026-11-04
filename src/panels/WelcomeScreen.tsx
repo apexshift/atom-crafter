@@ -5,6 +5,7 @@ import { ipc } from '../ipc/ipc';
 import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
+import WpWizard from './WpWizard.tsx';
 
 export interface RecentProject {
   path: string;
@@ -37,6 +38,8 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
   const [newProjectDir, setNewProjectDir] = useState<string | null>(null);
   // Where a site started from a template should go, once the folder is chosen.
   const [starterDir, setStarterDir] = useState<string | null>(null);
+  // Where a WordPress Headless project should go, once the folder is chosen.
+  const [wpDir, setWpDir] = useState<string | null>(null);
   // Which cards are having their picture retaken. Nothing is announced about
   // it: a thumbnail being out of date is the app's problem, not something to
   // put a badge on and ask the user to deal with.
@@ -124,6 +127,26 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
     setNewProjectDir(result.projectPath);
   };
 
+  // A WordPress Headless project: a guided setup collecting the site name,
+  // WordPress URL, and content types before scaffolding the project.
+  const startWordpressHeadless = async () => {
+    setError(null);
+    const parentResult = await ipc.project.parentDialog();
+    if (!parentResult.ok) {
+      setError(parentResult.error.message);
+      return;
+    }
+    const result = parentResult.value;
+    if (result.canceled) return;
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    const parentPath = result.parentPath;
+    if (typeof parentPath !== 'string') return;
+    setWpDir(parentPath);
+  };
+
   // A site built on Lumos: the framework's own scaffolder, run in a folder of
   // their choosing under a name of their choosing. The empty-Astro path above
   // is untouched — this is the other way in, not a replacement for it.
@@ -170,6 +193,9 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
           {/* Under the two, not beside them: it is the way in for somebody who
               wants none of what the others offer, and a third button in the row
               made the choice look like three of a kind. */}
+          <button className="quiet" onClick={() => void startWordpressHeadless()}>
+            WordPress Headless…
+          </button>
           <button className="quiet" onClick={createNew}>
             Empty Astro project…
           </button>
@@ -232,6 +258,18 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
           onDone={(dir) => {
             setStarterDir(null);
             showToast('Site created', 'success');
+            onOpen(dir);
+          }}
+        />
+      )}
+
+      {wpDir && (
+        <WpWizard
+          parentPath={wpDir}
+          onClose={() => setWpDir(null)}
+          onDone={(dir) => {
+            setWpDir(null);
+            showToast('WordPress project created', 'success');
             onOpen(dir);
           }}
         />

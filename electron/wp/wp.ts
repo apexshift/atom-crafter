@@ -22,13 +22,17 @@ import {
   testConnection,
   discoverCpts,
   fetchCollection,
+  fetchPublishedPages,
   type WpFetcher,
 } from './wpRestClient.ts';
+import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
+import { scaffoldProject } from '../scaffold.ts';
 import type {
   WpTestRequest,
   WpSaveRequest,
   WpIdRequest,
   WpCollectionGroup,
+  WpScaffoldProjectRequest,
 } from '../../shared/ipcContracts.ts';
 
 const requireFromHere = createRequire(__filename);
@@ -334,6 +338,86 @@ export function registerWp({
       }
     }
     return { collections };
+  });
+
+  // Valid folder name: letters, numbers, dashes, dots, underscores.
+  const NAME_RE = /^[A-Za-z0-9._-]+$/;
+
+  ipcMain.handle('wordpress:scaffoldProject', async (_e, payload: unknown) => {
+    const { name, parentPath, url, contentTypes } = (payload ?? {}) as WpScaffoldProjectRequest;
+
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new Error('Give the site a name.');
+    }
+    if (!NAME_RE.test(name.trim())) {
+      throw new Error('Use letters, numbers, dashes, dots or underscores for the folder name.');
+    }
+    if (typeof parentPath !== 'string' || !fs.existsSync(parentPath)) {
+      throw new Error('Choose where the site should go first.');
+    }
+    if (typeof url !== 'string' || !url.trim()) {
+      throw new Error('A WordPress URL is required.');
+    }
+
+    const folder = name.trim();
+    const dir = path.join(parentPath, folder);
+    if (fs.existsSync(dir)) {
+      throw new Error(`${folder} already exists in that folder.`);
+    }
+
+    fs.mkdirSync(dir, { recursive: true });
+
+    // Write the base Astro scaffold (package.json, layouts, components, etc.)
+    scaffoldProject(dir, folder);
+
+    // Best-effort: fetch published WP pages for individual stubs.
+    // A failure here does not abort the project creation.
+    let pages: { id: number; title: string; path: string }[] = [];
+    try {
+      const pagesResult = await fetchPublishedPages(url, nodeFetch);
+      if (pagesResult.ok) pages = pagesResult.pages;
+    } catch {
+      // Network unavailable or WP unreachable — proceed with no page stubs.
+    }
+
+    // Generate WP-specific files (pure function).
+    const wpFiles = generateWpProjectFiles({
+      name: folder,
+      url,
+      contentTypes: Array.isArray(contentTypes) ? contentTypes : [],
+      pages,
+    });
+
+    for (const [rel, content] of Object.entries(wpFiles)) {
+      const abs = path.join(dir, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      stampSelfWrite(abs);
+      fs.writeFileSync(abs, content, 'utf8');
+    }
+
+    // Initialise a git history if one doesn't exist yet.
+    if (!fs.existsSync(path.join(dir, '.git'))) {
+      try {
+        const { spawn: spawnGit } = await import('node:child_process');
+        const git = (args: string[]) =>
+          new Promise<void>((resolve, reject) => {
+            const proc = spawnGit('git', args, { cwd: dir });
+            proc.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`git exit ${code}`))));
+            proc.on('error', reject);
+          });
+        await git(['init', '-b', 'main']);
+        await git(['add', '-A']);
+        await git([
+          '-c', 'user.name=AtomCrafter',
+          '-c', 'user.email=noreply@atomcrafter.app',
+          'commit', '-m', `Start ${folder} with WordPress Headless`,
+        ]);
+      } catch {
+        // Git failure is non-fatal — the project still works without history.
+      }
+    }
+
+    return { ok: true as const, projectPath: dir };
   });
 }
 

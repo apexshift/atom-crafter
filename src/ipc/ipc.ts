@@ -4,6 +4,8 @@ import type {
   WpIdRequest,
   WpSourceEntry,
   WpSourcesResult,
+  WpScaffoldProjectRequest,
+  WpScaffoldProjectResult,
 } from '../../shared/ipcContracts';
 
 export type { WpSourceEntry, WpSourcesResult };
@@ -391,8 +393,9 @@ export const ipc = {
     enable:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressEnable(payload), 'wordpress/unknown'),
     remove:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressRemove(payload), 'wordpress/unknown'),
     sync:        (payload: WpIdRequest) => invoke(() => window.bridge.wordpressSync(payload), 'wordpress/unknown'),
-    collections: (payload?: unknown) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
-    onChanged:   (cb: () => void) => typeof window.bridge?.onWpChanged === 'function' ? window.bridge.onWpChanged(cb) : () => {},
+    collections:      (payload?: unknown) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
+    scaffoldProject:  (payload: WpScaffoldProjectRequest) => invoke<WpScaffoldProjectResult>(() => window.bridge.wordpressScaffoldProject(payload), 'wordpress/unknown'),
+    onChanged:        (cb: () => void) => typeof window.bridge?.onWpChanged === 'function' ? window.bridge.onWpChanged(cb) : () => {},
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'selection/unknown'),

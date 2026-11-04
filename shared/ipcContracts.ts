@@ -557,3 +557,15 @@ export type WpSourcesResult = {
   version: 1;
   sources: WpSourceEntry[];
 };
+
+export type WpScaffoldProjectRequest = {
+  name: string;
+  parentPath: string;
+  url: string;
+  contentTypes: WpContentTypeRef[];
+};
+
+export type WpScaffoldProjectResult = {
+  ok: true;
+  projectPath: string;
+};
