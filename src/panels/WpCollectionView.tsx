@@ -1,18 +1,27 @@
+// consumer: center-frame panel for a WordPress collection (read-only entry list + detail)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ipc } from '../ipc/ipc';
-import { ChevronRightIcon, CloseIcon } from '../icons/index.ts';
+import { ChevronRightIcon, CloseIcon, HideIcon } from '../icons/index.ts';
 import { labelize } from '../schema/cmsSchema.js';
 
 type WpEntry = Record<string, unknown>;
 
-/** Fields that make sense to display at the top of the detail view. */
-const PRIORITY_FIELDS = ['title', 'slug', 'date', 'status', 'link'];
+/** Fields shown first in the detail view. */
+const PRIORITY_FIELDS = ['title', 'slug', 'date', 'status', 'link', 'excerpt', 'content'];
+
+/** Fields to suppress (too noisy or already represented). */
+const SUPPRESS_FIELDS = new Set(['_links', 'guid', 'yoast_head', 'yoast_head_json', 'yoast_breadcrumbs']);
 
 function titleOf(entry: WpEntry, index: number): string {
   if (typeof entry['title'] === 'string' && entry['title']) return entry['title'];
   if (typeof entry['slug'] === 'string' && entry['slug']) return entry['slug'];
   if (typeof entry['id'] !== 'undefined') return String(entry['id']);
   return `Entry ${index + 1}`;
+}
+
+/** Strip HTML tags and trim for display. */
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, '').trim();
 }
 
 function asDisplayString(value: unknown): string {
@@ -23,12 +32,22 @@ function asDisplayString(value: unknown): string {
 }
 
 function FieldRow({ label, value }: { label: string; value: unknown }) {
-  const display = asDisplayString(value);
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'object') return null; // skip nested objects
+
+  let display = asDisplayString(value);
+  // Strip HTML for content-heavy fields
+  if (label === 'content' || label === 'excerpt') {
+    display = stripHtml(display);
+  }
   if (!display) return null;
+
   return (
-    <div className="content-field">
-      <label className="content-field-label">{labelize(label)}</label>
-      <div className="content-field-value">{display}</div>
+    <div className="cms-field text">
+      <div className="cms-field-head">
+        <label>{labelize(label)}</label>
+      </div>
+      <div className="content-read">{display}</div>
     </div>
   );
 }
@@ -93,20 +112,18 @@ export default function WpCollectionView({
 
   const orderedFields = useMemo(() => {
     if (!entry) return [];
-    const keys = Object.keys(entry);
+    const keys = Object.keys(entry).filter((k) => !SUPPRESS_FIELDS.has(k));
     const prioritized = PRIORITY_FIELDS.filter((k) => k in entry);
     const rest = keys.filter((k) => !PRIORITY_FIELDS.includes(k));
     return [...prioritized, ...rest];
   }, [entry]);
 
-  if (hidden) return null;
-
   return (
-    <div className="cms-content">
+    <div className={`cms-view content-view ${hidden ? 'hidden' : ''}`}>
       <div className="cms-items">
         <div className="cms-items-head">
           <span className="cms-items-title">{labelize(name)}</span>
-          <span className="cms-items-badge">WP · read-only</span>
+          <span className="content-count">{allEntries.length}</span>
         </div>
 
         {entries === null && !error && (
@@ -173,6 +190,12 @@ export default function WpCollectionView({
         </div>
 
         <div className="cms-detail-body">
+          {entry && (
+            <div className="content-banner">
+              <HideIcon size={12} />
+              <span>WordPress — read-only</span>
+            </div>
+          )}
           {entry && orderedFields.map((key) => (
             <FieldRow key={key} label={key} value={entry[key]} />
           ))}

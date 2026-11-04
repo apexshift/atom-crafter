@@ -102,7 +102,6 @@
     "panels/VariablesPanel.tsx",
     "panels/VariablesView.tsx",
     "panels/WelcomeScreen.tsx",
-    "panels/WpCollectionView.tsx",
     "panels/gitConflictModel.ts",
     "panels/propAttributes.tsx",
     "panels/propBindings.tsx",
