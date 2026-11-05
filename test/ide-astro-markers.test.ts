@@ -31,6 +31,25 @@ beforeAll(async () => {
       }),
     });
   }
+  // jsdom has no Worker. Creating the shadow TS model makes Monaco's
+  // TypeScript mode spin up its language-service worker for diagnostics;
+  // without this, `new Worker` throws as an unhandled rejection that lands on
+  // whichever test is running and fails the CI shard. These tests set markers
+  // themselves and never need the worker, so a silent one is enough — its
+  // requests simply never answer.
+  if (typeof (globalThis as { Worker?: unknown }).Worker !== 'function') {
+    Object.defineProperty(globalThis, 'Worker', {
+      configurable: true,
+      value: class SilentWorker {
+        onmessage: unknown = null;
+        onerror: unknown = null;
+        postMessage() {}
+        terminate() {}
+        addEventListener() {}
+        removeEventListener() {}
+      },
+    });
+  }
   monaco = await import('monaco-editor');
 }, 30_000);
 

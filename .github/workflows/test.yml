@@ -80,3 +80,22 @@ jobs:
       # times the minutes. Verified: with `--` this reports 147 files, without
       # it 37.
       - run: pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The release build type-checks the main, preload and morph-client programs
+  # (`tsc -b` in `pnpm run build`) — and nothing else in CI did. A type error
+  # there passed every test shard, merged, and only failed when a release tag
+  # was pushed (v0.2.9: cmsSchema.ts under exactOptionalPropertyTypes). Same
+  # command as the build, minus the vite bundle, so a PR finds out first.
+  build-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b tsconfig.main.json tsconfig.preload.json tsconfig.morphClient.json
