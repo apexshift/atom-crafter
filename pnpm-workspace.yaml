@@ -9,7 +9,8 @@ allowBuilds:
   node-pty: true
 minimumReleaseAgeExclude:
   - electron-to-chromium@1.5.424
-  - "@rolldown/*"
+  - '@rolldown/*'
+  - joi@18.3.2
 overrides:
   "@codemirror/state": "$@codemirror/state"
   dompurify: "^3.4.17"

@@ -241,7 +241,14 @@
       "Bash(echo \"Supervisor PID $!\")",
       "Bash(npx astro:*)",
       "mcp__chrome-devtools__select_page",
-      "mcp__chrome-devtools__list_console_messages"
+      "mcp__chrome-devtools__list_console_messages",
+      "Bash(pnpm why:*)",
+      "Bash(cat .github/workflows/*.yml)",
+      "Bash(git show:*)",
+      "Read(//tmp/**)",
+      "Bash(npx pnpm@12.3.4 install)",
+      "Bash(npx pnpm@12.3.4 clean --lockfile)",
+      "Bash(npx:*)"
     ]
   }
 }
