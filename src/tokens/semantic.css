@@ -85,6 +85,8 @@
 
   /* Selection / focus */
   --color-selection-bg: var(--primitive-blue-455);
+  /* Inline text editing — orange, the complement of the blue selection ring. */
+  --color-editing-outline: var(--primitive-orange-600);
 
   /* Tag colours */
   --color-class-tag-bg: var(--primitive-blue-550);
@@ -198,6 +200,8 @@
   --color-code-punctuation: var(--primitive-cyan-300);
   --color-code-active-line: var(--primitive-white-03);
   --color-text-on-selection: var(--primitive-gray-0);
+  /* Text on --color-editing-outline: 4.94:1 on orange-600 (WCAG AA). White is only 3.5:1. */
+  --color-text-on-editing: var(--primitive-gray-800);
 
   /* Shadows */
   --shadow-xs: none;
@@ -359,6 +363,8 @@
 
     /* Selection / focus */
     --color-selection-bg: var(--primitive-blue-600);
+    /* Same orange as dark — matches the in-page edit ring, which can't theme. */
+    --color-editing-outline: var(--primitive-orange-600);
 
     /* Tag colours */
     --color-class-tag-bg: var(--primitive-blue-650);
@@ -469,5 +475,6 @@
     --color-code-punctuation: var(--primitive-blue-600); /* 4.9:1 */
     --color-code-active-line: var(--primitive-black-04);
     --color-text-on-selection: var(--primitive-gray-0);
+    --color-text-on-editing: var(--primitive-gray-800);
   }
 }

@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- **Canvas inline text editing (#659).** Double-click a heading, paragraph, span, link, button, list item or label on the canvas to edit its text in place. Enter (or clicking elsewhere) saves to the `.astro` source; Escape cancels. Text containing a `{dynamic expression}` is blocked with an "edit in source" tooltip (#660, #661).
+- **Multi-line text (#662).** Shift+Enter inserts a line break, saved as `<br />`. The Settings content field now shows each `<br>` as a muted ↵ marker that deletes as one unit, so the tag is visible wherever the text is edited.
+- **Edit-mode feedback (#663).** While editing, the preview toolbar shows "h1: editing — Enter to save · Esc to cancel" with the node's icon, the canvas label reads "h1: editing", and the node's outline turns orange (the complement of the blue selection ring), with WCAG AA text on the orange label. Editable text shows a text cursor on hover.
+
+### Fixed
+
+- **Inline-edit interactions.** Click to place the caret, drag to select and double-click a word all work inside the element being edited; clicking elsewhere on the canvas now saves the edit; and double-clicking text inside a layout or component drills into it again instead of doing nothing.
+
 ## [0.2.8] - 2026-11-04
 
 ### Fixed

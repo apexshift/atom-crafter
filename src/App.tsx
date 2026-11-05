@@ -22,6 +22,7 @@ import {
   selectionAfterDelete,
 } from "./drag/treeSelection.js";
 import { canvasClickAction } from "./canvas/canvasClick.js";
+import { checkEditable } from "./canvas/checkEditable.js";
 import {
   liveClassesById as classesByNodeId,
   rendersOwnElement,
@@ -102,7 +103,7 @@ import {
 } from "./drag/insertTarget.js";
 import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
 import type { CollectionInfo } from "./page/dataSuggest.js";
-import { isInlineOnly } from "./ui/RichContent.jsx";
+import { isInlineOnly, domToNodes } from "./ui/RichContent.jsx";
 import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
 import { isDataBound } from "./component-model/bindings.js";
 import { thenBranch } from "./git/branches.js";
@@ -5002,6 +5003,24 @@ export default function App() {
                   useWorkspaceStore.getState().setView("inspector", "settings");
                   setContentFocus((t) => t + 1);
                 }
+              }}
+              onCheckEditable={(path) => {
+                if (!model) return { editable: false };
+                return checkEditable(model, path);
+              }}
+              onTextEditCommit={(path, innerHTML) => {
+                if (!model) return;
+                const trail = String(path).split('|').pop()!.split('.').map(Number);
+                const node = nodeAtPath(model.nodes, trail);
+                if (!node) return;
+                const container = document.createElement('div');
+                container.innerHTML = innerHTML;
+                const richNodes = domToNodes(container);
+                const asNodes: Node[] = richNodes.flatMap((k) => {
+                  const n = asPageNode(k);
+                  return n ? [n] : [];
+                });
+                setNodeInline(node.id, asNodes);
               }}
             />
 

@@ -61,6 +61,33 @@
   background: var(--color-bg-surface);
   position: relative;
 }
+/* Inline text editing: a pill in the crumbs' place, inside the toolbar so it
+   never covers the canvas (or the element being edited). Out of grid flow and
+   the crumbs only hidden, not removed, so nothing reflows when an edit starts.
+   Same orange as the edit ring. */
+.preview-toolbar.editing .crumbs {
+  visibility: hidden;
+}
+.edit-mode-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: absolute;
+  top: 50%;
+  left: var(--space-5); /* the toolbar's own side padding */
+  transform: translateY(-50%);
+  max-width: 33%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-editing-outline);
+  color: var(--color-text-on-editing);
+  pointer-events: none;
+}
 .preview-toolbar .url {
   flex: 1;
   font-size: 11px;
@@ -578,6 +605,15 @@
 .node-outline.bound .node-outline-tag {
   background: var(--color-bound-outline);
 }
+/* Inline text editing: the complement of the blue selection ring. Comes after
+   the component / bound rules so it wins while a node is being edited. */
+.node-outline.editing {
+  outline-color: var(--color-editing-outline);
+}
+.node-outline.editing .node-outline-tag {
+  background: var(--color-editing-outline);
+  color: var(--color-text-on-editing);
+}
 .node-outline-tag.inside {
   transform: none;
   border-radius: 0 0 4px 0;
@@ -593,6 +629,9 @@
 .node-outline.hover.map .node-outline-tag,
 .node-outline.hover.bound .node-outline-tag {
   color: var(--color-bound-tag-hover);
+}
+.node-outline.hover.editing .node-outline-tag {
+  color: var(--color-editing-outline);
 }
 /* Island directive badge inside the canvas overlay tag */
 .outline-island-badge {

@@ -523,6 +523,15 @@
   user-select: none;
   white-space: nowrap;
 }
+/* A <br> in the content editor: a muted ↵ marker that carries the real line
+   break (RichContent), so the field shows the tag is there. */
+.br-chip {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-2xs);
+  margin: 0 var(--space-1);
+  user-select: none;
+  cursor: default;
+}
 .expr-chip:hover {
   background: var(--color-binding-bg-emphasis);
   color: var(--color-binding-text-hover);

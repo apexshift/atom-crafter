@@ -7,8 +7,10 @@
 // with them. So the one case that matters is handled here, and everything else
 // (deleting characters, deleting a real selection) is left alone.
 
+// Expression chips and the ↵ marker a <br> renders as (RichContent) — both
+// are contentEditable=false units that delete whole.
 const isChip = (node: Node | null | undefined): node is Element =>
-  !!node && node instanceof Element && node.classList.contains('expr-chip');
+  !!node && node instanceof Element && (node.classList.contains('expr-chip') || node.classList.contains('br-chip'));
 
 // The chip the caret is sitting against, on the side it is about to delete
 // towards: -1 for Backspace, 1 for Delete. Null when the caret is inside text,

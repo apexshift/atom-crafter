@@ -72,10 +72,18 @@ if (!process.isMainFrame) {
     // The frame still takes focus itself — that is what carries the modifiers
     // above, and what a page's own keyboard handlers listen from. It is the
     // ELEMENT focus, and the scroll that comes with it, that goes.
+    //
+    // Inline text editing is the exception. A press inside the element being
+    // edited is left alone — caret placement and drag-select need it. A press
+    // anywhere else ends the edit: swallowing it also stops focus moving, so
+    // the browser's blur (the commit path) never comes; blur the element here
+    // instead, then the click goes on to select.
     window.addEventListener(
       'mousedown',
       (e) => {
         if (e.button !== 0) return;
+        if (inActiveEdit(e)) return;
+        if (activeEditEl instanceof HTMLElement) activeEditEl.blur();
         e.preventDefault();
         window.focus();
       },
@@ -836,7 +844,7 @@ if (!process.isMainFrame) {
   // among the element's own: they would show up in the class picker, in the
   // selector well, and in the navigator's labels as if the project had written
   // them.
-  const ATOMCRAFTER_CLASSES = new Set(['atomcrafter-opened', 'atomcrafter-designer', 'atomcrafter-preview']);
+  const ATOMCRAFTER_CLASSES = new Set(['atomcrafter-opened', 'atomcrafter-designer', 'atomcrafter-preview', 'avb-edit-active']);
   const ownClasses = (el: Element): string[] => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 
   const classesForPath = (p: string): string[][] => {
@@ -1595,6 +1603,7 @@ if (!process.isMainFrame) {
       'dblclick',
       (e) => {
         if (!designMode) return;
+        if (inActiveEdit(e)) return; // native word-select inside the edit
         e.preventDefault();
         e.stopPropagation();
         // Report even when nothing in scope matched: markup the layout renders
@@ -1603,7 +1612,35 @@ if (!process.isMainFrame) {
         // With the occurrence: a component inside a loop renders once per
         // item, and opening it means the one under the cursor.
         const { path: p, occurrence } = nodeAtEvent(e);
-        window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
+        const target = targetAt(e);
+        const tagName = target instanceof Element ? target.tagName.toLowerCase() : '';
+        if (p && INLINE_EDIT_TAGS.has(tagName)) {
+          // Ask the app whether this node is editable (allowlist + expression check).
+          // The app responds via avb:check-editable-result.
+          const targetEl = target instanceof Element ? target : null;
+          pendingEditCheck = {
+            path: p,
+            el: targetEl as Element,
+            resolve: (editable: boolean, reason?: string) => {
+              if (!editable) {
+                if (reason === 'expression') {
+                  if (targetEl) showEditTooltip(targetEl, 'Contains a dynamic expression — edit in source');
+                  return;
+                }
+                // Not editable text — most often a link or heading inside a
+                // layout or component, which resolves to that node. Double-
+                // click keeps its older meaning there: drill in.
+                window.parent.postMessage({ type: 'avb:open-node', path: p, occurrence }, '*');
+                return;
+              }
+              const els = elementsForPath(p);
+              if (els[0]) enterEditMode(els[0], p);
+            },
+          };
+          window.parent.postMessage({ type: 'avb:check-editable', path: p }, '*');
+        } else {
+          window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
+        }
       },
       true,
     );
@@ -1616,6 +1653,7 @@ if (!process.isMainFrame) {
       'click',
       (e) => {
         if (!designMode) return;
+        if (inActiveEdit(e, true)) return; // caret / selection, not a node pick
         e.preventDefault();
         e.stopPropagation();
         // A click that hits no marked node still reports (path null), with
@@ -1637,6 +1675,74 @@ if (!process.isMainFrame) {
   };
 
   let designMode = false;
+
+  // ── Inline text editing ──────────────────────────────────────────────────
+  // Tags whose elements can be double-clicked to enter in-place edit mode.
+  const INLINE_EDIT_TAGS = new Set([
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'p', 'span', 'a', 'button', 'li', 'label',
+  ]);
+
+  // State for the active inline edit session.
+  let pendingEditCheck: { path: string; el: Element; resolve: (editable: boolean, reason?: string) => void } | null = null;
+  let activeEditEl: Element | null = null;
+  let activeEditPath: string | null = null;
+  let activeEditOriginal: string | null = null;
+
+  // Whether a mouse event belongs to the inline edit in progress, and so must
+  // be left to the browser: caret placement, drag-select, double-click a word.
+  // `released` also counts a drag-select let go outside the element — its
+  // click lands on a common ancestor, but the selection lives in the edit.
+  const inActiveEdit = (e: Event, released = false): boolean => {
+    if (!activeEditEl) return false;
+    if (e.target instanceof Node && activeEditEl.contains(e.target)) return true;
+    if (!released) return false;
+    const sel = window.getSelection();
+    return !!sel && !sel.isCollapsed && !!sel.anchorNode && activeEditEl.contains(sel.anchorNode);
+  };
+
+  // Formatting that can sit inside editable text without making it a layout
+  // wrapper — mirrors the inline tags the commit path keeps (RichContent).
+  const INLINE_FORMAT_TAGS = ['strong', 'em', 'b', 'i', 'sup', 'sub', 'code', 'a', 'span', 'br'];
+
+  // Inject the design-mode stylesheet once, on first use.
+  // A text cursor over elements that look inline-editable: an allowlisted tag
+  // with nothing but inline formatting inside. A link wrapping a whole card is
+  // an <a> too, but holds a <div> — no text cursor there. The rest of the page
+  // is left alone, so nothing reads as unclickable. Pure CSS on purpose: a
+  // class toggled on hover would mutate the page, and every mutation re-walks
+  // it (remeasure). Expression content can't be seen from the DOM; double-
+  // clicking one still explains why it isn't editable.
+  const ensureDesignStyle = () => {
+    if (document.getElementById('avb-design-style')) return;
+    const style = document.createElement('style');
+    style.id = 'avb-design-style';
+    style.textContent = `
+      .atomcrafter-designer :is(${[...INLINE_EDIT_TAGS].join(', ')}):not(:has(:not(${INLINE_FORMAT_TAGS.join(', ')}))) {
+        cursor: text !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  // Show a transient tooltip near an element for 2.5 seconds.
+  const showEditTooltip = (el: Element, message: string) => {
+    const existing = document.getElementById('avb-edit-tooltip');
+    if (existing) existing.remove();
+    const rect = el.getBoundingClientRect();
+    const tip = document.createElement('div');
+    tip.id = 'avb-edit-tooltip';
+    tip.textContent = message;
+    tip.setAttribute(
+      'style',
+      `position:fixed;z-index:2147483647;pointer-events:none;` +
+      `background:#1e293b;color:#f8fafc;font:12px/1.4 system-ui,sans-serif;` +
+      `padding:4px 8px;border-radius:4px;white-space:nowrap;` +
+      `top:${Math.max(0, rect.top - 32)}px;left:${rect.left}px;`,
+    );
+    (document.body || document.documentElement).appendChild(tip);
+    setTimeout(() => tip.remove(), 2500);
+  };
 
   let frozen = false;
   // --- Asking the page itself ------------------------------------------------
@@ -1686,6 +1792,88 @@ if (!process.isMainFrame) {
     ),
   });
 
+  // Inject the edit-ring stylesheet once, on first use.
+  const ensureEditStyle = () => {
+    if (document.getElementById('avb-edit-style')) return;
+    const style = document.createElement('style');
+    style.id = 'avb-edit-style';
+    // Orange — the complement of the blue selection ring, so edit mode is
+    // unambiguous. Mirrors --color-editing-outline (primitive-orange-600); the
+    // page can't read the app's tokens, so the value is spelled out here.
+    style.textContent = `
+      .avb-edit-active {
+        outline: 2px solid #df640c !important;
+        outline-offset: 1px !important;
+        cursor: text !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  const exitEditMode = (commit: boolean) => {
+    if (!activeEditEl || activeEditPath === null) return;
+    const el = activeEditEl as HTMLElement;
+    const path = activeEditPath;
+    const original = activeEditOriginal;
+    activeEditEl = null;
+    activeEditPath = null;
+    activeEditOriginal = null;
+    el.removeAttribute('contenteditable');
+    el.classList.remove('avb-edit-active');
+    if (commit) {
+      window.parent.postMessage({ type: 'avb:text-edit-commit', path, innerHTML: el.innerHTML }, '*');
+    } else {
+      if (original !== null) el.innerHTML = original;
+      window.parent.postMessage({ type: 'avb:text-edit-cancel', path }, '*');
+    }
+  };
+
+  const enterEditMode = (el: Element, path: string) => {
+    if (activeEditEl) exitEditMode(true);
+    ensureEditStyle();
+    activeEditEl = el;
+    activeEditPath = path;
+    activeEditOriginal = (el as HTMLElement).innerHTML;
+    el.setAttribute('contenteditable', 'true');
+    el.classList.add('avb-edit-active');
+    (el as HTMLElement).focus();
+    // Place cursor at end of content.
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    window.parent.postMessage({ type: 'avb:text-edit-start', path }, '*');
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        // Enter commits; Shift+Enter inserts <br> natively — let that through.
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup();
+        exitEditMode(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup();
+        exitEditMode(false);
+      }
+    };
+    const onBlur = () => {
+      cleanup();
+      if (activeEditEl === null) return; // already exited via key
+      exitEditMode(true);
+    };
+    const hel = el as HTMLElement;
+    const cleanup = () => {
+      hel.removeEventListener('keydown', onKey, true);
+      hel.removeEventListener('blur', onBlur);
+    };
+    hel.addEventListener('keydown', onKey, true);
+    hel.addEventListener('blur', onBlur, { once: true });
+  };
+
   // The shape of a message this frame's parent (the app) sends it. Every field
   // is optional and re-checked at the point of use — the parent is another
   // frame in the same process, not a hostile one, but the wire is still just
@@ -1703,6 +1891,8 @@ if (!process.isMainFrame) {
     focusOcc?: number;
     occ?: number;
     px?: number;
+    editable?: boolean;
+    reason?: string;
   }
 
   window.addEventListener('message', (e) => {
@@ -1801,6 +1991,7 @@ if (!process.isMainFrame) {
     }
     if (d.type === 'avb:track' && Array.isArray(d.paths)) {
       designMode = true;
+      ensureDesignStyle();
       trackedPaths = d.paths;
       activeScope = typeof d.scope === 'string' ? d.scope : '';
       focusPath = typeof d.focus === 'string' ? d.focus : '';
@@ -1823,6 +2014,13 @@ if (!process.isMainFrame) {
         lastClassKey = '';
         sendRendered();
         sendClasses();
+      }
+    }
+    if (d.type === 'avb:check-editable-result' && typeof d.path === 'string') {
+      if (pendingEditCheck?.path === d.path) {
+        const resolve = pendingEditCheck.resolve;
+        pendingEditCheck = null;
+        resolve(!!d.editable, typeof d.reason === 'string' ? d.reason : undefined);
       }
     }
     if (d.type === 'avb:scroll-to' && typeof d.path === 'string') {

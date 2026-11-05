@@ -4,6 +4,7 @@ import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
+import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
@@ -114,6 +115,10 @@ interface PreviewPaneProps {
   overlayInfo?: ((path: string) => OverlayInfo | null) | null;
   onSelectPath?: (path: string | null, info?: SelectPathInfo) => void;
   onOpenPath?: (path: string, occ?: number | null) => void;
+  onCheckEditable?: (path: string) => { editable: boolean; reason?: string };
+  onTextEditCommit?: (path: string, innerHTML: string) => void;
+  onTextEditStart?: (path: string) => void;
+  onTextEditCancel?: (path: string) => void;
   onSelectedClasses?: (classes: string[]) => void;
   onRenderedPaths?: (paths: unknown) => void;
   onNodeStates?: (states: unknown) => void;
@@ -291,6 +296,10 @@ export default function PreviewPane({
   overlayInfo,
   onSelectPath,
   onOpenPath,
+  onCheckEditable,
+  onTextEditCommit,
+  onTextEditStart,
+  onTextEditCancel,
   onSelectedClasses,
   onRenderedPaths,
   onNodeStates,
@@ -428,6 +437,23 @@ export default function PreviewPane({
   // what the spacing box's hover is drawn from.
   const [spacing, setSpacing] = React.useState<Record<string, ElementSpacing[]>>({});
   const [canvasHover, setCanvasHover] = React.useState<string | null>(null);
+  // The node being inline-edited on the canvas — its overlay label says so
+  // and the toolbar shows the edit-mode banner. The ref mirrors it for the
+  // message listener, which must see a page switch before a late commit.
+  const [editingPath, setEditingPathState] = React.useState<string | null>(null);
+  const editingPathRef = React.useRef<string | null>(null);
+  const setEditingPath = React.useCallback((p: string | null) => {
+    editingPathRef.current = p;
+    setEditingPathState(p);
+  }, []);
+  // Stale-path guard: anything that swaps the canvas document — a page
+  // switch, a reload, a new dev server — takes the edited element with it and
+  // ends the edit. Layout effect, so the flag is down before the old page's
+  // blur-commit can be delivered.
+  React.useLayoutEffect(
+    () => setEditingPath(null),
+    [devUrl, route, pathScope, refreshKey, setEditingPath],
+  );
 
   // Set by a click on the page, so the scroll-into-view below can skip it.
   // `undefined` means no click is pending; a click stores its path, which is
@@ -570,11 +596,30 @@ export default function PreviewPane({
         // inside a loop is many boxes on the page, and only the one that was
         // double-clicked should be the one being edited.
         onOpenPath(d.path || null, d.occurrence || 0);
+      } else if (d?.type === 'avb:check-editable' && typeof d.path === 'string') {
+        const result = onCheckEditable ? onCheckEditable(d.path) : { editable: false };
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'avb:check-editable-result', path: d.path, editable: result.editable, reason: result.reason },
+          '*',
+        );
+      } else if (d?.type === 'avb:text-edit-commit' && typeof d.path === 'string') {
+        // A commit for anything but the edit in progress belongs to a page
+        // that's gone — its path could name a different node here. Drop it.
+        const current = editingPathRef.current;
+        setEditingPath(null);
+        if (current !== d.path) return;
+        onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
+      } else if (d?.type === 'avb:text-edit-start' && typeof d.path === 'string') {
+        setEditingPath(d.path);
+        onTextEditStart?.(d.path);
+      } else if (d?.type === 'avb:text-edit-cancel' && typeof d.path === 'string') {
+        setEditingPath(null);
+        onTextEditCancel?.(d.path);
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath]);
 
   const hoverPath = navHoverPath || canvasHover;
   // A navigator hover means "the node", so every instance lights up; a canvas
@@ -811,7 +856,25 @@ export default function PreviewPane({
 
   return (
     <>
-      <div className="preview-toolbar">
+      <div className={`preview-toolbar${editingPath !== null ? ' editing' : ''}`}>
+        {editingPath !== null && (() => {
+          // Names the node the way its canvas label does — same icon, same
+          // "h1: editing" — so the banner and the edit ring read as one thing.
+          const info = overlayInfo ? overlayInfo(editingPath) : null;
+          return (
+            <div className="edit-mode-banner" role="status">
+              {info?.label ? (
+                <>
+                  {outlineIcon(info)}
+                  {inlineEditLabel(info.label, editingPath, editingPath)}
+                </>
+              ) : (
+                'Editing'
+              )}
+              {' — Enter to save · Esc to cancel'}
+            </div>
+          );
+        })()}
         <div className="crumbs">
           {shownCrumbs.map((c, i) => {
             const last = i === shownCrumbs.length - 1;
@@ -1083,12 +1146,12 @@ export default function PreviewPane({
                   return list.map((r: OutlineBox, i: number) => (
                     <div
                       key={`${o.type}-${i}`}
-                      className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}`}
+                      className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}${o.path === editingPath ? ' editing' : ''}`}
                       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                     >
                       <span className={`node-outline-tag ${r.y < 20 ? 'inside' : ''}`}>
                         {outlineIcon(info)}
-                        {info.label}
+                        {inlineEditLabel(info.label, o.path, editingPath)}
                         {info.clientDirective && (
                           <span className="outline-island-badge">{info.clientDirective}</span>
                         )}

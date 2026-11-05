@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+// Canvas inline edit: the toolbar edit-mode banner and its stale-path guard
+// (#663). Mounts PreviewPane — the harness from preview-wh-fields.test.tsx —
+// and plays the preload's text-edit messages at it.
+
+import React from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { act } from 'react'
+import { vi } from 'vitest'
+import PreviewPane from '../src/panels/PreviewPane.jsx'
+import { setHost } from '../src/style-panel/lib/host.ts'
+import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+
+const HINT = 'Enter to save · Esc to cancel'
+// The canvas label source: node "0" is an <h1>.
+const overlayInfo = (p: string) => (p === '0' ? { label: 'h1', kind: 'element', tag: 'h1', nodeKind: 'element' } : null)
+
+function makeAvbProxy() {
+  const base: Record<string, unknown> = { platform: 'darwin' };
+  return new Proxy(base, {
+    get(t, p) {
+      if (typeof p === 'string') {
+        if (p in t) return t[p];
+        if (p.startsWith('on')) return () => () => {};
+      }
+      return async () => null;
+    },
+  });
+}
+
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
+type Props = Partial<React.ComponentProps<typeof PreviewPane>>
+
+function render(root: Root, props: Props = {}) {
+  return act(async () => {
+    root.render(
+      <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false }}>
+        <PreviewPane
+          spacingHover={null}
+          devUrl="http://localhost:4321"
+          devStatus="on"
+          devLog={[]}
+          devDiag={null}
+          pathScope=""
+          route="/"
+          refreshKey={0}
+          crumbs={[]}
+          onCrumb={() => {}}
+          onRefresh={() => {}}
+          onRestart={() => {}}
+          selPath={null}
+          navHoverPath={null}
+          overlayInfo={null}
+          onSelectPath={() => {}}
+          onOpenPath={() => {}}
+          onSelectedClasses={() => {}}
+          onRenderedPaths={() => {}}
+          onNodeStates={() => {}}
+          onNodeClasses={() => {}}
+          focusPath={null}
+          focusOcc={null}
+          focusWhole={false}
+          device="desktop"
+          onDevice={() => {}}
+          breakpoints={DEFAULT_BREAKPOINTS}
+          onBreakpointsChange={() => {}}
+          onBreakpointSetBase={() => {}}
+          onBreakpointPause={() => {}}
+          onBreakpointDelete={() => {}}
+          {...props}
+        />
+      </AppModeContext.Provider>,
+    )
+    await settle(50)
+  })
+}
+
+describe('preview toolbar — inline edit-mode banner', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  // A message as the canvas frame's preload sends it.
+  const fromCanvas = (data: Record<string, unknown>) =>
+    act(async () => {
+      const frame = host.querySelector('iframe')
+      if (!frame?.contentWindow) throw new Error('canvas iframe not found')
+      window.dispatchEvent(new MessageEvent('message', { data, source: frame.contentWindow }))
+    })
+  const banner = () => host.querySelector('.edit-mode-banner') ?? undefined
+
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    vi.stubGlobal('bridge', makeAvbProxy())
+    setHost({ differingBreakpoints: [] })
+  })
+
+  afterEach(() => {
+    root.unmount()
+    host.remove()
+    setHost({ differingBreakpoints: [] })
+  })
+
+  test('names the node being edited, as its canvas label does', async () => {
+    await render(root, { overlayInfo })
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    expect(banner()?.getAttribute('role')).toBe('status')
+    expect(banner()?.textContent).toBe(`h1: editing — ${HINT}`)
+    // Same icon as the overlay label, for visual parity.
+    expect(banner()?.querySelector('svg')).not.toBeNull()
+  })
+
+  test('a node it cannot name still gets the plain banner', async () => {
+    await render(root)
+    await fromCanvas({ type: 'avb:text-edit-start', path: '9' })
+    expect(banner()?.textContent).toBe(`Editing — ${HINT}`)
+  })
+
+  test('sits inside the toolbar, never over the canvas', async () => {
+    await render(root)
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    expect(banner()?.closest('.preview-toolbar')).not.toBeNull()
+  })
+
+  test('a canvas reload mid-edit clears the banner', async () => {
+    await render(root)
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    await render(root, { refreshKey: 1 })
+    expect(banner()).toBeUndefined()
+  })
+
+  test('no banner when nothing is being edited', async () => {
+    await render(root)
+    expect(banner()).toBeUndefined()
+  })
+
+  test('appears on edit start and goes on commit', async () => {
+    const onTextEditCommit = vi.fn()
+    await render(root, { onTextEditCommit })
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    expect(banner()).toBeDefined()
+    await fromCanvas({ type: 'avb:text-edit-commit', path: '0', innerHTML: 'Hi' })
+    expect(banner()).toBeUndefined()
+    expect(onTextEditCommit).toHaveBeenCalledWith('0', 'Hi')
+  })
+
+  test('goes on cancel', async () => {
+    await render(root)
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    await fromCanvas({ type: 'avb:text-edit-cancel', path: '0' })
+    expect(banner()).toBeUndefined()
+  })
+
+  test('switching pages mid-edit clears the banner and drops the late commit', async () => {
+    const onTextEditCommit = vi.fn()
+    await render(root, { onTextEditCommit })
+    await fromCanvas({ type: 'avb:text-edit-start', path: '0' })
+    await render(root, { onTextEditCommit, route: '/about' })
+    expect(banner()).toBeUndefined()
+    // The old page's blur-commit arrives after the switch: path "0" now names
+    // a different node, so it must not be written.
+    await fromCanvas({ type: 'avb:text-edit-commit', path: '0', innerHTML: 'Hi' })
+    expect(onTextEditCommit).not.toHaveBeenCalled()
+  })
+});
