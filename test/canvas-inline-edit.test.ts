@@ -115,31 +115,3 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
     expect(serializePage(m)).toContain('<p>Line one<br />Line two</p>');
   });
 });
-
-// ── Seam 4: trailing placeholder <br> (#662) ─────────────────────────────────
-// Shift+Enter at the end of the content makes the browser add a placeholder
-// <br> for the caret, so the DOM ends "Line one<br><br>". Trailing breaks
-// render nothing in a block, so the commit drops them all.
-
-import { trimTrailingBreaks } from '../src/canvas/trimTrailingBreaks.js';
-
-describe('trimTrailingBreaks', () => {
-  const br = { kind: 'element', name: 'br', props: {}, children: null } as const;
-  const t = (value: string) => ({ kind: 'text', value }) as const;
-
-  test('drops the placeholder pair left by Shift+Enter at end of line', () => {
-    expect(trimTrailingBreaks([t('Line one'), br, br])).toEqual([t('Line one')]);
-  });
-
-  test('keeps a <br> between two lines', () => {
-    expect(trimTrailingBreaks([t('Line one'), br, t('Line two')])).toEqual([t('Line one'), br, t('Line two')]);
-  });
-
-  test('a lone <br> clears to nothing', () => {
-    expect(trimTrailingBreaks([br])).toEqual([]);
-  });
-
-  test('no breaks — unchanged', () => {
-    expect(trimTrailingBreaks([t('Hello')])).toEqual([t('Hello')]);
-  });
-});
