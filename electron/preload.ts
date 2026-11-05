@@ -76,6 +76,7 @@ if (!process.isMainFrame) {
       'mousedown',
       (e) => {
         if (e.button !== 0) return;
+        if (inActiveEdit(e)) return; // caret + drag-select inside the edit
         e.preventDefault();
         window.focus();
       },
@@ -1595,6 +1596,7 @@ if (!process.isMainFrame) {
       'dblclick',
       (e) => {
         if (!designMode) return;
+        if (inActiveEdit(e)) return; // native word-select inside the edit
         e.preventDefault();
         e.stopPropagation();
         // Report even when nothing in scope matched: markup the layout renders
@@ -1639,6 +1641,7 @@ if (!process.isMainFrame) {
       'click',
       (e) => {
         if (!designMode) return;
+        if (inActiveEdit(e, true)) return; // caret / selection, not a node pick
         e.preventDefault();
         e.stopPropagation();
         // A click that hits no marked node still reports (path null), with
@@ -1673,6 +1676,18 @@ if (!process.isMainFrame) {
   let activeEditEl: Element | null = null;
   let activeEditPath: string | null = null;
   let activeEditOriginal: string | null = null;
+
+  // Whether a mouse event belongs to the inline edit in progress, and so must
+  // be left to the browser: caret placement, drag-select, double-click a word.
+  // `released` also counts a drag-select let go outside the element — its
+  // click lands on a common ancestor, but the selection lives in the edit.
+  const inActiveEdit = (e: Event, released = false): boolean => {
+    if (!activeEditEl) return false;
+    if (e.target instanceof Node && activeEditEl.contains(e.target)) return true;
+    if (!released) return false;
+    const sel = window.getSelection();
+    return !!sel && !sel.isCollapsed && !!sel.anchorNode && activeEditEl.contains(sel.anchorNode);
+  };
 
   // Formatting that can sit inside editable text without making it a layout
   // wrapper — mirrors the inline tags the commit path keeps (RichContent).
