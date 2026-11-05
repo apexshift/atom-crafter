@@ -390,12 +390,15 @@ export default function WpCollectionView({
                   key={m.key}
                   className={`wp-field-row-sidebar${m.included ? '' : ' excluded'}`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={m.included}
+                  <button
+                    type="button"
+                    className={`cms-toggle${m.included ? ' on' : ''}`}
                     aria-label={`Include ${m.label}`}
-                    onChange={() => handleToggleInclude(m.key)}
-                  />
+                    aria-pressed={m.included}
+                    onClick={() => handleToggleInclude(m.key)}
+                  >
+                    <span className="cms-toggle-knob" />
+                  </button>
                   <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {m.label}
                   </span>
@@ -411,12 +414,15 @@ export default function WpCollectionView({
                       key={m.key}
                       className={`wp-field-row-sidebar${m.included ? '' : ' excluded'}`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={m.included}
+                      <button
+                        type="button"
+                        className={`cms-toggle${m.included ? ' on' : ''}`}
                         aria-label={`Include ${m.label}`}
-                        onChange={() => handleToggleInclude(m.key)}
-                      />
+                        aria-pressed={m.included}
+                        onClick={() => handleToggleInclude(m.key)}
+                      >
+                        <span className="cms-toggle-knob" />
+                      </button>
                       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {m.label}
                       </span>
