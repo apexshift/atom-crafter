@@ -3860,8 +3860,8 @@
 .wp-tab-bar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 8px 0;
+  gap: var(--space-1);
+  padding: 0 var(--space-4) 0;
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
   background: var(--color-bg-surface);
@@ -3869,10 +3869,10 @@
 .wp-tab {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   height: 32px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-text-tertiary);
   border: none;
@@ -3889,8 +3889,8 @@
   border-bottom-color: var(--color-selection-bg);
 }
 .wp-tab-dirty {
-  font-size: 8px;
-  color: var(--color-warning, #f59e0b);
+  font-size: var(--font-size-2xs);
+  color: var(--color-warning);
   line-height: 1;
 }
 
@@ -3898,11 +3898,11 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px 0;
+  padding: var(--space-4) 0;
 }
 .wp-fields-section-label {
-  padding: 10px 12px 4px;
-  font-size: 10.5px;
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -3912,10 +3912,10 @@
 .wp-field-row-sidebar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
   height: 28px;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   cursor: default;
 }
@@ -3929,16 +3929,16 @@
 .wp-add-field-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 6px 12px;
-  font-size: 12px;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-sm);
   color: var(--color-text-tertiary);
   background: none;
   border: none;
   cursor: pointer;
   text-align: left;
-  margin-top: 4px;
+  margin-top: var(--space-2);
 }
 .wp-add-field-btn:hover {
   color: var(--color-text-primary);
@@ -3948,8 +3948,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--color-border-default);
   flex-shrink: 0;
   background: var(--color-bg-surface);
@@ -3957,22 +3957,22 @@
 
 /* Add-field picker overlay */
 .wp-add-field-picker {
-  margin: 4px 10px 8px;
+  margin: var(--space-2) var(--space-5) var(--space-4);
   border: 1px solid var(--color-border-default);
   border-radius: 4px;
   background: var(--color-bg-page);
-  padding: 8px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-3);
 }
 .wp-add-field-picker select {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   height: 28px;
 }
 .wp-add-field-picker-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--space-3);
   justify-content: flex-end;
 }
 
@@ -3980,12 +3980,12 @@
 .wp-field-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
 }
 .wp-field-table th {
   text-align: left;
-  padding: 6px 12px;
-  font-size: 11px;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-tertiary);
   border-bottom: 1px solid var(--color-border-default);
@@ -3995,7 +3995,7 @@
   z-index: 1;
 }
 .wp-field-table td {
-  padding: 7px 12px;
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid
     var(--color-border-subtle, var(--color-border-default));
   vertical-align: middle;
@@ -4009,13 +4009,13 @@
 .wp-namespace-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 9.5px;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
-  padding: 1px 5px;
+  padding: 1px var(--space-3);
   border-radius: 3px;
   background: var(--color-info-bg);
   color: var(--color-selection-bg);
-  margin-left: 5px;
+  margin-left: var(--space-3);
   vertical-align: middle;
   letter-spacing: 0.03em;
 }
@@ -4025,29 +4025,29 @@
 }
 .wp-wp-key {
   font-family: var(--font-family-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
 .wp-status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-4);
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
 }
 .wp-status-pill.included {
-  background: var(--color-success-bg, rgba(34, 197, 94, 0.12));
-  color: var(--color-success, #16a34a);
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 .wp-status-pill.excluded {
   background: var(--color-bg-active);
   color: var(--color-text-tertiary);
 }
 .wp-type-select {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   height: 26px;
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: 3px;
