@@ -75,28 +75,43 @@ function requireAstroParser(): AstroParserModule {
 const { parsePage, serializePage } = requireAstroParser();
 const page = (body: string) => `---\n---\n${body}\n`;
 
+// Commit `inline` into the first top-level node of `body`; return the source.
+function commitInline(body: string, inline: Node[]): string {
+  const { model: m } = parsePage(page(body));
+  const target = m.nodes[0];
+  if (!target) throw new Error('expected a top-level node');
+  const { model: next } = setNodeInline(m as unknown as PageModel, target.id, inline);
+  return serializePage(next as unknown as AstroPageModel);
+}
+
 describe('commit round-trip — setNodeInline serialises correctly', () => {
   test('plain text commit updates the .astro source', () => {
-    const src = page('<p>Hello</p>');
-    const { model: m } = parsePage(src);
-    const pNode = m.nodes[0];
-    if (!pNode) throw new Error('expected p node');
-    const { model: next } = setNodeInline(m as unknown as PageModel, pNode.id, [
-      { id: '', kind: 'text', value: 'World' },
-    ]);
-    const out = serializePage(next as unknown as AstroPageModel);
+    const out = commitInline('<p>Hello</p>', [{ id: '', kind: 'text', value: 'World' }]);
     expect(out).toContain('<p>World</p>');
   });
 
   test('idempotent commit — unchanged text round-trips cleanly', () => {
-    const src = page('<p>Hello</p>');
-    const { model: m } = parsePage(src);
-    const pNode = m.nodes[0];
-    if (!pNode) throw new Error('expected p node');
-    const { model: next } = setNodeInline(m as unknown as PageModel, pNode.id, [
-      { id: '', kind: 'text', value: 'Hello' },
-    ]);
-    const out = serializePage(next as unknown as AstroPageModel);
+    const out = commitInline('<p>Hello</p>', [{ id: '', kind: 'text', value: 'Hello' }]);
     expect(out).toContain('<p>Hello</p>');
+  });
+});
+
+// ── Seam 3: multi-line <br> commit (#662) ────────────────────────────────────
+
+describe('commit round-trip — Shift+Enter <br> line breaks', () => {
+  test('text + <br> + text serialises <br /> between the lines', () => {
+    // The shape domToNodes produces for "Line one<br>Line two".
+    const out = commitInline('<p>Hello</p>', [
+      { id: '', kind: 'text', value: 'Line one' },
+      { id: '', kind: 'element', name: 'br', props: {}, children: null },
+      { id: '', kind: 'text', value: 'Line two' },
+    ]);
+    expect(out).toContain('<p>Line one<br />Line two</p>');
+  });
+
+  test('existing <br /> in source round-trips unchanged', () => {
+    const src = page('<p>Line one<br />Line two</p>');
+    const { model: m } = parsePage(src);
+    expect(serializePage(m)).toContain('<p>Line one<br />Line two</p>');
   });
 });
