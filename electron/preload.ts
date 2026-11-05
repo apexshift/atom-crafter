@@ -1674,16 +1674,25 @@ if (!process.isMainFrame) {
   let activeEditPath: string | null = null;
   let activeEditOriginal: string | null = null;
 
+  // Formatting that can sit inside editable text without making it a layout
+  // wrapper — mirrors the inline tags the commit path keeps (RichContent).
+  const INLINE_FORMAT_TAGS = ['strong', 'em', 'b', 'i', 'sup', 'sub', 'code', 'a', 'span', 'br'];
+
   // Inject the design-mode stylesheet once, on first use.
-  // Sets cursor: not-allowed on elements outside the inline-edit allowlist so
-  // users see before attempting that inline editing is unavailable there.
+  // A text cursor over elements that look inline-editable: an allowlisted tag
+  // with nothing but inline formatting inside. A link wrapping a whole card is
+  // an <a> too, but holds a <div> — no text cursor there. The rest of the page
+  // is left alone, so nothing reads as unclickable. Pure CSS on purpose: a
+  // class toggled on hover would mutate the page, and every mutation re-walks
+  // it (remeasure). Expression content can't be seen from the DOM; double-
+  // clicking one still explains why it isn't editable.
   const ensureDesignStyle = () => {
     if (document.getElementById('avb-design-style')) return;
     const style = document.createElement('style');
     style.id = 'avb-design-style';
     style.textContent = `
-      .atomcrafter-designer *:not(h1):not(h2):not(h3):not(h4):not(h5):not(h6):not(p):not(span):not(a):not(button):not(li):not(label) {
-        cursor: not-allowed !important;
+      .atomcrafter-designer :is(${[...INLINE_EDIT_TAGS].join(', ')}):not(:has(:not(${INLINE_FORMAT_TAGS.join(', ')}))) {
+        cursor: text !important;
       }
     `;
     (document.head || document.documentElement).appendChild(style);
