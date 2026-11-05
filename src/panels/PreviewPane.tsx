@@ -114,6 +114,10 @@ interface PreviewPaneProps {
   overlayInfo?: ((path: string) => OverlayInfo | null) | null;
   onSelectPath?: (path: string | null, info?: SelectPathInfo) => void;
   onOpenPath?: (path: string, occ?: number | null) => void;
+  onCheckEditable?: (path: string) => { editable: boolean; reason?: string };
+  onTextEditCommit?: (path: string, innerHTML: string) => void;
+  onTextEditStart?: (path: string) => void;
+  onTextEditCancel?: (path: string) => void;
   onSelectedClasses?: (classes: string[]) => void;
   onRenderedPaths?: (paths: unknown) => void;
   onNodeStates?: (states: unknown) => void;
@@ -291,6 +295,10 @@ export default function PreviewPane({
   overlayInfo,
   onSelectPath,
   onOpenPath,
+  onCheckEditable,
+  onTextEditCommit,
+  onTextEditStart,
+  onTextEditCancel,
   onSelectedClasses,
   onRenderedPaths,
   onNodeStates,
@@ -570,11 +578,23 @@ export default function PreviewPane({
         // inside a loop is many boxes on the page, and only the one that was
         // double-clicked should be the one being edited.
         onOpenPath(d.path || null, d.occurrence || 0);
+      } else if (d?.type === 'avb:check-editable' && typeof d.path === 'string') {
+        const result = onCheckEditable ? onCheckEditable(d.path) : { editable: false };
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'avb:check-editable-result', path: d.path, editable: result.editable, reason: result.reason },
+          '*',
+        );
+      } else if (d?.type === 'avb:text-edit-commit' && typeof d.path === 'string') {
+        onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
+      } else if (d?.type === 'avb:text-edit-start' && typeof d.path === 'string') {
+        onTextEditStart?.(d.path);
+      } else if (d?.type === 'avb:text-edit-cancel' && typeof d.path === 'string') {
+        onTextEditCancel?.(d.path);
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel]);
 
   const hoverPath = navHoverPath || canvasHover;
   // A navigator hover means "the node", so every instance lights up; a canvas

@@ -1603,7 +1603,23 @@ if (!process.isMainFrame) {
         // With the occurrence: a component inside a loop renders once per
         // item, and opening it means the one under the cursor.
         const { path: p, occurrence } = nodeAtEvent(e);
-        window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
+        const target = targetAt(e);
+        const tagName = target instanceof Element ? target.tagName.toLowerCase() : '';
+        if (p && INLINE_EDIT_TAGS.has(tagName)) {
+          // Ask the app whether this node is editable (allowlist + expression check).
+          // The app responds via avb:check-editable-result.
+          pendingEditCheck = {
+            path: p,
+            resolve: (editable: boolean) => {
+              if (!editable) return;
+              const els = elementsForPath(p);
+              if (els[0]) enterEditMode(els[0], p);
+            },
+          };
+          window.parent.postMessage({ type: 'avb:check-editable', path: p }, '*');
+        } else {
+          window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
+        }
       },
       true,
     );
@@ -1637,6 +1653,19 @@ if (!process.isMainFrame) {
   };
 
   let designMode = false;
+
+  // ── Inline text editing ──────────────────────────────────────────────────
+  // Tags whose elements can be double-clicked to enter in-place edit mode.
+  const INLINE_EDIT_TAGS = new Set([
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'p', 'span', 'a', 'button', 'li', 'label',
+  ]);
+
+  // State for the active inline edit session.
+  let pendingEditCheck: { path: string; resolve: (editable: boolean) => void } | null = null;
+  let activeEditEl: Element | null = null;
+  let activeEditPath: string | null = null;
+  let activeEditOriginal: string | null = null;
 
   let frozen = false;
   // --- Asking the page itself ------------------------------------------------
@@ -1686,6 +1715,86 @@ if (!process.isMainFrame) {
     ),
   });
 
+  // Inject the edit-ring stylesheet once, on first use.
+  const ensureEditStyle = () => {
+    if (document.getElementById('avb-edit-style')) return;
+    const style = document.createElement('style');
+    style.id = 'avb-edit-style';
+    // Uses a colour distinct from the selection ring so edit mode is unambiguous.
+    style.textContent = `
+      .avb-edit-active {
+        outline: 2px solid #2563eb !important;
+        outline-offset: 1px !important;
+        cursor: text !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  const exitEditMode = (commit: boolean) => {
+    if (!activeEditEl || activeEditPath === null) return;
+    const el = activeEditEl as HTMLElement;
+    const path = activeEditPath;
+    const original = activeEditOriginal;
+    activeEditEl = null;
+    activeEditPath = null;
+    activeEditOriginal = null;
+    el.removeAttribute('contenteditable');
+    el.classList.remove('avb-edit-active');
+    if (commit) {
+      window.parent.postMessage({ type: 'avb:text-edit-commit', path, innerHTML: el.innerHTML }, '*');
+    } else {
+      if (original !== null) el.innerHTML = original;
+      window.parent.postMessage({ type: 'avb:text-edit-cancel', path }, '*');
+    }
+  };
+
+  const enterEditMode = (el: Element, path: string) => {
+    if (activeEditEl) exitEditMode(true);
+    ensureEditStyle();
+    activeEditEl = el;
+    activeEditPath = path;
+    activeEditOriginal = (el as HTMLElement).innerHTML;
+    el.setAttribute('contenteditable', 'true');
+    el.classList.add('avb-edit-active');
+    (el as HTMLElement).focus();
+    // Place cursor at end of content.
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    window.parent.postMessage({ type: 'avb:text-edit-start', path }, '*');
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        // Enter commits; Shift+Enter inserts <br> natively — let that through.
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup();
+        exitEditMode(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup();
+        exitEditMode(false);
+      }
+    };
+    const onBlur = () => {
+      cleanup();
+      if (activeEditEl === null) return; // already exited via key
+      exitEditMode(true);
+    };
+    const hel = el as HTMLElement;
+    const cleanup = () => {
+      hel.removeEventListener('keydown', onKey, true);
+      hel.removeEventListener('blur', onBlur);
+    };
+    hel.addEventListener('keydown', onKey, true);
+    hel.addEventListener('blur', onBlur, { once: true });
+  };
+
   // The shape of a message this frame's parent (the app) sends it. Every field
   // is optional and re-checked at the point of use — the parent is another
   // frame in the same process, not a hostile one, but the wire is still just
@@ -1703,6 +1812,8 @@ if (!process.isMainFrame) {
     focusOcc?: number;
     occ?: number;
     px?: number;
+    editable?: boolean;
+    reason?: string;
   }
 
   window.addEventListener('message', (e) => {
@@ -1823,6 +1934,13 @@ if (!process.isMainFrame) {
         lastClassKey = '';
         sendRendered();
         sendClasses();
+      }
+    }
+    if (d.type === 'avb:check-editable-result' && typeof d.path === 'string') {
+      if (pendingEditCheck?.path === d.path) {
+        const resolve = pendingEditCheck.resolve;
+        pendingEditCheck = null;
+        resolve(!!d.editable);
       }
     }
     if (d.type === 'avb:scroll-to' && typeof d.path === 'string') {

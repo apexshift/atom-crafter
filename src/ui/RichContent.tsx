@@ -187,7 +187,7 @@ export function nodesToHtml(
   return out;
 }
 
-function domToNodes(el: ParentNode): RichNode[] {
+export function domToNodes(el: ParentNode): RichNode[] {
   const out: RichNode[] = [];
   // Brace runs in typed text become expression nodes again — in an Astro
   // template braces are expressions either way, so this matches semantics.
