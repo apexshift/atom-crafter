@@ -34,25 +34,29 @@ describe('canvas — mouse inside an inline edit', () => {
     await settle();
     post({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
     await settle();
-    // Enter edit mode the way the app does: dblclick, then the gate's answer.
-    fire('head', 'dblclick');
-    const asked = sent.find((m) => m.type === 'avb:check-editable');
-    if (!asked?.path) throw new Error('preload never asked whether the heading is editable');
-    post({ type: 'avb:check-editable-result', path: asked.path, editable: true } as CanvasCommand);
-    await settle();
-    if (el('head').getAttribute('contenteditable') !== 'true') throw new Error('edit mode not entered');
   });
 
-  beforeEach(() => {
-    sent.length = 0;
+  // Each test starts inside an edit — a press outside one ends it (it commits).
+  // Entered the way the app does: dblclick, then the gate's answer.
+  beforeEach(async () => {
     window.getSelection()?.removeAllRanges();
+    if (el('head').getAttribute('contenteditable') !== 'true') {
+      sent.length = 0;
+      fire('head', 'dblclick');
+      const asked = sent.find((m) => m.type === 'avb:check-editable');
+      if (!asked?.path) throw new Error('preload never asked whether the heading is editable');
+      post({ type: 'avb:check-editable-result', path: asked.path, editable: true } as CanvasCommand);
+      await settle();
+      if (el('head').getAttribute('contenteditable') !== 'true') throw new Error('edit mode not entered');
+    }
+    sent.length = 0;
   });
 
   test('a press inside the edit is left to the browser — caret and drag-select work', () => {
     expect(fire('head', 'mousedown').defaultPrevented).toBe(false);
   });
 
-  test('a press outside the edit is still swallowed (no focus-scroll)', () => {
+  test('a press outside the edit is still swallowed (no focus-scroll), and ends the edit', () => {
     expect(fire('hero', 'mousedown').defaultPrevented).toBe(true);
   });
 

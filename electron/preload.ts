@@ -72,11 +72,18 @@ if (!process.isMainFrame) {
     // The frame still takes focus itself — that is what carries the modifiers
     // above, and what a page's own keyboard handlers listen from. It is the
     // ELEMENT focus, and the scroll that comes with it, that goes.
+    //
+    // Inline text editing is the exception. A press inside the element being
+    // edited is left alone — caret placement and drag-select need it. A press
+    // anywhere else ends the edit: swallowing it also stops focus moving, so
+    // the browser's blur (the commit path) never comes; blur the element here
+    // instead, then the click goes on to select.
     window.addEventListener(
       'mousedown',
       (e) => {
         if (e.button !== 0) return;
-        if (inActiveEdit(e)) return; // caret + drag-select inside the edit
+        if (inActiveEdit(e)) return;
+        if (activeEditEl instanceof HTMLElement) activeEditEl.blur();
         e.preventDefault();
         window.focus();
       },
