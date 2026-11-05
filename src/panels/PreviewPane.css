@@ -578,6 +578,15 @@
 .node-outline.bound .node-outline-tag {
   background: var(--color-bound-outline);
 }
+/* Inline text editing: the complement of the blue selection ring. Comes after
+   the component / bound rules so it wins while a node is being edited. */
+.node-outline.editing {
+  outline-color: var(--color-editing-outline);
+}
+.node-outline.editing .node-outline-tag {
+  background: var(--color-editing-outline);
+  color: white;
+}
 .node-outline-tag.inside {
   transform: none;
   border-radius: 0 0 4px 0;
@@ -593,6 +602,9 @@
 .node-outline.hover.map .node-outline-tag,
 .node-outline.hover.bound .node-outline-tag {
   color: var(--color-bound-tag-hover);
+}
+.node-outline.hover.editing .node-outline-tag {
+  color: var(--color-editing-outline);
 }
 /* Island directive badge inside the canvas overlay tag */
 .outline-island-badge {

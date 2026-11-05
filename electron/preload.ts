@@ -1761,10 +1761,12 @@ if (!process.isMainFrame) {
     if (document.getElementById('avb-edit-style')) return;
     const style = document.createElement('style');
     style.id = 'avb-edit-style';
-    // Uses a colour distinct from the selection ring so edit mode is unambiguous.
+    // Orange — the complement of the blue selection ring, so edit mode is
+    // unambiguous. Mirrors --color-editing-outline (primitive-orange-600); the
+    // page can't read the app's tokens, so the value is spelled out here.
     style.textContent = `
       .avb-edit-active {
-        outline: 2px solid #2563eb !important;
+        outline: 2px solid #df640c !important;
         outline-offset: 1px !important;
         cursor: text !important;
       }

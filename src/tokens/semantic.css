@@ -85,6 +85,8 @@
 
   /* Selection / focus */
   --color-selection-bg: var(--primitive-blue-455);
+  /* Inline text editing — orange, the complement of the blue selection ring. */
+  --color-editing-outline: var(--primitive-orange-600);
 
   /* Tag colours */
   --color-class-tag-bg: var(--primitive-blue-550);
@@ -359,6 +361,8 @@
 
     /* Selection / focus */
     --color-selection-bg: var(--primitive-blue-600);
+    /* Same orange as dark — matches the in-page edit ring, which can't theme. */
+    --color-editing-outline: var(--primitive-orange-600);
 
     /* Tag colours */
     --color-class-tag-bg: var(--primitive-blue-650);

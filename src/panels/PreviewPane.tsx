@@ -1109,7 +1109,7 @@ export default function PreviewPane({
                   return list.map((r: OutlineBox, i: number) => (
                     <div
                       key={`${o.type}-${i}`}
-                      className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}`}
+                      className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}${o.path === editingPath ? ' editing' : ''}`}
                       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                     >
                       <span className={`node-outline-tag ${r.y < 20 ? 'inside' : ''}`}>
