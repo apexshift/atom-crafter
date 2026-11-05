@@ -1623,9 +1623,14 @@ if (!process.isMainFrame) {
             el: targetEl as Element,
             resolve: (editable: boolean, reason?: string) => {
               if (!editable) {
-                if (reason === 'expression' && targetEl) {
-                  showEditTooltip(targetEl, 'Contains a dynamic expression — edit in source');
+                if (reason === 'expression') {
+                  if (targetEl) showEditTooltip(targetEl, 'Contains a dynamic expression — edit in source');
+                  return;
                 }
+                // Not editable text — most often a link or heading inside a
+                // layout or component, which resolves to that node. Double-
+                // click keeps its older meaning there: drill in.
+                window.parent.postMessage({ type: 'avb:open-node', path: p, occurrence }, '*');
                 return;
               }
               const els = elementsForPath(p);
