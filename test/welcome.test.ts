@@ -87,9 +87,9 @@ describe('welcome — project cards and refresh queue', () => {
 
   test('actions read in order', () => {
     const actions = all('.actions button').map((b) => b.textContent?.trim());
-    expect(actions.join(' | ') === 'Open Project… | Start from Lumos… | Empty Astro project…', ['the actions read in that order', actions.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(actions.join(' | ') === 'Open Project… | Start from Lumos… | WordPress Headless… | Empty Astro project…', ['the actions read in that order', actions.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(all('.actions button')[0].classList.contains('primary'), ['with projects to return to, opening one leads', all('.actions button').map((b) => b.className).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('.actions button')[2].classList.contains('quiet'), 'and the blank one is the quiet third').toBe(true);
+    expect(all('.actions button')[2].classList.contains('quiet'), 'and WordPress Headless is the quiet third').toBe(true);
   });
 
   test('nothing announces a stale picture', () => {

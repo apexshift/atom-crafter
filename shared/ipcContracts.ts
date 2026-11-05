@@ -7,6 +7,7 @@
 // they describe how the renderer wraps a call, not what a channel sends.
 
 import type { FrameworkSettings } from './frameworkSettings';
+import type { CmsFieldType } from '../src/schema/cmsSchema.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -248,6 +249,12 @@ export type ContentCollectionSummary = {
   freeform?: boolean;
   error?: string | null;
   count?: number;
+  /** Distinguishes WP collections from native Astro loader collections. */
+  sourceType?: 'wordpress';
+  /** Links back to the sources.json entry id. */
+  sourceId?: string;
+  /** WP REST API base path, e.g. "posts". Only present when sourceType is "wordpress". */
+  restBase?: string;
   [key: string]: unknown;
 };
 
@@ -508,3 +515,96 @@ export type CssAddSectionEdit = {
   at?: number;
 };
 export type CssRenameVariablesPair = { from: string; to: string };
+
+// WordPress connector
+export type WpContentTypeRef = { restBase: string; label: string };
+
+export type WpFieldNamespace = 'core' | 'acf';
+
+export type WpFieldMapping = {
+  key: string;
+  namespace: WpFieldNamespace;
+  type: Exclude<CmsFieldType, 'code'>;
+  label: string;
+  included: boolean;
+};
+
+export type WpCollectionSchema = {
+  mappings: WpFieldMapping[];
+  inferredAt: string; // ISO 8601 timestamp
+};
+
+export type PageNode = {
+  id: number;
+  slug: string;
+  title: string;
+  link: string;
+  parent: number;
+  children: PageNode[];
+};
+
+export type WpTestRequest = { url: string };
+export type WpTestResult =
+  | { ok: true; contentTypes: WpContentTypeRef[] }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
+
+export type WpSaveRequest = {
+  id?: string | null;
+  url: string;
+  label?: string;
+  contentTypes: WpContentTypeRef[];
+};
+
+export type WpOkResult = { ok: true };
+
+export type WpIdRequest = { id: string };
+
+export type WpSyncResult =
+  | { ok: true; contentTypes: WpContentTypeRef[] }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
+
+export type WpCollectionGroup = {
+  name: string;
+  restBase: string;
+  items: Record<string, unknown>[];
+};
+
+export type WpEntriesRequest = { sourceId: string; restBase: string };
+
+export type WpCollectionsResult = { entries: Record<string, unknown>[]; total: number };
+
+export type WpSourceEntry = {
+  id: string;
+  type: 'wordpress';
+  url: string;
+  label?: string;
+  enabled?: boolean;
+  contentTypes: WpContentTypeRef[];
+  pages?: PageNode[];
+  schemas?: Record<string, WpCollectionSchema>;
+};
+
+export type WpSourcesResult = {
+  version: 1;
+  sources: WpSourceEntry[];
+};
+
+export type WpScaffoldProjectRequest = {
+  name: string;
+  parentPath: string;
+  url: string;
+  contentTypes: WpContentTypeRef[];
+};
+
+export type WpScaffoldProjectResult = {
+  ok: true;
+  projectPath: string;
+};
+
+export type WpInferSchemaRequest = { sourceId: string; restBase: string };
+
+export type WpInferSchemaResult =
+  | { ok: true; schema: WpCollectionSchema }
+  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' | 'no-entries' };
+
+export type WpSaveSchemaRequest = { sourceId: string; restBase: string; schema: WpCollectionSchema };

@@ -24,6 +24,7 @@ export function registerWaveOneHandlers(): void {
   register('toggleVariablesPanel',    tv('manager', 'variables'));
   register('toggleFrameworkPanel',    tv('manager', 'framework'));
   register('toggleIntegrationsPanel', tv('manager', 'integrations'));
+  register('toggleDataSourcesPanel', tv('manager', 'data-sources'));
   register('toggleHistoryPanel',      tv('manager', 'history'));
 
   // Right panel — inspector toggles

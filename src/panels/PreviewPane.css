@@ -544,6 +544,7 @@
 /* Selected: transparent inside, solid name chip above. */
 .node-outline.sel {
   outline-width: 2px;
+  outline-offset: -2px;
 }
 /* Hover: bare colored label above (no chip). Only components get a
    translucent fill — plain elements stay clear so their content reads, and a
@@ -571,6 +572,7 @@
 }
 .node-outline.component .node-outline-tag {
   background: var(--color-success);
+  color: var(--color-bg-page);
 }
 .node-outline.map .node-outline-tag,
 .node-outline.bound .node-outline-tag {

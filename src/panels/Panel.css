@@ -98,8 +98,8 @@
 .panel__main {
   display: flex;
   flex-direction: column;
-  flex: 0 0 218px;
-  min-width: 0;
+  flex: 0 0 260px;
+  min-width: 218px;
   min-height: 0;
   overflow: hidden;
 }
@@ -270,7 +270,7 @@
    Scroll lives on .panel__body__view-root; this class is content-sized. */
 .panel__body__view {
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-4) 0;
 }
 
 .panel-notice {

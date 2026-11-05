@@ -1531,7 +1531,6 @@
   display: flex;
 }
 .welcome-logo {
-  color: var(--color-text-on-selection);
   width: 25vw;
   height: auto;
   display: block;

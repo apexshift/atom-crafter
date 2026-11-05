@@ -79,12 +79,14 @@ import { resolveStep } from "./tours/tourEngine.ts";
 import { useTourStore, _tourCompletionStore } from "./tours/useTourStore.ts";
 import { useTourSync } from "./tours/useTourSync.ts";
 import AssetsPanel from "./panels/AssetsPanel.jsx";
-import CmsPanel from "./panels/CmsPanel.jsx";
+import CmsPanel, { type WpCollectionMeta } from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
 import ContentView from "./panels/ContentView.jsx";
+import WpCollectionView from "./panels/WpCollectionView.jsx";
 import VariablesPanel from "./panels/VariablesPanel.jsx";
 import FrameworkPanel from "./panels/FrameworkPanel.jsx";
 import IntegrationsPanel from "./panels/IntegrationsPanel.jsx";
+import DataSourcesPanel from "./panels/DataSourcesPanel.jsx";
 import SiteMapPanel from "./panels/SiteMapPanel.jsx";
 import VariablesView from "./panels/VariablesView.jsx";
 import {
@@ -895,6 +897,7 @@ export default function App() {
   } = useWorkspaceStore();
   const leftTab = useWorkspaceStore(selectPanelView('manager'));
   const setManagerView = useWorkspaceStore((s) => s.setView);
+  const [wpCollectionMeta, setWpCollectionMeta] = useState<WpCollectionMeta | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
   const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
   const {
@@ -2563,9 +2566,9 @@ export default function App() {
   // True while the CMS covers the canvas: the page-editing shortcuts below
   // would act on a selection the user can't see.
   const cmsOpenRef = useRef(false);
-  cmsOpenRef.current = leftTab === "cms" && (!!cmsRel || !!contentName);
+  cmsOpenRef.current = leftTab === "cms" && (!!cmsRel || !!contentName || !!wpCollectionMeta);
 
-  const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName);
+  const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName || !!wpCollectionMeta);
   const appMode = useMemo( // [workspace]
     () => ({
       preview: inPreview || !!previewRef,
@@ -4642,10 +4645,20 @@ export default function App() {
                   <CmsPanel
                     project={project}
                     selectedRel={cmsRel}
-                    selectedContent={contentName}
+                    selectedContent={contentName ?? wpCollectionMeta?.name ?? null}
                     onSelectContent={(name) => {
                       setContentName(name);
+                      if (!name) setWpCollectionMeta(null);
                       if (name) {
+                        setWpCollectionMeta(null);
+                        setCmsRel(null);
+                        setCmsSettings(false);
+                      }
+                    }}
+                    onSelectWpCollection={(meta) => {
+                      setWpCollectionMeta(meta);
+                      setContentName(null);
+                      if (meta) {
                         setCmsRel(null);
                         setCmsSettings(false);
                       }
@@ -4655,7 +4668,10 @@ export default function App() {
                     onSelect={(r) => {
                       setCmsRel(r);
                       setCmsSettings(false);
-                      if (r) setContentName(null);
+                      if (r) {
+                        setContentName(null);
+                        setWpCollectionMeta(null);
+                      }
                       // Closing a collection leaves nothing selected anywhere, so
                       // the right-hand panels show their empty state rather than
                       // the node that happened to be picked before.
@@ -4665,6 +4681,7 @@ export default function App() {
                       setCmsRel(r);
                       setCmsSettings(true);
                     }}
+                    onOpenDataSources={() => setManagerView('manager', 'data-sources')}
                     showToast={showToast}
                   />
             </Panel.View>
@@ -4680,6 +4697,13 @@ export default function App() {
             </Panel.View>
             <Panel.View id="integrations">
                   <IntegrationsPanel project={project} />
+            </Panel.View>
+            <Panel.View id="data-sources">
+                  <DataSourcesPanel
+                    project={project}
+                    showToast={showToast}
+                    onOpenCms={() => setManagerView('manager', 'cms')}
+                  />
             </Panel.View>
             <Panel.View id="history" title={<h2>History</h2>}>
                   <HistoryPanel
@@ -5003,6 +5027,18 @@ export default function App() {
                 onSaved={bumpCmsTick}
                 onRecordUndo={pushCommand}
                 onClose={() => setContentName(null)}
+              />
+            )}
+
+            {wpCollectionMeta && (
+              <WpCollectionView
+                name={wpCollectionMeta.name}
+                label={wpCollectionMeta.label}
+                sourceId={wpCollectionMeta.sourceId}
+                restBase={wpCollectionMeta.restBase}
+                hidden={leftTab !== "cms"}
+                onClose={() => setWpCollectionMeta(null)}
+                onOpenDataSources={() => setManagerView('manager', 'data-sources')}
               />
             )}
 

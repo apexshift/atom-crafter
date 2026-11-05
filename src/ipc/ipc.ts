@@ -1,4 +1,19 @@
 import type {
+  WpTestRequest,
+  WpSaveRequest,
+  WpIdRequest,
+  WpEntriesRequest,
+  WpSourceEntry,
+  WpSourcesResult,
+  WpScaffoldProjectRequest,
+  WpScaffoldProjectResult,
+  WpInferSchemaRequest,
+  WpInferSchemaResult,
+  WpSaveSchemaRequest,
+} from '../../shared/ipcContracts';
+
+export type { WpSourceEntry, WpSourcesResult };
+import type {
   ProjectDialogResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
@@ -157,7 +172,9 @@ export type FrameworkErrorCode = 'framework/unknown';
 
 export type BreakpointsErrorCode = 'breakpoints/unknown';
 
-export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode | BreakpointsErrorCode;
+export type WordpressErrorCode = 'wordpress/unknown';
+
+export type IpcErrorCode = 'ipc/unknown' | PageErrorCode | ProjectErrorCode | AssetsErrorCode | SrcErrorCode | StyleErrorCode | GitErrorCode | PreviewErrorCode | CmsErrorCode | ContentErrorCode | CssErrorCode | DevErrorCode | TerminalErrorCode | RecentsErrorCode | ShellErrorCode | NativeErrorCode | SettingsErrorCode | SelectionErrorCode | FrameworkErrorCode | BreakpointsErrorCode | WordpressErrorCode;
 
 export type IpcError = { code: IpcErrorCode; message: string };
 
@@ -370,6 +387,21 @@ export const ipc = {
     write: (payload: BreakpointsWriteRequest) => invoke(() => window.bridge.breakpointsWrite(payload), 'breakpoints/unknown'),
     remove: () => invoke(() => window.bridge.breakpointsRemove(), 'breakpoints/unknown'),
     listModelFiles: () => invoke(() => window.bridge.breakpointsListModelFiles(), 'breakpoints/unknown'),
+  },
+  wordpress: {
+    init:        () => typeof window.bridge?.wordpressInit === 'function' ? invoke(() => window.bridge.wordpressInit(), 'wordpress/unknown') : Promise.resolve({ ok: true as const, value: undefined }),
+    readSources: () => invoke(() => window.bridge.wordpressReadSources(), 'wordpress/unknown'),
+    test:        (payload: WpTestRequest) => invoke(() => window.bridge.wordpressTest(payload), 'wordpress/unknown'),
+    save:        (payload: WpSaveRequest) => invoke(() => window.bridge.wordpressSave(payload), 'wordpress/unknown'),
+    disable:     (payload: WpIdRequest) => invoke(() => window.bridge.wordpressDisable(payload), 'wordpress/unknown'),
+    enable:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressEnable(payload), 'wordpress/unknown'),
+    remove:      (payload: WpIdRequest) => invoke(() => window.bridge.wordpressRemove(payload), 'wordpress/unknown'),
+    sync:        (payload: WpIdRequest) => invoke(() => window.bridge.wordpressSync(payload), 'wordpress/unknown'),
+    collections:      (payload: WpEntriesRequest) => invoke(() => window.bridge.wordpressCollections(payload), 'wordpress/unknown'),
+    scaffoldProject:  (payload: WpScaffoldProjectRequest) => invoke<WpScaffoldProjectResult>(() => window.bridge.wordpressScaffoldProject(payload), 'wordpress/unknown'),
+    inferSchema:      (payload: WpInferSchemaRequest) => invoke<WpInferSchemaResult>(() => window.bridge.wordpressInferSchema(payload), 'wordpress/unknown'),
+    saveSchema:       (payload: WpSaveSchemaRequest) => invoke(() => window.bridge.wordpressSaveSchema(payload), 'wordpress/unknown'),
+    onChanged:        (cb: () => void) => typeof window.bridge?.onWpChanged === 'function' ? window.bridge.onWpChanged(cb) : () => {},
   },
   selection: {
     copy: (payload?: unknown) => invoke(() => window.bridge.copySelection(payload), 'selection/unknown'),

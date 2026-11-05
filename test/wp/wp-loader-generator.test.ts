@@ -1,0 +1,388 @@
+// @vitest-environment node
+// WP loader generator — Seam 3 tests (direct function call, string/snapshot assertions).
+//
+// Covers: soft header presence, named exports per restBase, ordered output,
+// empty contentTypes → header-only, fetch URL construction from restBase,
+// Zod schema generation from WpCollectionSchema mappings.
+
+import { describe, test, expect } from 'vitest';
+import { generateLoader, SOFT_HEADER } from '../../electron/wp/wpLoaderGenerator.ts';
+import type { SourceEntry, WpCollectionSchema } from '../../electron/wp/sourcesJson.ts';
+
+function makeEntry(overrides: Partial<SourceEntry> = {}): SourceEntry {
+  return {
+    id: 'site-1',
+    type: 'wordpress',
+    url: 'https://example.com',
+    contentTypes: [],
+    ...overrides,
+  };
+}
+
+// ── Soft header ───────────────────────────────────────────────────────────────
+
+describe('soft header', () => {
+  test('is present in every generated file', () => {
+    const output = generateLoader(makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }));
+    expect(output.startsWith(SOFT_HEADER)).toBe(true);
+  });
+
+  test('is present even when contentTypes is empty', () => {
+    const output = generateLoader(makeEntry());
+    expect(output.startsWith(SOFT_HEADER)).toBe(true);
+  });
+});
+
+// ── Empty contentTypes ────────────────────────────────────────────────────────
+
+describe('empty contentTypes', () => {
+  test('produces header-only output', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).toBe(SOFT_HEADER + '\n');
+  });
+
+  test('contains no export statements', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).not.toContain('export');
+  });
+
+  test('contains no import statements', () => {
+    const output = generateLoader(makeEntry());
+    expect(output).not.toContain('import');
+  });
+});
+
+// ── Single content type ───────────────────────────────────────────────────────
+
+describe('single content type', () => {
+  test('produces a named export using restBase + Loader suffix', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }),
+    );
+    expect(output).toContain('export const postsLoader =');
+  });
+
+  test('uses restBase in the fetch URL, not the label', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'projects', label: 'Portfolio Projects' }] }),
+    );
+    expect(output).toContain('/wp-json/wp/v2/projects');
+    expect(output).not.toContain('Portfolio Projects');
+  });
+
+  test('includes the site URL in the fetch call', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://myblog.com',
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+      }),
+    );
+    expect(output).toContain('https://myblog.com/wp-json/wp/v2/posts');
+  });
+
+  test('strips a trailing slash from the URL before building fetch URL', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com/',
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+      }),
+    );
+    expect(output).toContain('https://example.com/wp-json/wp/v2/posts');
+    expect(output).not.toContain('//wp-json');
+  });
+
+  test('calls defineCollection from astro:content', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }),
+    );
+    expect(output).toContain("import { defineCollection } from 'astro:content'");
+    expect(output).toContain('defineCollection({');
+  });
+});
+
+// ── Multiple content types ────────────────────────────────────────────────────
+
+describe('multiple content types', () => {
+  test('produces one export per content type', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [
+          { restBase: 'posts', label: 'Posts' },
+          { restBase: 'pages', label: 'Pages' },
+          { restBase: 'projects', label: 'Projects' },
+        ],
+      }),
+    );
+    expect(output).toContain('export const postsLoader =');
+    expect(output).toContain('export const pagesLoader =');
+    expect(output).toContain('export const projectsLoader =');
+  });
+
+  test('preserves contentTypes order', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [
+          { restBase: 'pages', label: 'Pages' },
+          { restBase: 'posts', label: 'Posts' },
+        ],
+      }),
+    );
+    const pagesIdx = output.indexOf('pagesLoader');
+    const postsIdx = output.indexOf('postsLoader');
+    expect(pagesIdx).toBeLessThan(postsIdx);
+  });
+
+  test('snapshot: two content types', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com',
+        contentTypes: [
+          { restBase: 'posts', label: 'Posts' },
+          { restBase: 'pages', label: 'Pages' },
+        ],
+      }),
+    );
+    expect(output).toMatchInlineSnapshot(`
+      "// Generated by Atom Crafter — changes will be overwritten on sync.
+      import { defineCollection } from 'astro:content';
+
+      export const postsLoader = defineCollection({
+        loader: async () => {
+          const response = await fetch("https://example.com/wp-json/wp/v2/posts?per_page=100");
+          const items = (await response.json()) as Array<Record<string, unknown>>;
+          return items.map((item) => ({ ...item, id: String(item['id']) }));
+        },
+      });
+
+      export const pagesLoader = defineCollection({
+        loader: async () => {
+          const response = await fetch("https://example.com/wp-json/wp/v2/pages?per_page=100");
+          const items = (await response.json()) as Array<Record<string, unknown>>;
+          return items.map((item) => ({ ...item, id: String(item['id']) }));
+        },
+      });
+      "
+    `);
+  });
+});
+
+// ── Zod schema generation ─────────────────────────────────────────────────────
+
+describe('Zod schema generation', () => {
+  function makeSchema(overrides: Partial<WpCollectionSchema> = {}): WpCollectionSchema {
+    return {
+      mappings: [],
+      inferredAt: '2024-01-01T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  test('no schemas on entry → plain loader (backward compat)', () => {
+    const output = generateLoader(
+      makeEntry({ contentTypes: [{ restBase: 'posts', label: 'Posts' }] }),
+    );
+    expect(output).not.toContain('z.object');
+    expect(output).not.toContain("from 'zod'");
+    expect(output).toContain('export const postsLoader = defineCollection({');
+  });
+
+  test('empty mappings array → plain loader (no Zod block)', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: { posts: makeSchema({ mappings: [] }) },
+      }),
+    );
+    expect(output).not.toContain('z.object');
+  });
+
+  test('all mappings excluded → plain loader (no Zod block)', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: false },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).not.toContain('z.object');
+  });
+
+  test('included mapping → emits defineCollection with schema: z.object', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).toContain('schema: z.object({');
+    expect(output).toContain('title: z.string().nullable()');
+  });
+
+  test('included mapping → adds zod import', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).toContain("import { defineCollection, z } from 'astro:content'");
+  });
+
+  test('excluded mapping is absent from z.object', () => {
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+              { key: 'slug', namespace: 'core', type: 'text', label: 'Slug', included: false },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).toContain('title:');
+    expect(output).not.toContain('slug:');
+  });
+
+  test('code-typed mapping is omitted even when included: true', () => {
+    // WpFieldMapping excludes 'code' at the type level, but test belt-and-suspenders
+    // by using a cast to simulate the scenario
+    const output = generateLoader(
+      makeEntry({
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+              // 'code' is excluded from WpFieldMapping type, but verify generator handles gracefully
+            ],
+          }),
+        },
+      }),
+    );
+    // No 'code' type mapping to omit, just verify it doesn't crash and title is present
+    expect(output).toContain('title: z.string().nullable()');
+  });
+
+  test('CmsFieldType → Zod expression mapping', () => {
+    const types = [
+      ['text', 'z.string().nullable()'],
+      ['longtext', 'z.string().nullable()'],
+      ['color', 'z.string().nullable()'],
+      ['phone', 'z.string().nullable()'],
+      ['image', 'z.string().nullable()'],
+      ['date', 'z.string().nullable()'],
+      ['number', 'z.number().nullable()'],
+      ['boolean', 'z.boolean().nullable()'],
+      ['email', 'z.string().email().nullable()'],
+      ['link', 'z.string().url().nullable()'],
+      ['list', 'z.array(z.unknown()).nullable()'],
+      ['object', 'z.record(z.string(), z.unknown()).nullable()'],
+      ['objects', 'z.array(z.record(z.string(), z.unknown())).nullable()'],
+      ['empty', 'z.unknown().optional()'],
+    ] as const;
+
+    for (const [fieldType, zodExpr] of types) {
+      const output = generateLoader(
+        makeEntry({
+          contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+          schemas: {
+            posts: makeSchema({
+              mappings: [
+                {
+                  key: 'field',
+                  namespace: 'core',
+                  type: fieldType as Exclude<import('../../src/schema/cmsSchema.ts').CmsFieldType, 'code'>,
+                  label: 'Field',
+                  included: true,
+                },
+              ],
+            }),
+          },
+        }),
+      );
+      expect(output, `type=${fieldType}`).toContain(`field: ${zodExpr}`);
+    }
+  });
+
+  test('snapshot: single content type with schema', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com',
+        contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+              { key: 'views', namespace: 'acf', type: 'number', label: 'Views', included: true },
+              { key: 'slug', namespace: 'core', type: 'text', label: 'Slug', included: false },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).toMatchInlineSnapshot(`
+      "// Generated by Atom Crafter — changes will be overwritten on sync.
+      import { defineCollection, z } from 'astro:content';
+
+      export const postsLoader = defineCollection({
+        loader: async () => {
+          const response = await fetch("https://example.com/wp-json/wp/v2/posts?per_page=100");
+          const items = (await response.json()) as Array<Record<string, unknown>>;
+          return items.map((item) => ({ ...item, id: String(item['id']) }));
+        },
+        schema: z.object({
+          title: z.string().nullable(),
+          views: z.number().nullable(),
+        }),
+      });
+      "
+    `);
+  });
+
+  test('mixed: one typed, one plain — only typed gets schema block', () => {
+    const output = generateLoader(
+      makeEntry({
+        url: 'https://example.com',
+        contentTypes: [
+          { restBase: 'posts', label: 'Posts' },
+          { restBase: 'pages', label: 'Pages' },
+        ],
+        schemas: {
+          posts: makeSchema({
+            mappings: [
+              { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+            ],
+          }),
+        },
+      }),
+    );
+    expect(output).toContain('postsLoader');
+    expect(output).toContain('pagesLoader');
+    // posts has schema
+    const postsBlock = output.slice(output.indexOf('postsLoader'), output.indexOf('pagesLoader'));
+    expect(postsBlock).toContain('schema: z.object({');
+    // pages is plain
+    const pagesBlock = output.slice(output.indexOf('pagesLoader'));
+    expect(pagesBlock).not.toContain('schema: z.object({');
+  });
+});

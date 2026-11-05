@@ -11,6 +11,7 @@ import {
   discoverCpts,
   fetchPublishedPages,
   fetchCollection,
+  inferFieldSchema,
 } from '../../electron/wp/wpRestClient.ts';
 import type { WpFetchResult, WpFetcher } from '../../electron/wp/wpRestClient.ts';
 
@@ -156,13 +157,14 @@ describe('discoverCpts', () => {
     expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
   });
 
-  test('strips all 9 internal types from results', async () => {
+  test('strips all 10 internal types (including page) from results', async () => {
     const result = await discoverCpts('https://example.com', always(makeRes(200, WP_TYPES_BODY)));
     if (!result.ok) throw new Error('expected ok');
     const restBases = result.types.map((t) => t.restBase);
     // Internal types must not appear
     expect(restBases).not.toContain('media');
     expect(restBases).not.toContain('menu-items');
+    expect(restBases).not.toContain('pages');
     expect(restBases).not.toContain('blocks');
     expect(restBases).not.toContain('templates');
     expect(restBases).not.toContain('template-parts');
@@ -176,8 +178,9 @@ describe('discoverCpts', () => {
     const result = await discoverCpts('https://example.com', always(makeRes(200, WP_TYPES_BODY)));
     if (!result.ok) throw new Error('expected ok');
     expect(result.types).toContainEqual({ restBase: 'posts', label: 'Posts' });
-    expect(result.types).toContainEqual({ restBase: 'pages', label: 'Pages' });
     expect(result.types).toContainEqual({ restBase: 'projects', label: 'Projects' });
+    // `page` slug is in the denylist — pages restBase must not appear
+    expect(result.types.map((t) => t.restBase)).not.toContain('pages');
   });
 
   test('uses rest_base not the slug key', async () => {
@@ -227,50 +230,85 @@ describe('fetchPublishedPages', () => {
     expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
   });
 
-  test('builds root-level page paths correctly', async () => {
+  test('parent=0 pages are returned as top-level nodes', async () => {
     const pages = [
-      { id: 1, slug: 'home', parent: 0, title: { rendered: 'Home' } },
-      { id: 2, slug: 'about', parent: 0, title: { rendered: 'About' } },
+      { id: 1, slug: 'home', parent: 0, link: 'https://example.com/home', title: { rendered: 'Home' } },
+      { id: 2, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
     ];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/home' }));
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/about' }));
+    expect(result.pages).toHaveLength(2);
+    expect(result.pages.map((p) => p.slug)).toContain('home');
+    expect(result.pages.map((p) => p.slug)).toContain('about');
   });
 
-  test('builds nested page paths from parent IDs', async () => {
+  test('builds nested tree from parent IDs', async () => {
     const pages = [
-      { id: 1, slug: 'about', parent: 0, title: { rendered: 'About' } },
-      { id: 2, slug: 'team', parent: 1, title: { rendered: 'Team' } },
-      { id: 3, slug: 'leadership', parent: 2, title: { rendered: 'Leadership' } },
+      { id: 1, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
+      { id: 2, slug: 'team', parent: 1, link: 'https://example.com/about/team', title: { rendered: 'Team' } },
+      { id: 3, slug: 'leadership', parent: 2, link: 'https://example.com/about/team/leadership', title: { rendered: 'Leadership' } },
     ];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toContainEqual(expect.objectContaining({ path: '/about/team' }));
-    expect(result.pages).toContainEqual(
-      expect.objectContaining({ path: '/about/team/leadership' }),
-    );
+    // Only one top-level node
+    expect(result.pages).toHaveLength(1);
+    expect(result.pages[0]!.slug).toBe('about');
+    // Child nested under about
+    expect(result.pages[0]!.children).toHaveLength(1);
+    expect(result.pages[0]!.children[0]!.slug).toBe('team');
+    // Grandchild nested under team
+    expect(result.pages[0]!.children[0]!.children[0]!.slug).toBe('leadership');
   });
 
-  test('caps at 20 published pages', async () => {
+  test('fetches all pages when X-WP-TotalPages > 1 (pagination loop)', async () => {
+    const page1 = [{ id: 1, slug: 'page-1', parent: 0, link: '', title: { rendered: 'Page 1' } }];
+    const page2 = [{ id: 2, slug: 'page-2', parent: 0, link: '', title: { rendered: 'Page 2' } }];
+    const fetcher: WpFetcher = (url) => {
+      if (url.includes('&page=1')) return Promise.resolve(makeRes(200, page1, { 'X-WP-TotalPages': '2' }));
+      if (url.includes('&page=2')) return Promise.resolve(makeRes(200, page2, { 'X-WP-TotalPages': '2' }));
+      return Promise.resolve(makeRes(404, []));
+    };
+    const result = await fetchPublishedPages('https://example.com', fetcher);
+    if (!result.ok) throw new Error('expected ok');
+    const slugs = result.pages.map((p) => p.slug);
+    expect(slugs).toContain('page-1');
+    expect(slugs).toContain('page-2');
+  });
+
+  test('returns all pages (no client-side cap) for large sites', async () => {
     const pages = Array.from({ length: 30 }, (_, i) => ({
       id: i + 1,
       slug: `page-${i + 1}`,
       parent: 0,
+      link: '',
       title: { rendered: `Page ${i + 1}` },
     }));
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages).toHaveLength(20);
-    expect(result.pages[0].path).toBe('/page-1');
-    expect(result.pages[19].path).toBe('/page-20');
+    expect(result.pages).toHaveLength(30);
   });
 
   test('extracts title.rendered from nested title object', async () => {
-    const pages = [{ id: 1, slug: 'home', parent: 0, title: { rendered: 'Welcome Home' } }];
+    const pages = [{ id: 1, slug: 'home', parent: 0, link: '', title: { rendered: 'Welcome Home' } }];
     const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
     if (!result.ok) throw new Error('expected ok');
-    expect(result.pages[0].title).toBe('Welcome Home');
+    expect(result.pages[0]!.title).toBe('Welcome Home');
+  });
+
+  test('includes slug, link, parent and children on each PageNode', async () => {
+    const pages = [
+      { id: 1, slug: 'about', parent: 0, link: 'https://example.com/about', title: { rendered: 'About' } },
+    ];
+    const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.pages[0]).toMatchObject({
+      id: 1,
+      slug: 'about',
+      title: 'About',
+      link: 'https://example.com/about',
+      parent: 0,
+      children: [],
+    });
   });
 });
 
@@ -375,5 +413,169 @@ describe('fetchCollection', () => {
     };
     await fetchCollection('https://example.com', 'projects', fetcher);
     expect(fetched[0]).toContain('/wp/v2/projects');
+  });
+});
+
+// ── inferFieldSchema ──────────────────────────────────────────────────────────
+
+/** A minimal but representative WP REST post entry (after flattenWpFields). */
+const SAMPLE_POST = {
+  id: 1,
+  guid: 'https://example.com/?p=1',
+  title: 'Hello World',
+  slug: 'hello-world',
+  date: '2024-01-15T10:00:00',
+  status: 'publish',
+  link: 'https://example.com/hello-world',
+  excerpt: 'A short excerpt.',
+  content: '<p>Body content here. This is a longer paragraph that exceeds the eighty-character threshold.</p>',
+  author: 42,
+  comment_status: 'open',
+  _links: { self: [{ href: 'https://example.com/wp-json/wp/v2/posts/1' }] },
+};
+
+describe('inferFieldSchema', () => {
+  test('returns no-entries when fetcher returns empty array', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [], { 'X-WP-TotalPages': '1' })),
+    );
+    expect(result).toEqual({ ok: false, kind: 'no-entries' });
+  });
+
+  test('propagates invalid-url from fetchCollection', async () => {
+    const result = await inferFieldSchema('not-a-url', 'posts', unreachable);
+    expect(result).toEqual({ ok: false, kind: 'invalid-url' });
+  });
+
+  test('propagates host-unreachable from fetchCollection', async () => {
+    const result = await inferFieldSchema('https://example.com', 'posts', unreachable);
+    expect(result).toEqual({ ok: false, kind: 'host-unreachable' });
+  });
+
+  test('propagates not-wordpress from fetchCollection', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(500, {})),
+    );
+    expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
+  });
+
+  test('returns ok with WpCollectionSchema on valid entries', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.schema.mappings).toBeDefined();
+    expect(Array.isArray(result.schema.mappings)).toBe(true);
+  });
+
+  test('denylist fields (id, guid, _links) are absent from mappings', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    const keys = result.schema.mappings.map((m) => m.key);
+    expect(keys).not.toContain('id');
+    expect(keys).not.toContain('guid');
+    expect(keys).not.toContain('_links');
+  });
+
+  test('infers correct types for standard WP field values', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    const byKey = Object.fromEntries(result.schema.mappings.map((m) => [m.key, m]));
+    expect(byKey['title']?.type).toBe('text');       // short string
+    expect(byKey['slug']?.type).toBe('text');        // short string
+    expect(byKey['date']?.type).toBe('date');        // ISO date
+    expect(byKey['link']?.type).toBe('link');        // https:// URL
+    expect(byKey['author']?.type).toBe('number');    // numeric
+    expect(byKey['content']?.type).toBe('longtext'); // HTML string > 80 chars or has tags... actually '<p>Body content here.</p>' is > 80? No, it's short. Let's check status
+    expect(byKey['status']?.type).toBe('text');      // short string
+  });
+
+  test('priority fields (title, slug, date, status, link, excerpt, content) are included:true', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    const byKey = Object.fromEntries(result.schema.mappings.map((m) => [m.key, m]));
+    for (const key of ['title', 'slug', 'date', 'status', 'link', 'excerpt', 'content']) {
+      expect(byKey[key]?.included, `${key} should be included`).toBe(true);
+    }
+  });
+
+  test('non-priority core fields are included:false', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    const byKey = Object.fromEntries(result.schema.mappings.map((m) => [m.key, m]));
+    expect(byKey['author']?.included).toBe(false);
+    expect(byKey['comment_status']?.included).toBe(false);
+  });
+
+  test('ACF fields are detected and assigned namespace:acf and included:true', async () => {
+    const postWithAcf = {
+      ...SAMPLE_POST,
+      acf: {
+        custom_field: 'some value',
+        promo_color: '#ff0000',
+      },
+    };
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [postWithAcf], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    const byKey = Object.fromEntries(result.schema.mappings.map((m) => [m.key, m]));
+    expect(byKey['custom_field']?.namespace).toBe('acf');
+    expect(byKey['custom_field']?.included).toBe(true);
+    expect(byKey['promo_color']?.namespace).toBe('acf');
+    expect(byKey['promo_color']?.type).toBe('color');
+  });
+
+  test('inferredAt is a valid ISO 8601 string', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    expect(typeof result.schema.inferredAt).toBe('string');
+    expect(() => new Date(result.schema.inferredAt)).not.toThrow();
+    expect(new Date(result.schema.inferredAt).toISOString()).toBe(result.schema.inferredAt);
+  });
+
+  test('each mapping has key, namespace, type, label, and included fields', async () => {
+    const result = await inferFieldSchema(
+      'https://example.com',
+      'posts',
+      always(makeRes(200, [SAMPLE_POST], { 'X-WP-TotalPages': '1' })),
+    );
+    if (!result.ok) throw new Error('expected ok');
+    for (const mapping of result.schema.mappings) {
+      expect(typeof mapping.key).toBe('string');
+      expect(['core', 'acf']).toContain(mapping.namespace);
+      expect(typeof mapping.type).toBe('string');
+      expect(typeof mapping.label).toBe('string');
+      expect(typeof mapping.included).toBe('boolean');
+    }
   });
 });

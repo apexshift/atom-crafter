@@ -999,12 +999,12 @@ describe('framework-panel — left rail command', () => {
       await settle(0);
     });
     const buttons = [...host.querySelectorAll('[role="tab"][data-tab]')];
-    expect(buttons.length).toBe(11);
+    expect(buttons.length).toBe(12);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
       'pages', 'sitemap', 'navigator',
       'layouts', 'components',
       'framework', 'integrations', 'variables',
-      'assets', 'cms',
+      'assets', 'cms', 'data-sources',
       'history',
     ]);
     // Four inter-group dividers (5 groups, no footer).

@@ -43,6 +43,7 @@ import { registerDev, cleanupDev } from './dev.ts';
 import { registerFramework, cleanupFramework } from './framework.ts';
 import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
 import { registerComponentProperties } from './componentPropertiesIpc.ts';
+import { registerWp, cleanupWp } from './wp/wp.ts';
 import { nodeCliCommand } from './nodeBin.ts';
 import { findFreePort, serverAlive } from './netProbe.ts';
 import { buildDepGraph } from './depGraph.ts';
@@ -342,6 +343,7 @@ void app.whenReady().then(() => {
   registerFramework({ send, projectRoot, getWindow });
   registerBreakpoints({ send, projectRoot, getWindow });
   registerComponentProperties({ projectRoot });
+  registerWp({ send, projectRoot });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -386,6 +388,7 @@ function cleanupAll(): void {
   cleanupProject();
   cleanupFramework();
   cleanupBreakpoints();
+  cleanupWp();
 }
 
 app.on('window-all-closed', () => {

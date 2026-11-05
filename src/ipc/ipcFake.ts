@@ -251,6 +251,31 @@ export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
   return { onFsChanged: unsub, ...overrides };
 }
 
+type WordpressChannels = Pick<AvbBridge,
+  | 'wordpressInit' | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
+  | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'wordpressScaffoldProject'
+  | 'wordpressInferSchema' | 'wordpressSaveSchema' | 'onWpChanged'
+>;
+
+export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): WordpressChannels {
+  return {
+    wordpressInit: resolve,
+    wordpressReadSources: async () => ({ version: 1, sources: [] }),
+    wordpressTest: resolve,
+    wordpressSave: resolve,
+    wordpressDisable: resolve,
+    wordpressEnable: resolve,
+    wordpressRemove: resolve,
+    wordpressSync: resolve,
+    wordpressCollections: async () => ({ entries: [], total: 0 }),
+    wordpressScaffoldProject: resolve,
+    wordpressInferSchema: resolve,
+    wordpressSaveSchema: resolve,
+    onWpChanged: unsub,
+    ...overrides,
+  };
+}
+
 export const ipcFake: AvbBridge = {
   platform: 'darwin',
 
@@ -404,6 +429,21 @@ export const ipcFake: AvbBridge = {
   breakpointsWrite: resolve,
   breakpointsRemove: resolve,
   breakpointsListModelFiles: async () => ({ files: [] }),
+
+  // WordPress headless connector
+  wordpressInit: resolve,
+  wordpressReadSources: async () => ({ version: 1 as const, sources: [] }),
+  wordpressTest: resolve,
+  wordpressSave: resolve,
+  wordpressDisable: resolve,
+  wordpressEnable: resolve,
+  wordpressRemove: resolve,
+  wordpressSync: resolve,
+  wordpressCollections: async () => ({ entries: [], total: 0 }),
+  wordpressScaffoldProject: resolve,
+  wordpressInferSchema: resolve,
+  wordpressSaveSchema: resolve,
+  onWpChanged: unsub,
 
   openExternal: resolve,
   pendingProject: resolve,
