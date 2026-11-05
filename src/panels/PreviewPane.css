@@ -585,7 +585,7 @@
 }
 .node-outline.editing .node-outline-tag {
   background: var(--color-editing-outline);
-  color: white;
+  color: var(--color-text-on-editing);
 }
 .node-outline-tag.inside {
   transform: none;
