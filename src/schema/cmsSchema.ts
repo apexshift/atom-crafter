@@ -142,7 +142,9 @@ export function collectionOf(file: CmsFileInput): CmsCollection {
   const base = {
     rel: file.rel,
     name: file.name,
-    dir: file.dir,
+    // Only when present — `dir` is optional, and exactOptionalPropertyTypes
+    // won't let it be set to undefined.
+    ...(file.dir !== undefined ? { dir: file.dir } : {}),
     label: labelize(file.name),
     error: file.error || null,
   };
