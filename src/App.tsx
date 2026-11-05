@@ -23,6 +23,7 @@ import {
 } from "./drag/treeSelection.js";
 import { canvasClickAction } from "./canvas/canvasClick.js";
 import { checkEditable } from "./canvas/checkEditable.js";
+import { trimTrailingBreaks } from "./canvas/trimTrailingBreaks.js";
 import {
   liveClassesById as classesByNodeId,
   rendersOwnElement,
@@ -5015,7 +5016,7 @@ export default function App() {
                 if (!node) return;
                 const container = document.createElement('div');
                 container.innerHTML = innerHTML;
-                const richNodes = domToNodes(container);
+                const richNodes = trimTrailingBreaks(domToNodes(container));
                 const asNodes: Node[] = richNodes.flatMap((k) => {
                   const n = asPageNode(k);
                   return n ? [n] : [];
