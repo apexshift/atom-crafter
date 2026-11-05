@@ -146,6 +146,11 @@ export function isChippable(inner: string): boolean {
   return BIND_PATH_RE.test(t);
 }
 
+// A <br> shows as one atomic unit: a muted ↵ marker carrying the real <br>,
+// so the field still breaks the line but is honest that a tag sits there.
+// contentEditable=false makes it step over and delete as one, like a chip.
+const BR_CHIP_HTML = '<span class="br-chip" contenteditable="false" title="&lt;br&gt;">↵<br></span>';
+
 export function nodesToHtml(
   nodes: readonly RichContentInputNode[] | null | undefined,
   chippable: (inner: string) => boolean = isChippable,
@@ -179,7 +184,7 @@ export function nodesToHtml(
       out +=
         n.children === null || n.children === undefined || n.children.length === 0
           ? name === 'br'
-            ? '<br>'
+            ? BR_CHIP_HTML
             : `<${name}${attrs}></${name}>`
           : `<${name}${attrs}>${nodesToHtml(n.children, chippable)}</${name}>`;
     }
@@ -213,6 +218,11 @@ export function domToNodes(el: ParentNode): RichNode[] {
     if (n.classList.contains('expr-chip')) {
       const value = n.getAttribute('data-expr') || `{${n.textContent}}`;
       out.push({ kind: 'expr', value });
+      return;
+    }
+    // The ↵ marker is display only — the <br> it carries is the content.
+    if (n.classList.contains('br-chip')) {
+      out.push({ kind: 'element', name: 'br', props: {}, children: null });
       return;
     }
     let name = n.tagName.toLowerCase();
@@ -616,7 +626,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
           // Keep formatting shortcuts local; Enter inserts <br> (inline field).
           if (e.key === 'Enter') {
             e.preventDefault();
-            document.execCommand('insertHTML', false, '<br>');
+            document.execCommand('insertHTML', false, BR_CHIP_HTML);
             emit();
             return;
           }
