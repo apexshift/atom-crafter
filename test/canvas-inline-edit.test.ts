@@ -41,6 +41,18 @@ describe('checkEditable — allowlist gate', () => {
     const result = checkEditable(model([elem('p', [text('Hello')])]), 'src/Card.astro|0');
     expect(result).toEqual({ editable: true });
   });
+
+  test('expr child returns editable: false with reason expression', () => {
+    const expr: Node = { id: 'expr1', kind: 'expr', value: '{title}' };
+    const result = checkEditable(model([elem('p', [expr])]), '0');
+    expect(result).toEqual({ editable: false, reason: 'expression' });
+  });
+
+  test('mixed expr and text children returns editable: false with reason expression', () => {
+    const expr: Node = { id: 'expr1', kind: 'expr', value: '{post.body}' };
+    const result = checkEditable(model([elem('h1', [text('Hello '), expr])]), '0');
+    expect(result).toEqual({ editable: false, reason: 'expression' });
+  });
 });
 
 // ── Seam 2: commit round-trip ────────────────────────────────────────────────

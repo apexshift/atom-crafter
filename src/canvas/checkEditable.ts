@@ -33,5 +33,9 @@ export function checkEditable(model: PageModel, path: string): CheckEditableResu
   if (!node || !node.name || !INLINE_EDIT_TAGS.has(String(node.name).toLowerCase())) {
     return { editable: false, reason: 'disallowed-type' };
   }
+  const children = Array.isArray(node.children) ? node.children : [];
+  if (children.some((c) => c.kind === 'expr')) {
+    return { editable: false, reason: 'expression' };
+  }
   return { editable: true };
 }

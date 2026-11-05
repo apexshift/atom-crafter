@@ -1608,10 +1608,17 @@ if (!process.isMainFrame) {
         if (p && INLINE_EDIT_TAGS.has(tagName)) {
           // Ask the app whether this node is editable (allowlist + expression check).
           // The app responds via avb:check-editable-result.
+          const targetEl = target instanceof Element ? target : null;
           pendingEditCheck = {
             path: p,
-            resolve: (editable: boolean) => {
-              if (!editable) return;
+            el: targetEl as Element,
+            resolve: (editable: boolean, reason?: string) => {
+              if (!editable) {
+                if (reason === 'expression' && targetEl) {
+                  showEditTooltip(targetEl, 'Contains a dynamic expression — edit in source');
+                }
+                return;
+              }
               const els = elementsForPath(p);
               if (els[0]) enterEditMode(els[0], p);
             },
@@ -1662,10 +1669,44 @@ if (!process.isMainFrame) {
   ]);
 
   // State for the active inline edit session.
-  let pendingEditCheck: { path: string; resolve: (editable: boolean) => void } | null = null;
+  let pendingEditCheck: { path: string; el: Element; resolve: (editable: boolean, reason?: string) => void } | null = null;
   let activeEditEl: Element | null = null;
   let activeEditPath: string | null = null;
   let activeEditOriginal: string | null = null;
+
+  // Inject the design-mode stylesheet once, on first use.
+  // Sets cursor: not-allowed on elements outside the inline-edit allowlist so
+  // users see before attempting that inline editing is unavailable there.
+  const ensureDesignStyle = () => {
+    if (document.getElementById('avb-design-style')) return;
+    const style = document.createElement('style');
+    style.id = 'avb-design-style';
+    style.textContent = `
+      .atomcrafter-designer *:not(h1):not(h2):not(h3):not(h4):not(h5):not(h6):not(p):not(span):not(a):not(button):not(li):not(label) {
+        cursor: not-allowed !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  // Show a transient tooltip near an element for 2.5 seconds.
+  const showEditTooltip = (el: Element, message: string) => {
+    const existing = document.getElementById('avb-edit-tooltip');
+    if (existing) existing.remove();
+    const rect = el.getBoundingClientRect();
+    const tip = document.createElement('div');
+    tip.id = 'avb-edit-tooltip';
+    tip.textContent = message;
+    tip.setAttribute(
+      'style',
+      `position:fixed;z-index:2147483647;pointer-events:none;` +
+      `background:#1e293b;color:#f8fafc;font:12px/1.4 system-ui,sans-serif;` +
+      `padding:4px 8px;border-radius:4px;white-space:nowrap;` +
+      `top:${Math.max(0, rect.top - 32)}px;left:${rect.left}px;`,
+    );
+    (document.body || document.documentElement).appendChild(tip);
+    setTimeout(() => tip.remove(), 2500);
+  };
 
   let frozen = false;
   // --- Asking the page itself ------------------------------------------------
@@ -1912,6 +1953,7 @@ if (!process.isMainFrame) {
     }
     if (d.type === 'avb:track' && Array.isArray(d.paths)) {
       designMode = true;
+      ensureDesignStyle();
       trackedPaths = d.paths;
       activeScope = typeof d.scope === 'string' ? d.scope : '';
       focusPath = typeof d.focus === 'string' ? d.focus : '';
@@ -1940,7 +1982,7 @@ if (!process.isMainFrame) {
       if (pendingEditCheck?.path === d.path) {
         const resolve = pendingEditCheck.resolve;
         pendingEditCheck = null;
-        resolve(!!d.editable);
+        resolve(!!d.editable, typeof d.reason === 'string' ? d.reason : undefined);
       }
     }
     if (d.type === 'avb:scroll-to' && typeof d.path === 'string') {
