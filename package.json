@@ -1,8 +1,8 @@
 {
   "name": "atomcrafter",
   "productName": "Atom Crafter",
-  "version": "0.2.8",
-  "description": "AtomCrafter \u2014 a visual builder for Astro projects \u2014 pages, layouts, components, props, live preview, and GitHub publishing.",
+  "version": "0.2.9",
+  "description": "AtomCrafter — a visual builder for Astro projects — pages, layouts, components, props, live preview, and GitHub publishing.",
   "main": "dist/electron/main.js",
   "author": "Aaron Smyth <hi@apexshift.co.uk>",
   "license": "MIT",

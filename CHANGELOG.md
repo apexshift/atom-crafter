@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-11-05
+
 ### Added
 
 - **Canvas inline text editing (#659).** Double-click a heading, paragraph, span, link, button, list item or label on the canvas to edit its text in place. Enter (or clicking elsewhere) saves to the `.astro` source; Escape cancels. Text containing a `{dynamic expression}` is blocked with an "edit in source" tooltip (#660, #661).
