@@ -163,11 +163,5 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
-  },
-  "pnpm": {
-    "overrides": {
-      "joi": "^18.3.1",
-      "minimatch@>=7 <11": "^11.0.4"
-    }
   }
 }
