@@ -437,8 +437,23 @@ export default function PreviewPane({
   // what the spacing box's hover is drawn from.
   const [spacing, setSpacing] = React.useState<Record<string, ElementSpacing[]>>({});
   const [canvasHover, setCanvasHover] = React.useState<string | null>(null);
-  // The node being inline-edited on the canvas — its overlay label says so.
-  const [editingPath, setEditingPath] = React.useState<string | null>(null);
+  // The node being inline-edited on the canvas — its overlay label says so
+  // and the toolbar shows the edit-mode banner. The ref mirrors it for the
+  // message listener, which must see a page switch before a late commit.
+  const [editingPath, setEditingPathState] = React.useState<string | null>(null);
+  const editingPathRef = React.useRef<string | null>(null);
+  const setEditingPath = React.useCallback((p: string | null) => {
+    editingPathRef.current = p;
+    setEditingPathState(p);
+  }, []);
+  // Stale-path guard: anything that swaps the canvas document — a page
+  // switch, a reload, a new dev server — takes the edited element with it and
+  // ends the edit. Layout effect, so the flag is down before the old page's
+  // blur-commit can be delivered.
+  React.useLayoutEffect(
+    () => setEditingPath(null),
+    [devUrl, route, pathScope, refreshKey, setEditingPath],
+  );
 
   // Set by a click on the page, so the scroll-into-view below can skip it.
   // `undefined` means no click is pending; a click stores its path, which is
@@ -588,7 +603,11 @@ export default function PreviewPane({
           '*',
         );
       } else if (d?.type === 'avb:text-edit-commit' && typeof d.path === 'string') {
+        // A commit for anything but the edit in progress belongs to a page
+        // that's gone — its path could name a different node here. Drop it.
+        const current = editingPathRef.current;
         setEditingPath(null);
+        if (current !== d.path) return;
         onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
       } else if (d?.type === 'avb:text-edit-start' && typeof d.path === 'string') {
         setEditingPath(d.path);
@@ -600,7 +619,7 @@ export default function PreviewPane({
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath]);
 
   const hoverPath = navHoverPath || canvasHover;
   // A navigator hover means "the node", so every instance lights up; a canvas
@@ -837,7 +856,25 @@ export default function PreviewPane({
 
   return (
     <>
-      <div className="preview-toolbar">
+      <div className={`preview-toolbar${editingPath !== null ? ' editing' : ''}`}>
+        {editingPath !== null && (() => {
+          // Names the node the way its canvas label does — same icon, same
+          // "h1: editing" — so the banner and the edit ring read as one thing.
+          const info = overlayInfo ? overlayInfo(editingPath) : null;
+          return (
+            <div className="edit-mode-banner" role="status">
+              {info?.label ? (
+                <>
+                  {outlineIcon(info)}
+                  {inlineEditLabel(info.label, editingPath, editingPath)}
+                </>
+              ) : (
+                'Editing'
+              )}
+              {' — Enter to save · Esc to cancel'}
+            </div>
+          );
+        })()}
         <div className="crumbs">
           {shownCrumbs.map((c, i) => {
             const last = i === shownCrumbs.length - 1;
