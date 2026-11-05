@@ -39,3 +39,13 @@ export function checkEditable(model: PageModel, path: string): CheckEditableResu
   }
   return { editable: true };
 }
+
+// The canvas overlay label for `path`: the node keeps its own name, and the
+// one being inline-edited says so — "h1: editing".
+export function inlineEditLabel<L extends string | undefined>(
+  label: L,
+  path: string,
+  editingPath: string | null,
+): L | string {
+  return label !== undefined && editingPath !== null && path === editingPath ? `${label}: editing` : label;
+}

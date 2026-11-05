@@ -4,6 +4,7 @@ import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
+import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
@@ -436,6 +437,8 @@ export default function PreviewPane({
   // what the spacing box's hover is drawn from.
   const [spacing, setSpacing] = React.useState<Record<string, ElementSpacing[]>>({});
   const [canvasHover, setCanvasHover] = React.useState<string | null>(null);
+  // The node being inline-edited on the canvas — its overlay label says so.
+  const [editingPath, setEditingPath] = React.useState<string | null>(null);
 
   // Set by a click on the page, so the scroll-into-view below can skip it.
   // `undefined` means no click is pending; a click stores its path, which is
@@ -585,10 +588,13 @@ export default function PreviewPane({
           '*',
         );
       } else if (d?.type === 'avb:text-edit-commit' && typeof d.path === 'string') {
+        setEditingPath(null);
         onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
       } else if (d?.type === 'avb:text-edit-start' && typeof d.path === 'string') {
+        setEditingPath(d.path);
         onTextEditStart?.(d.path);
       } else if (d?.type === 'avb:text-edit-cancel' && typeof d.path === 'string') {
+        setEditingPath(null);
         onTextEditCancel?.(d.path);
       }
     };
@@ -1108,7 +1114,7 @@ export default function PreviewPane({
                     >
                       <span className={`node-outline-tag ${r.y < 20 ? 'inside' : ''}`}>
                         {outlineIcon(info)}
-                        {info.label}
+                        {inlineEditLabel(info.label, o.path, editingPath)}
                         {info.clientDirective && (
                           <span className="outline-island-badge">{info.clientDirective}</span>
                         )}
