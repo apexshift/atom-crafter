@@ -286,7 +286,9 @@ import { pageRepo } from "./repos/pageRepo";
 import { styleRepo } from "./repos/styleRepo";
 import { assetRepo } from "./repos/assetRepo";
 import { elementLabel } from "./class/classNames.js";
-import { unlinkComponent, type UnlinkResult } from "./page/unlinkComponent.ts";
+import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./page/use-cases/eligibility.ts";
+import { convertToComponent } from "./page/use-cases/convertToComponent.ts";
+import { unlinkComponentInstance } from "./page/use-cases/unlinkComponent.ts";
 import {
   autoQueryName,
   collectionsInScope,
@@ -528,19 +530,6 @@ const DEFAULT_TEXT = {
 // ---------------------------------------------------------------------------
 // Tree helpers (model.nodes is a tree of {id, kind, name?, props?, children?})
 // ---------------------------------------------------------------------------
-
-function countInstancesOf(
-  nodes: Node[] | null | undefined,
-  name: string,
-): number {
-  let n = 0;
-  for (const node of nodes || []) {
-    if (node.kind === "component" && node.name === name) n++;
-    if (Array.isArray(node.children))
-      n += countInstancesOf(node.children, name);
-  }
-  return n;
-}
 
 function findNodeById(
   nodes: Node[] | null | undefined,
@@ -1716,44 +1705,33 @@ export default function App() {
   const requestConvertRef = useRef(requestConvert);
   requestConvertRef.current = requestConvert;
 
+  const pageNodeContext = (nodeId: string) => { // [page-model]
+    const m = pageStateRef.current.pageState;
+    return {
+      editable: !!m?.editable,
+      model: m?.model ?? null,
+      nodeId,
+    };
+  };
+
   // Whether an element can become a component — the same rule as the panel's
   // convert button, applied to any node rather than the selected one.
   const canConvertNode = useCallback((nodeId: string) => { // [page-model]
-    const m = pageStateRef.current.pageState;
-    if (
-      !m?.editable ||
-      !nodeId ||
-      nodeId === "layout" ||
-      nodeId === "frontmatter"
-    )
-      return false;
-    if (!m.model) return false;
-    const node = findNodeById(m.model.nodes, nodeId);
-    return !!node && (node.kind === "element" || node.kind === "component");
+    return nodeCanConvert(pageNodeContext(nodeId));
   }, []);
 
   // Convert from the Navigator's context menu: the menu was opened on a node
   // that is not necessarily the selected one, so select it first.
   const convertNode = useCallback( // [page-model]
     (nodeId: string) => {
-      if (!canConvertNode(nodeId)) return;
-      setSelectedId(nodeId);
-      requestConvert();
+      convertToComponent({ setSelectedId, requestConvert }, pageNodeContext(nodeId));
     },
-    [canConvertNode, requestConvert],
+    [requestConvert],
   );
 
   // Whether a node is a component instance with a file to unlink it to.
   const canUnlinkNode = useCallback((nodeId: string) => { // [page-model]
-    const st = pageStateRef.current.pageState;
-    if (!st?.editable || !st.model || !nodeId) return false;
-    const node = findNodeById(st.model.nodes, nodeId);
-    return (
-      !!node &&
-      node.kind === "component" &&
-      !node.dynamicTag &&
-      !node.astroAsset
-    );
+    return nodeCanUnlink(pageNodeContext(nodeId));
   }, []);
 
   // Put a component instance back as the markup it stood for. The component's
@@ -1761,107 +1739,26 @@ export default function App() {
   // the rewrite itself is a page mutation, so it undoes like any other edit.
   const unlinkNode = useCallback( // [page-model]
     async (nodeId: string) => {
-      const { currentPage: host, pageState: state } = pageStateRef.current;
-      const node = state?.model
-        ? findNodeById(state.model.nodes, nodeId)
-        : null;
-      if (!host || !node || !state?.model || !canUnlinkNode(nodeId)) return;
-      const model = state.model;
-      const spec = (model.imports || []).find(
-        (i) => i.name === node.name,
-      )?.path;
-      let file: string | null = null;
-      if (spec) {
-        const proj = projectRef.current;
-        if (!proj || !host.path) return;
-        const rr = await ipc.project.resolveImport({
-          projectPath: proj.path,
-          fromFile: host.path,
-          spec,
-        });
-        file =
-          rr.ok && isRecord(rr.value) && typeof rr.value.path === "string"
-            ? rr.value.path
-            : null;
-      }
-      file =
-        file ||
-        scan.components.find((c) => c.name === node.name)?.path ||
-        scan.layouts.find((l) => l.name === node.name)?.path ||
-        null;
-      if (!file || !/\.astro$/i.test(file)) {
-        showToast(
-          `<${node.name}> isn't an Astro file, so there is no markup to unlink it to.`,
-          "error",
-        );
-        return;
-      }
-      const rf = await pageRepo.read(file);
-      const readVal = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
-      if (!readVal?.editable || !readVal.model || !host.path) {
-        showToast(`Couldn't read <${node.name}> to unlink it.`, "error");
-        return;
-      }
-      const cm = readVal.model;
-      const imports: PageModel["imports"] = [];
-      for (const imp of cm.imports || []) {
-        const rb = await pageRepo.rebaseImport({
-          fromPagePath: file,
-          toPagePath: host.path,
-          spec: imp.path,
-        });
-        const nextPath = rb.ok ? rb.value.path : imp.path;
-        imports.push({ ...imp, path: nextPath });
-      }
-      // Asked once the component is known to be readable, so a refusal never
-      // follows a confirmation.
-      const others = countInstancesOf(model.nodes, node.name || "") - 1;
-      if (
-        !(await confirmDialog({
-          title: `Unlink ${node.name}?`,
-          body:
-            `This replaces <${node.name}> with its own markup, styles and script, so it no longer follows changes to ${node.name}.` +
-            (others > 0
-              ? ` The other ${others === 1 ? "instance keeps" : `${others} instances keep`} using the component.`
-              : "") +
-            " You can undo it right after.",
-          confirmLabel: "Unlink",
-          danger: true,
-        }))
-      ) {
-        return;
-      }
-      const unlinkBox: { outcome: UnlinkResult | null } = { outcome: null };
-      applyMutation(
-        (m) => {
-          const result = unlinkComponent(m, {
-            instanceId: nodeId,
-            component: cm,
-            imports,
-          });
-          unlinkBox.outcome = result;
-          // An error rides the toast, which applyMutation treats as "nothing
-          // changed" — no history entry, no save.
-          return result.error
-            ? {
-                model: result.model,
-                toast: { msg: result.error, kind: "error" },
-              }
-            : { model: result.model };
+      const { currentPage: host } = pageStateRef.current;
+      await unlinkComponentInstance(
+        {
+          applyMutation,
+          pageRepo,
+          resolveImport: (req) => ipc.project.resolveImport(req),
+          showToast,
+          setSelectedId,
+          confirm: confirmDialog,
         },
-        { immediate: true },
-      );
-      const outcome = unlinkBox.outcome;
-      if (!outcome || outcome.error) return;
-      if (outcome.nodeIds.length) setSelectedId(outcome.nodeIds[0]);
-      showToast(
-        outcome.warnings.length
-          ? `Unlinked ${node.name}. ${outcome.warnings.join(" ")}`
-          : `Unlinked ${node.name}`,
-        outcome.warnings.length ? "error" : "success",
+        {
+          ...pageNodeContext(nodeId),
+          hostPath: host?.path ?? null,
+          projectPath: projectRef.current?.path ?? null,
+          scanComponents: scan.components,
+          scanLayouts: scan.layouts,
+        },
       );
     },
-    [applyMutation, canUnlinkNode, scan.components, scan.layouts, showToast],
+    [applyMutation, scan.components, scan.layouts, showToast],
   );
 
   const unlinkNodeRef = useRef(unlinkNode);

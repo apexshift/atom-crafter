@@ -32,6 +32,11 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
   code-dock writes) via an explicit `{ undo, redo }` pair rather than a
   snapshot.
+- **[use-cases/](./use-cases/)** — injected page stories. Convert takes
+  selection + the existing create-component request. Unlink takes
+  `applyMutation`, page repository, toast, and selection. Tests inject those
+  collaborators and never load the compositor. Eligibility queries live in
+  `eligibility.ts`; the pure unlink rewrite stays in `unlinkComponent.ts`.
 - **[unlinkComponent.ts](./unlinkComponent.ts)** — the inverse of
   `replaceWithComponent`: given a component instance and that component's own
   parsed model, inlines the component's markup in its place, substituting its
@@ -42,7 +47,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   the page). Does its own small JS-source substitution (`substitute`) rather
   than pulling in a real parser — it understands strings, template literals,
   member access vs. bare identifiers, and object-key shorthand, but nothing
-  deeper.
+  deeper. The compositor calls this through the unlink use-case, not directly.
 - **[pageOrder.ts](./pageOrder.ts)** — pure sort/classification helpers used
   everywhere pages are listed (Pages panel, search, title-bar switcher):
   `index` pages lead their folder, files starting with a digit (`404`,
