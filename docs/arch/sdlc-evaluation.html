@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atom Crafter — Codebase Evaluation (refactor lens)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #101411;
+    --surface: #171c18;
+    --raised: #1e241f;
+    --border: #2c352e;
+    --border2: #3d4a40;
+    --text: #d5ddd6;
+    --muted: #7a877e;
+    --accent: #7ae09c;
+    --accent-dim: #4fae72;
+    --good: #4caf7d;
+    --warn: #e09b3d;
+    --bad: #e05c5c;
+    --info: #5b9fd6;
+    --purple: #9b7cf4;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 28px 120px;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+  }
+  .kicker {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 34px; font-weight: 750; color: #fff; line-height: 1.2; margin-bottom: 12px; }
+  .lede { font-size: 18px; color: var(--text); max-width: 42em; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: 13px; }
+  nav.toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 28px 0 40px;
+  }
+  nav.toc h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  nav.toc ol { padding-left: 22px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  h2 {
+    font-size: 24px;
+    color: #fff;
+    margin: 56px 0 16px;
+    padding-top: 8px;
+  }
+  h3 { font-size: 18px; color: #fff; margin: 28px 0 10px; }
+  p { margin: 0 0 14px; max-width: 46em; }
+  ul, ol { margin: 0 0 16px 22px; max-width: 46em; }
+  li { margin-bottom: 6px; }
+  code, .chip {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.86em;
+  }
+  code {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .scores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 20px 0 28px;
+  }
+  .score {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .score .n { font-size: 28px; font-weight: 750; color: #fff; }
+  .score .n.warn { color: var(--warn); }
+  .score .n.bad { color: var(--bad); }
+  .score .n.good { color: var(--good); }
+  .score .l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .callout {
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 16px 0 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    max-width: 52em;
+  }
+  .callout.cause { border-left: 4px solid var(--warn); }
+  .callout.effect { border-left: 4px solid var(--bad); }
+  .callout.good { border-left: 4px solid var(--good); }
+  .callout.info { border-left: 4px solid var(--info); }
+  .callout strong { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0 24px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .tag.keep { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+  .tag.fix { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .tag.info { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); }
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 0 0 12px;
+  }
+  .phase h3 { margin-top: 0; }
+  .giant {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    background: var(--raised);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Refactor evaluation · production code only</div>
+  <h1>How healthy is Atom Crafter’s code, and how would we rebuild it without breaking the product?</h1>
+  <p class="lede">This report looks at the real app (not tests) the way a senior engineer would before a refactor: what is working, what is silently expensive, which tools are the right ones, and which files would eat a whole summer if we touched them the wrong way.</p>
+  <p class="meta">Snapshot: v0.2.9 · 6 Nov 2026 · Electron + React 19 + Zustand · tests ignored on purpose</p>
+</header>
+
+<nav class="toc">
+  <h2>Jump around</h2>
+  <ol>
+    <li><a href="#verdict">The short answer</a></li>
+    <li><a href="#stack">Is this the right stack?</a></li>
+    <li><a href="#sdlc">How the team builds software</a></li>
+    <li><a href="#hotspots">The files that run the show</a></li>
+    <li><a href="#state">State: where the truth lives (and leaks)</a></li>
+    <li><a href="#patterns">Design patterns: used well, used badly, missing</a></li>
+    <li><a href="#solid">SOLID in plain English</a></li>
+    <li><a href="#plan">If I were hired to refactor this</a></li>
+    <li><a href="#dont">Things we should not do</a></li>
+  </ol>
+</nav>
+
+<section id="verdict">
+  <h2>1. The short answer</h2>
+  <p>Atom Crafter is a local desktop app that lets you visually edit Astro websites. The <em>product idea</em> and the <em>process</em> (specs, tickets, ADRs, glossaries) are strong. The <em>city centre of the code</em> is overcrowded. A few giant files still do most of the thinking.</p>
+  <p>Think of it like a school: the timetable, the rulebook, and the subject names are excellent. Then you walk into the main hall and find one person running reception, teaching, catering, and the fire alarm at the same time.</p>
+
+  <div class="scores">
+    <div class="score"><div class="n good">8</div><div class="l">Stack fit (Electron / React / Zustand)</div></div>
+    <div class="score"><div class="n good">8</div><div class="l">SDLC process (specs, ADRs, tickets)</div></div>
+    <div class="score"><div class="n warn">5</div><div class="l">State management in practice</div></div>
+    <div class="score"><div class="n warn">4</div><div class="l">Module size / locality at hotspots</div></div>
+    <div class="score"><div class="n warn">6</div><div class="l">Pattern use (registries, repos, compositor)</div></div>
+    <div class="score"><div class="n warn">5</div><div class="l">Typed contracts across IPC</div></div>
+  </div>
+
+  <div class="callout good">
+    <strong>Keep</strong>
+    Electron, React 19, Zustand, Vite, Mutative, the typed Result wrapper, the shortcut registry, Panel chrome, StyleSectionRegistry, and the “parser refuses to smash a file it cannot represent” rule.
+  </div>
+  <div class="callout effect">
+    <strong>Fix first</strong>
+    <code>App.tsx</code> (~5000 lines), <code>EmbedEditor.tsx</code> (~4300), <code>ClipPath.tsx</code> (~8800), whole-store React subscriptions, leftover <code>getHost()</code> pub/sub, mixed undo history, and IPC that is still half-<code>unknown</code>.
+  </div>
+  <div class="callout info">
+    <strong>Framework verdict in one sentence</strong>
+    The framework is right for this product. Switching UI libraries would not shrink the giant files. Those files would just be giant in a new dialect.
+  </div>
+</section>
+
+<section id="stack">
+  <h2>2. Is this the right stack?</h2>
+  <p>A “stack” is the set of tools the app is built with. The question is not “what is trendy?” It is “does this stack match what the product must do?”</p>
+
+  <h3>What the product must do</h3>
+  <ul>
+    <li>Read and write real files on the user’s computer.</li>
+    <li>Run <code>astro dev</code> as a child process and show a live preview.</li>
+    <li>Parse <code>.astro</code> source into an editable tree, then write it back without wrecking the file.</li>
+    <li>Talk to Git, a terminal, and later deploy tools.</li>
+    <li>Stay local-first: the site lives on disk, not in a cloud editor.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>Tool</th><th>Verdict</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Electron</td>
+        <td><span class="tag keep">Keep</span></td>
+        <td>This is a desktop builder that needs Node, a filesystem, and <code>node-pty</code>. A website in Chrome cannot spawn Astro or edit project files safely. Tauri would fight those Node-native pieces. VS Code-as-host would make a different product.</td>
+      </tr>
+      <tr>
+        <td>React 19</td>
+        <td><span class="tag keep">Keep</span></td>
+        <td>The pain is “too much in one component,” not “React is the wrong library.” A Vue rewrite is already listed as out of scope in the team’s own architecture rules, and it would freeze shipping for months.</td>
+      </tr>
+      <tr>
+        <td>Zustand</td>
+        <td><span class="tag keep">Keep</span></td>
+        <td>A small global store is the right shape for an editor. Redux would add ceremony. React Context alone would re-render even more. The bug is <em>how</em> stores are subscribed and mixed, not the library.</td>
+      </tr>
+      <tr>
+        <td>Vite</td>
+        <td><span class="tag keep">Keep</span></td>
+        <td>Matches the Astro world the user is editing, and hot-reloads the app chrome.</td>
+      </tr>
+      <tr>
+        <td>Mutative</td>
+        <td><span class="tag keep">Keep</span></td>
+        <td>Page edits copy the tree immutably. That is how undo snapshots stay honest.</td>
+      </tr>
+      <tr>
+        <td>CodeMirror <em>and</em> Monaco</td>
+        <td><span class="tag warn">Keep, but name the split</span></td>
+        <td>CodeMirror powers small editors (code dock, expressions). Monaco powers IDE mode. Two editors means two themes, two keymaps, two bug lists. That is a tax, but each tool is good at its job. Unify later, not as a first refactor.</td>
+      </tr>
+      <tr>
+        <td>PostCSS in the renderer</td>
+        <td><span class="tag warn">Keep with a fence</span></td>
+        <td>The style panel needs real CSS parsing in the window. Vite has to stub Node bits (<code>fs</code>/<code>path</code>). That is messy, but moving CSS parse to Electron would add IPC lag on every keystroke in the style panel.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout cause">
+    <strong>Cause</strong>
+    The style panel started life as a port from another designer tool (the “embed / host / webflow” names are still in the files). It was dropped into React instead of being redesigned for this app’s seams.
+  </div>
+  <div class="callout effect">
+    <strong>Effect</strong>
+    You get a world-class CSS editor <em>and</em> a 4000-line root component that still asks a leftover singleton “who is selected?” instead of reading a store like the rest of the app.
+  </div>
+</section>
+
+<section id="sdlc">
+  <h2>3. How the team builds software (SDLC)</h2>
+  <p>SDLC means “the path from idea to shipped change.” This repo’s path is unusually grown-up for a v0.2 product:</p>
+  <ol>
+    <li>Explore the idea (<code>/wayfinder</code>).</li>
+    <li>Write a spec (<code>/to-spec</code>).</li>
+    <li>Cut tickets (<code>/to-tickets</code>).</li>
+    <li>Implement on a shared feature branch.</li>
+    <li>Review, push, then close the GitHub issue.</li>
+  </ol>
+  <p>That is the right loop. It is why there are 17 ADRs, a real glossary, and research notes that say “findings only, no decisions.” The process is not the problem. The <em>enforcement of size and locality</em> is.</p>
+
+  <table>
+    <thead><tr><th>Rule they wrote</th><th>What the code actually does</th></tr></thead>
+    <tbody>
+      <tr><td>Compositor (<code>App.tsx</code>) under 300 lines</td><td><code>App.tsx</code> is <span class="giant">5003</span> lines. The function starts at line 652.</td></tr>
+      <tr><td>Components ≤ 400 lines, logic ≤ 600</td><td><code>ClipPath.tsx</code> 8802, <code>EmbedEditor.tsx</code> 4289, <code>astroParser.ts</code> 3245, several panels over 1000.</td></tr>
+      <tr><td>Stores do not import each other (ADR-0009)</td><td><code>usePageStore</code> still imports <code>useSelectionStore</code> to re-select a node after reload.</td></tr>
+      <tr><td>Page / Style / Asset go through repos (ADR-0012)</td><td>Those three wrappers exist, but ~40 renderer files still import <code>ipc</code> directly (git, cms, welcome, IDE, props…).</td></tr>
+      <tr><td>Host singleton replaced by Zustand (ADR-0010)</td><td>Store exists. <code>getHost()</code> / <code>onHostChange()</code> wrappers are still the live API for EmbedEditor and several libs.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout cause">
+    <strong>Cause</strong>
+    Features shipped faster than extractions finished. Stores were carved out of <code>App.tsx</code>, but the callbacks, effects, and JSX that <em>use</em> those stores stayed in the same file. Docs still mention <code>window.avb</code> in places while the live bridge is <code>window.bridge</code>.
+  </div>
+  <div class="callout effect">
+    <strong>Effect</strong>
+    A new engineer (or an AI agent) reads the architecture doc, aims at a 300-line compositor, then opens a 5000-line file and has to hold the whole editor in their head. Bugs like “Content wipe” and “blank window on hook count” happen because one file is the only place all the wires meet.
+  </div>
+
+  <div class="callout good">
+    <strong>What is genuinely good</strong>
+    Expected failures return a <code>Result</code> instead of throwing. The parser will mark a page “not editable” rather than rewrite it badly. Shortcut collisions are a declared defect, not a shrug. Panel views stay mounted so scroll position survives. Those are senior decisions.
+  </div>
+</section>
+
+<section id="hotspots">
+  <h2>4. The files that run the show</h2>
+  <p>Line count is not morality. It is a warning light: “this module’s interface is probably the whole file.”</p>
+
+  <table>
+    <thead><tr><th>File</th><th>Lines</th><th>What it actually is</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/style-panel/clip-path/ClipPath.tsx</code></td><td>8802</td><td>A whole visual clip-path designer living as one React component, including its own dropdowns and keyboard model.</td></tr>
+      <tr><td><code>src/App.tsx</code></td><td>5003</td><td>Supposed to be a thin shell. Still the compositor, feature router, page CRUD, preview lifecycle, git dialogs, IDE mode switch, and prop-schema gate.</td></tr>
+      <tr><td><code>src/style-panel/embed-editor.css</code></td><td>5153</td><td>Style-panel look-and-feel still concentrated in one sheet.</td></tr>
+      <tr><td><code>src/style-panel/EmbedEditor.tsx</code></td><td>4289</td><td>Selector picking, cascade, breakpoint dots, section host, class adding, history ticks — the CSS editor’s brain.</td></tr>
+      <tr><td><code>src/panels/manager-views.css</code></td><td>4056</td><td>Manager chrome CSS; Phase 4 wanted this co-located, and a lot of it landed in one lump.</td></tr>
+      <tr><td><code>electron/astroParser.ts</code></td><td>3245</td><td>The heart of round-trip editing. Deep and valuable. Still too big to review as one thought.</td></tr>
+      <tr><td><code>electron/canvas/canvasDomEngine.ts</code></td><td>2058</td><td>Hit testing, outlines, inline edit, class filtering inside the preview iframe. Right process, large surface.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Why giant files hurt more here than in a blog app</h3>
+  <p>This is an editor. One click on the canvas can change selection, classes, style-panel host data, navigator scroll, and undo. If those steps live in one function, a small CSS tweak can break page save. If they live behind small interfaces, a CSS tweak cannot even see page save.</p>
+
+  <div class="callout cause">
+    <strong>Cause</strong>
+    <code>App.tsx</code> still destructures <em>entire</em> Zustand stores (<code>usePageStore()</code>, <code>useWorkspaceStore()</code>, …) and then defines ~40 <code>useCallback</code>s plus ~30 <code>useEffect</code>s. It also still imports a throwaway animations prototype.
+  </div>
+  <div class="callout effect">
+    <strong>Effect</strong>
+    Any toast, hover, or class tick can re-render the whole shell: both rails, every always-mounted panel body, preview chrome, docks. That is how “one tiny state change” becomes a stutter. Always-mounted views (a good UX choice) make this more expensive, because hidden panels still exist.
+  </div>
+</section>
+
+<section id="state">
+  <h2>5. State: where the truth lives (and leaks)</h2>
+  <p>State is “the facts the UI is looking at right now”: which page is open, which node is selected, whether the code dock is up. If two places both think they own a fact, they will fight.</p>
+
+  <h3>The intended picture (good)</h3>
+  <ul>
+    <li><strong>Page store</strong> — project, scan, current file, collections.</li>
+    <li><strong>Selection store</strong> — selected node, hover, “please focus Content.”</li>
+    <li><strong>Canvas store</strong> — breakpoint, overlay boxes, spacing hover.</li>
+    <li><strong>Workspace store</strong> — which panels are open, docks, toasts, busy overlay.</li>
+    <li><strong>Style store</strong> — what the style panel needs from the host.</li>
+    <li><strong>Git / tours stores</strong> — their own worlds.</li>
+    <li><strong>Page model hook</strong> — the tree + undo + save debounce.</li>
+  </ul>
+  <p>The written rule is: stores never import each other. When one fact must trigger another, <code>App.tsx</code> (the compositor) wires a named effect.</p>
+
+  <h3>What actually happens</h3>
+  <table>
+    <thead><tr><th>Smell</th><th>Plain meaning</th><th>Cause → effect</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Whole-store subscribe</td>
+        <td><code>App</code> asks for every field of four stores at once.</td>
+        <td>Cause: stores were extracted from <code>useState</code> without switching to selectors. Effect: one field change redraws the entire editor shell.</td>
+      </tr>
+      <tr>
+        <td>Workspace junk drawer</td>
+        <td>One store holds panels, dev server, CMS, docks, toasts, insert palette, WordPress meta, variables group…</td>
+        <td>Cause: “UI leftover from App” was poured into one bucket. Effect: a CMS tick can theoretically wake anything listening to workspace. Interface is huge; depth is low.</td>
+      </tr>
+      <tr>
+        <td>Page store <code>_deps.wire()</code></td>
+        <td>The store cannot load a project until App injects callbacks (toast, preview, busy, selection).</td>
+        <td>Cause: they tried to move lifecycle out of App without finishing the compositor. Effect: the store is not independently testable, and a missed <code>wire()</code> call fails silently (<code>if (!deps) return</code>).</td>
+      </tr>
+      <tr>
+        <td>ADR-0009 breach</td>
+        <td>Page store reads selection store on disk reload.</td>
+        <td>Cause: “keep the same node selected after ids regenerate” needed two stores. Effect: the hidden dependency the ADR warned about is now real. Tests of page reload must know about selection.</td>
+      </tr>
+      <tr>
+        <td>Functions in the style store</td>
+        <td><code>writeStyleNode</code>, <code>selectNode</code>, <code>addClass</code> are stored as callbacks.</td>
+        <td>Cause: old HostState was a bag of data <em>and</em> behaviour. Effect: store snapshots include closures from the last render. Easy to call a stale function, or to make the store “change” because a new function identity arrived.</td>
+      </tr>
+      <tr>
+        <td>Ghost pub/sub</td>
+        <td><code>getHost()</code> / <code>onHostChange()</code> still fire on a microtask.</td>
+        <td>Cause: EmbedEditor was not migrated in the same pass as ADR-0010. Effect: two reactive systems (Zustand + hand-rolled listeners) describe the same host. Timing bugs become “sometimes the magenta breakpoint dots lag.”</td>
+      </tr>
+      <tr>
+        <td>Two undo languages</td>
+        <td>History is snapshots of the page tree <em>or</em> command objects with their own undo/redo.</td>
+        <td>Cause: page edits are cheap to snapshot; CSS file rewrites are not. Effect: some actions undo (variables), some do not (breakpoint add/rename, some code-dock saves). Users learn a rule that is not the real rule.</td>
+      </tr>
+      <tr>
+        <td>Bag types</td>
+        <td><code>Node</code>, <code>PropValue</code>, <code>EditStackEntry</code> all have <code>[key: string]: unknown</code>.</td>
+        <td>Cause: the parser produces many optional fields (markdown, chunks, dynamic tags). Effect: TypeScript cannot stop a panel from reading <code>node.whatever</code>. The type is a rumour, not a contract.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Duplicated truth</h3>
+  <p>Tree helpers like “outermost node” exist in both <code>pageModelQueries.ts</code> and <code>usePageStore.ts</code>. Insertables are derived in the store <em>and</em> memoised again in App. Style “device” is still named like a phone even though the glossary says the word is <strong>breakpoint</strong>.</p>
+  <div class="callout effect">
+    <strong>Effect of duplicated truth</strong>
+    A bug fix in one helper does not reach the other. That is how “double-click to edit text” can disagree with the Settings Content field: two functions both trying to answer “does this node hold inline text?”
+  </div>
+</section>
+
+<section id="patterns">
+  <h2>6. Design patterns: used well, used badly, missing</h2>
+  <p>A design pattern is a named way of organising code that other engineers already understand. Using one on purpose is good. Using one by accident, twice, is expensive.</p>
+
+  <h3>Used well</h3>
+  <table>
+    <thead><tr><th>Pattern</th><th>Where</th><th>Why it earns its keep</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Registry</td>
+        <td>Style sections, manager rail tabs, shortcut commands</td>
+        <td>Add a file, it appears. You do not edit a giant switch. That is Open/Closed in real life.</td>
+      </tr>
+      <tr>
+        <td>Facade</td>
+        <td><code>src/ipc/ipc.ts</code></td>
+        <td>Renderer never talks to Electron directly. Failures become <code>{ ok: false }</code>.</td>
+      </tr>
+      <tr>
+        <td>Adapter / preload bridge</td>
+        <td><code>electron/preload.ts</code> + <code>shared/bridgeApi.ts</code></td>
+        <td>The sandboxed window only sees a typed API. Correct for a desktop app.</td>
+      </tr>
+      <tr>
+        <td>Pure domain module</td>
+        <td><code>pageModel.ts</code></td>
+        <td>Mutations return a new tree. No React, no disk. This is the kind of “deep module” you want: small idea (edit the page), lots of behaviour behind it.</td>
+      </tr>
+      <tr>
+        <td>Capability modules in main</td>
+        <td><code>registerPages</code>, <code>registerGit</code>, …</td>
+        <td>Main process is split by job, with <code>cleanup*</code> on project close. That is a real lifecycle, not a junk drawer.</td>
+      </tr>
+      <tr>
+        <td>Compound component</td>
+        <td><code>Panel</code> / <code>Panel.View</code> / <code>Rail</code></td>
+        <td>One shell for manager and inspector. Collapse animation lives in CSS, not in a special case.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Misused or half-finished</h3>
+  <table>
+    <thead><tr><th>Pattern</th><th>What went wrong</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Compositor</td>
+        <td>The name exists in the glossary (“thin App.tsx, under 300 lines”). The file is still the application. Pattern claimed, not achieved.</td>
+      </tr>
+      <tr>
+        <td>Repository</td>
+        <td><code>pageRepo</code> is a pass-through: each method just calls <code>ipc.page.*</code>. A real repository would hide the wire, cache, or map errors. Right now it is a receptionist who points at the door. Useful as a test seam; not yet a domain boundary. Git/CMS/content never got one.</td>
+      </tr>
+      <tr>
+        <td>Service locator</td>
+        <td><code>usePageStore.wire(_deps)</code> is “please stash the rest of the app in me.” Dependencies become optional and invisible.</td>
+      </tr>
+      <tr>
+        <td>Observer / pub-sub</td>
+        <td>Zustand already notifies. <code>onHostChange</code> notifies again, on a microtask, for the same data. Two bells for one door.</td>
+      </tr>
+      <tr>
+        <td>Command</td>
+        <td>The word means three things: a keyboard command, an undo command, and a palette invoke. The team documented this, but the code still has two <code>UndoCommand</code> types (page hook and style host).</td>
+      </tr>
+      <tr>
+        <td>God object</td>
+        <td><code>App</code>, <code>EmbedEditor</code>, <code>ClipPath</code>, <code>WorkspaceStore</code>, and the <code>Node</code> type. Each is “one thing” only on paper.</td>
+      </tr>
+      <tr>
+        <td>Prototype in production</td>
+        <td><code>App.tsx</code> imports <code>prototypes/animations/boundary.ts</code>. A science-fair model is wired into the factory floor. Prototype code ages at a different speed and can crash the real shell.</td>
+      </tr>
+      <tr>
+        <td>Duplicate widgets</td>
+        <td>Style panel brought its own Select / CodeEditor / tooltip cousins because it was ported from another codebase. Two dropdowns means two keyboard stories and two accessibility stories.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Opportunities (patterns we should introduce on purpose)</h3>
+  <ul>
+    <li><strong>Use-case / application services</strong> for “open page,” “convert to component,” “apply code-dock source.” App would call one function. Today those stories are 40-line callbacks inside App.</li>
+    <li><strong>A single history module</strong> that only speaks UndoCommand, with snapshot adapters for the page tree. Users get one undo story.</li>
+    <li><strong>Manager view host</strong> so rail <em>and</em> body self-register. Rail already does; App still hardcodes every <code>Panel.View</code>.</li>
+    <li><strong>Discriminated unions for Node</strong> (<code>kind: 'element' | 'component' | …</code>) instead of a bag with an index signature. Then Settings cannot ask a comment node for <code>src</code>.</li>
+    <li><strong>Selector subscriptions</strong> as the default Zustand style, so panels subscribe to the slice they need.</li>
+  </ul>
+</section>
+
+<section id="solid">
+  <h2>7. SOLID in plain English</h2>
+  <p>SOLID is five habits that keep software from turning into spaghetti. Here they are in school language, with this repo as the example.</p>
+
+  <h3>S — One job per module</h3>
+  <p>A class or file should have one reason to change. <code>pageModel.ts</code> is close: it edits a tree. <code>App.tsx</code> has dozens of reasons: preview, git, CMS, IDE mode, insert, shortcuts, tours. <code>ClipPath.tsx</code> is a whole product in a file.</p>
+  <div class="callout effect">
+    <strong>Effect</strong>
+    When you change git-switch, you risk the preview. Reviewers cannot hold a 5000-line diff. AI agents over-edit because the “place to put it” is always App.
+  </div>
+
+  <h3>O — Add features by adding files, not by editing the hub</h3>
+  <p>Style sections already do this (register + glob). Manager <em>rail</em> tabs do this. Manager <em>bodies</em> do not: adding a panel still means editing App’s JSX list. That is why the architecture notes say “body self-mount deferred.”</p>
+
+  <h3>L — Substitutes must honour the contract</h3>
+  <p>History entries claim to be undoable. Snapshot entries restore a tree. Command entries call custom functions. Code-dock CSS save often does neither. From the user’s seat, Ctrl+Z is one button. From the code’s seat, it is a maybe.</p>
+
+  <h3>I — Do not force callers to depend on a giant menu</h3>
+  <p><code>WorkspaceStore</code> and <code>PageStoreDeps</code> and <code>HostData</code> (data + five callbacks) are fat interfaces. A toast helper should not sit next to WordPress collection metadata. Fat interfaces make “I only needed X” pull in Y and Z.</p>
+
+  <h3>D — Depend on a seam, not on Electron</h3>
+  <p>Repos were the right move. They are still shallow, and most domains skip them. <code>useCanvasActionHandlers</code> talks to three stores plus <code>ipc</code> plus <code>pageRepo</code>. That is not inversion; that is “I know everybody.”</p>
+  <div class="callout cause">
+    <strong>Cause</strong>
+    DIP was applied to the three busiest channels first (page/style/asset) because that ticket was sized to land. The rest of IPC stayed convenient.
+  </div>
+  <div class="callout effect">
+    <strong>Effect</strong>
+    Tests and fakes still have to mock a 146-call <code>ipc</code> object for CMS, git, content, framework. Research already counted 72 loosely typed invokes. Loose types at the process boundary are how “write page” silently accepts the wrong payload until a user loses a file.
+  </div>
+</section>
+
+<section id="plan">
+  <h2>8. If I were hired to refactor this</h2>
+  <p>Working maps for each phase, plus what the programme does to speed, install size, and discoverability, live in <a href="refactor/index.html">docs/arch/refactor/</a>.</p>
+  <p>I would not rewrite the app. I would shrink the city centre until a normal brain can hold it, while shipping product on the same branch family the team already uses.</p>
+  <p>Success looks like: <code>App.tsx</code> under ~400 lines of wiring; EmbedEditor as a host that only renders registered sections; one undo module; stores subscribed by selector; <code>getHost</code> gone; parser still the only writer of <code>.astro</code> trees.</p>
+
+  <div class="phase">
+    <h3>Phase A — Stop the bleeding (1–2 weeks of focused work)</h3>
+    <ul>
+      <li>Change App (and other shells) to <strong>selector subscriptions</strong>: read <code>toast</code> without subscribing to <code>devLog</code>.</li>
+      <li>Move the animations prototype behind a flag or out of the production import graph.</li>
+      <li>Lift ADR-0009 properly: page reload reports “node trail,” compositor sets selection. Delete the store-to-store import.</li>
+      <li>Make <code>setHostData</code> refuse function fields, or move callbacks into <code>StylePanelContext</code> (ADR-0011 already points here).</li>
+    </ul>
+    <p>Why first: these are cause-level leaks. They make every later split safer to measure.</p>
+  </div>
+
+  <div class="phase">
+    <h3>Phase B — Finish the compositor (the real App rescue)</h3>
+    <ul>
+      <li>Extract use-cases: <code>openFile</code>, <code>convertToComponent</code>, <code>applyEditableSource</code>, <code>startPreview</code>, git switch flows. Each is a module with a small interface.</li>
+      <li>App only: mount stores, register cross-store effects, render shell slots.</li>
+      <li>Give Manager a view host so <code>Panel.View</code> bodies self-mount, matching the rail registry. The “second consumer” the team was waiting for is the inspector, which already follows the same Panel contract — that is enough.</li>
+    </ul>
+    <p>Cause we are removing: “every feature has to be imported by App.” Effect we want: a new panel is a file in <code>manager-views/</code> plus a panel component, no App edit.</p>
+  </div>
+
+  <div class="phase">
+    <h3>Phase C — Split the style brain</h3>
+    <ul>
+      <li>EmbedEditor keeps: active selector, embed list, “render registered sections.”</li>
+      <li>Move remaining host reads off <code>getHost()</code> onto <code>useStyleStore</code> + context.</li>
+      <li>Carve ClipPath into parser, pointer machine, and view. 8800 lines is not a component; it is a package that never got a folder.</li>
+      <li>Do not redesign CSS generation while splitting files. <code>style-model.ts</code> is deep and working.</li>
+    </ul>
+  </div>
+
+  <div class="phase">
+    <h3>Phase D — One history, tighter wires</h3>
+    <ul>
+      <li>Single <code>UndoCommand</code> type. Page snapshots become commands that restore a model. CSS file writes already are commands.</li>
+      <li>Close the known gaps: breakpoint add/rename, code-dock apply, convert-to-component’s leftover file.</li>
+      <li>Type the remaining IPC channels; add git/content/cms repos only when a second caller appears (do not invent wrappers for one call site).</li>
+    </ul>
+  </div>
+
+  <div class="phase">
+    <h3>Phase E — Types that tell the truth</h3>
+    <ul>
+      <li>Turn <code>Node</code> into a discriminated union. Kill <code>[key: string]: unknown</code> on the hot types.</li>
+      <li>Rename leftover “device” identifiers to “breakpoint” at the code level, matching the glossary, so new contributors stop inventing a third word.</li>
+      <li>Point READMEs at <code>window.bridge</code>. Drift here burns hours of agent time.</li>
+    </ul>
+  </div>
+
+  <div class="phase">
+    <h3>Phase F — Widget unification (only after the hubs shrink)</h3>
+    <ul>
+      <li>One Select, one tooltip, one inline CodeMirror wrapper. Style-panel ports keep behaviour, share the primitive.</li>
+      <li>Leave Monaco for IDE mode until a user-facing keymap complaint forces the issue.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="dont">
+  <h2>9. Things we should not do</h2>
+  <ul>
+    <li><strong>Do not switch to Vue / Svelte / Solid.</strong> The cost is a freeze. The giant files would travel with you. The team already recorded this as out of scope.</li>
+    <li><strong>Do not leave Electron.</strong> The product <em>is</em> a local Node host plus a visual renderer. That is Electron’s job.</li>
+    <li><strong>Do not introduce a DI container.</strong> You already have factories (<code>makePageRepo</code>) and a compositor. A container would hide the wiring you are trying to make obvious.</li>
+    <li><strong>Do not CSS-Modules the world.</strong> Co-located plain CSS is the house style. The problem is ownership of giant sheets, not the CSS strategy.</li>
+    <li><strong>Do not “just split App.tsx into random files.”</strong> File-shaped spaghetti is still spaghetti. Split along use-cases and seams that already have names in CONTEXT.md.</li>
+    <li><strong>Do not rewrite the parser while refactoring the UI.</strong> Round-trip fidelity is the product. Treat <code>astroParser.ts</code> as its own later deepening, with the roundtrip corpus as the contract.</li>
+  </ul>
+
+  <h3>What “done” should feel like for a 17-year-old intern</h3>
+  <p>You can add a Manager tab without opening App. You can change padding UI without risking page save. Undo always means undo. The style panel reads a store, not a ghost singleton. Opening a project does not re-render every hidden panel because a git chip blinked. The glossary word and the code word match.</p>
+  <p>That is a refactor that pays for itself in fewer blank windows, fewer “content wiped” bugs, and faster shipping — without throwing away a stack that already fits the job.</p>
+</section>
+
+<footer>
+  Production TypeScript/TSX/CSS under <code>src/</code>, <code>electron/</code>, and <code>shared/</code>. Tests, <code>dist/</code>, and most of <code>src/prototypes/</code> were used only as clues, not as the subject. Counts are from the tree on 6 Nov 2026 (v0.2.9).
+</footer>
+</div>
+</body>
+</html>

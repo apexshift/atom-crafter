@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atom Crafter — Refactor maps</title>
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Refactor programme · six maps</div>
+  <h1>What the six-phase refactor actually buys you</h1>
+  <p class="lede">These maps are for doing the work, not for a rewrite. Read this page first. It says what changes in speed, install size, and how easy the code is to find — for a person and for an AI — if every phase lands.</p>
+  <p class="meta">Pairs with <a href="../sdlc-evaluation.html">the evaluation</a>. Snapshot v0.2.9. Tests were not the subject.</p>
+  <nav class="bar">
+    <a class="here" href="index.html">Outcomes</a>
+    <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a href="phase-b-compositor.html">B · Compositor</a>
+    <a href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a href="phase-f-widgets.html">F · Widgets</a>
+  </nav>
+</header>
+
+<h2>The honest headline</h2>
+<p>This refactor is a <strong>maintainability and discoverability</strong> programme. It will make the editor chrome feel snappier. It will <em>not</em> make the Mac installer much smaller. It will <em>not</em> make Astro preview boot faster. Those costs live in other rooms (Monaco, the 2.5&nbsp;MB main JS chunk, <code>astro dev</code>).</p>
+<p>If someone sells this as “the app will download in half the time,” they are mixing up source-file size with the shipped bundle. Those are different numbers.</p>
+
+<div class="scores">
+  <div class="score"><div class="n">High</div><div class="l">Editor chrome performance (after A+B)</div></div>
+  <div class="score"><div class="n">Tiny</div><div class="l">Shipped filesize / installer</div></div>
+  <div class="score"><div class="n">High</div><div class="l">Human maintainability</div></div>
+  <div class="score"><div class="n">High</div><div class="l">Human + AI discoverability</div></div>
+  <div class="score"><div class="n">None</div><div class="l">Parser / preview / Astro boot</div></div>
+</div>
+
+<h2>Performance (how fast it feels while you edit)</h2>
+<p>Performance here means: click, hover, type, undo — does the shell stutter? It does not mean first launch of a project’s dev server.</p>
+
+<table>
+  <thead><tr><th>What users feel today</th><th>Cause in the code</th><th>What the refactor changes</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>A toast, a navigator hover, or a class report can hitch the whole window.</td>
+      <td><code>App.tsx</code> destructures entire Zustand stores. Any field change re-renders a ~5000-line component that still owns both rails and every always-mounted <code>Panel.View</code>.</td>
+      <td><strong>Phase A</strong> switches to selectors. Callbacks read <code>.getState()</code>. Hidden panels stop inheriting “the toast changed.” This is the largest runtime win in the whole plan.</td>
+    </tr>
+    <tr>
+      <td>Style panel can feel heavy while scrubbing values.</td>
+      <td><code>EmbedEditor.tsx</code> (~4289 lines) plus leftover <code>onHostChange</code> microtasks sit on top of Zustand. Host callbacks are stored as new function identities every render.</td>
+      <td><strong>Phase C</strong> (after A) makes sections subscribe to the slice they need. Dropping the ghost pub/sub removes double notification. Typing CSS should hitch less. Canvas morph speed stays the same.</td>
+    </tr>
+    <tr>
+      <td>Opening clip-path is a pause, then fine.</td>
+      <td>Already lazy-loaded: <code>ClipPath-*.js</code> is ~121&nbsp;KB, not in first paint.</td>
+      <td><strong>Phase C</strong> split does <em>not</em> speed first paint. Deleting leftover Webflow lookup paths inside ClipPath can shrink that 121&nbsp;KB chunk. That is a later-open win, not a boot win.</td>
+    </tr>
+    <tr>
+      <td>IDE mode is heavy the first time.</td>
+      <td>Monaco is already a separate 4&nbsp;MB chunk plus workers (TS worker ~6.6&nbsp;MB). Vite already splits it.</td>
+      <td>No phase touches this on purpose. Unifying Monaco and CodeMirror (explicitly out of scope) would be the filesize/perf lever, and it is the wrong first lever.</td>
+    </tr>
+    <tr>
+      <td>Undo sometimes does nothing.</td>
+      <td>Two history languages; some writes never record.</td>
+      <td><strong>Phase D</strong> does not make undo faster. It makes undo <em>true</em>. Users experience that as quality, not FPS.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout cause">
+  <strong>Trap</strong>
+  Splitting <code>App.tsx</code> into files (Phase B) without selector subscriptions (Phase A) can make performance worse: more components, still one parent that re-renders all of them. That is why A comes first.
+</div>
+<div class="callout info">
+  <strong>What we are not claiming</strong>
+  Always-mounted panel views stay mounted. That was a product choice so scroll and hook state survive tab switches. Memory for hidden CMS/History/Assets panels stays. If you want that memory back, that is a different decision, not this refactor.
+</div>
+
+<p>Expected feel after A+B+C, on a mid laptop, with a normal page open:</p>
+<ul>
+  <li>Navigator hover and toasts should stop looking like “the whole app blinked.”</li>
+  <li>Style scrubbing should drop fewer frames.</li>
+  <li>Opening a project, starting Astro, and morphing the iframe should feel the same.</li>
+</ul>
+
+<h2>Filesize (source vs what users download)</h2>
+<p>Today’s renderer build (approximate, v0.2.9 <code>dist/assets</code>):</p>
+<table>
+  <thead><tr><th>Chunk</th><th>Size on disk</th><th>This refactor</th></tr></thead>
+  <tbody>
+    <tr><td>Main JS <code>index-*.js</code></td><td>~2.5&nbsp;MB</td><td>Almost unchanged. Dead prototype import is small. Widget merge (F) is tens of KB at best. PostCSS-in-renderer and the rest of the editor stay.</td></tr>
+    <tr><td>Main CSS <code>index-*.css</code></td><td>~304&nbsp;KB</td><td>Tiny change unless F deletes a duplicate class family. Giant sheets (<code>embed-editor.css</code> 5153 lines, <code>manager-views.css</code> 4056) can be split for humans without shrinking gzip much.</td></tr>
+    <tr><td>ClipPath (lazy)</td><td>~121&nbsp;KB JS + 18&nbsp;KB CSS</td><td>May shrink if Webflow-era dead branches go. Split-into-files alone can even grow gzip slightly (more module glue).</td></tr>
+    <tr><td>Monaco + workers</td><td>~4&nbsp;MB editor + ~9&nbsp;MB workers</td><td>Untouched. This is most of “why is the app folder large?” after Electron itself.</td></tr>
+  </tbody>
+</table>
+<p><strong>Source</strong> filesize (what engineers see):</p>
+<ul>
+  <li>Total lines: similar or a little <em>higher</em> (imports, types, one file per use-case).</li>
+  <li>Largest files: collapse. <code>ClipPath.tsx</code> 8802 → several 200–800 line modules. <code>App.tsx</code> 5003 → a compositor of a few hundred lines plus named use-cases.</li>
+  <li>File <em>count</em> goes up. That is the point, if each file has one job and a README pointer.</li>
+</ul>
+<div class="callout effect">
+  <strong>Effect if we measure the wrong thing</strong>
+  <code>wc -l</code> on the repo may go up. GitHub “additions” will look huge on rename/type phases. Users will not notice download size. Judge this programme on max-file size, review time, and hitch-free chrome — not on total LOC.
+</div>
+
+<h2>Maintainability (can a human change it without fear?)</h2>
+<p>This is the main payout. Today a CSS-panel change and a git-switch change both orbit <code>App.tsx</code>. That is how a content-field wipe and a blank window from hook-count bugs get born: every wire meets in one place.</p>
+<table>
+  <thead><tr><th>After phase</th><th>What gets easier</th></tr></thead>
+  <tbody>
+    <tr><td>A</td><td>You can add a store field without the whole shell waking up. The ADR-0009 lie is gone (page store no longer peeks at selection).</td></tr>
+    <tr><td>B</td><td>A new Manager tab is a rail file + a panel file. You do not edit App. Convert-to-component lives in one use-case module you can read in one sitting.</td></tr>
+    <tr><td>C</td><td>A new style section stays a file drop (already true). EmbedEditor stops being the file you are scared to open. ClipPath bugs stay in clip-path.</td></tr>
+    <tr><td>D</td><td>Undo has one type and one stack. “Does this write undo?” is a checklist, not folklore. IPC payloads stop being <code>unknown</code> on the busy channels.</td></tr>
+    <tr><td>E</td><td>A comment node cannot be asked for <code>src</code>. Glossary word = code word. README drift stops burning an afternoon.</td></tr>
+    <tr><td>F</td><td>One keyboard story for dropdowns and tooltips. Accessibility fixes apply once.</td></tr>
+  </tbody>
+</table>
+<p>Review cost should fall: a PR can be 200 lines in <code>convertToComponent.ts</code> instead of a 400-line slice of a 5000-line file with no obvious seam.</p>
+
+<h2>Human discoverability (can a new person find the door?)</h2>
+<p>Discoverability means: “I have a bug in X. Which file do I open first?”</p>
+<p>Today the honest answer is often “start in <code>App.tsx</code> and scroll.” The glossary already has better names (Compositor, Embed, Command vs UndoCommand). The files do not match those names yet.</p>
+<ul>
+  <li><strong>Better:</strong> folder names that match CONTEXT.md (page, selection, style-panel, compositor use-cases).</li>
+  <li><strong>Better:</strong> registries — “add a file, it appears” is the easiest map a person can hold.</li>
+  <li><strong>Better:</strong> Phase E renaming <code>device</code> → <code>breakpoint</code> so search finds one word.</li>
+  <li><strong>Risk:</strong> too many 40-line files with cute names and no index. Each phase map lists the target folder so we do not scatter.</li>
+</ul>
+<p>A 17-year-old intern should be able to add a Manager panel after Phase B without reading git-switch code. That is the test.</p>
+
+<h2>AI discoverability (can an agent land a ticket in one context window?)</h2>
+<p>Agents fail this repo in a predictable way: they load <code>App.tsx</code>, run out of room, and patch the compositor because it is the only import they can see.</p>
+<table>
+  <thead><tr><th>Today</th><th>After the maps land</th></tr></thead>
+  <tbody>
+    <tr><td>5000-line App is the default write target.</td><td>App is wiring only. The ticket’s module is named in the spec and exists on disk.</td></tr>
+    <tr><td><code>Node</code> is a bag with <code>[key: string]: unknown</code>. The agent invents fields.</td><td>Discriminated unions (Phase E) make illegal states fail typecheck. The agent gets a red squiggle instead of a silent runtime hole.</td></tr>
+    <tr><td>Docs say <code>window.avb</code>; code says <code>window.bridge</code>.</td><td>Phase E kills that. Agents stop generating dead imports.</td></tr>
+    <tr><td>Two <code>UndoCommand</code> types; two Select histories (partially already merged).</td><td>One command type. One widget. Less “which file is real?”</td></tr>
+    <tr><td>Registries exist for rail and style sections; App still lists bodies.</td><td>Phase B finishes the pattern. An agent can copy <code>manager-views/pages.ts</code> and a panel file.</td></tr>
+  </tbody>
+</table>
+<p>Fitting a module in one context window is the AI version of “components ≤ 400 lines.” The size rule was always an AI rule as much as a human one.</p>
+
+<h2>Phase-by-phase outcome strip</h2>
+<table>
+  <thead>
+    <tr><th>Phase</th><th>Perf</th><th>Dist size</th><th>Maintain</th><th>Human find</th><th>AI find</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="phase-a-stop-the-bleeding.html">A Stop the bleeding</a></td><td>High</td><td>None</td><td>Med</td><td>Med</td><td>Med</td></tr>
+    <tr><td><a href="phase-b-compositor.html">B Compositor</a></td><td>Med (needs A)</td><td>None</td><td>High</td><td>High</td><td>High</td></tr>
+    <tr><td><a href="phase-c-style-brain.html">C Style brain</a></td><td>Med in style panel</td><td>Small (ClipPath chunk)</td><td>High</td><td>High</td><td>High</td></tr>
+    <tr><td><a href="phase-d-history-and-wires.html">D History + wires</a></td><td>Low (fewer reload bugs)</td><td>None</td><td>High</td><td>High</td><td>Med-High</td></tr>
+    <tr><td><a href="phase-e-types.html">E Types</a></td><td>None at runtime</td><td>None</td><td>High later</td><td>Very high</td><td>Very high</td></tr>
+    <tr><td><a href="phase-f-widgets.html">F Widgets</a></td><td>Low</td><td>Low (tens of KB)</td><td>Med</td><td>Med</td><td>Med</td></tr>
+  </tbody>
+</table>
+
+<h2>How to use the maps</h2>
+<ol>
+  <li>Do not start two phases in the same PR. A before B is load-bearing.</li>
+  <li>Each map has a crime scene, a target shape, ordered steps, and a “done when” list.</li>
+  <li>Stay on a shared feature branch per the repo workflow. Name it after the phase, e.g. <code>refactor/phase-a-store-selectors</code>.</li>
+  <li>Do not rewrite <code>electron/astroParser.ts</code> as part of these phases. Round-trip fidelity is a different programme.</li>
+</ol>
+
+<footer>
+  Parent evaluation: <a href="../sdlc-evaluation.html">sdlc-evaluation.html</a>.
+  These maps describe a refactor of production code under <code>src/</code>, <code>electron/</code>, and <code>shared/</code>.
+</footer>
+</div>
+</body>
+</html>

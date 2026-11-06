@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase C — Split the style brain</title>
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Phase C · after B</div>
+  <h1>Split the style brain</h1>
+  <p class="lede">Keep the CSS generation model. Cut EmbedEditor down to a host. Delete the ghost <code>getHost</code> pub/sub. Turn ClipPath from one 8800-line component into a small package. Do not redesign how CSS is compiled.</p>
+  <p class="meta">Outcome strip: perf <span class="tag med">Med</span> in the style panel · dist size <span class="tag low">Small</span> (lazy ClipPath chunk) · maintain <span class="tag high">High</span> · find <span class="tag high">High</span></p>
+  <nav class="bar">
+    <a href="index.html">Outcomes</a>
+    <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a href="phase-b-compositor.html">B · Compositor</a>
+    <a class="here" href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a href="phase-f-widgets.html">F · Widgets</a>
+  </nav>
+</header>
+
+<h2>Job in one sentence</h2>
+<p>The style panel reads Zustand + React context like the rest of the app, and a clip-path bug cannot hide inside a file larger than the compositor.</p>
+
+<h2>What is already good — do not redo</h2>
+<ul>
+  <li><code>StyleSectionRegistry</code> + <code>loadStyleSections.ts</code> glob. New sections are file drops.</li>
+  <li><code>lib/style-model.ts</code> compile-into-markers path. This is deep and working.</li>
+  <li><code>lib/cascade.ts</code> / <code>lib/resolved.ts</code> winner logic.</li>
+  <li>ClipPath is already <code>lazy()</code> from <code>EffectsSection.tsx</code>. First paint does not include the 121&nbsp;KB chunk. Splitting ClipPath is for humans and for deleting dead Webflow branches, not for boot time.</li>
+  <li>ADR-0010 store and ADR-0011 <code>StylePanelContext</code> already exist. Finish them; do not replace them.</li>
+</ul>
+
+<h2>Crime scene</h2>
+<table>
+  <thead><tr><th>File</th><th>Lines</th><th>Problem</th></tr></thead>
+  <tbody>
+    <tr><td><code>src/style-panel/EmbedEditor.tsx</code></td><td>4289</td><td>Selector picking, embed list, history tick, class add, breakpoint dots, section host, leftover <code>getHost()</code>.</td></tr>
+    <tr><td><code>src/style-panel/embed-editor.css</code></td><td>5153</td><td>One sheet for the whole panel. Split only when a component owns a chunk; do not boil the ocean.</td></tr>
+    <tr><td><code>src/style-panel/lib/host.ts</code></td><td>137</td><td>Wrappers + modifiers singleton. Callers still live on the wrappers.</td></tr>
+    <tr><td><code>src/style-panel/lib/embed-sources.ts</code></td><td>1090</td><td>Heavy <code>getHost</code> / <code>onHostChange</code>. Still named as the Webflow replacement in the header comment.</td></tr>
+    <tr><td><code>src/style-panel/clip-path/ClipPath.tsx</code></td><td>8802</td><td>Parse, pointer machine, SVG paste, cascade write, UI, debug logs <code>[Moden ClipPath debug]</code>, Webflow-shaped style handles.</td></tr>
+  </tbody>
+</table>
+<p><code>getHost</code> / <code>onHostChange</code> callers to migrate (complete list at evaluation time): EmbedEditor, embed-sources, computed-style, computed-color, gap-hover, SpacingBox, BackgroundSection, PreviewPane (<code>differingBreakpoints</code>).</p>
+
+<h2>Target shape</h2>
+<ul>
+  <li>EmbedEditor: active selector, embed picker, “render <code>StyleSectionRegistry.getSections(ctx)</code>.” Target ≤ 600 lines of logic, ideally less.</li>
+  <li>Host data: only <code>useStyleStore</code>. No <code>onHostChange</code>.</li>
+  <li>Host callbacks: <code>StylePanelContext</code> (ADR-0011), not the Zustand snapshot.</li>
+  <li>Modifiers (shift/alt from canvas focus): keep a tiny module, but it does not need to live beside <code>getHost</code>.</li>
+  <li>ClipPath package:
+    <ul>
+      <li><code>parse.ts</code> — CSS / SVG parse + format</li>
+      <li><code>pointer.ts</code> — handle drag math</li>
+      <li><code>write.ts</code> — resolve writable style, apply</li>
+      <li><code>ClipPath.tsx</code> — view</li>
+      <li>Delete debug logger unless a flag is on</li>
+      <li>Delete branches that still call a <code>webflow</code> object if the Astro adapter already answers the question</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>Ordered steps</h2>
+
+<div class="step">
+  <h3>C1 — Kill onHostChange in PreviewPane</h3>
+  <p>PreviewPane already reads <code>getHost().differingBreakpoints</code>. Switch to <code>useStyleStore(s =&gt; s.differingBreakpoints)</code>. Smallest caller. Proves the pattern. Magenta breakpoint dots must still light.</p>
+</div>
+
+<div class="step">
+  <h3>C2 — Migrate lib/ readers</h3>
+  <p>computed-style, computed-color, gap-hover, SpacingBox, BackgroundSection: replace <code>getHost()</code> with either a function argument (pure, testable) or a direct store read. Prefer arguments for lib code so it stays free of React. Embed-sources should take a <code>HostReader</code> interface: <code>{ getState, subscribe }</code> implemented by the store. One adapter means a real seam (two adapters: store + test fake).</p>
+</div>
+
+<div class="step">
+  <h3>C3 — EmbedEditor off getHost</h3>
+  <p>Replace the many <code>const host = getHost()</code> with store selectors + context. History tick, selected id, project classes, device/breakpoint — each a selector. After this, <code>rg "getHost\\(|onHostChange\\(|setHost\\(" src/style-panel</code> should only hit <code>host.ts</code> itself (or that file is gone).</p>
+</div>
+
+<div class="step">
+  <h3>C4 — Split EmbedEditor by concern, not by line count</h3>
+  <p>Extract, in this order:</p>
+  <ol>
+    <li>Selector bar / embed picker (UI).</li>
+    <li>Breakpoint-dot computation (already writes <code>setDifferingBreakpoints</code>).</li>
+    <li>Class add / rendered class sync.</li>
+    <li>Leave section list as the registry map it already is.</li>
+  </ol>
+  <p>Do not extract “helpers.js” dumping grounds. Each file needs a sentence header: what question it answers.</p>
+</div>
+
+<div class="step">
+  <h3>C5 — ClipPath package</h3>
+  <p>Move parse/format first (they are already standalone functions at the top of the file). Then pointer math. Then write/cascade. View last. Keep the default export path so <code>lazy(() =&gt; import('./clip-path/ClipPath'))</code> still works.</p>
+  <p>Grep for <code>webflow</code> and <code>Moden</code> inside ClipPath. Anything that cannot run in Atom Crafter’s Astro adapter is dead. Deleting it is the only likely ClipPath filesize win (~121&nbsp;KB chunk).</p>
+</div>
+
+<div class="step">
+  <h3>C6 — Delete host wrappers</h3>
+  <p>When no callers remain, remove <code>setHost</code> / <code>getHost</code> / <code>onHostChange</code>. Keep <code>HostNode</code>, <code>SpacingHover</code>, modifiers if still used. Update <code>style-panel/README.md</code>: it still tells people to read <code>lib/host.ts</code> as the ambient API — that sentence becomes a lie the moment C3 lands, so edit the README in the same PR as C3, not “later.”</p>
+</div>
+
+<h2>Naming</h2>
+<p>The word <em>embed</em> is in CONTEXT.md and means “a CSS source pairing.” Keep it. Do not rename EmbedEditor in this phase (churn without leverage). Do not rename <code>webflow.ts</code> unless you are already touching every import — if you do, pick a name that says “project-backed style sources,” and update CONTEXT.md in the same PR.</p>
+
+<h2>Invariants</h2>
+<ul>
+  <li>A property edit still compiles through the atomcrafter model markers, not string concat.</li>
+  <li>Hand-written complex selectors still take the old AST-patch path.</li>
+  <li>Variables panel still writes CSS variables.</li>
+  <li>Spacing hover still draws on the canvas.</li>
+  <li>No CSS Modules. Co-located plain CSS only if a split component needs it.</li>
+</ul>
+
+<h2>Verify</h2>
+<ul>
+  <li>Select a node, change padding, color, typography, a breakpoint override.</li>
+  <li>Class picker add; rendered classes from canvas still match.</li>
+  <li>Magenta dots on breakpoint buttons.</li>
+  <li>Open clip-path, drag a polygon, apply, undo (after D this must stay; before D, snapshot/command behaviour stays as today).</li>
+  <li>Variables view still calls <code>setHostData({ projectPath })</code> or the new equivalent.</li>
+</ul>
+
+<h2>Done when</h2>
+<ul>
+  <li>No production caller of <code>getHost</code> / <code>onHostChange</code>.</li>
+  <li><code>EmbedEditor.tsx</code> under ~800 lines (host + composition).</li>
+  <li><code>ClipPath.tsx</code> view file is not the parser and not the pointer machine.</li>
+  <li>README matches the store + context, not the singleton.</li>
+</ul>
+
+<footer>Next: <a href="phase-d-history-and-wires.html">Phase D — One history, tighter wires</a>. Back: <a href="phase-b-compositor.html">Phase B</a>.</footer>
+</div>
+</body>
+</html>

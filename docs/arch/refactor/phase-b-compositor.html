@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase B — Finish the compositor</title>
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Phase B · after A</div>
+  <h1>Finish the compositor</h1>
+  <p class="lede">Turn <code>App.tsx</code> into what the glossary already claims it is: a thin shell that mounts stores, wires named cross-store reactions, and renders slots. Features move into named use-cases and a Manager view host.</p>
+  <p class="meta">Outcome strip: perf <span class="tag med">Med</span> (needs A) · dist size <span class="tag none">None</span> · maintain <span class="tag high">High</span> · human find <span class="tag high">High</span> · AI find <span class="tag high">High</span></p>
+  <nav class="bar">
+    <a href="index.html">Outcomes</a>
+    <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a class="here" href="phase-b-compositor.html">B · Compositor</a>
+    <a href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a href="phase-f-widgets.html">F · Widgets</a>
+  </nav>
+</header>
+
+<h2>Job in one sentence</h2>
+<p>A new engineer can add a left-rail panel without opening git-switch code, and an AI agent can implement “convert to component” by opening one module that fits in a context window.</p>
+
+<h2>Why after A</h2>
+<p>File-splitting a 5000-line component that still re-renders on every toast just multiplies the hitch. Selectors first, then move the furniture.</p>
+
+<div class="callout info">
+  <strong>Glossary</strong>
+  Compositor = thin App shell, target a few hundred lines, owns no domain state.
+  Cross-store reaction = a named <code>useEffect</code> in the compositor. Stores still do not import each other.
+</div>
+
+<h2>Do not touch in this phase</h2>
+<ul>
+  <li>EmbedEditor internals and <code>getHost</code> (C).</li>
+  <li>Undo stack shape (D) except to keep calling <code>pushCommand</code> / <code>applyMutation</code> from the new use-case modules.</li>
+  <li>Parser, morph, Electron capability registration.</li>
+  <li>Do not invent a generic “plugin runtime.” Manager view host is enough.</li>
+</ul>
+
+<h2>Crime scene</h2>
+<p><code>App.tsx</code> is 5003 lines. The default export starts at line 652. Markers already exist in comments — trust them as the first cut lines:</p>
+<table>
+  <thead><tr><th>Marker / region</th><th>Approx lines</th><th>Belongs in</th></tr></thead>
+  <tbody>
+    <tr><td><code>[dev-server]</code> diagnose, startPreview, dev effects</td><td>799–1200</td><td><code>src/shell/useDevServer.ts</code> (or <code>src/preview/</code>)</td></tr>
+    <tr><td>IDE mode enter/leave/save/toggle</td><td>976–1030</td><td>already have <code>src/ide/ideModeController.ts</code> — finish moving remaining glue out of App</td></tr>
+    <tr><td><code>[page-model]</code> open/add/convert/unlink/copy/paste/CRUD pages</td><td>1225–2725</td><td><code>src/page/use-cases/</code> one file per story</td></tr>
+    <tr><td><code>[workspace]</code> docks, preview toggle, asset pick, code win</td><td>scattered</td><td><code>src/workspace/</code> hooks, not the store</td></tr>
+    <tr><td><code>[canvas]</code> live classes, empty nodes, tellCanvas</td><td>2771–3450</td><td><code>src/canvas/</code> (handlers already started)</td></tr>
+    <tr><td><code>[selection]</code> instance props, createFrom</td><td>2851–3044</td><td><code>src/selection/</code></td></tr>
+    <tr><td>JSX: titlebar, Manager <code>Panel.View</code> list, inspector views, docks, modals</td><td>~3700–5000</td><td>shell components + ManagerViewHost</td></tr>
+  </tbody>
+</table>
+<p>Manager rail already self-registers via <code>src/ui/loadManagerViews.ts</code> + <code>src/ui/manager-views/*.ts</code>. Bodies are still hardcoded in App (<code>Panel.View id="pages"</code> …). That is the unfinished half of #502.</p>
+
+<h2>Target folders</h2>
+<table>
+  <thead><tr><th>Folder</th><th>What lives there</th></tr></thead>
+  <tbody>
+    <tr><td><code>src/app/App.tsx</code> or keep <code>src/App.tsx</code></td><td>Compositor only. Prefer keeping the path <code>src/App.tsx</code> so imports and mental maps stay stable.</td></tr>
+    <tr><td><code>src/app/reactions/</code></td><td>Named cross-store effects: <code>useResetSelectionOnPageChange.ts</code>, <code>useRestoreSelectionAfterReload.ts</code> (from A4), <code>useCloseInsertOnEscape.ts</code> if needed.</td></tr>
+    <tr><td><code>src/page/use-cases/</code></td><td><code>openFile.ts</code>, <code>addComponent.ts</code>, <code>convertToComponent.ts</code>, <code>unlinkComponent.ts</code> (wrapper around existing <code>unlinkComponent.ts</code>), <code>copyPasteNode.ts</code>, <code>createPage.ts</code>, <code>deletePage.ts</code>, <code>movePage.ts</code>, <code>pageFolders.ts</code>, <code>changeLayout.ts</code>, <code>changeNodeKind.ts</code>.</td></tr>
+    <tr><td><code>src/shell/</code></td><td>Preview start/stop, URL bar, titlebar. Already has <code>previewRecovery.ts</code>.</td></tr>
+    <tr><td><code>src/workspace/codeWin.ts</code></td><td><code>commitCodeWin</code>, <code>openAssetFile</code>, <code>openSymbolFile</code>, <code>openImportFile</code> — later Phase D will hang undo on <code>commitCodeWin</code>.</td></tr>
+    <tr><td><code>src/ui/ManagerViewHost.tsx</code></td><td>Renders registered Manager bodies. Each view module gains a <code>Body</code> (or a separate <code>manager-bodies/pages.tsx</code> if we must keep <code>ui</code> from importing <code>panels</code> — see layering below).</td></tr>
+  </tbody>
+</table>
+
+<div class="callout cause">
+  <strong>Layering trap</strong>
+  <code>src/ui</code> must not import <code>src/panels</code>. That is why #502 put ids in <code>managerViewIds.ts</code> and kept bodies in App. The host therefore cannot live in <code>ui/</code> if it imports PagesPanel. Put <code>ManagerViewHost</code> in <code>src/workspace/</code> or <code>src/panels/ManagerViewHost.tsx</code>, and keep <code>PanelViewRegistry</code> rail-only in <code>ui/</code>. Bodies register in a second registry in <code>panels/</code> or <code>workspace/</code>, keyed by the same ids.
+</div>
+
+<h2>Ordered steps</h2>
+
+<div class="step">
+  <h3>B1 — Use-case beachhead: convert + unlink</h3>
+  <p>These are already bounded in App (<code>convertNode</code>, <code>unlinkNode</code>, <code>canConvertNode</code>, <code>canUnlinkNode</code>). Move them first. App should only pass props: <code>onConvert={convertNode}</code>.</p>
+  <p>Why these: they mix IPC, page model, selection, and toasts — the exact shape every other use-case will copy. If the interface is ugly, redesign it twice here before cloning it ten times.</p>
+</div>
+
+<div class="step">
+  <h3>B2 — Page CRUD use-cases</h3>
+  <p>Move <code>createPage</code>, <code>deletePage</code>, <code>movePageTo</code>, folder create/rename/delete. They already talk to <code>pageRepo</code> in spirit (some still hit <code>ipc</code> — wrap through <code>pageRepo</code> if the method exists, do not invent git/cms repos here).</p>
+</div>
+
+<div class="step">
+  <h3>B3 — Structure edits: add / copy / paste / kind / layout / class / asset prop</h3>
+  <p>These call <code>applyMutation</code> from <code>usePageModel</code>. The use-case modules should accept <code>applyMutation</code> as an argument (DIP), not import a hidden singleton of the hook.</p>
+</div>
+
+<div class="step">
+  <h3>B4 — Dev server + preview chrome</h3>
+  <p>Move <code>startPreview</code>, log append, diagnose, URL navigation (<code>goToUrl</code>). App keeps a slot: titlebar URL input renders in <code>src/shell/Titlebar.tsx</code> or similar.</p>
+</div>
+
+<div class="step">
+  <h3>B5 — IDE mode glue</h3>
+  <p><code>ideModeController.ts</code> already exists. App should only call <code>requestEditorMode</code> / render <code>IdeShell</code> when mode is ide. Dirty-leave confirm stays a compositor reaction because it needs the confirm dialog host.</p>
+</div>
+
+<div class="step">
+  <h3>B6 — Manager body registry</h3>
+  <p>Today rail files look like <code>src/ui/manager-views/pages.ts</code> (id, group, priority, commandId, Icon). Add a parallel register for bodies:</p>
+  <ul>
+    <li>Keep rail registration in <code>ui/manager-views/</code> (no panels import).</li>
+    <li>Add <code>src/panels/manager-bodies/pages.tsx</code> that registers <code>{ id: 'pages', render: () =&gt; &lt;PagesPanel … /&gt; }</code>.</li>
+    <li><code>ManagerViewHost</code> maps <code>PanelViewRegistry.getViews</code> ids to body renders, still using <code>Panel.View</code> + <code>hidden</code> so scroll survives.</li>
+    <li>Inspector can wait until Manager works — or host both if the inspector list is short. Do not wait for a fictional “second consumer”; Manager + Inspector are already two.</li>
+  </ul>
+  <p>Props that today flood in from App (scan, callbacks) should come from the stores/use-cases directly inside the panel, or from a narrow <code>ManagerBodyContext</code> with a handful of actions. Do not pass 30 props through the host.</p>
+</div>
+
+<div class="step">
+  <h3>B7 — Shrink App</h3>
+  <p>After the moves, App should read like:</p>
+  <ol>
+    <li>store selector subscriptions needed for shell chrome only</li>
+    <li>named reactions</li>
+    <li>layout: Welcome | (Titlebar + ManagerHost + Canvas + InspectorHost + Docks) | IdeShell</li>
+    <li>overlay hosts: confirm, toast, busy, merge modal</li>
+  </ol>
+  <p>Target: well under 800 lines, ideally ~400. Do not pad comments to look small. If still over 800, the JSX hosts are not extracted yet.</p>
+</div>
+
+<h2>PageStore <code>wire()</code></h2>
+<p>Phase A left <code>_deps</code> in place. In B, replace it. <code>loadProject</code> should call use-cases passed as arguments from the compositor, or the compositor should own <code>loadProject</code> as a use-case that reads/writes the page store. Silent <code>if (!deps) return</code> must die — a missing compositor is a throw in dev, not a no-op.</p>
+
+<h2>Invariants</h2>
+<ul>
+  <li>Welcome screen, project open, drill-in, preview, docks, shortcuts still work.</li>
+  <li>Panel views stay always-mounted.</li>
+  <li><code>ui/</code> still does not import <code>panels/</code>.</li>
+  <li>Stores still do not import each other.</li>
+</ul>
+
+<h2>Verify</h2>
+<ul>
+  <li>Open recent project from welcome (blank-window class of bugs lives here).</li>
+  <li>Every Manager tab: pages, sitemap, navigator, prop schema, layouts, components, cms, variables, framework, integrations, data sources, history, assets.</li>
+  <li>Inspector: style, settings, props. Nested definition chrome still appears.</li>
+  <li>Convert to component, unlink, add from insert, copy/paste, page create/delete.</li>
+  <li>⌘\ IDE mode round trip (apply-on-exit, ADR-0013).</li>
+  <li>Browser/Electron: actually click the rails. A screenshot is not enough.</li>
+</ul>
+
+<h2>Done when</h2>
+<ul>
+  <li><code>App.tsx</code> no longer contains <code>Panel.View id="pages"</code> (host does).</li>
+  <li>Adding a Manager tab does not edit <code>App.tsx</code>.</li>
+  <li>Convert/unlink/page CRUD live under <code>src/page/use-cases/</code> (or the names this map chose, documented in <code>src/page/README.md</code>).</li>
+  <li>CONTEXT.md compositor paragraph matches the file.</li>
+</ul>
+
+<footer>Next: <a href="phase-c-style-brain.html">Phase C — Split the style brain</a>. Back: <a href="phase-a-stop-the-bleeding.html">Phase A</a>.</footer>
+</div>
+</body>
+</html>

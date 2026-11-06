@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase A — Stop the bleeding</title>
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Phase A · do this first</div>
+  <h1>Stop the bleeding</h1>
+  <p class="lede">Make the existing stores tell the truth, without moving JSX yet. If this phase is skipped, splitting App later can make the window slower.</p>
+  <p class="meta">Outcome strip: perf <span class="tag high">High</span> · dist size <span class="tag none">None</span> · maintain <span class="tag med">Med</span> · human find <span class="tag med">Med</span> · AI find <span class="tag med">Med</span></p>
+  <nav class="bar">
+    <a href="index.html">Outcomes</a>
+    <a class="here" href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a href="phase-b-compositor.html">B · Compositor</a>
+    <a href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a href="phase-f-widgets.html">F · Widgets</a>
+  </nav>
+</header>
+
+<h2>Job in one sentence</h2>
+<p>App and the stores keep the same features, but a toast no longer redraws the whole editor, stores no longer import each other, and the style store stops holding leftover functions from the last render.</p>
+
+<h2>Why this is first</h2>
+<div class="callout cause">
+  <strong>Cause</strong>
+  Zustand stores were carved out of <code>useState</code>, then App kept reading them the old way: “give me everything.” Hidden panels stay mounted (good for scroll). That combo means one field change can walk a huge React tree.
+</div>
+<div class="callout effect">
+  <strong>Effect we want</strong>
+  Hover, class reports, and toasts become cheap. Phase B can then move JSX without the parent still acting like a siren.
+</div>
+
+<h2>Do not touch in this phase</h2>
+<ul>
+  <li>Do not extract App JSX into a compositor yet (that is B).</li>
+  <li>Do not split EmbedEditor or ClipPath (that is C).</li>
+  <li>Do not change undo history shape (that is D).</li>
+  <li>Do not unmount inactive <code>Panel.View</code>s. Always-mounted is still the product rule.</li>
+  <li>Do not add a DI container or a new state library.</li>
+</ul>
+
+<h2>Crime scene (what is true in v0.2.9)</h2>
+<table>
+  <thead><tr><th>File</th><th>What it does wrong</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>src/App.tsx</code> ~652–776</td>
+      <td>Destructures <code>useSelectionStore()</code>, <code>useCanvasStore()</code>, <code>useWorkspaceStore()</code>, <code>usePageStore()</code>, <code>useGitStore()</code> with no selectors. ~40 <code>useCallback</code>s and ~30 <code>useEffect</code>s live in the same function.</td>
+    </tr>
+    <tr>
+      <td><code>src/App.tsx</code> line 131, 763</td>
+      <td>Production import of <code>prototypes/animations/boundary.ts</code> and <code>useState</code> for <code>animOpen</code>.</td>
+    </tr>
+    <tr>
+      <td><code>src/page/usePageStore.ts</code> lines 8, 484</td>
+      <td>Imports <code>useSelectionStore</code> and reads <code>selectedId</code> during disk reload. Breaks ADR-0009.</td>
+    </tr>
+    <tr>
+      <td><code>src/page/usePageStore.ts</code> <code>_deps.wire()</code></td>
+      <td>Silent no-op if App has not called <code>wire()</code> yet (<code>if (!deps) return</code>).</td>
+    </tr>
+    <tr>
+      <td><code>src/style-panel/useStyleStore.ts</code></td>
+      <td><code>HostData</code> includes callbacks: <code>writeStyleNode</code>, <code>selectNode</code>, <code>addClass</code>, <code>onSpacingHover</code>, <code>pathOf</code>, <code>recordUndo</code>. <code>StylePanel.tsx</code> calls <code>setHostData</code> during render.</td>
+    </tr>
+    <tr>
+      <td><code>src/style-panel/lib/host.ts</code></td>
+      <td><code>getHost</code> / <code>onHostChange</code> still the live API for EmbedEditor. Leave the full deletion for C; this phase only stops putting new function identities into the store every render if we can do it without migrating EmbedEditor.</td>
+    </tr>
+    <tr>
+      <td><code>src/workspace/useWorkspaceStore.ts</code></td>
+      <td>One store: panels, dev server, CMS, docks, toasts, insert, WP meta, variables group. Do not split the store in A. Just stop App from subscribing to all of it at once.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Target shape</h2>
+<ul>
+  <li>Every React subscriber uses a selector: <code>useWorkspaceStore(s =&gt; s.toast)</code> or a named <code>selectToast</code> next to the store.</li>
+  <li>Event handlers that only need data at click-time use <code>useXxxStore.getState()</code> (canvas handlers already do this — copy that pattern).</li>
+  <li>Page reload returns “node trail / next selected id” as data. App (still the compositor) writes selection. <code>usePageStore.ts</code> has zero imports of other stores.</li>
+  <li>Prototype animations are not imported from <code>App.tsx</code>.</li>
+  <li>Style store data fields stay. Callbacks are either stable refs set once, or they move to module-level setters that are not part of the Zustand snapshot. Full EmbedEditor migration can wait for C if A would otherwise become a 2000-line PR.</li>
+</ul>
+
+<h2>Ordered steps</h2>
+
+<div class="step">
+  <h3>A1 — Inventory App subscriptions</h3>
+  <p>In <code>App.tsx</code>, list every field taken from each store. Mark each as: needed for render, needed only inside a callback, or unused. Do not “clean unused” in the same commit as selector work if the diff would hide the subscription change.</p>
+  <p>Done when: a short table exists in the PR body (store → fields → render vs getState).</p>
+</div>
+
+<div class="step">
+  <h3>A2 — Selector helpers beside each store</h3>
+  <p>Add small exported selectors in:</p>
+  <ul>
+    <li><code>src/page/usePageStore.ts</code> — already has some; add the ones App needs (<code>selectProject</code>, <code>selectScan</code>, <code>selectCurrentPage</code>, …).</li>
+    <li><code>src/workspace/useWorkspaceStore.ts</code> — already has <code>selectPanelView</code>. Add <code>selectToast</code>, <code>selectBusy</code>, <code>selectDevStatus</code>, dock flags, etc.</li>
+    <li><code>src/selection/useSelectionStore.ts</code></li>
+    <li><code>src/canvas/useCanvasStore.ts</code></li>
+    <li><code>src/git/useGitStore.ts</code></li>
+  </ul>
+  <p>Rule: a selector returns a primitive or a stable reference. Do not return a new object literal from a selector unless you use a shallow compare. Zustand default is <code>===</code>.</p>
+</div>
+
+<div class="step">
+  <h3>A3 — Convert App to those selectors</h3>
+  <p>Replace the big destructures. Callbacks that already close over values should switch to <code>getState()</code> where the value must be fresh at click time (open file, convert, paste). Match <code>src/canvas/useCanvasActionHandlers.ts</code>.</p>
+  <p>Verify: hover navigator rows, fire a toast, receive canvas classes — React Profiler (or a temporary render counter on App) should not show App committing on those events unless App’s selected slice actually changed.</p>
+</div>
+
+<div class="step">
+  <h3>A4 — Honour ADR-0009</h3>
+  <p>Today <code>usePageStoreEffects</code> (around line 484) does:</p>
+  <ol>
+    <li>Read <code>useSelectionStore.getState().selectedId</code>.</li>
+    <li>Compute trail with local <code>pathOfNode</code> / <code>nodeAtPath</code> (duplicates of page queries).</li>
+    <li>Call <code>setSelectedId</code> from injected deps.</li>
+  </ol>
+  <p>Target: the effect computes <code>nextSelectedId</code> from the page model plus a <code>selectedId</code> argument passed in by App, or it returns the trail and App sets selection in a compositor <code>useEffect</code>. Delete <code>import { useSelectionStore }</code> from <code>usePageStore.ts</code>.</p>
+  <p>Prefer using <code>src/page/pageModelQueries.ts</code> instead of the private copies of <code>pathOfNode</code> / <code>nodeAtPath</code> / <code>outermostNode</code> already in the store file — if those queries are not exported yet, export them here. That is a locality win, not a new feature.</p>
+</div>
+
+<div class="step">
+  <h3>A5 — Cut the animations prototype from production</h3>
+  <p>Remove the import of <code>prototypes/animations/boundary.ts</code> from App, the <code>animOpen</code> state, and any JSX that mounts <code>AnimationsInspector</code> / <code>AnimationsTimeline</code>. Leave the prototype folder on disk; it is allowed to exist as a prototype. Production must not import it.</p>
+  <p>If product still wants the overlay, that is a later real feature, not a prototype wired into App.</p>
+</div>
+
+<div class="step">
+  <h3>A6 — Style store: stop churning function identities (beachhead)</h3>
+  <p>In <code>src/panels/StylePanel.tsx</code>, <code>setHostData(hostPatch)</code> runs during render. If the patch includes new arrow functions every time, coalescing in <code>setHostData</code> still sees a change (<code>!==</code> on functions).</p>
+  <p>Fix in this phase:</p>
+  <ul>
+    <li>Keep callback fields on refs in StylePanel, pass the same function identity until the underlying implementation changes.</li>
+    <li>Or: split HostData into data-only <code>setHostData</code> and a one-time <code>setHostCallbacks</code>.</li>
+  </ul>
+  <p>Do not mass-migrate <code>getHost()</code> callers here. That list is EmbedEditor, embed-sources, computed-style, computed-color, gap-hover, SpacingBox, PreviewPane — Phase C.</p>
+</div>
+
+<h2>Invariants</h2>
+<ul>
+  <li>Visual behaviour unchanged: same panels, same shortcuts, same save debounce.</li>
+  <li>Always-mounted views stay mounted.</li>
+  <li>No new npm dependency.</li>
+  <li>Page store still must not import workspace/canvas/git/style stores.</li>
+</ul>
+
+<h2>Verify</h2>
+<ul>
+  <li>Open a project, hover navigator, select on canvas, trigger a toast, toggle a rail tab.</li>
+  <li>Reload a page from disk with a node selected — selection should land on the same tree position (the ADR-0009 move must preserve this).</li>
+  <li>Style panel still writes CSS (callback identity fix must not drop <code>writeStyleNode</code>).</li>
+  <li>Targeted tests around page store effects and style store coalescing. Full suite once before the phase PR.</li>
+</ul>
+
+<h2>Done when</h2>
+<ul>
+  <li><code>rg "useSelectionStore" src/page/usePageStore.ts</code> is empty.</li>
+  <li><code>App.tsx</code> has no whole-store destructure of the five stores.</li>
+  <li><code>rg "prototypes/animations" src/App.tsx</code> is empty.</li>
+  <li>PR notes a profiler check: App does not commit on toast/hover/class-tick.</li>
+</ul>
+
+<footer>Next: <a href="phase-b-compositor.html">Phase B — Finish the compositor</a>. Parent: <a href="index.html">outcomes</a>.</footer>
+</div>
+</body>
+</html>

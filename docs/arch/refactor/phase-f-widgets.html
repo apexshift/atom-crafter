@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase F — Widget unification</title>
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Phase F · last on purpose</div>
+  <h1>Widget unification</h1>
+  <p class="lede">One dropdown keyboard story, one tooltip, one small CodeMirror wrapper. Leave Monaco for IDE mode. Leave CodeMirror for inline editors. This phase is last because merging widgets inside giant hosts is how you get unreviewable diffs.</p>
+  <p class="meta">Outcome strip: perf <span class="tag low">Low</span> · dist size <span class="tag low">Low</span> (tens of KB, not megabytes) · maintain <span class="tag med">Med</span> · find <span class="tag med">Med</span></p>
+  <nav class="bar">
+    <a href="index.html">Outcomes</a>
+    <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a href="phase-b-compositor.html">B · Compositor</a>
+    <a href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a class="here" href="phase-f-widgets.html">F · Widgets</a>
+  </nav>
+</header>
+
+<h2>Job in one sentence</h2>
+<p>Fixing Escape on a menu fixes it everywhere, and the style panel does not keep a private cousin of a widget the rest of the app already has.</p>
+
+<h2>Why last</h2>
+<p>Widget merges touch many call sites. After C, EmbedEditor is a host and sections are files — you can change Select usage section by section. Doing this inside 4289 lines of EmbedEditor plus 8800 lines of ClipPath is how reviews die.</p>
+<div class="callout info">
+  <strong>Already done (do not redo)</strong>
+  Style-panel sections already import <code>src/ui/Select.tsx</code>. The old <code>style-panel/components/Select.tsx</code> pair from the 2025 widget audit is gone. The evaluation’s “two Selects” finding is stale. Start from a fresh inventory, not from <code>docs/research/widget-duplicates.md</code> as gospel.
+</div>
+
+<h2>Do not do</h2>
+<ul>
+  <li>Do not merge Monaco and CodeMirror. IDE mode wants Monaco (markers, workers, ADR-0014). Inline/CSS/expression editors want CodeMirror. Two engines is a tax we are accepting.</li>
+  <li>Do not introduce a third editor “just for markdown.”</li>
+  <li>Do not rewrite the design-token system here.</li>
+  <li>Do not CSS-Modules the app.</li>
+</ul>
+
+<h2>Crime scene — re-inventory first</h2>
+<p>F0 is a grep, not a rewrite. Confirm what still duplicates:</p>
+<table>
+  <thead><tr><th>Suspect</th><th>Where to look</th><th>What “one widget” means</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Segmented control</td>
+      <td><code>src/ui/</code> vs <code>src/style-panel/components/SegmentedControl.tsx</code></td>
+      <td>One component. Style-panel extras (icons, size) become props, not a fork.</td>
+    </tr>
+    <tr>
+      <td>Tooltips</td>
+      <td><code>src/ui/Tooltip.tsx</code>, shortcut tooltip, any hover-tip left in style-panel</td>
+      <td>Shortcut tooltips stay (they resolve command ids). Generic hover uses one Tooltip.</td>
+    </tr>
+    <tr>
+      <td>CodeMirror wrappers</td>
+      <td><code>ui/Code.tsx</code>, <code>ui/CodeEditor.tsx</code>, <code>ui/StyleEditor.tsx</code>, <code>ui/ExprInput.tsx</code>, ClipPath’s CodeEditor import</td>
+      <td>One primitive that takes language + value + onChange. ExprInput and StyleEditor keep their extra extensions (autocomplete, selector highlighting) as composed extensions, not as extra editors.</td>
+    </tr>
+    <tr>
+      <td>ClipPath private dropdown</td>
+      <td>Preset picker inside ClipPath</td>
+      <td>Use <code>ui/Select</code> after ClipPath is a package (C5). If the preset picker has unique preview-on-hover, add that to Select (it already has live preview in some form) rather than a fourth menu.</td>
+    </tr>
+    <tr>
+      <td>Color / class pickers</td>
+      <td>style-panel/components</td>
+      <td>These are deep, domain-specific. Do not merge them into ui/ just to have one folder. Reuse-first: only merge if a second consumer outside style-panel needs them.</td>
+    </tr>
+    <tr>
+      <td>Dead gsap dependency</td>
+      <td><code>package.json</code> lists <code>gsap</code>; <code>src/</code> has no import</td>
+      <td>If still unused after animations prototype is disconnected (A5), remove the dependency. That is a real, small install win — rare in this programme.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Target shape</h2>
+<ul>
+  <li><code>src/ui/</code> holds primitives used in two or more domains.</li>
+  <li><code>src/style-panel/components/</code> holds style-only controls (spacing box, gradient, class picker) that fail the deletion test if moved to ui (only one family of callers).</li>
+  <li>Each primitive has <code>*.examples.tsx</code> if it is catalogue-worthy, or a <code>// consumer:</code> marker if it is not.</li>
+  <li>Keyboard: widget-local vs global-shortcut markers stay honest (ADR-0002, ADR-0005).</li>
+</ul>
+
+<h2>Ordered steps</h2>
+
+<div class="step">
+  <h3>F0 — Inventory PR (docs only is allowed)</h3>
+  <p>Produce a table in <code>docs/research/widget-inventory.md</code> (or update the old duplicates note with a date). Importer counts by resolved path, not basename. Drop stale rows. This is the map for F1–F4. Do not merge widgets in the inventory PR.</p>
+</div>
+
+<div class="step">
+  <h3>F1 — SegmentedControl</h3>
+  <p>Pick a winner (likely the catalogue one with examples). Add missing props from the other. Switch call sites. Delete the loser. Visual check: layout section display/direction, any panel that uses pills.</p>
+</div>
+
+<div class="step">
+  <h3>F2 — Tooltip leftover</h3>
+  <p>Keep <code>ShortcutTooltip</code> as a wrapper around the generic Tooltip if that is cheaper than the other way around. Delete hover implementations that re-implement delay/warmup (<code>tooltipTimings.ts</code> is the timing source).</p>
+</div>
+
+<div class="step">
+  <h3>F3 — CodeMirror primitive</h3>
+  <p>Document the split: <code>CodeEditor</code> = full editor surface; <code>Code</code> = tiny highlighted field; ExprInput / StyleEditor compose extensions. If two files still both call <code>EditorView</code> with copy-pasted theme, extract <code>appTheme</code> to one module (some of this already exists — reuse it).</p>
+  <p>ClipPath should import the shared primitive, not grow its own.</p>
+</div>
+
+<div class="step">
+  <h3>F4 — ClipPath preset menu</h3>
+  <p>After C5. Replace the in-file dropdown with Select. If Select is missing a behaviour, extend Select with a test and an example, then use it.</p>
+</div>
+
+<div class="step">
+  <h3>F5 — Dead dependencies</h3>
+  <p>Remove unused <code>gsap</code> if A5 left it with zero importers. Check other “we might need it” packages the same way. This is the only step that might move installer size in a way a download meter could see, and it will still be small next to Electron and Monaco.</p>
+</div>
+
+<h2>Filesize reality check</h2>
+<p>Main JS is ~2.5&nbsp;MB. Widget unification will not make that 1.2&nbsp;MB. Monaco stays ~4&nbsp;MB + workers. Treat F as accessibility and bug-locality, plus a little JS/CSS duplication. If someone needs a smaller install, that is a different programme: Monaco lazy already exists; next levers are renderer PostCSS, icon set, and Electron itself — out of scope here.</p>
+
+<h2>Invariants</h2>
+<ul>
+  <li>Catalogue coverage still passes: new shared widgets get examples or a consumer marker.</li>
+  <li>Sound gating goes through <code>soundScope</code> / <code>useSoundHere</code>, not a one-off import of click notes in one fork.</li>
+  <li>Reuse-first: do not create <code>ui/Select2</code>.</li>
+</ul>
+
+<h2>Verify</h2>
+<ul>
+  <li>Widget catalogue still loads (<code>/catalogue.html</code>).</li>
+  <li>Style panel layout segmented controls, pages panel selects, clip-path presets.</li>
+  <li>Keyboard: arrows, Enter, Escape on the unified Select, inside a modal and outside.</li>
+  <li>Code dock, expression fields, style raw CSS toggle (when it exists) still type.</li>
+  <li>IDE mode still Monaco; markers still the diagnostic source (ADR-0014).</li>
+</ul>
+
+<h2>Done when</h2>
+<ul>
+  <li>Inventory table has a date and no stale “two Selects” row.</li>
+  <li>Each remaining duplicate is either merged or written down as a load-bearing split (Monaco vs CodeMirror is the example of a split we keep).</li>
+  <li>ClipPath has no private menu implementation.</li>
+  <li>Unused gsap is gone or justified with a comment and an importer.</li>
+</ul>
+
+<footer>Programme start: <a href="index.html">outcomes</a>. Previous: <a href="phase-e-types.html">Phase E</a>. Evaluation: <a href="../sdlc-evaluation.html">sdlc-evaluation.html</a>.</footer>
+</div>
+</body>
+</html>
