@@ -22,7 +22,6 @@ import {
   noteValue,
   selectionAfterDelete,
 } from "./drag/treeSelection.js";
-import { canvasClickAction } from "./canvas/canvasClick.js";
 import { checkEditable } from "./canvas/checkEditable.js";
 import {
   liveClassesById as classesByNodeId,
@@ -100,15 +99,9 @@ import {
   VOID_TAGS,
   canContainTag,
 } from "./schema/elementSchemas.js";
-import {
-  insertTargetFor as placeInsert,
-  type InsertItem,
-} from "./drag/insertTarget.js";
-import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
 import type { CollectionInfo } from "./page/dataSuggest.js";
 import { isInlineOnly, domToNodes } from "./ui/RichContent.jsx";
 import {
-  usesPageScope,
   findParentList,
   type ParentList,
   isDescendantOf,
@@ -127,6 +120,7 @@ import { namesUsedIn, neededFrontmatter } from "./page/frontmatterMove.js";
 import { namesIn } from "./class/classAttr.js";
 import { toComponentName } from "./component-model/componentName.js";
 import { useInstanceProps } from "./selection/useInstanceProps.js";
+import { useCanvasActionHandlers } from "./canvas/useCanvasActionHandlers.js";
 import { propsForExtraction } from "./component-model/extractProps.js";
 import TerminalDock from "./panels/TerminalDock.jsx";
 import CodeDock from "./panels/CodeDock.jsx";
@@ -209,10 +203,7 @@ import {
 } from "./shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../shared/shortcuts/registry.ts";
 import {
-  insertNode,
   insertComponent,
-  insertAstroAsset,
-  replaceWithComponent,
   pasteSubtree,
   stripBindingsAt,
   addClass,
@@ -609,45 +600,6 @@ const renameInBraces = (text: unknown, from: string, to: string): string =>
     /\{([^{}]*)\}/g,
     (_: string, inner: string) => `{${renameIdent(inner, from, to)}}`,
   );
-
-function renameLoopVar(nodes: Node[], from: string, to: string): void {
-  for (const n of nodes) {
-    if (n.kind === "map") {
-      const p = splitMapHead(n.head);
-      if (p) {
-        // Only the data expression is a reference; the parameters are this
-        // loop's own declarations.
-        const data = renameIdent(p.data, from, to);
-        if (data !== p.data) {
-          n.head = `${data}.map((${p.item}${p.index ? `, ${p.index}` : ""}) => (`;
-        }
-        // Declarations in a statement-body loop read the outer item as
-        // freely as the markup does.
-        if (Array.isArray(n.body))
-          n.body = n.body.map((line: string) => renameIdent(line, from, to));
-        // A nested loop that re-declares the name shadows the outer one, so
-        // everything below it means something else by it.
-        if (p.item === from || p.index === from) continue;
-      } else {
-        n.head = renameIdent(n.head, from, to); // custom head — best effort
-      }
-    } else if (n.kind === "expr") {
-      n.value = renameIdent(n.value, from, to);
-    } else if (n.kind === "cond") {
-      n.test = renameIdent(n.test, from, to);
-    } else if (n.kind === "text") {
-      n.value = renameInBraces(n.value, from, to);
-    }
-    for (const key of Object.keys(n.props || {})) {
-      const v = n.props?.[key];
-      if (v?.type === "expr") {
-        if (!n.props) n.props = {};
-        n.props[key] = { ...v, value: renameIdent(v.value, from, to) };
-      }
-    }
-    if (Array.isArray(n.children)) renameLoopVar(n.children, from, to);
-  }
-}
 
 // A route is stored the way it identifies a page — slashless, so /de/hotel
 // and /de/hotel/ are the same entry however a link was typed. A URL is a
@@ -1571,6 +1523,13 @@ export default function App() {
     return propsForExtraction(node, scope);
   }, []);
 
+  const canvasHandlers = useCanvasActionHandlers({
+    applyMutation,
+    showToast,
+    propsNeededFor,
+    pageState,
+  });
+
   // Where a component is used, for the palette's instance count. Asked of the
   // project (not the open file) so it covers pages and components alike; the
   // component's own file is left out — a file is not one of its own users.
@@ -1817,158 +1776,6 @@ export default function App() {
     walk(model.nodes);
     return out;
   }, []);
-
-  // Turn what's selected into a component of its own: write the file, then
-  // replace the element in the page with an instance of it. The markup MOVES —
-  // the page ends up with `<Card />` where the element was — so this is one
-  // edit to two files, and the component file is written first: a page that
-  // imports a file that isn't there yet is a broken page, however briefly.
-  const createComponentFromSelection = useCallback( // [page-model]
-    async (
-      name: string,
-      { withProps = true }: { withProps?: boolean } = {},
-    ) => {
-      const page = pageStateRef.current.currentPage;
-      const model = pageStateRef.current.pageState?.model;
-      const node =
-        model && selectedIdRef.current
-          ? findNodeById(model.nodes, selectedIdRef.current)
-          : null;
-      if (!page || !model || !node) return;
-      const props = withProps ? propsNeededFor(model, node) : [];
-      const cr = await ipc.component.create({
-        projectPath: projectRef.current?.path,
-        pagePath: page.path,
-        name,
-        nodes: [node],
-        imports: model.imports || [],
-        props,
-      });
-      if (!cr.ok) {
-        showToast(cr.error.message, "error");
-        return;
-      }
-      if (!isCreatedComponent(cr.value)) {
-        showToast("Couldn't create that component.", "error");
-        return;
-      }
-      const created = cr.value;
-      if (!page.path) return;
-      const pr = await pageRepo.importPathFor({
-        pagePath: page.path,
-        targetPath: created.path,
-        projectPath: projectRef.current?.path,
-      });
-      const paths: ImportPaths | null = pr.ok
-        ? { relative: pr.value.relative, ...(pr.value.srcRelative != null ? { srcRelative: pr.value.srcRelative } : {}) }
-        : null;
-      // The instance passes each value straight back in under its own name.
-      // That's what reconnects it: `title` meant the page's title where this
-      // markup used to sit, and it still does, one level out.
-      let newNodeId = null;
-      applyMutation(
-        (m) => {
-          const result = replaceWithComponent(m, {
-            nodeId: node.id,
-            name,
-            props,
-            importPaths: paths,
-          });
-          newNodeId = result.newNodeId;
-          return result;
-        },
-        { immediate: true },
-      );
-      if (newNodeId) setSelectedId(newNodeId);
-      const proj = projectRef.current;
-      if (proj) await usePageStore.getState().rescan(proj.path);
-      // Anything left reading the page's scope can't be reconnected on its own
-      // — an expression naming something that isn't a value the page holds, or
-      // props turned off. The person who just moved it knows what it needs.
-      const stranded = usesPageScope(node) && !props.length;
-      showToast(
-        stranded
-          ? `Created ${created.rel} — it reads page data, so it will need props.`
-          : props.length
-            ? `Created ${created.rel} with ${props.length} prop${props.length === 1 ? "" : "s"}.`
-            : `Created ${created.rel}`,
-      );
-    },
-    [applyMutation, propsNeededFor,showToast],
-  );
-
-  // A component from nothing: write the starter file, then step into it the
-  // way opening any component does, so the first thing on screen is the new
-  // component ready to be edited.
-  const createBlankComponent = useCallback( // [page-model]
-    async (name: string) => {
-      const cr = await ipc.component.create({
-        projectPath: projectRef.current?.path,
-        pagePath: pageStateRef.current.currentPage?.path,
-        name,
-        blank: true,
-      });
-      if (!cr.ok) {
-        showToast(cr.error.message, "error");
-        return;
-      }
-      if (!isCreatedComponent(cr.value)) {
-        showToast("Couldn't create that component.", "error");
-        return;
-      }
-      const created = cr.value;
-      const proj = projectRef.current;
-      const freshScan = proj ? await usePageStore.getState().rescan(proj.path) : null;
-
-      const page = pageStateRef.current.currentPage;
-      const model = pageStateRef.current.pageState?.model;
-      const freshInsertables = freshScan
-        ? [...(freshScan.components ?? []), ...(freshScan.layouts ?? [])]
-        : null;
-      const comp = freshInsertables?.find((c) => c.name === name);
-      if (page && model && comp?.path) {
-        const selId = selectedIdRef.current;
-        const selNode = selId ? findNodeById(model.nodes, selId) : null;
-        const selComp =
-          selNode?.kind === "component"
-            ? freshInsertables?.find((c) => c.name === selNode.name)
-            : null;
-        const hasDefaultSlot = (selComp?.slots ?? []).includes("default");
-        const target: MoveTarget =
-          selNode && hasDefaultSlot
-            ? {
-                parentId: selNode.id,
-                index: Array.isArray(selNode.children)
-                  ? selNode.children.length
-                  : 0,
-              }
-            : { parentId: null, index: model.nodes.length };
-        const paths = await resolveImportPath(comp.path);
-        let nodeId: string | null = null;
-        applyMutation(
-          (m) => {
-            const result = insertComponent(m, {
-              name: comp.name,
-              target,
-              importPaths: paths,
-              slots: comp.slots,
-              slotText: false,
-            });
-            nodeId = result.nodeId ?? null;
-            return result;
-          },
-          { immediate: true },
-        );
-        if (nodeId) setSelectedId(nodeId);
-      }
-
-      await openComponent(name, undefined, 0, created.path);
-      showToast(
-        `Created ${typeof created.rel === "string" ? created.rel : name}`,
-      );
-    },
-    [openComponent,showToast, resolveImportPath, applyMutation],
-  );
 
   // ----------------------------------------------------------------
   // Clipboard: copy / paste / duplicate nodes
@@ -2263,128 +2070,6 @@ export default function App() {
       window.removeEventListener("message", onMsg);
     };
   }, []);
-
-  // Where a new node goes — see insertTarget.js. The rule lives there so the
-  // "why did that land next to the section instead of in it?" answer can be
-  // read, and tested, without a running app.
-  const insertTargetFor = useCallback( // [page-model]
-    (
-      model: PageModel,
-      selId: string | null | undefined,
-      item: InsertItem | InsertSearchItem,
-    ) => {
-      let insertItemArg: InsertItem = null;
-      if (
-        item != null &&
-        item.type === "component" &&
-        typeof item.name === "string"
-      ) {
-        insertItemArg = { type: "component", name: item.name };
-      } else if (item != null && item.type === "element") {
-        const tag =
-          "tag" in item && typeof item.tag === "string" ? item.tag : null;
-        if (tag) insertItemArg = { type: "element", tag };
-      }
-      // Non element/component insertables are placed with a null item hint —
-      // placeInsert only special-cases those two; App builds the node itself.
-      return placeInsert(model, selId, insertItemArg, insertables);
-    },
-    [insertables],
-  );
-
-  const insertItem = useCallback( // [page-model]
-    (item: InsertSearchItem) => {
-      setInsertOpen(false);
-      const state = pageStateRef.current.pageState;
-      if (!state?.editable || !state.model) return;
-      const target = insertTargetFor(state.model, selectedIdRef.current, item);
-
-      if (item.type === "component") {
-        if (typeof item.name === "string") addComponent(item.name, target);
-        return;
-      }
-
-      // <Image>/<Picture> need `import { … } from 'astro:assets'` — a named
-      // import of a virtual module, so there is no file path to resolve the
-      // way a project component's is. Self-closing and already valid: Astro
-      // throws on an <Image> with no src, so a bare one would swap the canvas
-      // for a stack trace the moment it landed.
-      if (item.type === "astroAsset") {
-        let assetId = null;
-        applyMutation(
-          (model) => {
-            const result = insertAstroAsset(model, {
-              name: item.name || "Image",
-              target,
-            });
-            assetId = result.nodeId;
-            return result;
-          },
-          { immediate: true },
-        );
-        if (assetId) setSelectedId(assetId);
-        return;
-      }
-
-      const id = newId();
-      let node = null;
-      if (item.type === "element") {
-        const tag = typeof item.tag === "string" ? item.tag : "div";
-        const defaults: Record<string, string> = DEFAULT_TEXT;
-        const placeholder = defaults[tag];
-        node = {
-          id,
-          kind: "element",
-          name: tag,
-          props: {},
-          children: VOID_ELEMENTS.has(tag)
-            ? null
-            : placeholder
-              ? [{ id: newId(), kind: "text", value: placeholder }]
-              : [],
-        };
-      } else if (item.type === "map") {
-        // No source until one is picked in the props panel. An empty literal
-        // renders nothing; a placeholder name would throw "x is not defined"
-        // and take the preview down the moment the loop lands on the page.
-        node = { id, kind: "map", head: "[].map((item) => (", children: [] };
-      } else if (item.type === "cond") {
-        // `true` until a real test is typed: the then branch renders, so the
-        // condition is visible on the canvas the moment it lands.
-        //
-        // Just the then. Most conditions never want an else, and one that does
-        // is a switch away in the props panel — where turning it back off
-        // brings the markup home rather than dropping it. Until then there is
-        // nothing to choose between, so the tree shows what is inside the
-        // condition directly (see branches.js) instead of a row saying "then".
-        node = {
-          id,
-          kind: "cond",
-          op: "&&",
-          test: "true",
-          children: [
-            { id: newId(), kind: "branch", name: "then", children: [] },
-          ],
-        };
-      } else if (item.type === "comment") {
-        node = { id, kind: "comment", value: " Comment " };
-      } else if (item.type === "text") {
-        node = { id, kind: "text", value: "Text" };
-      } else if (item.type === "expr") {
-        node = { id, kind: "expr", value: "{/* code */}" };
-      } else if (item.type === "doctype") {
-        node = { id, kind: "raw-line", value: "<!doctype html>" };
-      } else if (item.type === "style" || item.type === "script") {
-        node = { id, kind: "raw", name: item.type, props: {}, inner: "" };
-      }
-      if (!node) return;
-      applyMutation((model) => insertNode(model, node, target), {
-        immediate: true,
-      });
-      setSelectedId(id);
-    },
-    [insertTargetFor, addComponent, applyMutation],
-  );
 
   // True while the CMS covers the canvas: the page-editing shortcuts below
   // would act on a selection the user can't see.
@@ -4352,7 +4037,7 @@ export default function App() {
                     onInsert={(name) => {
                       const state = pageStateRef.current.pageState;
                       const target = state?.editable && state.model
-                        ? insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
+                        ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
                         : null;
                       addComponent(name, target);
                     }}
@@ -4366,15 +4051,15 @@ export default function App() {
                     onInsert={(name) => {
                       const state = pageStateRef.current.pageState;
                       const target = state?.editable && state.model
-                        ? insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
+                        ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
                         : null;
                       addComponent(name, target);
                     }}
                     onDragBegin={() => setManagerView("manager", "navigator")}
                     createFrom={createFrom}
                     createRequest={createRequest}
-                    onCreateComponent={createComponentFromSelection}
-                    onCreateBlankComponent={createBlankComponent}
+                    onCreateComponent={canvasHandlers.createComponentFromSelection}
+                    onCreateBlankComponent={canvasHandlers.createBlankComponent}
                     onDeleteComponent={deleteComponent}
                     onUsage={componentUsage}
                     pageInstances={pageInstancesOf}
@@ -4667,35 +4352,7 @@ export default function App() {
               onBreakpointSetBase={handleBreakpointSetBase}
               onBreakpointPause={handleBreakpointPause}
               onBreakpointDelete={handleBreakpointDelete}
-              onSelectPath={(p, info) => {
-                // What the click MEANT — see canvasClick.js. The canvas answers
-                // with a path or with null, and null has two causes that want
-                // opposite things: a click the open file doesn't own, and a click
-                // on something inside it the canvas couldn't name.
-                const reveal = (node: Node | null | undefined) => {
-                  if (!node) return;
-                  setSelectedId(node.id);
-                  // Selecting from the canvas jumps to the node in the tree.
-                  setManagerView("manager", "navigator");
-                  setRevealTick((t) => t + 1);
-                };
-                const { kind } = canvasClickAction({
-                  path: p,
-                  outside: !!info?.outside,
-                  focusPath,
-                  scope: editedRel ? `${editedRel}|` : "",
-                });
-                if (kind === "nothing") return;
-                if (kind === "close") {
-                  closeComponent();
-                  return;
-                }
-                if (kind === "layout") {
-                  reveal(model && findNodeById(model.nodes, "layout"));
-                  return;
-                }
-                if (p && model) reveal(nodeAtPath(model.nodes, trailOf(p)));
-              }}
+              onSelectPath={canvasHandlers.onSelectPath}
               onSelectedClasses={receiveClasses}
               onRenderedPaths={(paths: unknown) => {
                 if (paths == null) {
@@ -5206,7 +4863,7 @@ export default function App() {
           <InsertSearch
             components={insertables}
             allowSlot={currentPage?.kind === "component"}
-            onInsert={insertItem}
+            onInsert={canvasHandlers.insertItem}
             onClose={() => setInsertOpen(false)}
           />
         )}

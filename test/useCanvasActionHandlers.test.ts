@@ -1,0 +1,260 @@
+// @vitest-environment jsdom
+// Smoke tests for useCanvasActionHandlers. Verify that insertItem calls
+// applyMutation with the right mutation shape for element, component, and map
+// item types. Tests exercise wiring only — the pure logic inside placeInsert
+// and canvasClickAction has its own test files.
+
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import {
+  useCanvasActionHandlers,
+  type CanvasActionHandlersDeps,
+} from '../src/canvas/useCanvasActionHandlers';
+import { usePageStore } from '../src/page/usePageStore';
+import { useSelectionStore } from '../src/selection/useSelectionStore';
+import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore';
+import type { PageModel, Node } from '../src/page/pageModel';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function element(id: string, name: string): Node {
+  return { id, kind: 'element', name, props: {}, children: [] };
+}
+
+function page(nodes: Node[]): PageModel {
+  return { nodes, imports: [] };
+}
+
+function renderHook<T>(hook: () => T) {
+  let captured: T | undefined;
+  function Harness() {
+    captured = hook();
+    return null;
+  }
+  const container = document.createElement('div');
+  const root: Root = createRoot(container);
+  act(() => {
+    root.render(React.createElement(Harness));
+  });
+  return {
+    result: {
+      get current(): T {
+        if (captured === undefined) throw new Error('renderHook: not yet rendered');
+        return captured;
+      },
+    },
+    unmount() {
+      act(() => { root.unmount(); });
+    },
+  };
+}
+
+/** Build hook deps with vi.fn() mocks and an editable page state. */
+function makeDeps(model: PageModel = page([])): CanvasActionHandlersDeps {
+  return {
+    applyMutation: vi.fn((run) => run(model)), // call run so captured nodeIds work
+    showToast: vi.fn(),
+    propsNeededFor: vi.fn(() => []),
+    pageState: { editable: true, model, path: 'src/pages/index.astro' },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Setup: reset stores between tests
+// ---------------------------------------------------------------------------
+
+beforeEach(() => {
+  useSelectionStore.setState({ selectedId: null });
+  useWorkspaceStore.setState({ insertOpen: true }); // should be closed by insertItem
+  usePageStore.setState({
+    scan: { pages: [], layouts: [], components: [] },
+    currentPage: null,
+    editStack: [],
+    project: null,
+  });
+});
+
+// ---------------------------------------------------------------------------
+// insertItem — element
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertItem element', () => {
+  test('calls applyMutation with an element node', () => {
+    const model = page([]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    act(() => {
+      result.current.insertItem({
+        type: 'element',
+        tag: 'section',
+        label: 'Section',
+        cat: 'element',
+      });
+    });
+
+    expect(deps.applyMutation).toHaveBeenCalled();
+
+    // The mutation function receives the model — capture what it was called with
+    const run = (deps.applyMutation as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const applied = run(model);
+    expect(applied.model.nodes).toHaveLength(1);
+    expect(applied.model.nodes[0].kind).toBe('element');
+    expect(applied.model.nodes[0].name).toBe('section');
+
+    unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// insertItem — map
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertItem map', () => {
+  test('calls applyMutation with a map node', () => {
+    const model = page([]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    act(() => {
+      result.current.insertItem({
+        type: 'map',
+        label: 'List',
+        cat: 'control',
+      });
+    });
+
+    expect(deps.applyMutation).toHaveBeenCalled();
+    const run = (deps.applyMutation as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const applied = run(model);
+    expect(applied.model.nodes).toHaveLength(1);
+    expect(applied.model.nodes[0].kind).toBe('map');
+
+    unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// insertItem — component (delegates to addComponent which is async/IPC)
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertItem component', () => {
+  test('does not call applyMutation directly (delegates to addComponent)', () => {
+    const model = page([]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    act(() => {
+      result.current.insertItem({
+        type: 'component',
+        name: 'Card',
+        label: 'Card',
+        cat: 'component',
+      });
+    });
+
+    // addComponent is async IPC — applyMutation is NOT called synchronously
+    expect(deps.applyMutation).not.toHaveBeenCalled();
+
+    unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// insertItem — guard: non-editable page skips mutation
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertItem guard', () => {
+  test('skips applyMutation when pageState is not editable', () => {
+    const model = page([]);
+    const deps: CanvasActionHandlersDeps = {
+      applyMutation: vi.fn(),
+      showToast: vi.fn(),
+      propsNeededFor: vi.fn(() => []),
+      pageState: { editable: false, model, path: 'src/pages/index.astro' },
+    };
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    act(() => {
+      result.current.insertItem({
+        type: 'element',
+        tag: 'div',
+        label: 'Div',
+        cat: 'element',
+      });
+    });
+
+    expect(deps.applyMutation).not.toHaveBeenCalled();
+
+    unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// insertTargetFor — returns a placement target
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertTargetFor', () => {
+  test('returns a target object for an empty model', () => {
+    const model = page([]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    let target: ReturnType<typeof result.current.insertTargetFor> | undefined;
+    act(() => {
+      target = result.current.insertTargetFor(model, null, {
+        type: 'element',
+        tag: 'div',
+        label: 'Div',
+        cat: 'element',
+      });
+    });
+
+    // placeInsert always returns an object with parentId and index
+    expect(target).toBeDefined();
+    expect(typeof target).toBe('object');
+
+    unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// setInsertOpen side-effect
+// ---------------------------------------------------------------------------
+
+describe('useCanvasActionHandlers — insertItem closes insert palette', () => {
+  test('calls setInsertOpen(false) on insertItem', () => {
+    const model = page([element('n1', 'div')]);
+    const deps = makeDeps(model);
+
+    useWorkspaceStore.setState({ insertOpen: true });
+
+    const { result, unmount } = renderHook(() =>
+      useCanvasActionHandlers(deps),
+    );
+
+    act(() => {
+      result.current.insertItem({
+        type: 'text',
+        label: 'Text',
+        cat: 'element',
+      });
+    });
+
+    expect(useWorkspaceStore.getState().insertOpen).toBe(false);
+
+    unmount();
+  });
+});
