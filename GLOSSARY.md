@@ -39,3 +39,7 @@ _Avoid_: errors panel, diagnostics panel, output panel
 **Diagnostic badge**:
 The status-bar element that shows aggregated error and warning counts across all open buffers and toggles the Problems panel open or closed.
 _Avoid_: error badge, problems indicator, status badge
+
+**CanvasDomEngine**:
+The preload-context module that runs in the canvas iframe's sub-frame. Owns hit testing, node outlines, inline text editing, layout measurement, class filtering, and motion tracking. Exposes `start()` as its lifecycle entry point and `ATOMCRAFTER_CLASSES` as the set of app-injected class names it filters from element class lists.
+_Avoid_: canvas preload code, iframe logic, sub-frame

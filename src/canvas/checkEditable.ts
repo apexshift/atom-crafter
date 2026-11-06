@@ -6,11 +6,9 @@
 // carries no signal for expression vs plain-text nodes.
 
 import type { Node, PageModel } from '../page/pageModel.js';
+import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
 
-export const INLINE_EDIT_TAGS = new Set([
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'span', 'a', 'button', 'li', 'label',
-]);
+export { INLINE_EDIT_TAGS };
 
 export type CheckEditableResult =
   | { editable: true }
