@@ -10,15 +10,20 @@
 // "start me again", and Vite never notices. Any other exit code is a real
 // quit and ends the supervisor too, so Ctrl+C still tears everything down.
 //
-// Electron runs the main process, the preload script and the morph client
-// from their tsc emit under dist/, so the supervisor also owns the one
-// `tsc -b --watch` that keeps all three emits current (one process, three
-// root projects — see tsconfig.main.json, tsconfig.preload.json and
-// tsconfig.morphClient.json). It is incremental and never cleans dist/, and it
-// is passive: a recompile only rewrites files, it never restarts anything —
-// "Reload All Code" and a window reload stay the only ways new code gets
-// loaded. Electron starts once the watcher's first pass has finished, so it
-// never runs a half-written emit.
+// Two watchers run in parallel before Electron starts:
+//
+//   1. tsc -b --watch  (tsconfig.main.json + tsconfig.morphClient.json)
+//      Keeps the main process and morph client emits current.
+//
+//   2. vite build --config vite.preload.config.mjs --watch
+//      Bundles electron/preload.ts + canvasDomEngine.ts into a single
+//      dist/electron/preload.js.  Required because Electron 44 defaults to
+//      sandbox: true, and a sandboxed preload cannot require() relative local
+//      files — the preload must be a self-contained bundle.
+//
+// Both watchers must finish their first pass before Electron is spawned.
+// After that, rebuilds happen incrementally; "Reload All Code" / window
+// reload are still the only ways to pick up new code.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import electron from 'electron';
@@ -28,27 +33,30 @@ const args = process.argv.slice(2);
 import { dirname, join } from 'node:path';
 const _require = createRequire(import.meta.url);
 const tscBin = join(dirname(_require.resolve('typescript/package.json')), 'bin', 'tsc');
+// Resolve vite from the local node_modules/.bin symlink so we don't depend on
+// a global install and don't need to guess the internal package path.
+const viteBin = join(dirname(_require.resolve('vite/package.json')), '..', '.bin', 'vite');
 let child = null;
-let watcher = null;
+let tscWatcher = null;
+let viteWatcher = null;
 
-// Resolves once the watcher reports the end of its first compile, errors or
-// not — tsc still emits past type errors, and the terminal shows them.
-function startWatcher() {
+// Resolves once tsc reports the end of its first compile (errors or not —
+// tsc still emits past type errors, and the terminal shows them).
+function startTscWatcher() {
   return new Promise((resolve) => {
     const w = spawn(
       process.execPath,
-      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.preload.json', 'tsconfig.morphClient.json', '--watch', '--preserveWatchOutput'],
+      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.morphClient.json', '--watch', '--preserveWatchOutput'],
       { stdio: ['ignore', 'pipe', 'inherit'] }
     );
-    watcher = w;
+    tscWatcher = w;
     w.stdout.on('data', (chunk) => {
       process.stdout.write(chunk);
       if (/Watching for file changes/.test(String(chunk))) resolve();
     });
     w.on('exit', (code) => {
-      // Not one we stopped ourselves: say so, since edits stop landing.
-      if (watcher === w) {
-        watcher = null;
+      if (tscWatcher === w) {
+        tscWatcher = null;
         console.error(`[dev] tsc watcher exited (${code}); main-process code will not recompile.`);
       }
       resolve();
@@ -56,10 +64,47 @@ function startWatcher() {
   });
 }
 
-function stopWatcher() {
-  const w = watcher;
-  watcher = null;
-  w?.kill();
+// Resolves once vite reports its first preload build is done.
+// Vite prints "✓ built in" at the end of each build pass.
+function startVitePreloadWatcher() {
+  return new Promise((resolve) => {
+    const w = spawn(
+      viteBin,
+      ['build', '--config', 'vite.preload.config.mjs', '--watch'],
+      { stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    viteWatcher = w;
+    let resolved = false;
+    const onData = (chunk) => {
+      process.stdout.write(chunk);
+      // Vite 8 prints "✓ built in Xms" after every successful build pass.
+      if (!resolved && /built in/.test(String(chunk))) {
+        resolved = true;
+        resolve();
+      }
+    };
+    w.stdout.on('data', onData);
+    w.stderr.on('data', (chunk) => {
+      process.stderr.write(chunk);
+      // Also resolve on stderr in case vite writes the summary there.
+      if (!resolved && /built in/.test(String(chunk))) {
+        resolved = true;
+        resolve();
+      }
+    });
+    w.on('exit', (code) => {
+      if (viteWatcher === w) {
+        viteWatcher = null;
+        console.error(`[dev] vite preload watcher exited (${code}); preload will not recompile.`);
+      }
+      resolve();
+    });
+  });
+}
+
+function stopWatchers() {
+  const t = tscWatcher; tscWatcher = null; t?.kill();
+  const v = viteWatcher; viteWatcher = null; v?.kill();
 }
 
 function run() {
@@ -71,8 +116,7 @@ function run() {
       run();
       return;
     }
-    // Mirror the child's fate so concurrently tears the rest down with us.
-    stopWatcher();
+    stopWatchers();
     if (signal) process.kill(process.pid, signal);
     else process.exit(code ?? 0);
   });
@@ -82,10 +126,10 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     if (child) child.kill(sig);
     else {
-      stopWatcher();
+      stopWatchers();
       process.exit(0);
     }
   });
 }
 
-startWatcher().then(run);
+Promise.all([startTscWatcher(), startVitePreloadWatcher()]).then(run);
