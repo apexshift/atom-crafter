@@ -1,4 +1,4 @@
-import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
+import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS, ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
 
 // --- Small shared shapes -----------------------------------------------------
 
@@ -840,7 +840,6 @@ const rectsForPath = (p: string): Rect[] | null => {
 // among the element's own: they would show up in the class picker, in the
 // selector well, and in the navigator's labels as if the project had written
 // them.
-const ATOMCRAFTER_CLASSES = new Set(['atomcrafter-opened', 'atomcrafter-designer', 'atomcrafter-preview', 'avb-edit-active']);
 const ownClasses = (el: Element): string[] => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 
 const classesForPath = (p: string): string[][] => {

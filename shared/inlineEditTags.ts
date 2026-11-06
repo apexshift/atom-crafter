@@ -14,3 +14,12 @@ export const INLINE_EDIT_TAGS = new Set([
  *  making the element a layout wrapper (mirrors the tags the commit path
  *  keeps via RichContent). */
 export const INLINE_FORMAT_TAGS = ['strong', 'em', 'b', 'i', 'sup', 'sub', 'code', 'a', 'span', 'br'];
+
+/** CSS classes injected by the canvas engine itself. Filtered out of
+ *  element class lists so app-internal classes never appear as node names. */
+export const ATOMCRAFTER_CLASSES = new Set([
+  'atomcrafter-opened',
+  'atomcrafter-designer',
+  'atomcrafter-preview',
+  'avb-edit-active',
+]);

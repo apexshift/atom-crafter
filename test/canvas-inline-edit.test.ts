@@ -118,8 +118,8 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
 
 // ── Seam 4: the overlay label while editing ──────────────────────────────────
 
-import fs from 'fs';
 import { inlineEditLabel } from '../src/canvas/checkEditable.js';
+import { ATOMCRAFTER_CLASSES } from '../shared/inlineEditTags.js';
 
 describe('overlay label while editing', () => {
   test('the node being edited keeps its name and appends ": editing"', () => {
@@ -135,8 +135,6 @@ describe('overlay label while editing', () => {
   });
 
   test('the edit-ring class is filtered from reported classes, so it never becomes the name', () => {
-    const source = fs.readFileSync(new URL('../electron/canvas/canvasDomEngine.ts', import.meta.url), 'utf8');
-    const list = source.match(/const ATOMCRAFTER_CLASSES = new Set\(\[([^\]]*)\]/)?.[1] ?? '';
-    expect(list).toContain("'avb-edit-active'");
+    expect(ATOMCRAFTER_CLASSES.has('avb-edit-active')).toBe(true);
   });
 });
