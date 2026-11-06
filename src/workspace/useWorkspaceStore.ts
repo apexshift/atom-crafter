@@ -6,6 +6,8 @@ import {
   writeDockHeight,
 } from '../shell/bottomDockHeight.ts';
 import { stripAnsi } from '../shell/cleanError.ts';
+import type { Toast as PageToast } from '../page/pageModel.js';
+import type { AssetPickRequest } from '../asset/assetPick.ts';
 
 // ---------------------------------------------------------------------------
 // Panel types (previously in src/store/panels.ts)
@@ -41,6 +43,32 @@ export type DevDiag = {
   nodeVersion?: string;
   [key: string]: unknown;
 };
+
+// ---------------------------------------------------------------------------
+// Workspace UI types
+// ---------------------------------------------------------------------------
+
+export type CodeWin = {
+  kind: 'file';
+  rel: string;
+  title: string;
+  language: string;
+  area?: string;
+  revealLine?: number;
+  [key: string]: unknown;
+};
+
+export type WpCollectionMeta = {
+  name: string;
+  label: string;
+  sourceId: string;
+  restBase: string;
+};
+
+export type VarsGroup = { file: string; index: number };
+
+// Re-export so consumers can import from one place.
+export type { PageToast, AssetPickRequest };
 
 // ---------------------------------------------------------------------------
 // Store
@@ -83,6 +111,62 @@ interface WorkspaceStore extends PanelSlices {
   setInPreview: (v: boolean) => void;
   setPreviewSrc: (src: string | null) => void;
   setDockHeight: (height: number) => void;
+
+  // Busy overlay
+  busy: string | null;
+  setBusy: (msg: string | null) => void;
+
+  // Toast
+  toast: PageToast | null;
+  setToast: (t: PageToast | null) => void;
+
+  // Code dock (mutually exclusive with terminal)
+  codeOpen: boolean;
+  codeFullscreen: boolean;
+  codeWin: CodeWin | null;
+  codeWinBuffer: string | null;
+  fileText: string;
+  openCode: () => void;
+  closeCode: () => void;
+  toggleCodeFullscreen: () => void;
+  setCodeWin: (win: CodeWin | null) => void;
+  setCodeWinBuffer: (buf: string | null) => void;
+  setFileText: (text: string) => void;
+
+  // Terminal dock (mutually exclusive with code)
+  termOpen: boolean;
+  openTerminal: () => void;
+  closeTerminal: () => void;
+
+  // Insert palette
+  insertOpen: boolean;
+  setInsertOpen: (open: boolean) => void;
+
+  // Keyboard panels
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
+
+  // URL bar
+  urlDraft: string | null;
+  setUrlDraft: (draft: string | null) => void;
+
+  // Create-component dialog trigger
+  createRequest: number;
+  bumpCreateRequest: () => void;
+
+  // Asset picker
+  assetPick: AssetPickRequest | null;
+  setAssetPick: (req: AssetPickRequest | null) => void;
+
+  // WordPress collection metadata
+  wpCollectionMeta: WpCollectionMeta | null;
+  setWpCollectionMeta: (meta: WpCollectionMeta | null) => void;
+
+  // Variables panel group
+  varsGroup: VarsGroup | null;
+  setVarsGroup: (group: VarsGroup | null) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
@@ -133,4 +217,60 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
     set({ dockHeight: height });
     writeDockHeight(_dockHeightStore, height, window.innerHeight);
   },
+
+  // Busy overlay
+  busy: null,
+  setBusy: (msg) => set({ busy: msg }),
+
+  // Toast
+  toast: null,
+  setToast: (t) => set({ toast: t }),
+
+  // Code dock
+  codeOpen: false,
+  codeFullscreen: false,
+  codeWin: null,
+  codeWinBuffer: null,
+  fileText: '',
+  openCode: () => set({ codeOpen: true, termOpen: false }),
+  closeCode: () => set({ codeOpen: false, codeFullscreen: false }),
+  toggleCodeFullscreen: () => set((s) => ({ codeFullscreen: s.codeOpen ? !s.codeFullscreen : s.codeFullscreen })),
+  setCodeWin: (win) => set({ codeWin: win }),
+  setCodeWinBuffer: (buf) => set({ codeWinBuffer: buf }),
+  setFileText: (text) => set({ fileText: text }),
+
+  // Terminal dock
+  termOpen: false,
+  openTerminal: () => set({ termOpen: true, codeOpen: false }),
+  closeTerminal: () => set({ termOpen: false }),
+
+  // Insert palette
+  insertOpen: false,
+  setInsertOpen: (open) => set({ insertOpen: open }),
+
+  // Keyboard panels
+  shortcutsOpen: false,
+  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+  commandPaletteOpen: false,
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+
+  // URL bar
+  urlDraft: null,
+  setUrlDraft: (draft) => set({ urlDraft: draft }),
+
+  // Create-component dialog trigger
+  createRequest: 0,
+  bumpCreateRequest: () => set((s) => ({ createRequest: s.createRequest + 1 })),
+
+  // Asset picker
+  assetPick: null,
+  setAssetPick: (req) => set({ assetPick: req }),
+
+  // WordPress collection metadata
+  wpCollectionMeta: null,
+  setWpCollectionMeta: (meta) => set({ wpCollectionMeta: meta }),
+
+  // Variables panel group
+  varsGroup: null,
+  setVarsGroup: (group) => set({ varsGroup: group }),
 }));

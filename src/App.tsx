@@ -58,6 +58,8 @@ import {
   useWorkspaceStore,
   selectPanelView,
   type DevDiag,
+  type CodeWin,
+  type VarsGroup,
 } from "./workspace/useWorkspaceStore.ts";
 import {
   PROP_SCHEMA_TAB,
@@ -368,19 +370,6 @@ function isComponentUsage(value: unknown): value is ComponentUsage {
     (isRecord(value) && (value.files == null || Array.isArray(value.files)))
   );
 }
-
-type CodeWin = {
-  kind: "file";
-  rel: string;
-  title: string;
-  language: string;
-  area?: string;
-  revealLine?: number;
-  [key: string]: unknown;
-};
-
-
-type VarsGroup = { file: string; index: number };
 
 type PageStateMirror = {
   currentPage: CurrentPage | null;
@@ -764,12 +753,26 @@ export default function App() {
     inPreview, setInPreview,
     previewSrc, setPreviewSrc,
     dockHeight, setDockHeight: setSharedDockHeight,
+    busy, setBusy,
+    toast, setToast,
+    codeOpen, openCode, closeCode, toggleCodeFullscreen,
+    codeFullscreen,
+    codeWin, setCodeWin,
+    codeWinBuffer, setCodeWinBuffer,
+    fileText, setFileText,
+    termOpen, openTerminal, closeTerminal,
+    insertOpen, setInsertOpen,
+    shortcutsOpen, setShortcutsOpen,
+    commandPaletteOpen, setCommandPaletteOpen,
+    urlDraft, setUrlDraft,
+    bumpCreateRequest,
+    createRequest,
+    assetPick, setAssetPick,
+    wpCollectionMeta, setWpCollectionMeta,
+    varsGroup, setVarsGroup,
   } = useWorkspaceStore();
   const leftTab = useWorkspaceStore(selectPanelView('manager'));
   const setManagerView = useWorkspaceStore((s) => s.setView);
-  const [wpCollectionMeta, setWpCollectionMeta] = useState<WpCollectionMeta | null>(null);
-  const [busy, setBusy] = useState<string | null>(null); // [workspace] string message
-  const [toast, setToast] = useState<PageToast | null>(null); // [workspace] {msg, kind}
   const {
     project,
     scan,
@@ -803,27 +806,14 @@ export default function App() {
     open: false,
     path: null,
   });
-  // Which stylesheet group the variables sheet is showing: { file, index }.
-  const [varsGroup, setVarsGroup] = useState<VarsGroup | null>(null); // [workspace]
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef<string | null>(null);
   const liveUrlRef = useRef<string | null>(null);
-  const [termOpen, setTermOpen] = useState(false); // [workspace] bottom terminal dock
   const [animOpen, setAnimOpen] = useState(false); // [workspace] PROTOTYPE: animations editor overlay
-  const [codeOpen, setCodeOpen] = useState(false); // [workspace] bottom code dock (mutually exclusive with terminal)
-  // Session-only workspace fill (#110). Dropped whenever the dock hides.
-  const [codeFullscreen, setCodeFullscreen] = useState(false); // [workspace]
-  const codeOpenRef = useRef(codeOpen);
-  codeOpenRef.current = codeOpen;
-  const [codeWin, setCodeWin] = useState<CodeWin | null>(null); // [workspace] file-only: { kind:'file', rel, title, language, … }
-  const [codeWinBuffer, setCodeWinBuffer] = useState<string | null>(null); // [workspace]
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
-  // After CSS dock saves, ask the canvas to re-fetch ?astro&type=style modules
-  // (morph's page-changed path otherwise keeps the previous stylesheet).
-  const [fileText, setFileText] = useState(""); // [workspace] loaded text for kind:'file'
   // Git state — sourced from useGitStore.
   const {
     gitInfo,
@@ -835,13 +825,7 @@ export default function App() {
     branchSwitchBusy, setBranchSwitchBusy,
     bumpCommitRequest,
   } = useGitStore();
-  // The asset request a field is waiting on, and the tab to go back to once
-  // it's answered — "Choose Image…" borrows the left panel rather than
-  // opening a window over the canvas.
-  const [assetPick, setAssetPick] = useState<AssetPickRequest | null>(null); // [workspace]
   const tabBeforePick = useRef<string | null>(null);
-  // Bumped by ⌘⇧A: the Components panel opens its naming dialog when it changes.
-  const [createRequest, setCreateRequest] = useState(0); // [workspace]
 
   // A layout is just a component that lives in src/layouts — it can be
   const pageStateRef = useRef<PageStateMirror>({
@@ -1043,10 +1027,10 @@ export default function App() {
   const ideMode = editorMode === "ide";
 
   const closeVisualDocks = useCallback(() => {
-    setCodeOpen(false);
-    setTermOpen(false);
+    closeCode();
+    closeTerminal();
     setAnimOpen(false);
-  }, []);
+  }, [closeCode, closeTerminal]);
 
   const enterIdeMode = useCallback(async () => {
     const seedPath = pageStateRef.current.currentPage?.path ?? null;
@@ -1330,11 +1314,6 @@ export default function App() {
       offOpen?.();
     };
   }, []);
-
-  // What's typed in the URL bar while it's being edited; null means "show the
-  // real one". Kept separate so the bar keeps tracking the canvas until you
-  // actually start typing.
-  const [urlDraft, setUrlDraft] = useState<string | null>(null); // [workspace]
 
   // Enter in the URL bar. A route names a page file, so this switches the
   // editor to it rather than pointing the canvas somewhere the panels know
@@ -1629,7 +1608,7 @@ export default function App() {
   // mounted — so the bump waits a tick for the tab to switch.
   const requestConvert = useCallback(() => { // [workspace]
     setManagerView("manager", "components");
-    setTimeout(() => setCreateRequest((n) => n + 1), 0);
+    setTimeout(() => bumpCreateRequest(), 0);
   }, []);
   const requestConvertRef = useRef(requestConvert);
   requestConvertRef.current = requestConvert;
@@ -2151,34 +2130,25 @@ export default function App() {
   // Insert palette (⌘F / ⌘E) — quick-add components, tags, loops, …
   // ----------------------------------------------------------------
 
-  // Drop workspace fullscreen whenever the dock hides (⌘⇧J, Terminal, hide).
-  useEffect(() => { // [workspace]
-    if (!codeOpen) setCodeFullscreen(false);
-  }, [codeOpen]);
-
   // Dock toggle listener dispatches through the matcher (#150). Opening one
   // dock closes the other (shared bottom slot). ⌘⇧Enter toggles fullscreen
   // only while the dock is already open (scope: ['code-dock'] in registry).
-  // Unscoped modifiers mean these still work while a text field or the dock
-  // itself has focus.
+  // The mutual-exclusivity and fullscreen-reset invariants are encoded in the
+  // store actions (openCode/openTerminal/closeCode/toggleCodeFullscreen).
   useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
       const id = matchEvent(e, appModeRef.current);
       if (id === "toggleCodeFullscreen") {
         e.preventDefault();
-        setCodeFullscreen((f) => !f);
+        useWorkspaceStore.getState().toggleCodeFullscreen();
       } else if (id === "toggleCodeDock") {
         e.preventDefault();
-        setCodeOpen((v) => {
-          if (!v) setTermOpen(false);
-          return !v;
-        });
+        const { codeOpen: open, openCode, closeCode } = useWorkspaceStore.getState();
+        if (open) closeCode(); else openCode();
       } else if (id === "toggleTerminal") {
         e.preventDefault();
-        setTermOpen((v) => {
-          if (!v) setCodeOpen(false);
-          return !v;
-        });
+        const { termOpen: open, openTerminal, closeTerminal } = useWorkspaceStore.getState();
+        if (open) closeTerminal(); else openTerminal();
       }
     };
     // global-shortcut: the dock commands — toggleTerminal, toggleCodeDock and
@@ -2187,16 +2157,6 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const [insertOpen, setInsertOpen] = useState(false); // [workspace]
-
-  const [shortcutsOpen, setShortcutsOpen] = useState(false); // [workspace]
-  const shortcutsOpenRef = useRef(false);
-  shortcutsOpenRef.current = shortcutsOpen;
-
-  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false); // [workspace]
-  const commandPaletteOpenRef = useRef(false);
-  commandPaletteOpenRef.current = commandPaletteOpen;
 
   const {
     toursOpen,
@@ -2219,11 +2179,12 @@ export default function App() {
       const id = matchEvent(e, appModeRef.current);
       if (id !== "showShortcuts") return;
       e.preventDefault();
-      if (shortcutsOpenRef.current) {
-        setShortcutsOpen(false);
+      const { shortcutsOpen: open, setShortcutsOpen: set } = useWorkspaceStore.getState();
+      if (open) {
+        set(false);
       } else {
         // Applicability: decline to open on top of another modal dialog.
-        if (!document.querySelector(MODAL_SELECTOR)) setShortcutsOpen(true);
+        if (!document.querySelector(MODAL_SELECTOR)) set(true);
       }
     };
     // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
@@ -2234,10 +2195,11 @@ export default function App() {
 
   useEffect(() => { // [workspace]
     return ipc.menu.on("showShortcuts", () => {
-      if (shortcutsOpenRef.current) {
-        setShortcutsOpen(false);
+      const { shortcutsOpen: open, setShortcutsOpen: set } = useWorkspaceStore.getState();
+      if (open) {
+        set(false);
       } else if (!document.querySelector(MODAL_SELECTOR)) {
-        setShortcutsOpen(true);
+        set(true);
       }
     });
   }, []);
@@ -2247,10 +2209,11 @@ export default function App() {
       const id = matchEvent(e, appModeRef.current);
       if (id !== "commandPalette") return;
       e.preventDefault();
-      if (commandPaletteOpenRef.current) {
-        setCommandPaletteOpen(false);
+      const { commandPaletteOpen: open, setCommandPaletteOpen: set } = useWorkspaceStore.getState();
+      if (open) {
+        set(false);
       } else if (!document.querySelector(MODAL_SELECTOR)) {
-        setCommandPaletteOpen(true);
+        set(true);
       }
     };
     window.addEventListener("keydown", onKey); // global-shortcut: commandPalette (⌘K).
@@ -2467,8 +2430,8 @@ export default function App() {
   useEffect(() => {
     if (tourRunning) return;
     setInsertOpen(false);
-    setCodeOpen(false);
-  }, [tourRunning]);
+    closeCode();
+  }, [tourRunning, closeCode]);
 
   // Cross-concern: manage insertOpen/codeOpen based on the active tour step.
   useEffect(() => {
@@ -2477,12 +2440,12 @@ export default function App() {
     if (!tour || tourStepIndex >= tour.steps.length) return;
     const currentStep = tour.steps[tourStepIndex];
     if (currentStep?.shortcutId !== 'insert') setInsertOpen(false);
-    if (currentStep?.shortcutId !== 'toggleCodeDock') setCodeOpen(false);
-    if (currentStep?.shortcutId === 'toggleCodeDock') { setCodeOpen(true); return; }
+    if (currentStep?.shortcutId !== 'toggleCodeDock') closeCode();
+    if (currentStep?.shortcutId === 'toggleCodeDock') { openCode(); return; }
     const resolution = resolveStep(tour, tourStepIndex, tourQueryFn, _tourCompletionStore);
     if (resolution.kind !== 'anchored' || !resolution.hint) return;
     if (resolution.step.shortcutId === 'insert') setInsertOpen(true);
-  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
+  }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, closeCode, openCode]);
 
   useUndoShortcuts({
     undo,
@@ -2601,7 +2564,7 @@ export default function App() {
       if (matchEvent(e, appModeRef.current) !== "exitCodeFullscreen") return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      setCodeFullscreen(false);
+      useWorkspaceStore.setState({ codeFullscreen: false });
     };
     // Capture so CodeMirror cannot swallow Esc (simplifySelection) before
     // we restore.
@@ -3131,7 +3094,7 @@ export default function App() {
 
   // Track canvas mutations while the code dock is open for conflict detection.
   useEffect(() => { // [canvas]
-    if (codeOpenRef.current) bumpCanvasSeq();
+    if (useWorkspaceStore.getState().codeOpen) bumpCanvasSeq();
   }, [model, bumpCanvasSeq]);
 
   // The frontmatter as one editable code block (imports + everything else,
@@ -3545,8 +3508,7 @@ export default function App() {
 
   // Enter / “Edit code”: open the code dock.
   const openCodeDock = () => {
-    setTermOpen(false);
-    setCodeOpen(true);
+    openCode();
     return true;
   };
   // Read by the keydown effect, which is set up long before this exists.
@@ -4234,13 +4196,8 @@ export default function App() {
                       className={`titlebar-btn ${codeOpen ? "on" : ""}`}
                       aria-label={codeOpen ? "Hide Code" : "Show Code"}
                       onClick={() => {
-                        setCodeOpen((v) => {
-                          if (!v) {
-                            setTermOpen(false);
-                            setAnimOpen(false);
-                          }
-                          return !v;
-                        });
+                        const { codeOpen: open, openCode: open_, closeCode: close_ } = useWorkspaceStore.getState();
+                        if (open) { close_(); } else { setAnimOpen(false); open_(); }
                       }}
                     >
                       <CodeIcon size={14} />
@@ -4255,13 +4212,8 @@ export default function App() {
                       className={`titlebar-btn ${termOpen ? "on" : ""}`}
                       aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
                       onClick={() => {
-                        setTermOpen((v) => {
-                          if (!v) {
-                            setCodeOpen(false);
-                            setAnimOpen(false);
-                          }
-                          return !v;
-                        });
+                        const { termOpen: open, openTerminal, closeTerminal } = useWorkspaceStore.getState();
+                        if (open) { closeTerminal(); } else { setAnimOpen(false); openTerminal(); }
                       }}
                     >
                       <TerminalIcon size={14} />
@@ -4274,8 +4226,8 @@ export default function App() {
                       aria-label="Animations"
                       onClick={() => {
                         if (!animOpen) {
-                          setCodeOpen(false);
-                          setTermOpen(false);
+                          closeCode();
+                          closeTerminal();
                         }
                         setAnimOpen((v) => !v);
                       }}
@@ -4366,7 +4318,7 @@ export default function App() {
                     icon={<KeyboardIcon size={20} />}
                     active={shortcutsOpen}
                     aria-label="Keyboard Shortcuts"
-                    onClick={() => setShortcutsOpen((v) => !v)}
+                    onClick={() => setShortcutsOpen(!shortcutsOpen)}
                   />
                 </ShortcutTooltip>
               }
@@ -5270,15 +5222,15 @@ export default function App() {
         <TerminalDock
           projectPath={project.path}
           open={termOpen}
-          onClose={() => setTermOpen(false)}
+          onClose={() => closeTerminal()}
           height={dockHeight}
           onHeightChange={setSharedDockHeight}
         />
         <CodeDock
           open={codeOpen}
           fullscreen={codeFullscreen}
-          onToggleFullscreen={() => setCodeFullscreen((f) => !f)}
-          onClose={() => setCodeOpen(false)}
+          onToggleFullscreen={() => toggleCodeFullscreen()}
+          onClose={() => closeCode()}
           height={dockHeight}
           onHeightChange={setSharedDockHeight}
           source={pageState?.source}

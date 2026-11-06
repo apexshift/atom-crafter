@@ -20,6 +20,14 @@ function reset() {
     inPreview: false,
     previewSrc: null,
     dockHeight: DEFAULT_DOCK_HEIGHT,
+    codeOpen: false,
+    termOpen: false,
+    codeFullscreen: false,
+    busy: null,
+    toast: null,
+    insertOpen: false,
+    shortcutsOpen: false,
+    commandPaletteOpen: false,
   });
 }
 
@@ -174,6 +182,59 @@ describe('useWorkspaceStore — CMS panel', () => {
     const s = useWorkspaceStore.getState();
     expect(s.cmsRel).toBeNull();
     expect(s.cmsSettings).toBe(false);
+  });
+});
+
+describe('useWorkspaceStore — code-dock actions', () => {
+  test('openCode() sets codeOpen and clears termOpen', () => {
+    useWorkspaceStore.setState({ termOpen: true });
+    useWorkspaceStore.getState().openCode();
+    const s = useWorkspaceStore.getState();
+    expect(s.codeOpen).toBe(true);
+    expect(s.termOpen).toBe(false);
+  });
+
+  test('openTerminal() sets termOpen and clears codeOpen', () => {
+    useWorkspaceStore.setState({ codeOpen: true });
+    useWorkspaceStore.getState().openTerminal();
+    const s = useWorkspaceStore.getState();
+    expect(s.termOpen).toBe(true);
+    expect(s.codeOpen).toBe(false);
+  });
+
+  test('closeCode() resets codeFullscreen', () => {
+    useWorkspaceStore.setState({ codeOpen: true, codeFullscreen: true });
+    useWorkspaceStore.getState().closeCode();
+    const s = useWorkspaceStore.getState();
+    expect(s.codeOpen).toBe(false);
+    expect(s.codeFullscreen).toBe(false);
+  });
+
+  test('closeTerminal() clears termOpen without affecting codeOpen', () => {
+    useWorkspaceStore.setState({ termOpen: true, codeOpen: false });
+    useWorkspaceStore.getState().closeTerminal();
+    expect(useWorkspaceStore.getState().termOpen).toBe(false);
+    expect(useWorkspaceStore.getState().codeOpen).toBe(false);
+  });
+
+  test('toggleCodeFullscreen() flips codeFullscreen when codeOpen is true', () => {
+    useWorkspaceStore.setState({ codeOpen: true, codeFullscreen: false });
+    useWorkspaceStore.getState().toggleCodeFullscreen();
+    expect(useWorkspaceStore.getState().codeFullscreen).toBe(true);
+    useWorkspaceStore.getState().toggleCodeFullscreen();
+    expect(useWorkspaceStore.getState().codeFullscreen).toBe(false);
+  });
+
+  test('toggleCodeFullscreen() does nothing when codeOpen is false', () => {
+    useWorkspaceStore.setState({ codeOpen: false, codeFullscreen: false });
+    useWorkspaceStore.getState().toggleCodeFullscreen();
+    expect(useWorkspaceStore.getState().codeFullscreen).toBe(false);
+  });
+
+  test('bumpCreateRequest() increments counter each call', () => {
+    useWorkspaceStore.getState().bumpCreateRequest();
+    useWorkspaceStore.getState().bumpCreateRequest();
+    expect(useWorkspaceStore.getState().createRequest).toBe(2);
   });
 });
 
