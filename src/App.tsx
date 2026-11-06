@@ -266,6 +266,8 @@ import { elementLabel } from "./class/classNames.js";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./page/use-cases/eligibility.ts";
 import { convertToComponent } from "./page/use-cases/convertToComponent.ts";
 import { unlinkComponentInstance } from "./page/use-cases/unlinkComponent.ts";
+import { createPage as createPageUseCase, deletePage as deletePageUseCase, movePage as movePageUseCase } from "./page/use-cases/pageCrud.ts";
+import { createFolder as createFolderUseCase, renameFolder as renameFolderUseCase, deleteFolder as deleteFolderUseCase } from "./page/use-cases/folderCrud.ts";
 import {
   autoQueryName,
   collectionsInScope,
@@ -2274,62 +2276,30 @@ export default function App() {
   const createPage = useCallback( // [page-model]
     async (name: string, layoutName?: string | null) => {
       if (!project) return;
-      const layout = scan.layouts.find((l) => l.name === layoutName) || null;
-      const cp = await pageRepo.create({
-        projectPath: project.path,
-        name,
-        layout,
-      });
-      if (!cp.ok) {
-        showToast(cp.error.message, "error");
-        return;
-      }
-      const pagePath =
-        isRecord(cp.value) && typeof cp.value.pagePath === "string"
-          ? cp.value.pagePath
-          : null;
-      if (!pagePath) return;
-      const result = await usePageStore.getState().rescan(project.path);
-      if (!result) return;
-      const page = result.pages.find((p) => p.path === pagePath);
-      if (page) selectPage(page);
-      showToast(`Created ${name}.astro`, "success");
+      await createPageUseCase(
+        { pageRepo, showToast, rescan: (p) => usePageStore.getState().rescan(p), selectPage },
+        { projectPath: project.path, name, layout: scan.layouts.find((l) => l.name === layoutName) || null },
+      );
     },
-    [project, scan.layouts,selectPage, showToast],
+    [project, scan.layouts, selectPage, showToast],
   );
 
   const deletePage = useCallback( // [page-model]
     async (page: ScanPage) => {
       if (!project) return;
-      if (
-        !(await confirmDialog({
-          title: `Delete ${page.name}?`,
-          body: "This removes the file from disk. It can be brought back from History if it was saved in a version.",
-          confirmLabel: "Delete page",
-          danger: true,
-        }))
-      ) {
-        return;
-      }
-      const dp = await pageRepo.delete(page.path);
-      if (!dp.ok) {
-        showToast(dp.error.message, "error");
-        return;
-      }
-      if (!project) return;
-      const result = await usePageStore.getState().rescan(project.path);
-      if (!result) return;
-      if (currentPage?.path === page.path) {
-        const next = result.pages[0] || null;
-        if (next) selectPage(next);
-        else {
-          usePageStore.setState({ currentPage: null });
-          setPageState(null);
-        }
-      }
-      showToast(`Deleted ${page.name}`, "success");
+      await deletePageUseCase(
+        {
+          pageRepo,
+          showToast,
+          confirm: confirmDialog,
+          rescan: (p) => usePageStore.getState().rescan(p),
+          selectPage,
+          setNoPage: () => { usePageStore.setState({ currentPage: null }); setPageState(null); },
+        },
+        { projectPath: project.path, page, currentPagePath: currentPage?.path ?? null },
+      );
     },
-    [project, currentPage,selectPage, showToast],
+    [project, currentPage, selectPage, setPageState, showToast],
   );
 
   // Moves/renames a page (drag between folders, inline rename). `to` is the
@@ -2337,113 +2307,51 @@ export default function App() {
   const movePageTo = useCallback( // [page-model]
     async (page: { path: string; name: string }, to: string) => {
       if (!project) return;
-      const mp = await pageRepo.move({
-        projectPath: project.path,
-        from: page.path,
-        to,
-      });
-      if (!mp.ok) {
-        showToast(mp.error.message, "error");
-        return;
-      }
-      const newPath =
-        isRecord(mp.value) && typeof mp.value.newPath === "string"
-          ? mp.value.newPath
-          : null;
-      if (!newPath) return;
-      const result = await usePageStore.getState().rescan(project.path);
-      if (!result) return;
-      if (pageStateRef.current.currentPage?.path === page.path) {
-        const np = result.pages.find((p) => p.path === newPath);
-        if (np) selectPage(np);
-      }
+      await movePageUseCase(
+        { pageRepo, showToast, rescan: (p) => usePageStore.getState().rescan(p), selectPage },
+        { projectPath: project.path, page, to, currentPagePath: pageStateRef.current.currentPage?.path ?? null },
+      );
     },
-    [project,selectPage, showToast],
+    [project, selectPage, showToast],
   );
 
   // Creates an (empty) folder with a placeholder name; the panel opens an
   // inline rename right after. Returns the created folder's name.
   const createPageFolder = useCallback(async () => { // [page-model]
     if (!project) return null;
-    const existing = new Set(scan.pageFolders || []);
-    let name = "new-folder";
-    for (let i = 2; existing.has(name); i++) name = `new-folder-${i}`;
-    const cfr = await pageRepo.createFolder({
-      projectPath: project.path,
-      dir: name,
-    });
-    if (!cfr.ok) {
-      showToast(cfr.error.message, "error");
-      return null;
-    }
-    await usePageStore.getState().rescan(project.path);
-    return name;
-  }, [project, scan,showToast]);
+    return createFolderUseCase(
+      { pageRepo, showToast, rescan: (p) => usePageStore.getState().rescan(p) },
+      { projectPath: project.path, existingFolders: new Set(scan.pageFolders || []) },
+    );
+  }, [project, scan, showToast]);
 
   const renamePageFolder = useCallback( // [page-model]
     async (from: string, to: string) => {
       if (!project) return;
-      const rfr = await pageRepo.renameFolder({
-        projectPath: project.path,
-        from,
-        to,
-      });
-      if (!rfr.ok) {
-        showToast(rfr.error.message, "error");
-        return;
-      }
-      const result = await usePageStore.getState().rescan(project.path);
-      if (!result) return;
-      // Re-select the current page if it lived inside the renamed folder.
-      const cur = pageStateRef.current.currentPage;
-      if (cur && !result.pages.some((p) => p.path === cur.path)) {
-        const newName = cur.name.startsWith(from + "/")
-          ? to + cur.name.slice(from.length)
-          : null;
-        const np = newName && result.pages.find((p) => p.name === newName);
-        if (np) selectPage(np);
-      }
+      await renameFolderUseCase(
+        { pageRepo, showToast, rescan: (p) => usePageStore.getState().rescan(p), selectPage },
+        { projectPath: project.path, from, to, currentPage: pageStateRef.current.currentPage },
+      );
     },
-    [project,selectPage, showToast],
+    [project, selectPage, showToast],
   );
 
   const deletePageFolder = useCallback( // [page-model]
     async (dir: string, pageCount: number) => {
       if (!project) return;
-      const inside = pageCount
-        ? `the ${pageCount} page${pageCount === 1 ? "" : "s"} inside it and `
-        : "";
-      if (
-        !(await confirmDialog({
-          title: `Delete the folder “${dir}”?`,
-          body: `This removes ${inside}the folder from disk.`,
-          confirmLabel: "Delete folder",
-          danger: true,
-        }))
-      ) {
-        return;
-      }
-      const dfr = await pageRepo.deleteFolder({
-        projectPath: project.path,
-        dir,
-      });
-      if (!dfr.ok) {
-        showToast(dfr.error.message, "error");
-        return;
-      }
-      const result = await usePageStore.getState().rescan(project.path);
-      if (!result) return;
-      const cur = pageStateRef.current.currentPage;
-      if (cur && !result.pages.some((p) => p.path === cur.path)) {
-        const next = result.pages[0] || null;
-        if (next) selectPage(next);
-        else {
-          usePageStore.setState({ currentPage: null });
-          setPageState(null);
-        }
-      }
+      await deleteFolderUseCase(
+        {
+          pageRepo,
+          showToast,
+          confirm: confirmDialog,
+          rescan: (p) => usePageStore.getState().rescan(p),
+          selectPage,
+          setNoPage: () => { usePageStore.setState({ currentPage: null }); setPageState(null); },
+        },
+        { projectPath: project.path, dir, pageCount, currentPage: pageStateRef.current.currentPage },
+      );
     },
-    [project,selectPage, showToast],
+    [project, selectPage, setPageState, showToast],
   );
 
   // ----------------------------------------------------------------
