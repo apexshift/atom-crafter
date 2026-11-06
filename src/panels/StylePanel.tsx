@@ -106,27 +106,28 @@ export default function StylePanel({
 
   // Set during render, not in an effect: React runs a child's effects before
   // its parent's, so EmbedEditor would read an empty bridge on mount and
-  // settle on "No element selected". setHost only notifies on real changes,
-  // so calling it every render is cheap.
-  const hostPatch: Partial<HostState> = {
+  // settle on "No element selected". Data patches only notify on real changes;
+  // callback identities go through setHostCallbacks and are not data.
+  useStyleStore.getState().setHostData({
     projectPath: project?.path || null,
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
-    pathOf: pathOf || null,
     device: device || 'desktop',
     files,
     astroFiles,
     openFilePath: openFilePath || null,
+    renderedClasses: liveRenderedClasses || [],
+    projectClasses: projectClasses || [],
+    historyTick: historyTick || 0,
+  });
+  useStyleStore.getState().setHostCallbacks({
+    pathOf: pathOf || null,
     writeStyleNode: onWriteStyleNode || null,
     selectNode: onSelectNode || null,
     recordUndo: onRecordUndo || null,
     addClass: onAddClass || null,
     onSpacingHover: onSpacingHover || null,
-    renderedClasses: liveRenderedClasses || [],
-    projectClasses: projectClasses || [],
-    historyTick: historyTick || 0,
-  };
-  useStyleStore.getState().setHostData(hostPatch);
+  });
   // Same render-not-effect reasoning as above: EmbedEditor's cascade math reads
   // the store synchronously on mount, before its own effects run.
   if (breakpoints) setBreakpoints(breakpoints);
