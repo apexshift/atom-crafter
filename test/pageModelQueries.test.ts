@@ -7,6 +7,7 @@ import {
   slotHostOf,
   openingSelection,
   holdsInlineText,
+  nextSelectedIdAfterReload,
 } from '../src/page/pageModelQueries.js';
 import type { Node, PageModel } from '../src/page/pageModel.js';
 
@@ -250,5 +251,55 @@ describe('holdsInlineText', () => {
   test('is case-insensitive for void tag names', () => {
     expect(holdsInlineText({ ...el('IMG'), name: 'IMG' })).toBe(false);
     expect(holdsInlineText({ ...el('BR'), name: 'BR' })).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// nextSelectedIdAfterReload (#694)
+// Pure contract: previous tree + new tree + previous selected id → next id.
+// Ids regenerate on parse; the index trail is the stable identity.
+// ---------------------------------------------------------------------------
+
+function cloneTreeWithNewIds(nodes: Node[]): Node[] {
+  return nodes.map((n) => ({
+    ...n,
+    id: id(),
+    ...(Array.isArray(n.children) ? { children: cloneTreeWithNewIds(n.children) } : {}),
+  }));
+}
+
+describe('nextSelectedIdAfterReload', () => {
+  test('maps the same trail to the new node’s id after ids regenerate', () => {
+    const inner = el('p');
+    const previous = [el('div', [el('h1'), inner])];
+    const next = cloneTreeWithNewIds(previous);
+    expect(next[0]!.children![1]!.id).not.toBe(inner.id);
+    expect(nextSelectedIdAfterReload(previous, next, inner.id)).toBe(next[0]!.children![1]!.id);
+  });
+
+  test('passes layout and frontmatter sentinels through as non-tree selections', () => {
+    const previous = [el('div')];
+    const next = cloneTreeWithNewIds(previous);
+    expect(nextSelectedIdAfterReload(previous, next, 'layout')).toBe('layout');
+    expect(nextSelectedIdAfterReload(previous, next, 'frontmatter')).toBe('frontmatter');
+  });
+
+  test('returns null when the previous id has no trail in the old tree', () => {
+    const previous = [el('div', [el('p')])];
+    const next = cloneTreeWithNewIds(previous);
+    expect(nextSelectedIdAfterReload(previous, next, 'ghost')).toBeNull();
+  });
+
+  test('returns null when the old trail is missing from the new tree', () => {
+    const inner = el('p');
+    const previous = [el('div', [el('h1'), inner])];
+    const next = [el('div', [el('h1')])];
+    expect(nextSelectedIdAfterReload(previous, next, inner.id)).toBeNull();
+  });
+
+  test('returns null when there was no previous selection', () => {
+    const previous = [el('div')];
+    const next = cloneTreeWithNewIds(previous);
+    expect(nextSelectedIdAfterReload(previous, next, null)).toBeNull();
   });
 });
