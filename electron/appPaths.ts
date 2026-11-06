@@ -5,12 +5,12 @@
 // does not emit — the content-config stubs — and everything outside the
 // program (resources/, the renderer's dist/index.html, scripts/) stay where
 // they are in the source tree, so they are found from the app root rather
-// than from `__dirname`, which differs between the two. preload.ts and
-// morphClient.ts are each their own program (tsconfig.preload.json,
-// tsconfig.morphClient.json) but emit into the same dist/electron/ directory
-// as the main-process program, so `preloadPath()` and `morphClientPath()`
-// below resolve them next to main.js rather than treating them as
-// source-tree-only.
+// than from `__dirname`, which differs between the two. preload.ts is the
+// Vite CJS bundle at dist/electron/preload.js (vite.preload.config.mjs);
+// morphClient.ts is its own tsc program (tsconfig.morphClient.json) emitting
+// into the same dist/electron/ directory as the main-process program.
+// `preloadPath()` and `morphClientPath()` below resolve them next to main.js
+// rather than treating them as source-tree-only.
 
 import path from 'node:path';
 
@@ -44,12 +44,12 @@ export function appRoot(): string {
 export const electronSourceDir = (): string => path.join(appRoot(), 'electron');
 
 /**
- * The preload script's compiled output. tsconfig.preload.json emits it into
- * dist/electron/ alongside main.js's own emit — real Electron runs always load
- * main.ts from there (MODULE_EXT === '.js'), so this is `__dirname`, same as
- * main.js's own directory. Under the tests' transpile hook (source mode) there
- * is no sibling emit to resolve to `__dirname`, so this falls back to the dist
- * tree relative to the app root instead, on the assumption a build has run.
+ * The preload script's compiled output. Vite bundles it into dist/electron/
+ * alongside main.js's own emit — real Electron runs always load main.ts from
+ * there (MODULE_EXT === '.js'), so this is `__dirname`, same as main.js's own
+ * directory. Under the tests' transpile hook (source mode) there is no sibling
+ * emit to resolve to `__dirname`, so this falls back to the dist tree relative
+ * to the app root instead, on the assumption a build has run.
  */
 export function preloadPath(): string {
   return MODULE_EXT === '.js'
@@ -60,10 +60,10 @@ export function preloadPath(): string {
 /**
  * The morph client's compiled output — the page patcher handed to every
  * previewed page as a module (see electron/dev.ts). tsconfig.morphClient.json
- * emits it into dist/electron/ the same way tsconfig.preload.json emits
- * preload.js, so it resolves the same way preloadPath() does: next to the
- * dist emit in a real run, and relative to the app root (on the assumption a
- * build has run) under the tests' transpile hook.
+ * emits it into dist/electron/ next to the Vite preload bundle, so it
+ * resolves the same way preloadPath() does: next to the dist emit in a real
+ * run, and relative to the app root (on the assumption a build has run)
+ * under the tests' transpile hook.
  */
 export function morphClientPath(): string {
   return MODULE_EXT === '.js'

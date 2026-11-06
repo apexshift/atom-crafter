@@ -77,6 +77,11 @@ describe('ipc.dev — canProbe', () => {
     Reflect.deleteProperty(avb(), 'onPageMaybeChanged');
     expect(ipc.dev.canProbe()).toBe(false);
   });
+
+  test('returns false when the preload never exposed window.bridge', () => {
+    vi.stubGlobal('window', {});
+    expect(ipc.dev.canProbe()).toBe(false);
+  });
 });
 
 describe('ipc.dev — subscriptions', () => {
@@ -114,6 +119,22 @@ describe('ipc.dev — subscriptions', () => {
     expect(typeof off).toBe('function');
     off();
     expect(fired).toBe(true);
+  });
+
+  test('subscribe helpers no-op when the preload never exposed window.bridge', () => {
+    vi.stubGlobal('window', {});
+    const offProgress = ipc.dev.onProgress(() => {});
+    const offExit = ipc.dev.onExit(() => {});
+    const offLog = ipc.dev.onLog(() => {});
+    const offCreate = ipc.dev.onCreateLog(() => {});
+    expect(typeof offProgress).toBe('function');
+    expect(typeof offExit).toBe('function');
+    expect(typeof offLog).toBe('function');
+    expect(typeof offCreate).toBe('function');
+    offProgress();
+    offExit();
+    offLog();
+    offCreate();
   });
 });
 

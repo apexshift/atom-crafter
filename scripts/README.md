@@ -11,12 +11,15 @@ app's runtime.
   "Reload All Code" can't just be `app.relaunch()`. Instead Electron exits
   with `RELAUNCH_CODE` (42, kept in sync with `electron/main.ts`) and this
   script — the long-lived process concurrently actually watches — respawns
-  it, leaving Vite untouched. It also owns the one `tsc -b --watch` across
-  `tsconfig.main.json`/`tsconfig.preload.json`/`tsconfig.morphClient.json`
-  (main, preload and the morph client are separate tsc programs emitting
-  into the same `dist/electron/`); it's incremental, never restarts anything
-  on its own, and Electron only starts once the watcher's first pass
-  finishes.
+  it, leaving Vite untouched. It also owns two watchers that must finish
+  their first pass before Electron starts: `tsc -b --watch` on
+  `tsconfig.main.json`/`tsconfig.morphClient.json` (main and morph client
+  emit into `dist/electron/`), and `vite build --config
+  vite.preload.config.mjs --watch` (bundles `electron/preload.ts` +
+  `canvasDomEngine.ts` into a single sandboxed `dist/electron/preload.js`).
+  Preload is not tsc-emitted — a sandboxed Electron 44 preload cannot
+  `require()` relative local files. The watchers are incremental and never
+  restart Electron on their own.
 - [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) — runs `tsc -p
   tsconfig.json` today; the moment `tsconfig.json` gains a top-level
   `references` array (from a planned split into per-area project-reference

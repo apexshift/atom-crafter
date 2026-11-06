@@ -33,9 +33,9 @@ const args = process.argv.slice(2);
 import { dirname, join } from 'node:path';
 const _require = createRequire(import.meta.url);
 const tscBin = join(dirname(_require.resolve('typescript/package.json')), 'bin', 'tsc');
-// Resolve vite from the local node_modules/.bin symlink so we don't depend on
-// a global install and don't need to guess the internal package path.
-const viteBin = join(dirname(_require.resolve('vite/package.json')), '..', '.bin', 'vite');
+// Same pattern as tsc: spawn the package CLI through node. pnpm does not
+// put a `.bin/vite` next to the vite package (that path ENOENTs).
+const viteBin = join(dirname(_require.resolve('vite/package.json')), 'bin', 'vite.js');
 let child = null;
 let tscWatcher = null;
 let viteWatcher = null;
@@ -54,6 +54,13 @@ function startTscWatcher() {
       process.stdout.write(chunk);
       if (/Watching for file changes/.test(String(chunk))) resolve();
     });
+    w.on('error', (err) => {
+      if (tscWatcher === w) {
+        tscWatcher = null;
+        console.error(`[dev] tsc watcher failed to start: ${err.message}`);
+      }
+      resolve();
+    });
     w.on('exit', (code) => {
       if (tscWatcher === w) {
         tscWatcher = null;
@@ -69,8 +76,8 @@ function startTscWatcher() {
 function startVitePreloadWatcher() {
   return new Promise((resolve) => {
     const w = spawn(
-      viteBin,
-      ['build', '--config', 'vite.preload.config.mjs', '--watch'],
+      process.execPath,
+      [viteBin, 'build', '--config', 'vite.preload.config.mjs', '--watch'],
       { stdio: ['ignore', 'pipe', 'pipe'] }
     );
     viteWatcher = w;
@@ -91,6 +98,13 @@ function startVitePreloadWatcher() {
         resolved = true;
         resolve();
       }
+    });
+    w.on('error', (err) => {
+      if (viteWatcher === w) {
+        viteWatcher = null;
+        console.error(`[dev] vite preload watcher failed to start: ${err.message}`);
+      }
+      resolve();
     });
     w.on('exit', (code) => {
       if (viteWatcher === w) {
