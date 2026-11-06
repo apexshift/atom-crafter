@@ -11,6 +11,7 @@ import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
 import { styleRepo } from '../repos/styleRepo';
+import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
 
 // Host for the style panel.
 //
@@ -71,6 +72,8 @@ export default function StylePanel({
   historyTick,
   openFilePath,
 }: StylePanelProps) {
+  const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
+  const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
   const [files, setFiles] = useState<StyleHostFile[]>([]);
   const [astroFiles, setAstroFiles] = useState<StyleHostFile[]>([]);
 
@@ -119,7 +122,7 @@ export default function StylePanel({
     recordUndo: onRecordUndo || null,
     addClass: onAddClass || null,
     onSpacingHover: onSpacingHover || null,
-    renderedClasses: renderedClasses || [],
+    renderedClasses: liveRenderedClasses || [],
     projectClasses: projectClasses || [],
     historyTick: historyTick || 0,
   };

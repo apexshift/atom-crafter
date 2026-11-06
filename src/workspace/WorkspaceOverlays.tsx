@@ -1,5 +1,12 @@
 // consumer: compositor overlays — busy spinner and toast, mounted by App.tsx.
-import type { Toast as PageToast } from "../page/pageModel";
+import { useEffect } from "react";
+import { useWorkspaceStore, selectToast } from "./useWorkspaceStore.ts";
+import {
+  useSelectionStore,
+  selectSelectedId,
+  selectClassesForId,
+  selectClassesTick,
+} from "../selection/useSelectionStore.ts";
 
 export function BusyOverlay({ message }: { message: string }) {
   return (
@@ -10,6 +17,25 @@ export function BusyOverlay({ message }: { message: string }) {
   );
 }
 
-export function Toast({ toast }: { toast: PageToast }) {
+export function Toast() {
+  const toast = useWorkspaceStore(selectToast);
+  if (!toast) return null;
   return <div className={`toast ${toast.kind}`}>{toast.msg}</div>;
+}
+
+// Hitch island (#693): class reports must not re-render the compositor.
+export function StaleClassesGuard() {
+  const selectedId = useSelectionStore(selectSelectedId);
+  const classesForId = useSelectionStore(selectClassesForId);
+  const classesTick = useSelectionStore(selectClassesTick);
+  useEffect(() => {
+    if (classesForId === selectedId) return undefined;
+    const t = setTimeout(() => {
+      if (useSelectionStore.getState().selectedClasses.length) {
+        useSelectionStore.getState().setSelectedClasses([]);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [selectedId, classesTick, classesForId]);
+  return null;
 }
