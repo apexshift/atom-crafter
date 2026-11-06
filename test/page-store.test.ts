@@ -59,12 +59,11 @@ import { usePageStore } from '../src/page/usePageStore';
 
 const EMPTY_SCAN = { pages: [], layouts: [], components: [] };
 
-const makeDeps = (overrides: Partial<Parameters<typeof usePageStore.getState>['0'] extends never ? Record<string, unknown> : Record<string, unknown>> = {}) => ({
+const makeDeps = (overrides: Partial<Record<string, unknown>> = {}) => ({
   flushSave: vi.fn().mockResolvedValue(undefined),
   setPageState: vi.fn(),
   setSelectedId: vi.fn(),
   dropPageHistory: vi.fn(),
-  setEditStack: vi.fn(),
   setDevice: vi.fn(),
   startPreview: vi.fn().mockResolvedValue(undefined),
   showToast: vi.fn(),
@@ -85,6 +84,7 @@ beforeEach(() => {
     scan: EMPTY_SCAN,
     projectClasses: [],
     currentPage: null,
+    editStack: [],
     dynamicPaths: [],
     injectedRoutes: [],
     collectionSamples: {},
@@ -290,8 +290,8 @@ describe('usePageStore — loadProject', () => {
 
     await usePageStore.getState().loadProject('/my/project');
 
-    // selectPage sets editStack and calls openFile; editStack dep is injected
-    expect(deps.setEditStack).toHaveBeenCalledWith(
+    // selectPage sets editStack in the store
+    expect(usePageStore.getState().editStack).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'index.astro' })]),
     );
   });
@@ -402,7 +402,7 @@ describe('usePageStore — openFile', () => {
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — selectPage', () => {
-  test('calls setEditStack with page entry', async () => {
+  test('sets editStack in store with page entry', async () => {
     const deps = makeDeps();
     usePageStore.getState().wire(deps);
     mockPageRead.mockResolvedValue({ ok: false });
@@ -410,7 +410,7 @@ describe('usePageStore — selectPage', () => {
     const page = { name: 'about.astro', path: '/p/about.astro', route: '/about' };
     await usePageStore.getState().selectPage(page);
 
-    expect(deps.setEditStack).toHaveBeenCalledWith([
+    expect(usePageStore.getState().editStack).toEqual([
       expect.objectContaining({ name: 'about.astro', kind: 'page' }),
     ]);
   });
@@ -456,16 +456,17 @@ describe('usePageStore — selectRoute', () => {
     });
   });
 
-  test('clears edit stack', async () => {
+  test('clears edit stack in store', async () => {
     const deps = makeDeps();
     usePageStore.getState().wire(deps);
+    usePageStore.setState({ editStack: [{ kind: 'page', name: 'index.astro' }] });
 
     await usePageStore.getState().selectRoute({ route: '/blog' });
 
-    expect(deps.setEditStack).toHaveBeenCalledWith([]);
+    expect(usePageStore.getState().editStack).toEqual([]);
   });
 
-  test('sets page state null', async () => {
+  test('sets page state null and clears selection', async () => {
     const deps = makeDeps();
     usePageStore.getState().wire(deps);
 
@@ -537,7 +538,7 @@ describe('usePageStore — reloadFromDisk', () => {
 
     await usePageStore.getState().reloadFromDisk();
 
-    expect(deps.setEditStack).toHaveBeenCalledWith(
+    expect(usePageStore.getState().editStack).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'index.astro' })]),
     );
   });
