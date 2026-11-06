@@ -4,7 +4,6 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 import './panels/Panel.css';
@@ -154,11 +153,6 @@ import { useCanvasActionHandlers } from "./canvas/useCanvasActionHandlers.js";
 import { propsForExtraction } from "./component-model/extractProps.js";
 import TerminalDock from "./panels/TerminalDock.jsx";
 import CodeDock from "./panels/CodeDock.jsx";
-import {
-  AnimationsInspector,
-  AnimationsTimeline,
-  useAnimations,
-} from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
 import { cleanError } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
 import {
@@ -263,7 +257,7 @@ import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
 
 registerWaveOneHandlers();
-import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
+import { FloatingDelayGroup } from "./ui/Tooltip.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,
@@ -310,7 +304,6 @@ import {
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
-  PlayIcon,
   ComponentPropertiesIcon,
   CompassIcon,
   KeyboardIcon,
@@ -928,7 +921,6 @@ export default function App() {
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef<string | null>(null);
   const liveUrlRef = useRef<string | null>(null);
-  const [animOpen, setAnimOpen] = useState(false); // [workspace] PROTOTYPE: animations editor overlay
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
   const tabBeforePick = useRef<string | null>(null);
@@ -1133,7 +1125,6 @@ export default function App() {
   const closeVisualDocks = useCallback(() => {
     closeCode();
     closeTerminal();
-    setAnimOpen(false);
   }, [closeCode, closeTerminal]);
 
   const enterIdeMode = useCallback(async () => {
@@ -2990,11 +2981,6 @@ export default function App() {
   // Selecting a component instance or the layout lands on Settings (its props,
   // slots and layout controls live there), not Style. Keyed on the selection
   // changing, so the user can still switch tabs afterwards.
-  const animLabel =
-    typeof selectedNode?.tag === "string"
-      ? selectedNode.tag
-      : selectedNode?.name || null;
-  const anim = useAnimations(animLabel); // PROTOTYPE
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
   // cross-store: [panels] ← [selection]
@@ -3960,7 +3946,7 @@ export default function App() {
                       aria-label={codeOpen ? "Hide Code" : "Show Code"}
                       onClick={() => {
                         const { codeOpen: open, openCode: open_, closeCode: close_ } = useWorkspaceStore.getState();
-                        if (open) { close_(); } else { setAnimOpen(false); open_(); }
+                        if (open) { close_(); } else { open_(); }
                       }}
                     >
                       <CodeIcon size={14} />
@@ -3976,28 +3962,12 @@ export default function App() {
                       aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
                       onClick={() => {
                         const { termOpen: open, openTerminal, closeTerminal } = useWorkspaceStore.getState();
-                        if (open) { closeTerminal(); } else { setAnimOpen(false); openTerminal(); }
+                        if (open) { closeTerminal(); } else { openTerminal(); }
                       }}
                     >
                       <TerminalIcon size={14} />
                     </button>
                   </ShortcutTooltip>
-                  {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-                  <Tooltip content="Animations (prototype)" side="bottom">
-                    <button
-                      className={`titlebar-btn ${animOpen ? "on" : ""}`}
-                      aria-label="Animations"
-                      onClick={() => {
-                        if (!animOpen) {
-                          closeCode();
-                          closeTerminal();
-                        }
-                        setAnimOpen((v) => !v);
-                      }}
-                    >
-                      <PlayIcon size={14} />
-                    </button>
-                  </Tooltip>
                 </FloatingDelayGroup>
                 <div className="titlebar-divider" role="separator" />
                 {/* Two things put the canvas into a state you are looking at rather
@@ -4932,11 +4902,6 @@ export default function App() {
                 </Panel.View>
               )}
           </Panel>
-          {animOpen ? (
-            <div className="inspector-anim-overlay" role="region" aria-label="Animations">
-              <AnimationsInspector s={anim} />
-            </div>
-          ) : null}
           </div>
         </div>
         )}
@@ -4948,11 +4913,6 @@ export default function App() {
           Unmounted entirely in IDE mode (#590). */}
         {!ideMode && (
           <>
-        <AnimationsTimeline
-          open={animOpen}
-          s={anim}
-          onClose={() => setAnimOpen(false)}
-        />
         <TerminalDock
           projectPath={project.path}
           open={termOpen}
