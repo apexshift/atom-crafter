@@ -4,7 +4,6 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 import './panels/Panel.css';
@@ -12,7 +11,7 @@ import './panels/manager-views.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import PagesPanel from "./panels/PagesPanel.jsx";
 import PalettePanel from "./panels/PalettePanel.jsx";
-import { BusyOverlay, Toast } from "./workspace/WorkspaceOverlays.jsx";
+import { BusyOverlay, Toast, StaleClassesGuard } from "./workspace/WorkspaceOverlays.jsx";
 import LayoutsPanel from "./panels/LayoutsPanel.jsx";
 import StructurePanel from "./panels/StructurePanel.jsx";
 import {
@@ -56,9 +55,39 @@ import { inspectorRailGroups } from "./ui/inspectorGroups.ts";
 import {
   useWorkspaceStore,
   selectPanelView,
+  selectDevUrl,
+  selectTrailingSlash,
+  selectDevStatus,
+  selectDevLog,
+  selectDevDiag,
+  selectCmsRel,
+  selectContentName,
+  selectCmsTick,
+  selectCmsSettings,
+  selectInPreview,
+  selectPreviewSrc,
+  selectDockHeight,
+  selectBusy,
+  selectCodeOpen,
+  selectCodeFullscreen,
+  selectCodeWin,
+  selectCodeWinBuffer,
+  selectFileText,
+  selectTermOpen,
+  selectInsertOpen,
+  selectShortcutsOpen,
+  selectCommandPaletteOpen,
+  selectUrlDraft,
+  selectCreateRequest,
+  selectAssetPick,
+  selectWpCollectionMeta,
+  selectVarsGroup,
   type DevDiag,
   type CodeWin,
   type VarsGroup,
+  type PanelName,
+  type ViewName,
+  type WorkspaceStore,
 } from "./workspace/useWorkspaceStore.ts";
 import {
   PROP_SCHEMA_TAB,
@@ -124,32 +153,57 @@ import { useCanvasActionHandlers } from "./canvas/useCanvasActionHandlers.js";
 import { propsForExtraction } from "./component-model/extractProps.js";
 import TerminalDock from "./panels/TerminalDock.jsx";
 import CodeDock from "./panels/CodeDock.jsx";
-import {
-  AnimationsInspector,
-  AnimationsTimeline,
-  useAnimations,
-} from "./prototypes/animations/boundary.ts"; // PROTOTYPE (throwaway)
 import { cleanError } from "./shell/cleanError.js";
 import { usePageModel, type EditorPageState } from "./page/usePageModel";
 import {
   usePageStore,
   usePageStoreEffects,
   useCollectionSamplesReset,
+  selectProject,
+  selectScan,
+  selectProjectClasses,
+  selectCurrentPage,
+  selectEditStack,
+  selectDynamicPaths,
+  selectInjectedRoutes,
+  selectCollectionSamples,
+  selectCollections,
+  selectDynamicIndex,
+  selectDynamicError,
+  selectReloadSelectedId,
+  selectReloadSelectedSeq,
   type ProjectRef,
   type CurrentPage,
   type ProjectScan,
   type DynamicEntry,
+  type PageStore,
 } from './page/usePageStore';
 import {
   useCanvasStore,
   useCanvasStoreEffects,
+  selectDevice,
+  selectBreakpoints,
+  selectRenderedPaths,
+  selectNodeStates,
+  selectNodeClasses,
+  selectSpacingHover,
+  selectRefreshKey,
+  selectCanvasSeq,
   type AppSpacingHover,
   type NodeStatesMap,
   type NodeClassesMap,
   type RenderedPathsSet,
+  type CanvasStore,
 } from './canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
-import { useSelectionStore } from './selection/useSelectionStore';
+import {
+  useSelectionStore,
+  selectSelectedId,
+  selectRevealTick,
+  selectClassFocus,
+  selectContentFocus,
+  type SelectionStore,
+} from './selection/useSelectionStore';
 import type { GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
 import type {
   WireConflictResult,
@@ -159,8 +213,16 @@ import type {
 import type { MergeConflictPayload } from "./git/gitActions.js";
 import {
   useGitStore,
+  selectGitInfo,
+  selectPreviewRef,
+  selectPreviewInfo,
+  selectCommitRequest,
+  selectMergeConflict,
+  selectBranchSwitch,
+  selectBranchSwitchBusy,
   type PreviewInfo,
   type BranchSwitch,
+  type GitStore,
 } from "./git/useGitStore.ts";
 import { useGitSync } from "./git/useGitSync.ts";
 import type { AssetPickRequest } from "./asset/assetPick.ts";
@@ -195,7 +257,7 @@ import ShortcutTooltip from "./shortcuts/ShortcutTooltip.tsx";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
 
 registerWaveOneHandlers();
-import Tooltip, { FloatingDelayGroup } from "./ui/Tooltip.tsx";
+import { FloatingDelayGroup } from "./ui/Tooltip.tsx";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,
@@ -242,7 +304,6 @@ import {
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
-  PlayIcon,
   ComponentPropertiesIcon,
   CompassIcon,
   KeyboardIcon,
@@ -649,101 +710,201 @@ function parseLoopHead(
   return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
 }
 
+// Call-time store actions (#693). Each reads getState() when invoked so the
+// compositor does not subscribe to action identity.
+const setSelectedId: SelectionStore['setSelectedId'] = (id) =>
+  useSelectionStore.getState().setSelectedId(id);
+const setHoverNodeId: SelectionStore['setHoverNodeId'] = (id) =>
+  useSelectionStore.getState().setHoverNodeId(id);
+const setRevealTick: SelectionStore['setRevealTick'] = (fn) =>
+  useSelectionStore.getState().setRevealTick(fn);
+const setClassFocus: SelectionStore['setClassFocus'] = (fn) =>
+  useSelectionStore.getState().setClassFocus(fn);
+const setContentFocus: SelectionStore['setContentFocus'] = (fn) =>
+  useSelectionStore.getState().setContentFocus(fn);
+const receiveClasses: SelectionStore['receiveClasses'] = (list) =>
+  useSelectionStore.getState().receiveClasses(list);
+
+const setDevice: CanvasStore['setDevice'] = (d) => useCanvasStore.getState().setDevice(d);
+const updateBreakpoints: CanvasStore['updateBreakpoints'] = (next) =>
+  useCanvasStore.getState().updateBreakpoints(next);
+const setRenderedPaths: CanvasStore['setRenderedPaths'] = (paths) =>
+  useCanvasStore.getState().setRenderedPaths(paths);
+const setNodeStates: CanvasStore['setNodeStates'] = (states) =>
+  useCanvasStore.getState().setNodeStates(states);
+const setNodeClasses: CanvasStore['setNodeClasses'] = (classes) =>
+  useCanvasStore.getState().setNodeClasses(classes);
+const clearReports: CanvasStore['clearReports'] = () => useCanvasStore.getState().clearReports();
+const setSpacingHover: CanvasStore['setSpacingHover'] = (hover) =>
+  useCanvasStore.getState().setSpacingHover(hover);
+const setRefreshKey: CanvasStore['setRefreshKey'] = (fn) =>
+  useCanvasStore.getState().setRefreshKey(fn);
+const bumpCanvasSeq: CanvasStore['bumpCanvasSeq'] = () => useCanvasStore.getState().bumpCanvasSeq();
+const handleBreakpointSetBase: CanvasStore['setBaseBreakpointAction'] = (id) =>
+  useCanvasStore.getState().setBaseBreakpointAction(id);
+const handleBreakpointPause: CanvasStore['pauseBreakpointAction'] = (id, paused) =>
+  useCanvasStore.getState().pauseBreakpointAction(id, paused);
+const handleBreakpointDelete: CanvasStore['deleteBreakpointAction'] = (id) =>
+  useCanvasStore.getState().deleteBreakpointAction(id);
+
+const setDevUrl: WorkspaceStore['setDevUrl'] = (url) => useWorkspaceStore.getState().setDevUrl(url);
+const setTrailingSlash: WorkspaceStore['setTrailingSlash'] = (s) =>
+  useWorkspaceStore.getState().setTrailingSlash(s);
+const setDevStatus: WorkspaceStore['setDevStatus'] = (s) =>
+  useWorkspaceStore.getState().setDevStatus(s);
+const setDevLog: WorkspaceStore['setDevLog'] = (log) => useWorkspaceStore.getState().setDevLog(log);
+const appendDevLog: WorkspaceStore['appendDevLog'] = (chunk) =>
+  useWorkspaceStore.getState().appendDevLog(chunk);
+const setDevDiag: WorkspaceStore['setDevDiag'] = (diag) =>
+  useWorkspaceStore.getState().setDevDiag(diag);
+const setCmsRel: WorkspaceStore['setCmsRel'] = (rel) => useWorkspaceStore.getState().setCmsRel(rel);
+const setContentName: WorkspaceStore['setContentName'] = (name) =>
+  useWorkspaceStore.getState().setContentName(name);
+const bumpCmsTick: WorkspaceStore['bumpCmsTick'] = () =>
+  useWorkspaceStore.getState().bumpCmsTick();
+const setCmsSettings: WorkspaceStore['setCmsSettings'] = (open) =>
+  useWorkspaceStore.getState().setCmsSettings(open);
+const setInPreview: WorkspaceStore['setInPreview'] = (v) =>
+  useWorkspaceStore.getState().setInPreview(v);
+const setPreviewSrc: WorkspaceStore['setPreviewSrc'] = (src) =>
+  useWorkspaceStore.getState().setPreviewSrc(src);
+const setSharedDockHeight: WorkspaceStore['setDockHeight'] = (height) =>
+  useWorkspaceStore.getState().setDockHeight(height);
+const setBusy: WorkspaceStore['setBusy'] = (msg) => useWorkspaceStore.getState().setBusy(msg);
+const setToast: WorkspaceStore['setToast'] = (t) => useWorkspaceStore.getState().setToast(t);
+const openCode: WorkspaceStore['openCode'] = () => useWorkspaceStore.getState().openCode();
+const closeCode: WorkspaceStore['closeCode'] = () => useWorkspaceStore.getState().closeCode();
+const toggleCodeFullscreen: WorkspaceStore['toggleCodeFullscreen'] = () =>
+  useWorkspaceStore.getState().toggleCodeFullscreen();
+const setCodeWin: WorkspaceStore['setCodeWin'] = (win) =>
+  useWorkspaceStore.getState().setCodeWin(win);
+const setCodeWinBuffer: WorkspaceStore['setCodeWinBuffer'] = (buf) =>
+  useWorkspaceStore.getState().setCodeWinBuffer(buf);
+const setFileText: WorkspaceStore['setFileText'] = (text) =>
+  useWorkspaceStore.getState().setFileText(text);
+const openTerminal: WorkspaceStore['openTerminal'] = () =>
+  useWorkspaceStore.getState().openTerminal();
+const closeTerminal: WorkspaceStore['closeTerminal'] = () =>
+  useWorkspaceStore.getState().closeTerminal();
+const setInsertOpen: WorkspaceStore['setInsertOpen'] = (open) =>
+  useWorkspaceStore.getState().setInsertOpen(open);
+const setShortcutsOpen: WorkspaceStore['setShortcutsOpen'] = (open) =>
+  useWorkspaceStore.getState().setShortcutsOpen(open);
+const setCommandPaletteOpen: WorkspaceStore['setCommandPaletteOpen'] = (open) =>
+  useWorkspaceStore.getState().setCommandPaletteOpen(open);
+const setUrlDraft: WorkspaceStore['setUrlDraft'] = (draft) =>
+  useWorkspaceStore.getState().setUrlDraft(draft);
+const bumpCreateRequest: WorkspaceStore['bumpCreateRequest'] = () =>
+  useWorkspaceStore.getState().bumpCreateRequest();
+const setAssetPick: WorkspaceStore['setAssetPick'] = (req) =>
+  useWorkspaceStore.getState().setAssetPick(req);
+const setWpCollectionMeta: WorkspaceStore['setWpCollectionMeta'] = (meta) =>
+  useWorkspaceStore.getState().setWpCollectionMeta(meta);
+const setVarsGroup: WorkspaceStore['setVarsGroup'] = (group) =>
+  useWorkspaceStore.getState().setVarsGroup(group);
+const setManagerView: WorkspaceStore['setView'] = (panel, view) =>
+  useWorkspaceStore.getState().setView(panel, view);
+
+const setDynamicPaths: PageStore['setDynamicPaths'] = (paths) =>
+  usePageStore.getState().setDynamicPaths(paths);
+const setInjectedRoutes: PageStore['setInjectedRoutes'] = (routes) =>
+  usePageStore.getState().setInjectedRoutes(routes);
+const setDynamicIndex: PageStore['setDynamicIndex'] = (fn) =>
+  usePageStore.getState().setDynamicIndex(fn);
+const setDynamicError: PageStore['setDynamicError'] = (err) =>
+  usePageStore.getState().setDynamicError(err);
+const loadProject: PageStore['loadProject'] = (projectPath) =>
+  usePageStore.getState().loadProject(projectPath);
+const selectPage: PageStore['selectPage'] = (page) =>
+  usePageStore.getState().selectPage(page);
+const selectRoute: PageStore['selectRoute'] = (entry) =>
+  usePageStore.getState().selectRoute(entry);
+const reloadFromDisk: PageStore['reloadFromDisk'] = () =>
+  usePageStore.getState().reloadFromDisk();
+
+const setMergeConflict: GitStore['setMergeConflict'] = (conflict) =>
+  useGitStore.getState().setMergeConflict(conflict);
+const setBranchSwitch: GitStore['setBranchSwitch'] = (sw) =>
+  useGitStore.getState().setBranchSwitch(sw);
+const setBranchSwitchBusy: GitStore['setBranchSwitchBusy'] = (name) =>
+  useGitStore.getState().setBranchSwitchBusy(name);
+const bumpCommitRequest: GitStore['bumpCommitRequest'] = () =>
+  useGitStore.getState().bumpCommitRequest();
+
+function useWriteReloadedSelection(seq: number, id: string | null) {
+  useEffect(() => {
+    // [reload-selection]
+    if (seq === 0) return;
+    setSelectedId(id);
+  }, [seq, id]);
+}
+
 export default function App() {
-  const {
-    selectedId,
-    setSelectedId,
-    selectedClasses,
-    _classesForId: classesForId,
-    classesTick,
-    hoverNodeId,
-    setHoverNodeId,
-    revealTick,
-    setRevealTick,
-    classFocus,
-    setClassFocus,
-    contentFocus,
-    setContentFocus,
-    receiveClasses,
-  } = useSelectionStore();
-  const {
-    device,
-    breakpoints,
-    renderedPaths,
-    nodeStates,
-    nodeClasses,
-    spacingHover,
-    refreshKey,
-    canvasSeq,
-    setDevice,
-    updateBreakpoints,
-    setRenderedPaths,
-    setNodeStates,
-    setNodeClasses,
-    clearReports,
-    setSpacingHover,
-    setRefreshKey,
-    bumpCanvasSeq,
-    setBaseBreakpointAction: handleBreakpointSetBase,
-    pauseBreakpointAction: handleBreakpointPause,
-    deleteBreakpointAction: handleBreakpointDelete,
-  } = useCanvasStore();
-  const {
-    devUrl, setDevUrl,
-    trailingSlash, setTrailingSlash,
-    devStatus, setDevStatus,
-    devLog, setDevLog, appendDevLog,
-    devDiag, setDevDiag,
-    cmsRel, setCmsRel,
-    contentName, setContentName,
-    cmsTick, bumpCmsTick,
-    cmsSettings, setCmsSettings,
-    inPreview, setInPreview,
-    previewSrc, setPreviewSrc,
-    dockHeight, setDockHeight: setSharedDockHeight,
-    busy, setBusy,
-    toast, setToast,
-    codeOpen, openCode, closeCode, toggleCodeFullscreen,
-    codeFullscreen,
-    codeWin, setCodeWin,
-    codeWinBuffer, setCodeWinBuffer,
-    fileText, setFileText,
-    termOpen, openTerminal, closeTerminal,
-    insertOpen, setInsertOpen,
-    shortcutsOpen, setShortcutsOpen,
-    commandPaletteOpen, setCommandPaletteOpen,
-    urlDraft, setUrlDraft,
-    bumpCreateRequest,
-    createRequest,
-    assetPick, setAssetPick,
-    wpCollectionMeta, setWpCollectionMeta,
-    varsGroup, setVarsGroup,
-  } = useWorkspaceStore();
+  const selectedId = useSelectionStore(selectSelectedId);
+  const revealTick = useSelectionStore(selectRevealTick);
+  const classFocus = useSelectionStore(selectClassFocus);
+  const contentFocus = useSelectionStore(selectContentFocus);
+
+  const device = useCanvasStore(selectDevice);
+  const breakpoints = useCanvasStore(selectBreakpoints);
+  const renderedPaths = useCanvasStore(selectRenderedPaths);
+  const nodeStates = useCanvasStore(selectNodeStates);
+  const nodeClasses = useCanvasStore(selectNodeClasses);
+  const spacingHover = useCanvasStore(selectSpacingHover);
+  const refreshKey = useCanvasStore(selectRefreshKey);
+  const canvasSeq = useCanvasStore(selectCanvasSeq);
+
   const leftTab = useWorkspaceStore(selectPanelView('manager'));
-  const setManagerView = useWorkspaceStore((s) => s.setView);
-  const {
-    project,
-    scan,
-    projectClasses,
-    currentPage,
-    editStack,
-    dynamicPaths,
-    setDynamicPaths,
-    injectedRoutes,
-    setInjectedRoutes,
-    collectionSamples,
-    setCollectionSamples,
-    collections,
-    dynamicIndex,
-    setDynamicIndex,
-    dynamicError,
-    setDynamicError,
-    loadProject,
-    leaveProject,
-    selectPage,
-    selectRoute,
-    reloadFromDisk,
-  } = usePageStore();
+  const devUrl = useWorkspaceStore(selectDevUrl);
+  const trailingSlash = useWorkspaceStore(selectTrailingSlash);
+  const devStatus = useWorkspaceStore(selectDevStatus);
+  const devLog = useWorkspaceStore(selectDevLog);
+  const devDiag = useWorkspaceStore(selectDevDiag);
+  const cmsRel = useWorkspaceStore(selectCmsRel);
+  const contentName = useWorkspaceStore(selectContentName);
+  const cmsTick = useWorkspaceStore(selectCmsTick);
+  const cmsSettings = useWorkspaceStore(selectCmsSettings);
+  const inPreview = useWorkspaceStore(selectInPreview);
+  const previewSrc = useWorkspaceStore(selectPreviewSrc);
+  const dockHeight = useWorkspaceStore(selectDockHeight);
+  const busy = useWorkspaceStore(selectBusy);
+  const codeOpen = useWorkspaceStore(selectCodeOpen);
+  const codeFullscreen = useWorkspaceStore(selectCodeFullscreen);
+  const codeWin = useWorkspaceStore(selectCodeWin);
+  const codeWinBuffer = useWorkspaceStore(selectCodeWinBuffer);
+  const fileText = useWorkspaceStore(selectFileText);
+  const termOpen = useWorkspaceStore(selectTermOpen);
+  const insertOpen = useWorkspaceStore(selectInsertOpen);
+  const shortcutsOpen = useWorkspaceStore(selectShortcutsOpen);
+  const commandPaletteOpen = useWorkspaceStore(selectCommandPaletteOpen);
+  const urlDraft = useWorkspaceStore(selectUrlDraft);
+  const createRequest = useWorkspaceStore(selectCreateRequest);
+  const assetPick = useWorkspaceStore(selectAssetPick);
+  const wpCollectionMeta = useWorkspaceStore(selectWpCollectionMeta);
+  const varsGroup = useWorkspaceStore(selectVarsGroup);
+
+  const project = usePageStore(selectProject);
+  const scan = usePageStore(selectScan);
+  const projectClasses = usePageStore(selectProjectClasses);
+  const currentPage = usePageStore(selectCurrentPage);
+  const editStack = usePageStore(selectEditStack);
+  const dynamicPaths = usePageStore(selectDynamicPaths);
+  const injectedRoutes = usePageStore(selectInjectedRoutes);
+  const collectionSamples = usePageStore(selectCollectionSamples);
+  const collections = usePageStore(selectCollections);
+  const dynamicIndex = usePageStore(selectDynamicIndex);
+  const dynamicError = usePageStore(selectDynamicError);
+  const reloadSelectedId = usePageStore(selectReloadSelectedId);
+  const reloadSelectedSeq = usePageStore(selectReloadSelectedSeq);
+
+  const gitInfo = useGitStore(selectGitInfo);
+  const previewRef = useGitStore(selectPreviewRef);
+  const previewInfo = useGitStore(selectPreviewInfo);
+  const commitRequest = useGitStore(selectCommitRequest);
+  const mergeConflict = useGitStore(selectMergeConflict);
+  const branchSwitch = useGitStore(selectBranchSwitch);
+  const branchSwitchBusy = useGitStore(selectBranchSwitchBusy);
+
   const insertables = useMemo(
     () => [...scan.components, ...scan.layouts],
     [scan.components, scan.layouts],
@@ -760,20 +921,8 @@ export default function App() {
   // there), long after the callbacks up here are defined.
   const livePathRef = useRef<string | null>(null);
   const liveUrlRef = useRef<string | null>(null);
-  const [animOpen, setAnimOpen] = useState(false); // [workspace] PROTOTYPE: animations editor overlay
   const openCodeDockRef = useRef<(() => boolean) | null>(null); // latest dock-routing open, for Enter
   const selectionKeysRef = useRef<string[]>([]); // node keys ⇧⌘C resolves to file:line
-  // Git state — sourced from useGitStore.
-  const {
-    gitInfo,
-    previewRef,
-    previewInfo,
-    commitRequest,
-    mergeConflict, setMergeConflict,
-    branchSwitch, setBranchSwitch,
-    branchSwitchBusy, setBranchSwitchBusy,
-    bumpCommitRequest,
-  } = useGitStore();
   const tabBeforePick = useRef<string | null>(null);
 
   // A layout is just a component that lives in src/layouts — it can be
@@ -976,7 +1125,6 @@ export default function App() {
   const closeVisualDocks = useCallback(() => {
     closeCode();
     closeTerminal();
-    setAnimOpen(false);
   }, [closeCode, closeTerminal]);
 
   const enterIdeMode = useCallback(async () => {
@@ -1213,7 +1361,13 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  usePageStoreEffects({ setPageState, setSelectedId: useSelectionStore.getState().setSelectedId, pageStateRef });
+  usePageStoreEffects({
+    setPageState,
+    setSelectedId: useSelectionStore.getState().setSelectedId,
+    pageStateRef,
+    getSelectedId: () => useSelectionStore.getState().selectedId,
+  });
+  useWriteReloadedSelection(reloadSelectedSeq, reloadSelectedId);
   useCollectionSamplesReset();
   useCanvasStoreEffects({ projectPath: project?.path });
 
@@ -2827,11 +2981,6 @@ export default function App() {
   // Selecting a component instance or the layout lands on Settings (its props,
   // slots and layout controls live there), not Style. Keyed on the selection
   // changing, so the user can still switch tabs afterwards.
-  const animLabel =
-    typeof selectedNode?.tag === "string"
-      ? selectedNode.tag
-      : selectedNode?.name || null;
-  const anim = useAnimations(animLabel); // PROTOTYPE
   const selectsComponentOrLayout =
     selectedId === "layout" || selectedNode?.kind === "component";
   // cross-store: [panels] ← [selection]
@@ -2877,30 +3026,6 @@ export default function App() {
       props: model ? propsNeededFor(model, node) : [],
     };
   }, [pageState?.editable, selectedNode, model, propsNeededFor]);
-
-  // Rendered classes describe one element, and the canvas can only say what the
-  // NEW selection's are a frame or two later. Two ways to spend that gap, and
-  // both used to be wrong in one direction:
-  //
-  //   clear at once   the selector field empties and then refills, so every
-  //                   click on the canvas flickers through a blank panel.
-  //   keep the old    the field is briefly wrong rather than briefly empty,
-  //                   which is steadier to look at — but if the report never
-  //                   comes (an element the page doesn't render has no classes
-  //                   to report) the wrong ones would sit there for good.
-  //
-  // So: keep the old ones, and only fall back to empty if nothing has arrived
-  // by the time the gap stops being a gap. In practice the report lands first
-  // and the timer never fires.
-  useEffect(() => { // stale-classes guard
-    if (classesForId === selectedId) return undefined;
-    const t = setTimeout(() => {
-      if (useSelectionStore.getState().selectedClasses.length) {
-        useSelectionStore.getState().setSelectedClasses([]);
-      }
-    }, 600);
-    return () => clearTimeout(t);
-  }, [selectedId, classesTick, classesForId]);
 
   const layoutNode = model ? findNodeById(model.nodes, "layout") : null;
   // The page may import its layout under any local name (e.g. `import Layout
@@ -3565,7 +3690,8 @@ export default function App() {
           showToast={showToast}
         />
         {busy && <BusyOverlay message={busy} />}
-        {toast && <Toast toast={toast} />}
+        <Toast />
+        <StaleClassesGuard />
         <ConfirmHost />
       </div>
     );
@@ -3820,7 +3946,7 @@ export default function App() {
                       aria-label={codeOpen ? "Hide Code" : "Show Code"}
                       onClick={() => {
                         const { codeOpen: open, openCode: open_, closeCode: close_ } = useWorkspaceStore.getState();
-                        if (open) { close_(); } else { setAnimOpen(false); open_(); }
+                        if (open) { close_(); } else { open_(); }
                       }}
                     >
                       <CodeIcon size={14} />
@@ -3836,28 +3962,12 @@ export default function App() {
                       aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
                       onClick={() => {
                         const { termOpen: open, openTerminal, closeTerminal } = useWorkspaceStore.getState();
-                        if (open) { closeTerminal(); } else { setAnimOpen(false); openTerminal(); }
+                        if (open) { closeTerminal(); } else { openTerminal(); }
                       }}
                     >
                       <TerminalIcon size={14} />
                     </button>
                   </ShortcutTooltip>
-                  {/* Placeholder: no command in the registry yet, so a plain tooltip. */}
-                  <Tooltip content="Animations (prototype)" side="bottom">
-                    <button
-                      className={`titlebar-btn ${animOpen ? "on" : ""}`}
-                      aria-label="Animations"
-                      onClick={() => {
-                        if (!animOpen) {
-                          closeCode();
-                          closeTerminal();
-                        }
-                        setAnimOpen((v) => !v);
-                      }}
-                    >
-                      <PlayIcon size={14} />
-                    </button>
-                  </Tooltip>
                 </FloatingDelayGroup>
                 <div className="titlebar-divider" role="separator" />
                 {/* Two things put the canvas into a state you are looking at rather
@@ -4340,7 +4450,7 @@ export default function App() {
               onRestart={() => startPreview(project.path)}
               pathScope={editedRel ? `${editedRel}|` : ""}
               selPath={pathFor(selectedId)}
-              navHoverPath={pathFor(hoverNodeId)}
+              pathOfNode={pathFor}
               overlayInfo={overlayInfo}
               focusPath={focusPath}
               focusOcc={focusOcc}
@@ -4575,7 +4685,6 @@ export default function App() {
                   }}
                   onSpacingHover={setSpacingHover}
                   pathOf={pathFor}
-                  renderedClasses={selectedClasses}
                   projectClasses={projectClasses}
                   historyTick={historyTick}
                   openFilePath={
@@ -4793,11 +4902,6 @@ export default function App() {
                 </Panel.View>
               )}
           </Panel>
-          {animOpen ? (
-            <div className="inspector-anim-overlay" role="region" aria-label="Animations">
-              <AnimationsInspector s={anim} />
-            </div>
-          ) : null}
           </div>
         </div>
         )}
@@ -4809,11 +4913,6 @@ export default function App() {
           Unmounted entirely in IDE mode (#590). */}
         {!ideMode && (
           <>
-        <AnimationsTimeline
-          open={animOpen}
-          s={anim}
-          onClose={() => setAnimOpen(false)}
-        />
         <TerminalDock
           projectPath={project.path}
           open={termOpen}
@@ -4903,7 +5002,8 @@ export default function App() {
           )}
 
         {busy && <BusyOverlay message={busy} />}
-        {toast && <Toast toast={toast} />}
+        <Toast />
+        <StaleClassesGuard />
         <ConfirmHost />
         {mergeConflict && (
           <MergeConflictModal

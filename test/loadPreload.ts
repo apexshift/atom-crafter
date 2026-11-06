@@ -12,6 +12,11 @@ const require = createRequire(import.meta.url);
 // program — `require()` can't parse TypeScript on its own.
 const tsLoader: { install(): void; restore(): void } = require('./loadElectronTs.cjs');
 export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.ts');
+export const CANVAS_ENGINE = path.join(
+  path.dirname(PRELOAD),
+  'canvas',
+  'canvasDomEngine.ts',
+);
 
 const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
 
@@ -168,6 +173,11 @@ export function loadPreload(win: Window = window) {
   Object.defineProperty(process, 'isMainFrame', { value: false, configurable: true });
 
   delete require.cache[require.resolve(PRELOAD)];
+  try {
+    delete require.cache[require.resolve(CANVAS_ENGINE)];
+  } catch {
+    /* engine not loaded yet */
+  }
   tsLoader.install();
   try {
     require(PRELOAD);

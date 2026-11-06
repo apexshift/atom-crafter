@@ -1,11 +1,11 @@
 // Unit tests for useStyleStore: setHostData patches, no-op coalescing,
-// setDifferingBreakpoints, and subscriber notification.
+// setHostCallbacks (no data notify), setDifferingBreakpoints.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStyleStore } from '../src/style-panel/useStyleStore'
-import type { HostData } from '../src/style-panel/useStyleStore'
+import type { HostCallbacks, HostData } from '../src/style-panel/useStyleStore'
 
-const INITIAL: HostData = {
+const INITIAL_DATA: HostData = {
   projectPath: null,
   nodes: [],
   selectedId: null,
@@ -17,6 +17,9 @@ const INITIAL: HostData = {
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
+}
+
+const INITIAL_CALLBACKS: HostCallbacks = {
   writeStyleNode: null,
   selectNode: null,
   addClass: null,
@@ -26,7 +29,7 @@ const INITIAL: HostData = {
 }
 
 function resetStore() {
-  useStyleStore.setState({ ...INITIAL })
+  useStyleStore.setState({ ...INITIAL_DATA, ...INITIAL_CALLBACKS })
 }
 
 beforeEach(resetStore)
@@ -79,13 +82,13 @@ describe('setHostData — data fields', () => {
 })
 
 // ---------------------------------------------------------------------------
-// setHostData — callback fields
+// setHostCallbacks — not host data; a new identity must not notify
 // ---------------------------------------------------------------------------
 
-describe('setHostData — callback fields', () => {
+describe('setHostCallbacks', () => {
   it('sets writeStyleNode', () => {
     const fn = vi.fn()
-    useStyleStore.getState().setHostData({ writeStyleNode: fn })
+    useStyleStore.getState().setHostCallbacks({ writeStyleNode: fn })
     expect(useStyleStore.getState().writeStyleNode).toBe(fn)
     useStyleStore.getState().writeStyleNode?.('node-1', 'color: red')
     expect(fn).toHaveBeenCalledWith('node-1', 'color: red')
@@ -93,37 +96,55 @@ describe('setHostData — callback fields', () => {
 
   it('sets selectNode', () => {
     const fn = vi.fn()
-    useStyleStore.getState().setHostData({ selectNode: fn })
+    useStyleStore.getState().setHostCallbacks({ selectNode: fn })
     useStyleStore.getState().selectNode?.('node-abc')
     expect(fn).toHaveBeenCalledWith('node-abc')
   })
 
   it('sets addClass', () => {
     const fn = vi.fn()
-    useStyleStore.getState().setHostData({ addClass: fn })
+    useStyleStore.getState().setHostCallbacks({ addClass: fn })
     useStyleStore.getState().addClass?.('my-class')
     expect(fn).toHaveBeenCalledWith('my-class')
   })
 
   it('sets pathOf', () => {
     const fn = vi.fn(() => '0.1.2')
-    useStyleStore.getState().setHostData({ pathOf: fn })
+    useStyleStore.getState().setHostCallbacks({ pathOf: fn })
     expect(useStyleStore.getState().pathOf?.('node-1')).toBe('0.1.2')
   })
 
   it('sets recordUndo', () => {
     const fn = vi.fn()
-    useStyleStore.getState().setHostData({ recordUndo: fn })
+    useStyleStore.getState().setHostCallbacks({ recordUndo: fn })
     const cmd = { undo: vi.fn(), redo: vi.fn() }
     useStyleStore.getState().recordUndo?.(cmd)
     expect(fn).toHaveBeenCalledWith(cmd)
   })
 
+  it('sets onSpacingHover', () => {
+    const fn = vi.fn()
+    useStyleStore.getState().setHostCallbacks({ onSpacingHover: fn })
+    useStyleStore.getState().onSpacingHover?.(null)
+    expect(fn).toHaveBeenCalledWith(null)
+  })
+
   it('clears callbacks by setting null', () => {
     const fn = vi.fn()
-    useStyleStore.getState().setHostData({ writeStyleNode: fn })
-    useStyleStore.getState().setHostData({ writeStyleNode: null })
+    useStyleStore.getState().setHostCallbacks({ writeStyleNode: fn })
+    useStyleStore.getState().setHostCallbacks({ writeStyleNode: null })
     expect(useStyleStore.getState().writeStyleNode).toBeNull()
+  })
+
+  it('does not notify subscribers when only callback identity changes', () => {
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+
+    useStyleStore.getState().setHostCallbacks({ writeStyleNode: vi.fn() })
+    expect(listener).not.toHaveBeenCalled()
+
+    unsub()
   })
 })
 

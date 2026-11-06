@@ -6,6 +6,7 @@ import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
 import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
+import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
 import { ipc } from '../ipc/ipc';
@@ -112,6 +113,7 @@ interface PreviewPaneProps {
   onRestart?: () => void;
   selPath?: string | null;
   navHoverPath?: string | null;
+  pathOfNode?: (id: string | null | undefined) => string | null;
   overlayInfo?: ((path: string) => OverlayInfo | null) | null;
   onSelectPath?: (path: string | null, info?: SelectPathInfo) => void;
   onOpenPath?: (path: string, occ?: number | null) => void;
@@ -293,6 +295,7 @@ export default function PreviewPane({
   onRestart,
   selPath,
   navHoverPath,
+  pathOfNode,
   overlayInfo,
   onSelectPath,
   onOpenPath,
@@ -621,10 +624,13 @@ export default function PreviewPane({
     return () => window.removeEventListener('message', onMsg);
   }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath]);
 
-  const hoverPath = navHoverPath || canvasHover;
+  const hoverNodeId = useSelectionStore(selectHoverNodeId);
+  const navHoverResolved =
+    navHoverPath !== undefined ? navHoverPath : (pathOfNode?.(hoverNodeId) ?? null);
+  const hoverPath = navHoverResolved || canvasHover;
   // A navigator hover means "the node", so every instance lights up; a canvas
   // hover means the one under the pointer.
-  const hoverOccUsed = navHoverPath ? null : hoverOcc;
+  const hoverOccUsed = navHoverResolved ? null : hoverOcc;
   // Newline-joined: a namespaced path (src/…/Card.astro|0.1) contains a pipe,
   // so that can no longer separate the tracked paths.
   const trackKey = [...new Set([selPath, hoverPath, focusPath].filter(Boolean))].join(String.fromCharCode(10));

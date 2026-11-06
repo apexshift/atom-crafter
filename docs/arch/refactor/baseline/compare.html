@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refactor census — c758788 → c1c8ec8</title>
+<link rel="stylesheet" href="../maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Editor-hubs · Phase A vs pin</div>
+  <h1>Census compare</h1>
+  <p class="lede">Static benchmark of spec #685 (Phase A — stop the bleeding) against the pinned before snapshot. Judge compositor wiring and leftovers, not installer size or total LOC.</p>
+  <p class="meta"><code>c758788</code> docs: refactor nov-26 documention and plans → <code>c1c8ec8</code> feat(style): split host callbacks from host data · refactor/a-stop-bleeding · captured 2026-11-06T21:18:55.447Z</p>
+  <nav class="bar">
+    <a href="../index.html">Outcomes</a>
+    <a href="index.html">Before</a>
+    <a class="here" href="compare.html">Compare</a>
+    <a href="../phase-a-stop-the-bleeding.html">A</a>
+    <a href="../phase-b-compositor.html">B</a>
+    <a href="../phase-c-style-brain.html">C</a>
+    <a href="../phase-d-history-and-wires.html">D</a>
+    <a href="../phase-e-types.html">E</a>
+    <a href="../phase-f-widgets.html">F</a>
+  </nav>
+</header>
+
+<div class="callout good">
+  <strong>Phase A static scoreboard</strong>
+  Full-store compositor destructures and the two leftover lies (page→selection import, prototype import) are the census proof. Chrome hitch still needs a DEV Profiler pass.
+</div>
+<div class="callout info">
+  <strong>How to re-run</strong>
+  <code>pnpm census:refactor</code> writes <code>&lt;sha&gt;.json</code> / <code>&lt;sha&gt;.html</code> and refreshes this compare against <code>c758788.json</code>. The pinned before page stays at <a href="index.html">index.html</a>.
+</div>
+
+<h2>Phase A targets</h2>
+<table>
+  <thead><tr><th>Check</th><th>Before</th><th>After</th><th>Verdict</th></tr></thead>
+  <tbody>
+<tr><td>Compositor full-store destructures</td><td>5 hooks / 125 fields<br><span class="meta">useSelectionStore 14, useCanvasStore 20, useWorkspaceStore 59, usePageStore 21, useGitStore 11</span></td><td>0 hooks / 0 fields<br><span class="meta">none</span></td><td class="verdict landed">landed</td></tr>
+<tr><td>Named selector calls in compositor</td><td class="num">2</td><td class="num">60 (<span class="delta up">+58</span>)</td><td class="verdict landed">replaced destructures</td></tr>
+<tr><td>Animations prototype imported by compositor</td><td>yes</td><td>no</td><td class="verdict landed">landed</td></tr>
+<tr><td>Page store imports selection store (ADR-0009)</td><td>yes</td><td>no</td><td class="verdict landed">landed</td></tr>
+<tr><td><code>StylePanel</code> still in host leftover list</td><td>yes</td><td>no</td><td class="verdict landed">dropped (setHostCallbacks)</td></tr>
+<tr><td>Host pub/sub leftovers (Phase C)</td><td class="num">11 files</td><td class="num">10 files</td><td class="verdict out">out of A</td></tr>
+<tr><td>Chrome hitch counts</td><td>unmeasured</td><td>unmeasured</td><td class="verdict wait">not in this census</td></tr>
+  </tbody>
+</table>
+<p>Host leftover dropped: <code>src/panels/StylePanel.tsx</code>. Added: none.</p>
+
+<h2>Hubs</h2>
+<p>Phase A does not extract compositor JSX, so <code>App.tsx</code> may grow (selectors + getState + reload reaction). EmbedEditor / ClipPath are Phase C.</p>
+<table>
+  <thead><tr><th>File</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+<tr><td><code>src/App.tsx</code></td><td class="num">5003</td><td class="num">5103</td><td><span class="delta up">+100</span></td></tr>
+<tr><td><code>src/style-panel/EmbedEditor.tsx</code></td><td class="num">4289</td><td class="num">4289</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/style-panel/clip-path/ClipPath.tsx</code></td><td class="num">8802</td><td class="num">8802</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/style-panel/embed-editor.css</code></td><td class="num">5153</td><td class="num">5153</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/panels/manager-views.css</code></td><td class="num">4056</td><td class="num">4056</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/styles.css</code></td><td class="num">2417</td><td class="num">2417</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/page/pageModel.ts</code></td><td class="num">1364</td><td class="num">1364</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/page/usePageStore.ts</code></td><td class="num">554</td><td class="num">553</td><td><span class="delta down">-1</span></td></tr>
+<tr><td><code>src/page/usePageModel.ts</code></td><td class="num">549</td><td class="num">549</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/canvas/useCanvasStore.ts</code></td><td class="num">209</td><td class="num">220</td><td><span class="delta up">+11</span></td></tr>
+<tr><td><code>src/workspace/useWorkspaceStore.ts</code></td><td class="num">276</td><td class="num">310</td><td><span class="delta up">+34</span></td></tr>
+<tr><td><code>src/style-panel/useStyleStore.ts</code></td><td class="num">120</td><td class="num">153</td><td><span class="delta up">+33</span></td></tr>
+  </tbody>
+</table>
+<p><code>src/</code> size is not the scoreboard.</p>
+<table>
+  <thead><tr><th>Stat</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+<tr><td><code>fileCount</code></td><td class="num">422</td><td class="num">422</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>lineCount</code></td><td class="num">118091</td><td class="num">118384</td><td><span class="delta up">+293</span></td></tr>
+<tr><td><code>over400</code></td><td class="num">68</td><td class="num">68</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>over600</code></td><td class="num">41</td><td class="num">41</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>over1000</code></td><td class="num">21</td><td class="num">21</td><td><span class="delta flat">0</span></td></tr>
+  </tbody>
+</table>
+
+<h2>Types and words (Phase E)</h2>
+<table>
+  <thead><tr><th>Signal</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+<tr><td>window.avb</td><td class="num">17</td><td class="num">17</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>window.bridge</td><td class="num">172</td><td class="num">172</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>device in src</td><td class="num">56</td><td class="num">57</td><td><span class="delta up">+1</span></td></tr>
+<tr><td>breakpoint in src</td><td class="num">290</td><td class="num">290</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>[key: string]: unknown</td><td class="num">60</td><td class="num">60</td><td><span class="delta flat">0</span></td></tr>
+  </tbody>
+</table>
+<p>Type bags still open. <code>UndoCommand</code> decls unchanged (5).</p>
+
+<h2>Widgets (Phase F)</h2>
+<table>
+  <thead><tr><th>Module</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+<tr><td><code>src/ui/Select.tsx</code></td><td class="num">23</td><td class="num">23</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/style-panel/components/Select.tsx</code></td><td class="num">absent</td><td class="num">absent</td><td>—</td></tr>
+<tr><td><code>src/ui/SegmentedControl.tsx</code></td><td class="num">absent</td><td class="num">absent</td><td>—</td></tr>
+<tr><td><code>src/style-panel/components/SegmentedControl.tsx</code></td><td class="num">17</td><td class="num">17</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/ui/Tooltip.tsx</code></td><td class="num">22</td><td class="num">22</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/shortcuts/ShortcutTooltip.tsx</code></td><td class="num">9</td><td class="num">9</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/ui/Code.tsx</code></td><td class="num">2</td><td class="num">2</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/ui/CodeEditor.tsx</code></td><td class="num">9</td><td class="num">9</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/ui/StyleEditor.tsx</code></td><td class="num">3</td><td class="num">3</td><td><span class="delta flat">0</span></td></tr>
+<tr><td><code>src/ui/ExprInput.tsx</code></td><td class="num">7</td><td class="num">7</td><td><span class="delta flat">0</span></td></tr>
+  </tbody>
+</table>
+
+<h2>Dist chunks</h2>
+<p>Identical bytes mean the tree was not rebuilt for this snapshot. Re-run <code>pnpm build</code> then the census if you need a fresh chunk table. Dist size is not a Phase A success metric.</p>
+<table>
+  <thead><tr><th>Chunk</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+<tr><td>Main JS</td><td class="num">2692651</td><td class="num">2692651</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>Main CSS</td><td class="num">317157</td><td class="num">317157</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>ClipPath JS</td><td class="num">123936</td><td class="num">123936</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>ClipPath CSS</td><td class="num">18818</td><td class="num">18818</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>Monaco JS</td><td class="num">4180474</td><td class="num">4180474</td><td><span class="delta flat">0</span></td></tr>
+<tr><td>Monaco workers (sum)</td><td class="num">9369435</td><td class="num">9369435</td><td><span class="delta flat">0</span></td></tr>
+  </tbody>
+</table>
+
+<footer>
+  Pin JSON: <code>c758788.json</code>. After JSON: <code>c1c8ec8.json</code>. Maps: <a href="../index.html">outcomes</a>.
+</footer>
+</div>
+</body>
+</html>

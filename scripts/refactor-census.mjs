@@ -449,8 +449,49 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;');
 }
 
-function renderHtml(c) {
+const PIN_SHORT = 'c758788';
+
+function fmtDelta(n) {
+  if (n == 0) return '<span class="delta flat">0</span>';
+  const cls = n < 0 ? 'down' : 'up';
+  const sign = n > 0 ? '+' : '';
+  return `<span class="delta ${cls}">${sign}${n}</span>`;
+}
+
+function hubOf(c, file) {
+  return (c.hubs ?? []).find((h) => h.file === file) ?? null;
+}
+
+function fullFieldTotal(c) {
+  return (c.compositor?.full ?? []).reduce((s, h) => s + (h.keyCount ?? 0), 0);
+}
+
+function selectorCallTotal(c) {
+  return (c.compositor?.selectors ?? []).reduce((s, h) => s + (h.calls ?? 0), 0);
+}
+
+function censusNav(here) {
+  const items = [
+    ['index.html', 'Before'],
+    ['compare.html', 'Compare'],
+    ['../phase-a-stop-the-bleeding.html', 'A'],
+    ['../phase-b-compositor.html', 'B'],
+    ['../phase-c-style-brain.html', 'C'],
+    ['../phase-d-history-and-wires.html', 'D'],
+    ['../phase-e-types.html', 'E'],
+    ['../phase-f-widgets.html', 'F'],
+  ];
+  return items
+    .map(([href, label]) => {
+      const cls = href === here ? ' class="here"' : '';
+      return `<a${cls} href="${href}">${label}</a>`;
+    })
+    .join('\n    ');
+}
+
+function renderHtml(c, { here = 'index.html', kicker } = {}) {
   const short = c.git.short ?? 'unknown';
+  const isPin = short === PIN_SHORT;
   const hubRows = c.hubs
     .map(
       (h) =>
@@ -526,19 +567,22 @@ function renderHtml(c) {
 <body>
 <div class="wrap">
 <header>
-  <div class="kicker">Editor-hubs · before A–F</div>
+  <div class="kicker">${escapeHtml(
+    kicker ??
+      (isPin
+        ? 'Editor-hubs · before A–F'
+        : `Editor-hubs · ${c.git.branch ?? 'snapshot'}`),
+  )}</div>
   <h1>Refactor census</h1>
-  <p class="lede">Pinned snapshot so later phases have a comparison. This is a report, not a test gate. Success is smaller hubs, selector subscriptions, honest types, and hitch-free chrome — not a smaller installer.</p>
+  <p class="lede">${
+    isPin
+      ? 'Pinned snapshot so later phases have a comparison. This is a report, not a test gate. Success is smaller hubs, selector subscriptions, honest types, and hitch-free chrome — not a smaller installer.'
+      : 'Snapshot after a phase. Diff against the pinned before census. This is a report, not a test gate.'
+  }</p>
   <p class="meta">${escapeHtml(c.product.name)} ${escapeHtml(c.product.version)} · <code>${escapeHtml(short)}</code> · ${escapeHtml(c.git.subject ?? '')} · captured ${escapeHtml(c.capturedAt)}</p>
   <nav class="bar">
     <a href="../index.html">Outcomes</a>
-    <a class="here" href="index.html">Census</a>
-    <a href="../phase-a-stop-the-bleeding.html">A</a>
-    <a href="../phase-b-compositor.html">B</a>
-    <a href="../phase-c-style-brain.html">C</a>
-    <a href="../phase-d-history-and-wires.html">D</a>
-    <a href="../phase-e-types.html">E</a>
-    <a href="../phase-f-widgets.html">F</a>
+    ${censusNav(here)}
   </nav>
 </header>
 
@@ -622,7 +666,209 @@ ${c.chromeHitch.protocol.map((step) => `<li>${escapeHtml(step)}</li>`).join('\n'
 <p class="meta">Counts: not captured in this snapshot.</p>
 
 <footer>
-  JSON: <code>${escapeHtml(short)}.json</code> in this folder. Maps: <a href="../index.html">outcomes</a>.
+  JSON: <code>${escapeHtml(short)}.json</code> in this folder. Maps: <a href="../index.html">outcomes</a>. Compare: <a href="compare.html">phase vs pin</a>.
+</footer>
+</div>
+</body>
+</html>
+`;
+}
+
+function yn(v) {
+  return v ? 'yes' : 'no';
+}
+
+function renderCompare(before, after) {
+  const bShort = before.git.short ?? 'before';
+  const aShort = after.git.short ?? 'after';
+  const hubRows = (before.hubs ?? [])
+    .map((h) => {
+      const a = hubOf(after, h.file);
+      const afterLines = a?.present ? a.lines : null;
+      const delta =
+        afterLines == null ? '—' : fmtDelta(afterLines - h.lines);
+      return `<tr><td><code>${escapeHtml(h.file)}</code></td><td class="num">${h.lines}</td><td class="num">${afterLines ?? 'missing'}</td><td>${delta}</td></tr>`;
+    })
+    .join('\n');
+
+  const srcKeys = ['fileCount', 'lineCount', 'over400', 'over600', 'over1000'];
+  const srcRows = srcKeys
+    .map((k) => {
+      const b = before.src[k];
+      const a = after.src[k];
+      return `<tr><td><code>${k}</code></td><td class="num">${b}</td><td class="num">${a}</td><td>${fmtDelta(a - b)}</td></tr>`;
+    })
+    .join('\n');
+
+  const fullBefore = before.compositor.full
+    .map((h) => `${escapeHtml(h.hook)} ${h.keyCount}`)
+    .join(', ');
+  const fullAfter = after.compositor.full.length
+    ? after.compositor.full
+        .map((h) => `${escapeHtml(h.hook)} ${h.keyCount}`)
+        .join(', ')
+    : 'none';
+  const selBefore = selectorCallTotal(before);
+  const selAfter = selectorCallTotal(after);
+  const hostBefore = before.leftovers.hostPubSub ?? [];
+  const hostAfter = after.leftovers.hostPubSub ?? [];
+  const hostDropped = hostBefore.filter((f) => !hostAfter.includes(f));
+  const hostAdded = hostAfter.filter((f) => !hostBefore.includes(f));
+
+  const wordRows = [
+    ['window.avb', before.words.windowAvb.count, after.words.windowAvb.count],
+    ['window.bridge', before.words.windowBridge.count, after.words.windowBridge.count],
+    ['device in src', before.words.deviceInSrc.count, after.words.deviceInSrc.count],
+    ['breakpoint in src', before.words.breakpointInSrc.count, after.words.breakpointInSrc.count],
+    [
+      '[key: string]: unknown',
+      before.types.indexSignaturesInSrc,
+      after.types.indexSignaturesInSrc,
+    ],
+  ]
+    .map(
+      ([label, b, a]) =>
+        `<tr><td>${escapeHtml(label)}</td><td class="num">${b}</td><td class="num">${a}</td><td>${fmtDelta(a - b)}</td></tr>`,
+    )
+    .join('\n');
+
+  const widgetRows = (before.widgets ?? [])
+    .map((w) => {
+      const a = (after.widgets ?? []).find((x) => x.file === w.file);
+      const bN = w.present ? w.importerCount : 'absent';
+      const aN = a?.present ? a.importerCount : 'absent';
+      const delta =
+        typeof bN === 'number' && typeof aN === 'number' ? fmtDelta(aN - bN) : '—';
+      return `<tr><td><code>${escapeHtml(w.file)}</code></td><td class="num">${bN}</td><td class="num">${aN}</td><td>${delta}</td></tr>`;
+    })
+    .join('\n');
+
+  function first(c, key) {
+    return c.dist?.classified?.[key]?.[0]?.bytes ?? null;
+  }
+  function workers(c) {
+    return (c.dist?.classified?.monacoWorkers ?? []).reduce(
+      (s, f) => s + f.bytes,
+      0,
+    );
+  }
+  const distKeys = [
+    ['Main JS', 'mainJs'],
+    ['Main CSS', 'mainCss'],
+    ['ClipPath JS', 'clipPathJs'],
+    ['ClipPath CSS', 'clipPathCss'],
+    ['Monaco JS', 'monacoJs'],
+  ];
+  const distRows =
+    before.dist?.present && after.dist?.present
+      ? distKeys
+          .map(([label, key]) => {
+            const b = first(before, key);
+            const a = first(after, key);
+            const delta = b != null && a != null ? fmtDelta(a - b) : '—';
+            return `<tr><td>${escapeHtml(label)}</td><td class="num">${b ?? '—'}</td><td class="num">${a ?? '—'}</td><td>${delta}</td></tr>`;
+          })
+          .concat([
+            `<tr><td>Monaco workers (sum)</td><td class="num">${workers(before)}</td><td class="num">${workers(after)}</td><td>${fmtDelta(workers(after) - workers(before))}</td></tr>`,
+          ])
+          .join('\n')
+      : '<tr><td colspan="4">Dist missing on one side. Re-run <code>pnpm build</code> then the census for a fresh chunk table.</td></tr>';
+
+  const a6DroppedStylePanel = hostDropped.includes('src/panels/StylePanel.tsx');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refactor census — ${escapeHtml(bShort)} → ${escapeHtml(aShort)}</title>
+<link rel="stylesheet" href="../maps.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Editor-hubs · Phase A vs pin</div>
+  <h1>Census compare</h1>
+  <p class="lede">Static benchmark of spec #685 (Phase A — stop the bleeding) against the pinned before snapshot. Judge compositor wiring and leftovers, not installer size or total LOC.</p>
+  <p class="meta"><code>${escapeHtml(bShort)}</code> ${escapeHtml(before.git.subject ?? '')} → <code>${escapeHtml(aShort)}</code> ${escapeHtml(after.git.subject ?? '')} · ${escapeHtml(after.git.branch ?? '')} · captured ${escapeHtml(after.capturedAt)}</p>
+  <nav class="bar">
+    <a href="../index.html">Outcomes</a>
+    ${censusNav('compare.html')}
+  </nav>
+</header>
+
+<div class="callout good">
+  <strong>Phase A static scoreboard</strong>
+  Full-store compositor destructures and the two leftover lies (page→selection import, prototype import) are the census proof. Chrome hitch still needs a DEV Profiler pass.
+</div>
+<div class="callout info">
+  <strong>How to re-run</strong>
+  <code>pnpm census:refactor</code> writes <code>&lt;sha&gt;.json</code> / <code>&lt;sha&gt;.html</code> and refreshes this compare against <code>${escapeHtml(PIN_SHORT)}.json</code>. The pinned before page stays at <a href="index.html">index.html</a>.
+</div>
+
+<h2>Phase A targets</h2>
+<table>
+  <thead><tr><th>Check</th><th>Before</th><th>After</th><th>Verdict</th></tr></thead>
+  <tbody>
+<tr><td>Compositor full-store destructures</td><td>${before.compositor.full.length} hooks / ${fullFieldTotal(before)} fields<br><span class="meta">${fullBefore || 'none'}</span></td><td>${after.compositor.full.length} hooks / ${fullFieldTotal(after)} fields<br><span class="meta">${fullAfter}</span></td><td class="verdict ${after.compositor.full.length === 0 ? 'landed' : 'wait'}">${after.compositor.full.length === 0 ? 'landed' : 'still open'}</td></tr>
+<tr><td>Named selector calls in compositor</td><td class="num">${selBefore}</td><td class="num">${selAfter} (${fmtDelta(selAfter - selBefore)})</td><td class="verdict ${selAfter > selBefore && after.compositor.full.length === 0 ? 'landed' : 'wait'}">${after.compositor.full.length === 0 ? 'replaced destructures' : 'incomplete'}</td></tr>
+<tr><td>Animations prototype imported by compositor</td><td>${yn(before.leftovers.animationsPrototypeImportedByCompositor)}</td><td>${yn(after.leftovers.animationsPrototypeImportedByCompositor)}</td><td class="verdict ${after.leftovers.animationsPrototypeImportedByCompositor ? 'wait' : 'landed'}">${after.leftovers.animationsPrototypeImportedByCompositor ? 'still imported' : 'landed'}</td></tr>
+<tr><td>Page store imports selection store (ADR-0009)</td><td>${yn(before.leftovers.pageStoreImportsSelection)}</td><td>${yn(after.leftovers.pageStoreImportsSelection)}</td><td class="verdict ${after.leftovers.pageStoreImportsSelection ? 'wait' : 'landed'}">${after.leftovers.pageStoreImportsSelection ? 'still imports' : 'landed'}</td></tr>
+<tr><td><code>StylePanel</code> still in host leftover list</td><td>${hostBefore.includes('src/panels/StylePanel.tsx') ? 'yes' : 'no'}</td><td>${hostAfter.includes('src/panels/StylePanel.tsx') ? 'yes' : 'no'}</td><td class="verdict ${a6DroppedStylePanel ? 'landed' : 'wait'}">${a6DroppedStylePanel ? 'dropped (setHostCallbacks)' : 'unchanged'}</td></tr>
+<tr><td>Host pub/sub leftovers (Phase C)</td><td class="num">${hostBefore.length} files</td><td class="num">${hostAfter.length} files</td><td class="verdict out">out of A</td></tr>
+<tr><td>Chrome hitch counts</td><td>${before.chromeHitch.status}</td><td>${after.chromeHitch.status}</td><td class="verdict wait">not in this census</td></tr>
+  </tbody>
+</table>
+${
+  hostDropped.length || hostAdded.length
+    ? `<p>Host leftover dropped: ${hostDropped.map((f) => `<code>${escapeHtml(f)}</code>`).join(', ') || 'none'}. Added: ${hostAdded.map((f) => `<code>${escapeHtml(f)}</code>`).join(', ') || 'none'}.</p>`
+    : ''
+}
+
+<h2>Hubs</h2>
+<p>Phase A does not extract compositor JSX, so <code>App.tsx</code> may grow (selectors + getState + reload reaction). EmbedEditor / ClipPath are Phase C.</p>
+<table>
+  <thead><tr><th>File</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+${hubRows}
+  </tbody>
+</table>
+<p><code>src/</code> size is not the scoreboard.</p>
+<table>
+  <thead><tr><th>Stat</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+${srcRows}
+  </tbody>
+</table>
+
+<h2>Types and words (Phase E)</h2>
+<table>
+  <thead><tr><th>Signal</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+${wordRows}
+  </tbody>
+</table>
+<p>Type bags still open. <code>UndoCommand</code> decls unchanged (${after.types.undoCommandDecls.length}).</p>
+
+<h2>Widgets (Phase F)</h2>
+<table>
+  <thead><tr><th>Module</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+${widgetRows}
+  </tbody>
+</table>
+
+<h2>Dist chunks</h2>
+<p>Identical bytes mean the tree was not rebuilt for this snapshot. Re-run <code>pnpm build</code> then the census if you need a fresh chunk table. Dist size is not a Phase A success metric.</p>
+<table>
+  <thead><tr><th>Chunk</th><th>Before</th><th>After</th><th>Delta</th></tr></thead>
+  <tbody>
+${distRows}
+  </tbody>
+</table>
+
+<footer>
+  Pin JSON: <code>${escapeHtml(bShort)}.json</code>. After JSON: <code>${escapeHtml(aShort)}.json</code>. Maps: <a href="../index.html">outcomes</a>.
 </footer>
 </div>
 </body>
@@ -639,10 +885,39 @@ if (!noWrite) {
   mkdirSync(outDir, { recursive: true });
   const short = census.git.short ?? 'HEAD';
   writeFileSync(path.join(outDir, `${short}.json`), json);
+  writeFileSync(
+    path.join(outDir, `${short}.html`),
+    renderHtml(census, { here: `${short}.html` }),
+  );
   writeFileSync(path.join(outDir, 'latest.json'), json);
-  writeFileSync(path.join(outDir, 'index.html'), renderHtml(census));
+
+  const pinJsonPath = path.join(outDir, `${PIN_SHORT}.json`);
+  if (existsSync(pinJsonPath)) {
+    const pin =
+      short === PIN_SHORT
+        ? census
+        : JSON.parse(readFileSync(pinJsonPath, 'utf8'));
+    writeFileSync(
+      path.join(outDir, 'index.html'),
+      renderHtml(pin, { here: 'index.html' }),
+    );
+    writeFileSync(
+      path.join(outDir, `${PIN_SHORT}.html`),
+      renderHtml(pin, { here: `${PIN_SHORT}.html` }),
+    );
+    if (short !== PIN_SHORT) {
+      writeFileSync(path.join(outDir, 'compare.html'), renderCompare(pin, census));
+    }
+  } else {
+    writeFileSync(
+      path.join(outDir, 'index.html'),
+      renderHtml(census, { here: 'index.html' }),
+    );
+  }
+
   process.stderr.write(
-    `wrote docs/arch/refactor/baseline/${short}.json and index.html\n`,
+    `wrote docs/arch/refactor/baseline/${short}.json` +
+      (short === PIN_SHORT ? ' and index.html\n' : ', latest.json, compare.html\n'),
   );
 }
 

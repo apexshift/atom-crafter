@@ -172,3 +172,52 @@ export function holdsInlineText(node: Node | null | undefined): boolean {
   const kids = node.children;
   return isInlineOnly(kids) || !Array.isArray(kids) || kids.length === 0;
 }
+
+// Position (index trail) of a node in the tree. Parse regenerates ids, so
+// restore after a disk reload walks this trail rather than the old id.
+export function pathOfNode(
+  nodes: Node[],
+  id: string,
+  trail: number[] = [],
+): number[] | null {
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (!n) continue;
+    if (n.id === id) return [...trail, i];
+    if (Array.isArray(n.children)) {
+      const p = pathOfNode(n.children, id, [...trail, i]);
+      if (p) return p;
+    }
+  }
+  return null;
+}
+
+export function nodeAtPath(
+  nodes: Node[] | null | undefined,
+  trail: number[],
+): Node | null {
+  let list: Node[] | null | undefined = nodes;
+  let node: Node | null = null;
+  for (const i of trail) {
+    node = list?.[i] ?? null;
+    if (!node) return null;
+    list = Array.isArray(node.children) ? node.children : [];
+  }
+  return node;
+}
+
+// Previous tree + new tree + previous selected id → next selected id.
+// `layout` and `frontmatter` are compositor sentinels, not tree nodes.
+export function nextSelectedIdAfterReload(
+  previous: Node[],
+  next: Node[],
+  previousSelectedId: string | null,
+): string | null {
+  if (previousSelectedId == null) return null;
+  if (previousSelectedId === "layout" || previousSelectedId === "frontmatter") {
+    return previousSelectedId;
+  }
+  const trail = pathOfNode(previous, previousSelectedId);
+  if (!trail) return null;
+  return nodeAtPath(next, trail)?.id ?? null;
+}

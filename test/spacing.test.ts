@@ -376,7 +376,7 @@ describe('spacing — dragging a side of the spacing box', () => {
   });
 
   test('the canvas draws what it is told', () => {
-    const frame = fs.readFileSync(path.join(ROOT, 'electron', 'preload.ts'), 'utf8');
+    const frame = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'), 'utf8');
     expect(/type: 'avb:modifiers'/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/avb:modifiers'[\s\S]{0,400}setModifiers\(/.test(
         fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.tsx'), 'utf8')
@@ -390,8 +390,8 @@ describe('spacing — dragging a side of the spacing box', () => {
     expect(/\.spacing-band\.is-margin \{\s*--band: #3b82f6;\s*\}/.test(css), 'and margin is blue').toBe(true);
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
     expect(/onSpacingHover=\{setSpacingHover\}/.test(app) && /spacingHover=\{spacingHover\}/.test(app), ['the panel is wired to the canvas', 'the style panel reports a hover nothing is listening to'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const preload = fs.readFileSync(path.join(ROOT, 'electron', 'preload.ts'), 'utf8');
-    expect(/spacing\[p\] = spacingForPath\(p\)/.test(preload), 'and the page reports its spacing').toBe(true);
+    const engine = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'), 'utf8');
+    expect(/spacing\[p\] = spacingForPath\(p\)/.test(engine), 'and the page reports its spacing').toBe(true);
   });
 
   test('the canvas sees it while it happens', async () => {

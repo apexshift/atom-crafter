@@ -3,7 +3,7 @@
 
 import { create } from 'zustand';
 
-interface SelectionStore {
+export interface SelectionStore {
   // Core identity
   selectedId: string | null;
   // Which selectedId the last receiveClasses call described (replaces classesForRef)
@@ -74,3 +74,14 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
     }));
   },
 }));
+
+// Compositor render selectors (#692). Each returns a primitive or the store's
+// own reference so Zustand's default === does not false-fire.
+export const selectSelectedId = (s: SelectionStore) => s.selectedId;
+export const selectClassesForId = (s: SelectionStore) => s._classesForId;
+export const selectSelectedClasses = (s: SelectionStore) => s.selectedClasses;
+export const selectClassesTick = (s: SelectionStore) => s.classesTick;
+export const selectHoverNodeId = (s: SelectionStore) => s.hoverNodeId;
+export const selectRevealTick = (s: SelectionStore) => s.revealTick;
+export const selectClassFocus = (s: SelectionStore) => s.classFocus;
+export const selectContentFocus = (s: SelectionStore) => s.contentFocus;

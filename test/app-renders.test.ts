@@ -157,6 +157,12 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
     expect(source).not.toMatch(/producePageModel/);
   });
 
+  test('compositor does not import the animations prototype', () => {
+    const source = fs.readFileSync(path.join(SRC_DIR, 'App.tsx'), 'utf8');
+    expect(source).not.toMatch(/prototypes\/animations/);
+    expect(source).not.toMatch(/\banimOpen\b/);
+  });
+
   test('no native confirm() or alert() survives in the app', () => {
     const native: string[] = [];
     for (const file of walkSource(SRC_DIR)) {

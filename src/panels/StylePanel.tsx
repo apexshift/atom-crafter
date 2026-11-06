@@ -11,6 +11,7 @@ import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
 import { styleRepo } from '../repos/styleRepo';
+import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
 
 // Host for the style panel.
 //
@@ -71,6 +72,8 @@ export default function StylePanel({
   historyTick,
   openFilePath,
 }: StylePanelProps) {
+  const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
+  const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
   const [files, setFiles] = useState<StyleHostFile[]>([]);
   const [astroFiles, setAstroFiles] = useState<StyleHostFile[]>([]);
 
@@ -103,27 +106,28 @@ export default function StylePanel({
 
   // Set during render, not in an effect: React runs a child's effects before
   // its parent's, so EmbedEditor would read an empty bridge on mount and
-  // settle on "No element selected". setHost only notifies on real changes,
-  // so calling it every render is cheap.
-  const hostPatch: Partial<HostState> = {
+  // settle on "No element selected". Data patches only notify on real changes;
+  // callback identities go through setHostCallbacks and are not data.
+  useStyleStore.getState().setHostData({
     projectPath: project?.path || null,
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
-    pathOf: pathOf || null,
     device: device || 'desktop',
     files,
     astroFiles,
     openFilePath: openFilePath || null,
+    renderedClasses: liveRenderedClasses || [],
+    projectClasses: projectClasses || [],
+    historyTick: historyTick || 0,
+  });
+  useStyleStore.getState().setHostCallbacks({
+    pathOf: pathOf || null,
     writeStyleNode: onWriteStyleNode || null,
     selectNode: onSelectNode || null,
     recordUndo: onRecordUndo || null,
     addClass: onAddClass || null,
     onSpacingHover: onSpacingHover || null,
-    renderedClasses: renderedClasses || [],
-    projectClasses: projectClasses || [],
-    historyTick: historyTick || 0,
-  };
-  useStyleStore.getState().setHostData(hostPatch);
+  });
   // Same render-not-effect reasoning as above: EmbedEditor's cascade math reads
   // the store synchronously on mount, before its own effects run.
   if (breakpoints) setBreakpoints(breakpoints);

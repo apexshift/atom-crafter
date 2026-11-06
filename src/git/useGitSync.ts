@@ -24,15 +24,13 @@ export function useGitSync({
   showToast: ShowToastFn;
   setBusy: SetBusyFn;
 }) {
-  const { setGitInfo, setPreviewRef, setPreviewInfo } = useGitStore();
-
   const refreshGit = useCallback(async () => {
     if (!project) return null;
     const r = await ipc.git.info(project.path);
     const info = r.ok ? r.value : null;
-    setGitInfo(info);
+    useGitStore.getState().setGitInfo(info);
     return info;
-  }, [project, setGitInfo]);
+  }, [project]);
 
   const previewCommit = useCallback(
     async (commit: { hash: string; subject?: string; when?: string | number }) => {
@@ -44,28 +42,30 @@ export function useGitSync({
           ref: commit.hash,
         });
         if (!r.ok) throw new Error(r.error.message);
-        setPreviewRef(commit.hash);
+        const git = useGitStore.getState();
+        git.setPreviewRef(commit.hash);
         const previewVal = isRecord(r.value) ? r.value : {};
         const info: import('./useGitStore.ts').PreviewInfo = {
           url: typeof previewVal['url'] === 'string' ? previewVal['url'] : '',
           ...(commit.subject !== undefined && { subject: commit.subject }),
           ...(commit.when !== undefined && { when: commit.when }),
         };
-        setPreviewInfo(info);
+        git.setPreviewInfo(info);
       } catch (err) {
         showToast(cleanError(err), 'error');
       } finally {
         setBusy(null);
       }
     },
-    [project, setBusy, setPreviewRef, setPreviewInfo, showToast],
+    [project, setBusy, showToast],
   );
 
   const exitCommitPreview = useCallback(async () => {
-    setPreviewRef(null);
-    setPreviewInfo(null);
+    const git = useGitStore.getState();
+    git.setPreviewRef(null);
+    git.setPreviewInfo(null);
     if (project) await ipc.preview.stop({ projectPath: project.path });
-  }, [project, setPreviewRef, setPreviewInfo]);
+  }, [project]);
 
   useEffect(() => {
     refreshGit();

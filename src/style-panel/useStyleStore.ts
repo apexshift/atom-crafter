@@ -15,7 +15,7 @@ import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
 
 type StyleFile = { rel: string; name: string; path: string; size: number }
 
-/** All fields the host writes into the style panel (host-data layer). */
+/** Data the host writes into the style panel (host-data layer). */
 export type HostData = {
   projectPath: string | null
   /** The page (or open component) being edited. */
@@ -47,6 +47,10 @@ export type HostData = {
    *  differ from the active breakpoint — drives the magenta overlay on the
    *  canvas breakpoint buttons. Written by EmbedEditor; read by PreviewPane. */
   differingBreakpoints: string[]
+}
+
+/** Host functions stored beside data; a new identity is not a data change. */
+export type HostCallbacks = {
   /** Writes a <style> node's text into the open file's model. Returns false
    *  when that node isn't in the file currently open — the panel then keeps the
    *  edit and flushes it on exit. `immediate` commits rather than coalescing. */
@@ -64,13 +68,33 @@ export type HostData = {
   recordUndo: ((cmd: UndoCommand) => void) | null
 }
 
-export type StyleStoreState = HostData & {
+const NULL_HOST_CALLBACKS: HostCallbacks = {
+  writeStyleNode: null,
+  selectNode: null,
+  addClass: null,
+  onSpacingHover: null,
+  pathOf: null,
+  recordUndo: null,
+}
+
+export const HOST_CALLBACK_KEYS = Object.keys(NULL_HOST_CALLBACKS) as Array<keyof HostCallbacks>
+
+export function isHostCallbackKey(k: string): k is keyof HostCallbacks {
+  return Object.prototype.hasOwnProperty.call(NULL_HOST_CALLBACKS, k)
+}
+
+export type StyleStoreState = HostData & HostCallbacks & {
   /**
    * Merge a partial update into the store. Only notifies subscribers when at
    * least one field reference actually changes — preserves the no-op coalescing
    * the old setHost() had so StylePanel can call this every render cheaply.
    */
   setHostData: (patch: Partial<HostData>) => void
+  /**
+   * Store host callbacks without treating a new function identity as data.
+   * Does not notify Zustand subscribers. `null` clears a callback.
+   */
+  setHostCallbacks: (patch: Partial<HostCallbacks>) => void
   /** Written by EmbedEditor; read by PreviewPane for the canvas overlay. */
   setDifferingBreakpoints: (ids: string[]) => void
 }
@@ -79,7 +103,7 @@ export type StyleStoreState = HostData & {
 // Store
 // ---------------------------------------------------------------------------
 
-export const useStyleStore = create<StyleStoreState>((set) => ({
+export const useStyleStore = create<StyleStoreState>((set, get) => ({
   projectPath: null,
   nodes: [],
   selectedId: null,
@@ -91,12 +115,7 @@ export const useStyleStore = create<StyleStoreState>((set) => ({
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
-  writeStyleNode: null,
-  selectNode: null,
-  addClass: null,
-  onSpacingHover: null,
-  pathOf: null,
-  recordUndo: null,
+  ...NULL_HOST_CALLBACKS,
 
   setHostData: (patch) =>
     set((prev) => {
@@ -110,6 +129,20 @@ export const useStyleStore = create<StyleStoreState>((set) => ({
       }
       return changed ? { ...prev, ...update } : prev
     }),
+
+  setHostCallbacks: (patch) => {
+    const state = get()
+    for (const key of HOST_CALLBACK_KEYS) {
+      if (!Object.prototype.hasOwnProperty.call(patch, key)) continue
+      const next = patch[key]
+      if (next === undefined) continue
+      if (state[key] !== next) {
+        // Mutate in place: returning a new snapshot from set() would notify
+        // as if host data changed (onHostChange / magenta-dot readers).
+        ;(state[key] as HostCallbacks[typeof key]) = next
+      }
+    }
+  },
 
   setDifferingBreakpoints: (ids) =>
     set((prev) => {

@@ -3,7 +3,8 @@
 // Ported from test/opened-class.js
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, PRELOAD, type CanvasMessage } from './loadPreload.ts';
+import path from 'path';
+import { designHash, iframeWindow, loadPreload, CANVAS_ENGINE, type CanvasMessage } from './loadPreload.ts';
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
 
 const BODY = `
@@ -154,14 +155,18 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
 
   describe('source checks', () => {
     test('classes named in one place and filtered', () => {
-      const source = fs.readFileSync(PRELOAD, 'utf8');
-      expect(/const ATOMCRAFTER_CLASSES = new Set\(\[/.test(source), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const tags = fs.readFileSync(
+        path.join(path.dirname(CANVAS_ENGINE), '..', '..', 'shared', 'inlineEditTags.ts'),
+        'utf8',
+      );
+      expect(/export const ATOMCRAFTER_CLASSES = new Set\(\[/.test(tags), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
       const raw = source.split('\n').filter((l) => /\[\.\.\.\w+\.classList\]/.test(l));
       expect(raw.length === 1 && /ownClasses/.test(raw[0]), ['and every reported class list is filtered through it', raw.join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('marked instance uses the same narrowing logic', () => {
-      const source = fs.readFileSync(PRELOAD, 'utf8');
+      const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
       const roots = source.slice(source.indexOf('const openedRoots'), source.indexOf('let openedEls'));
       expect(/focusRoots\(\)/.test(roots), ['the marked instance is the one the rest of the canvas narrows to', 'openedRoots works the instance out for itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const focus = source.slice(source.indexOf('const focusRoots'), source.indexOf('const inFocus'));

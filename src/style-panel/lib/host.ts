@@ -5,8 +5,8 @@
 // callers in lib/ and EmbedEditor.tsx don't need mass-migration in this pass;
 // they migrate when StylePanelContext is extracted in #499.
 
-import { useStyleStore } from '../useStyleStore'
-import type { HostData } from '../useStyleStore'
+import { isHostCallbackKey, useStyleStore } from '../useStyleStore'
+import type { HostCallbacks, HostData } from '../useStyleStore'
 
 export type HostNode = {
   id: string
@@ -27,9 +27,9 @@ export type SpacingHover = {
   labels: Record<string, string>
 }
 
-/** @deprecated Use HostData from useStyleStore directly. Alias kept for callers
- *  that migrate in #499. */
-export type HostState = HostData
+/** @deprecated Use HostData / HostCallbacks from useStyleStore directly. Alias
+ *  kept for callers that migrate in #499. */
+export type HostState = HostData & HostCallbacks
 
 export type UndoCommand = {
   label?: string
@@ -96,10 +96,20 @@ useStyleStore.subscribe(() => {
 })
 
 export function setHost(patch: Partial<HostState>): void {
-  useStyleStore.getState().setHostData(patch)
+  const data: Partial<HostData> = {}
+  const callbacks: Partial<HostCallbacks> = {}
+  for (const [k, v] of Object.entries(patch) as [keyof HostState, unknown][]) {
+    if (isHostCallbackKey(k)) {
+      ;(callbacks as Record<string, unknown>)[k] = v
+    } else {
+      ;(data as Record<string, unknown>)[k] = v
+    }
+  }
+  if (Object.keys(data).length) useStyleStore.getState().setHostData(data)
+  if (Object.keys(callbacks).length) useStyleStore.getState().setHostCallbacks(callbacks)
 }
 
-export function getHost(): HostData {
+export function getHost(): HostState {
   return useStyleStore.getState()
 }
 
