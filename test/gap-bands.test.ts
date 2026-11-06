@@ -7,13 +7,16 @@ import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Lift gapBandsFor out of preload.ts without running the full script.
+// Lift gapBandsFor out of the canvas engine without running the full script.
 function loadGapBandsFor(window: Window & typeof globalThis) {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'preload.ts'), 'utf8');
-  const start = src.indexOf('  const gapBandsFor = (el: Element, cs: CSSStyleDeclaration): GapBand[] => {');
-  if (start === -1) throw new Error('gapBandsFor not found in preload.ts — has it been renamed?');
-  const end = src.indexOf('\n  };', start);
-  const body = src.slice(start, end + '\n  };'.length);
+  const src = fs.readFileSync(
+    path.join(__dirname, '..', 'electron', 'canvas', 'canvasDomEngine.ts'),
+    'utf8',
+  );
+  const start = src.indexOf('const gapBandsFor = (el: Element, cs: CSSStyleDeclaration): GapBand[] => {');
+  if (start === -1) throw new Error('gapBandsFor not found in canvasDomEngine.ts — has it been renamed?');
+  const end = src.indexOf('\n};', start);
+  const body = src.slice(start, end + '\n};'.length);
   // The lifted snippet is real TypeScript (typed params, a GapBand[] return),
   // so it has to be stripped before `new Function` — that only ever runs JS.
   const { outputText } = ts.transpileModule(body, {
