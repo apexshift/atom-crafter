@@ -1,0 +1,173 @@
+// Pure tree-query functions over PageModel / Node. No React, no IPC.
+// These are read-only walks — they never mutate the tree.
+
+import { VOID_TAGS } from '../schema/elementSchemas.js';
+import { isInlineOnly } from '../ui/RichContent.jsx';
+import type { Node, PageModel } from './pageModel.js';
+
+// ---------------------------------------------------------------------------
+// Internal helpers (non-exported)
+// ---------------------------------------------------------------------------
+
+// Loops and conditionals render their children straight through, so a `slot`
+// under one is still read by whatever component sits above it.
+const SLOT_TRANSPARENT = new Set(["map", "cond", "branch", "chunk-group"]);
+
+// First element with this tag, depth-first. Used to land the selection on a
+// layout's <body> when it is opened: the html/head wrapper above it is not
+// what anyone came to edit, and <body> is the page's real root.
+function findElementByTag(
+  nodes: Node[] | null | undefined,
+  tag: string,
+): Node | null {
+  for (const n of nodes || []) {
+    if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
+    if (Array.isArray(n.children)) {
+      const found: Node | null = findElementByTag(n.children, tag);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// `data.map((item[, index]) => (` → its pieces, or null when the head is
+// hand-written code the loop editor can't model.
+function parseLoopHead(
+  head: unknown,
+): { data: string; item: string; index: string } | null {
+  const m = String(head || "").match(
+    /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/,
+  );
+  return m ? { data: m[1]!.trim(), item: m[2]!, index: m[3] || "" } : null;
+}
+
+// ---------------------------------------------------------------------------
+// Exported query functions
+// ---------------------------------------------------------------------------
+
+// Whether a subtree reads anything from the file it currently sits in — an
+// expression, a conditional, a loop, or a prop written as code. Moved into a
+// component, those names aren't in scope any more: `{title}` in a page reads
+// the page's `title`, and in Card.astro it reads nothing at all.
+export function usesPageScope(node: Node | null | undefined): boolean {
+  if (!node || typeof node !== "object") return false;
+  if (["expr", "cond", "map", "branch"].includes(node.kind)) return true;
+  for (const value of Object.values(node.props || {})) {
+    if (value && value.type === "expr") return true;
+  }
+  return (node.children || []).some(usesPageScope);
+}
+
+export type ParentList = { list: Node[]; index: number };
+
+export function findParentList(model: PageModel, id: string): ParentList | null {
+  const search = (list: Node[]): ParentList | null => {
+    const index = list.findIndex((n: Node) => n.id === id);
+    if (index !== -1) return { list, index };
+    for (const node of list) {
+      if (Array.isArray(node.children)) {
+        const found: ParentList | null = search(node.children);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return search(model.nodes);
+}
+
+export function isDescendantOf(candidateParent: Node, id: string): boolean {
+  if (!Array.isArray(candidateParent.children)) return false;
+  return (
+    !!findNodeById(candidateParent.children, id) || candidateParent.id === id
+  );
+}
+
+// Helper used only by isDescendantOf — mirrors the App.tsx findNodeById
+function findNodeById(nodes: Node[], id: string): Node | null {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    if (Array.isArray(n.children)) {
+      const found = findNodeById(n.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// The node whose children list holds `id` — null when it sits at the page root.
+export function findParentNode(nodes: Node[], id: string): Node | null {
+  for (const n of nodes) {
+    if (!Array.isArray(n.children)) continue;
+    if (n.children.some((c: Node) => c.id === id)) return n;
+    const found: Node | null = findParentNode(n.children, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+// The component (or layout) whose slots a node's `slot` attribute names,
+// looking past those pass-through wrappers. Null when the node lands in a
+// plain element or at the page root — nothing there reads a slot name.
+export function slotHostOf(model: PageModel, id: string): Node | null {
+  let node = findParentNode(model.nodes, id);
+  while (node && SLOT_TRANSPARENT.has(node.kind)) {
+    node = findParentNode(model.nodes, node.id);
+  }
+  return node && node.kind === "component" ? node : null;
+}
+
+// What a freshly opened component starts on: its <body> when it owns the
+// document (a layout), otherwise the first thing its markup renders.
+export function openingSelection(nodes: Node[] | null | undefined): Node | null {
+  const list = Array.isArray(nodes) ? nodes : [];
+  return findElementByTag(list, "body") || outermostNode(list);
+}
+
+// The outermost thing a page renders: its layout wrapper when it has one,
+// otherwise the first real node.
+export function outermostNode(nodes: Node[] | null | undefined): Node | null {
+  const list = Array.isArray(nodes) ? nodes : [];
+  return (
+    list.find((n: Node) => n.kind === "element" || n.kind === "component") ||
+    list[0] ||
+    null
+  );
+}
+
+// The loop variables in scope at a node: every enclosing map's item/index.
+export function loopVarsAt(nodes: Node[], id: string): string[] {
+  const vars: string[] = [];
+  const walk = (list: Node[], scope: string[]): boolean => {
+    for (const n of list) {
+      if (n.id === id) {
+        vars.push(...scope);
+        return true;
+      }
+      if (Array.isArray(n.children)) {
+        const next =
+          n.kind === "map"
+            ? [
+                ...scope,
+                ...[
+                  parseLoopHead(n.head)?.item,
+                  parseLoopHead(n.head)?.index,
+                ].filter((x): x is string => Boolean(x)),
+              ]
+            : scope;
+        if (walk(n.children, next)) return true;
+      }
+    }
+    return false;
+  };
+  walk(nodes, []);
+  return [...new Set(vars)];
+}
+
+// Whether the props panel would offer this node a Content field — the rich
+// inline editor over its words.
+export function holdsInlineText(node: Node | null | undefined): boolean {
+  if (!node || node.kind !== "element") return false;
+  if (VOID_TAGS.has(String(node.name).toLowerCase())) return false;
+  const kids = node.children;
+  return isInlineOnly(kids) || !Array.isArray(kids) || kids.length === 0;
+}

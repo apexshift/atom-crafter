@@ -12,6 +12,7 @@ import './panels/manager-views.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import PagesPanel from "./panels/PagesPanel.jsx";
 import PalettePanel from "./panels/PalettePanel.jsx";
+import { BusyOverlay, Toast } from "./workspace/WorkspaceOverlays.jsx";
 import LayoutsPanel from "./panels/LayoutsPanel.jsx";
 import StructurePanel from "./panels/StructurePanel.jsx";
 import {
@@ -104,6 +105,18 @@ import {
 import type { InsertSearchItem } from "./ui/InsertSearch.tsx";
 import type { CollectionInfo } from "./page/dataSuggest.js";
 import { isInlineOnly, domToNodes } from "./ui/RichContent.jsx";
+import {
+  usesPageScope,
+  findParentList,
+  type ParentList,
+  isDescendantOf,
+  findParentNode,
+  slotHostOf,
+  openingSelection,
+  outermostNode,
+  loopVarsAt,
+  holdsInlineText,
+} from "./page/pageModelQueries.js";
 import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
 import { isDataBound } from "./component-model/bindings.js";
 import { thenBranch } from "./git/branches.js";
@@ -356,8 +369,6 @@ function isComponentUsage(value: unknown): value is ComponentUsage {
   );
 }
 
-type ParentList = { list: Node[]; index: number };
-
 type CodeWin = {
   kind: "file";
   rel: string;
@@ -505,43 +516,7 @@ function findNodeById(
   return null;
 }
 
-// Returns {list, index} of the array containing the node.
-// Whether a subtree reads anything from the file it currently sits in — an
-// expression, a conditional, a loop, or a prop written as code. Moved into a
-// component, those names aren't in scope any more: `{title}` in a page reads
-// the page's `title`, and in Card.astro it reads nothing at all. Not something
-// to refuse over (the fix is a prop, and only the author knows its name) but
-// very much something to say out loud.
-function usesPageScope(node: Node | null | undefined): boolean {
-  if (!node || typeof node !== "object") return false;
-  if (["expr", "cond", "map", "branch"].includes(node.kind)) return true;
-  for (const value of Object.values(node.props || {})) {
-    if (value && value.type === "expr") return true;
-  }
-  return (node.children || []).some(usesPageScope);
-}
 
-function findParentList(model: PageModel, id: string): ParentList | null {
-  const search = (list: Node[]): ParentList | null => {
-    const index = list.findIndex((n: Node) => n.id === id);
-    if (index !== -1) return { list, index };
-    for (const node of list) {
-      if (Array.isArray(node.children)) {
-        const found: ParentList | null = search(node.children);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-  return search(model.nodes);
-}
-
-function isDescendantOf(candidateParent: Node, id: string): boolean {
-  if (!Array.isArray(candidateParent.children)) return false;
-  return (
-    !!findNodeById(candidateParent.children, id) || candidateParent.id === id
-  );
-}
 
 // Position (index trail) of a node in the tree, for re-selecting the
 // equivalent node after an external reload regenerates ids.
@@ -592,32 +567,6 @@ function nodeAtPath(
     list = Array.isArray(node.children) ? node.children : [];
   }
   return node;
-}
-
-// The node whose children list holds `id` — null when it sits at the page root.
-function findParentNode(nodes: Node[], id: string): Node | null {
-  for (const n of nodes) {
-    if (!Array.isArray(n.children)) continue;
-    if (n.children.some((c: Node) => c.id === id)) return n;
-    const found: Node | null = findParentNode(n.children, id);
-    if (found) return found;
-  }
-  return null;
-}
-
-// Loops and conditionals render their children straight through, so a `slot`
-// under one is still read by whatever component sits above it.
-const SLOT_TRANSPARENT = new Set(["map", "cond", "branch", "chunk-group"]);
-
-// The component (or layout) whose slots a node's `slot` attribute names,
-// looking past those pass-through wrappers. Null when the node lands in a
-// plain element or at the page root — nothing there reads a slot name.
-function slotHostOf(model: PageModel, id: string): Node | null {
-  let node = findParentNode(model.nodes, id);
-  while (node && SLOT_TRANSPARENT.has(node.kind)) {
-    node = findParentNode(model.nodes, node.id);
-  }
-  return node && node.kind === "component" ? node : null;
 }
 
 // What we know about a placed component, which may be imported under a local
@@ -712,45 +661,6 @@ function renameLoopVar(nodes: Node[], from: string, to: string): void {
   }
 }
 
-// First element with this tag, depth-first. Used to land the selection on a
-// layout's <body> when it is opened: the html/head wrapper above it is not
-// what anyone came to edit, and <body> is the page's real root.
-function findElementByTag(
-  nodes: Node[] | null | undefined,
-  tag: string,
-): Node | null {
-  for (const n of nodes || []) {
-    if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
-    if (Array.isArray(n.children)) {
-      const found: Node | null = findElementByTag(n.children, tag);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-// What a freshly opened component starts on: its <body> when it owns the
-// document (a layout), otherwise the first thing its markup renders. Leading
-// comments and text aren't what the file is about, so they're skipped; if
-// there's nothing else, the first node of any kind is better than nothing.
-function openingSelection(nodes: Node[] | null | undefined): Node | null {
-  const list = Array.isArray(nodes) ? nodes : [];
-  return findElementByTag(list, "body") || outermostNode(list);
-}
-
-// The outermost thing a page renders: its layout wrapper when it has one,
-// otherwise the first real node. A doctype line, a leading comment or stray
-// whitespace isn't what the page is about, so those are skipped — but any
-// node beats selecting nothing.
-function outermostNode(nodes: Node[] | null | undefined): Node | null {
-  const list = Array.isArray(nodes) ? nodes : [];
-  return (
-    list.find((n: Node) => n.kind === "element" || n.kind === "component") ||
-    list[0] ||
-    null
-  );
-}
-
 // A route is stored the way it identifies a page — slashless, so /de/hotel
 // and /de/hotel/ are the same entry however a link was typed. A URL is a
 // different thing: Astro's dev server serves exactly one of those spellings,
@@ -797,47 +707,6 @@ function parseLoopHead(
     /^([\s\S]*?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/,
   );
   return m ? { data: m[1].trim(), item: m[2], index: m[3] || "" } : null;
-}
-
-// The loop variables in scope at a node: every enclosing map's item/index.
-function loopVarsAt(nodes: Node[], id: string): string[] {
-  const vars: string[] = [];
-  const walk = (list: Node[], scope: string[]): boolean => {
-    for (const n of list) {
-      if (n.id === id) {
-        vars.push(...scope);
-        return true;
-      }
-      if (Array.isArray(n.children)) {
-        const next =
-          n.kind === "map"
-            ? [
-                ...scope,
-                ...[
-                  parseLoopHead(n.head)?.item,
-                  parseLoopHead(n.head)?.index,
-                ].filter((x): x is string => Boolean(x)),
-              ]
-            : scope;
-        if (walk(n.children, next)) return true;
-      }
-    }
-    return false;
-  };
-  walk(nodes, []);
-  return [...new Set(vars)];
-}
-
-// Whether the props panel would offer this node a Content field — the rich
-// inline editor over its words. The same test PropsPanel makes: children that
-// are all text and simple inline tags, or an element still empty and able to
-// hold text. Kept in step with it by hand; the two disagreeing would mean a
-// double-click that focuses a field which isn't there.
-function holdsInlineText(node: Node | null | undefined): boolean {
-  if (!node || node.kind !== "element") return false;
-  if (VOID_TAGS.has(String(node.name).toLowerCase())) return false;
-  const kids = node.children;
-  return isInlineOnly(kids) || !Array.isArray(kids) || kids.length === 0;
 }
 
 export default function App() {
@@ -5585,15 +5454,3 @@ export default function App() {
   );
 }
 
-function BusyOverlay({ message }: { message: string }) {
-  return (
-    <div className="busy-overlay">
-      <div className="spinner" />
-      <div>{message}</div>
-    </div>
-  );
-}
-
-function Toast({ toast }: { toast: PageToast }) {
-  return <div className={`toast ${toast.kind}`}>{toast.msg}</div>;
-}
