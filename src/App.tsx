@@ -129,7 +129,6 @@ import { onAssetRequest, clearAssetRequest } from "./asset/assetPick.js";
 import { isDataBound } from "./component-model/bindings.js";
 import { thenBranch } from "./git/branches.js";
 import { keepsSlot } from "./component-model/slotAttr.js";
-import { namesUsedIn, neededFrontmatter } from "./page/frontmatterMove.js";
 import { namesIn } from "./class/classAttr.js";
 import { toComponentName } from "./component-model/componentName.js";
 import { useInstanceProps } from "./selection/useInstanceProps.js";
@@ -242,11 +241,6 @@ import {
 } from "./shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../shared/shortcuts/registry.ts";
 import {
-  insertComponent,
-  pasteSubtree,
-  stripBindingsAt,
-  addClass,
-  setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
   serializeImportLines,
@@ -268,6 +262,16 @@ import { convertToComponent } from "./page/use-cases/convertToComponent.ts";
 import { unlinkComponentInstance } from "./page/use-cases/unlinkComponent.ts";
 import { createPage as createPageUseCase, deletePage as deletePageUseCase, movePage as movePageUseCase } from "./page/use-cases/pageCrud.ts";
 import { createFolder as createFolderUseCase, renameFolder as renameFolderUseCase, deleteFolder as deleteFolderUseCase } from "./page/use-cases/folderCrud.ts";
+import {
+  addClassToNode as addClassToNodeUseCase,
+  setAssetProp as setAssetPropUseCase,
+  insertComponent as insertComponentUseCase,
+  copyNode as copyNodeUseCase,
+  pasteNode as pasteNodeUseCase,
+  changeNodeKind as changeNodeKindUseCase,
+  changeLayout as changeLayoutUseCase,
+  type NodeClipboard,
+} from "./page/use-cases/structureEdits.ts";
 import {
   autoQueryName,
   collectionsInScope,
@@ -326,13 +330,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
 }
 
-type NodeClipboard = {
-  node: Node;
-  vars: string[];
-  frontmatter?: string;
-  imports?: PageModel["imports"];
-  pagePath?: string | null;
-};
 
 type ComponentUsage = ComponentUsageResult;
 
@@ -408,9 +405,6 @@ function asResolveMergeChoices(
   }
   return choices as GitResolveMergeRequest["choices"];
 }
-
-let idCounter = 1000;
-const newId = () => `c${idCounter++}`;
 
 // HTML elements that can never have children.
 const VOID_ELEMENTS = new Set([
@@ -588,25 +582,6 @@ function routeToPath(
     return /\.[^/]+$/.test(route) ? route : route + "/";
   if (trailingSlash === "never") return route.replace(/\/$/, "");
   return route; // 'ignore' — the default, and it serves either
-}
-
-// Chooses an import path matching the page's existing style: if it already
-// imports via a src alias (e.g. "@/components/X.astro"), reuse that alias
-// root for the new import; otherwise fall back to a relative path.
-function chooseImportPath(
-  model: PageModel,
-  { relative, srcRelative }: { relative?: string; srcRelative?: string },
-): string | undefined {
-  if (srcRelative) {
-    for (const imp of model.imports) {
-      if (imp.path.startsWith(".")) continue;
-      for (const marker of ["/components/", "/layouts/"]) {
-        const idx = imp.path.indexOf(marker);
-        if (idx > 0) return imp.path.slice(0, idx + 1) + srcRelative;
-      }
-    }
-  }
-  return relative;
 }
 
 // `data.map((item[, index]) => (` → its pieces, or null when the head is
@@ -891,7 +866,6 @@ export default function App() {
     duplicateNode,
     setNodeText,
     renameProp,
-    changeNodeKind: applyChangeNodeKind,
     changeElementTag,
     setComment,
     toggleElseBranch,
@@ -899,7 +873,6 @@ export default function App() {
     setExtraFrontmatter,
     setNodeContent,
     setNodeInline,
-    changeLayout: applyChangeLayout,
     undo,
     redo,
     historyTick,
@@ -1260,29 +1233,11 @@ export default function App() {
   const addComponent = useCallback( // [page-model]
     async (componentName: string, target: MoveTarget) => {
       const comp = insertables.find((c) => c.name === componentName);
-      const page = pageStateRef.current.currentPage;
-      if (!comp || !page || !comp.path) return;
-      const paths = await resolveImportPath(comp.path);
-      // A component whose default slot sits in a text context arrives with a
-      // word in it, the way an inserted <h1> or <p> does — something on the
-      // canvas to aim at. A wrapper whose slot holds blocks (ButtonWrapper,
-      // Section) comes in empty: a stray "Text" there is only ever deleted.
-      let nodeId = null;
-      applyMutation(
-        (model) => {
-          const result = insertComponent(model, {
-            name: comp.name,
-            target,
-            importPaths: paths,
-            slots: comp.slots,
-            slotText: !!comp.slotText,
-          });
-          nodeId = result.nodeId;
-          return result;
-        },
-        { immediate: true },
+      if (!comp || !comp.path) return;
+      await insertComponentUseCase(
+        { applyMutation, resolveImportPath, setSelectedId },
+        { insertable: comp, target },
       );
-      if (nodeId) setSelectedId(nodeId);
     },
     [insertables, applyMutation, resolveImportPath],
   );
@@ -1470,39 +1425,14 @@ export default function App() {
 
   const nodeClipboardRef = useRef<NodeClipboard | null>(null);
 
-  const cloneWithNewIds = (node: Node): Node => {
-    const clone = structuredClone(node);
-    const walk = (n: Node) => {
-      n.id = newId();
-      if (Array.isArray(n.children)) n.children.forEach(walk);
-    };
-    walk(clone);
-    return clone;
-  };
-
   const copyNode = useCallback( // [page-model]
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      const node = findNodeById(state.model.nodes, nodeId);
-      if (!node) return;
-      nodeClipboardRef.current = {
-        node: structuredClone(node),
-        // The loop variables this subtree may reference; pasting somewhere
-        // they don't exist has to drop those bindings.
-        vars: loopVarsAt(state.model.nodes, nodeId),
-        // And the code behind it. A `<Card options={jobs}/>` is not just its
-        // markup: `jobs` is a const on the page it was copied from, and pasted
-        // into another page it names nothing at all. Taken now rather than at
-        // paste time, because by then this page may not even be open.
-        frontmatter: state.model.extraFrontmatter || "",
-        imports: (state.model.imports || []).map((i) => ({
-          name: i.name,
-          path: i.path,
-        })),
-        pagePath: pageStateRef.current.currentPage?.path || null,
-      };
-      showToast(`Copied ${node.name || "text"}`, "success");
+      copyNodeUseCase(
+        { setClipboard: (clip) => { nodeClipboardRef.current = clip; }, showToast },
+        { model: state.model, nodeId, pagePath: pageStateRef.current.currentPage?.path ?? null },
+      );
     },
     [showToast],
   );
@@ -1515,99 +1445,16 @@ export default function App() {
     const clip = nodeClipboardRef.current;
     const state = pageStateRef.current.pageState;
     if (!clip || !state?.editable || !state.model) return;
-    const model = state.model;
-
-    // Everything the subtree reads: the components it renders and every name in
-    // the code hanging off it — `options={jobs}`, a loop's `posts.map`, a
-    // condition's test.
-    const names = namesUsedIn([clip.node]);
-    const knows = (nm: string) =>
-      model.imports.some((i) => i.name === nm) ||
-      new RegExp(`\\b${nm.replace(/\$/g, "\\$")}\\b`).test(
-        model.extraFrontmatter || "",
-      );
-    const missing = [...names].filter((nm) => !knows(nm));
-    // A component this project has is imported from where it actually lives,
-    // whatever the page it was copied from called it.
-    const resolved: { name: string; paths: ImportPaths }[] = [];
-    const byScan = new Set<string>();
-    for (const nm of missing) {
-      const target = insertables.find((c) => c.name === nm);
-      if (target?.path) {
-        byScan.add(nm);
-        resolved.push({
-          name: nm,
-          paths: await resolveImportPath(target.path),
-        });
-      }
-    }
-
-    // And what is left is the page's own code: an import of something that is
-    // not a component (an image, `getCollection`), or a `const` it declared.
-    // Both come across, and a declaration brings whatever it reads in turn.
-    const carried = neededFrontmatter({
-      names: missing.filter((nm) => !byScan.has(nm)),
-      frontmatter: clip.frontmatter || "",
-      imports: clip.imports || [],
-      has: knows,
-    });
-    const carriedImports: PageModel["imports"] = [];
-    for (const imp of carried.imports) {
-      // A relative path means something different from another page's folder.
-      let nextPath = imp.path;
-      if (clip.pagePath && String(imp.path || "").startsWith(".")) {
-        const toPage = pageStateRef.current.currentPage?.path;
-        if (toPage) {
-          const rb = await pageRepo.rebaseImport({
-            fromPagePath: clip.pagePath,
-            toPagePath: toPage,
-            spec: imp.path,
-          });
-          if (rb.ok) {
-            nextPath = rb.value.path;
-          }
-        }
-      }
-      carriedImports.push({ name: imp.name, path: nextPath || imp.path || "" });
-    }
-
-    const clone = cloneWithNewIds(clip.node);
-    const selId = selectedIdRef.current;
-    applyMutation(
-      (model) =>
-        pasteSubtree(model, {
-          node: clone,
-          selectedId: selId,
-          resolvedImports: resolved,
-          carriedImports,
-          statements: carried.statements,
-          insertables,
-        }),
-      { immediate: true },
-    );
-
-    // Pasted outside the loop it was copied from? Its bindings would throw.
-    applyMutation(
-      (model) => {
-        const inScope = loopVarsAt(model.nodes, clone.id);
-        const lost = (clip.vars || []).filter(
-          (v: string) => !inScope.includes(v),
-        );
-        return stripBindingsAt(model, clone.id, lost);
+    await pasteNodeUseCase(
+      { applyMutation, pageRepo, resolveImportPath, showToast, setSelectedId },
+      {
+        clipboard: clip,
+        model: state.model,
+        selectedId: selectedIdRef.current,
+        currentPagePath: pageStateRef.current.currentPage?.path ?? null,
+        insertables,
       },
-      { immediate: true },
     );
-    setSelectedId(clone.id);
-    const brought = [
-      ...carriedImports.map((i) => i.name),
-      ...carried.statements.map((s) => s.name),
-    ];
-    if (brought.length) {
-      showToast(
-        `Brought ${brought.map((n) => `\`${n}\``).join(", ")} across from the page it was copied from.`,
-        "info",
-      );
-    }
   }, [applyMutation, insertables, resolveImportPath, showToast]);
 
   // ----------------------------------------------------------------
@@ -2133,11 +1980,7 @@ export default function App() {
   // understand to extend, so that one is said out loud rather than dropped.
   const addClassToNode = useCallback( // [page-model]
     (nodeId: string, className: string) => {
-      const clean = String(className || "").trim();
-      if (!nodeId || !clean) return;
-      applyMutation((model) => addClass(model, nodeId, clean), {
-        immediate: true,
-      });
+      addClassToNodeUseCase({ applyMutation }, { nodeId, className });
     },
     [applyMutation],
   );
@@ -2154,119 +1997,37 @@ export default function App() {
   const setAssetProp = useCallback( // [page-model]
     async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
-      if (!state?.editable || !state.model || !page) return;
-      if (!isRecord(picked) || typeof picked.rel !== "string") return;
-      const withoutRoot = picked.rel.split("/").slice(1).join("/");
-      if (picked.root !== "src") {
-        setProp(
-          nodeId,
-          propName,
-          { type: "string", value: "/" + withoutRoot },
-          true,
-        );
-        return;
-      }
-      const abs =
-        typeof picked.abs === "string"
-          ? picked.abs
-          : `${projectRef.current?.path || ""}/${picked.rel}`;
-      const ipr = await pageRepo.importPathFor({
-        pagePath: page.path,
-        targetPath: abs,
-        projectPath: projectRef.current?.path,
-      });
-      if (!ipr.ok) return;
-      const paths: ImportPaths = {
-        relative: ipr.value.relative,
-        ...(ipr.value.srcRelative != null ? { srcRelative: ipr.value.srcRelative } : {}),
-      };
-      // Reuse the binding if this file is already imported — importing the
-      // same asset twice under two names is just noise. Picking a second
-      // image over a first leaves the first one's import behind with nothing
-      // pointing at it (pruneImports inside the mutation).
-      applyMutation(
-        (model) =>
-          setSrcAssetProp(model, {
-            nodeId,
-            propName,
-            paths,
-            withoutRoot,
-          }),
-        { immediate: true },
+      if (!state?.editable || !state.model || !page?.path) return;
+      await setAssetPropUseCase(
+        { applyMutation, pageRepo },
+        { nodeId, propName, picked, pagePath: page.path, projectPath: projectRef.current?.path },
       );
     },
-    [applyMutation, setProp],
+    [applyMutation],
   );
 
   const changeNodeKind = useCallback( // [page-model]
     async (nodeId: string, newTag: string) => {
-      const name = String(newTag || "").trim();
-      if (!/^[A-Z][\w$]*$/.test(name)) return false;
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return false;
-      const already = (state.model.imports || []).some((i) => i.name === name);
-      const comp = insertables.find((c) => c.name === name);
-      const asset = ASTRO_ASSETS.some((a) => a.name === name);
-      if (!already && !comp && !asset) return false;
-      const paths =
-        comp && !already ? await resolveImportPath(comp.path) : null;
-      applyChangeNodeKind(
-        nodeId,
-        name,
-        paths
-          ? {
-              importPath:
-                chooseImportPath(state.model, paths) || paths.relative || "",
-            }
-          : undefined,
+      return changeNodeKindUseCase(
+        { applyMutation, resolveImportPath },
+        { nodeId, newTag, model: state.model, insertables },
       );
-      return true;
     },
-    [insertables, resolveImportPath, applyChangeNodeKind],
+    [insertables, resolveImportPath, applyMutation],
   );
 
-  const layoutSeq = useRef(0);
   const changeLayout = useCallback( // [page-model]
     async (layoutName: string) => {
-      const seq = ++layoutSeq.current;
-      const format = pageStateRef.current.pageState?.model?.format;
-      const isMd = format === "md" || format === "mdx";
-      if (isMd) {
-        const layout = layoutName
-          ? scan.layouts.find((l) => l.name === layoutName)
-          : null;
-        if (layoutName && !layout) return;
-        const rel = layout
-          ? (await resolveImportPath(layout.path)).relative
-          : null;
-        if (seq !== layoutSeq.current) return;
-        applyChangeLayout(
-          layoutName && layout
-            ? {
-                name: layout.name,
-                importPath: rel || "",
-                relativePath: rel || "",
-              }
-            : null,
-        );
-        return;
-      }
-      if (!layoutName) {
-        applyChangeLayout(null);
-        return;
-      }
-      const layout = scan.layouts.find((l) => l.name === layoutName);
-      if (!layout) return;
-      const paths = await resolveImportPath(layout.path);
-      if (seq !== layoutSeq.current) return;
       const model = pageStateRef.current.pageState?.model;
       if (!model) return;
-      applyChangeLayout({
-        name: layout.name,
-        importPath: chooseImportPath(model, paths) || paths.relative || "",
-      });
+      await changeLayoutUseCase(
+        { applyMutation, resolveImportPath, setSelectedId },
+        { layoutName, model, format: model.format, layouts: scan.layouts },
+      );
     },
-    [scan.layouts, resolveImportPath, applyChangeLayout],
+    [scan.layouts, resolveImportPath, applyMutation],
   );
 
   // ----------------------------------------------------------------
