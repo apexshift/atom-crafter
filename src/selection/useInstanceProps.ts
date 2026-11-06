@@ -1,3 +1,4 @@
+// consumer: instance-prop derivation hook extracted from App.tsx (#681).
 import { useState, useEffect } from "react";
 import { usePageStore } from "../page/usePageStore.js";
 import { pageRepo } from "../repos/pageRepo.js";

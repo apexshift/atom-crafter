@@ -1,3 +1,4 @@
+// consumer: page-model tree queries extracted from App.tsx (#678).
 // Pure tree-query functions over PageModel / Node. No React, no IPC.
 // These are read-only walks — they never mutate the tree.
 
