@@ -135,7 +135,7 @@ describe('overlay label while editing', () => {
   });
 
   test('the edit-ring class is filtered from reported classes, so it never becomes the name', () => {
-    const source = fs.readFileSync(new URL('../electron/preload.ts', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../electron/canvas/canvasDomEngine.ts', import.meta.url), 'utf8');
     const list = source.match(/const ATOMCRAFTER_CLASSES = new Set\(\[([^\]]*)\]/)?.[1] ?? '';
     expect(list).toContain("'avb-edit-active'");
   });
