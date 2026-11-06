@@ -126,7 +126,7 @@ import { keepsSlot } from "./component-model/slotAttr.js";
 import { namesUsedIn, neededFrontmatter } from "./page/frontmatterMove.js";
 import { namesIn } from "./class/classAttr.js";
 import { toComponentName } from "./component-model/componentName.js";
-import { resolveInstanceProps } from "./component-model/instanceProps.js";
+import { useInstanceProps } from "./selection/useInstanceProps.js";
 import { propsForExtraction } from "./component-model/extractProps.js";
 import TerminalDock from "./panels/TerminalDock.jsx";
 import CodeDock from "./panels/CodeDock.jsx";
@@ -3356,59 +3356,7 @@ export default function App() {
   // field showing `{heading}` could not say what heading was. The instance
   // says: it is in the file this one was opened from, at the focused path, and
   // the page's own scope is what its expressions come to.
-  const [instanceProps, setInstanceProps] = useState<Record< // [selection]
-    string,
-    unknown
-  > | null>(null);
-  const focusOf =
-    currentPage?.kind === "component" ? currentPage.focusPath : null;
-  const hostFile = editStack.length > 1 ? editStack[0] : null;
-  useEffect(() => {
-    if (!focusOf || !hostFile || !hostFile.path) {
-      setInstanceProps(null);
-      return undefined;
-    }
-    const hostFilePath = hostFile.path;
-    let dropped = false;
-    void (async () => {
-      try {
-        const rh = await pageRepo.read(hostFilePath);
-        const hostModel =
-          rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
-        if (dropped || !hostModel) return;
-        const trail = (String(focusOf).split("|").pop() || "0")
-          .split(".")
-          .map(Number);
-        const instance = nodeAtPath(hostModel.nodes, trail);
-        if (!instance) {
-          setInstanceProps(null);
-          return;
-        }
-        // The scope at the instance: the file's frontmatter, and the loops
-        // around it — `project` inside `projects.map(…)` is what its props are
-        // written against.
-        const chain = ancestorChain(hostModel.nodes, instance.id) || [];
-        setInstanceProps(
-          resolveInstanceProps(instance, {
-            frontmatter: hostModel.extraFrontmatter || "",
-            imports: hostModel.imports || [],
-            ancestorHeads: chain
-              .slice(0, -1)
-              .filter((n) => n.kind === "map")
-              .map((n) => n.head)
-              .filter((h): h is string => typeof h === "string"),
-            collectionSamples,
-            collections,
-          }),
-        );
-      } catch {
-        if (!dropped) setInstanceProps(null);
-      }
-    })();
-    return () => {
-      dropped = true;
-    };
-  }, [focusOf, hostFile?.path, collectionSamples, collections]);
+  const instanceProps = useInstanceProps(); // [selection]
 
   // Link settings (href fields): pages to link to and the ids on this page
   // that anchor links can target.
