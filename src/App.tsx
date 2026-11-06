@@ -27,11 +27,9 @@ import {
   rendersOwnElement,
 } from "./class/liveClasses.js";
 import { setSoundEnabled, clickNote } from "./ui/sound.js";
-import {
-  createPreviewWatch,
-  type PreviewProbeResult,
-} from "./shell/previewRecovery.js";
-import { tellCanvas } from "./canvas/canvasQuery.js";
+import { Titlebar } from "./shell/Titlebar.tsx";
+import { useDevServer } from "./shell/useDevServer.ts";
+import { usePreviewRecovery } from "./shell/usePreviewRecovery.ts";
 import PropsPanel from "./panels/PropsPanel.tsx";
 import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
 import StylePanel from "./panels/StylePanel.jsx";
@@ -77,7 +75,6 @@ import {
   selectInsertOpen,
   selectShortcutsOpen,
   selectCommandPaletteOpen,
-  selectUrlDraft,
   selectCreateRequest,
   selectAssetPick,
   selectWpCollectionMeta,
@@ -96,7 +93,6 @@ import {
 } from "./panels/propSchemaGate.ts";
 import CodeWindow from "./ui/CodeWindow.jsx";
 import PageSwitcher from "./ui/PageSwitcher.jsx";
-import DynamicPicker from "./ui/DynamicPicker.jsx";
 import {
   ASTRO_ASSETS,
   astroAsset as astroAssetDef,
@@ -300,7 +296,6 @@ import {
 } from "./page/dataSuggest.js";
 import {
   PreviewIcon,
-  RefreshIcon,
   ExternalIcon,
   ChevronLeftIcon,
   ElementComponentIcon,
@@ -736,16 +731,8 @@ const handleBreakpointPause: CanvasStore['pauseBreakpointAction'] = (id, paused)
 const handleBreakpointDelete: CanvasStore['deleteBreakpointAction'] = (id) =>
   useCanvasStore.getState().deleteBreakpointAction(id);
 
-const setDevUrl: WorkspaceStore['setDevUrl'] = (url) => useWorkspaceStore.getState().setDevUrl(url);
 const setTrailingSlash: WorkspaceStore['setTrailingSlash'] = (s) =>
   useWorkspaceStore.getState().setTrailingSlash(s);
-const setDevStatus: WorkspaceStore['setDevStatus'] = (s) =>
-  useWorkspaceStore.getState().setDevStatus(s);
-const setDevLog: WorkspaceStore['setDevLog'] = (log) => useWorkspaceStore.getState().setDevLog(log);
-const appendDevLog: WorkspaceStore['appendDevLog'] = (chunk) =>
-  useWorkspaceStore.getState().appendDevLog(chunk);
-const setDevDiag: WorkspaceStore['setDevDiag'] = (diag) =>
-  useWorkspaceStore.getState().setDevDiag(diag);
 const setCmsRel: WorkspaceStore['setCmsRel'] = (rel) => useWorkspaceStore.getState().setCmsRel(rel);
 const setContentName: WorkspaceStore['setContentName'] = (name) =>
   useWorkspaceStore.getState().setContentName(name);
@@ -781,8 +768,6 @@ const setShortcutsOpen: WorkspaceStore['setShortcutsOpen'] = (open) =>
   useWorkspaceStore.getState().setShortcutsOpen(open);
 const setCommandPaletteOpen: WorkspaceStore['setCommandPaletteOpen'] = (open) =>
   useWorkspaceStore.getState().setCommandPaletteOpen(open);
-const setUrlDraft: WorkspaceStore['setUrlDraft'] = (draft) =>
-  useWorkspaceStore.getState().setUrlDraft(draft);
 const bumpCreateRequest: WorkspaceStore['bumpCreateRequest'] = () =>
   useWorkspaceStore.getState().bumpCreateRequest();
 const setAssetPick: WorkspaceStore['setAssetPick'] = (req) =>
@@ -866,7 +851,6 @@ export default function App() {
   const insertOpen = useWorkspaceStore(selectInsertOpen);
   const shortcutsOpen = useWorkspaceStore(selectShortcutsOpen);
   const commandPaletteOpen = useWorkspaceStore(selectCommandPaletteOpen);
-  const urlDraft = useWorkspaceStore(selectUrlDraft);
   const createRequest = useWorkspaceStore(selectCreateRequest);
   const assetPick = useWorkspaceStore(selectAssetPick);
   const wpCollectionMeta = useWorkspaceStore(selectWpCollectionMeta);
@@ -930,22 +914,6 @@ export default function App() {
   // Toasts & events
   // ----------------------------------------------------------------
 
-  // Why the dev server isn't running (missing Node, a Node too old for the
-  // project's Astro, uninstalled deps). Only asked for once it has failed —
-  // the answer is what the offline pane explains instead of a raw log.
-  // projectRef is declared further down, but this only reads it when called.
-  const diagnose = useCallback(() => { // [dev-server]
-    const p = projectRef.current?.path;
-    if (!p) return;
-    ipc.dev.diagnose(p).then((r) => {
-      if (!r.ok || !isRecord(r.value)) {
-        setDevDiag(null);
-        return;
-      }
-      setDevDiag(r.value);
-    });
-  }, []);
-
   // `picked` is passed as literal true by the pick itself — the Cancel button
   // hands this its click event, which must not read as a pick.
   const endAssetPick = useCallback((picked?: boolean | Event) => { // [workspace]
@@ -985,6 +953,9 @@ export default function App() {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
+
+  const { startPreview, goToUrl } = useDevServer({ showToast });
+  usePreviewRecovery(livePathRef);
 
   const persistPage = usePageStore.getState().persistPage;
   const persistSource = usePageStore.getState().persistSource;
@@ -1203,134 +1174,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggleIdeMode, saveIdeBuffer, ideController]);
 
-  useEffect(() => { // [dev-server]
-    const offProgress = ipc.dev.onProgress((data: unknown) => {
-      const message = isRecord(data) ? data.message : undefined;
-      setBusy(typeof message === "string" ? message : null);
-    });
-    const offExit = ipc.dev.onExit((data: unknown) => {
-      const log =
-        isRecord(data) && typeof data.log === "string" ? data.log : null;
-      setDevStatus("off");
-      setDevUrl(null);
-      if (log) {
-        setDevLog(log);
-      }
-      diagnose();
-    });
-    const offLog = ipc.dev.onLog((chunk) => {
-      appendDevLog(chunk);
-    });
-    return () => {
-      offProgress();
-      offExit();
-      offLog();
-    };
-  }, []);
-
-  // ----------------------------------------------------------------
-  // Recovering the preview after a compile error
-  // ----------------------------------------------------------------
-  //
-  // See src/previewRecovery.js for what this is for and why it asks the server
-  // rather than reading the error screen or the log.
-  //
-  // The route is read through `livePathRef` rather than named as a dependency:
-  // it is assigned far below this hook, so a dep array mentioning it reads it
-  // before its declaration and the whole app throws (see test/app-renders.js,
-  // which is here because that has happened before). The ref is current by the
-  // time a probe actually runs, and the watch has no reason to be rebuilt just
-  // because the route changed.
-  useEffect(() => { // [dev-server]
-    if (!devUrl) return undefined;
-    // Both of these arrive with the main process, which does not reload when the
-    // renderer does (see VITE_DEV_SERVER_URL): a renderer newer than the bridge
-    // would call undefined and take the app down with it. Absent means there is
-    // nothing to ask, which is the same answer as having no dev server.
-    if (!ipc.dev.canProbe()) {
-      return undefined;
-    }
-    const watch = createPreviewWatch({
-      probe: async (): Promise<PreviewProbeResult> => {
-        const r = await ipc.dev.probePage(
-          devUrl + (livePathRef.current || "/"),
-        );
-        if (r.ok && isRecord(r.value) && typeof r.value.ok === "boolean") {
-          return { ok: r.value.ok };
-        }
-        return { ok: false };
-      },
-      onRecover: () => setRefreshKey((k) => k + 1),
-    });
-    // Every write the app makes, plus every change made outside it.
-    const offWrite = pageRepo.onMaybeChanged((d: unknown) => {
-      watch.poke();
-      // A change from outside the app — an editor, a script, a checkout. The
-      // canvas normally hears about it over the dev server's HMR socket, and
-      // when that socket has gone quiet (a dev server restarted under a canvas
-      // that stayed open, a machine that slept) nothing says so: the page just
-      // stops updating and the only way to see an edit is the refresh button.
-      // The app's own watcher saw this change, so it says it directly too.
-      if (isRecord(d) && d.external) tellCanvas({ type: "avb:patch-now" });
-      // `<style>` text changed in a persisted .astro file (dock or styles
-      // panel). Morph does not re-fetch already-loaded style modules, so
-      // ask the canvas to patch them from a fresh no-store fetch.
-      if (isRecord(d) && d.styles) tellCanvas({ type: "avb:reload-styles" });
-    });
-    return () => {
-      offWrite();
-      watch.stop();
-    };
-  }, [devUrl]);
-
-  // ----------------------------------------------------------------
-  // Project lifecycle
-  // ----------------------------------------------------------------
-
-  const startPreview = useCallback( // [dev-server]
-    async (projectPath: string) => {
-      setDevStatus("starting");
-      const result = await ipc.dev.startServer(projectPath);
-      if (!result.ok) {
-        setDevStatus("off");
-        setBusy(null);
-        showToast(
-          `Preview failed to start — see the log in the preview area.`,
-          "error",
-        );
-        const msg = cleanError(new Error(result.error.message));
-        setDevLog(msg);
-        diagnose();
-        return;
-      }
-      const value = isRecord(result.value) ? result.value : {};
-      const url = typeof value.url === "string" ? value.url : "";
-      const external = Boolean(value.external);
-      const resolved =
-        typeof value.trailingSlash === "string"
-          ? value.trailingSlash
-          : undefined;
-      setDevUrl(url);
-      if (resolved) setTrailingSlash(resolved);
-      setDevStatus("on");
-      setDevDiag(null);
-      if (external) {
-        showToast(
-          `Reusing the dev server already running for this project (${url}) — canvas outlines need the app's own server, so stop that one to enable them.`,
-          "info",
-        );
-      }
-      // Keep the start screen's picture of this project current in the
-      // background, using the server that just came up rather than asking
-      // for a second one — a few seconds in, so it doesn't compete with the
-      // canvas's own first load for the same server.
-      setTimeout(() => {
-        ipc.recents.refreshThumb({ projectPath, url, background: true });
-      }, 6000);
-    },
-    [showToast, diagnose],
-  );
-
   // Wire the page store with external deps once on mount (after startPreview is defined).
   useEffect(() => {
     usePageStore.getState().wire({
@@ -1403,34 +1246,6 @@ export default function App() {
       offOpen?.();
     };
   }, []);
-
-  // Enter in the URL bar. A route names a page file, so this switches the
-  // editor to it rather than pointing the canvas somewhere the panels know
-  // nothing about — the model and the canvas showing different pages is the
-  // one state the app can't represent.
-  const goToUrl = useCallback( // [page-model]
-    (typed: string) => {
-      setUrlDraft(null);
-      const raw = String(typed || "").trim();
-      if (!raw) return;
-      // Accept a full URL or a bare path.
-      let route = raw;
-      const m = raw.match(/^https?:\/\/[^/]+(\/.*)?$/i);
-      if (m) route = m[1] || "/";
-      if (!route.startsWith("/")) route = "/" + route;
-      route = route.replace(/\?.*$|#.*$/, "");
-      const norm = (r: string) => (r !== "/" ? r.replace(/\/$/, "") : r);
-      const page = (scan.pages || []).find(
-        (p) => norm(p.route) === norm(route),
-      );
-      if (page) {
-        selectPage(page);
-        return;
-      }
-      showToast(`No page matches ${route}`, "error");
-    },
-    [scan.pages, showToast, selectPage],
-  );
 
   // Drill into a component: its own file becomes the edited document, and the
   // stack remembers what to come back to (pages and components alike, so
@@ -3750,65 +3565,27 @@ export default function App() {
                   onSelect={selectPage}
                 />
               )}
-              <div className="url-group">
-                <span
-                  className={`status-dot ${devStatus === "on" ? "on" : devStatus === "starting" ? "starting" : "off"}`}
-                  title={`Dev server: ${devStatus}`}
-                />
-                <ShortcutTooltip commandId="reloadPreview" side="bottom">
-                  <button
-                    className="ghost"
-                    disabled={!liveUrl}
-                    onClick={() => setRefreshKey((k) => k + 1)}
-                  >
-                    <RefreshIcon size={13} />
-                  </button>
-                </ShortcutTooltip>
-                {/* A real input, not a label: the URL is something you copy out and
-                  something you type a route into. Focus selects it all, so one
-                  click and ⌘C gets the whole thing. */}
-                <input
-                  className="url"
-                  spellCheck={false}
-                  value={urlDraft ?? liveUrl ?? ""}
-                  placeholder={
-                    devStatus === "starting"
-                      ? "Starting Astro dev server…"
-                      : "Preview offline"
-                  }
-                  readOnly={!liveUrl}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => setUrlDraft(e.target.value)}
-                  onBlur={() => setUrlDraft(null)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setUrlDraft(null);
-                      e.currentTarget.blur();
-                      return;
-                    }
-                    if (e.key !== "Enter") return;
-                    e.currentTarget.blur();
-                    goToUrl(e.currentTarget.value);
-                  }}
-                />
-                {/* Which entry of a dynamic route the canvas is showing. The template
-                  is what gets edited either way — this only changes the data it's
-                  rendered against. */}
-                {patternRoute?.includes("[") && (
-                  <DynamicPicker
-                    entries={dynamicPaths.map((e) => ({
-                      label:
-                        typeof e.label === "string"
-                          ? e.label
-                          : String(e.route || ""),
-                    }))}
-                    index={dynamicIndex}
-                    onPick={setDynamicIndex}
-                    error={dynamicError}
-                    pattern={patternRoute}
-                  />
-                )}
-              </div>
+              <Titlebar
+                liveUrl={liveUrl}
+                onGoToUrl={goToUrl}
+                onRefresh={() => setRefreshKey((k) => k + 1)}
+                dynamic={
+                  patternRoute?.includes("[")
+                    ? {
+                        pattern: patternRoute,
+                        entries: dynamicPaths.map((e) => ({
+                          label:
+                            typeof e.label === "string"
+                              ? e.label
+                              : String(e.route || ""),
+                        })),
+                        index: dynamicIndex,
+                        onPick: setDynamicIndex,
+                        error: dynamicError,
+                      }
+                    : null
+                }
+              />
               <ShortcutTooltip commandId="showTours" side="bottom">
                 <button
                   ref={compassButtonRef}
