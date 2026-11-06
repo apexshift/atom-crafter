@@ -1,0 +1,23 @@
+// consumer: Manager body for the Layouts view
+import LayoutsPanel from '../LayoutsPanel.tsx';
+import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { usePageStore, selectScan } from '../../page/usePageStore.ts';
+
+function LayoutsBody() {
+  const scan = usePageStore(selectScan);
+  const { insertNamedComponent, beginNavigatorDrag } = useEditorPanel();
+  return (
+    <LayoutsPanel
+      layouts={scan.layouts}
+      onInsert={insertNamedComponent}
+      onDragBegin={beginNavigatorDrag}
+    />
+  );
+}
+
+ManagerBodyRegistry.register({
+  id: 'layouts',
+  title: <h2>Layouts</h2>,
+  render: () => <LayoutsBody />,
+});

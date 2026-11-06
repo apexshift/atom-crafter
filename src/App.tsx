@@ -9,11 +9,7 @@ import React, {
 import './panels/Panel.css';
 import './panels/manager-views.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
-import PagesPanel from "./panels/PagesPanel.jsx";
-import PalettePanel from "./panels/PalettePanel.jsx";
 import { BusyOverlay, Toast, StaleClassesGuard } from "./workspace/WorkspaceOverlays.jsx";
-import LayoutsPanel from "./panels/LayoutsPanel.jsx";
-import StructurePanel from "./panels/StructurePanel.jsx";
 import {
   isInlineRun,
   noteIndexAbove,
@@ -30,13 +26,13 @@ import { setSoundEnabled, clickNote } from "./ui/sound.js";
 import { Titlebar } from "./shell/Titlebar.tsx";
 import { useDevServer } from "./shell/useDevServer.ts";
 import { usePreviewRecovery } from "./shell/usePreviewRecovery.ts";
-import PropsPanel from "./panels/PropsPanel.tsx";
-import ComponentPropertiesPanel from "./panels/ComponentPropertiesPanel.tsx";
-import StylePanel from "./panels/StylePanel.jsx";
 import PreviewPane from "./panels/PreviewPane.jsx";
 import { clientDirectiveOf } from "./panels/astroMeta.ts";
 import GitChip from "./panels/GitChip.jsx";
-import HistoryPanel, { relativeTime } from "./panels/HistoryPanel.jsx";
+import { relativeTime } from "./panels/HistoryPanel.jsx";
+import { EditorPanelProvider, type EditorPanelContextValue } from "./panels/editorPanelContext.tsx";
+import { ManagerViewHost, InspectorViewHost } from "./panels/PanelBodyHost.tsx";
+import { asPageNode } from "./panels/panelAdapters.ts";
 import { ConfirmHost, confirmDialog } from "./ui/ConfirmDialog.jsx";
 import {
   mergeBranchAction,
@@ -106,16 +102,9 @@ import { BY_ID as TOUR_BY_ID } from "../shared/tours/tours.ts";
 import { resolveStep } from "./tours/tourEngine.ts";
 import { useTourStore, _tourCompletionStore } from "./tours/useTourStore.ts";
 import { useTourSync } from "./tours/useTourSync.ts";
-import AssetsPanel from "./panels/AssetsPanel.jsx";
-import CmsPanel, { type WpCollectionMeta } from "./panels/CmsPanel.jsx";
 import CmsView from "./panels/CmsView.jsx";
 import ContentView from "./panels/ContentView.jsx";
 import WpCollectionView from "./panels/WpCollectionView.jsx";
-import VariablesPanel from "./panels/VariablesPanel.jsx";
-import FrameworkPanel from "./panels/FrameworkPanel.jsx";
-import IntegrationsPanel from "./panels/IntegrationsPanel.jsx";
-import DataSourcesPanel from "./panels/DataSourcesPanel.jsx";
-import SiteMapPanel from "./panels/SiteMapPanel.jsx";
 import VariablesView from "./panels/VariablesView.jsx";
 import {
   getElementSchema,
@@ -195,9 +184,6 @@ import { useUndoShortcuts } from './page/useUndoShortcuts';
 import {
   useSelectionStore,
   selectSelectedId,
-  selectRevealTick,
-  selectClassFocus,
-  selectContentFocus,
   type SelectionStore,
 } from './selection/useSelectionStore';
 import type { GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
@@ -343,54 +329,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
 }
 
-function asHostModel(
-  value: unknown,
-):
-  | { nodes?: import("./style-panel/lib/host.ts").HostNode[] }
-  | null
-  | undefined {
-  if (value == null) return value;
-  if (!isRecord(value)) return null;
-  return value as { nodes?: import("./style-panel/lib/host.ts").HostNode[] };
-}
-
-function asPropsNode(
-  value: unknown,
-): import("./panels/PropsPanel.tsx").PropsNode | null | undefined {
-  if (value == null) return value;
-  if (!isRecord(value)) return null;
-  if (typeof value.id !== "string" || typeof value.kind !== "string")
-    return null;
-  const node: import("./panels/PropsPanel.tsx").PropsNode = {
-    id: value.id,
-    kind: value.kind,
-  };
-  if (typeof value.name === "string") node.name = value.name;
-  if (typeof value.value === "string") node.value = value.value;
-  if (typeof value.test === "string") node.test = value.test;
-  if (typeof value.head === "string") node.head = value.head;
-  if (typeof value.astroAsset === "boolean") node.astroAsset = value.astroAsset;
-  if (isRecord(value.props))
-    node.props =
-      value.props as import("./panels/PropsPanel.tsx").PropsNode["props"];
-  if (Array.isArray(value.children))
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    node.children = (value.children as unknown[])
-      .map(asPropsNode)
-      .filter(
-        (n): n is NonNullable<ReturnType<typeof asPropsNode>> => n != null,
-      ) as import("./panels/PropsPanel.tsx").PropsNode["children"];
-  return node;
-}
-
-function asBindCtx(
-  value: unknown,
-): import("./panels/propBindings.tsx").BindCtx | undefined {
-  if (value == null) return undefined;
-  if (!isRecord(value)) return undefined;
-  return value as import("./panels/propBindings.tsx").BindCtx;
-}
-
 type NodeClipboard = {
   node: Node;
   vars: string[];
@@ -472,15 +410,6 @@ function asResolveMergeChoices(
     throw new Error("Invalid merge choice");
   }
   return choices as GitResolveMergeRequest["choices"];
-}
-
-function asPageNode(value: unknown): Node | null {
-  if (!isRecord(value)) return null;
-  // id is not required — setNodeInline regenerates all ids via withIds().
-  // RichContent.onChange emits id-less nodes (id?: string); dropping them
-  // here caused inline content edits to be silently discarded (#622).
-  if (typeof value.kind !== "string") return null;
-  return value as Node;
 }
 
 let idCounter = 1000;
@@ -698,8 +627,6 @@ function parseLoopHead(
 // compositor does not subscribe to action identity.
 const setSelectedId: SelectionStore['setSelectedId'] = (id) =>
   useSelectionStore.getState().setSelectedId(id);
-const setHoverNodeId: SelectionStore['setHoverNodeId'] = (id) =>
-  useSelectionStore.getState().setHoverNodeId(id);
 const setRevealTick: SelectionStore['setRevealTick'] = (fn) =>
   useSelectionStore.getState().setRevealTick(fn);
 const setClassFocus: SelectionStore['setClassFocus'] = (fn) =>
@@ -815,9 +742,6 @@ function useWriteReloadedSelection(seq: number, id: string | null) {
 
 export default function App() {
   const selectedId = useSelectionStore(selectSelectedId);
-  const revealTick = useSelectionStore(selectRevealTick);
-  const classFocus = useSelectionStore(selectClassFocus);
-  const contentFocus = useSelectionStore(selectContentFocus);
 
   const device = useCanvasStore(selectDevice);
   const breakpoints = useCanvasStore(selectBreakpoints);
@@ -3522,6 +3446,287 @@ export default function App() {
     }
   };
 
+  const panelCtx: EditorPanelContextValue = {
+    showToast,
+    flushSave,
+    pathFor,
+    setManagerView,
+    insertNamedComponent: (name) => {
+      const state = pageStateRef.current.pageState;
+      const target =
+        state?.editable && state.model
+          ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, {
+              type: "component",
+              name,
+            })
+          : null;
+      void addComponent(name, target);
+    },
+    beginNavigatorDrag: () => setManagerView("manager", "navigator"),
+    openComponentAtNode: (name, nodeId) => {
+      void openComponent(name, pathFor(nodeId));
+    },
+    openComponentFile: (name, filePath) => {
+      void openComponent(name, undefined, 0, filePath);
+    },
+    applyLayout: (layout: unknown) => {
+      if (typeof layout === "string") void changeLayout(layout);
+      else if (layout == null) void changeLayout("");
+    },
+    selectPage,
+    selectRoute,
+    createPage,
+    deletePage,
+    movePageTo,
+    createPageFolder,
+    renamePageFolder,
+    deletePageFolder,
+    pageState,
+    emptyNodeIds,
+    liveClassesById,
+    hiddenNodeIds: stateIds.hidden,
+    inertNodeIds: stateIds.inert,
+    createFrom: createFrom ?? null,
+    currentLayoutName: currentLayoutName || "",
+    openFileSrcRel,
+    definitionPath,
+    nestedTrail,
+    openNestedSchema,
+    selectsComponentOrLayout,
+    moveNode,
+    removeNode,
+    copyNode,
+    duplicateNode,
+    convertNode,
+    unlinkNode,
+    canConvertNode,
+    canUnlinkNode,
+    pasteNode,
+    hasClipboard: () => !!nodeClipboardRef.current,
+    setRawSource,
+    addComponent,
+    historyTick,
+    deleteComponent,
+    componentUsage,
+    pageInstancesOf,
+    createComponentFromSelection: canvasHandlers.createComponentFromSelection,
+    createBlankComponent: canvasHandlers.createBlankComponent,
+    refreshGit,
+    previewCommit,
+    exitCommitPreview,
+    openHistoryFile: (f) => {
+      const page = scan.pages.find((p) => p.path.endsWith(f.path));
+      if (page) void selectPage(page);
+      else
+        showToast(
+          `${f.path} isn’t a page — nothing to open on the canvas.`,
+          "info",
+        );
+    },
+    restoreHistoryFile: async (commit, file) => {
+      if (
+        !(await confirmDialog({
+          title: `Put ${file.label} back?`,
+          body: `It goes back to how it was in “${commit.subject}”, and lands as an unsaved change — so you can look at it and undo it like any other edit.`,
+          confirmLabel: "Put it back",
+        }))
+      ) {
+        return;
+      }
+      try {
+        const r = await ipc.git.restoreFile({
+          projectPath: project.path,
+          ref: commit.hash,
+          path: file.path,
+        });
+        if (!r.ok) throw new Error(r.error.message);
+        const restored = isRecord(r.value) ? r.value : null;
+        if (restored?.['missing'] === true) {
+          showToast(
+            typeof restored['message'] === "string"
+              ? restored['message']
+              : "Could not restore that file",
+            "error",
+          );
+          return;
+        }
+        await refreshGit();
+        await reloadFromDisk();
+        showToast(`${file.label} is back to how it was`, "success");
+      } catch (err) {
+        showToast(cleanError(err), "error");
+      }
+    },
+    restoreHistoryProject: async (commit) => {
+      if (
+        !(await confirmDialog({
+          title: `Take everything back to “${commit.subject}”?`,
+          body:
+            "Anything you haven’t saved is put aside first, so nothing is lost. Your saved " +
+            "history stays exactly as it is — this lands as a set of unsaved changes you can " +
+            "look over, keep, or undo.",
+          confirmLabel: "Take it back",
+        }))
+      ) {
+        return;
+      }
+      setBusy("Going back…");
+      try {
+        const r = await ipc.git.restoreProject({
+          projectPath: project.path,
+          ref: commit.hash,
+        });
+        if (!r.ok) throw new Error(r.error.message);
+        const restored = isRecord(r.value) ? r.value : null;
+        await refreshGit();
+        await reloadFromDisk();
+        showToast(
+          restored?.['parked']
+            ? "The project is back — your unsaved work is waiting on this branch"
+            : "The project is back to how it was",
+          "success",
+        );
+      } catch (err) {
+        showToast(cleanError(err), "error");
+      } finally {
+        setBusy(null);
+      }
+    },
+    switchHistoryBranch: async (b) => {
+      try {
+        await flushSave();
+        const r = await ipc.git.checkout({
+          projectPath: project.path,
+          branch: b,
+        });
+        if (!r.ok) throw new Error(r.error.message);
+        if (r.value?.blocked) {
+          setBranchSwitch({
+            from: gitInfo?.branch || "this branch",
+            branch: b,
+            files: r.value.files || [],
+          });
+          return;
+        }
+        await refreshGit();
+        await reloadFromDisk();
+        showToast(
+          r.value?.restored
+            ? `Picked your changes back up on ${b}`
+            : `Switched to ${b}`,
+          "success",
+        );
+      } catch (err) {
+        showToast(cleanError(err), "error");
+      }
+    },
+    mergeHistoryBranch: (b) =>
+      mergeBranchAction({
+        projectPath: project.path,
+        branch: b,
+        into: gitInfo?.branch || "",
+        trunk: gitInfo?.trunk ?? null,
+        run: (fn) =>
+          fn()
+            .then(async () => {
+              await refreshGit();
+              await reloadFromDisk();
+            })
+            .catch((err) => showToast(cleanError(err), "error")),
+        showToast,
+        onConflict: (r) => {
+          const wire = asWireConflict(r);
+          if (wire) setMergeConflict(wire);
+        },
+      }),
+    deleteHistoryBranch: (b) =>
+      deleteBranchAction({
+        projectPath: project.path,
+        branch: b,
+        parked: (gitInfo?.parked || []).includes(b),
+        run: (fn) =>
+          fn()
+            .then(refreshGit)
+            .catch((err) => showToast(cleanError(err), "error")),
+        showToast,
+      }),
+    openAssetFile,
+    endAssetPick,
+    pushCommand,
+    model: model ?? null,
+    selectedNode,
+    selectedSchema,
+    slotOptions,
+    loopContext,
+    bindContext,
+    linkContext,
+    tagOptions,
+    insertables,
+    frontmatterCode,
+    comment:
+      model && selectedId
+        ? noteText(commentAbove(model, selectedId)?.value)
+        : undefined,
+    takesSlotText:
+      selectedNode?.kind === "component" &&
+      (insertables.find((c) => c.name === selectedNode.name)?.slots || []).includes(
+        "default",
+      ),
+    allowAttrs:
+      selectedNode?.kind === "element" ||
+      !!selectedNode?.dynamicTag ||
+      (selectedNode?.kind === "component" &&
+        !!insertables.find((c) => c.name === selectedNode.name)?.hasRest),
+    setProp: (propName, value, immediate) => {
+      if (selectedId) setProp(selectedId, propName, value, immediate);
+    },
+    setProps: (nodeId, patch) => {
+      setProps(nodeId, patch);
+    },
+    setAssetProp,
+    renameProp: (oldName, newName) => {
+      if (selectedId) renameProp(selectedId, oldName, newName);
+    },
+    changeTag: async (tag) => {
+      if (!selectedId) return false;
+      if (/^[A-Z]/.test(tag)) return changeNodeKind(selectedId, tag);
+      await changeElementTag(selectedId, tag);
+      return true;
+    },
+    setComment: (text) => {
+      if (selectedId) setComment(selectedId, text);
+    },
+    setNodeText: (value, renames) => {
+      if (selectedId === "frontmatter") setFrontmatter(value);
+      else if (selectedId) setNodeText(selectedId, value, renames);
+    },
+    setNodeContent: (value) => {
+      if (selectedId) setNodeContent(selectedId, value);
+    },
+    setNodeInline: (kids) => {
+      if (!selectedId) return;
+      const asNodes: Node[] = [];
+      for (const k of kids) {
+        const node = asPageNode(k);
+        if (node) asNodes.push(node);
+      }
+      setNodeInline(selectedId, asNodes);
+    },
+    setExtraFrontmatter,
+    toggleElseBranch: (want) => {
+      if (selectedId) toggleElseBranch(selectedId, want);
+    },
+    openCodeDock,
+    openSymbolFile,
+    addClassToNode,
+    writeStyleNode: (nodeId, css, immediate) => {
+      const m = pageStateRef.current.pageState?.model;
+      if (!m || !findNodeById(m.nodes, nodeId)) return false;
+      setNodeText(nodeId, css, undefined, immediate || "live");
+      return true;
+    },
+  };
+
   return (
     <AppModeContext.Provider value={appMode}>
       <div
@@ -3714,6 +3919,7 @@ export default function App() {
             />
           ) : null
         ) : (
+        <EditorPanelProvider value={panelCtx}>
         <div className="main">
           <Panel name="manager">
             <Panel.Rail
@@ -3730,383 +3936,7 @@ export default function App() {
                 </ShortcutTooltip>
               }
             />
-            <Panel.View id="pages" data-tour="pages-panel">
-                  <PagesPanel
-                    scan={scan}
-                    currentPage={
-                      currentPage?.path && typeof currentPage.route === "string"
-                        ? {
-                            path: currentPage.path,
-                            name: currentPage.name,
-                            route: currentPage.route,
-                          }
-                        : null
-                    }
-                    injectedRoutes={injectedRoutes}
-                    onSelectRoute={selectRoute}
-                    onSelect={selectPage}
-                    onCreate={createPage}
-                    onDelete={deletePage}
-                    onRescan={() => usePageStore.getState().rescan(project.path)}
-                    onMovePage={movePageTo}
-                    onCreateFolder={createPageFolder}
-                    onRenameFolder={renamePageFolder}
-                    onDeleteFolder={deletePageFolder}
-                  />
-            </Panel.View>
-            <Panel.View id="sitemap">
-                  <SiteMapPanel
-                    scan={scan}
-                    currentPage={
-                      currentPage?.path && typeof currentPage.route === "string"
-                        ? {
-                            path: currentPage.path,
-                            name: currentPage.name,
-                            route: currentPage.route,
-                          }
-                        : null
-                    }
-                    injectedRoutes={injectedRoutes}
-                    onSelectRoute={selectRoute}
-                    onSelect={selectPage}
-                  />
-            </Panel.View>
-            <Panel.View id="navigator" data-tour="navigator-panel">
-                  <StructurePanel
-                    pageState={pageState}
-                    currentPage={currentPage}
-                    layouts={scan.layouts}
-                    currentLayoutName={currentLayoutName}
-                    selectedId={selectedId}
-                    emptyNodeIds={emptyNodeIds}
-                    hiddenNodeIds={stateIds.hidden}
-                    inertNodeIds={stateIds.inert}
-                    liveClassesById={liveClassesById}
-                    revealTick={revealTick}
-                    onSelect={setSelectedId}
-                    onHoverNode={setHoverNodeId}
-                    onOpenComponent={(name, id) =>
-                      openComponent(name, pathFor(id))
-                    }
-                    onChangeLayout={(layout: unknown) => {
-                      if (typeof layout === "string") void changeLayout(layout);
-                      else if (layout == null) void changeLayout("");
-                    }}
-                    onDropComponent={addComponent}
-                    onMoveNode={moveNode}
-                    onRemoveNode={removeNode}
-                    onCopyNode={copyNode}
-                    onDuplicateNode={duplicateNode}
-                    onConvertNode={convertNode}
-                    onUnlinkNode={unlinkNode}
-                    canUnlinkNode={canUnlinkNode}
-                    canConvertNode={canConvertNode}
-                    onPasteNode={pasteNode}
-                    hasClipboard={() => !!nodeClipboardRef.current}
-                    onRawChange={setRawSource}
-                  />
-            </Panel.View>
-            <Panel.View id={PROP_SCHEMA_TAB} title={<h2>Component Props</h2>}>
-                  {propSchemaFile && (
-                  <ComponentPropertiesPanel
-                    projectPath={project.path}
-                    file={propSchemaFile}
-                    flushPendingWrites={flushSave}
-                  />
-                  )}
-            </Panel.View>
-            <Panel.View id="layouts" title={<h2>Layouts</h2>}>
-                  <LayoutsPanel
-                    layouts={scan.layouts}
-                    onInsert={(name) => {
-                      const state = pageStateRef.current.pageState;
-                      const target = state?.editable && state.model
-                        ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
-                        : null;
-                      addComponent(name, target);
-                    }}
-                    onDragBegin={() => setManagerView("manager", "navigator")}
-                  />
-            </Panel.View>
-            <Panel.View id="components">
-                  <PalettePanel
-                    components={scan.components}
-                    devUrl={devUrl}
-                    onInsert={(name) => {
-                      const state = pageStateRef.current.pageState;
-                      const target = state?.editable && state.model
-                        ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, { type: 'component', name })
-                        : null;
-                      addComponent(name, target);
-                    }}
-                    onDragBegin={() => setManagerView("manager", "navigator")}
-                    createFrom={createFrom}
-                    createRequest={createRequest}
-                    onCreateComponent={canvasHandlers.createComponentFromSelection}
-                    onCreateBlankComponent={canvasHandlers.createBlankComponent}
-                    onDeleteComponent={deleteComponent}
-                    onUsage={componentUsage}
-                    pageInstances={pageInstancesOf}
-                    onSelectInstance={(id) => {
-                      setManagerView("manager", "navigator");
-                      setSelectedId(id);
-                    }}
-                    onOpenUsage={(entry) => {
-                      // A page is opened as a page; a component or layout is drilled
-                      // into, the same as opening one from the canvas.
-                      const page = scan.pages.find(
-                        (p) => p.path === entry.path,
-                      );
-                      if (page) {
-                        void selectPage(page);
-                        return;
-                      }
-                      const base =
-                        entry.rel?.split("/").pop() ??
-                        entry.path.split("/").pop() ??
-                        "";
-                      const name = base.replace(/\.astro$/, "");
-                      void openComponent(name, undefined, 0, entry.path);
-                    }}
-                  />
-            </Panel.View>
-            <Panel.View id="cms">
-                  <CmsPanel
-                    project={project}
-                    selectedRel={cmsRel}
-                    selectedContent={contentName ?? wpCollectionMeta?.name ?? null}
-                    onSelectContent={(name) => {
-                      setContentName(name);
-                      if (!name) setWpCollectionMeta(null);
-                      if (name) {
-                        setWpCollectionMeta(null);
-                        setCmsRel(null);
-                        setCmsSettings(false);
-                      }
-                    }}
-                    onSelectWpCollection={(meta) => {
-                      setWpCollectionMeta(meta);
-                      setContentName(null);
-                      if (meta) {
-                        setCmsRel(null);
-                        setCmsSettings(false);
-                      }
-                    }}
-                    currentFile={openFileSrcRel}
-                    refreshKey={cmsTick}
-                    onSelect={(r) => {
-                      setCmsRel(r);
-                      setCmsSettings(false);
-                      if (r) {
-                        setContentName(null);
-                        setWpCollectionMeta(null);
-                      }
-                      // Closing a collection leaves nothing selected anywhere, so
-                      // the right-hand panels show their empty state rather than
-                      // the node that happened to be picked before.
-                      if (!r) setSelectedId(null);
-                    }}
-                    onOpenSettings={(r) => {
-                      setCmsRel(r);
-                      setCmsSettings(true);
-                    }}
-                    onOpenDataSources={() => setManagerView('manager', 'data-sources')}
-                    showToast={showToast}
-                  />
-            </Panel.View>
-            <Panel.View id="variables">
-                  <VariablesPanel
-                    project={project}
-                    selected={varsGroup}
-                    onSelect={setVarsGroup}
-                  />
-            </Panel.View>
-            <Panel.View id="framework">
-                  <FrameworkPanel project={project} showToast={showToast} />
-            </Panel.View>
-            <Panel.View id="integrations">
-                  <IntegrationsPanel project={project} />
-            </Panel.View>
-            <Panel.View id="data-sources">
-                  <DataSourcesPanel
-                    project={project}
-                    showToast={showToast}
-                    onOpenCms={() => setManagerView('manager', 'cms')}
-                  />
-            </Panel.View>
-            <Panel.View id="history" title={<h2>History</h2>}>
-                  <HistoryPanel
-                    project={project}
-                    gitInfo={gitInfo}
-                    previewRef={previewRef}
-                    onRefreshGit={refreshGit}
-                    showToast={showToast}
-                    onOpenFile={(f) => {
-                      // A page opens in the editor. Anything else has no canvas to
-                      // show it on, so the row says where it is and does nothing —
-                      // better than opening an empty editor onto a stylesheet.
-                      const page = scan.pages.find((p) =>
-                        p.path.endsWith(f.path),
-                      );
-                      if (page) selectPage(page);
-                      else
-                        showToast(
-                          `${f.path} isn’t a page — nothing to open on the canvas.`,
-                          "info",
-                        );
-                    }}
-                    onPreviewCommit={previewCommit}
-                    onExitPreview={exitCommitPreview}
-                    onRestoreFile={async (commit, file) => {
-                      if (
-                        !(await confirmDialog({
-                          title: `Put ${file.label} back?`,
-                          body: `It goes back to how it was in “${commit.subject}”, and lands as an unsaved change — so you can look at it and undo it like any other edit.`,
-                          confirmLabel: "Put it back",
-                        }))
-                      ) {
-                        return;
-                      }
-                      try {
-                        const r = await ipc.git.restoreFile({
-                          projectPath: project.path,
-                          ref: commit.hash,
-                          path: file.path,
-                        });
-                        if (!r.ok) throw new Error(r.error.message);
-                        const restored = isRecord(r.value) ? r.value : null;
-                        if (restored?.missing === true) {
-                          showToast(
-                            typeof restored.message === "string"
-                              ? restored.message
-                              : "Could not restore that file",
-                            "error",
-                          );
-                          return;
-                        }
-                        await refreshGit();
-                        await reloadFromDisk();
-                        showToast(
-                          `${file.label} is back to how it was`,
-                          "success",
-                        );
-                      } catch (err) {
-                        showToast(cleanError(err), "error");
-                      }
-                    }}
-                    onRestoreProject={async (commit) => {
-                      if (
-                        !(await confirmDialog({
-                          title: `Take everything back to “${commit.subject}”?`,
-                          body:
-                            "Anything you haven’t saved is put aside first, so nothing is lost. Your saved " +
-                            "history stays exactly as it is — this lands as a set of unsaved changes you can " +
-                            "look over, keep, or undo.",
-                          confirmLabel: "Take it back",
-                        }))
-                      ) {
-                        return;
-                      }
-                      setBusy("Going back…");
-                      try {
-                        const r = await ipc.git.restoreProject({
-                          projectPath: project.path,
-                          ref: commit.hash,
-                        });
-                        if (!r.ok) throw new Error(r.error.message);
-                        const restored = isRecord(r.value) ? r.value : null;
-                        await refreshGit();
-                        await reloadFromDisk();
-                        showToast(
-                          restored?.parked
-                            ? "The project is back — your unsaved work is waiting on this branch"
-                            : "The project is back to how it was",
-                          "success",
-                        );
-                      } catch (err) {
-                        showToast(cleanError(err), "error");
-                      } finally {
-                        setBusy(null);
-                      }
-                    }}
-                    onSwitchBranch={async (b) => {
-                      // Same as the chip: try it, and only ask when git cannot
-                      // carry the work across. The modal below owns the choice.
-                      try {
-                        await flushSave();
-                        const r = await ipc.git.checkout({
-                          projectPath: project.path,
-                          branch: b,
-                        });
-                        if (!r.ok) throw new Error(r.error.message);
-                        if (r.value?.blocked) {
-                          setBranchSwitch({
-                            from: gitInfo?.branch || "this branch",
-                            branch: b,
-                            files: r.value.files || [],
-                          });
-                          return;
-                        }
-                        await refreshGit();
-                        await reloadFromDisk();
-                        showToast(
-                          r.value?.restored
-                            ? `Picked your changes back up on ${b}`
-                            : `Switched to ${b}`,
-                          "success",
-                        );
-                      } catch (err) {
-                        showToast(cleanError(err), "error");
-                      }
-                    }}
-                    onMergeBranch={(b) =>
-                      mergeBranchAction({
-                        projectPath: project.path,
-                        branch: b,
-                        into: gitInfo?.branch || "",
-                        trunk: gitInfo?.trunk,
-                        run: (fn) =>
-                          fn()
-                            .then(async () => {
-                              await refreshGit();
-                              await reloadFromDisk();
-                            })
-                            .catch((err) =>
-                              showToast(cleanError(err), "error"),
-                            ),
-                        showToast,
-                        onConflict: (r) => {
-                          const wire = asWireConflict(r);
-                          if (wire) setMergeConflict(wire);
-                        },
-                      })
-                    }
-                    onDeleteBranch={(b) =>
-                      deleteBranchAction({
-                        projectPath: project.path,
-                        branch: b,
-                        parked: (gitInfo?.parked || []).includes(b),
-                        run: (fn) =>
-                          fn()
-                            .then(refreshGit)
-                            .catch((err) =>
-                              showToast(cleanError(err), "error"),
-                            ),
-                        showToast,
-                      })
-                    }
-                  />
-            </Panel.View>
-            <Panel.View id="assets">
-                  <AssetsPanel
-                    project={project}
-                    showToast={showToast}
-                    onOpenFile={openAssetFile}
-                    pick={assetPick}
-                    onPickCancel={endAssetPick}
-                    onRecordUndo={pushCommand}
-                  />
-            </Panel.View>
+            <ManagerViewHost />
           </Panel>
 
           <div className="preview" data-tour="canvas">
@@ -4328,256 +4158,11 @@ export default function App() {
               <Panel.Rail
                 groups={inspectorRailGroups(selectsComponentOrLayout)}
               />
-              <Panel.View id="style" title={<h2>Style</h2>} data-tour="inspector-pane">
-                <StylePanel
-                  data-tour="style-panel"
-                  project={project}
-                  model={asHostModel(model)}
-                  node={selectedNode}
-                  device={device}
-                  breakpoints={breakpoints}
-                  onWriteStyleNode={(nodeId, css, immediate) => {
-                    // Editing a component: a <style> block of the PAGE is not in
-                    // the model this writes into, and mutating nothing would look
-                    // like a save. Report it instead — the panel holds the edit
-                    // and writes it when the component closes.
-                    const model = pageStateRef.current.pageState?.model;
-                    if (!model || !findNodeById(model.nodes, nodeId))
-                      return false;
-                    setNodeText(
-                      nodeId,
-                      css,
-                      undefined,
-                      immediate || "live",
-                    );
-                    return true;
-                  }}
-                  onSelectNode={setSelectedId}
-                  onRecordUndo={pushCommand}
-                  onAddClass={(name) => {
-                    if (selectedId) addClassToNode(selectedId, name);
-                  }}
-                  onSpacingHover={setSpacingHover}
-                  pathOf={pathFor}
-                  projectClasses={projectClasses}
-                  historyTick={historyTick}
-                  openFilePath={
-                    editStack[editStack.length - 1]?.path ||
-                    currentPage?.path ||
-                    null
-                  }
-                />
-              </Panel.View>
-              <Panel.View id="settings">
-                <PropsPanel
-                    node={asPropsNode(selectedNode)}
-                    focusClass={classFocus}
-                    focusContent={contentFocus}
-                    mode={selectsComponentOrLayout ? 'settings' : 'all'}
-                    nestedTrail={nestedTrail}
-                    onOpenNestedSchema={openNestedSchema}
-                    isLayout={selectedId === "layout"}
-                    layouts={scan.layouts}
-                    currentLayoutName={currentLayoutName}
-                    onChangeLayout={(layout: unknown) => {
-                      if (typeof layout === "string")
-                        void changeLayout(layout);
-                      else if (layout == null) void changeLayout("");
-                    }}
-                    schema={selectedSchema}
-                    slotOptions={slotOptions ?? undefined}
-                    // Whether this component takes default slot content — the same
-                    // test used to decide what an insert or paste can go inside.
-                    takesSlotText={
-                      selectedNode?.kind === "component" &&
-                      (
-                        insertables.find(
-                          (c) => c.name === selectedNode.name,
-                        )?.slots || []
-                      ).includes("default")
-                    }
-                    loopContext={asBindCtx(loopContext)}
-                    bindContext={asBindCtx(bindContext)}
-                    linkContext={linkContext}
-                    projectClasses={projectClasses}
-                    allowAttrs={
-                      selectedNode?.kind === "element" ||
-                      // A dynamic tag renders a real element, so it takes attributes
-                      // even though it has no component file behind it.
-                      !!selectedNode?.dynamicTag ||
-                      (selectedNode?.kind === "component" &&
-                        !!insertables.find(
-                          (c) => c.name === selectedNode.name,
-                        )?.hasRest)
-                    }
-                    comment={
-                      model && selectedId
-                        ? noteText(commentAbove(model, selectedId)?.value)
-                        : undefined
-                    }
-                    onSetComment={(text) => {
-                      if (selectedId) setComment(selectedId, text);
-                    }}
-                    onSetProp={(propName, value, immediate) => {
-                      if (selectedId)
-                        setProp(selectedId, propName, value, immediate);
-                    }}
-                    onSetProps={(nodeId, patch) =>
-                      setProps(nodeId, patch)
-                    }
-                    onSetAssetProp={(nodeId, propName, picked) =>
-                      setAssetProp(nodeId, propName, picked)
-                    }
-                    onRenameProp={(oldName, newName) => {
-                      if (selectedId)
-                        renameProp(selectedId, oldName, newName);
-                    }}
-                    // A capital is a component name; anything else is a tag. The
-                    // component path answers whether the name resolves, so the
-                    // field can put the old value back when it doesn't.
-                    onChangeTag={async (tag) => {
-                      if (!selectedId) return false;
-                      if (/^[A-Z]/.test(tag))
-                        return changeNodeKind(selectedId, tag);
-                      await changeElementTag(selectedId, tag);
-                      return true;
-                    }}
-                    tagOptions={tagOptions}
-                    onSetText={(value, renames) => {
-                      if (selectedId === "frontmatter")
-                        setFrontmatter(value);
-                      else if (selectedId)
-                        setNodeText(selectedId, value, renames);
-                    }}
-                    onSetContent={(value) => {
-                      if (selectedId) setNodeContent(selectedId, value);
-                    }}
-                    onSetInline={(kids) => {
-                      if (!selectedId) return;
-                      const asNodes: Node[] = [];
-                      for (const k of kids) {
-                        const node = asPageNode(k);
-                        if (node) asNodes.push(node);
-                      }
-                      setNodeInline(selectedId, asNodes);
-                    }}
-                    onOpenCode={openCodeDock}
-                    onSetFrontmatter={setExtraFrontmatter}
-                    frontmatterSource={frontmatterCode}
-                    onOpenSymbol={openSymbolFile}
-                    onToggleElse={(want) => {
-                      if (selectedId) toggleElseBranch(selectedId, want);
-                    }}
-                    projectPath={project.path}
-                    filePath={
-                      editStack[editStack.length - 1]?.path ||
-                      currentPage?.path ||
-                      undefined
-                    }
-                  />
-              </Panel.View>
-              {selectsComponentOrLayout && (
-                <Panel.View id="props">
-                  <PropsPanel
-                    node={asPropsNode(selectedNode)}
-                    focusClass={classFocus}
-                    focusContent={contentFocus}
-                    mode="props"
-                    isLayout={selectedId === "layout"}
-                    layouts={scan.layouts}
-                    currentLayoutName={currentLayoutName}
-                    onChangeLayout={(layout: unknown) => {
-                      if (typeof layout === "string")
-                        void changeLayout(layout);
-                      else if (layout == null) void changeLayout("");
-                    }}
-                    schema={selectedSchema}
-                    slotOptions={slotOptions ?? undefined}
-                    takesSlotText={
-                      selectedNode?.kind === "component" &&
-                      (
-                        insertables.find(
-                          (c) => c.name === selectedNode.name,
-                        )?.slots || []
-                      ).includes("default")
-                    }
-                    loopContext={asBindCtx(loopContext)}
-                    bindContext={asBindCtx(bindContext)}
-                    linkContext={linkContext}
-                    projectClasses={projectClasses}
-                    allowAttrs={
-                      selectedNode?.kind === "element" ||
-                      !!selectedNode?.dynamicTag ||
-                      (selectedNode?.kind === "component" &&
-                        !!insertables.find(
-                          (c) => c.name === selectedNode.name,
-                        )?.hasRest)
-                    }
-                    comment={
-                      model && selectedId
-                        ? noteText(commentAbove(model, selectedId)?.value)
-                        : undefined
-                    }
-                    onSetComment={(text) => {
-                      if (selectedId) setComment(selectedId, text);
-                    }}
-                    onSetProp={(propName, value, immediate) => {
-                      if (selectedId)
-                        setProp(selectedId, propName, value, immediate);
-                    }}
-                    onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
-                    onSetAssetProp={(nodeId, propName, picked) =>
-                      setAssetProp(nodeId, propName, picked)
-                    }
-                    onRenameProp={(oldName, newName) => {
-                      if (selectedId)
-                        renameProp(selectedId, oldName, newName);
-                    }}
-                    onChangeTag={async (tag) => {
-                      if (!selectedId) return false;
-                      if (/^[A-Z]/.test(tag))
-                        return changeNodeKind(selectedId, tag);
-                      await changeElementTag(selectedId, tag);
-                      return true;
-                    }}
-                    tagOptions={tagOptions}
-                    onSetText={(value, renames) => {
-                      if (selectedId === "frontmatter")
-                        setFrontmatter(value);
-                      else if (selectedId)
-                        setNodeText(selectedId, value, renames);
-                    }}
-                    onSetContent={(value) => {
-                      if (selectedId) setNodeContent(selectedId, value);
-                    }}
-                    onSetInline={(kids) => {
-                      if (!selectedId) return;
-                      const asNodes: Node[] = [];
-                      for (const k of kids) {
-                        const node = asPageNode(k);
-                        if (node) asNodes.push(node);
-                      }
-                      setNodeInline(selectedId, asNodes);
-                    }}
-                    onOpenCode={openCodeDock}
-                    onSetFrontmatter={setExtraFrontmatter}
-                    frontmatterSource={frontmatterCode}
-                    onOpenSymbol={openSymbolFile}
-                    onToggleElse={(want) => {
-                      if (selectedId) toggleElseBranch(selectedId, want);
-                    }}
-                    projectPath={project.path}
-                    filePath={
-                      editStack[editStack.length - 1]?.path ||
-                      currentPage?.path ||
-                      undefined
-                    }
-                  />
-                </Panel.View>
-              )}
+              <InspectorViewHost />
           </Panel>
           </div>
         </div>
+        </EditorPanelProvider>
         )}
 
         {/* Below `.main`, so it spans the full window rather than being boxed in

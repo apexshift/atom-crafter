@@ -1,0 +1,23 @@
+// consumer: Manager body for the Data Sources view
+import DataSourcesPanel from '../DataSourcesPanel.tsx';
+import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+
+function DataSourcesBody() {
+  const project = usePageStore(selectProject);
+  const { showToast, setManagerView } = useEditorPanel();
+  if (!project) return null;
+  return (
+    <DataSourcesPanel
+      project={project}
+      showToast={showToast}
+      onOpenCms={() => setManagerView('manager', 'cms')}
+    />
+  );
+}
+
+ManagerBodyRegistry.register({
+  id: 'data-sources',
+  render: () => <DataSourcesBody />,
+});
