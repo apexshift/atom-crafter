@@ -176,6 +176,8 @@ import {
   selectCollections,
   selectDynamicIndex,
   selectDynamicError,
+  selectReloadSelectedId,
+  selectReloadSelectedSeq,
   type ProjectRef,
   type CurrentPage,
   type ProjectScan,
@@ -836,6 +838,14 @@ const setBranchSwitchBusy: GitStore['setBranchSwitchBusy'] = (name) =>
 const bumpCommitRequest: GitStore['bumpCommitRequest'] = () =>
   useGitStore.getState().bumpCommitRequest();
 
+function useWriteReloadedSelection(seq: number, id: string | null) {
+  useEffect(() => {
+    // [reload-selection]
+    if (seq === 0) return;
+    setSelectedId(id);
+  }, [seq, id]);
+}
+
 export default function App() {
   const selectedId = useSelectionStore(selectSelectedId);
   const revealTick = useSelectionStore(selectRevealTick);
@@ -891,6 +901,8 @@ export default function App() {
   const collections = usePageStore(selectCollections);
   const dynamicIndex = usePageStore(selectDynamicIndex);
   const dynamicError = usePageStore(selectDynamicError);
+  const reloadSelectedId = usePageStore(selectReloadSelectedId);
+  const reloadSelectedSeq = usePageStore(selectReloadSelectedSeq);
 
   const gitInfo = useGitStore(selectGitInfo);
   const previewRef = useGitStore(selectPreviewRef);
@@ -1358,7 +1370,13 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  usePageStoreEffects({ setPageState, setSelectedId: useSelectionStore.getState().setSelectedId, pageStateRef });
+  usePageStoreEffects({
+    setPageState,
+    setSelectedId: useSelectionStore.getState().setSelectedId,
+    pageStateRef,
+    getSelectedId: () => useSelectionStore.getState().selectedId,
+  });
+  useWriteReloadedSelection(reloadSelectedSeq, reloadSelectedId);
   useCollectionSamplesReset();
   useCanvasStoreEffects({ projectPath: project?.path });
 

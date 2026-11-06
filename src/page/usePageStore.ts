@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
-import { useSelectionStore } from '../selection/useSelectionStore';
+import { nextSelectedIdAfterReload } from './pageModelQueries';
 import type { CollectionInfo } from './dataSuggest.js';
 import type { EditorPageState } from './usePageModel';
 import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
@@ -115,39 +115,6 @@ function isPageReadResult(value: unknown): value is TypedPageReadResult {
   return typeof Reflect.get(value, 'editable') === 'boolean';
 }
 
-// Position (index trail) of a node in the tree, for re-selecting the
-// equivalent node after an external reload regenerates ids.
-function pathOfNode(
-  nodes: Node[],
-  id: string,
-  trail: number[] = [],
-): number[] | null {
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i] as Node | undefined;
-    if (!n) continue;
-    if (n.id === id) return [...trail, i];
-    if (Array.isArray(n.children)) {
-      const p: number[] | null = pathOfNode(n.children, id, [...trail, i]);
-      if (p) return p;
-    }
-  }
-  return null;
-}
-
-function nodeAtPath(
-  nodes: Node[] | null | undefined,
-  trail: number[],
-): Node | null {
-  let list: Node[] | null | undefined = nodes;
-  let node: Node | null = null;
-  for (const i of trail) {
-    node = list?.[i] ?? null;
-    if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
-  }
-  return node;
-}
-
 function openingSelection(nodes: Node[] | null | undefined): Node | null {
   const list = Array.isArray(nodes) ? nodes : [];
   return findElementByTag(list, 'body') || outermostNode(list);
@@ -190,6 +157,10 @@ export interface PageStore {
   collections: CollectionInfo[];
   dynamicIndex: number;
   dynamicError: string | null;
+  // Next selected id after a clean disk reload. Compositor writes it into
+  // the selection store (ADR-0009). Seq bumps so the same id still notifies.
+  reloadSelectedId: string | null;
+  reloadSelectedSeq: number;
 
   // Internal: injected deps (not exposed as a selector)
   _deps: PageStoreDeps | null;
@@ -206,6 +177,11 @@ export interface PageStore {
   setCollections: (cols: CollectionInfo[]) => void;
   setDynamicIndex: (fn: number | ((i: number) => number)) => void;
   setDynamicError: (err: string | null) => void;
+  publishReloadSelection: (
+    previous: Node[],
+    next: Node[],
+    previousSelectedId: string | null,
+  ) => void;
 
   // Project lifecycle actions
   rescan: (projectPath: string) => Promise<ProjectScan | null>;
@@ -240,6 +216,8 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   collections: [],
   dynamicIndex: 0,
   dynamicError: null,
+  reloadSelectedId: null,
+  reloadSelectedSeq: 0,
   _deps: null,
 
   // ---- plain setters (kept for effects that stay in App.tsx) ----
@@ -260,6 +238,13 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     }
   },
   setDynamicError(dynamicError) { set({ dynamicError }); },
+  publishReloadSelection(previous, next, previousSelectedId) {
+    const id = nextSelectedIdAfterReload(previous, next, previousSelectedId);
+    set((s) => ({
+      reloadSelectedId: id,
+      reloadSelectedSeq: s.reloadSelectedSeq + 1,
+    }));
+  },
 
   // ---- persist helpers ----
   async persistPage(pagePath, model) {
@@ -439,6 +424,8 @@ export const selectCollectionSamples = (s: PageStore) => s.collectionSamples;
 export const selectCollections = (s: PageStore) => s.collections;
 export const selectDynamicIndex = (s: PageStore) => s.dynamicIndex;
 export const selectDynamicError = (s: PageStore) => s.dynamicError;
+export const selectReloadSelectedId = (s: PageStore) => s.reloadSelectedId;
+export const selectReloadSelectedSeq = (s: PageStore) => s.reloadSelectedSeq;
 
 // ---------------------------------------------------------------------------
 // Companion effects hook (file-watcher + collections)
@@ -448,10 +435,11 @@ export type PageStoreEffectsDeps = {
   setPageState: (s: EditorPageState | null) => void;
   setSelectedId: (id: string | null) => void;
   pageStateRef: React.MutableRefObject<{ pageState: EditorPageState | null; currentPage: CurrentPage | null }>;
+  getSelectedId: () => string | null;
 };
 
 export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
-  const { setPageState, setSelectedId, pageStateRef } = deps;
+  const { setPageState, setSelectedId, pageStateRef, getSelectedId } = deps;
 
   // File-watcher effect: external changes → rescan + hot-reload
   useEffect(() => {
@@ -495,16 +483,13 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
       }
 
       // Re-select the node at the same tree position (ids regenerate).
-      const selId = useSelectionStore.getState().selectedId;
-      let nextSelected = selId;
-      if (selId && selId !== 'layout' && selId !== 'frontmatter') {
-        const trail = pathOfNode(state.model.nodes, selId);
-        nextSelected = trail
-          ? (nodeAtPath(result.model.nodes, trail)?.id ?? null)
-          : null;
-      }
+      // Compositor writes reloadSelectedId into the selection store (ADR-0009).
       setPageState({ ...result, dirty: false, path: page.path });
-      setSelectedId(nextSelected);
+      usePageStore.getState().publishReloadSelection(
+        state.model.nodes,
+        result.model.nodes,
+        getSelectedId(),
+      );
     });
     return off;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

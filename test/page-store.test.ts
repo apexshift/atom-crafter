@@ -3,6 +3,10 @@
 // No React/jsdom needed — uses Zustand's getState/setState API directly.
 
 import { vi, describe, test, expect, beforeEach } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import type { Node } from '../src/page/pageModel';
 
 // ---------------------------------------------------------------------------
 // Mock ipc before importing the store
@@ -91,6 +95,8 @@ beforeEach(() => {
     collections: [],
     dynamicIndex: 0,
     dynamicError: null,
+    reloadSelectedId: null,
+    reloadSelectedSeq: 0,
     _deps: null,
   });
   vi.clearAllMocks();
@@ -648,5 +654,47 @@ describe('usePageStore — plain setters', () => {
   test('setDynamicError updates error', () => {
     usePageStore.getState().setDynamicError('getStaticPaths failed');
     expect(usePageStore.getState().dynamicError).toBe('getStaticPaths failed');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0009 — disk reload restore (#695)
+// Page store consumes nextSelectedIdAfterReload and must not import selection.
+// ---------------------------------------------------------------------------
+
+const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/page/usePageStore.ts');
+
+function el(id: string, name: string, children: Node[] = []): Node {
+  return { id, kind: 'element', name, children };
+}
+
+describe('usePageStore — ADR-0009', () => {
+  test('does not import the selection store', () => {
+    const source = fs.readFileSync(PAGE_STORE_SRC, 'utf8');
+    expect(source).not.toMatch(/useSelectionStore/);
+  });
+});
+
+describe('usePageStore — publishReloadSelection', () => {
+  test('maps the same trail to the regenerated id', () => {
+    const previous = [el('old-div', 'div', [el('old-h1', 'h1'), el('old-p', 'p')])];
+    const next = [el('new-div', 'div', [el('new-h1', 'h1'), el('new-p', 'p')])];
+    usePageStore.getState().publishReloadSelection(previous, next, 'old-p');
+    expect(usePageStore.getState().reloadSelectedId).toBe('new-p');
+    expect(usePageStore.getState().reloadSelectedSeq).toBeGreaterThan(0);
+  });
+
+  test('passes layout and frontmatter sentinels through', () => {
+    usePageStore.getState().publishReloadSelection([], [], 'layout');
+    expect(usePageStore.getState().reloadSelectedId).toBe('layout');
+    usePageStore.getState().publishReloadSelection([], [], 'frontmatter');
+    expect(usePageStore.getState().reloadSelectedId).toBe('frontmatter');
+  });
+
+  test('publishes null when the previous id has no trail', () => {
+    const previous = [el('a', 'div')];
+    const next = [el('b', 'div')];
+    usePageStore.getState().publishReloadSelection(previous, next, 'ghost');
+    expect(usePageStore.getState().reloadSelectedId).toBeNull();
   });
 });
