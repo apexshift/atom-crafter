@@ -248,7 +248,9 @@
       "Read(//tmp/**)",
       "Bash(npx pnpm@12.3.4 install)",
       "Bash(npx pnpm@12.3.4 clean --lockfile)",
-      "Bash(npx:*)"
+      "Bash(npx:*)",
+      "Bash(cat /Users/aaron/Sites/astro/atomcrafter.com.astro/.github/workflows/*.yml)",
+      "Bash(curl:*)"
     ]
   }
 }
