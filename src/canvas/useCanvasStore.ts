@@ -49,7 +49,7 @@ export type CanvasStoreDeps = {
 // Store
 // ---------------------------------------------------------------------------
 
-interface CanvasStore {
+export interface CanvasStore {
   device: string;
   breakpoints: Breakpoint[];
   renderedPaths: RenderedPathsSet;
@@ -185,6 +185,17 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     }
   },
 }));
+
+// Compositor render selectors (#692). Each returns a primitive or the store's
+// own reference so Zustand's default === does not false-fire.
+export const selectDevice = (s: CanvasStore) => s.device;
+export const selectBreakpoints = (s: CanvasStore) => s.breakpoints;
+export const selectRenderedPaths = (s: CanvasStore) => s.renderedPaths;
+export const selectNodeStates = (s: CanvasStore) => s.nodeStates;
+export const selectNodeClasses = (s: CanvasStore) => s.nodeClasses;
+export const selectSpacingHover = (s: CanvasStore) => s.spacingHover;
+export const selectRefreshKey = (s: CanvasStore) => s.refreshKey;
+export const selectCanvasSeq = (s: CanvasStore) => s.canvasSeq;
 
 // ---------------------------------------------------------------------------
 // Companion effects hook

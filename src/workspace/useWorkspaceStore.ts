@@ -76,7 +76,7 @@ export type { PageToast, AssetPickRequest };
 
 const _dockHeightStore = localDockHeightStore();
 
-interface WorkspaceStore extends PanelSlices {
+export interface WorkspaceStore extends PanelSlices {
   // Panel actions
   toggleView: (panel: PanelName, view: ViewName) => void;
   setView: (panel: PanelName, view: ViewName | null) => void;
@@ -274,3 +274,37 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
   varsGroup: null,
   setVarsGroup: (group) => set({ varsGroup: group }),
 }));
+
+// Compositor render selectors (#692). Each returns a primitive or the store's
+// own reference so Zustand's default === does not false-fire.
+// `selectManager` is the field; `selectPanelView('manager')` is the view primitive
+// the compositor already uses as `leftTab`.
+export const selectManager = (s: WorkspaceStore) => s.manager;
+export const selectDevUrl = (s: WorkspaceStore) => s.devUrl;
+export const selectTrailingSlash = (s: WorkspaceStore) => s.trailingSlash;
+export const selectDevStatus = (s: WorkspaceStore) => s.devStatus;
+export const selectDevLog = (s: WorkspaceStore) => s.devLog;
+export const selectDevDiag = (s: WorkspaceStore) => s.devDiag;
+export const selectCmsRel = (s: WorkspaceStore) => s.cmsRel;
+export const selectContentName = (s: WorkspaceStore) => s.contentName;
+export const selectCmsTick = (s: WorkspaceStore) => s.cmsTick;
+export const selectCmsSettings = (s: WorkspaceStore) => s.cmsSettings;
+export const selectInPreview = (s: WorkspaceStore) => s.inPreview;
+export const selectPreviewSrc = (s: WorkspaceStore) => s.previewSrc;
+export const selectDockHeight = (s: WorkspaceStore) => s.dockHeight;
+export const selectBusy = (s: WorkspaceStore) => s.busy;
+export const selectToast = (s: WorkspaceStore) => s.toast;
+export const selectCodeOpen = (s: WorkspaceStore) => s.codeOpen;
+export const selectCodeFullscreen = (s: WorkspaceStore) => s.codeFullscreen;
+export const selectCodeWin = (s: WorkspaceStore) => s.codeWin;
+export const selectCodeWinBuffer = (s: WorkspaceStore) => s.codeWinBuffer;
+export const selectFileText = (s: WorkspaceStore) => s.fileText;
+export const selectTermOpen = (s: WorkspaceStore) => s.termOpen;
+export const selectInsertOpen = (s: WorkspaceStore) => s.insertOpen;
+export const selectShortcutsOpen = (s: WorkspaceStore) => s.shortcutsOpen;
+export const selectCommandPaletteOpen = (s: WorkspaceStore) => s.commandPaletteOpen;
+export const selectUrlDraft = (s: WorkspaceStore) => s.urlDraft;
+export const selectCreateRequest = (s: WorkspaceStore) => s.createRequest;
+export const selectAssetPick = (s: WorkspaceStore) => s.assetPick;
+export const selectWpCollectionMeta = (s: WorkspaceStore) => s.wpCollectionMeta;
+export const selectVarsGroup = (s: WorkspaceStore) => s.varsGroup;

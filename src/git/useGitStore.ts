@@ -13,7 +13,7 @@ export type PreviewInfo = {
 
 export type BranchSwitch = { from: string; branch: string; files: string[] };
 
-interface GitStore {
+export interface GitStore {
   gitInfo: GitInfo | null;
   previewRef: string | null;
   previewInfo: PreviewInfo | null;
@@ -48,3 +48,13 @@ export const useGitStore = create<GitStore>((set) => ({
   setBranchSwitch: (sw) => set({ branchSwitch: sw }),
   setBranchSwitchBusy: (name) => set({ branchSwitchBusy: name }),
 }));
+
+// Compositor render selectors (#692). Each returns a primitive or the store's
+// own reference so Zustand's default === does not false-fire.
+export const selectGitInfo = (s: GitStore) => s.gitInfo;
+export const selectPreviewRef = (s: GitStore) => s.previewRef;
+export const selectPreviewInfo = (s: GitStore) => s.previewInfo;
+export const selectCommitRequest = (s: GitStore) => s.commitRequest;
+export const selectMergeConflict = (s: GitStore) => s.mergeConflict;
+export const selectBranchSwitch = (s: GitStore) => s.branchSwitch;
+export const selectBranchSwitchBusy = (s: GitStore) => s.branchSwitchBusy;

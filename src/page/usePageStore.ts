@@ -177,7 +177,7 @@ function findElementByTag(nodes: Node[], tag: string): Node | null {
 // Store
 // ---------------------------------------------------------------------------
 
-interface PageStore {
+export interface PageStore {
   // State
   project: ProjectRef | null;
   scan: ProjectScan;
@@ -425,6 +425,20 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     if (top) await get().openFile(top);
   },
 }));
+
+// Compositor render selectors (#692). Each returns a primitive or the store's
+// own reference so Zustand's default === does not false-fire.
+export const selectProject = (s: PageStore) => s.project;
+export const selectScan = (s: PageStore) => s.scan;
+export const selectProjectClasses = (s: PageStore) => s.projectClasses;
+export const selectCurrentPage = (s: PageStore) => s.currentPage;
+export const selectEditStack = (s: PageStore) => s.editStack;
+export const selectDynamicPaths = (s: PageStore) => s.dynamicPaths;
+export const selectInjectedRoutes = (s: PageStore) => s.injectedRoutes;
+export const selectCollectionSamples = (s: PageStore) => s.collectionSamples;
+export const selectCollections = (s: PageStore) => s.collections;
+export const selectDynamicIndex = (s: PageStore) => s.dynamicIndex;
+export const selectDynamicError = (s: PageStore) => s.dynamicError;
 
 // ---------------------------------------------------------------------------
 // Companion effects hook (file-watcher + collections)

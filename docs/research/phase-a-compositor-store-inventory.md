@@ -38,7 +38,19 @@ Already-narrow subscriptions in the compositor (keep): `useWorkspaceStore(select
 | git | 7 | 7 | 0 | 14 |
 | **five stores** | **63** | **75** | **11** | **149** |
 
-Of the 63 **render** keys, **58** are compositor subscribers and **5** are hitch / child (next section). #692 covers all 63 with named selectors. #693’s compositor selected slice is the 58.
+Of the 63 **render** keys, **58** are compositor subscribers and **5** are hitch / child (next section). #692 covers all 63 with named selectors (landed beside each store). #693’s compositor selected slice is the 58.
+
+### Named selectors (#692)
+
+Each is `(s) => s.field` — primitive or the store’s own reference. No shallow compare. The compositor is still on whole-store destructures until #693.
+
+| Store | Selectors |
+| --- | --- |
+| selection | `selectSelectedId`, `selectClassesForId` (`_classesForId`), `selectSelectedClasses`, `selectClassesTick`, `selectHoverNodeId`, `selectRevealTick`, `selectClassFocus`, `selectContentFocus` |
+| canvas | `selectDevice`, `selectBreakpoints`, `selectRenderedPaths`, `selectNodeStates`, `selectNodeClasses`, `selectSpacingHover`, `selectRefreshKey`, `selectCanvasSeq` |
+| workspace | `selectManager` (field; compositor already uses `selectPanelView('manager')` for the view primitive), `selectDevUrl`, `selectTrailingSlash`, `selectDevStatus`, `selectDevLog`, `selectDevDiag`, `selectCmsRel`, `selectContentName`, `selectCmsTick`, `selectCmsSettings`, `selectInPreview`, `selectPreviewSrc`, `selectDockHeight`, `selectBusy`, `selectToast`, `selectCodeOpen`, `selectCodeFullscreen`, `selectCodeWin`, `selectCodeWinBuffer`, `selectFileText`, `selectTermOpen`, `selectInsertOpen`, `selectShortcutsOpen`, `selectCommandPaletteOpen`, `selectUrlDraft`, `selectCreateRequest`, `selectAssetPick`, `selectWpCollectionMeta`, `selectVarsGroup` |
+| page | `selectProject`, `selectScan`, `selectProjectClasses`, `selectCurrentPage`, `selectEditStack`, `selectDynamicPaths`, `selectInjectedRoutes`, `selectCollectionSamples`, `selectCollections`, `selectDynamicIndex`, `selectDynamicError` |
+| git | `selectGitInfo`, `selectPreviewRef`, `selectPreviewInfo`, `selectCommitRequest`, `selectMergeConflict`, `selectBranchSwitch`, `selectBranchSwitchBusy` |
 
 ## Hitch fields (toast, hover, class-tick)
 
