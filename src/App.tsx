@@ -4,7 +4,6 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
 } from "react";
 import './panels/Panel.css';
 import './panels/manager-views.css';
@@ -219,12 +218,8 @@ import type {
 } from "./panels/PalettePanel.tsx";
 import type { SpacingBand } from "./canvas/spacingBands.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
-import {
-  createIdeModeController,
-  type EditorMode,
-  type IdeSessionState,
-} from "./ide/ideModeController.ts";
-import { localIdeSessionStore } from "./ide/ideSessionStorage.ts";
+import { type EditorMode } from "./ide/ideModeController.ts";
+import { useIdeGlue } from "./ide/useIdeGlue.ts";
 import { dirtyLeaveBody } from "./ide/dirtyPathSummary.ts";
 import ModeToggle from "./ide/ModeToggle.tsx";
 import IdeShell from "./ide/IdeShell.tsx";
@@ -923,106 +918,19 @@ export default function App() {
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
 
-  // IDE mode controller (#590): flush / reload injected via refs so the
-  // Compositor owns the wiring and the controller stays independently testable.
-  const flushVisualRef = useRef(flushSave);
-  flushVisualRef.current = flushSave;
-  const reloadPageModelRef = useRef(reloadFromDisk);
-  reloadPageModelRef.current = reloadFromDisk;
-  const projectPathRef = useRef(project?.path ?? null);
-  projectPathRef.current = project?.path ?? null;
+  // IDE mode glue — enter, save, and project-close live in the existing IDE
+  // controller module; dirty-leave confirm is a named compositor reaction below.
+  const {
+    ideController,
+    editorMode,
+    ideMode,
+    enterIdeMode,
+    saveIdeBuffer,
+    absToRel,
+  } = useIdeGlue({ flushSave, showToast });
 
-  const absToRel = useCallback((abs: string): string => {
-    const root = projectPathRef.current;
-    if (!root) throw new Error("No project open.");
-    const prefix = root.endsWith("/") ? root : `${root}/`;
-    if (!abs.startsWith(prefix) && abs !== root) {
-      throw new Error("Path is outside the project.");
-    }
-    return abs === root ? "" : abs.slice(prefix.length);
-  }, []);
-
-  const ideController = useMemo(
-    () =>
-      createIdeModeController({
-        flushVisual: () => flushVisualRef.current(),
-        reloadPageModel: () => reloadPageModelRef.current(),
-        readFile: async (absPath) => {
-          const rel = absToRel(absPath);
-          const r = await ipc.src.readText({ rel });
-          if (!r.ok || !isRecord(r.value) || typeof r.value.text !== "string") {
-            throw new Error(
-              r.ok ? `Couldn't read ${rel}` : r.error.message || `Couldn't read ${rel}`,
-            );
-          }
-          return r.value.text;
-        },
-        writeFile: async (absPath, text) => {
-          const rel = absToRel(absPath);
-          const r = await ipc.src.writeText({ rel, text });
-          if (!r.ok) {
-            throw new Error(r.error.message || `Couldn't write ${rel}`);
-          }
-        },
-        mkdir: async (absPath) => {
-          const rel = absToRel(absPath);
-          const r = await ipc.src.mkdir({ rel });
-          if (!r.ok) {
-            throw new Error(r.error.message || `Couldn't create ${rel}`);
-          }
-        },
-        rename: async (fromAbs, toAbs) => {
-          const fromRel = absToRel(fromAbs);
-          const toRel = absToRel(toAbs);
-          const r = await ipc.src.rename({ fromRel, toRel });
-          if (!r.ok) {
-            throw new Error(r.error.message || `Couldn't rename ${fromRel}`);
-          }
-        },
-        remove: async (absPath) => {
-          const rel = absToRel(absPath);
-          const r = await ipc.src.remove({ rel });
-          if (!r.ok) {
-            throw new Error(r.error.message || `Couldn't delete ${rel}`);
-          }
-        },
-        readSession: () => {
-          const root = projectPathRef.current;
-          if (!root) return null;
-          return localIdeSessionStore(root).readSession();
-        },
-        writeSession: (state: IdeSessionState) => {
-          const root = projectPathRef.current;
-          if (!root) return;
-          localIdeSessionStore(root).writeSession(state);
-        },
-      }),
-    [absToRel],
-  );
-  const editorMode = useSyncExternalStore(
-    ideController.subscribe,
-    ideController.getMode,
-    ideController.getMode,
-  );
-  const ideMode = editorMode === "ide";
-
-  const closeVisualDocks = useCallback(() => {
-    closeCode();
-    closeTerminal();
-  }, [closeCode, closeTerminal]);
-
-  const enterIdeMode = useCallback(async () => {
-    const seedPath = pageStateRef.current.currentPage?.path ?? null;
-    const result = await ideController.enterIde({ seedPath });
-    if (!result.ok) {
-      showToast(result.error || "Couldn’t enter IDE mode", "error");
-      return;
-    }
-    closeVisualDocks();
-  }, [ideController, showToast, closeVisualDocks]);
-
-  // Apply-on-exit (ADR 0013): the controller awaits reload and branches; a
-  // reload failure stays in IDE behind its own banner, so only write errors toast.
+  // Named compositor reaction — apply-on-exit dirty-leave confirm (ADR-0013, #702).
+  // Stays in the compositor because it needs the confirm host.
   const leaveIdeMode = useCallback(async () => {
     let result = await ideController.leaveIde();
     if (!result.ok && result.reason === "dirty") {
@@ -1043,14 +951,6 @@ export default function App() {
     }
   }, [ideController, showToast, absToRel]);
 
-  const saveIdeBuffer = useCallback(async () => {
-    if (ideController.getMode() !== "ide") return;
-    const result = await ideController.saveActive();
-    if (!result.ok) {
-      showToast(result.error || "Couldn’t save file", "error");
-    }
-  }, [ideController, showToast]);
-
   const requestEditorMode = useCallback(
     async (next: EditorMode) => {
       if (next === "ide") await enterIdeMode();
@@ -1063,11 +963,6 @@ export default function App() {
     if (ideController.getMode() === "ide") await leaveIdeMode();
     else await enterIdeMode();
   }, [ideController, enterIdeMode, leaveIdeMode]);
-
-  // Drop IDE mode when the project closes — no reload; there is nothing to show.
-  useEffect(() => {
-    if (!project) ideController.resetToVisual();
-  }, [project, ideController]);
 
   useEffect(() => { // [workspace]
     const onKey = (e: KeyboardEvent) => {
