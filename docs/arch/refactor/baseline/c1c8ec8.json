@@ -1,0 +1,693 @@
+{
+  "kind": "atom-crafter-refactor-census",
+  "version": 1,
+  "capturedAt": "2026-11-06T21:18:55.447Z",
+  "git": {
+    "sha": "c1c8ec82ab0b67a6e93beb28186c0d5b6038579d",
+    "short": "c1c8ec8",
+    "subject": "feat(style): split host callbacks from host data",
+    "branch": "refactor/a-stop-bleeding",
+    "dirty": true
+  },
+  "product": {
+    "name": "Atom Crafter",
+    "version": "0.2.9"
+  },
+  "programme": "editor-hubs A–F",
+  "judge": {
+    "success": [
+      "max hub file lines (App, EmbedEditor, ClipPath)",
+      "compositor full-store destructures → selectors",
+      "Node/PropValue index signatures gone",
+      "one UndoCommand type on the page/style stack",
+      "device → breakpoint in TS identifiers",
+      "window.avb gone from live-bridge READMEs",
+      "widget forks merged or written down as load-bearing splits"
+    ],
+    "notSuccess": [
+      "total src line count (may rise)",
+      "Mac installer / Electron size",
+      "parser round-trip / astro dev boot"
+    ]
+  },
+  "hubs": [
+    {
+      "file": "src/App.tsx",
+      "present": true,
+      "lines": 5103
+    },
+    {
+      "file": "src/style-panel/EmbedEditor.tsx",
+      "present": true,
+      "lines": 4289
+    },
+    {
+      "file": "src/style-panel/clip-path/ClipPath.tsx",
+      "present": true,
+      "lines": 8802
+    },
+    {
+      "file": "src/style-panel/embed-editor.css",
+      "present": true,
+      "lines": 5153
+    },
+    {
+      "file": "src/panels/manager-views.css",
+      "present": true,
+      "lines": 4056
+    },
+    {
+      "file": "src/styles.css",
+      "present": true,
+      "lines": 2417
+    },
+    {
+      "file": "src/page/pageModel.ts",
+      "present": true,
+      "lines": 1364
+    },
+    {
+      "file": "src/page/usePageStore.ts",
+      "present": true,
+      "lines": 553
+    },
+    {
+      "file": "src/page/usePageModel.ts",
+      "present": true,
+      "lines": 549
+    },
+    {
+      "file": "src/canvas/useCanvasStore.ts",
+      "present": true,
+      "lines": 220
+    },
+    {
+      "file": "src/workspace/useWorkspaceStore.ts",
+      "present": true,
+      "lines": 310
+    },
+    {
+      "file": "src/style-panel/useStyleStore.ts",
+      "present": true,
+      "lines": 153
+    }
+  ],
+  "src": {
+    "fileCount": 422,
+    "lineCount": 118384,
+    "over400": 68,
+    "over600": 41,
+    "over1000": 21,
+    "largest": [
+      {
+        "file": "src/style-panel/clip-path/ClipPath.tsx",
+        "lines": 8802
+      },
+      {
+        "file": "src/style-panel/embed-editor.css",
+        "lines": 5153
+      },
+      {
+        "file": "src/App.tsx",
+        "lines": 5103
+      },
+      {
+        "file": "src/style-panel/EmbedEditor.tsx",
+        "lines": 4289
+      },
+      {
+        "file": "src/panels/manager-views.css",
+        "lines": 4056
+      },
+      {
+        "file": "src/styles.css",
+        "lines": 2417
+      },
+      {
+        "file": "src/panels/VariablesView.tsx",
+        "lines": 1718
+      },
+      {
+        "file": "src/style-panel/TypographySection.tsx",
+        "lines": 1504
+      },
+      {
+        "file": "src/panels/ContentView.tsx",
+        "lines": 1445
+      },
+      {
+        "file": "src/panels/PropsPanel.tsx",
+        "lines": 1406
+      },
+      {
+        "file": "src/page/pageModel.ts",
+        "lines": 1364
+      },
+      {
+        "file": "src/panels/CmsView.tsx",
+        "lines": 1350
+      },
+      {
+        "file": "src/panels/PreviewPane.tsx",
+        "lines": 1277
+      },
+      {
+        "file": "src/panels/PropsPanel.css",
+        "lines": 1242
+      },
+      {
+        "file": "src/style-panel/EffectsSection.tsx",
+        "lines": 1163
+      },
+      {
+        "file": "src/page/dataSuggest.ts",
+        "lines": 1160
+      },
+      {
+        "file": "src/panels/PropField.tsx",
+        "lines": 1121
+      },
+      {
+        "file": "src/style-panel/lib/embed-sources.ts",
+        "lines": 1090
+      },
+      {
+        "file": "src/style-panel/utilities.css",
+        "lines": 1089
+      },
+      {
+        "file": "src/style-panel/VariableConnect.tsx",
+        "lines": 1071
+      }
+    ]
+  },
+  "compositor": {
+    "full": [],
+    "selectors": [
+      {
+        "hook": "useSelectionStore",
+        "calls": 4
+      },
+      {
+        "hook": "useCanvasStore",
+        "calls": 8
+      },
+      {
+        "hook": "useWorkspaceStore",
+        "calls": 28
+      },
+      {
+        "hook": "usePageStore",
+        "calls": 13
+      },
+      {
+        "hook": "useGitStore",
+        "calls": 7
+      }
+    ],
+    "prototypeImport": false,
+    "pageStoreImportsSelection": false
+  },
+  "types": {
+    "bags": [
+      {
+        "id": "Node",
+        "file": "src/page/pageModel.ts",
+        "exportName": "Node",
+        "hasIndexSignature": true
+      },
+      {
+        "id": "PropValue",
+        "file": "src/page/pageModel.ts",
+        "exportName": "PropValue",
+        "hasIndexSignature": true
+      },
+      {
+        "id": "EditStackEntry",
+        "file": "src/page/usePageStore.ts",
+        "exportName": "EditStackEntry",
+        "hasIndexSignature": true
+      },
+      {
+        "id": "ProjectScan",
+        "file": "src/page/usePageStore.ts",
+        "exportName": "ProjectScan",
+        "hasIndexSignature": true
+      },
+      {
+        "id": "CodeWin",
+        "file": "src/workspace/useWorkspaceStore.ts",
+        "exportName": "CodeWin",
+        "hasIndexSignature": true
+      }
+    ],
+    "indexSignaturesInSrc": 60,
+    "undoCommandDecls": [
+      "src/page/usePageModel.ts",
+      "src/panels/CmsView.tsx",
+      "src/panels/ContentView.tsx",
+      "src/panels/VariablesView.tsx",
+      "src/style-panel/lib/host.ts"
+    ]
+  },
+  "words": {
+    "windowAvb": {
+      "count": 17,
+      "files": [
+        {
+          "file": "docs/research/registry-feasibility.md",
+          "count": 8
+        },
+        {
+          "file": "docs/research/redundant-test-inventory.md",
+          "count": 4
+        },
+        {
+          "file": "electron/README.md",
+          "count": 2
+        },
+        {
+          "file": "src/README.md",
+          "count": 1
+        },
+        {
+          "file": "src/panels/README.md",
+          "count": 1
+        },
+        {
+          "file": "shared/README.md",
+          "count": 1
+        }
+      ]
+    },
+    "windowBridge": {
+      "count": 172
+    },
+    "deviceInSrc": {
+      "count": 57,
+      "topFiles": [
+        {
+          "file": "src/panels/PreviewPane.tsx",
+          "count": 24
+        },
+        {
+          "file": "src/canvas/useCanvasStore.ts",
+          "count": 11
+        },
+        {
+          "file": "src/style-panel/lib/embed-sources.ts",
+          "count": 7
+        },
+        {
+          "file": "src/App.tsx",
+          "count": 5
+        },
+        {
+          "file": "src/panels/StylePanel.tsx",
+          "count": 4
+        },
+        {
+          "file": "src/panels/CanvasView.tsx",
+          "count": 2
+        },
+        {
+          "file": "src/style-panel/useStyleStore.ts",
+          "count": 2
+        },
+        {
+          "file": "src/panels/BreakpointManagerPopover.tsx",
+          "count": 1
+        },
+        {
+          "file": "src/style-panel/EmbedEditor.tsx",
+          "count": 1
+        }
+      ]
+    },
+    "breakpointInSrc": {
+      "count": 290
+    }
+  },
+  "leftovers": {
+    "hostPubSub": [
+      "src/style-panel/lib/embed-sources.ts",
+      "src/style-panel/EmbedEditor.tsx",
+      "src/style-panel/lib/host.ts",
+      "src/panels/PreviewPane.tsx",
+      "src/style-panel/lib/computed-style.ts",
+      "src/style-panel/useStyleStore.ts",
+      "src/style-panel/SpacingBox.tsx",
+      "src/style-panel/lib/computed-color.ts",
+      "src/style-panel/lib/gap-hover.ts",
+      "src/style-panel/BackgroundSection.tsx"
+    ],
+    "clipPathPreset": {
+      "file": "src/style-panel/clip-path/ClipPath.tsx",
+      "privatePresetMenu": true
+    },
+    "animationsPrototypeImportedByCompositor": false,
+    "pageStoreImportsSelection": false
+  },
+  "widgets": [
+    {
+      "file": "src/ui/Select.tsx",
+      "present": true,
+      "importerCount": 23,
+      "importers": [
+        "src/panels/FrameworkScaleEditor.tsx",
+        "src/panels/PagesPanel.tsx",
+        "src/panels/PropField.tsx",
+        "src/panels/PropertyDefault.tsx",
+        "src/panels/PropertyType.tsx",
+        "src/panels/TerminalDock.tsx",
+        "src/panels/VariablesView.tsx",
+        "src/property-editor/propertyTypeCatalogue.ts",
+        "src/style-panel/AlignControl.tsx",
+        "src/style-panel/BackgroundSection.tsx",
+        "src/style-panel/EffectsSection.tsx",
+        "src/style-panel/EmbedEditor.tsx",
+        "src/style-panel/FilterFields.tsx",
+        "src/style-panel/GridControls.tsx",
+        "src/style-panel/LayoutSection.tsx",
+        "src/style-panel/PositionSection.tsx",
+        "src/style-panel/SizeSection.tsx",
+        "src/style-panel/TypographySection.tsx",
+        "src/ui/CustomValueEditor.tsx",
+        "src/ui/DynamicPicker.tsx",
+        "src/ui/LinkField.tsx",
+        "src/ui/MoreMenu.tsx",
+        "src/ui/Select.examples.tsx"
+      ]
+    },
+    {
+      "file": "src/style-panel/components/Select.tsx",
+      "present": false,
+      "importerCount": 0,
+      "importers": []
+    },
+    {
+      "file": "src/ui/SegmentedControl.tsx",
+      "present": false,
+      "importerCount": 0,
+      "importers": []
+    },
+    {
+      "file": "src/style-panel/components/SegmentedControl.tsx",
+      "present": true,
+      "importerCount": 17,
+      "importers": [
+        "src/ide/ModeToggle.tsx",
+        "src/style-panel/BackgroundSection.tsx",
+        "src/style-panel/BordersSection.tsx",
+        "src/style-panel/DirectionControl.tsx",
+        "src/style-panel/DisplayControl.tsx",
+        "src/style-panel/EffectsSection.tsx",
+        "src/style-panel/EmbedEditor.tsx",
+        "src/style-panel/FlexChildSection.tsx",
+        "src/style-panel/GridControls.tsx",
+        "src/style-panel/GridSettings.tsx",
+        "src/style-panel/LayoutSection.tsx",
+        "src/style-panel/PositionSection.tsx",
+        "src/style-panel/SizeSection.tsx",
+        "src/style-panel/TransformSettings.tsx",
+        "src/style-panel/TypographySection.tsx",
+        "src/style-panel/clip-path/ClipPath.tsx",
+        "src/style-panel/components/SegmentedControl.examples.tsx"
+      ]
+    },
+    {
+      "file": "src/ui/Tooltip.tsx",
+      "present": true,
+      "importerCount": 22,
+      "importers": [
+        "src/App.tsx",
+        "src/ide/IdeFileTree.tsx",
+        "src/panels/CodeDock.tsx",
+        "src/panels/FrameworkColorsTab.tsx",
+        "src/panels/FrameworkPanel.tsx",
+        "src/panels/PalettePanel.tsx",
+        "src/panels/PreviewPane.tsx",
+        "src/panels/StructurePanel.tsx",
+        "src/shortcuts/ShortcutTooltip.tsx",
+        "src/style-panel/EmbedEditor.tsx",
+        "src/style-panel/GradientEditor.tsx",
+        "src/style-panel/GridControls.tsx",
+        "src/style-panel/SizeSection.tsx",
+        "src/style-panel/SpacingBox.tsx",
+        "src/style-panel/TransformSettings.tsx",
+        "src/style-panel/components/FieldLabel.tsx",
+        "src/style-panel/components/PropertyLabelTip.tsx",
+        "src/style-panel/components/SegmentedControl.tsx",
+        "src/ui/FluidBadge.tsx",
+        "src/ui/PropDocHint.tsx",
+        "src/ui/Rail.tsx",
+        "src/ui/Tooltip.examples.tsx"
+      ]
+    },
+    {
+      "file": "src/shortcuts/ShortcutTooltip.tsx",
+      "present": true,
+      "importerCount": 9,
+      "importers": [
+        "src/App.tsx",
+        "src/ide/IdeStatusBar.tsx",
+        "src/panels/CodeDock.tsx",
+        "src/panels/GitChip.tsx",
+        "src/panels/PalettePanel.tsx",
+        "src/panels/PreviewPane.tsx",
+        "src/panels/StructurePanel.tsx",
+        "src/panels/TerminalDock.tsx",
+        "src/ui/Rail.tsx"
+      ]
+    },
+    {
+      "file": "src/ui/Code.tsx",
+      "present": true,
+      "importerCount": 2,
+      "importers": [
+        "src/panels/MergeConflictModal.tsx",
+        "src/ui/Code.examples.tsx"
+      ]
+    },
+    {
+      "file": "src/ui/CodeEditor.tsx",
+      "present": true,
+      "importerCount": 9,
+      "importers": [
+        "src/panels/CodeDock.tsx",
+        "src/panels/ContentView.tsx",
+        "src/style-panel/EmbedEditor.tsx",
+        "src/style-panel/clip-path/ClipPath.tsx",
+        "src/ui/Code.tsx",
+        "src/ui/CodeEditor.examples.tsx",
+        "src/ui/CodeWindow.tsx",
+        "src/ui/ExprInput.tsx",
+        "src/ui/StyleEditor.tsx"
+      ]
+    },
+    {
+      "file": "src/ui/StyleEditor.tsx",
+      "present": true,
+      "importerCount": 3,
+      "importers": [
+        "src/panels/PropField.tsx",
+        "src/panels/propAttributes.tsx",
+        "src/ui/StyleEditor.examples.tsx"
+      ]
+    },
+    {
+      "file": "src/ui/ExprInput.tsx",
+      "present": true,
+      "importerCount": 7,
+      "importers": [
+        "src/panels/CmsView.tsx",
+        "src/panels/ContentView.tsx",
+        "src/panels/PropField.tsx",
+        "src/panels/PropsPanel.tsx",
+        "src/panels/propBindings.tsx",
+        "src/panels/propNodeEditors.tsx",
+        "src/ui/ExprInput.examples.tsx"
+      ]
+    }
+  ],
+  "codemirrorSurfaces": [
+    "src/ui/CodeEditor.tsx",
+    "src/ui/Code.tsx",
+    "src/ui/ExprInput.tsx",
+    "src/ui/StyleEditor.tsx"
+  ],
+  "deps": {
+    "gsapInPackageJson": true,
+    "gsapProductionImports": 0,
+    "gsapImportFiles": []
+  },
+  "dist": {
+    "present": true,
+    "files": [
+      {
+        "name": "ts.worker-CpVDZSME.js",
+        "bytes": 6904373,
+        "gzipBytes": 1484206,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "monaco-editor-DjDYRGyj.js",
+        "bytes": 4180474,
+        "gzipBytes": 1058463,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "index-B6Z4Tkv8.js",
+        "bytes": 2692651,
+        "gzipBytes": 788156,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "css.worker-D55UB6Ki.js",
+        "bytes": 1054872,
+        "gzipBytes": 239530,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "html.worker-CFLR1M2C.js",
+        "bytes": 720015,
+        "gzipBytes": 189323,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "json.worker-DJ19GkSR.js",
+        "bytes": 409757,
+        "gzipBytes": 121656,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "monaco-editor-PwvGdncC.css",
+        "bytes": 325284,
+        "gzipBytes": 103832,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "index-CYDrNxTP.css",
+        "bytes": 317157,
+        "gzipBytes": 49173,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "editor.worker-C3R1XRkp.js",
+        "bytes": 280418,
+        "gzipBytes": 85962,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "ClipPath-DNHMOMFw.js",
+        "bytes": 123936,
+        "gzipBytes": 35442,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "ClipPath-DYjJZJFL.css",
+        "bytes": 18818,
+        "gzipBytes": 3317,
+        "mtime": "2026-11-06"
+      },
+      {
+        "name": "rolldown-runtime-BWaJ3C7D.js",
+        "bytes": 911,
+        "gzipBytes": 512,
+        "mtime": "2026-11-06"
+      }
+    ],
+    "classified": {
+      "mainJs": [
+        {
+          "name": "index-B6Z4Tkv8.js",
+          "bytes": 2692651,
+          "gzipBytes": 788156,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "mainCss": [
+        {
+          "name": "index-CYDrNxTP.css",
+          "bytes": 317157,
+          "gzipBytes": 49173,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "clipPathJs": [
+        {
+          "name": "ClipPath-DNHMOMFw.js",
+          "bytes": 123936,
+          "gzipBytes": 35442,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "clipPathCss": [
+        {
+          "name": "ClipPath-DYjJZJFL.css",
+          "bytes": 18818,
+          "gzipBytes": 3317,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "monacoJs": [
+        {
+          "name": "monaco-editor-DjDYRGyj.js",
+          "bytes": 4180474,
+          "gzipBytes": 1058463,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "monacoCss": [
+        {
+          "name": "monaco-editor-PwvGdncC.css",
+          "bytes": 325284,
+          "gzipBytes": 103832,
+          "mtime": "2026-11-06"
+        }
+      ],
+      "monacoWorkers": [
+        {
+          "name": "ts.worker-CpVDZSME.js",
+          "bytes": 6904373,
+          "gzipBytes": 1484206,
+          "mtime": "2026-11-06"
+        },
+        {
+          "name": "css.worker-D55UB6Ki.js",
+          "bytes": 1054872,
+          "gzipBytes": 239530,
+          "mtime": "2026-11-06"
+        },
+        {
+          "name": "html.worker-CFLR1M2C.js",
+          "bytes": 720015,
+          "gzipBytes": 189323,
+          "mtime": "2026-11-06"
+        },
+        {
+          "name": "json.worker-DJ19GkSR.js",
+          "bytes": 409757,
+          "gzipBytes": 121656,
+          "mtime": "2026-11-06"
+        },
+        {
+          "name": "editor.worker-C3R1XRkp.js",
+          "bytes": 280418,
+          "gzipBytes": 85962,
+          "mtime": "2026-11-06"
+        }
+      ]
+    }
+  },
+  "chromeHitch": {
+    "status": "unmeasured",
+    "protocol": [
+      "Open a normal project page (not an empty file).",
+      "DEV-only: wrap the compositor in React Profiler (or a render counter).",
+      "Actions: show a toast; hover a navigator row; canvas class report; scrub a style value.",
+      "Record compositor render count per action. After Phase A, toast/hover/class-report must not re-render the compositor on unrelated fields. Preview morph and project open stay the same."
+    ],
+    "counts": null
+  }
+}

@@ -78,6 +78,14 @@ th { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transfor
   border-radius: 10px; padding: 14px 16px; margin: 0 0 12px;
 }
 .step h3 { margin-top: 0; }
+.delta { font-variant-numeric: tabular-nums; }
+.delta.up { color: var(--warn); }
+.delta.down { color: var(--good); }
+.delta.flat { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.verdict.landed { color: var(--good); font-weight: 700; }
+.verdict.wait { color: var(--warn); }
+.verdict.out { color: var(--muted); }
 .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0 24px; }
 .score { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
 .score .n { font-size: 22px; font-weight: 750; color: #fff; }

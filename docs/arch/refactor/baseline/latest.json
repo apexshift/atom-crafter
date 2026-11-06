@@ -1,12 +1,12 @@
 {
   "kind": "atom-crafter-refactor-census",
   "version": 1,
-  "capturedAt": "2026-11-06T19:59:50.660Z",
+  "capturedAt": "2026-11-06T21:18:55.447Z",
   "git": {
-    "sha": "c7587889be015226cb23856100899a51c718bfd8",
-    "short": "c758788",
-    "subject": "docs: refactor nov-26 documention and plans",
-    "branch": "main",
+    "sha": "c1c8ec82ab0b67a6e93beb28186c0d5b6038579d",
+    "short": "c1c8ec8",
+    "subject": "feat(style): split host callbacks from host data",
+    "branch": "refactor/a-stop-bleeding",
     "dirty": true
   },
   "product": {
@@ -34,7 +34,7 @@
     {
       "file": "src/App.tsx",
       "present": true,
-      "lines": 5003
+      "lines": 5103
     },
     {
       "file": "src/style-panel/EmbedEditor.tsx",
@@ -69,7 +69,7 @@
     {
       "file": "src/page/usePageStore.ts",
       "present": true,
-      "lines": 554
+      "lines": 553
     },
     {
       "file": "src/page/usePageModel.ts",
@@ -79,22 +79,22 @@
     {
       "file": "src/canvas/useCanvasStore.ts",
       "present": true,
-      "lines": 209
+      "lines": 220
     },
     {
       "file": "src/workspace/useWorkspaceStore.ts",
       "present": true,
-      "lines": 276
+      "lines": 310
     },
     {
       "file": "src/style-panel/useStyleStore.ts",
       "present": true,
-      "lines": 120
+      "lines": 153
     }
   ],
   "src": {
     "fileCount": 422,
-    "lineCount": 118091,
+    "lineCount": 118384,
     "over400": 68,
     "over600": 41,
     "over1000": 21,
@@ -109,7 +109,7 @@
       },
       {
         "file": "src/App.tsx",
-        "lines": 5003
+        "lines": 5103
       },
       {
         "file": "src/style-panel/EmbedEditor.tsx",
@@ -149,7 +149,7 @@
       },
       {
         "file": "src/panels/PreviewPane.tsx",
-        "lines": 1271
+        "lines": 1277
       },
       {
         "file": "src/panels/PropsPanel.css",
@@ -182,171 +182,31 @@
     ]
   },
   "compositor": {
-    "full": [
+    "full": [],
+    "selectors": [
       {
         "hook": "useSelectionStore",
-        "keyCount": 14,
-        "keys": [
-          "selectedId",
-          "setSelectedId",
-          "selectedClasses",
-          "_classesForId",
-          "classesTick",
-          "hoverNodeId",
-          "setHoverNodeId",
-          "revealTick",
-          "setRevealTick",
-          "classFocus",
-          "setClassFocus",
-          "contentFocus",
-          "setContentFocus",
-          "receiveClasses"
-        ]
+        "calls": 4
       },
       {
         "hook": "useCanvasStore",
-        "keyCount": 20,
-        "keys": [
-          "device",
-          "breakpoints",
-          "renderedPaths",
-          "nodeStates",
-          "nodeClasses",
-          "spacingHover",
-          "refreshKey",
-          "canvasSeq",
-          "setDevice",
-          "updateBreakpoints",
-          "setRenderedPaths",
-          "setNodeStates",
-          "setNodeClasses",
-          "clearReports",
-          "setSpacingHover",
-          "setRefreshKey",
-          "bumpCanvasSeq",
-          "setBaseBreakpointAction",
-          "pauseBreakpointAction",
-          "deleteBreakpointAction"
-        ]
+        "calls": 8
       },
       {
         "hook": "useWorkspaceStore",
-        "keyCount": 59,
-        "keys": [
-          "devUrl",
-          "setDevUrl",
-          "trailingSlash",
-          "setTrailingSlash",
-          "devStatus",
-          "setDevStatus",
-          "devLog",
-          "setDevLog",
-          "appendDevLog",
-          "devDiag",
-          "setDevDiag",
-          "cmsRel",
-          "setCmsRel",
-          "contentName",
-          "setContentName",
-          "cmsTick",
-          "bumpCmsTick",
-          "cmsSettings",
-          "setCmsSettings",
-          "inPreview",
-          "setInPreview",
-          "previewSrc",
-          "setPreviewSrc",
-          "dockHeight",
-          "setDockHeight",
-          "busy",
-          "setBusy",
-          "toast",
-          "setToast",
-          "codeOpen",
-          "openCode",
-          "closeCode",
-          "toggleCodeFullscreen",
-          "codeFullscreen",
-          "codeWin",
-          "setCodeWin",
-          "codeWinBuffer",
-          "setCodeWinBuffer",
-          "fileText",
-          "setFileText",
-          "termOpen",
-          "openTerminal",
-          "closeTerminal",
-          "insertOpen",
-          "setInsertOpen",
-          "shortcutsOpen",
-          "setShortcutsOpen",
-          "commandPaletteOpen",
-          "setCommandPaletteOpen",
-          "urlDraft",
-          "setUrlDraft",
-          "bumpCreateRequest",
-          "createRequest",
-          "assetPick",
-          "setAssetPick",
-          "wpCollectionMeta",
-          "setWpCollectionMeta",
-          "varsGroup",
-          "setVarsGroup"
-        ]
+        "calls": 28
       },
       {
         "hook": "usePageStore",
-        "keyCount": 21,
-        "keys": [
-          "project",
-          "scan",
-          "projectClasses",
-          "currentPage",
-          "editStack",
-          "dynamicPaths",
-          "setDynamicPaths",
-          "injectedRoutes",
-          "setInjectedRoutes",
-          "collectionSamples",
-          "setCollectionSamples",
-          "collections",
-          "dynamicIndex",
-          "setDynamicIndex",
-          "dynamicError",
-          "setDynamicError",
-          "loadProject",
-          "leaveProject",
-          "selectPage",
-          "selectRoute",
-          "reloadFromDisk"
-        ]
+        "calls": 13
       },
       {
         "hook": "useGitStore",
-        "keyCount": 11,
-        "keys": [
-          "gitInfo",
-          "previewRef",
-          "previewInfo",
-          "commitRequest",
-          "mergeConflict",
-          "setMergeConflict",
-          "branchSwitch",
-          "setBranchSwitch",
-          "branchSwitchBusy",
-          "setBranchSwitchBusy",
-          "bumpCommitRequest"
-        ]
+        "calls": 7
       }
     ],
-    "selectors": [
-      {
-        "hook": "useWorkspaceStore",
-        "calls": 2
-      }
-    ],
-    "prototypeImport": true,
-    "pageStoreImportsSelection": true
+    "prototypeImport": false,
+    "pageStoreImportsSelection": false
   },
   "types": {
     "bags": [
@@ -424,7 +284,7 @@
       "count": 172
     },
     "deviceInSrc": {
-      "count": 56,
+      "count": 57,
       "topFiles": [
         {
           "file": "src/panels/PreviewPane.tsx",
@@ -432,7 +292,7 @@
         },
         {
           "file": "src/canvas/useCanvasStore.ts",
-          "count": 10
+          "count": 11
         },
         {
           "file": "src/style-panel/lib/embed-sources.ts",
@@ -475,19 +335,18 @@
       "src/style-panel/lib/host.ts",
       "src/panels/PreviewPane.tsx",
       "src/style-panel/lib/computed-style.ts",
+      "src/style-panel/useStyleStore.ts",
       "src/style-panel/SpacingBox.tsx",
       "src/style-panel/lib/computed-color.ts",
       "src/style-panel/lib/gap-hover.ts",
-      "src/style-panel/useStyleStore.ts",
-      "src/style-panel/BackgroundSection.tsx",
-      "src/panels/StylePanel.tsx"
+      "src/style-panel/BackgroundSection.tsx"
     ],
     "clipPathPreset": {
       "file": "src/style-panel/clip-path/ClipPath.tsx",
       "privatePresetMenu": true
     },
-    "animationsPrototypeImportedByCompositor": true,
-    "pageStoreImportsSelection": true
+    "animationsPrototypeImportedByCompositor": false,
+    "pageStoreImportsSelection": false
   },
   "widgets": [
     {
