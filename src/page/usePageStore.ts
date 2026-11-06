@@ -79,15 +79,16 @@ export type PageStoreDeps = {
   setPageState: (s: EditorPageState | null) => void;
   setSelectedId: (id: string | null) => void;
   dropPageHistory: () => void;
-  // From App.tsx workspace state
-  setEditStack: (stack: EditStackEntry[]) => void;
+  // Cross-store reactions — wired by the Compositor, will become explicit
+  // useEffect reactions when the Compositor rescue (Candidate 2) lands.
   setDevice: (d: string) => void;
-  startPreview: (path: string) => Promise<void>;
-  showToast: (msg: string, kind?: string) => void;
   setBusy: (msg: string | null) => void;
   setManagerView: (panel: string, view: string) => void;
   setRefreshKey: (fn: (k: number) => number) => void;
   onTrailingSlash?: (s: string) => void;
+  // From App.tsx
+  startPreview: (path: string) => Promise<void>;
+  showToast: (msg: string, kind?: string) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -182,6 +183,7 @@ interface PageStore {
   scan: ProjectScan;
   projectClasses: string[];
   currentPage: CurrentPage | null;
+  editStack: EditStackEntry[];
   dynamicPaths: DynamicEntry[];
   injectedRoutes: InjectedRoute[];
   collectionSamples: Record<string, unknown>;
@@ -213,6 +215,7 @@ interface PageStore {
   selectPage: (page: ScanPage) => Promise<void>;
   selectRoute: (entry: InjectedRoute) => Promise<void>;
   reloadFromDisk: () => Promise<void>;
+  closeComponent: () => Promise<void>;
 
   // Persist helpers (used by usePageModel via injection)
   persistPage: (pagePath: string, model: PageModel) => Promise<void>;
@@ -230,6 +233,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   scan: EMPTY_SCAN,
   projectClasses: [],
   currentPage: null,
+  editStack: [],
   dynamicPaths: [],
   injectedRoutes: [],
   collectionSamples: {},
@@ -360,8 +364,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   },
 
   async selectPage(page) {
-    const deps = get()._deps;
-    if (deps) deps.setEditStack([{ ...page, kind: 'page' }]);
+    set({ editStack: [{ ...page, kind: 'page' }] });
     await get().openFile({ ...page, kind: 'page' });
   },
 
@@ -369,7 +372,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     const deps = get()._deps;
     if (!deps) return;
     await deps.flushSave();
-    deps.setEditStack([]);
+    set({ editStack: [] });
     const routeEntry: CurrentPage = {
       kind: 'route',
       name: entry.route,
@@ -402,7 +405,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
       deps.dropPageHistory();
     } else {
       const next = result.pages[0] || null;
-      deps.setEditStack(next ? [{ ...next, kind: 'page' }] : []);
+      set({ editStack: next ? [{ ...next, kind: 'page' }] : [] });
       if (next) await get().openFile({ ...next, kind: 'page' });
       else {
         set({ currentPage: null });
@@ -411,6 +414,15 @@ export const usePageStore = create<PageStore>()((set, get) => ({
       }
     }
     deps.setRefreshKey((k) => k + 1);
+  },
+
+  async closeComponent() {
+    const { editStack } = get();
+    if (editStack.length < 2) return;
+    const next = editStack.slice(0, -1);
+    set({ editStack: next });
+    const top = next[next.length - 1];
+    if (top) await get().openFile(top);
   },
 }));
 

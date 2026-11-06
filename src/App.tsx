@@ -142,7 +142,6 @@ import {
   usePageStoreEffects,
   useCollectionSamplesReset,
   type ProjectRef,
-  type EditStackEntry,
   type CurrentPage,
   type ProjectScan,
   type DynamicEntry,
@@ -699,9 +698,6 @@ function parseLoopHead(
 }
 
 export default function App() {
-  // Drill-down trail: [page, component, nested component, …]. The last entry
-  // is what's on screen; anything before it is what Back/Escape returns to.
-  const [editStack, setEditStack] = useState<EditStackEntry[]>([]); // [workspace]
   const {
     selectedId,
     setSelectedId,
@@ -778,6 +774,7 @@ export default function App() {
     scan,
     projectClasses,
     currentPage,
+    editStack,
     dynamicPaths,
     setDynamicPaths,
     injectedRoutes,
@@ -834,8 +831,6 @@ export default function App() {
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedIdRef = useRef<string | null>(null);
-  const editStackRef = useRef<EditStackEntry[]>([]);
-  editStackRef.current = editStack;
   const inPreviewRef = useRef(false);
   inPreviewRef.current = inPreview;
   const previewPathRef = useRef<string | null>(null);
@@ -1254,7 +1249,6 @@ export default function App() {
       setPageState,
       setSelectedId: useSelectionStore.getState().setSelectedId,
       dropPageHistory,
-      setEditStack,
       setDevice: useCanvasStore.getState().setDevice,
       startPreview,
       showToast,
@@ -1407,7 +1401,7 @@ export default function App() {
         showToast(`Can't find a file for <${name}>.`, "error");
         return;
       }
-      const stack = editStackRef.current;
+      const stack = usePageStore.getState().editStack;
       // The canvas keeps showing the page, so remember which instance was
       // opened — that region stays lit while the rest dims. Drilling deeper
       // keeps the outermost instance as the focus: a nested component's
@@ -1445,9 +1439,9 @@ export default function App() {
         focusWhole,
         hostKey: hostPath ?? null,
       };
-      setEditStack((s) =>
-        s.some((e) => e.path === comp.path) ? s : [...s, entry],
-      );
+      usePageStore.setState((s) => ({
+        editStack: s.editStack.some((e) => e.path === comp.path) ? s.editStack : [...s.editStack, entry],
+      }));
       await usePageStore.getState().openFile(entry);
     },
     [scan.components, scan.layouts, showToast],
@@ -1455,11 +1449,7 @@ export default function App() {
 
   // Back out one level: to the parent component if nested, else to the page.
   const closeComponent = useCallback(async () => { // [workspace]
-    const stack = editStackRef.current;
-    if (stack.length < 2) return;
-    const next = stack.slice(0, -1);
-    setEditStack(next);
-    await usePageStore.getState().openFile(next[next.length - 1]);
+    await usePageStore.getState().closeComponent();
   }, []);
 
   // Prop Schema rail gate (#393): unlock + auto-open on definition drill-in;
@@ -1794,10 +1784,10 @@ export default function App() {
       }
       // Step out first if it is open — the edit stack must not be left holding
       // a file that is gone.
-      const stack = editStackRef.current;
+      const { editStack: stack } = usePageStore.getState();
       if (stack.some((e) => e.path === comp.path)) {
         const root = stack[0];
-        setEditStack([root]);
+        usePageStore.setState({ editStack: [root] });
         await usePageStore.getState().openFile(root);
       }
       const dr = await pageRepo.delete(comp.path);
@@ -3547,7 +3537,7 @@ export default function App() {
       if (!project) return false;
       const imp = findImportOf(frontmatterCode, name);
       if (!imp) return false;
-      const stack = editStackRef.current;
+      const { editStack: stack } = usePageStore.getState();
       const fromFile = stack[stack.length - 1]?.path || currentPage?.path;
       if (!fromFile) return false;
       const rr = await ipc.src.readSymbolSource({
