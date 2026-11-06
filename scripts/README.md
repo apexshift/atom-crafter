@@ -35,6 +35,7 @@ app's runtime.
 - **ts-nocheck-ratchet.baseline.json** — the locked count (`maxCount`, `0` as
   of writing) consumed by the ratchet script above. Not a script itself, but
   lives here because it's the ratchet's only state.
+- [refactor-census.mjs](./refactor-census.mjs) (`pnpm census:refactor`) — static snapshot for the editor-hubs refactor (phases A–F). Writes `docs/arch/refactor/baseline/<sha>.json`, `latest.json`, and `index.html`. Report, not a gate: re-run after a phase and diff the JSON. Judge hub size and compositor wiring, not installer size or total LOC.
 - [roundtrip-report.js](./roundtrip-report.js) (`pnpm roundtrip:report`) — a
   human-readable view of where `electron/astroParser.ts`'s parse/serialize
   round-trip stands against the checked-in corpus (`test/corpus`,

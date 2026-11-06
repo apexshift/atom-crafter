@@ -12,7 +12,7 @@
   <div class="kicker">Refactor programme · six maps</div>
   <h1>What the six-phase refactor actually buys you</h1>
   <p class="lede">These maps are for doing the work, not for a rewrite. Read this page first. It says what changes in speed, install size, and how easy the code is to find — for a person and for an AI — if every phase lands.</p>
-  <p class="meta">Pairs with <a href="../sdlc-evaluation.html">the evaluation</a>. Snapshot v0.2.9. Tests were not the subject.</p>
+  <p class="meta">Pairs with <a href="../sdlc-evaluation.html">the evaluation</a>. Snapshot v0.2.9. Tests were not the subject. Before-numbers: <a href="baseline/index.html">refactor census</a> (<code>pnpm census:refactor</code>).</p>
   <nav class="bar">
     <a class="here" href="index.html">Outcomes</a>
     <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
@@ -169,6 +169,7 @@
   <li>Each map has a crime scene, a target shape, ordered steps, and a “done when” list.</li>
   <li>Stay on a shared feature branch per the repo workflow. Name it after the phase, e.g. <code>refactor/phase-a-store-selectors</code>.</li>
   <li>Do not rewrite <code>electron/astroParser.ts</code> as part of these phases. Round-trip fidelity is a different programme.</li>
+  <li>After a phase lands on the shared remote, re-run <code>pnpm census:refactor</code> and diff against <a href="baseline/index.html">the before census</a>. Chrome hitch counts need a separate DEV Profiler pass (protocol is on that page).</li>
 </ol>
 
 <footer>
