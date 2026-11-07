@@ -43,7 +43,7 @@ const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
 const avbCalls = new Set<string>();
-for (const m of ipcObj.matchAll(/(?<!typeof )window\.bridge\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
+for (const m of ipcObj.matchAll(/(?<!typeof )window\.bridge\??\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
 
 // Namespaced seam keys the renderer is allowed to call (`page.write`, `platform`).
 const seamKeys = new Set<string>();

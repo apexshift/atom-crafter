@@ -29,6 +29,7 @@ import {
   usePageStore,
   type OpenFileDeps,
   type CurrentPage,
+  type DynamicEntry,
 } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
@@ -315,7 +316,9 @@ export type EditorSessionDeps = {
   loadProject: (projectPath: string) => Promise<void>;
   setBusy: (msg: string | null) => void;
   // store values
-  insertables: Insertable[];
+  insertables: (Insertable & { hasRest?: boolean })[];
+  /** Live dev-server URL of the current page; the compositor keeps it current. */
+  liveUrlRef: React.RefObject<string | null>;
 };
 
 export type EditorSessionResult = {
@@ -341,7 +344,7 @@ export type EditorSessionResult = {
   handleTourPrev: () => void;
   handleTourNext: ReturnType<typeof useTourSync>["handleTourNext"];
   resetTours: () => void;
-  compassButtonRef: React.RefObject<HTMLButtonElement>;
+  compassButtonRef: React.RefObject<HTMLButtonElement | null>;
   // appMode
   appMode: { preview: boolean; cms: boolean; codeDock: boolean; codeFullscreen: boolean; drilledIn: boolean };
   appModeRef: React.RefObject<{ preview: boolean; cms: boolean; codeDock: boolean; codeFullscreen: boolean; drilledIn: boolean }>;
@@ -352,7 +355,7 @@ export type EditorSessionResult = {
   nodeClipboardRef: React.RefObject<NodeClipboard | null>;
   cmsOpenRef: React.RefObject<boolean>;
   // computed values
-  model: PageModel | null;
+  model: PageModel | null | undefined;
   frontmatterCode: string;
   liveClassesById: Map<string, string[]> | null;
   editedRel: string | null;
@@ -471,6 +474,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
     loadProject,
     setBusy,
     insertables,
+    liveUrlRef,
   } = deps;
 
   // ---------------------------------------------------------------------------
@@ -543,11 +547,11 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
   }, []);
 
   useEffect(() => {
-    return onAssetRequest((req: { onPick: (rel: string, entry: unknown) => void } | null) => {
+    return onAssetRequest((req) => {
       if (!req) return;
       useWorkspaceStore.getState().setAssetPick({
         ...req,
-        onPick: (rel: string, entry: unknown) => {
+        onPick: (rel, entry) => {
           req.onPick(rel, entry);
           endAssetPick(true);
         },
@@ -634,6 +638,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         ideController.setPanelOpen(!ideController.getPanelOpen());
       }
     };
+    // global-shortcut: toggleIdeMode (⌘\) + saveIdeBuffer (⌘S) + toggleProblemsPanel (⌘⇧M) — capture so Monaco cannot swallow them alone.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggleIdeMode, saveIdeBuffer, ideController]);
@@ -654,6 +659,9 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         if (open) closeTerminal(); else openTerminal();
       }
     };
+    // global-shortcut: the dock commands — toggleTerminal, toggleCodeDock and
+    // toggleCodeFullscreen. appModeRef is always current, so the effect
+    // registers once and never needs to re-register on mode changes.
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -667,6 +675,8 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       if (open) set(false);
       else if (!document.querySelector(MODAL_SELECTOR)) set(true);
     };
+    // global-shortcut: showShortcuts (⌘/) — dispatches through the matcher;
+    // showShortcuts declares no scope terms so it matches regardless of modal state.
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -688,7 +698,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       if (open) set(false);
       else if (!document.querySelector(MODAL_SELECTOR)) set(true);
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey); // global-shortcut: commandPalette (⌘K).
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
@@ -830,7 +840,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       if (previewRef) exitCommitPreview();
       else exitPreview();
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: exitPreview.
     return () => document.removeEventListener("keydown", onKey);
   }, [exitPreview, exitCommitPreview, previewRef]);
 
@@ -842,8 +852,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         enterPreview();
       } else if (id === "openInBrowser") {
         e.preventDefault();
-        // liveUrlRef is owned by App compositor; use store values
-        const { liveUrlRef: _lur } = deps as unknown as { liveUrlRef?: React.RefObject<string | null> };
+        if (liveUrlRef.current) void ipc.shell.openExternal(liveUrlRef.current);
       } else if (id === "reloadPreview") {
         e.preventDefault();
         useCanvasStore.getState().setRefreshKey((k) => k + 1);
@@ -852,7 +861,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         useGitStore.getState().bumpCommitRequest();
       }
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: enterPreview, openInBrowser, reloadPreview, gitCommit.
     return () => document.removeEventListener("keydown", onKey);
   }, [enterPreview]);
 
@@ -865,7 +874,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       e.stopImmediatePropagation();
       useWorkspaceStore.setState({ codeFullscreen: false });
     };
-    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("keydown", onKey, true); // global-shortcut: exitCodeFullscreen.
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
 
@@ -1281,7 +1290,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       e.preventDefault();
       closeComponent();
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey); // global-shortcut: backOutOfComponent.
     return () => document.removeEventListener("keydown", onKey);
   }, [closeComponent]);
 
@@ -1311,17 +1320,17 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
   useEffect(() => {
     const entry = editStack[0] || currentPage;
     const route = entry?.route;
-    if (!project || !entry || !route?.includes("[") || devStatus !== "on" || !devUrl) {
+    if (!project || !entry?.path || !route?.includes("[") || devStatus !== "on" || !devUrl) {
       usePageStore.getState().setDynamicPaths([]);
       return undefined;
     }
     let live = true;
     pageRepo
       .dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
-      .then((r: { ok: boolean; value?: { entries: unknown[]; error?: string | null } }) => {
+      .then((r) => {
         if (!live) return;
         if (!r.ok) { usePageStore.getState().setDynamicPaths([]); return; }
-        const entries = r.value!.entries as import("../page/usePageStore").DynamicEntry[];
+        const entries: DynamicEntry[] = r.value.entries;
         usePageStore.getState().setDynamicPaths(entries);
         usePageStore.getState().setDynamicIndex((i) => (i < entries.length ? i : 0));
         const dynErr = r.value!.error ?? null;
@@ -1458,7 +1467,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
     const imp = (model?.imports || []).find((i) => i.name === layoutNode.name);
     const base = imp?.path.split("/").pop()?.replace(/\.astro$/i, "");
     if (base && scan.layouts.some((l) => l.name === base)) return base;
-    return layoutNode.name;
+    return layoutNode.name ?? "";
   })();
 
   const schemaFor = (entry: unknown): { name: string; [key: string]: unknown }[] => {
@@ -1566,7 +1575,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
 
   // Breadcrumb helpers
   const crumbLabel = (n: Node): string => {
-    if (n.id === "layout") return currentLayoutName || n.name;
+    if (n.id === "layout") return currentLayoutName || n.name || "";
     switch (n.kind) {
       case "text": return "text";
       case "comment": return "comment";
@@ -1583,7 +1592,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         return liveLabel(n, elementLabel(n));
       default:
         if (n.dynamicTag) return liveLabel(n, elementLabel(n));
-        return n.name;
+        return n.name ?? "";
     }
   };
 
@@ -1731,8 +1740,9 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       void openComponent(currentLayoutName, pathFor("layout"));
       return;
     }
-    if ((selectedNode as Node | null)?.kind === "component" && (selectedNode as Node | null)?.name && selectedId) {
-      void openComponent((selectedNode as Node).name, pathFor(selectedId));
+    const sel = selectedNode as Node | null;
+    if (sel?.kind === "component" && sel.name && selectedId) {
+      void openComponent(sel.name, pathFor(selectedId));
     }
   };
 

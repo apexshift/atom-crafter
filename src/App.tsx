@@ -559,6 +559,7 @@ export default function App() {
     loadProject,
     setBusy,
     insertables,
+    liveUrlRef,
   });
 
   useUndoShortcuts({

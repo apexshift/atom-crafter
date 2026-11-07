@@ -20,6 +20,7 @@ import {
   type RenameFolderCollaborators,
   type DeleteFolderCollaborators,
 } from '../../src/page/use-cases/folderCrud.ts';
+import type { IpcError } from '../../src/ipc/ipc.ts';
 
 // ----------------------------------------------------------------
 // Shared helpers
@@ -33,8 +34,8 @@ function ok<T>(value: T) {
   return { ok: true as const, value };
 }
 
-function err(message: string) {
-  return { ok: false as const, error: { message } };
+function err(message: string): { ok: false; error: IpcError } {
+  return { ok: false, error: { code: 'ipc/unknown', message } };
 }
 
 // ----------------------------------------------------------------
@@ -94,7 +95,7 @@ describe('deletePage', () => {
   function deps(overrides: Partial<DeletePageCollaborators> = {}): DeletePageCollaborators {
     return {
       pageRepo: {
-        delete: vi.fn(async () => ok({ ok: true })),
+        delete: vi.fn(async () => ok({ ok: true as const })),
       },
       showToast: vi.fn(),
       confirm: vi.fn(async () => true),
@@ -217,7 +218,7 @@ describe('createFolder', () => {
   function deps(overrides: Partial<CreateFolderCollaborators> = {}): CreateFolderCollaborators {
     return {
       pageRepo: {
-        createFolder: vi.fn(async () => ok({ ok: true })),
+        createFolder: vi.fn(async () => ok({ ok: true as const })),
       },
       showToast: vi.fn(),
       rescan: vi.fn(async () => ({ pages: [] })),
@@ -260,7 +261,7 @@ describe('renameFolder', () => {
   function deps(overrides: Partial<RenameFolderCollaborators> = {}): RenameFolderCollaborators {
     return {
       pageRepo: {
-        renameFolder: vi.fn(async () => ok({ ok: true })),
+        renameFolder: vi.fn(async () => ok({ ok: true as const })),
       },
       showToast: vi.fn(),
       rescan: vi.fn(async () => ({ pages: [blogPage] })),
@@ -316,7 +317,7 @@ describe('deleteFolder', () => {
   function deps(overrides: Partial<DeleteFolderCollaborators> = {}): DeleteFolderCollaborators {
     return {
       pageRepo: {
-        deleteFolder: vi.fn(async () => ok({ ok: true })),
+        deleteFolder: vi.fn(async () => ok({ ok: true as const })),
       },
       showToast: vi.fn(),
       confirm: vi.fn(async () => true),

@@ -1,3 +1,4 @@
+// consumer: compositor (App) — IDE mode enter/save/close glue around the IDE mode controller (#702).
 // compositor hook — IDE enter, save, and project-close (#702)
 // dirty-leave confirm stays in the compositor (it needs the confirm host)
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
