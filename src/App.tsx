@@ -315,7 +315,7 @@ export default function App() {
 
   const showToast = useCallback<ShowToastFn>((msg, kind = "info") => {
     const toastKind = kind === "error" || kind === "success" || kind === "info" ? kind : "info";
-    setToast({ msg, kind: toastKind as "error" | "success" | "info" });
+    setToast({ msg, kind: toastKind });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
@@ -392,7 +392,6 @@ export default function App() {
 
   const reloadFromDisk = useCallback(() =>
     usePageStore.getState().reloadFromDisk(openFileDepsRef.current),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
 
   const {
@@ -405,12 +404,15 @@ export default function App() {
   } = useIdeGlue({ flushSave, showToast, reloadFromDisk });
 
   // Load-project deps ref
+  const setManagerView = (panel: string, view: string) => {
+    if (panel === 'manager' || panel === 'inspector') useWorkspaceStore.getState().setView(panel, view);
+  };
   const loadProjectDepsRef = useRef({
     showToast,
     setBusy,
     startPreview,
     setDevice: (d: string) => useCanvasStore.getState().setDevice(d),
-    setManagerView: (panel: string, view: string) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
+    setManagerView,
     onTrailingSlash: (s: string) => setTrailingSlash(s),
   });
   loadProjectDepsRef.current = {
@@ -418,24 +420,21 @@ export default function App() {
     setBusy,
     startPreview,
     setDevice: (d: string) => useCanvasStore.getState().setDevice(d),
-    setManagerView: (panel: string, view: string) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
+    setManagerView,
     onTrailingSlash: (s: string) => setTrailingSlash(s),
   };
 
   const loadProject = useCallback(async (projectPath: string) => {
     const firstPage = await loadProjectUseCase(projectPath, loadProjectDepsRef.current);
     if (firstPage) await usePageStore.getState().selectPage(firstPage, openFileDepsRef.current);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectPage = useCallback((page: Parameters<PageStore['selectPage']>[0]) =>
     usePageStore.getState().selectPage(page, openFileDepsRef.current),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
 
   const selectRoute = useCallback((entry: Parameters<PageStore['selectRoute']>[0]) =>
     usePageStore.getState().selectRoute(entry, openFileDepsRef.current),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
 
   selectPageForDevServerRef.current = selectPage;
@@ -453,7 +452,6 @@ export default function App() {
   // Named cross-store reaction: wire the canvas store once on mount.
   useEffect(() => {
     useCanvasStore.getState().wire({ pushCommand, showToast });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Reopen a project that was open when the window reloaded.
@@ -493,7 +491,6 @@ export default function App() {
       offClose?.();
       offOpen?.();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadProject]);
 
   const { refreshGit, previewCommit, exitCommitPreview } = useGitSync({

@@ -44,7 +44,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       showToast(ra.ok ? "Couldn't read that file." : ra.error.message, 'error');
       return;
     }
-    const text = ra.value['text'] as string;
+    const text = ra.value['text'];
     useWorkspaceStore.getState().setFileText(text);
     useWorkspaceStore.getState().setCodeWin({
       kind: 'file',
@@ -85,14 +85,14 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       );
       return false;
     }
-    useWorkspaceStore.getState().setFileText(r['text'] as string);
+    useWorkspaceStore.getState().setFileText(r['text']);
     useWorkspaceStore.getState().setCodeWin({
       kind: 'file',
       area: 'src',
-      rel: r['rel'] as string,
-      title: r['rel'] as string,
-      language: /\.css$/i.test(r['rel'] as string) ? 'css' : 'javascript',
-      ...(typeof r['line'] === 'number' ? { revealLine: r['line'] as number } : {}),
+      rel: r['rel'],
+      title: r['rel'],
+      language: /\.css$/i.test(r['rel']) ? 'css' : 'javascript',
+      ...(typeof r['line'] === 'number' ? { revealLine: r['line'] } : {}),
     });
     return true;
   }, []);
@@ -136,7 +136,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
         showToast(`Couldn't read ${rel}`, 'error');
         return;
       }
-      text = r.value['text'] as string;
+      text = r.value['text'];
     }
     const filename = rel.slice(rel.lastIndexOf('/') + 1);
     const language = ext === '.css' ? 'css' : ext === '.astro' ? 'astro' : 'javascript';

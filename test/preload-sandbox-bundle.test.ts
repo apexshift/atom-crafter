@@ -7,6 +7,8 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const ROOT = path.join(__dirname, '..');
 
@@ -29,17 +31,16 @@ describe('sandboxed preload bundle', () => {
   });
 
   test('production build bundles preload with Vite, then tsc main/morphClient only', () => {
-    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
-    expect(pkg.scripts.build).toContain('vite.preload.config.mjs');
-    expect(pkg.scripts.build).not.toContain('tsconfig.preload.json');
+    const pkg: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const build = isRecord(pkg) && isRecord(pkg['scripts']) ? pkg['scripts']['build'] : undefined;
+    expect(typeof build).toBe('string');
+    expect(build).toContain('vite.preload.config.mjs');
+    expect(build).not.toContain('tsconfig.preload.json');
   });
 
   test('tsconfig.preload.json typechecks without emitting over the Vite bundle', () => {
-    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'tsconfig.preload.json'), 'utf8')) as {
-      compilerOptions: { noEmit?: boolean };
-    };
-    expect(cfg.compilerOptions.noEmit).toBe(true);
+    const cfg: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'tsconfig.preload.json'), 'utf8'));
+    const opts = isRecord(cfg) && isRecord(cfg['compilerOptions']) ? cfg['compilerOptions'] : {};
+    expect(opts['noEmit']).toBe(true);
   });
 });

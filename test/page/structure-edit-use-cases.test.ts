@@ -213,17 +213,13 @@ describe('copyNode', () => {
   const page = model([element('hero', { name: 'h1' })]);
 
   test('stores the node and toasts success', () => {
-    let stored: NodeClipboard | null = null;
-    const deps: CopyNodeDeps = {
-      setClipboard: (c) => { stored = c; },
-      showToast: vi.fn(),
-    };
+    const setClipboard = vi.fn<(c: NodeClipboard | null) => void>();
+    const deps: CopyNodeDeps = { setClipboard, showToast: vi.fn() };
     copyNode(deps, { model: page, nodeId: 'hero', pagePath: '/proj/index.astro' });
-    // stored is set via callback; TS doesn't see the mutation so cast via unknown
-    const snap = stored as unknown as NodeClipboard;
+    const snap = setClipboard.mock.calls[0]?.[0];
     expect(snap).not.toBeNull();
-    expect(snap.node.id).toBe('hero');
-    expect(snap.pagePath).toBe('/proj/index.astro');
+    expect(snap?.node.id).toBe('hero');
+    expect(snap?.pagePath).toBe('/proj/index.astro');
     expect(deps.showToast).toHaveBeenCalledWith(expect.stringContaining('h1'), 'success');
   });
 
@@ -236,12 +232,11 @@ describe('copyNode', () => {
   });
 
   test('captured node is a deep clone (not the same reference)', () => {
-    let stored: NodeClipboard | null = null;
-    copyNode(
-      { setClipboard: (c) => { stored = c; }, showToast: vi.fn() },
-      { model: page, nodeId: 'hero', pagePath: null },
-    );
-    expect((stored as unknown as NodeClipboard).node).not.toBe(page.nodes[0]);
+    const setClipboard = vi.fn<(c: NodeClipboard | null) => void>();
+    copyNode({ setClipboard, showToast: vi.fn() }, { model: page, nodeId: 'hero', pagePath: null });
+    const snap = setClipboard.mock.calls[0]?.[0];
+    expect(snap).toBeTruthy();
+    expect(snap?.node).not.toBe(page.nodes[0]);
   });
 });
 

@@ -1257,7 +1257,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       if (!project) return;
       await renameFolderUseCase(
         { pageRepo, showToast, rescan: (p) => usePageStore.getState().rescan(p), selectPage },
-        { projectPath: project.path, from, to, currentPage: pageStateRef.current.currentPage as { path: string; name: string } | null },
+        { projectPath: project.path, from, to, currentPage: pageStateRef.current.currentPage },
       );
     },
     [project, selectPage, showToast, pageStateRef],
@@ -1275,7 +1275,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
           selectPage,
           setNoPage: () => { usePageStore.setState({ currentPage: null }); setPageState(null); },
         },
-        { projectPath: project.path, dir, pageCount, currentPage: pageStateRef.current.currentPage as { path: string; name: string } | null },
+        { projectPath: project.path, dir, pageCount, currentPage: pageStateRef.current.currentPage },
       );
     },
     [project, selectPage, setPageState, showToast, pageStateRef],
@@ -1432,7 +1432,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
     return peek.name;
   };
 
-  const selectedNode =
+  const selectedNode: Node | null | undefined =
     model && selectedId
       ? selectedId === "frontmatter"
         ? { id: "frontmatter", kind: "frontmatter", value: frontmatterCode }
@@ -1442,7 +1442,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
   const createFrom = useMemo(() => {
     if (!pageState?.editable) return { reason: "Open a page to make components from it." };
     if (!selectedNode) return { reason: "Select an element on the canvas first." };
-    const node = selectedNode as Node;
+    const node = selectedNode;
     if (node.kind === "text" || node.kind === "expr") return { reason: "Select the element around this, not the text itself." };
     if (node.kind === "frontmatter") return { reason: "Select an element on the canvas first." };
     if (node.id === "layout") return { reason: "A layout is already a component of its own." };
@@ -1496,17 +1496,17 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
   };
 
   const selectedSchema =
-    selectedNode && (selectedNode as Node).kind !== "text"
+    selectedNode && selectedNode.kind !== "text"
       ? selectedId === "layout"
         ? schemaFor(scan.layouts.find((l) => l.name === currentLayoutName))
-        : (selectedNode as Node).kind === "element"
-          ? withClassField(getElementSchema((selectedNode as Node).name))
-          : (selectedNode as Node).dynamicTag
+        : selectedNode.kind === "element"
+          ? withClassField(getElementSchema(selectedNode.name))
+          : selectedNode.dynamicTag
             ? withClassField([])
             : schemaFor(
-                (selectedNode as Node).astroAsset
-                  ? astroAssetDef((selectedNode as Node).name)
-                  : insertables.find((c) => c.name === (selectedNode as Node).name),
+                selectedNode.astroAsset
+                  ? astroAssetDef(selectedNode.name)
+                  : insertables.find((c) => c.name === selectedNode.name),
               )
       : [];
 
@@ -1567,7 +1567,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       else out.push({ name });
     };
     for (const t of HTML_TAGS) add(t, "element");
-    for (const c of insertables) add(c.name, (c as any).isLayout ? "layout" : "component");
+    for (const c of insertables) add(c.name, "isLayout" in c && c.isLayout ? "layout" : "component");
     for (const a of ASTRO_ASSETS) add(a.name, "astroAsset");
     for (const i of model?.imports || []) add(i.name, "component");
     return out;
@@ -1721,8 +1721,8 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
   const nestedInstanceDefinition =
     definitionOpen && selectedId === "layout"
       ? scan.layouts.find((l) => l.name === currentLayoutName) || null
-      : definitionOpen && (selectedNode as Node | null)?.kind === "component" && model
-        ? definitionOf(model, selectedNode as Node, insertables)
+      : definitionOpen && selectedNode?.kind === "component" && model
+        ? definitionOf(model, selectedNode, insertables)
         : null;
   const nestedTrail =
     definitionOpen && nestedInstanceDefinition
@@ -1731,7 +1731,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
           instanceLabel:
             selectedId === "layout"
               ? currentLayoutName || nestedInstanceDefinition.name
-              : (selectedNode as Node | null)?.name || nestedInstanceDefinition.name,
+              : selectedNode?.name || nestedInstanceDefinition.name,
         }
       : null;
   const openNestedSchema = () => {
@@ -1740,7 +1740,7 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
       void openComponent(currentLayoutName, pathFor("layout"));
       return;
     }
-    const sel = selectedNode as Node | null;
+    const sel = selectedNode;
     if (sel?.kind === "component" && sel.name && selectedId) {
       void openComponent(sel.name, pathFor(selectedId));
     }
@@ -1983,13 +1983,13 @@ export function useEditorSession(deps: EditorSessionDeps): EditorSessionResult {
         ? noteText(commentAbove(model, selectedId)?.value)
         : undefined,
     takesSlotText:
-      (selectedNode as Node | null)?.kind === "component" &&
-      (insertables.find((c) => c.name === (selectedNode as Node).name)?.slots || []).includes("default"),
+      selectedNode?.kind === "component" &&
+      (insertables.find((c) => c.name === selectedNode.name)?.slots || []).includes("default"),
     allowAttrs:
-      (selectedNode as Node | null)?.kind === "element" ||
-      !!(selectedNode as Node | null)?.dynamicTag ||
-      ((selectedNode as Node | null)?.kind === "component" &&
-        !!insertables.find((c) => c.name === (selectedNode as Node).name)?.hasRest),
+      selectedNode?.kind === "element" ||
+      !!selectedNode?.dynamicTag ||
+      (selectedNode?.kind === "component" &&
+        !!insertables.find((c) => c.name === selectedNode.name)?.hasRest),
     setProp: (propName, value, immediate) => {
       if (selectedId) setProp(selectedId, propName, value, immediate);
     },

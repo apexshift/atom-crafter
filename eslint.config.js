@@ -59,6 +59,9 @@ export default tseslint.config(
       // .tsx over 400 lines
       'src/style-panel/clip-path/ClipPath.tsx',
       'src/App.tsx',
+      // Phase B (#686) moved App.tsx's bulk here; still debt until split.
+      'src/shell/EditorLayout.tsx',
+      'src/shell/useEditorSession.ts',
       'src/style-panel/EmbedEditor.tsx',
       'src/panels/VariablesView.tsx',
       'src/style-panel/TypographySection.tsx',

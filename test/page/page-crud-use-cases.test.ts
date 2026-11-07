@@ -30,6 +30,9 @@ const PROJECT = '/proj';
 const PAGE_A: ScanPage = { path: '/proj/src/pages/a.astro', name: 'a', route: '/a' };
 const PAGE_B: ScanPage = { path: '/proj/src/pages/b.astro', name: 'b', route: '/b' };
 
+const NO_PAGE_PATH: string | null = null;
+const NO_CURRENT_PAGE: { path: string; name: string } | null = null;
+
 function ok<T>(value: T) {
   return { ok: true as const, value };
 }
@@ -109,7 +112,7 @@ describe('deletePage', () => {
   const ctx = {
     projectPath: PROJECT,
     page: PAGE_A,
-    currentPagePath: null as string | null,
+    currentPagePath: NO_PAGE_PATH,
   };
 
   test('confirms, deletes, rescans, and toasts success', async () => {
@@ -181,7 +184,7 @@ describe('movePage', () => {
     projectPath: PROJECT,
     page: PAGE_A,
     to: 'blog/a.astro',
-    currentPagePath: null as string | null,
+    currentPagePath: NO_PAGE_PATH,
   };
 
   test('moves, rescans, and re-selects when the moved page was current', async () => {
@@ -274,7 +277,7 @@ describe('renameFolder', () => {
     projectPath: PROJECT,
     from: 'blog',
     to: 'posts',
-    currentPage: null as { path: string; name: string } | null,
+    currentPage: NO_CURRENT_PAGE,
   };
 
   test('renames the folder and rescans', async () => {
@@ -332,7 +335,7 @@ describe('deleteFolder', () => {
     projectPath: PROJECT,
     dir: 'blog',
     pageCount: 2,
-    currentPage: null as { path: string; name: string } | null,
+    currentPage: NO_CURRENT_PAGE,
   };
 
   test('confirms with correct body for multi-page folder and deletes', async () => {

@@ -54,7 +54,7 @@ export type RenameFolderContext = {
   projectPath: string;
   from: string;
   to: string;
-  currentPage: { path: string; name: string } | null;
+  currentPage: { path?: string; name: string } | null;
 };
 
 export async function renameFolder(
@@ -99,7 +99,7 @@ export type DeleteFolderContext = {
   projectPath: string;
   dir: string;
   pageCount: number;
-  currentPage: { path: string; name: string } | null;
+  currentPage: { path?: string; name: string } | null;
 };
 
 export async function deleteFolder(

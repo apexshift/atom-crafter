@@ -67,7 +67,7 @@ export function useIdeGlue({
                 : r.error.message || `Couldn't read ${rel}`,
             );
           }
-          return r.value['text'] as string;
+          return r.value['text'];
         },
         writeFile: async (absPath, text) => {
           const rel = absToRel(absPath);

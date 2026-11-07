@@ -18,7 +18,6 @@ import {
   type ImportPaths,
   type MoveTarget,
   type LayoutChoice,
-  type Insertable,
 } from '../pageModel.ts';
 import { loopVarsAt } from '../pageModelQueries.ts';
 import { namesUsedIn, neededFrontmatter } from '../frontmatterMove.ts';
@@ -301,7 +300,7 @@ export async function pasteNode(
         resolvedImports: resolved,
         carriedImports,
         statements: carried.statements,
-        insertables: insertables as Insertable[],
+        insertables: [...insertables],
       }),
     { immediate: true },
   );
@@ -373,7 +372,7 @@ export async function changeNodeKind(
     importPath = importPath ?? paths.relative ?? '';
   }
   deps.applyMutation(
-    (m) => changeNodeKindModel(m, nodeId, name, insertables as Insertable[], importPath ? { importPath } : undefined),
+    (m) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined),
     { immediate: true },
   );
   return true;
