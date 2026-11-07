@@ -70,25 +70,17 @@ export type DynamicEntry = {
 };
 
 // ---------------------------------------------------------------------------
-// Dependency injection
+// Open-file deps (call-time injection — replaces wire())
 // ---------------------------------------------------------------------------
 
-export type PageStoreDeps = {
-  // From usePageModel
+/** Deps passed explicitly by the compositor when opening a page or component. */
+export type OpenFileDeps = {
   flushSave: () => Promise<void>;
   setPageState: (s: EditorPageState | null) => void;
   setSelectedId: (id: string | null) => void;
   dropPageHistory: () => void;
-  // Cross-store reactions — wired by the Compositor, will become explicit
-  // useEffect reactions when the Compositor rescue (Candidate 2) lands.
-  setDevice: (d: string) => void;
-  setBusy: (msg: string | null) => void;
-  setManagerView: (panel: string, view: string) => void;
-  setRefreshKey: (fn: (k: number) => number) => void;
-  onTrailingSlash?: (s: string) => void;
-  // From App.tsx
-  startPreview: (path: string) => Promise<void>;
-  showToast: (msg: string, kind?: string) => void;
+  /** Only needed by reloadFromDisk. */
+  setRefreshKey?: (fn: (k: number) => number) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -162,11 +154,7 @@ export interface PageStore {
   reloadSelectedId: string | null;
   reloadSelectedSeq: number;
 
-  // Internal: injected deps (not exposed as a selector)
-  _deps: PageStoreDeps | null;
-
   // Actions
-  wire: (deps: PageStoreDeps) => void;
   setProject: (project: ProjectRef | null) => void;
   setScan: (scan: ProjectScan) => void;
   setProjectClasses: (classes: string[]) => void;
@@ -184,14 +172,12 @@ export interface PageStore {
   ) => void;
 
   // Project lifecycle actions
-  rescan: (projectPath: string) => Promise<ProjectScan | null>;
-  loadProject: (projectPath: string) => Promise<void>;
-  leaveProject: (next?: string | null) => Promise<void>;
-  openFile: (entry: CurrentPage) => Promise<void>;
-  selectPage: (page: ScanPage) => Promise<void>;
-  selectRoute: (entry: InjectedRoute) => Promise<void>;
-  reloadFromDisk: () => Promise<void>;
-  closeComponent: () => Promise<void>;
+  rescan: (projectPath: string, onTrailingSlash?: (s: string) => void) => Promise<ProjectScan | null>;
+  openFile: (entry: CurrentPage, deps: OpenFileDeps) => Promise<void>;
+  selectPage: (page: ScanPage, deps: OpenFileDeps) => Promise<void>;
+  selectRoute: (entry: InjectedRoute, deps: OpenFileDeps) => Promise<void>;
+  reloadFromDisk: (deps: OpenFileDeps) => Promise<void>;
+  closeComponent: (deps: OpenFileDeps) => Promise<void>;
 
   // Persist helpers (used by usePageModel via injection)
   persistPage: (pagePath: string, model: PageModel) => Promise<void>;
@@ -218,10 +204,8 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   dynamicError: null,
   reloadSelectedId: null,
   reloadSelectedSeq: 0,
-  _deps: null,
 
-  // ---- plain setters (kept for effects that stay in App.tsx) ----
-  wire(deps) { set({ _deps: deps }); },
+  // ---- plain setters ----
   setProject(project) { set({ project }); },
   setScan(scan) { set({ scan }); },
   setProjectClasses(projectClasses) { set({ projectClasses }); },
@@ -264,12 +248,12 @@ export const usePageStore = create<PageStore>()((set, get) => ({
 
   // ---- project lifecycle ----
 
-  async rescan(projectPath) {
+  async rescan(projectPath, onTrailingSlash?) {
     const r = await ipc.project.scan(projectPath);
     const result = r.ok && isProjectScan(r.value) ? r.value : null;
     if (result) set({ scan: result });
-    if (result?.trailingSlash) {
-      get()._deps?.onTrailingSlash?.(String(result.trailingSlash));
+    if (result?.trailingSlash && onTrailingSlash) {
+      onTrailingSlash(String(result.trailingSlash));
     }
     ipc.project
       .listClasses(projectPath)
@@ -284,49 +268,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     return result;
   },
 
-  async loadProject(projectPath) {
-    const deps = get()._deps;
-    if (!deps) return;
-    const name = projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
-    set({ project: { path: projectPath, name } });
-    deps.setManagerView('manager', 'navigator');
-    deps.setDevice('desktop');
-    ipc.recents.add(projectPath);
-    const result = await get().rescan(projectPath);
-    if (!result) {
-      deps.setBusy(null);
-      deps.showToast("Couldn't scan that project.", 'error');
-      return;
-    }
-
-    const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
-    const hasDeps = hasDepsResult.ok ? hasDepsResult.value : false;
-    if (!hasDeps) {
-      const installResult = await ipc.project.installDeps(projectPath);
-      if (!installResult.ok) {
-        deps.showToast(installResult.error.message, 'error');
-      }
-      deps.setBusy(null);
-    }
-    deps.startPreview(projectPath);
-    ipc.project.watch(projectPath);
-
-    const first =
-      result.pages.find((p) => p.name === 'index.astro') ||
-      result.pages[0] ||
-      null;
-    if (first) await get().selectPage(first);
-  },
-
-  async leaveProject(next = null) {
-    const deps = get()._deps;
-    if (deps) await deps.flushSave();
-    await ipc.project.close(next);
-  },
-
-  async openFile(entry) {
-    const deps = get()._deps;
-    if (!deps) return;
+  async openFile(entry, deps) {
     await deps.flushSave();
     set({ currentPage: entry });
     deps.setSelectedId(null);
@@ -348,14 +290,12 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     deps.dropPageHistory();
   },
 
-  async selectPage(page) {
+  async selectPage(page, deps) {
     set({ editStack: [{ ...page, kind: 'page' }] });
-    await get().openFile({ ...page, kind: 'page' });
+    await get().openFile({ ...page, kind: 'page' }, deps);
   },
 
-  async selectRoute(entry) {
-    const deps = get()._deps;
-    if (!deps) return;
+  async selectRoute(entry, deps) {
     await deps.flushSave();
     set({ editStack: [] });
     const routeEntry: CurrentPage = {
@@ -369,9 +309,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     deps.setSelectedId(null);
   },
 
-  async reloadFromDisk() {
-    const deps = get()._deps;
-    if (!deps) return;
+  async reloadFromDisk(deps) {
     const proj = get().project;
     const open = get().currentPage;
     if (!proj) return;
@@ -391,23 +329,23 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     } else {
       const next = result.pages[0] || null;
       set({ editStack: next ? [{ ...next, kind: 'page' }] : [] });
-      if (next) await get().openFile({ ...next, kind: 'page' });
+      if (next) await get().openFile({ ...next, kind: 'page' }, deps);
       else {
         set({ currentPage: null });
         deps.setPageState(null);
         deps.setSelectedId(null);
       }
     }
-    deps.setRefreshKey((k) => k + 1);
+    deps.setRefreshKey?.((k) => k + 1);
   },
 
-  async closeComponent() {
+  async closeComponent(deps) {
     const { editStack } = get();
     if (editStack.length < 2) return;
     const next = editStack.slice(0, -1);
     set({ editStack: next });
     const top = next[next.length - 1];
-    if (top) await get().openFile(top);
+    if (top) await get().openFile(top, deps);
   },
 }));
 

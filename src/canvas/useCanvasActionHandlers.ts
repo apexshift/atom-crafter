@@ -26,6 +26,7 @@ import {
 } from '../drag/insertTarget.js';
 import type { InsertSearchItem } from '../ui/InsertSearch.tsx';
 import type { EditorPageState } from '../page/usePageModel';
+import type { EditStackEntry } from '../page/usePageStore';
 import { usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
@@ -127,6 +128,10 @@ export type CanvasActionHandlersDeps = {
   /** Current page state from usePageModel — stored in a ref inside the hook
    *  so callbacks always see the latest value. */
   pageState: EditorPageState;
+  /** Open a prepared component entry (compositor passes with explicit deps). */
+  openFile: (entry: EditStackEntry) => Promise<void>;
+  /** Close the top component and return to the parent (compositor passes with explicit deps). */
+  closeComponent: () => Promise<void>;
 };
 
 // ---------------------------------------------------------------------------
@@ -138,6 +143,8 @@ export function useCanvasActionHandlers({
   showToast,
   propsNeededFor,
   pageState,
+  openFile,
+  closeComponent,
 }: CanvasActionHandlersDeps) {
   // pageState is not in a Zustand store; keep a ref so callbacks always read
   // the current value without being recreated on every render.
@@ -248,9 +255,9 @@ export function useCanvasActionHandlers({
           ? s.editStack
           : [...s.editStack, entry],
       }));
-      await usePageStore.getState().openFile(entry);
+      await openFile(entry);
     },
-    [showToast],
+    [showToast, openFile],
   );
 
   // ---- Internal: add a named component to the page ----
@@ -417,7 +424,7 @@ export function useCanvasActionHandlers({
 
       if (kind === 'nothing') return;
       if (kind === 'close') {
-        void usePageStore.getState().closeComponent();
+        void closeComponent();
         return;
       }
       if (kind === 'layout') {

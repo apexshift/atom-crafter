@@ -1,5 +1,5 @@
 // consumer: compositor hook — preview start, diagnose, log, URL navigation (#699)
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { ipc } from '../ipc/ipc.ts';
 import { usePageStore } from '../page/usePageStore.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
@@ -21,7 +21,10 @@ function workspaceActions() {
   };
 }
 
-export function useDevServer({ showToast }: { showToast: ShowToastFn }): {
+export function useDevServer({ showToast, selectPage }: {
+  showToast: ShowToastFn;
+  selectPage: (page: { path: string; name: string; route: string }) => Promise<void>;
+}): {
   startPreview: (projectPath: string) => Promise<void>;
   goToUrl: (typed: string) => void;
 } {
@@ -52,6 +55,9 @@ export function useDevServer({ showToast }: { showToast: ShowToastFn }): {
     [diagnose, showToast],
   );
 
+  const selectPageRef = useRef(selectPage);
+  selectPageRef.current = selectPage;
+
   const goToUrl = useCallback(
     (typed: string) => {
       const pages = usePageStore.getState().scan.pages;
@@ -59,7 +65,7 @@ export function useDevServer({ showToast }: { showToast: ShowToastFn }): {
         {
           pages,
           selectPage: (page) => {
-            void usePageStore.getState().selectPage(page);
+            void selectPageRef.current(page);
           },
           showToast: (msg, kind) => showToast(msg, kind),
           setUrlDraft: (draft) => useWorkspaceStore.getState().setUrlDraft(draft),

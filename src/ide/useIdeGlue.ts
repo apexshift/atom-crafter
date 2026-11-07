@@ -28,14 +28,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function useIdeGlue({
   flushSave,
   showToast,
+  reloadFromDisk,
 }: {
   flushSave: () => Promise<void>;
   showToast: (msg: string, kind?: string) => void;
+  reloadFromDisk: () => Promise<void>;
 }): UseIdeGlueResult {
   // Keep refs so the controller's injected deps always call the latest version
   // without needing to recreate the controller on every render.
   const flushVisualRef = useRef(flushSave);
   flushVisualRef.current = flushSave;
+  const reloadFromDiskRef = useRef(reloadFromDisk);
+  reloadFromDiskRef.current = reloadFromDisk;
 
   const absToRel = useCallback((abs: string): string => {
     const root = usePageStore.getState().project?.path ?? null;
@@ -51,7 +55,7 @@ export function useIdeGlue({
     () =>
       createIdeModeController({
         flushVisual: () => flushVisualRef.current(),
-        reloadPageModel: () => usePageStore.getState().reloadFromDisk(),
+        reloadPageModel: () => reloadFromDiskRef.current(),
         readFile: async (absPath) => {
           const rel = absToRel(absPath);
           const r = await ipc.src.readText({ rel });

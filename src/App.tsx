@@ -160,7 +160,12 @@ import {
   type ProjectScan,
   type DynamicEntry,
   type PageStore,
+  type OpenFileDeps,
 } from './page/usePageStore';
+import {
+  loadProject as loadProjectUseCase,
+  leaveProject as leaveProjectUseCase,
+} from './page/use-cases/projectLifecycle.ts';
 import {
   useCanvasStore,
   useCanvasStoreEffects,
@@ -184,7 +189,7 @@ import {
   selectSelectedId,
   type SelectionStore,
 } from './selection/useSelectionStore';
-import type { GitResolveMergeRequest, PageReadResult } from "./ipc/ipc";
+import type { GitResolveMergeRequest } from "./ipc/ipc";
 import type {
   WireConflictResult,
   WireMergeClash,
@@ -219,6 +224,7 @@ import type { SpacingBand } from "./canvas/spacingBands.ts";
 import { editTargetChrome } from "./code-dock/codeDockEditTarget.ts";
 import { type EditorMode } from "./ide/ideModeController.ts";
 import { useIdeGlue } from "./ide/useIdeGlue.ts";
+import { useCodeWindow } from "./workspace/useCodeWindow.ts";
 import { dirtyLeaveBody } from "./ide/dirtyPathSummary.ts";
 import ModeToggle from "./ide/ModeToggle.tsx";
 import IdeShell from "./ide/IdeShell.tsx";
@@ -275,7 +281,6 @@ import {
 import {
   autoQueryName,
   collectionsInScope,
-  findImportOf,
   namesInScope,
   queriesInScope,
   QUERY_MARK,
@@ -318,13 +323,6 @@ type ScanLayoutEntry = ScanLayout &
     [key: string]: unknown;
   };
 
-
-type TypedPageReadResult = PageReadResult & { model?: PageModel };
-
-function isPageReadResult(value: unknown): value is TypedPageReadResult {
-  if (!value || typeof value !== "object") return false;
-  return typeof Reflect.get(value, "editable") === "boolean";
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
@@ -655,8 +653,6 @@ const setCodeWin: WorkspaceStore['setCodeWin'] = (win) =>
   useWorkspaceStore.getState().setCodeWin(win);
 const setCodeWinBuffer: WorkspaceStore['setCodeWinBuffer'] = (buf) =>
   useWorkspaceStore.getState().setCodeWinBuffer(buf);
-const setFileText: WorkspaceStore['setFileText'] = (text) =>
-  useWorkspaceStore.getState().setFileText(text);
 const openTerminal: WorkspaceStore['openTerminal'] = () =>
   useWorkspaceStore.getState().openTerminal();
 const closeTerminal: WorkspaceStore['closeTerminal'] = () =>
@@ -686,14 +682,6 @@ const setDynamicIndex: PageStore['setDynamicIndex'] = (fn) =>
   usePageStore.getState().setDynamicIndex(fn);
 const setDynamicError: PageStore['setDynamicError'] = (err) =>
   usePageStore.getState().setDynamicError(err);
-const loadProject: PageStore['loadProject'] = (projectPath) =>
-  usePageStore.getState().loadProject(projectPath);
-const selectPage: PageStore['selectPage'] = (page) =>
-  usePageStore.getState().selectPage(page);
-const selectRoute: PageStore['selectRoute'] = (entry) =>
-  usePageStore.getState().selectRoute(entry);
-const reloadFromDisk: PageStore['reloadFromDisk'] = () =>
-  usePageStore.getState().reloadFromDisk();
 
 const setMergeConflict: GitStore['setMergeConflict'] = (conflict) =>
   useGitStore.getState().setMergeConflict(conflict);
@@ -850,7 +838,15 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 5000);
   }, []);
 
-  const { startPreview, goToUrl } = useDevServer({ showToast });
+  // selectPage is defined below (after openFileDepsRef); capture in a ref so useDevServer
+  // doesn't need to be called after selectPage exists. The ref is updated each render.
+  const selectPageForDevServerRef = useRef<(p: { path: string; name: string; route: string }) => Promise<void>>(
+    async () => { /* will be set before first use */ },
+  );
+  const { startPreview, goToUrl } = useDevServer({
+    showToast,
+    selectPage: (page) => selectPageForDevServerRef.current(page),
+  });
   usePreviewRecovery(livePathRef);
 
   const persistPage = usePageStore.getState().persistPage;
@@ -893,6 +889,37 @@ export default function App() {
   pageStateRef.current = { currentPage, pageState };
   selectedIdRef.current = selectedId;
 
+  // Code window open/edit/commit — asset, symbol, and import file handlers.
+  const {
+    openAssetFile,
+    openSymbolFile,
+    openImportFile,
+    setAssetFileText,
+    commitCodeWin,
+  } = useCodeWindow({ showToast, pushCommand, bumpHistoryTick });
+
+  // Open-file deps ref — always current, used at call time by lifecycle use-cases.
+  // Avoids re-creating selectPage/reloadFromDisk callbacks when these fns change.
+  const openFileDepsRef = useRef<OpenFileDeps>({
+    flushSave,
+    setPageState,
+    setSelectedId: useSelectionStore.getState().setSelectedId,
+    dropPageHistory,
+    setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
+  });
+  openFileDepsRef.current = {
+    flushSave,
+    setPageState,
+    setSelectedId: useSelectionStore.getState().setSelectedId,
+    dropPageHistory,
+    setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
+  };
+
+  const reloadFromDisk = useCallback(() =>
+    usePageStore.getState().reloadFromDisk(openFileDepsRef.current),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  []);
+
   // IDE mode glue — enter, save, and project-close live in the existing IDE
   // controller module; dirty-leave confirm is a named compositor reaction below.
   const {
@@ -902,7 +929,7 @@ export default function App() {
     enterIdeMode,
     saveIdeBuffer,
     absToRel,
-  } = useIdeGlue({ flushSave, showToast });
+  } = useIdeGlue({ flushSave, showToast, reloadFromDisk });
 
   // Named compositor reaction — apply-on-exit dirty-leave confirm (ADR-0013, #702).
   // Stays in the compositor because it needs the confirm host.
@@ -968,24 +995,47 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggleIdeMode, saveIdeBuffer, ideController]);
 
-  // Wire the page store with external deps once on mount (after startPreview is defined).
+  // Named cross-store reaction: wire the canvas store once on mount.
   useEffect(() => {
-    usePageStore.getState().wire({
-      flushSave,
-      setPageState,
-      setSelectedId: useSelectionStore.getState().setSelectedId,
-      dropPageHistory,
-      setDevice: useCanvasStore.getState().setDevice,
-      startPreview,
-      showToast,
-      setBusy,
-      setManagerView: (panel, view) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
-      setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
-      onTrailingSlash: (s) => setTrailingSlash(s),
-    });
     useCanvasStore.getState().wire({ pushCommand, showToast });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Load-project deps ref — always current for menu / Welcome handlers.
+  const loadProjectDepsRef = useRef({
+    showToast,
+    setBusy,
+    startPreview,
+    setDevice: (d: string) => useCanvasStore.getState().setDevice(d),
+    setManagerView: (panel: string, view: string) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
+    onTrailingSlash: (s: string) => setTrailingSlash(s),
+  });
+  loadProjectDepsRef.current = {
+    showToast,
+    setBusy,
+    startPreview,
+    setDevice: (d: string) => useCanvasStore.getState().setDevice(d),
+    setManagerView: (panel: string, view: string) => useWorkspaceStore.getState().setView(panel as 'manager' | 'inspector', view),
+    onTrailingSlash: (s: string) => setTrailingSlash(s),
+  };
+
+  const loadProject = useCallback(async (projectPath: string) => {
+    const firstPage = await loadProjectUseCase(projectPath, loadProjectDepsRef.current);
+    if (firstPage) await usePageStore.getState().selectPage(firstPage, openFileDepsRef.current);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectPage = useCallback((page: Parameters<PageStore['selectPage']>[0]) =>
+    usePageStore.getState().selectPage(page, openFileDepsRef.current),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  []);
+
+  const selectRoute = useCallback((entry: Parameters<PageStore['selectRoute']>[0]) =>
+    usePageStore.getState().selectRoute(entry, openFileDepsRef.current),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  []);
+
+  selectPageForDevServerRef.current = selectPage;
 
   usePageStoreEffects({
     setPageState,
@@ -1008,10 +1058,10 @@ export default function App() {
     ipc.project
       .pending()
       .then((r) => {
-        if (r.ok && typeof r.value === "string") void usePageStore.getState().loadProject(r.value);
+        if (r.ok && typeof r.value === "string") void loadProject(r.value);
       })
       .catch(() => {});
-  }, []);
+  }, [loadProject]);
 
   // ----------------------------------------------------------------
   // Page loading & saving
@@ -1019,7 +1069,9 @@ export default function App() {
 
   useEffect(() => { // [page-model]
     const offClose = ipc.menu.on("closeProject", () => {
-      if (usePageStore.getState().project) void usePageStore.getState().leaveProject(null);
+      if (usePageStore.getState().project) {
+        void leaveProjectUseCase(null, { flushSave });
+      }
     });
     const offOpen = ipc.menu.on("openProject", async () => {
       const openResult = await ipc.project.openDialog();
@@ -1030,16 +1082,17 @@ export default function App() {
       if (!next) return;
       // Nothing open yet: this IS the welcome screen's own button.
       if (!usePageStore.getState().project) {
-        void usePageStore.getState().loadProject(next);
+        void loadProject(next);
         return;
       }
-      void usePageStore.getState().leaveProject(next);
+      void leaveProjectUseCase(next, { flushSave });
     });
     return () => {
       offClose?.();
       offOpen?.();
     };
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadProject]);
 
   // Drill into a component: its own file becomes the edited document, and the
   // stack remembers what to come back to (pages and components alike, so
@@ -1146,14 +1199,14 @@ export default function App() {
       usePageStore.setState((s) => ({
         editStack: s.editStack.some((e) => e.path === comp.path) ? s.editStack : [...s.editStack, entry],
       }));
-      await usePageStore.getState().openFile(entry);
+      await usePageStore.getState().openFile(entry, openFileDepsRef.current);
     },
     [scan.components, scan.layouts, showToast],
   );
 
   // Back out one level: to the parent component if nested, else to the page.
   const closeComponent = useCallback(async () => { // [workspace]
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(openFileDepsRef.current);
   }, []);
 
   // Prop Schema rail gate (#393): unlock + auto-open on definition drill-in;
@@ -1262,6 +1315,8 @@ export default function App() {
     showToast,
     propsNeededFor,
     pageState,
+    openFile: (entry) => usePageStore.getState().openFile(entry, openFileDepsRef.current),
+    closeComponent: () => usePageStore.getState().closeComponent(openFileDepsRef.current),
   });
 
   // Where a component is used, for the palette's instance count. Asked of the
@@ -1389,7 +1444,7 @@ export default function App() {
       if (stack.some((e) => e.path === comp.path)) {
         const root = stack[0];
         usePageStore.setState({ editStack: [root] });
-        await usePageStore.getState().openFile(root);
+        await usePageStore.getState().openFile(root, openFileDepsRef.current);
       }
       const dr = await pageRepo.delete(comp.path);
       if (!dr.ok) {
@@ -2462,197 +2517,6 @@ export default function App() {
   // Read by the keydown effect, which is set up long before this exists.
   openCodeDockRef.current = openCodeDock;
 
-  // Opens a public/ text file in the floating editor.
-  const openAssetFile = useCallback( // [workspace]
-    async ({ rel, name }: { rel: string; name: string }) => {
-      if (!project) return;
-      const ra = await assetRepo.readText({ projectPath: project.path, rel });
-      if (!ra.ok || !isRecord(ra.value) || typeof ra.value.text !== "string") {
-        showToast(
-          ra.ok ? "Couldn't read that file." : ra.error.message,
-          "error",
-        );
-        return;
-      }
-      const text = ra.value.text;
-      setFileText(text);
-      setCodeWin({
-        kind: "file",
-        rel,
-        title: name,
-        language: /\.css$/i.test(name) ? "css" : "javascript",
-      });
-    },
-    [project, showToast],
-  );
-
-  // Opens the file an imported symbol is defined in, on its declaration —
-  // `{FOOTER_LINKS}` on the page, the array itself in src/consts.ts. Values
-  // declared in this file's own frontmatter never come here: those are edited
-  // in place, in the panel (see the props panel's source popup).
-  const openSymbolFile = useCallback( // [workspace]
-    async (name: string) => {
-      if (!project) return false;
-      const imp = findImportOf(frontmatterCode, name);
-      if (!imp) return false;
-      const { editStack: stack } = usePageStore.getState();
-      const fromFile = stack[stack.length - 1]?.path || currentPage?.path;
-      if (!fromFile) return false;
-      const rr = await ipc.src.readSymbolSource({
-        projectPath: project.path,
-        fromFile,
-        spec: imp.spec,
-        name,
-      });
-      if (!rr.ok) {
-        showToast(rr.error.message, "error");
-        return false;
-      }
-      const r = isRecord(rr.value) ? rr.value : null;
-      if (
-        !r ||
-        r.ok !== true ||
-        typeof r.text !== "string" ||
-        typeof r.rel !== "string"
-      ) {
-        showToast(
-          r && r.reason === "too-large"
-            ? "That file is too large to edit in the app."
-            : `Couldn't find where ${name} is defined (${imp.spec}).`,
-          "error",
-        );
-        return false;
-      }
-      setFileText(r.text);
-      setCodeWin({
-        kind: "file",
-        area: "src",
-        rel: r.rel,
-        title: r.rel,
-        language: /\.css$/i.test(r.rel) ? "css" : "javascript",
-        revealLine: typeof r.line === "number" ? r.line : undefined,
-      });
-      return true;
-    },
-    [project, frontmatterCode, currentPage, showToast],
-  );
-
-  const openImportFile = useCallback( // [workspace]
-    async (spec: string) => {
-      if (!project || !currentPage || !currentPage.path) return;
-      const rp = await ipc.src.resolvePath({
-        projectPath: project.path,
-        fromFile: currentPage.path,
-        spec,
-      });
-      if (!rp.ok || !rp.value?.ok) {
-        showToast(`Couldn't resolve ${spec}`, "error");
-        return;
-      }
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const rel: string = rp.value.rel as string;
-      const absPath = `${project.path}/${rel}`;
-      const ext = rel.slice(rel.lastIndexOf('.'));
-      let text = '';
-      if (ext === '.css') {
-        const r = await styleRepo.readFile(absPath);
-        if (!r.ok || typeof r.value?.css !== 'string') {
-          showToast(`Couldn't read ${rel}`, "error");
-          return;
-        }
-        // eslint-disable-next-line local/no-unvalidated-assertion
-        text = r.value.css as string;
-      } else if (ext === '.astro') {
-        const r = await pageRepo.read(absPath);
-        if (!r.ok || !isPageReadResult(r.value) || typeof r.value.source !== 'string') {
-          showToast(`Couldn't read ${rel}`, "error");
-          return;
-        }
-        text = r.value.source;
-      } else {
-        const r = await ipc.src.readText({ projectPath: project.path, rel });
-        if (!r.ok || !isRecord(r.value) || typeof r.value.text !== 'string') {
-          showToast(`Couldn't read ${rel}`, "error");
-          return;
-        }
-        text = r.value.text;
-      }
-      const filename = rel.slice(rel.lastIndexOf('/') + 1);
-      const language = ext === '.css' ? 'css' : ext === '.astro' ? 'astro' : 'javascript';
-      setFileText(text);
-      setCodeWinBuffer(null);
-      setCodeWin({
-        kind: 'file',
-        rel,
-        title: filename,
-        language,
-        staged: true,
-        writeMode: ext === '.css' ? 'style' : ext === '.astro' ? 'page' : 'src',
-        absPath,
-      });
-    },
-    [project, currentPage, showToast],
-  );
-
-  // File edits stream to disk (debounced) — the dev server picks them up.
-  const fileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const setAssetFileText = useCallback( // [workspace]
-    (text: string) => {
-      setFileText(text);
-      if (!codeWin || codeWin.kind !== "file") return;
-      const { rel, area } = codeWin;
-      // Source files live anywhere in the project; assets are rooted in public/.
-      const write = area === "src" ? ipc.src.writeText : assetRepo.writeText;
-      if (fileSaveTimer.current != null) clearTimeout(fileSaveTimer.current);
-      fileSaveTimer.current = setTimeout(() => {
-        const proj = project;
-        if (!proj) return;
-        write({ projectPath: proj.path, rel, text }).then((r) => {
-          if (!r.ok) showToast(`Save failed: ${r.error.message}`, "error");
-        });
-      }, 300);
-    },
-    [codeWin, project, showToast],
-  );
-
-
-  const commitCodeWin = useCallback(async () => { // [workspace]
-    if (!codeWin || !codeWinBuffer || !project) return;
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const { writeMode, rel, absPath } = codeWin as CodeWin & { writeMode?: string; absPath?: string };
-    const text = codeWinBuffer;
-    const before = fileText;
-    if (writeMode === 'style' && absPath) {
-      const r = await styleRepo.writeFile({ filePath: absPath, css: text });
-      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
-      if (before !== text) {
-        pushCommand({
-          label: `styles in ${rel}`,
-          coalesceKey: `css:${absPath}`,
-          undo: async () => { await styleRepo.writeFile({ filePath: absPath, css: before }); },
-          redo: async () => { await styleRepo.writeFile({ filePath: absPath, css: text }); },
-        });
-      }
-      bumpHistoryTick();
-    } else if (writeMode === 'page' && absPath) {
-      const r = await pageRepo.writeRaw({ pagePath: absPath, source: text });
-      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
-      if (before !== text) {
-        pushCommand({
-          label: `code in ${rel}`,
-          coalesceKey: `raw-source:${absPath}`,
-          undo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: before }); },
-          redo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: text }); },
-        });
-      }
-    } else {
-      const r = await ipc.src.writeText({ projectPath: project.path, rel, text });
-      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, "error"); return; }
-    }
-    setFileText(text);
-    setCodeWinBuffer(null);
-  }, [codeWin, codeWinBuffer, project, showToast, fileText, pushCommand, bumpHistoryTick]);
-
   const editedRel = (() => {
     const top = editStack.length > 1 ? editStack[editStack.length - 1] : null;
     if (!top?.path || !project?.path) return null;
@@ -3281,7 +3145,7 @@ export default function App() {
       if (selectedId) toggleElseBranch(selectedId, want);
     },
     openCodeDock,
-    openSymbolFile,
+    openSymbolFile: (name) => void openSymbolFile(name, frontmatterCode),
     addClassToNode,
     writeStyleNode: (nodeId, css, immediate) => {
       const m = pageStateRef.current.pageState?.model;
