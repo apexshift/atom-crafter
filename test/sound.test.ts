@@ -409,8 +409,10 @@ describe('sound — muted synth, silent by default', () => {
 
     test('the app reads and follows the sound setting', () => {
       const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
-      expect(/ipc\.settings\.get\(\)/.test(app), 'the app reads it on load').toBe(true);
-      expect(/ipc\.menu\.on\(['"]sound['"]/.test(app), 'and follows the menu after that').toBe(true);
+      // Sound wiring moved to useEditorSession.ts when the compositor was thinned (#705).
+      const session = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'useEditorSession.ts'), 'utf8');
+      expect(/ipc\.settings\.get\(\)/.test(app) || /ipc\.settings\.get\(\)/.test(session), 'the app reads it on load').toBe(true);
+      expect(/ipc\.menu\.on\(['"]sound['"]/.test(app) || /ipc\.menu\.on\(['"]sound['"]/.test(session), 'and follows the menu after that').toBe(true);
     });
   });
 });

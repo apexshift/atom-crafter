@@ -662,6 +662,8 @@ describe('component-create — making a component out of what is selected', () =
       const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8').replace(/"/g, "'");
       // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
       const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
+      // requestConvert callback moved to useEditorSession.ts when the compositor was thinned (#705).
+      const sessionSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'shell', 'useEditorSession.ts'), 'utf8').replace(/"/g, "'");
       const makeCompSrc = shortcutsSource.indexOf("case 'makeComponent':") >= 0 ? shortcutsSource : appSource;
       const binding = makeCompSrc.slice(
         makeCompSrc.indexOf("case 'makeComponent':") - 50,
@@ -669,8 +671,12 @@ describe('component-create — making a component out of what is selected', () =
       );
       expect(/case 'makeComponent':/.test(binding), ['⌘⇧A is bound', binding.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/requestConvertRef\.current\(\)/.test(binding), ['and asks for the convert dialog', binding].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      const convertFn = appSource.slice(appSource.indexOf('const requestConvert = useCallback'), appSource.indexOf('const requestConvertRef'));
-      expect(/setManagerView\('manager',\s*'components'\)/.test(convertFn), ['which takes you to the Components panel', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const convertSrc = appSource.indexOf('const requestConvert = useCallback') >= 0 ? appSource : sessionSource;
+      const convertStart = convertSrc.indexOf('const requestConvert = useCallback');
+      // requestConvertRef may appear before or after the callback — take 400 chars from the callback.
+      const convertFn = convertSrc.slice(convertStart, convertStart + 400);
+      // setManagerView is a proxy for useWorkspaceStore.getState().setView; either form is valid after #705.
+      expect(/setManagerView\('manager',\s*'components'\)/.test(convertFn) || /setView\('manager',\s*'components'\)/.test(convertFn), ['which takes you to the Components panel', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/bumpCreateRequest/.test(convertFn), ['and sends the request this panel answers', convertFn].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       instancesHere = [{ id: 'n1' }, { id: 'n2' }];

@@ -40,8 +40,11 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
 
   test('and who asks', () => {
     const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
-    expect(/classesByNodeId\(\s*nodeClasses,\s*model\.nodes/.test(app), ['the app builds its labels through it', 'the app walks the tree itself and the rule is somewhere else'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/const answers = \(n(?:: Node)?\) => MARKABLE\.has\(n\.kind\) && rendersOwnElement\(n\)/.test(app), ['and the same question decides what "renders nothing" is a fact about', 'the two places disagree about what a Fragment renders'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    // These callbacks moved to useEditorSession.ts when the compositor was thinned (#705).
+    const session = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'useEditorSession.ts'), 'utf8');
+    const src = app + session;
+    expect(/classesByNodeId\(\s*nodeClasses,\s*model\.nodes/.test(src), ['the app builds its labels through it', 'the app walks the tree itself and the rule is somewhere else'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/const answers = \(n(?:: Node)?\) => MARKABLE\.has\(n\.kind\) && rendersOwnElement\(n\)/.test(src), ['and the same question decides what "renders nothing" is a fact about', 'the two places disagree about what a Fragment renders'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the navigator, with the map the app would build', async () => {

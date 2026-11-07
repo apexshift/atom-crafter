@@ -32,11 +32,20 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
   code-dock writes) via an explicit `{ undo, redo }` pair rather than a
   snapshot.
-- **[use-cases/](./use-cases/)** — injected page stories. Convert takes
-  selection + the existing create-component request. Unlink takes
-  `applyMutation`, page repository, toast, and selection. Tests inject those
-  collaborators and never load the compositor. Eligibility queries live in
-  `eligibility.ts`; the pure unlink rewrite stays in `unlinkComponent.ts`.
+- **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
+  (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
+  `applyMutation`, page repository, etc.) as explicit call-time arguments — no
+  singleton wiring. The compositor passes `toast`, `preview`, and `busy`; the
+  editor session passes `applyMutation`, selection, and history deps. Tests
+  inject those collaborators directly and never load the compositor.
+  - `projectLifecycle.ts` — `loadProject` / `leaveProject`
+  - `pageCrud.ts` — `createPage` / `deletePage` / `movePage`
+  - `folderCrud.ts` — `createFolder` / `renameFolder` / `deleteFolder`
+  - `structureEdits.ts` — node-level mutations (add class, set asset prop,
+    insert/copy/paste component, change kind, change layout)
+  - `convertToComponent.ts` — convert a selection to a new component file
+  - `unlinkComponent.ts` — inline a component instance
+  - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
 - **[unlinkComponent.ts](./unlinkComponent.ts)** — the inverse of
   `replaceWithComponent`: given a component instance and that component's own
   parsed model, inlines the component's markup in its place, substituting its

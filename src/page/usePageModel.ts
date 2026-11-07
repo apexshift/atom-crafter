@@ -70,7 +70,7 @@ type SourceSnapshot = { kind: 'source'; source: string };
 type CommandEntry = { kind: 'cmd' } & UndoCommand;
 type HistoryEntry = ModelSnapshot | SourceSnapshot | CommandEntry;
 
-type MutationResult = {
+export type MutationResult = {
   model: PageModel;
   toast?: Toast;
   suggestedNextId?: string;
