@@ -14,7 +14,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
-import { findNode, getHost, onHostChange } from './host'
+import { findNode } from './host'
+import type { HostReader, HostSnapshot } from './host-reader'
+import { useHostReader } from '../styleStoreReader'
 
 type Answers = Record<string, string>
 
@@ -37,16 +39,14 @@ function notify() {
   for (const fn of listeners) fn()
 }
 
-function pathOfSelection(): string | null {
-  const host = getHost()
+function pathOfSelection(host: HostSnapshot): string | null {
   return host.selectedId ? host.pathOf?.(host.selectedId) ?? null : null
 }
 
 // The selected node's HTML tag, when it has one. A component instance's name is its
 // component ('Card'), which says nothing about the tag it renders, so only a plain
 // lowercase name counts — those are the ones a rendered tag can be checked against.
-function selectedTag(): string | null {
-  const host = getHost()
+function selectedTag(host: HostSnapshot): string | null {
   const node = host.selectedId ? findNode(host.nodes, host.selectedId) : null
   if (node?.kind !== 'element') return null
   const name = node.name ?? ''
@@ -57,12 +57,12 @@ function selectedTag(): string | null {
  *  node it was asked about, below — not shown anywhere. */
 const measured = new Map<string, string>()
 
-function flush(path: string) {
+function flush(reader: HostReader, path: string) {
   const props = [...queued]
   queued = new Set()
   flushing = null
   if (!props.length) return
-  const expected = selectedTag()
+  const expected = selectedTag(reader.getState())
   void queryCanvas(path, [], [], props).then((answer) => {
     if (!answer?.computedProps) return
     // Only trust values read off the element we asked about. If the page resolved
@@ -83,12 +83,12 @@ function flush(path: string) {
   })
 }
 
-function request(path: string, prop: string) {
+function request(reader: HostReader, path: string, prop: string) {
   if (answers.get(path)?.[prop] != null) return
   queued.add(prop)
   // A microtask would batch only one component's render; a timeout of 0 catches the
   // whole panel's pass, which is what makes this one query instead of thirty.
-  if (flushing == null) flushing = window.setTimeout(() => flush(path), 0)
+  if (flushing == null) flushing = window.setTimeout(() => flush(reader, path), 0)
 }
 
 /** An answer from the page: what it said, and whether it is still being asked. */
@@ -104,11 +104,11 @@ type Answer = { value: string; pending: boolean; path: string | null }
  * fallback and, worse, to record the fallback as "what was showing". The store
  * is the truth and it is synchronous, so it is read synchronously.
  */
-function answeredNow(prop: string): Answer {
+function answeredNow(reader: HostReader, prop: string): Answer {
   if (!prop) return { value: '', pending: false, path: null }
   // `hasCanvas` is checked HERE, not once on mount: the panel can render before
   // the preview frame registers, and that first pass must not opt out for good.
-  const path = hasCanvas() ? pathOfSelection() : null
+  const path = hasCanvas() ? pathOfSelection(reader.getState()) : null
   // Nothing to ask — so nothing is pending either. No answer is ever coming, and
   // a control waiting forever would never show anything.
   if (!path) return { value: '', pending: false, path: null }
@@ -121,6 +121,7 @@ function answeredNow(prop: string): Answer {
 // tell them apart has to guess during the wait. See useHighlight.
 function useComputedAnswer(prop: string): Answer {
   const [, bump] = useState(0)
+  const reader = useHostReader()
 
   useEffect(() => {
     if (!prop) return undefined
@@ -128,19 +129,19 @@ function useComputedAnswer(prop: string): Answer {
     listeners.add(sync)
     // The selection moves, or the page re-renders under it: ask for the element
     // that's selected now.
-    const off = onHostChange(sync)
+    const off = reader.subscribe(sync)
     return () => {
       listeners.delete(sync)
       off()
     }
-  }, [prop])
+  }, [prop, reader])
 
-  const answer = answeredNow(prop)
+  const answer = answeredNow(reader, prop)
   // Asking is a side effect, so it waits until after the render that noticed the
   // answer was missing. `request` is idempotent — already answered, or already
   // queued for this flush, and it does nothing.
   useEffect(() => {
-    if (answer.pending && answer.path) request(answer.path, prop)
+    if (answer.pending && answer.path) request(reader, answer.path, prop)
   })
 
   return answer

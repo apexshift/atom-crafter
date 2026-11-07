@@ -5,7 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import GapControl from '../src/style-panel/GapControl.js';
-import { setHost } from '../src/style-panel/lib/host.js';
+import { HostReaderContext } from '../src/style-panel/styleStoreReader';
+import { fakeHostReader } from './helpers/fakeHostReader';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
@@ -18,11 +19,7 @@ describe('gap-hover — pointing at the gap field lights the gaps', () => {
 
     let hover: unknown = null;
     const seen: unknown[] = [];
-    setHost({
-      nodes: [],
-      selectedId: null,
-      files: [],
-      astroFiles: [],
+    const reader = fakeHostReader({
       onSpacingHover: (h: unknown) => { hover = h; seen.push(h); },
     });
 
@@ -46,7 +43,7 @@ describe('gap-hover — pointing at the gap field lights the gaps', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    await act(async () => { root.render(React.createElement(asLoose(GapControl), props)); });
+    await act(async () => { root.render(React.createElement(HostReaderContext.Provider, { value: reader }, React.createElement(asLoose(GapControl), props))); });
 
     const field = document.querySelector<HTMLInputElement>('input.embed-editor_size-input');
     expect(field != null, 'the gap field is there').toBe(true);

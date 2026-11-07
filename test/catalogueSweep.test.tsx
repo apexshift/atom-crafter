@@ -49,10 +49,12 @@ describe('catalogue render sweep', () => {
     expect(entries.flatMap((e) => e.examples).length).toBeGreaterThan(0);
   });
 
+  // Mounts every catalogue example in turn: ~2–3s alone, past the 5s default
+  // under a loaded full-suite run.
   it('mounts every example without throwing', () => {
     window.bridge = ipcFake;
     expect(sweep(entries)).toEqual([]);
-  });
+  }, 15_000);
 
   it('names the widget and example when one throws, and the boundary contains it', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

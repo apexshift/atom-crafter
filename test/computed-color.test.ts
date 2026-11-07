@@ -35,7 +35,7 @@ describe('computed-color — resolving a colour against the element it applies t
       path.join(__dirname, '..', 'src', 'style-panel', 'lib', 'computed-color.ts'),
       'utf8'
     );
-    expect(/function pathOfSelection\(\): string \{/.test(lib) &&
+    expect(/function pathOfSelection\(host: HostSnapshot\): string \{/.test(lib) &&
         !/if \(!path\) \{[\s\S]{0,80}setResolved\(null\)/.test(lib), ['and the app asks even with nothing selected', 'the ask is abandoned when nothing is selected'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 vi.mock('../src/style-panel/lib/embed-sources', () => ({
-  streamProjectVariables: async (onAdd: (v: Record<string, unknown>) => void) => {
+  streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' });
     return [];
   },

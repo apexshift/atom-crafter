@@ -10,7 +10,8 @@ import ProvenanceList from './ProvenanceList'
 import VariableConnect, { useSharedVars } from './VariableConnect'
 import type { ProjectVariable } from './lib/embed-sources'
 import { selectorsMatch, type ResolvedProp } from './lib/resolved'
-import { getHost, getModifiers, onModifiers, setModifiers } from './lib/host'
+import { getModifiers, onModifiers, setModifiers } from './lib/host'
+import { useHostReader } from './styleStoreReader'
 
 // Shared "spacing box" primitives: Webflow's masked-SVG frame with draggable side
 // handles, click-to-edit value labels, and a popover editor. Used by SpacingSection
@@ -403,11 +404,12 @@ function useSideDrag({
 // panel has to say which sides those are, and keep saying it while Shift or
 // Option change the answer under a pointer that hasn't moved.
 function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string; kind: 'padding' | 'margin'; read: Read }) {
+  const reader = useHostReader()
   const over = useRef<null | { side: Side; shiftKey: boolean; altKey: boolean }>(null)
 
   const report = () => {
     const o = over.current
-    if (!o) { getHost().onSpacingHover?.(null); return }
+    if (!o) { reader.getState().onSpacingHover?.(null); return }
     const sides = affectedSides(o.side, o)
     const labels: Record<string, string> = {}
     for (const s of sides) {
@@ -418,7 +420,7 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
         // A value that can't be read is a missing label, not a missing band.
       }
     }
-    getHost().onSpacingHover?.({ kind, sides, labels })
+    reader.getState().onSpacingHover?.({ kind, sides, labels })
   }
   // The listener below is registered once; this keeps it calling the current
   // one, which reads the values as they are now rather than as they were when
@@ -459,7 +461,7 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
       window.removeEventListener('keyup', onKey, true)
       window.removeEventListener('blur', onBlur)
       offModifiers()
-      if (over.current) { over.current = null; getHost().onSpacingHover?.(null) }
+      if (over.current) { over.current = null; reader.getState().onSpacingHover?.(null) }
     }
   }, [])
 

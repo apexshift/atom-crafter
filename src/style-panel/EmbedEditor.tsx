@@ -102,6 +102,7 @@ import type { BreakpointId, ElementSnapshot, NativeModel, ParsedDeclaration, Par
 import './embed-editor.css'
 import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 import { StylePanelContext, useStylePanelContext } from './StylePanelContext'
+import { useHostReader } from './styleStoreReader'
 
 type ScanState = {
   rootSnapshot: ElementSnapshot | undefined
@@ -1901,6 +1902,7 @@ let cachedComponentSources: EmbedDoc['source'][] | null = null
 const nativeModelCache = new Map<string, NativeModel>()
 
 export default function EmbedEditor() {
+  const reader = useHostReader()
   const selectedRef = useRef<unknown>(null)
   // The view this panel had when it was last unmounted, if the same element is still
   // selected — the chips render from it on the first paint instead of an empty well.
@@ -2068,7 +2070,7 @@ export default function EmbedEditor() {
   // onPartial, then component embeds fill in. Reads within each phase run
   // concurrently (bounded by the read limiter in webflow.ts).
   const buildContent = useCallback(async (onPartial?: (content: Content) => void, rescanComponents = false): Promise<Content> => {
-    const page = await scanPage()
+    const page = await scanPage(reader)
     pageInstancesRef.current = page.instances
     const pageScan: EmbedScan = {
       parentByKey: page.parentByKey,
@@ -2105,21 +2107,21 @@ export default function EmbedEditor() {
 
     // Page and component embeds both re-read their CODE fresh so out-of-app edits
     // show up; only the component tree DFS (finding which embeds exist) is cached.
-    const pagePromise = loadEmbedDocs(page.pageEmbeds, onDoc)
+    const pagePromise = loadEmbedDocs(reader, page.pageEmbeds, onDoc)
     const componentPromise = (async () => {
       // Warm cache (and not a forced rescan): skip the DFS, just re-read the known
       // component embeds' code — that's what catches external edits.
       if (cachedComponentSources && !rescanComponents) {
-        return loadEmbedDocs(cachedComponentSources, onDoc)
+        return loadEmbedDocs(reader, cachedComponentSources, onDoc)
       }
       // Cold / forced: DFS every component for its embeds (streamed) and cache the
       // sources for next time.
       const sources: EmbedDoc['source'][] = []
       const docs: EmbedDoc[] = []
       const errors: Content['errors'] = []
-      await scanAllComponents(async (embeds) => {
+      await scanAllComponents(reader, async (embeds) => {
         sources.push(...embeds)
-        const res = await loadEmbedDocs(embeds, onDoc)
+        const res = await loadEmbedDocs(reader, embeds, onDoc)
         docs.push(...res.docs)
         errors.push(...res.errors)
       })
@@ -2194,7 +2196,7 @@ export default function EmbedEditor() {
     for (const key of keys) {
       const doc = byKey.get(key)
       if (!doc) continue
-      const res = await writeEmbedDoc(doc)
+      const res = await writeEmbedDoc(reader, doc)
       if (!res.ok) failed += 1
     }
     pendingKeysRef.current = new Set()
@@ -2233,12 +2235,12 @@ export default function EmbedEditor() {
     // covers both halves (identity + which selectors match), so the chips wait
     // out a single round trip rather than two back to back.
     // eslint-disable-next-line local/no-unvalidated-assertion
-    const asked = await askCanvasAbout(serializeElementId(element as never), content.rules)
+    const asked = await askCanvasAbout(reader, serializeElementId(element as never), content.rules)
     // eslint-disable-next-line local/no-unvalidated-assertion
-    const { target, rootSnapshot } = await resolveTarget(element as never, content.scan, asked)
+    const { target, rootSnapshot } = await resolveTarget(reader, element as never, content.scan, asked)
     if (seq !== seqRef.current) return
     targetRef.current = target
-    await primeDomMatches(target, content.rules, asked)
+    await primeDomMatches(reader, target, content.rules, asked)
     primedRef.current = { target, key: selectorKeyOf(content.rules) }
     const model = await computeRuleModel(content.rules, target)
     if (seq !== seqRef.current) return
@@ -2333,9 +2335,9 @@ export default function EmbedEditor() {
     let asked: Awaited<ReturnType<typeof askCanvasAbout>>
     try {
       // eslint-disable-next-line local/no-unvalidated-assertion
-      asked = await askCanvasAbout(serializeElementId(element as never), content.rules)
+      asked = await askCanvasAbout(reader, serializeElementId(element as never), content.rules)
       // eslint-disable-next-line local/no-unvalidated-assertion
-      const resolved = await resolveTarget(element as never, content.scan, asked)
+      const resolved = await resolveTarget(reader, element as never, content.scan, asked)
       target = resolved.target
       snap = resolved.rootSnapshot
       // Read from the RESOLVED identity element (as refreshNative and the load effect
@@ -2367,7 +2369,7 @@ export default function EmbedEditor() {
       // Classes / attributes changed → selectors re-match; re-resolve against the
       // cached embeds and refresh the header identity.
       // Reuses the answer the identity read above already got back.
-      await primeDomMatches(target, content.rules, asked)
+      await primeDomMatches(reader, target, content.rules, asked)
       primedRef.current = { target, key: selectorKeyOf(content.rules) }
       const model = await computeRuleModel(content.rules, target)
       if (busyRef.current || element !== selectedRef.current) return
@@ -2452,7 +2454,7 @@ export default function EmbedEditor() {
     // Read a fast snapshot (tag + classes) straight off the element so the chips
     // render right away, before the (slower) embed scan produces the full model.
     // eslint-disable-next-line local/no-unvalidated-assertion
-    void buildSnapshot(element as never)
+    void buildSnapshot(reader, element as never)
       .then((snap) => { if (seq === seqRef.current) setQuickSnapshot(snap) })
       .catch(() => {})
 
@@ -2528,14 +2530,14 @@ export default function EmbedEditor() {
   )
 
   useEffect(() => {
-    const api = webflowApi()
+    const api = webflowApi(reader)
     if (!api?.getSelectedElement) {
       setPhase('unsupported')
       setStatus('The Webflow selection API is unavailable. Open this inside the Designer.')
       return
     }
     void api.getSelectedElement().then((el) => refresh(el))
-    void getCurrentBreakpoint().then(setCurrentBreakpoint)
+    void getCurrentBreakpoint(reader).then(setCurrentBreakpoint)
     const unsubscribe = api.subscribe?.('selectedelement', (el) => void refresh(el))
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) =>
       // eslint-disable-next-line local/no-unvalidated-assertion
@@ -2624,7 +2626,7 @@ export default function EmbedEditor() {
     // anyway put a round trip, and its 1.5s ceiling, after every click.
     const key = selectorKeyOf(rules)
     if (!(primedRef.current?.target === target && primedRef.current.key === key)) {
-      await primeDomMatches(target, rules)
+      await primeDomMatches(reader, target, rules)
       primedRef.current = { target, key }
     }
     const model = await computeRuleModel(rules, target)
@@ -2699,7 +2701,7 @@ export default function EmbedEditor() {
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
       // between the click and the canvas, so the edit showed up seconds late.
-      const res = await writeEmbedDoc(doc)
+      const res = await writeEmbedDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
         // A page-level embed can't be written while a component is open. Keep the
@@ -2743,7 +2745,7 @@ export default function EmbedEditor() {
     if (!doc) return
     decl.node.value = value
     decl.node.important = important
-    void writeEmbedDoc(doc, true).then((res) => {
+    void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
   }, [docByKey, markPending, isGroupedSplittable])
@@ -2830,7 +2832,7 @@ export default function EmbedEditor() {
     }
     if (target) { target.value = value; target.important = important }
     else appendDecl(rule.node, prop, value, important)
-    void writeEmbedDoc(doc, true).then((res) => {
+    void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
   }, [docByKey, markPending, isGroupedSplittable])
@@ -2851,7 +2853,7 @@ export default function EmbedEditor() {
     } else if (target) {
       target.remove()
     }
-    void writeEmbedDoc(doc, true).then((res) => {
+    void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
   }, [docByKey, markPending])
@@ -2884,7 +2886,7 @@ export default function EmbedEditor() {
           setStatus('Nothing to save.')
           return
         }
-        const res = await writeEmbedDoc(doc)
+        const res = await writeEmbedDoc(reader, doc)
         await refreshDerived()
         if (!res.ok) {
           if (inComponentRef.current && !doc.source.fromComponent) {
@@ -2909,7 +2911,7 @@ export default function EmbedEditor() {
   const openEmbedByKey = useCallback((embedKey: string) => {
     const doc = docByKey.get(embedKey)
     if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return }
-    void navigateToEmbed(doc.source, pageInstancesRef.current).then((res) => {
+    void navigateToEmbed(reader, doc.source, pageInstancesRef.current).then((res) => {
       if (!res.ok) setStatus(`Couldn't open it on the canvas: ${res.error}`)
     })
   }, [docByKey])
@@ -3263,7 +3265,7 @@ export default function EmbedEditor() {
         for (const region of doc.regions) n += renameAtRuleQuery(region, from, next)
         if (!n) { setStatus('That query isn’t in this file any more.'); return }
         await refreshDerived()
-        const res = await writeEmbedDoc(doc)
+        const res = await writeEmbedDoc(reader, doc)
         if (!res.ok) {
           if (inComponentRef.current && !doc.source.fromComponent) {
             markPending(doc.source.key)
@@ -3716,7 +3718,7 @@ export default function EmbedEditor() {
   // read via elementIdentity); refreshNative catches native value edits that leave the
   // class set unchanged.
   useEffect(() => {
-    const api = webflowApi()
+    const api = webflowApi(reader)
     if (!api?.getSelectedElement) return
     let timer: number | null = null
     const resync = () => {
@@ -3834,7 +3836,7 @@ export default function EmbedEditor() {
           : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)
       }
       if (!ok) { setStatus('Nothing to save.'); return }
-      const res = await writeEmbedDoc(doc)
+      const res = await writeEmbedDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
         if (inComponentRef.current && !doc.source.fromComponent) {
@@ -3878,7 +3880,7 @@ export default function EmbedEditor() {
         const ok = path ? ensureNestPath(region, path) : ctxKey ? ensureQueryBlock(region, ctxKey) : false
         if (!ok) { setStatus('Couldn’t add the query.'); return }
         await refreshDerived()
-        const res = await writeEmbedDoc(doc)
+        const res = await writeEmbedDoc(reader, doc)
         if (!res.ok) {
           if (inComponentRef.current && !doc.source.fromComponent) {
             markPending(doc.source.key)

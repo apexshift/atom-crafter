@@ -14,7 +14,8 @@
 
 import { useEffect, useState } from 'react'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
-import { getHost, onHostChange } from './host'
+import type { HostSnapshot } from './host-reader'
+import { useHostReader } from '../styleStoreReader'
 
 /**
  * Does this value need the page to resolve it?
@@ -52,8 +53,7 @@ export function forgetComputedColors(): void {
 // when nothing is — which is where `:root`'s custom properties are declared.
 // The variables panel has no selection to speak of and its swatches are as
 // answerable as any other.
-function pathOfSelection(): string {
-  const host = getHost()
+function pathOfSelection(host: HostSnapshot): string {
   return (host.selectedId ? host.pathOf?.(host.selectedId) : null) ?? ''
 }
 
@@ -80,6 +80,7 @@ async function resolve(path: string, value: string): Promise<string | null> {
 export function useResolvedColor(value: string): string {
   const raw = String(value ?? '').trim()
   const [resolved, setResolved] = useState<string | null>(null)
+  const reader = useHostReader()
 
   useEffect(() => {
     if (!needsPage(raw) || !hasCanvas()) {
@@ -88,7 +89,7 @@ export function useResolvedColor(value: string): string {
     }
     let live = true
     const ask = () => {
-      const path = pathOfSelection()
+      const path = pathOfSelection(reader.getState())
       void resolve(path, raw).then((color) => {
         if (live) setResolved(color)
       })
@@ -96,12 +97,12 @@ export function useResolvedColor(value: string): string {
     ask()
     // The selection moves, or the page re-renders under it: ask again for the
     // element that is selected now.
-    const off = onHostChange(ask)
+    const off = reader.subscribe(ask)
     return () => {
       live = false
       off()
     }
-  }, [raw])
+  }, [raw, reader])
 
   return resolved || raw
 }

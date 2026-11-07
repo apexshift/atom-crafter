@@ -24,6 +24,7 @@ import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import { useComputedChoice, useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
+import { useHostReader } from './styleStoreReader'
 import {
   ChevronDownIcon, MoreIcon, CloseIcon, PlusIcon,
   TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, TextAlignJustifyIcon,
@@ -340,9 +341,10 @@ function FontFamilyField({ read, busy, setProp, clearProp, liveSetProp, onProven
   const d = displayOf(read('font-family'))
   const [fonts, setFonts] = useState<string[]>([])
   const [forceCustom, setForceCustom] = useState(false)
+  const reader = useHostReader()
   useEffect(() => {
     let live = true
-    void getProjectFontFamilies().then((list) => { if (live) setFonts(list) })
+    void getProjectFontFamilies(reader).then((list) => { if (live) setFonts(list) })
     return () => { live = false }
   }, [])
 

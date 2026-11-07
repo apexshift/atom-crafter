@@ -18,7 +18,7 @@ import { blankGradientOf, parseGradient, serializeGradient, type GradientType } 
 import { requestAsset } from '../asset/assetPick.js'
 import { assetValueFor } from '../asset/assetPath.js'
 import { srcCandidates } from '../ui/AssetThumb.jsx'
-import { getHost } from './lib/host'
+import { useStyleStore } from './useStyleStore'
 import GradientEditor from './GradientEditor'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
@@ -477,12 +477,12 @@ function imageUrlOf(image: string): string | null {
 // url is public/ or it is the project root, so both are offered and the img
 // falls through to the next when one does not load — the same fallback
 // AssetThumb already uses for its two url schemes.
-function assetSrcCandidates(url: string | null): string[] {
+function assetSrcCandidates(projectPath: string | null, url: string | null): string[] {
   if (!url) return []
   const clean = url.split(/[?#]/)[0]
   // Hosted elsewhere, or inline: not a file, and shown from where it points.
   if (/^(https?:)?\/\//.test(clean) || clean.startsWith('data:')) return [clean]
-  const root = getHost().projectPath
+  const root = projectPath
   if (!root) return [clean]
   const rel = clean.replace(/^\/+/, '')
   const base = root.replace(/[\\/]+$/, '')
@@ -512,7 +512,8 @@ function LayerImageField({ layers, index, busy, applyLayers }: { layers: BgLayer
   const url = imageUrlOf(image)
   const name = url ? (url.split('?')[0].split(/[\\/]/).pop() || url) : ''
   const [dims, setDims] = useState('')
-  const srcs = assetSrcCandidates(url)
+  const projectPath = useStyleStore((s) => s.projectPath)
+  const srcs = assetSrcCandidates(projectPath, url)
   useEffect(() => { setDims('') }, [url])
   const pick = (assetUrl: string) => {
     applyLayers(layers.map((l, i) => (i === index ? { ...l, image: `url("${assetUrl}")` } : l)))
@@ -742,6 +743,7 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
 export default function BackgroundSection() {
   const props: Props = useStylePanelContext()
   const { read, busy, setProp, clearProp, onProvenance, onSelectSelector } = props
+  const projectPath = useStyleStore((s) => s.projectPath)
   const val = (prop: string) => displayOf(read(prop)).value
 
   // Prefer the individual longhands; if the background is set via the `background`
@@ -852,7 +854,7 @@ export default function BackgroundSection() {
             // tell that from an image that is genuinely blank.
             return (
               <span className="embed-editor_bg-layer-preview is-image" aria-hidden="true">
-                <FallbackImg srcs={assetSrcCandidates(u)} />
+                <FallbackImg srcs={assetSrcCandidates(projectPath, u)} />
               </span>
             )
           })(),

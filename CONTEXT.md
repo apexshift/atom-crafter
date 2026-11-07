@@ -369,6 +369,14 @@ in an effect) so `EmbedEditor` sees current host data before its own effects run
 `EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`.
 All other host fields are written only by the host (`StylePanel`, `VariablesView`).
 
+**Host reader**:
+The `{ getState, subscribe }` interface (`HostReader`, `src/style-panel/lib/host-reader.ts`)
+through which style-panel lib code reads host state instead of importing the store.
+`getState()` returns a **host snapshot** (`HostSnapshot`: host data plus host
+callbacks). Production uses `styleStoreReader`, which notifies on a coalesced microtask;
+tests use a fake. See ADR-0010's addendum.
+_Avoid_: calling it "the host" (that is the data it reads), `getHost` (the retired wrapper)
+
 **`setHostData(patch)`**:
 The store action that merges a partial host-data update. No-op coalescing: if no field
 reference in the patch changes, subscribers are not notified. `StylePanel` calls it on

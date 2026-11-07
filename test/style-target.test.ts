@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
 import { resolveTarget, type EmbedScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/embed-sources.ts';
-import { setHost, onHostChange, getHost } from '../src/style-panel/lib/host.ts';
+import { fakeHostReader } from './helpers/fakeHostReader';
 import { matchSelectorList, type MatchTarget } from '../src/style-panel/lib/selectors.ts';
 import { defaultSelectorTokens, tokensToSelector } from '../src/style-panel/lib/element-tokens.ts';
 import type { ClassToken } from '../src/style-panel/components/ClassPicker.tsx';
@@ -16,8 +16,9 @@ const ROOT = path.join(__dirname, '..');
 describe('style-target — layout, component instance, no canvas', () => {
   beforeAll(() => {
     vi.stubGlobal('bridge', {});
-    setHost({ nodes: [], projectPath: '/project', files: [], astroFiles: [] });
   });
+
+  const host = fakeHostReader({ projectPath: '/project' });
 
   const node = {
     id: 'layout',
@@ -38,6 +39,7 @@ describe('style-target — layout, component instance, no canvas', () => {
 
   test('a layout matches the tag the page rendered', async () => {
     const { target, rootSnapshot } = await resolveTarget(
+      host,
       node,
       scan,
       answer({ tag: 'html', id: null, classes: ['theme-dark'], attributes: { lang: 'en' } })
@@ -60,6 +62,7 @@ describe('style-target — layout, component instance, no canvas', () => {
     const section = { id: 'n1', kind: 'component', name: 'Section', props: {}, children: [] };
     const sectionScan: EmbedScan = { ...scan, elementByKey: new Map([['n1', section]]) };
     const { target } = await resolveTarget(
+      host,
       section,
       sectionScan,
       answer({ tag: 'section', id: null, classes: ['section'], attributes: {} })
@@ -70,33 +73,11 @@ describe('style-target — layout, component instance, no canvas', () => {
   });
 
   test('with no canvas the source is all there is', async () => {
-    const { target } = await resolveTarget(node, scan, null);
+    const { target } = await resolveTarget(host, node, scan, null);
     const seen = await target.view.snapshot(target.rootKey);
     expect(seen?.tag == null, ['with no answer the snapshot is the source one', JSON.stringify(seen?.tag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!(await matches(target, 'html')), 'an unverifiable tag selector does not match').toBe(true);
     expect(await matches(target, '.theme-dark'), 'the classes it does know still match').toBe(true);
-  });
-
-  test('the panel hears about undo', async () => {
-    const settle = () => Promise.resolve().then(() => {});
-    let notified = 0;
-    const off = onHostChange(() => { notified += 1; });
-    const before = getHost().historyTick;
-    expect(typeof before === 'number', ['the host carries a history tick', typeof before].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    setHost({ historyTick: before + 1 });
-    expect(getHost().historyTick === before + 1, ['it reads back at once', `${getHost().historyTick}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(notified === 0, ['without calling anyone mid-render', `${notified} notifications`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    await settle();
-    expect(notified === 1, ['moving it notifies', `${notified} notifications`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const after = notified;
-    setHost({ historyTick: before + 1 });
-    await settle();
-    expect(notified === after, ['setting the same value again says nothing', `${notified} vs ${after}, tick=${getHost().historyTick}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const beforeOff = notified;
-    off();
-    setHost({ historyTick: before + 2 });
-    await settle();
-    expect(notified === beforeOff, ['and nothing after unsubscribing', `${notified} vs ${beforeOff}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what a newly selected element is styled through', () => {
