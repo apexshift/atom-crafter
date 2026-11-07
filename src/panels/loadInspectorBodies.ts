@@ -1,0 +1,2 @@
+// consumer: eager-load every inspector-bodies/*.tsx so each module can self-register
+import.meta.glob('./inspector-bodies/*.tsx', { eager: true });

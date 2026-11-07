@@ -136,14 +136,16 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 ## Gotchas
 
-- **Three separate tsc programs.** main.ts, preload.ts (plus
-  `electron/canvas/canvasDomEngine.ts`, which runs in the canvas iframe) and
-  morphClient.ts each have their own tsconfig (`tsconfig.main.json`,
-  `tsconfig.preload.json`, `tsconfig.morphClient.json`) but emit into the same
-  `dist/electron/` directory. The canvas engine is excluded from the main
-  program — it needs DOM lib, which main does not have. `appPaths.ts`'s
-  `MODULE_EXT` is how code tells whether it's running from source (`.ts`,
-  tests) or the dist emit (`.js`, real Electron).
+- **Main and morphClient are tsc programs; preload is a Vite CJS bundle.**
+  `tsconfig.main.json` and `tsconfig.morphClient.json` emit into
+  `dist/electron/`. Preload (`electron/preload.ts` plus
+  `electron/canvas/canvasDomEngine.ts`, which runs in the canvas iframe) is
+  bundled by `vite.preload.config.mjs` into a single
+  `dist/electron/preload.js` — Electron 44 sandboxes preload and cannot
+  `require()` relative local files. `tsconfig.preload.json` typechecks that
+  tree (`noEmit`) because the canvas engine needs DOM lib, which main does
+  not have. `appPaths.ts`'s `MODULE_EXT` is how code tells whether it's
+  running from source (`.ts`, tests) or the dist emit (`.js`, real Electron).
 - **`@ts-nocheck` is ratcheted, not banned outright.** See
   [../scripts/README.md](../scripts/README.md) (ts-nocheck-ratchet.mjs) — new
   suppressions anywhere under `electron/` fail `pnpm lint`.

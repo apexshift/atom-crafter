@@ -37,7 +37,8 @@ describe('undo-reach', () => {
   test('typing gets its own native undo/redo back', () => {
     expect(/if \(isInTextField\(document\.activeElement\)\) \{\s*ipc\.native\.undo/.test(undoHandler), ['typing gets its own undo back', 'a field would lose its undo to the app\'s stack'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/if \(isInTextField\(document\.activeElement\)\) \{\s*ipc\.native\.redo/.test(undoHandler), ['and its own redo', undoHandler.slice(0, 600)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/isInTextField/.test(app), ['which means a field, a box, a select, or anything a caret is in', 'isInTextField is not used in App.jsx'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    // isInTextField moved to useUndoShortcuts.ts when that handler was extracted (#705).
+    expect(/isInTextField/.test(app) || /isInTextField/.test(undoShortcuts), ['which means a field, a box, a select, or anything a caret is in', 'isInTextField is not used in App.jsx or useUndoShortcuts.ts'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the bridge exposes native undo/redo', () => {

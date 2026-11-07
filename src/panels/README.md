@@ -18,12 +18,28 @@ What's deliberately *not* here:
   view over — the state machine lives there, not in the panel component.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
-owns page/project state and passes it down as props plus callbacks
-(`onSelect`, `onChangeLayout`, etc.); panels hold only their own UI-local state
-(open/closed sections, drafts, popup position). `ipc` (from `../ipc`) is
-called directly from many panels for read-mostly or panel-scoped data (git
-status, CSS variable scans, asset listings) rather than being proxied through
-App — so not all data flow goes through the top-level state tree.
+owns compositor-local session and a handful of actions, provided through
+`editorPanelContext`. Bodies read stores or that context. Panels hold only their
+own UI-local state (open/closed sections, drafts, popup position). `ipc` (from
+`../ipc`) is called directly from many panels for read-mostly or panel-scoped
+data (git status, CSS variable scans, asset listings) rather than being proxied
+through App — so not all data flow goes through the top-level state tree.
+
+## Body registry (#700)
+
+Manager rail registration stays in `src/ui/manager-views/` (id, group, priority,
+command, icon, visibility). Body registration lives here, keyed by the same id:
+
+- [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
+  follows rail order and skips unknown ids.
+- [manager-bodies/](./manager-bodies/) — one file per Manager tab; each registers
+  `{ id, render }`.
+- [inspector-bodies/](./inspector-bodies/) — style / settings / props.
+- [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
+  bodies (`hidden` when inactive so scroll survives). App does not list views.
+
+Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
+`src/panels/manager-bodies/foo.tsx`. Do not edit the compositor.
 
 ## Left rail / navigator
 

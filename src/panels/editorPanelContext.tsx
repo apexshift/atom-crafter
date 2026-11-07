@@ -1,0 +1,139 @@
+// consumer: compositor-local session + actions for Manager/inspector bodies (#700)
+import { createContext, useContext, type ReactNode } from 'react';
+import type { ComponentProps } from 'react';
+import type { EditorPageState, UndoCommand } from '../page/usePageModel.ts';
+import type { MoveTarget, Node, PageModel, PropValue } from '../page/pageModel.ts';
+import type { CreateFromSelection } from './PalettePanel.tsx';
+import type { ScanPage, InjectedRoute } from './PagesPanel.tsx';
+import type PagesPanel from './PagesPanel.tsx';
+import type StructurePanel from './StructurePanel.tsx';
+import type PalettePanel from './PalettePanel.tsx';
+import type HistoryPanel from './HistoryPanel.tsx';
+import type AssetsPanel from './AssetsPanel.tsx';
+import type { PaletteComponent } from './PalettePanel.tsx';
+import type { TagOption } from './propNodeEditors.tsx';
+import type { LinkFieldContext } from '../ui/LinkField.tsx';
+
+type PagesProps = ComponentProps<typeof PagesPanel>;
+type StructureProps = ComponentProps<typeof StructurePanel>;
+type PaletteProps = ComponentProps<typeof PalettePanel>;
+type HistoryProps = ComponentProps<typeof HistoryPanel>;
+type AssetsProps = ComponentProps<typeof AssetsPanel>;
+
+export type NestedTrail = {
+  definitionLabel: string;
+  instanceLabel: string;
+} | null;
+
+/** Compositor-owned values and a handful of actions. Store-owned data is read in bodies. */
+export type EditorPanelContextValue = {
+  showToast: (msg: string, kind?: string) => void;
+  flushSave: () => Promise<void>;
+  pathFor: (id: string | null | undefined) => string | null;
+  setManagerView: (panel: 'manager' | 'inspector', view: string) => void;
+  insertNamedComponent: (name: string) => void;
+  beginNavigatorDrag: () => void;
+  openComponentAtNode: (name: string, nodeId: string) => void;
+  openComponentFile: (name: string, filePath: string) => void;
+  applyLayout: (layout: unknown) => void;
+  selectPage: PagesProps['onSelect'];
+  selectRoute: (route: InjectedRoute) => void;
+  createPage: PagesProps['onCreate'];
+  deletePage: PagesProps['onDelete'];
+  movePageTo: PagesProps['onMovePage'];
+  createPageFolder: PagesProps['onCreateFolder'];
+  renamePageFolder: PagesProps['onRenameFolder'];
+  deletePageFolder: PagesProps['onDeleteFolder'];
+  pageState: EditorPageState;
+  emptyNodeIds: ReadonlySet<string> | null;
+  liveClassesById: ReadonlyMap<string, string[]> | null;
+  hiddenNodeIds: ReadonlySet<string>;
+  inertNodeIds: ReadonlySet<string>;
+  createFrom: CreateFromSelection | null;
+  currentLayoutName: string;
+  openFileSrcRel: string | null;
+  definitionPath: string | null;
+  nestedTrail: NestedTrail;
+  openNestedSchema: () => void;
+  selectsComponentOrLayout: boolean;
+  moveNode: StructureProps['onMoveNode'];
+  removeNode: StructureProps['onRemoveNode'];
+  copyNode: StructureProps['onCopyNode'];
+  duplicateNode: StructureProps['onDuplicateNode'];
+  convertNode: StructureProps['onConvertNode'];
+  unlinkNode: StructureProps['onUnlinkNode'];
+  canConvertNode: NonNullable<StructureProps['canConvertNode']>;
+  canUnlinkNode: NonNullable<StructureProps['canUnlinkNode']>;
+  pasteNode: StructureProps['onPasteNode'];
+  hasClipboard: () => boolean;
+  setRawSource: StructureProps['onRawChange'];
+  addComponent: StructureProps['onDropComponent'];
+  historyTick: number;
+  deleteComponent: NonNullable<PaletteProps['onDeleteComponent']>;
+  componentUsage: NonNullable<PaletteProps['onUsage']>;
+  pageInstancesOf: NonNullable<PaletteProps['pageInstances']>;
+  createComponentFromSelection: PaletteProps['onCreateComponent'];
+  createBlankComponent: PaletteProps['onCreateBlankComponent'];
+  refreshGit: NonNullable<HistoryProps['onRefreshGit']>;
+  previewCommit: NonNullable<HistoryProps['onPreviewCommit']>;
+  exitCommitPreview: NonNullable<HistoryProps['onExitPreview']>;
+  openHistoryFile: NonNullable<HistoryProps['onOpenFile']>;
+  restoreHistoryFile: NonNullable<HistoryProps['onRestoreFile']>;
+  restoreHistoryProject: NonNullable<HistoryProps['onRestoreProject']>;
+  switchHistoryBranch: NonNullable<HistoryProps['onSwitchBranch']>;
+  mergeHistoryBranch: NonNullable<HistoryProps['onMergeBranch']>;
+  deleteHistoryBranch: NonNullable<HistoryProps['onDeleteBranch']>;
+  openAssetFile: NonNullable<AssetsProps['onOpenFile']>;
+  endAssetPick: NonNullable<AssetsProps['onPickCancel']>;
+  pushCommand: (cmd: UndoCommand) => void;
+  model: PageModel | null;
+  selectedNode: Node | { id: string; kind: string; value?: string } | null;
+  selectedSchema: { name: string; [key: string]: unknown }[];
+  slotOptions: string[] | null;
+  loopContext: unknown;
+  bindContext: unknown;
+  linkContext: LinkFieldContext;
+  tagOptions: TagOption[];
+  insertables: ReadonlyArray<{ name: string; slots?: string[]; hasRest?: boolean }>;
+  frontmatterCode: string;
+  comment: string | undefined;
+  takesSlotText: boolean;
+  allowAttrs: boolean;
+  setProp: (propName: string, value: PropValue | undefined, immediate?: boolean) => void;
+  setProps: (nodeId: string, patch: Record<string, PropValue | undefined>) => void;
+  setAssetProp: (nodeId: string, propName: string, picked: unknown) => void;
+  renameProp: (oldName: string, newName: string) => void;
+  changeTag: (tag: string) => Promise<boolean>;
+  setComment: (text: string) => void;
+  setNodeText: (value: string, renames?: { from: string; to: string }[]) => void;
+  setNodeContent: (value: string) => void;
+  setNodeInline: (kids: unknown[]) => void;
+  setExtraFrontmatter: (code: string) => void;
+  toggleElseBranch: (want: boolean) => void;
+  openCodeDock: () => void;
+  openSymbolFile: (name: string) => void;
+  addClassToNode: (nodeId: string, className: string) => void;
+  writeStyleNode: (nodeId: string, css: string, immediate?: boolean) => boolean;
+};
+
+const EditorPanelContext = createContext<EditorPanelContextValue | null>(null);
+
+export function EditorPanelProvider({
+  value,
+  children,
+}: {
+  value: EditorPanelContextValue;
+  children: ReactNode;
+}) {
+  return (
+    <EditorPanelContext.Provider value={value}>{children}</EditorPanelContext.Provider>
+  );
+}
+
+export function useEditorPanel(): EditorPanelContextValue {
+  const ctx = useContext(EditorPanelContext);
+  if (!ctx) throw new Error('useEditorPanel used outside EditorPanelProvider');
+  return ctx;
+}
+
+export type { ScanPage, PaletteComponent, MoveTarget };

@@ -151,8 +151,8 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
     expect(source).not.toMatch(/const pushCommand = useCallback/);
     expect(source).not.toMatch(/const flushSave = useCallback/);
     expect(source).not.toMatch(/const dropPageHistory = useCallback/);
-    expect(source).toMatch(/const setAssetProp = useCallback/);
-    expect(source).toMatch(/const pasteNode = useCallback/);
+    expect(source).not.toMatch(/const setAssetProp = useCallback/);
+    expect(source).not.toMatch(/const pasteNode = useCallback/);
     expect(source).not.toMatch(/\beditModel\b/);
     expect(source).not.toMatch(/producePageModel/);
   });

@@ -274,6 +274,31 @@ The dev-only view that lists every widget so a developer can find one before bui
 another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
 _Avoid_: component registry, component library, storybook, gallery
 
+### Compositor
+
+**Compositor**:
+`src/App.tsx` — the thin React root that owns named cross-store reactions (see ADR-0009),
+subscribes to exactly the selectors chrome needs, and slots either the **Welcome screen**
+or the editor shell (`EditorLayout` + `useEditorSession`). It carries no panel bodies or
+view registrations; those belong to the host components (`ManagerViewHost`,
+`InspectorViewHost`) it mounts inside `EditorLayout`. Load-project and select-page are
+use-cases the compositor invokes with toast, preview, and busy as explicit arguments; they
+live in `src/page/use-cases/`. Calling a store method that expects injected deps without
+passing them throws in development — the silent no-op that `wire()` once provided is gone.
+
+`useEditorSession` only composes: each concern is its own hook (`usePreviewMode`,
+`useEditorShortcuts`, `usePageData`, `useSessionView` in `src/shell/`; `useComponentDrilling`,
+`usePageEditActions`, `usePageFileActions` in `src/page/`; `useHistoryActions`,
+`useTourSession`, `useAssetPick`, `useIdeModeSwitch` beside their domains), and what the
+canvas and inspectors show is computed by pure functions in `sessionTreeView` and
+`sessionInspectorView`. `EditorLayout` arranges slots (`EditorTitlebar`, `EditorCanvas`,
+`CanvasOverlays`, `EditorDocks`, `EditorOverlays`, `GitModalsHost`), each reading its own
+store state rather than taking it as props.
+
+Target size is a few hundred lines of wiring (~400); the compositor fails its own contract
+if it grows past ~800 lines because that means it has absorbed host responsibilities.
+_Avoid_: App, root component, main component (each obscures the boundary it enforces)
+
 ### Editor modes
 
 **Visual mode**:

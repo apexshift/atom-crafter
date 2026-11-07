@@ -1,0 +1,108 @@
+// consumer: shared instance-props body used by inspector settings and props tabs
+import PropsPanel from '../PropsPanel.tsx';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { asPropsNode, asBindCtx } from '../panelAdapters.ts';
+import {
+  usePageStore,
+  selectScan,
+  selectProject,
+  selectProjectClasses,
+  selectCurrentPage,
+  selectEditStack,
+} from '../../page/usePageStore.ts';
+import {
+  useSelectionStore,
+  selectSelectedId,
+  selectClassFocus,
+  selectContentFocus,
+} from '../../selection/useSelectionStore.ts';
+export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props' }) {
+  const scan = usePageStore(selectScan);
+  const project = usePageStore(selectProject);
+  const projectClasses = usePageStore(selectProjectClasses);
+  const currentPage = usePageStore(selectCurrentPage);
+  const editStack = usePageStore(selectEditStack);
+  const selectedId = useSelectionStore(selectSelectedId);
+  const classFocus = useSelectionStore(selectClassFocus);
+  const contentFocus = useSelectionStore(selectContentFocus);
+  const {
+    selectedNode,
+    currentLayoutName,
+    applyLayout,
+    selectedSchema,
+    slotOptions,
+    nestedTrail,
+    openNestedSchema,
+    takesSlotText,
+    loopContext,
+    bindContext,
+    linkContext,
+    allowAttrs,
+    comment,
+    setComment,
+    setProp,
+    setProps,
+    setAssetProp,
+    renameProp,
+    changeTag,
+    tagOptions,
+    setNodeText,
+    setNodeContent,
+    setNodeInline,
+    openCodeDock,
+    setExtraFrontmatter,
+    frontmatterCode,
+    openSymbolFile,
+    toggleElseBranch,
+  } = useEditorPanel();
+  const loopBind = asBindCtx(loopContext);
+  const bind = asBindCtx(bindContext);
+  const filePath = editStack[editStack.length - 1]?.path || currentPage?.path;
+  return (
+    <PropsPanel
+      node={asPropsNode(selectedNode)}
+      focusClass={classFocus}
+      focusContent={contentFocus}
+      mode={mode}
+      isLayout={selectedId === 'layout'}
+      layouts={scan.layouts}
+      currentLayoutName={currentLayoutName}
+      onChangeLayout={(name) => applyLayout(name)}
+      schema={selectedSchema}
+      takesSlotText={takesSlotText}
+      linkContext={linkContext}
+      projectClasses={projectClasses}
+      allowAttrs={allowAttrs}
+      onSetComment={(text) => {
+        if (selectedId) setComment(text);
+      }}
+      onSetProp={(propName, value, immediate) => {
+        if (selectedId) setProp(propName, value, immediate);
+      }}
+      onSetProps={(nodeId, patch) => setProps(nodeId, patch)}
+      onSetAssetProp={(nodeId, propName, picked) => setAssetProp(nodeId, propName, picked)}
+      onRenameProp={(oldName, newName) => {
+        if (selectedId) renameProp(oldName, newName);
+      }}
+      onChangeTag={changeTag}
+      tagOptions={tagOptions}
+      onSetText={(value, renames) => setNodeText(value, renames)}
+      onSetContent={(value) => setNodeContent(value)}
+      onSetInline={setNodeInline}
+      onOpenCode={openCodeDock}
+      onSetFrontmatter={setExtraFrontmatter}
+      frontmatterSource={frontmatterCode}
+      onOpenSymbol={openSymbolFile}
+      onToggleElse={(want) => {
+        if (selectedId) toggleElseBranch(want);
+      }}
+      {...(mode === 'props' ? {} : { nestedTrail, onOpenNestedSchema: openNestedSchema })}
+      {...(slotOptions ? { slotOptions } : {})}
+      {...(loopBind ? { loopContext: loopBind } : {})}
+      {...(bind ? { bindContext: bind } : {})}
+      {...(comment !== undefined ? { comment } : {})}
+      {...(project?.path ? { projectPath: project.path } : {})}
+      {...(filePath ? { filePath } : {})}
+    />
+  );
+}

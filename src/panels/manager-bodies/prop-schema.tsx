@@ -1,0 +1,25 @@
+// consumer: Manager body for the Prop Schema view
+import ComponentPropertiesPanel from '../ComponentPropertiesPanel.tsx';
+import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { PROP_SCHEMA_TAB } from '../../ui/managerViewIds.ts';
+
+function PropSchemaBody() {
+  const project = usePageStore(selectProject);
+  const { definitionPath, flushSave } = useEditorPanel();
+  if (!definitionPath) return null;
+  return (
+    <ComponentPropertiesPanel
+      projectPath={project?.path ?? null}
+      file={definitionPath}
+      flushPendingWrites={flushSave}
+    />
+  );
+}
+
+ManagerBodyRegistry.register({
+  id: PROP_SCHEMA_TAB,
+  title: <h2>Component Props</h2>,
+  render: () => <PropSchemaBody />,
+});

@@ -44,9 +44,12 @@ export class PanelViewRegistryClass {
   }
 
   getViews(ctx: PanelViewQuery): PanelViewEntry[] {
-    return [...this._entries.values()]
-      .filter((e) => (e.visibleFor ? e.visibleFor(ctx) : true))
-      .sort((a, b) => a.priority - b.priority)
+    return this.getRegistered().filter((e) => (e.visibleFor ? e.visibleFor(ctx) : true))
+  }
+
+  /** All registered views in priority order, including those hidden by visibleFor. */
+  getRegistered(): PanelViewEntry[] {
+    return [...this._entries.values()].sort((a, b) => a.priority - b.priority)
   }
 
   /** Rail tab groups derived from registered views — empty groups omitted. */

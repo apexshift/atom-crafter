@@ -1,0 +1,65 @@
+// consumer: Manager body for the Components view
+import PalettePanel from '../PalettePanel.tsx';
+import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { usePageStore, selectScan } from '../../page/usePageStore.ts';
+import { useWorkspaceStore, selectDevUrl, selectCreateRequest } from '../../workspace/useWorkspaceStore.ts';
+import { useSelectionStore } from '../../selection/useSelectionStore.ts';
+
+function ComponentsBody() {
+  const scan = usePageStore(selectScan);
+  const devUrl = useWorkspaceStore(selectDevUrl);
+  const createRequest = useWorkspaceStore(selectCreateRequest);
+  const {
+    insertNamedComponent,
+    beginNavigatorDrag,
+    createFrom,
+    createComponentFromSelection,
+    createBlankComponent,
+    deleteComponent,
+    componentUsage,
+    pageInstancesOf,
+    setManagerView,
+    selectPage,
+    openComponentFile,
+  } = useEditorPanel();
+  return (
+    <PalettePanel
+      components={scan.components}
+      devUrl={devUrl}
+      onInsert={insertNamedComponent}
+      onDragBegin={beginNavigatorDrag}
+      createFrom={createFrom}
+      createRequest={createRequest}
+      onCreateComponent={(name, options) => {
+        void createComponentFromSelection(name, options);
+      }}
+      onCreateBlankComponent={(name) => {
+        void createBlankComponent(name);
+      }}
+      onDeleteComponent={deleteComponent}
+      onUsage={componentUsage}
+      pageInstances={pageInstancesOf}
+      onSelectInstance={(id) => {
+        setManagerView('manager', 'navigator');
+        useSelectionStore.getState().setSelectedId(id);
+      }}
+      onOpenUsage={(entry) => {
+        const page = scan.pages.find((p) => p.path === entry.path);
+        if (page) {
+          void selectPage(page);
+          return;
+        }
+        const base =
+          entry.rel?.split('/').pop() ?? entry.path.split('/').pop() ?? '';
+        const name = base.replace(/\.astro$/, '');
+        openComponentFile(name, entry.path);
+      }}
+    />
+  );
+}
+
+ManagerBodyRegistry.register({
+  id: 'components',
+  render: () => <ComponentsBody />,
+});

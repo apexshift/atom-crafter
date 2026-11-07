@@ -1,0 +1,74 @@
+// consumer: project lifecycle use-cases (#705)
+// loadProject and leaveProject with explicit collaborators replacing wire().
+// Called by the compositor with toast, preview, and busy as explicit args.
+
+import { ipc } from '../../ipc/ipc.ts';
+import { usePageStore } from '../usePageStore.ts';
+import type { ScanPage } from '../../panels/PagesPanel.tsx';
+
+export type LoadProjectDeps = {
+  showToast: (msg: string, kind?: string) => void;
+  setBusy: (msg: string | null) => void;
+  startPreview: (path: string) => Promise<void>;
+  setDevice: (d: string) => void;
+  setManagerView: (panel: string, view: string) => void;
+  onTrailingSlash: (s: string) => void;
+};
+
+/**
+ * Open a project: scan it, start the dev server, and select the first page.
+ * Returns the first page from the scan (the compositor then calls selectPage
+ * with page-model deps), or null when no page is found.
+ */
+export async function loadProject(
+  projectPath: string,
+  deps: LoadProjectDeps,
+): Promise<ScanPage | null> {
+  const name =
+    projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
+  usePageStore.getState().setProject({ path: projectPath, name });
+  deps.setManagerView('manager', 'navigator');
+  deps.setDevice('desktop');
+  ipc.recents.add(projectPath);
+
+  const result = await usePageStore.getState().rescan(projectPath, deps.onTrailingSlash);
+  if (!result) {
+    deps.setBusy(null);
+    deps.showToast("Couldn't scan that project.", 'error');
+    return null;
+  }
+
+  const hasDepsResult = await ipc.project.hasNodeModules(projectPath);
+  const hasDeps = hasDepsResult.ok ? hasDepsResult.value : false;
+  if (!hasDeps) {
+    const installResult = await ipc.project.installDeps(projectPath);
+    if (!installResult.ok) {
+      deps.showToast(installResult.error.message, 'error');
+    }
+    deps.setBusy(null);
+  }
+  void deps.startPreview(projectPath);
+  ipc.project.watch(projectPath);
+
+  return (
+    result.pages.find((p) => p.name === 'index.astro') ||
+    result.pages[0] ||
+    null
+  );
+}
+
+export type LeaveProjectDeps = {
+  flushSave: () => Promise<void>;
+};
+
+/**
+ * Leave the current project. Flushes unsaved changes then hands off to
+ * the main process (which will close this window or reload into `next`).
+ */
+export async function leaveProject(
+  next: string | null = null,
+  deps: LeaveProjectDeps,
+): Promise<void> {
+  await deps.flushSave();
+  await ipc.project.close(next);
+}

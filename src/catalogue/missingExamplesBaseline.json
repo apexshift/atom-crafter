@@ -113,7 +113,6 @@
     "schema/elementSchemas.ts",
     "shell/bottomDockHeight.ts",
     "shell/cleanError.ts",
-    "shell/previewRecovery.ts",
     "shell/terminalPaste.ts",
     "shortcuts/KeycapChip.tsx",
     "shortcuts/ShortcutTooltip.tsx",

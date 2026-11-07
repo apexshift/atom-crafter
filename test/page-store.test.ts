@@ -56,6 +56,10 @@ const mockProjectClose = ipc.project.close as ReturnType<typeof vi.fn>;
 const mockHasNodeModules = ipc.project.hasNodeModules as ReturnType<typeof vi.fn>;
 
 import { usePageStore } from '../src/page/usePageStore';
+import {
+  loadProject,
+  leaveProject,
+} from '../src/page/use-cases/projectLifecycle';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -63,19 +67,24 @@ import { usePageStore } from '../src/page/usePageStore';
 
 const EMPTY_SCAN = { pages: [], layouts: [], components: [] };
 
-const makeDeps = (overrides: Partial<Record<string, unknown>> = {}) => ({
+/** Full deps for loadProject use-case. */
+const makeLoadDeps = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  showToast: vi.fn(),
+  setBusy: vi.fn(),
+  startPreview: vi.fn().mockResolvedValue(undefined),
+  setDevice: vi.fn(),
+  setManagerView: vi.fn(),
+  onTrailingSlash: vi.fn(),
+  ...overrides,
+});
+
+/** OpenFileDeps for store actions (openFile, selectPage, etc.). */
+const makeOpenFileDeps = () => ({
   flushSave: vi.fn().mockResolvedValue(undefined),
   setPageState: vi.fn(),
   setSelectedId: vi.fn(),
   dropPageHistory: vi.fn(),
-  setDevice: vi.fn(),
-  startPreview: vi.fn().mockResolvedValue(undefined),
-  showToast: vi.fn(),
-  setBusy: vi.fn(),
-  setManagerView: vi.fn(),
   setRefreshKey: vi.fn(),
-  onTrailingSlash: vi.fn(),
-  ...overrides,
 });
 
 // ---------------------------------------------------------------------------
@@ -97,7 +106,6 @@ beforeEach(() => {
     dynamicError: null,
     reloadSelectedId: null,
     reloadSelectedSeq: 0,
-    _deps: null,
   });
   vi.clearAllMocks();
   mockListClasses.mockResolvedValue({ ok: true, value: [] });
@@ -167,17 +175,15 @@ describe('usePageStore — rescan', () => {
   });
 
   test('calls onTrailingSlash when scan has trailingSlash', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
-
+    const onTrailingSlash = vi.fn();
     mockScan.mockResolvedValue({
       ok: true,
       value: { pages: [], layouts: [], components: [], trailingSlash: 'always' },
     });
 
-    await usePageStore.getState().rescan('/some/project');
+    await usePageStore.getState().rescan('/some/project', onTrailingSlash);
 
-    expect(deps.onTrailingSlash).toHaveBeenCalledWith('always');
+    expect(onTrailingSlash).toHaveBeenCalledWith('always');
   });
 
   test('updates projectClasses from listClasses', async () => {
@@ -205,22 +211,15 @@ describe('usePageStore — rescan', () => {
 });
 
 // ---------------------------------------------------------------------------
-// loadProject
+// loadProject (use-case)
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — loadProject', () => {
-  test('does nothing without wired deps', async () => {
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
-    await usePageStore.getState().loadProject('/some/project');
-    expect(usePageStore.getState().project).toBeNull();
-  });
-
   test('sets project from path', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
-    await usePageStore.getState().loadProject('/my/project');
+    await loadProject('/my/project', deps);
 
     expect(usePageStore.getState().project).toEqual({
       path: '/my/project',
@@ -229,59 +228,53 @@ describe('usePageStore — loadProject', () => {
   });
 
   test('calls setDevice with desktop', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
-    await usePageStore.getState().loadProject('/my/project');
+    await loadProject('/my/project', deps);
 
     expect(deps.setDevice).toHaveBeenCalledWith('desktop');
   });
 
   test('calls setManagerView to navigator', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
-    await usePageStore.getState().loadProject('/my/project');
+    await loadProject('/my/project', deps);
 
     expect(deps.setManagerView).toHaveBeenCalledWith('manager', 'navigator');
   });
 
   test('shows toast and aborts when scan fails', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: false, error: { message: 'nope' } });
 
-    await usePageStore.getState().loadProject('/bad/project');
+    await loadProject('/bad/project', deps);
 
     expect(deps.showToast).toHaveBeenCalledWith("Couldn't scan that project.", 'error');
     expect(deps.startPreview).not.toHaveBeenCalled();
   });
 
   test('calls startPreview on success', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
-    await usePageStore.getState().loadProject('/my/project');
+    await loadProject('/my/project', deps);
 
     expect(deps.startPreview).toHaveBeenCalledWith('/my/project');
   });
 
   test('extracts project name from path', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
-    await usePageStore.getState().loadProject('/users/aaron/sites/my-site');
+    await loadProject('/users/aaron/sites/my-site', deps);
 
     expect(usePageStore.getState().project?.name).toBe('my-site');
   });
 
-  test('selects index.astro page when present', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+  test('returns first page from scan (compositor then calls selectPage)', async () => {
+    const deps = makeLoadDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
     const scanResult = {
@@ -294,9 +287,30 @@ describe('usePageStore — loadProject', () => {
     };
     mockScan.mockResolvedValue({ ok: true, value: scanResult });
 
-    await usePageStore.getState().loadProject('/my/project');
+    const firstPage = await loadProject('/my/project', deps);
 
-    // selectPage sets editStack in the store
+    // loadProject prefers index.astro
+    expect(firstPage?.name).toBe('index.astro');
+  });
+
+  test('selectPage after loadProject sets editStack', async () => {
+    const loadDeps = makeLoadDeps();
+    const openDeps = makeOpenFileDeps();
+    mockPageRead.mockResolvedValue({ ok: false });
+
+    const scanResult = {
+      pages: [
+        { name: 'about.astro', path: '/p/about.astro', route: '/about' },
+        { name: 'index.astro', path: '/p/index.astro', route: '/' },
+      ],
+      layouts: [],
+      components: [],
+    };
+    mockScan.mockResolvedValue({ ok: true, value: scanResult });
+
+    const firstPage = await loadProject('/my/project', loadDeps);
+    if (firstPage) await usePageStore.getState().selectPage(firstPage, openDeps);
+
     expect(usePageStore.getState().editStack).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'index.astro' })]),
     );
@@ -304,31 +318,24 @@ describe('usePageStore — loadProject', () => {
 });
 
 // ---------------------------------------------------------------------------
-// leaveProject
+// leaveProject (use-case)
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — leaveProject', () => {
   test('calls flushSave then project.close', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const flushSave = vi.fn().mockResolvedValue(undefined);
 
-    await usePageStore.getState().leaveProject(null);
+    await leaveProject(null, { flushSave });
 
-    expect(deps.flushSave).toHaveBeenCalled();
+    expect(flushSave).toHaveBeenCalled();
     expect(mockProjectClose).toHaveBeenCalledWith(null);
   });
 
   test('passes next project path to close', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const flushSave = vi.fn().mockResolvedValue(undefined);
 
-    await usePageStore.getState().leaveProject('/projects/next');
+    await leaveProject('/projects/next', { flushSave });
 
-    expect(mockProjectClose).toHaveBeenCalledWith('/projects/next');
-  });
-
-  test('calls project.close even without wired deps', async () => {
-    await usePageStore.getState().leaveProject('/projects/next');
     expect(mockProjectClose).toHaveBeenCalledWith('/projects/next');
   });
 });
@@ -338,17 +345,11 @@ describe('usePageStore — leaveProject', () => {
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — openFile', () => {
-  test('does nothing without wired deps', async () => {
-    await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro' });
-    expect(usePageStore.getState().currentPage).toBeNull();
-  });
-
   test('sets currentPage', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro' });
+    await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro' }, deps);
 
     expect(usePageStore.getState().currentPage).toEqual({
       kind: 'page',
@@ -358,24 +359,22 @@ describe('usePageStore — openFile', () => {
   });
 
   test('calls flushSave before opening', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' });
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
 
     expect(deps.flushSave).toHaveBeenCalled();
   });
 
   test('sets page state on success', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({
       ok: true,
       value: { editable: true, model: { nodes: [], imports: [], frontmatter: '' } },
     });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' });
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(
       expect.objectContaining({ editable: true, dirty: false, path: '/p/index.astro' }),
@@ -383,20 +382,18 @@ describe('usePageStore — openFile', () => {
   });
 
   test('sets page state null when read fails', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false, error: { message: 'not found' } });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' });
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(null);
   });
 
   test('returns early and does not read page when no path', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
 
-    await usePageStore.getState().openFile({ kind: 'route', name: 'r', route: '/blog' });
+    await usePageStore.getState().openFile({ kind: 'route', name: 'r', route: '/blog' }, deps);
 
     expect(mockPageRead).not.toHaveBeenCalled();
     expect(deps.setSelectedId).toHaveBeenCalledWith(null);
@@ -409,12 +406,11 @@ describe('usePageStore — openFile', () => {
 
 describe('usePageStore — selectPage', () => {
   test('sets editStack in store with page entry', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
     const page = { name: 'about.astro', path: '/p/about.astro', route: '/about' };
-    await usePageStore.getState().selectPage(page);
+    await usePageStore.getState().selectPage(page, deps);
 
     expect(usePageStore.getState().editStack).toEqual([
       expect.objectContaining({ name: 'about.astro', kind: 'page' }),
@@ -422,12 +418,11 @@ describe('usePageStore — selectPage', () => {
   });
 
   test('sets currentPage via openFile', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
     const page = { name: 'about.astro', path: '/p/about.astro', route: '/about' };
-    await usePageStore.getState().selectPage(page);
+    await usePageStore.getState().selectPage(page, deps);
 
     expect(usePageStore.getState().currentPage).toEqual(
       expect.objectContaining({ name: 'about.astro', kind: 'page' }),
@@ -440,19 +435,11 @@ describe('usePageStore — selectPage', () => {
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — selectRoute', () => {
-  test('does nothing without wired deps', async () => {
-    const route = { route: '/blog', from: 'some-package' };
-    await usePageStore.getState().selectRoute(route);
-    // No crash, currentPage unchanged
-    expect(usePageStore.getState().currentPage).toBeNull();
-  });
-
   test('sets currentPage to route entry', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
 
     const route = { route: '/blog', from: 'some-package' };
-    await usePageStore.getState().selectRoute(route);
+    await usePageStore.getState().selectRoute(route, deps);
 
     expect(usePageStore.getState().currentPage).toEqual({
       kind: 'route',
@@ -463,20 +450,18 @@ describe('usePageStore — selectRoute', () => {
   });
 
   test('clears edit stack in store', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     usePageStore.setState({ editStack: [{ kind: 'page', name: 'index.astro' }] });
 
-    await usePageStore.getState().selectRoute({ route: '/blog' });
+    await usePageStore.getState().selectRoute({ route: '/blog' }, deps);
 
     expect(usePageStore.getState().editStack).toEqual([]);
   });
 
   test('sets page state null and clears selection', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
 
-    await usePageStore.getState().selectRoute({ route: '/blog' });
+    await usePageStore.getState().selectRoute({ route: '/blog' }, deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(null);
     expect(deps.setSelectedId).toHaveBeenCalledWith(null);
@@ -489,17 +474,15 @@ describe('usePageStore — selectRoute', () => {
 
 describe('usePageStore — reloadFromDisk', () => {
   test('does nothing when no project is set', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
 
-    await usePageStore.getState().reloadFromDisk();
+    await usePageStore.getState().reloadFromDisk(deps);
 
     expect(mockScan).not.toHaveBeenCalled();
   });
 
   test('clears selection and reloads open file when still present', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
       currentPage: { kind: 'page', name: 'idx', path: '/p/index.astro' },
@@ -516,7 +499,7 @@ describe('usePageStore — reloadFromDisk', () => {
       value: { editable: true, model: { nodes: [], imports: [], frontmatter: '' } },
     });
 
-    await usePageStore.getState().reloadFromDisk();
+    await usePageStore.getState().reloadFromDisk(deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(
       expect.objectContaining({ editable: true, dirty: false }),
@@ -527,8 +510,7 @@ describe('usePageStore — reloadFromDisk', () => {
   });
 
   test('switches to first page when open file is gone', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
       currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro' },
@@ -542,7 +524,7 @@ describe('usePageStore — reloadFromDisk', () => {
     mockScan.mockResolvedValue({ ok: true, value: scanResult });
     mockPageRead.mockResolvedValue({ ok: false });
 
-    await usePageStore.getState().reloadFromDisk();
+    await usePageStore.getState().reloadFromDisk(deps);
 
     expect(usePageStore.getState().editStack).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'index.astro' })]),
@@ -550,8 +532,7 @@ describe('usePageStore — reloadFromDisk', () => {
   });
 
   test('clears currentPage when no pages remain', async () => {
-    const deps = makeDeps();
-    usePageStore.getState().wire(deps);
+    const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
       currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro' },
@@ -560,7 +541,7 @@ describe('usePageStore — reloadFromDisk', () => {
     const scanResult = { pages: [], layouts: [], components: [] };
     mockScan.mockResolvedValue({ ok: true, value: scanResult });
 
-    await usePageStore.getState().reloadFromDisk();
+    await usePageStore.getState().reloadFromDisk(deps);
 
     expect(usePageStore.getState().currentPage).toBeNull();
     expect(deps.setPageState).toHaveBeenCalledWith(null);

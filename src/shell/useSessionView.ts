@@ -1,0 +1,202 @@
+// consumer: editor session — what the canvas and inspectors show for the open page and selection (#706)
+//
+// Subscribes to the stores the view depends on and memoises the pure
+// derivations in sessionTreeView / sessionInspectorView. The only side
+// effects are the ones that follow the model or the selection: switching
+// the inspector to Props for a component, and resetting canvas reports.
+
+import { useEffect, useMemo, useRef } from "react";
+import { usePageStore } from "../page/usePageStore";
+import { useCanvasStore } from "../canvas/useCanvasStore";
+import { useSelectionStore } from "../selection/useSelectionStore";
+import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { liveClassesById as classesByNodeId } from "../class/liveClasses.js";
+import { serializeImportLines, type Insertable, type Node, type PageModel } from "../page/pageModel";
+import type { EditorPageState } from "../page/usePageModel";
+import {
+  findNodeById,
+  editedRelOf,
+  openFileSrcRelOf,
+  canvasPathOf,
+  crumbLabelOf,
+  crumbsOf,
+  emptyNodeIdsOf,
+  stateIdsOf,
+  selectionKeysOf,
+  overlayInfoOf,
+} from "./sessionTreeView.ts";
+import {
+  currentLayoutNameOf,
+  selectedSchemaOf,
+  slotOptionsOf,
+  loopContextOf,
+  sectionIdsOf,
+  tagOptionsOf,
+  createFromOf,
+  definitionOf,
+} from "./sessionInspectorView.ts";
+
+export type SessionViewDeps = {
+  pageState: EditorPageState;
+  insertables: (Insertable & { hasRest?: boolean })[];
+  propsNeededFor: (model: PageModel, node: Node) => string[];
+  definitionOpen: boolean;
+  definitionPath: string | null;
+  openComponent: (name: string, hostPath?: string | null) => Promise<void>;
+};
+
+export function useSessionView({
+  pageState,
+  insertables,
+  propsNeededFor,
+  definitionOpen,
+  definitionPath,
+  openComponent,
+}: SessionViewDeps) {
+  const selectedId = useSelectionStore((s) => s.selectedId);
+  const scan = usePageStore((s) => s.scan);
+  const project = usePageStore((s) => s.project);
+  const currentPage = usePageStore((s) => s.currentPage);
+  const editStack = usePageStore((s) => s.editStack);
+  const nodeClasses = useCanvasStore((s) => s.nodeClasses);
+  const nodeStates = useCanvasStore((s) => s.nodeStates);
+  const renderedPaths = useCanvasStore((s) => s.renderedPaths);
+
+  // Selection-driven inspector tab switch: a component or the layout shows Props.
+  const selectsComponentOrLayout =
+    selectedId === "layout" ||
+    (!!selectedId && findNodeById(pageState?.model?.nodes || [], selectedId)?.kind === "component");
+
+  useEffect(() => {
+    if (!selectedId) return;
+    if (selectsComponentOrLayout) {
+      useWorkspaceStore.getState().setView("inspector", "props");
+    } else {
+      const current = useWorkspaceStore.getState().inspector.view;
+      if (current === "props") useWorkspaceStore.getState().setView("inspector", "settings");
+    }
+  }, [selectedId, selectsComponentOrLayout]);
+
+  const model = pageState?.editable ? pageState.model : null;
+
+  useEffect(() => {
+    if (useWorkspaceStore.getState().codeOpen) useCanvasStore.getState().bumpCanvasSeq();
+  }, [model]);
+
+  useEffect(() => {
+    useCanvasStore.getState().clearReports();
+  }, [model]);
+
+  const frontmatterCode = model
+    ? [...serializeImportLines(model.imports), ...(model.extraFrontmatter ? ["", model.extraFrontmatter] : [])].join("\n")
+    : "";
+
+  const selectedNode: Node | null | undefined =
+    model && selectedId
+      ? selectedId === "frontmatter"
+        ? { id: "frontmatter", kind: "frontmatter", value: frontmatterCode }
+        : findNodeById(model.nodes, selectedId)
+      : null;
+
+  const editable = !!pageState?.editable;
+  const createFrom = useMemo(
+    () => createFromOf(editable, selectedNode, model, propsNeededFor),
+    [editable, selectedNode, model, propsNeededFor],
+  );
+
+  const layoutNode = model ? findNodeById(model.nodes, "layout") : null;
+  const currentLayoutName = currentLayoutNameOf(model, layoutNode, scan.layouts);
+  const selectedSchema = selectedSchemaOf(selectedNode, selectedId, scan.layouts, currentLayoutName, insertables);
+  const slotOptions = selectedNode
+    ? slotOptionsOf(model, selectedId, scan.layouts, currentLayoutName, insertables)
+    : null;
+  const loopContext = selectedNode ? loopContextOf(model, selectedId) : null;
+  const linkContext = { pages: scan.pages, sectionIds: sectionIdsOf(model) };
+  const tagOptions = useMemo(() => tagOptionsOf(insertables, model), [insertables, model]);
+
+  const editedRel = editedRelOf(editStack, project?.path);
+  const liveClassesById = useMemo(
+    () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : "") : null),
+    [nodeClasses, model, editedRel],
+  );
+  const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || currentPage?.path, project?.path);
+
+  const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);
+  const crumbs = crumbsOf(currentPage ? currentPage.name : null, model, selectedId, crumbLabel);
+  const emptyNodeIds = useMemo(
+    () => emptyNodeIdsOf(renderedPaths, model, editedRel),
+    [renderedPaths, model, editedRel],
+  );
+  const stateIds = useMemo(() => stateIdsOf(nodeStates, model, editedRel), [nodeStates, model, editedRel]);
+  const pathFor = (id: string | null | undefined) => canvasPathOf(model, editedRel, id);
+  const overlayInfo = (p: string) => overlayInfoOf(model, p, currentLayoutName, crumbLabel);
+
+  const selectionKeysRef = useRef<string[]>([]);
+  selectionKeysRef.current = selectionKeysOf(editStack, currentPage?.path, project?.path, model, selectedId);
+
+  // Nested trail: an instance selected inside an open definition can be opened in turn.
+  const propSchemaFileLabel = definitionPath ? (String(definitionPath).split("/").pop() ?? "") : "";
+  const nestedInstanceDefinition =
+    definitionOpen && selectedId === "layout"
+      ? scan.layouts.find((l) => l.name === currentLayoutName) || null
+      : definitionOpen && selectedNode?.kind === "component" && model
+        ? definitionOf(model, selectedNode, insertables)
+        : null;
+  const nestedTrail =
+    definitionOpen && nestedInstanceDefinition
+      ? {
+          definitionLabel: propSchemaFileLabel || currentPage?.name || "definition",
+          instanceLabel:
+            selectedId === "layout"
+              ? currentLayoutName || nestedInstanceDefinition.name
+              : selectedNode?.name || nestedInstanceDefinition.name,
+        }
+      : null;
+  const openNestedSchema = () => {
+    if (!nestedTrail) return;
+    if (selectedId === "layout" && currentLayoutName) {
+      void openComponent(currentLayoutName, pathFor("layout"));
+      return;
+    }
+    if (selectedNode?.kind === "component" && selectedNode.name && selectedId) {
+      void openComponent(selectedNode.name, pathFor(selectedId));
+    }
+  };
+
+  const pageEntry = editStack[0] || currentPage;
+  const isComponent = currentPage?.kind === "component";
+
+  return {
+    selectedId,
+    model,
+    frontmatterCode,
+    selectedNode,
+    selectsComponentOrLayout,
+    createFrom,
+    layoutNode,
+    currentLayoutName,
+    selectedSchema,
+    slotOptions,
+    loopContext,
+    linkContext,
+    tagOptions,
+    editedRel,
+    liveClassesById,
+    openFileSrcRel,
+    crumbs,
+    emptyNodeIds,
+    stateIds,
+    pathFor,
+    overlayInfo,
+    selectionKeysRef,
+    nestedTrail,
+    openNestedSchema,
+    pageEntry,
+    patternRoute: pageEntry?.route,
+    focusPath: isComponent ? currentPage.focusPath : null,
+    focusOcc: isComponent ? (currentPage.focusOcc ?? 0) : 0,
+    focusWhole: isComponent && !!currentPage.focusWhole,
+  };
+}
+
+export type SessionView = ReturnType<typeof useSessionView>;

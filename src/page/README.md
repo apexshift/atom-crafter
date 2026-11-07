@@ -32,6 +32,28 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
   code-dock writes) via an explicit `{ undo, redo }` pair rather than a
   snapshot.
+- **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
+  (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
+  `applyMutation`, page repository, etc.) as explicit call-time arguments — no
+  singleton wiring. The compositor passes `toast`, `preview`, and `busy`; the
+  editor session passes `applyMutation`, selection, and history deps. Tests
+  inject those collaborators directly and never load the compositor.
+  - `projectLifecycle.ts` — `loadProject` / `leaveProject`
+  - `pageCrud.ts` — `createPage` / `deletePage` / `movePage`
+  - `folderCrud.ts` — `createFolder` / `renameFolder` / `deleteFolder`
+  - `structureEdits.ts` — node-level mutations (add class, set asset prop,
+    insert/copy/paste component, change kind, change layout)
+  - `convertToComponent.ts` — convert a selection to a new component file
+  - `unlinkComponent.ts` — inline a component instance
+  - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
+- **React bindings for the use-cases** — hooks the editor session composes;
+  each reads the open page through refs at call time and passes the use-case
+  its collaborators:
+  - `usePageEditActions.ts` — structure edits, copy/paste, convert/unlink,
+    delete component, `requestConvert` (the ⌘⇧A path)
+  - `usePageFileActions.ts` — page and folder CRUD
+  - `useComponentDrilling.ts` — open/close a component definition on the edit
+    stack, and the Prop Schema rail gate while one is open
 - **[unlinkComponent.ts](./unlinkComponent.ts)** — the inverse of
   `replaceWithComponent`: given a component instance and that component's own
   parsed model, inlines the component's markup in its place, substituting its
@@ -42,7 +64,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   the page). Does its own small JS-source substitution (`substitute`) rather
   than pulling in a real parser — it understands strings, template literals,
   member access vs. bare identifiers, and object-key shorthand, but nothing
-  deeper.
+  deeper. The compositor calls this through the unlink use-case, not directly.
 - **[pageOrder.ts](./pageOrder.ts)** — pure sort/classification helpers used
   everywhere pages are listed (Pages panel, search, title-bar switcher):
   `index` pages lead their folder, files starting with a digit (`404`,

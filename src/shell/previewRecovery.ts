@@ -1,3 +1,5 @@
+// consumer: preview recovery — probe the dev server after a compile error, reload when it is serving again (#699)
+//
 // Getting the preview back after a compile error.
 //
 // A compile error replaces the site with the dev server's error screen. That
@@ -125,5 +127,63 @@ export function createPreviewWatch({
     },
     /** For tests and for anything that wants to show the state. */
     isServing: () => serving,
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === 'object'
+}
+
+export type ProbePageResult =
+  | { ok: true; value: unknown }
+  | { ok: false; error?: { message: string } }
+
+export type AttachPreviewRecoveryOptions = {
+  devUrl: string | null
+  getLivePath: () => string | null | undefined
+  canProbe: () => boolean
+  probePage: (url: string) => Promise<ProbePageResult>
+  onRecover: () => void
+  onMaybeChanged: (cb: (d: unknown) => void) => () => void
+  onExternalWrite?: () => void
+  onStylesWrite?: () => void
+}
+
+/** Wire createPreviewWatch to disk-change pokes. Existing recovery path. */
+export function attachPreviewRecovery({
+  devUrl,
+  getLivePath,
+  canProbe,
+  probePage,
+  onRecover,
+  onMaybeChanged,
+  onExternalWrite,
+  onStylesWrite,
+}: AttachPreviewRecoveryOptions): () => void {
+  if (!devUrl || !canProbe()) return () => {}
+  const watch = createPreviewWatch({
+    probe: async (): Promise<PreviewProbeResult> => {
+      const r = await probePage(devUrl + (getLivePath() || '/'))
+      if (r.ok && isRecord(r.value) && typeof r.value.ok === 'boolean') {
+        return { ok: r.value.ok }
+      }
+      return { ok: false }
+    },
+    onRecover,
+  })
+  const offWrite = onMaybeChanged((d: unknown) => {
+    watch.poke()
+    // A change from outside the app — an editor, a script, a checkout. The
+    // canvas normally hears about it over the dev server's HMR socket, and
+    // when that socket has gone quiet nothing says so. The app's own watcher
+    // saw this change, so it says it directly too.
+    if (isRecord(d) && d.external) onExternalWrite?.()
+    // `<style>` text changed in a persisted .astro file. Morph does not
+    // re-fetch already-loaded style modules, so ask the canvas to patch them.
+    if (isRecord(d) && d.styles) onStylesWrite?.()
+  })
+  return () => {
+    offWrite()
+    watch.stop()
   }
 }

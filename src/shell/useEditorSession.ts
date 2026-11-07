@@ -1,0 +1,327 @@
+// consumer: compositor hook — composes the editor session from its parts and assembles panelCtx (#705, #706)
+//
+// Each concern lives in its own hook; this one wires them together in the
+// order their inputs need, then builds the panel context the Manager and
+// inspector bodies read. Pure derivations are in sessionTreeView /
+// sessionInspectorView; nothing here should grow beyond wiring.
+
+import { useMemo, useRef, type RefObject } from "react";
+import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { usePageStore, type OpenFileDeps, type CurrentPage } from "../page/usePageStore";
+import { useGitStore } from "../git/useGitStore.ts";
+import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
+import { useInstanceProps } from "../selection/useInstanceProps.js";
+import { useAssetPick } from "../asset/useAssetPick.ts";
+import { useIdeModeSwitch } from "../ide/useIdeModeSwitch.ts";
+import { useTourSession } from "../tours/useTourSession.ts";
+import { useComponentDrilling } from "../page/useComponentDrilling.ts";
+import { usePageEditActions } from "../page/usePageEditActions.ts";
+import { usePageFileActions } from "../page/usePageFileActions.ts";
+import { useHistoryActions } from "../git/useHistoryActions.ts";
+import { usePreviewMode } from "./usePreviewMode.ts";
+import { useEditorShortcuts } from "./useEditorShortcuts.ts";
+import { usePageData } from "./usePageData.ts";
+import { useSessionView } from "./useSessionView.ts";
+import { findNodeById } from "./sessionTreeView.ts";
+import { schemaFor, commentAbove } from "./sessionInspectorView.ts";
+import { noteText } from "../drag/treeSelection.js";
+import { asPageNode } from "../panels/panelAdapters.ts";
+import type { EditorPanelContextValue } from "../panels/editorPanelContext.tsx";
+import type { IdeModeController } from "../ide/ideModeController.ts";
+import type { EditorPageState, MutationResult, UndoCommand } from "../page/usePageModel";
+import type { Insertable, MoveTarget, Node, PageModel, PropValue } from "../page/pageModel";
+import type { ScanPage } from "../panels/PagesPanel.tsx";
+
+type Immediate = boolean | "live";
+
+export type EditorSessionDeps = {
+  // from usePageModel
+  pageState: EditorPageState;
+  setPageState: (s: EditorPageState) => void;
+  setProp: (nodeId: string, propName: string, value: PropValue | undefined, immediate?: Immediate) => void;
+  setProps: (nodeId: string, patch: Record<string, PropValue | undefined>, immediate?: Immediate) => void;
+  moveNode: (nodeId: string, target: MoveTarget) => void;
+  removeNode: (nodeId: string) => void;
+  duplicateNode: (nodeId: string) => void;
+  setNodeText: (nodeId: string, value: string, renames?: { from: string; to: string }[], immediate?: Immediate) => void;
+  renameProp: (nodeId: string, oldName: string, newName: string) => void;
+  changeElementTag: (nodeId: string, newTag: string) => void;
+  setComment: (nodeId: string, text: string) => void;
+  toggleElseBranch: (nodeId: string, want: boolean) => void;
+  setFrontmatter: (val: string) => void;
+  setExtraFrontmatter: (val: string) => void;
+  setNodeContent: (nodeId: string, value: string) => void;
+  setNodeInline: (nodeId: string, kids: Node[]) => void;
+  historyTick: number;
+  pushCommand: (cmd: UndoCommand) => void;
+  flushSave: () => Promise<void>;
+  applyMutation: (fn: (m: PageModel) => MutationResult) => void;
+  setSource: (src: string) => void;
+  // from useIdeGlue
+  ideController: IdeModeController;
+  enterIdeMode: () => Promise<void>;
+  saveIdeBuffer: () => Promise<void>;
+  absToRel: (abs: string) => string;
+  // from useCodeWindow
+  openAssetFile: (params: { rel: string; name: string }) => Promise<void>;
+  openSymbolFile: (name: string, frontmatter: string) => Promise<boolean>;
+  // from useGitSync
+  refreshGit: () => Promise<unknown>;
+  previewCommit: EditorPanelContextValue["previewCommit"];
+  exitCommitPreview: () => void;
+  // refs / stable callbacks from the compositor
+  openFileDepsRef: RefObject<OpenFileDeps>;
+  pageStateRef: RefObject<{ currentPage: CurrentPage | null; pageState: EditorPageState }>;
+  selectedIdRef: RefObject<string | null>;
+  projectRef: RefObject<{ path: string } | null>;
+  showToast: (msg: string, kind?: string) => void;
+  reloadFromDisk: () => Promise<void>;
+  selectPage: (page: ScanPage) => Promise<void>;
+  selectRoute: EditorPanelContextValue["selectRoute"];
+  setBusy: (msg: string | null) => void;
+  insertables: (Insertable & { hasRest?: boolean })[];
+  /** The canvas's URL path; the compositor keeps it current. */
+  livePathRef: RefObject<string | null>;
+  /** Live dev-server URL of the current page; the compositor keeps it current. */
+  liveUrlRef: RefObject<string | null>;
+};
+
+export function useEditorSession(deps: EditorSessionDeps) {
+  const {
+    pageState, setPageState, applyMutation, pushCommand, flushSave, historyTick,
+    ideController, enterIdeMode, saveIdeBuffer, absToRel,
+    openFileDepsRef, pageStateRef, selectedIdRef, projectRef,
+    showToast, reloadFromDisk, selectPage, selectRoute, setBusy, insertables,
+    refreshGit, previewCommit, exitCommitPreview,
+  } = deps;
+
+  // App mode — the scope every shortcut is matched against.
+  const leftTab = useWorkspaceStore((s) => s.manager.view);
+  const cmsRel = useWorkspaceStore((s) => s.cmsRel);
+  const contentName = useWorkspaceStore((s) => s.contentName);
+  const wpCollectionMeta = useWorkspaceStore((s) => s.wpCollectionMeta);
+  const inPreview = useWorkspaceStore((s) => s.inPreview);
+  const codeOpen = useWorkspaceStore((s) => s.codeOpen);
+  const codeFullscreen = useWorkspaceStore((s) => s.codeFullscreen);
+  const previewRef = useGitStore((s) => s.previewRef);
+  const drilledIn = usePageStore((s) => s.editStack.length > 1);
+  const currentPage = usePageStore((s) => s.currentPage);
+
+  const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName || !!wpCollectionMeta);
+  const cmsOpenRef = useRef(false);
+  cmsOpenRef.current = cmsOpen;
+  const appMode = useMemo(
+    () => ({ preview: inPreview || !!previewRef, cms: cmsOpen, codeDock: codeOpen, codeFullscreen, drilledIn }),
+    [inPreview, previewRef, cmsOpen, codeOpen, codeFullscreen, drilledIn],
+  );
+  const appModeRef = useRef(appMode);
+  appModeRef.current = appMode;
+
+  const { endAssetPick } = useAssetPick();
+  const ide = useIdeModeSwitch({ ideController, enterIdeMode, absToRel, showToast });
+  const tours = useTourSession(appMode);
+  const preview = usePreviewMode({ livePathRef: deps.livePathRef, pageStateRef, selectPage });
+  const drilling = useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef, showToast });
+  const edits = usePageEditActions({
+    applyMutation, showToast, pageStateRef, selectedIdRef, projectRef, openFileDepsRef, insertables,
+  });
+  const files = usePageFileActions({ showToast, selectPage, setPageState, pageStateRef });
+  const history = useHistoryActions({
+    projectRef, showToast, setBusy, flushSave, reloadFromDisk, refreshGit, selectPage,
+  });
+
+  const canvasHandlers = useCanvasActionHandlers({
+    applyMutation,
+    showToast,
+    propsNeededFor: edits.propsNeededFor,
+    pageState,
+    openFile: (entry) => usePageStore.getState().openFile(entry, openFileDepsRef.current),
+    closeComponent: () => usePageStore.getState().closeComponent(openFileDepsRef.current),
+  });
+
+  useEditorShortcuts({
+    appModeRef,
+    pageStateRef,
+    ideController,
+    toggleIdeMode: ide.toggleIdeMode,
+    saveIdeBuffer,
+    enterPreview: preview.enterPreview,
+    exitPreview: preview.exitPreview,
+    exitCommitPreview,
+    liveUrlRef: deps.liveUrlRef,
+    closeComponent: drilling.closeComponent,
+  });
+
+  const view = useSessionView({
+    pageState,
+    insertables,
+    propsNeededFor: edits.propsNeededFor,
+    definitionOpen: drilling.definitionOpen,
+    definitionPath: drilling.definitionPath,
+    openComponent: drilling.openComponent,
+  });
+  const { model, selectedId, selectedNode, pathFor } = view;
+
+  const instanceProps = useInstanceProps();
+  const { bindContext } = usePageData({
+    pageModel: pageState?.model,
+    model,
+    applyMutation,
+    loopContext: view.loopContext,
+    instanceProps,
+    propsSchema: schemaFor(insertables.find((c) => c.path === currentPage?.path) || null),
+  });
+
+  const openCodeDock = () => {
+    useWorkspaceStore.getState().openCode();
+    return true;
+  };
+  const openCodeDockRef = useRef<(() => boolean) | null>(null);
+  openCodeDockRef.current = openCodeDock;
+
+  const componentDef = (name: string | undefined) => insertables.find((c) => c.name === name);
+  const { openComponent } = drilling;
+  const panelCtx: EditorPanelContextValue = {
+    showToast,
+    flushSave,
+    pathFor,
+    setManagerView: (panel, v) => useWorkspaceStore.getState().setView(panel, v),
+    insertNamedComponent: (name) => {
+      const state = pageStateRef.current.pageState;
+      const target =
+        state?.editable && state.model
+          ? canvasHandlers.insertTargetFor(state.model, selectedIdRef.current, { type: "component", name })
+          : null;
+      void edits.addComponent(name, target);
+    },
+    beginNavigatorDrag: () => useWorkspaceStore.getState().setView("manager", "navigator"),
+    openComponentAtNode: (name, nodeId) => { void openComponent(name, pathFor(nodeId)); },
+    openComponentFile: (name, filePath) => { void openComponent(name, undefined, 0, filePath); },
+    applyLayout: (layout: unknown) => {
+      if (typeof layout === "string") void edits.changeLayout(layout);
+      else if (layout == null) void edits.changeLayout("");
+    },
+    selectPage,
+    selectRoute,
+    ...files,
+    pageState,
+    emptyNodeIds: view.emptyNodeIds,
+    liveClassesById: view.liveClassesById,
+    hiddenNodeIds: view.stateIds.hidden,
+    inertNodeIds: view.stateIds.inert,
+    createFrom: view.createFrom ?? null,
+    currentLayoutName: view.currentLayoutName || "",
+    openFileSrcRel: view.openFileSrcRel,
+    definitionPath: drilling.definitionPath,
+    nestedTrail: view.nestedTrail,
+    openNestedSchema: view.openNestedSchema,
+    selectsComponentOrLayout: view.selectsComponentOrLayout,
+    moveNode: deps.moveNode,
+    removeNode: deps.removeNode,
+    copyNode: edits.copyNode,
+    duplicateNode: deps.duplicateNode,
+    convertNode: edits.convertNode,
+    unlinkNode: edits.unlinkNode,
+    canConvertNode: edits.canConvertNode,
+    canUnlinkNode: edits.canUnlinkNode,
+    pasteNode: edits.pasteNode,
+    hasClipboard: () => !!edits.nodeClipboardRef.current,
+    setRawSource: deps.setSource,
+    addComponent: edits.addComponent,
+    historyTick,
+    deleteComponent: edits.deleteComponent,
+    componentUsage: edits.componentUsage,
+    pageInstancesOf: edits.pageInstancesOf,
+    createComponentFromSelection: canvasHandlers.createComponentFromSelection,
+    createBlankComponent: canvasHandlers.createBlankComponent,
+    refreshGit,
+    previewCommit,
+    exitCommitPreview,
+    ...history,
+    openAssetFile: deps.openAssetFile,
+    endAssetPick,
+    pushCommand,
+    model: model ?? null,
+    selectedNode,
+    selectedSchema: view.selectedSchema,
+    slotOptions: view.slotOptions,
+    loopContext: view.loopContext,
+    bindContext,
+    linkContext: view.linkContext,
+    tagOptions: view.tagOptions,
+    insertables,
+    frontmatterCode: view.frontmatterCode,
+    comment: model && selectedId ? noteText(commentAbove(model, selectedId)?.value) : undefined,
+    takesSlotText:
+      selectedNode?.kind === "component" && (componentDef(selectedNode.name)?.slots || []).includes("default"),
+    allowAttrs:
+      selectedNode?.kind === "element" ||
+      !!selectedNode?.dynamicTag ||
+      (selectedNode?.kind === "component" && !!componentDef(selectedNode.name)?.hasRest),
+    setProp: (propName, value, immediate) => {
+      if (selectedId) deps.setProp(selectedId, propName, value, immediate);
+    },
+    setProps: (nodeId, patch) => { deps.setProps(nodeId, patch); },
+    setAssetProp: edits.setAssetProp,
+    renameProp: (oldName, newName) => { if (selectedId) deps.renameProp(selectedId, oldName, newName); },
+    changeTag: async (tag) => {
+      if (!selectedId) return false;
+      if (/^[A-Z]/.test(tag)) return edits.changeNodeKind(selectedId, tag);
+      await deps.changeElementTag(selectedId, tag);
+      return true;
+    },
+    setComment: (text) => { if (selectedId) deps.setComment(selectedId, text); },
+    setNodeText: (value, renames) => {
+      if (selectedId === "frontmatter") deps.setFrontmatter(value);
+      else if (selectedId) deps.setNodeText(selectedId, value, renames);
+    },
+    setNodeContent: (value) => { if (selectedId) deps.setNodeContent(selectedId, value); },
+    setNodeInline: (kids) => {
+      if (!selectedId) return;
+      const asNodes: Node[] = [];
+      for (const k of kids) {
+        const node = asPageNode(k);
+        if (node) asNodes.push(node);
+      }
+      deps.setNodeInline(selectedId, asNodes);
+    },
+    setExtraFrontmatter: deps.setExtraFrontmatter,
+    toggleElseBranch: (want) => { if (selectedId) deps.toggleElseBranch(selectedId, want); },
+    openCodeDock,
+    openSymbolFile: (name) => void deps.openSymbolFile(name, view.frontmatterCode),
+    addClassToNode: edits.addClassToNode,
+    writeStyleNode: (nodeId, css, immediate) => {
+      const m = pageStateRef.current.pageState?.model;
+      if (!m || !findNodeById(m.nodes, nodeId)) return false;
+      deps.setNodeText(nodeId, css, undefined, immediate || "live");
+      return true;
+    },
+  };
+
+  return {
+    panelCtx,
+    canvasHandlers,
+    managerGroups: drilling.managerGroups,
+    tours,
+    appMode,
+    appModeRef,
+    cmsOpenRef,
+    openCodeDockRef,
+    selectionKeysRef: view.selectionKeysRef,
+    nodeClipboardRef: edits.nodeClipboardRef,
+    requestConvertRef: edits.requestConvertRef,
+    copyNode: edits.copyNode,
+    pasteNode: edits.pasteNode,
+    canUnlinkNode: edits.canUnlinkNode,
+    unlinkNode: edits.unlinkNode,
+    requestEditorMode: ide.requestEditorMode,
+    openComponent,
+    closeComponent: drilling.closeComponent,
+    enterPreview: preview.enterPreview,
+    exitPreview: preview.exitPreview,
+    previewIframeRef: preview.previewIframeRef,
+    view,
+  };
+}
+
+export type EditorSession = ReturnType<typeof useEditorSession>;

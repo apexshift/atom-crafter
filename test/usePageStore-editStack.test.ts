@@ -36,7 +36,7 @@ vi.mock('../src/ipc/ipc', () => ({
 import { usePageStore, type EditStackEntry } from '../src/page/usePageStore';
 
 // ---------------------------------------------------------------------------
-// Minimal deps — just enough to satisfy the 5-entry wire() contract.
+// Minimal open-file deps — passed at call time (wire() removed in #705).
 // ---------------------------------------------------------------------------
 
 const makeDeps = () => ({
@@ -44,13 +44,7 @@ const makeDeps = () => ({
   setPageState: vi.fn(),
   setSelectedId: vi.fn(),
   dropPageHistory: vi.fn(),
-  setDevice: vi.fn(),
-  startPreview: vi.fn().mockResolvedValue(undefined),
-  showToast: vi.fn(),
-  setBusy: vi.fn(),
-  setManagerView: vi.fn(),
   setRefreshKey: vi.fn(),
-  onTrailingSlash: vi.fn(),
 });
 
 const pageEntry = (name: string): EditStackEntry => ({
@@ -83,7 +77,6 @@ beforeEach(() => {
     collections: [],
     dynamicIndex: 0,
     dynamicError: null,
-    _deps: null,
   });
   vi.clearAllMocks();
 });
@@ -105,10 +98,8 @@ describe('usePageStore — editStack initial state', () => {
 describe('usePageStore — editStack push behaviour', () => {
   test('selectPage sets editStack to a single page entry', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
-
     const page = { name: 'index.astro', path: '/p/index.astro', route: '/' };
-    await usePageStore.getState().selectPage(page);
+    await usePageStore.getState().selectPage(page, deps);
 
     expect(usePageStore.getState().editStack).toEqual([
       expect.objectContaining({ kind: 'page', name: 'index.astro' }),
@@ -126,10 +117,9 @@ describe('usePageStore — editStack push behaviour', () => {
 
   test('selectPage replaces any existing editStack', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
     usePageStore.setState({ editStack: [pageEntry('old.astro'), componentEntry('OldComp')] });
 
-    await usePageStore.getState().selectPage({ name: 'new.astro', path: '/p/new.astro', route: '/new' });
+    await usePageStore.getState().selectPage({ name: 'new.astro', path: '/p/new.astro', route: '/new' }, deps);
 
     expect(usePageStore.getState().editStack).toHaveLength(1);
     expect(usePageStore.getState().editStack[0]).toMatchObject({ kind: 'page', name: 'new.astro' });
@@ -143,48 +133,44 @@ describe('usePageStore — editStack push behaviour', () => {
 describe('usePageStore — closeComponent()', () => {
   test('pops the top entry from a two-entry stack', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
     const page = pageEntry('index.astro');
     const comp = componentEntry('Card');
     usePageStore.setState({ editStack: [page, comp] });
 
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(deps);
 
     expect(usePageStore.getState().editStack).toEqual([page]);
   });
 
   test('pops the top entry from a three-entry stack', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
     const page = pageEntry('index.astro');
     const outer = componentEntry('Outer');
     const inner = componentEntry('Inner');
     usePageStore.setState({ editStack: [page, outer, inner] });
 
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(deps);
 
     expect(usePageStore.getState().editStack).toEqual([page, outer]);
   });
 
   test('opens the new top file after popping', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
     const page = pageEntry('index.astro');
     const comp = componentEntry('Card');
     usePageStore.setState({ editStack: [page, comp] });
 
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(deps);
 
     expect(usePageStore.getState().currentPage).toMatchObject({ kind: 'page', name: 'index.astro' });
   });
 
   test('is a no-op when stack has only one entry', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
     const page = pageEntry('index.astro');
     usePageStore.setState({ editStack: [page], currentPage: page });
 
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(deps);
 
     expect(usePageStore.getState().editStack).toEqual([page]);
     expect(usePageStore.getState().currentPage).toMatchObject({ kind: 'page', name: 'index.astro' });
@@ -192,9 +178,8 @@ describe('usePageStore — closeComponent()', () => {
 
   test('is a no-op when stack is empty', async () => {
     const deps = makeDeps();
-    usePageStore.getState().wire(deps);
 
-    await usePageStore.getState().closeComponent();
+    await usePageStore.getState().closeComponent(deps);
 
     expect(usePageStore.getState().editStack).toEqual([]);
   });

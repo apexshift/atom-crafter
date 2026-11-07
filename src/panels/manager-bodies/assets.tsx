@@ -1,0 +1,28 @@
+// consumer: Manager body for the Assets view
+import AssetsPanel from '../AssetsPanel.tsx';
+import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { useEditorPanel } from '../editorPanelContext.tsx';
+import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { useWorkspaceStore, selectAssetPick } from '../../workspace/useWorkspaceStore.ts';
+
+function AssetsBody() {
+  const project = usePageStore(selectProject);
+  const assetPick = useWorkspaceStore(selectAssetPick);
+  const { showToast, openAssetFile, endAssetPick, pushCommand } = useEditorPanel();
+  if (!project) return null;
+  return (
+    <AssetsPanel
+      project={project}
+      showToast={showToast}
+      onOpenFile={openAssetFile}
+      pick={assetPick}
+      onPickCancel={endAssetPick}
+      onRecordUndo={pushCommand}
+    />
+  );
+}
+
+ManagerBodyRegistry.register({
+  id: 'assets',
+  render: () => <AssetsBody />,
+});
