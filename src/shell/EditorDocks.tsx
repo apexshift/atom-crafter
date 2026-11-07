@@ -1,0 +1,106 @@
+// consumer: editor shell — dock slot: terminal, code dock, and the floating file window (#706)
+import React from "react";
+import TerminalDock from "../panels/TerminalDock.jsx";
+import CodeDock from "../panels/CodeDock.jsx";
+import CodeWindow from "../ui/CodeWindow.jsx";
+import { editTargetChrome } from "../code-dock/codeDockEditTarget.ts";
+import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useCanvasStore } from "../canvas/useCanvasStore";
+import { usePageStore } from "../page/usePageStore";
+import type { EditorPageState } from "../page/usePageModel";
+
+const workspace = () => useWorkspaceStore.getState();
+const setDockHeight = (h: number) => workspace().setDockHeight(h);
+
+export type EditorDocksProps = {
+  projectPath: string;
+  /** Docks unmount entirely in IDE mode (#590); the file window does not. */
+  ideMode: boolean;
+  pageState: EditorPageState;
+  setRawSource: (src: string) => void;
+  openImportFile: (name: string) => void;
+  setAssetFileText: (text: string) => void;
+  commitCodeWin: () => void;
+};
+
+/**
+ * Below `.main`, so the docks span the full window rather than being boxed in
+ * by the panels. Always mounted but inert until opened: the terminal spawns no
+ * shell until then; both docks hide rather than unmount so state (scrollback /
+ * editors) survives toggles. Mutually exclusive.
+ */
+export function EditorDocks({
+  projectPath,
+  ideMode,
+  pageState,
+  setRawSource,
+  openImportFile,
+  setAssetFileText,
+  commitCodeWin,
+}: EditorDocksProps) {
+  const termOpen = useWorkspaceStore((s) => s.termOpen);
+  const codeOpen = useWorkspaceStore((s) => s.codeOpen);
+  const codeFullscreen = useWorkspaceStore((s) => s.codeFullscreen);
+  const dockHeight = useWorkspaceStore((s) => s.dockHeight);
+  const codeWin = useWorkspaceStore((s) => s.codeWin);
+  const codeWinBuffer = useWorkspaceStore((s) => s.codeWinBuffer);
+  const fileText = useWorkspaceStore((s) => s.fileText);
+  const canvasSeq = useCanvasStore((s) => s.canvasSeq);
+  const currentPage = usePageStore((s) => s.currentPage);
+
+  const fileWin = codeWin?.kind === "file" ? codeWin : null;
+  const isStagedWin = fileWin?.["staged"] === true;
+  const codeWinValue = fileWin ? (isStagedWin ? (codeWinBuffer ?? fileText) : fileText) : null;
+
+  return (
+    <>
+      {!ideMode && (
+        <>
+          <TerminalDock
+            projectPath={projectPath}
+            open={termOpen}
+            onClose={() => workspace().closeTerminal()}
+            height={dockHeight}
+            onHeightChange={setDockHeight}
+          />
+          <CodeDock
+            open={codeOpen}
+            fullscreen={codeFullscreen}
+            onToggleFullscreen={() => workspace().toggleCodeFullscreen()}
+            onClose={() => workspace().closeCode()}
+            height={dockHeight}
+            onHeightChange={setDockHeight}
+            source={pageState?.source}
+            format={pageState?.model?.format}
+            canvasSeq={canvasSeq}
+            onApplySource={(src) => setRawSource(src)}
+            editTarget={editTargetChrome({
+              kind: currentPage?.kind || "",
+              name: currentPage?.name || "",
+              path: currentPage?.path,
+              projectPath,
+            })}
+            onImportClick={openImportFile}
+          />
+        </>
+      )}
+
+      {fileWin && codeWinValue !== null && (
+        <CodeWindow
+          title={fileWin.title}
+          language={fileWin.language}
+          value={codeWinValue}
+          editorKey={`file:${fileWin.rel}`}
+          revealLine={fileWin.revealLine}
+          onChange={isStagedWin ? (v) => workspace().setCodeWinBuffer(v) : setAssetFileText}
+          onSave={isStagedWin ? commitCodeWin : undefined}
+          isDirty={isStagedWin ? codeWinBuffer !== null : undefined}
+          onClose={() => {
+            workspace().setCodeWin(null);
+            workspace().setCodeWinBuffer(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

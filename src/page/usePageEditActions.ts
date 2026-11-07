@@ -1,0 +1,302 @@
+// consumer: editor session — structure-edit, convert/unlink, and component actions bound to the open page (#706)
+//
+// Thin React bindings over the page use-cases: each callback reads the
+// current page through refs at call time and hands the use-case its
+// collaborators (applyMutation, page repository, toast, selection).
+
+import { useCallback, useRef, type RefObject } from "react";
+import { ipc } from "../ipc/ipc";
+import { pageRepo } from "../repos/pageRepo";
+import { usePageStore, type CurrentPage, type OpenFileDeps } from "./usePageStore";
+import { useSelectionStore } from "../selection/useSelectionStore";
+import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { confirmDialog } from "../ui/ConfirmDialog.jsx";
+import { propsForExtraction } from "../component-model/extractProps.js";
+import { namesInScope } from "./dataSuggest.js";
+import { loopVarsAt } from "./pageModelQueries.js";
+import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
+import { convertToComponent } from "./use-cases/convertToComponent.ts";
+import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
+import {
+  addClassToNode as addClassToNodeUseCase,
+  setAssetProp as setAssetPropUseCase,
+  insertComponent as insertComponentUseCase,
+  copyNode as copyNodeUseCase,
+  pasteNode as pasteNodeUseCase,
+  changeNodeKind as changeNodeKindUseCase,
+  changeLayout as changeLayoutUseCase,
+  type NodeClipboard,
+} from "./use-cases/structureEdits.ts";
+import type { EditorPageState, MutationResult } from "./usePageModel";
+import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "./pageModel";
+import type { PaletteComponent, ComponentUsageResult } from "../panels/PalettePanel.tsx";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object";
+}
+
+function isComponentUsage(v: unknown): v is ComponentUsageResult {
+  return v == null || (isRecord(v) && (Reflect.get(v, "files") == null || Array.isArray(Reflect.get(v, "files"))));
+}
+
+export type PageEditActionsDeps = {
+  applyMutation: (fn: (m: PageModel) => MutationResult) => void;
+  showToast: (msg: string, kind?: string) => void;
+  pageStateRef: RefObject<{ currentPage: CurrentPage | null; pageState: EditorPageState }>;
+  selectedIdRef: RefObject<string | null>;
+  projectRef: RefObject<{ path: string } | null>;
+  openFileDepsRef: RefObject<OpenFileDeps>;
+  insertables: Insertable[];
+};
+
+export function usePageEditActions({
+  applyMutation,
+  showToast,
+  pageStateRef,
+  selectedIdRef,
+  projectRef,
+  openFileDepsRef,
+  insertables,
+}: PageEditActionsDeps) {
+  const components = usePageStore((s) => s.scan.components);
+  const layouts = usePageStore((s) => s.scan.layouts);
+  const nodeClipboardRef = useRef<NodeClipboard | null>(null);
+
+  const resolveImportPath = useCallback(async (targetPath: string): Promise<ImportPaths> => {
+    const page = pageStateRef.current.currentPage;
+    if (!page?.path) throw new Error("No page open");
+    const pr = await pageRepo.importPathFor({
+      pagePath: page.path,
+      targetPath,
+      projectPath: projectRef.current?.path,
+    });
+    if (!pr.ok) throw new Error(pr.error.message);
+    return {
+      relative: pr.value.relative,
+      ...(pr.value.srcRelative != null ? { srcRelative: pr.value.srcRelative } : {}),
+    };
+  }, [pageStateRef, projectRef]);
+
+  const addComponent = useCallback(
+    async (componentName: string, target: MoveTarget) => {
+      const comp = insertables.find((c) => c.name === componentName);
+      if (!comp || !comp.path) return;
+      await insertComponentUseCase(
+        { applyMutation, resolveImportPath, setSelectedId: useSelectionStore.getState().setSelectedId },
+        { insertable: comp, target },
+      );
+    },
+    [insertables, applyMutation, resolveImportPath],
+  );
+
+  const propsNeededFor = useCallback((model: PageModel, node: Node) => {
+    if (!model || !node) return [];
+    const scope = namesInScope(model.extraFrontmatter || "", model.imports || []);
+    for (const v of loopVarsAt(model.nodes, node.id)) scope.add(v);
+    for (const imp of model.imports || []) scope.delete(imp.name);
+    return propsForExtraction(node, scope);
+  }, []);
+
+  const componentUsage = useCallback(async (comp: PaletteComponent): Promise<ComponentUsageResult> => {
+    if (!projectRef.current?.path) return { files: [] };
+    const r = await ipc.component.usage({
+      projectPath: projectRef.current.path,
+      name: comp.name,
+      exclude: typeof comp.path === "string" ? comp.path : undefined,
+    });
+    if (!r.ok) return { error: r.error.message };
+    if (isComponentUsage(r.value)) return r.value ?? { files: [] };
+    return { files: [] };
+  }, [projectRef]);
+
+  // The Components panel owns the create dialog (it also opens from the
+  // Navigator), and it only notices a request that arrives after it has
+  // mounted — so the bump waits a tick for the tab to switch.
+  const requestConvert = useCallback(() => {
+    useWorkspaceStore.getState().setView("manager", "components");
+    setTimeout(() => useWorkspaceStore.getState().bumpCreateRequest(), 0);
+  }, []);
+  const requestConvertRef = useRef(requestConvert);
+  requestConvertRef.current = requestConvert;
+
+  const pageNodeContext = useCallback((nodeId: string) => {
+    const m = pageStateRef.current.pageState;
+    return { editable: !!m?.editable, model: m?.model ?? null, nodeId };
+  }, [pageStateRef]);
+
+  const canConvertNode = useCallback((nodeId: string) => nodeCanConvert(pageNodeContext(nodeId)), [pageNodeContext]);
+  const convertNode = useCallback(
+    (nodeId: string) => {
+      convertToComponent(
+        { setSelectedId: useSelectionStore.getState().setSelectedId, requestConvert },
+        pageNodeContext(nodeId),
+      );
+    },
+    [requestConvert, pageNodeContext],
+  );
+
+  const canUnlinkNode = useCallback((nodeId: string) => nodeCanUnlink(pageNodeContext(nodeId)), [pageNodeContext]);
+  const unlinkNode = useCallback(
+    async (nodeId: string) => {
+      const { currentPage: host } = pageStateRef.current;
+      await unlinkComponentInstance(
+        {
+          applyMutation,
+          pageRepo,
+          resolveImport: (req) => ipc.project.resolveImport(req),
+          showToast,
+          setSelectedId: useSelectionStore.getState().setSelectedId,
+          confirm: confirmDialog,
+        },
+        {
+          ...pageNodeContext(nodeId),
+          hostPath: host?.path ?? null,
+          projectPath: projectRef.current?.path ?? null,
+          scanComponents: components,
+          scanLayouts: layouts,
+        },
+      );
+    },
+    [applyMutation, components, layouts, showToast, pageStateRef, projectRef, pageNodeContext],
+  );
+
+  const deleteComponent = useCallback(
+    async (comp: PaletteComponent & { path: string }) => {
+      const usage = await componentUsage(comp);
+      const files = Array.isArray(usage?.files) ? usage.files : [];
+      const total = files.reduce((n: number, f: { count?: number }) => n + (f.count || 0), 0);
+      const body = usage.error
+        ? `Couldn't check where <${comp.name}> is used, so pages using it may break. This removes the file from disk.`
+        : total
+          ? `<${comp.name}> is used ${total} time${total === 1 ? "" : "s"} in ${files.length} file${files.length === 1 ? "" : "s"}. Those will break. This removes the file from disk.`
+          : "Nothing uses it. This removes the file from disk.";
+      if (!(await confirmDialog({ title: `Delete ${comp.name}?`, body, confirmLabel: "Delete component", danger: true }))) return;
+      const { editStack: stack } = usePageStore.getState();
+      if (stack.some((e) => e.path === comp.path)) {
+        const root = stack[0]!;
+        usePageStore.setState({ editStack: [root] });
+        await usePageStore.getState().openFile(root, openFileDepsRef.current);
+      }
+      const dr = await pageRepo.delete(comp.path);
+      if (!dr.ok) { showToast(dr.error.message, "error"); return; }
+      const proj = projectRef.current;
+      if (proj) await usePageStore.getState().rescan(proj.path);
+      showToast(`Deleted ${comp.name}`, "success");
+    },
+    [componentUsage, showToast, projectRef, openFileDepsRef],
+  );
+
+  const pageInstancesOf = useCallback((name: string) => {
+    const model = pageStateRef.current.pageState?.model;
+    if (!model) return [];
+    const out: { id: string }[] = [];
+    const walk = (list: Node[] | null | undefined) => {
+      for (const n of list || []) {
+        if (n.kind === "component" && n.name === name) out.push({ id: n.id });
+        if (Array.isArray(n.children)) walk(n.children);
+      }
+    };
+    walk(model.nodes);
+    return out;
+  }, [pageStateRef]);
+
+  const copyNode = useCallback(
+    (nodeId: string) => {
+      const state = pageStateRef.current.pageState;
+      if (!state?.editable || !state.model) return;
+      copyNodeUseCase(
+        { setClipboard: (clip) => { nodeClipboardRef.current = clip; }, showToast },
+        { model: state.model, nodeId, pagePath: pageStateRef.current.currentPage?.path ?? null },
+      );
+    },
+    [showToast, pageStateRef],
+  );
+
+  const pasteNode = useCallback(async () => {
+    const clip = nodeClipboardRef.current;
+    const state = pageStateRef.current.pageState;
+    if (!clip || !state?.editable || !state.model) return;
+    await pasteNodeUseCase(
+      {
+        applyMutation,
+        pageRepo,
+        resolveImportPath,
+        showToast,
+        setSelectedId: useSelectionStore.getState().setSelectedId,
+      },
+      {
+        clipboard: clip,
+        model: state.model,
+        selectedId: selectedIdRef.current,
+        currentPagePath: pageStateRef.current.currentPage?.path ?? null,
+        insertables,
+      },
+    );
+  }, [applyMutation, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
+
+  const addClassToNode = useCallback(
+    (nodeId: string, className: string) => {
+      addClassToNodeUseCase({ applyMutation }, { nodeId, className });
+    },
+    [applyMutation],
+  );
+
+  const setAssetProp = useCallback(
+    async (nodeId: string, propName: string, picked: unknown) => {
+      const { pageState: state, currentPage: page } = pageStateRef.current;
+      if (!state?.editable || !state.model || !page?.path) return;
+      await setAssetPropUseCase(
+        { applyMutation, pageRepo },
+        { nodeId, propName, picked, pagePath: page.path, projectPath: projectRef.current?.path },
+      );
+    },
+    [applyMutation, pageStateRef, projectRef],
+  );
+
+  const changeNodeKind = useCallback(
+    async (nodeId: string, newTag: string) => {
+      const state = pageStateRef.current.pageState;
+      if (!state?.editable || !state.model) return false;
+      return changeNodeKindUseCase(
+        { applyMutation, resolveImportPath },
+        { nodeId, newTag, model: state.model, insertables },
+      );
+    },
+    [insertables, resolveImportPath, applyMutation, pageStateRef],
+  );
+
+  const changeLayout = useCallback(
+    async (layoutName: string) => {
+      const model = pageStateRef.current.pageState?.model;
+      if (!model) return;
+      await changeLayoutUseCase(
+        { applyMutation, resolveImportPath, setSelectedId: useSelectionStore.getState().setSelectedId },
+        { layoutName, model, format: model.format, layouts },
+      );
+    },
+    [layouts, resolveImportPath, applyMutation, pageStateRef],
+  );
+
+  return {
+    nodeClipboardRef,
+    requestConvertRef,
+    resolveImportPath,
+    addComponent,
+    propsNeededFor,
+    componentUsage,
+    canConvertNode,
+    convertNode,
+    canUnlinkNode,
+    unlinkNode,
+    deleteComponent,
+    pageInstancesOf,
+    copyNode,
+    pasteNode,
+    addClassToNode,
+    setAssetProp,
+    changeNodeKind,
+    changeLayout,
+  };
+}
+
+export type PageEditActions = ReturnType<typeof usePageEditActions>;

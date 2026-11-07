@@ -1,0 +1,42 @@
+// consumer: editor session — routes "choose an asset" requests to the Assets panel (#706)
+//
+// A field asks through assetPick.ts; this hook answers by switching the
+// Manager to Assets, and switches back to wherever the user was once they
+// pick (to the Navigator, revealing the node) or cancel.
+
+import { useCallback, useEffect, useRef } from "react";
+import { onAssetRequest, clearAssetRequest } from "./assetPick.js";
+import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useSelectionStore } from "../selection/useSelectionStore";
+
+export function useAssetPick() {
+  const tabBeforePick = useRef<string | null>(null);
+
+  const endAssetPick = useCallback((picked?: boolean | Event) => {
+    clearAssetRequest();
+    useWorkspaceStore.getState().setAssetPick(null);
+    if (useWorkspaceStore.getState().manager.view === "assets") {
+      useWorkspaceStore.getState().setView("manager", picked === true ? "navigator" : tabBeforePick.current || "navigator");
+    }
+    tabBeforePick.current = null;
+    if (picked === true) useSelectionStore.getState().setRevealTick((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    return onAssetRequest((req) => {
+      if (!req) return;
+      useWorkspaceStore.getState().setAssetPick({
+        ...req,
+        onPick: (rel, entry) => {
+          req.onPick(rel, entry);
+          endAssetPick(true);
+        },
+      });
+      const currentView = useWorkspaceStore.getState().manager.view;
+      if (currentView !== "assets") tabBeforePick.current = currentView;
+      useWorkspaceStore.getState().setView("manager", "assets");
+    });
+  }, [endAssetPick]);
+
+  return { endAssetPick };
+}

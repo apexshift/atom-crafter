@@ -46,6 +46,14 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   - `convertToComponent.ts` — convert a selection to a new component file
   - `unlinkComponent.ts` — inline a component instance
   - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
+- **React bindings for the use-cases** — hooks the editor session composes;
+  each reads the open page through refs at call time and passes the use-case
+  its collaborators:
+  - `usePageEditActions.ts` — structure edits, copy/paste, convert/unlink,
+    delete component, `requestConvert` (the ⌘⇧A path)
+  - `usePageFileActions.ts` — page and folder CRUD
+  - `useComponentDrilling.ts` — open/close a component definition on the edit
+    stack, and the Prop Schema rail gate while one is open
 - **[unlinkComponent.ts](./unlinkComponent.ts)** — the inverse of
   `replaceWithComponent`: given a component instance and that component's own
   parsed model, inlines the component's markup in its place, substituting its

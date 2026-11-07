@@ -662,8 +662,8 @@ describe('component-create — making a component out of what is selected', () =
       const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8').replace(/"/g, "'");
       // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
       const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
-      // requestConvert callback moved to useEditorSession.ts when the compositor was thinned (#705).
-      const sessionSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'shell', 'useEditorSession.ts'), 'utf8').replace(/"/g, "'");
+      // requestConvert lives with the page edit actions (#706).
+      const sessionSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'page', 'usePageEditActions.ts'), 'utf8').replace(/"/g, "'");
       const makeCompSrc = shortcutsSource.indexOf("case 'makeComponent':") >= 0 ? shortcutsSource : appSource;
       const binding = makeCompSrc.slice(
         makeCompSrc.indexOf("case 'makeComponent':") - 50,

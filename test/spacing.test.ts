@@ -389,7 +389,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     expect(/\.spacing-band\.is-padding \{\s*--band: #ec4899;\s*\}/.test(css), 'padding is pink').toBe(true);
     expect(/\.spacing-band\.is-margin \{\s*--band: #3b82f6;\s*\}/.test(css), 'and margin is blue').toBe(true);
     const styleBody = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'inspector-bodies', 'style.tsx'), 'utf8');
-    const layout = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'EditorLayout.tsx'), 'utf8');
+    const layout = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'EditorCanvas.tsx'), 'utf8');
     expect(/onSpacingHover=\{setSpacingHover\}/.test(styleBody) && /spacingHover=\{spacingHover\}/.test(layout), ['the panel is wired to the canvas', 'the style panel reports a hover nothing is listening to'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const engine = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'), 'utf8');
     expect(/spacing\[p\] = spacingForPath\(p\)/.test(engine), 'and the page reports its spacing').toBe(true);
