@@ -7,7 +7,7 @@ can drift.
 
 Two different sharing mechanisms live here, and which one a file uses matters:
 
-- **Type-only** modules (`ipcContracts.ts`, `avbBridge.ts`, `frameworkSettings.ts`,
+- **Type-only** modules (`ipcContracts.ts`, `bridgeApi.ts`, `frameworkSettings.ts`,
   `componentProperties.ts`, `result.ts`) — imported for their types on both
   sides; nothing at runtime depends on them crossing the process boundary.
 - **Data-only** modules (`breakpoints.ts`, `shortcuts/registry.ts`) — actually
@@ -20,16 +20,16 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 ## Files
 
 - [ipcContracts.ts](./ipcContracts.ts) — the inventory of every IPC channel's
-  payload/result types. `avbBridge.ts` and `src/ipc.ts` both type against
+  payload/result types. `bridgeApi.ts` and `src/ipc/ipc.ts` both type against
   this rather than one declaring the shapes and the other reaching into it.
   Error-code unions and the `Result`/`IpcError` wrapper are *not* here — they
-  describe how the renderer wraps a call, and live in `src/ipc.ts`.
+  describe how the renderer wraps a call, and live in `src/ipc/ipc.ts`.
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `AvbBridge`'s `Invoke<C>` methods all key off it.
-- [avbBridge.ts](./avbBridge.ts) — the `window.avb` contract the preload
+- [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`AvbBridge`) the preload
   script implements (`electron/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
-  `Result` stay in `src/ipc.ts` — that's the consumption point, not the
+  `Result` stay in `src/ipc/ipc.ts` — that's the consumption point, not the
   contract.
 - [frameworkSettings.ts](./frameworkSettings.ts) — the on-disk/IPC shape of a
   project's Core Framework config (colors, scales). The engine that
@@ -60,7 +60,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 
 ## Gotcha
 
-Don't import from `src/` into anything here — `avbBridge.ts`'s header comment
+Don't import from `src/` into anything here — `bridgeApi.ts`'s header comment
 calls this out explicitly ("nothing at runtime — or in the type graph —
 depends on `src/`"), because `shared/` has to stay loadable from the main
 process, which never bundles the renderer.

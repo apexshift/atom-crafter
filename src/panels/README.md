@@ -86,7 +86,7 @@ Two different things both live under "props," and it's easy to conflate them
   **Prop Schema** tab, which exists only while a definition is open (#393).
   [ComponentPropertiesPanel.tsx](./ComponentPropertiesPanel.tsx) wires
   [useComponentProperties.ts](./useComponentProperties.ts) (the load/edit/save
-  hook — IO is injected so tests don't touch `window.avb`) to
+  hook — IO is injected so tests don't touch `window.bridge`) to
   [PropertyPanelContent.tsx](./PropertyPanelContent.tsx), which composes
   [PropertyList.tsx](./PropertyList.tsx) (rows, drag-reorder via
   `PropertyGrip.tsx`, `PropertyTypeIcon.tsx`) and

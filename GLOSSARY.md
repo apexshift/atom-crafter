@@ -21,8 +21,8 @@ A `useEffect` inside the Compositor that subscribes to one store and dispatches 
 _Avoid_: store subscriber, store effect
 
 **HostState**:
-A hand-rolled reactive singleton in `style-panel/lib/host.ts` that App.tsx patches on every render and the style panel reads via `onHostChange()` callbacks. Scheduled for replacement by `useStyleStore` in Phase 3.
-_Avoid_: host, panel state
+Retired name. The hand-rolled singleton (`setHost` / `getHost` / `onHostChange`) was deleted in #713. Style panel host state now lives in `useStyleStore` (`HostData` + `HostCallbacks`), and lib code reads it through the host reader (`style-panel/lib/host-reader.ts`). `style-panel/lib/host.ts` now holds only host types and page-model utilities. See CONTEXT.md's "Style panel host".
+_Avoid_: HostState (for the live concept say "style panel host")
 
 **Marker**:
 Monaco's raw diagnostic unit (`editor.IMarker`): severity, message, file URI, and position range. The authoritative source of truth for IDE diagnostics; never rendered directly.

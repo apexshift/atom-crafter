@@ -22,8 +22,8 @@ before touching any renderer-supplied path.
   astroParser.ts are bound into the process at require time, so a full code
   reload means exiting with `RELAUNCH_CODE` and letting
   [../scripts/dev-electron.mjs](../scripts/dev-electron.mjs) relaunch it.
-- [preload.ts](./preload.ts) — the sandboxed bridge. Exposes `window.avb` via
-  `contextBridge` (the surface the renderer calls through `src/ipc.ts`'s `ipc`
+- [preload.ts](./preload.ts) — the sandboxed bridge. Exposes `window.bridge` via
+  `contextBridge` (the surface the renderer calls through `src/ipc/ipc.ts`'s `ipc`
   wrapper), and separately runs inside the **preview iframes** (marking them
   `atomcrafter-designer`/`atomcrafter-preview`, blocking navigation in design
   mode, relaying keys back to the app — see CONTEXT.md's "Key relay" entry).
@@ -32,16 +32,16 @@ before touching any renderer-supplied path.
 
 The renderer never talks to Node directly. The path is:
 
-`src/panels/*` → `src/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
-`Result`) → `window.avb.*` (declared in [../shared/avbBridge.ts](../shared/avbBridge.ts),
-implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
+`src/panels/*` → `src/ipc/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
+`Result`) → `window.bridge.*` (the `AvbBridge` contract in
+[../shared/bridgeApi.ts](../shared/bridgeApi.ts), implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
 `ipcMain.handle(channel, …)` registered by one of the capability modules
 below. Payload/result types for every channel live in one inventory,
 [../shared/ipcContracts.ts](../shared/ipcContracts.ts), so main, preload and
 renderer all type against the same wire shapes.
 
-Channels listed in `IpcChannels` (in that file; page, page-folder and
-CSS-variable operations so far) are typed by channel name on both sides of the door:
+Channels listed in `IpcChannels` (in that file — read it for which channels are
+typed today) are typed by channel name on both sides of the door:
 main registers them with `handle(channel, fn)` from
 [ipcHandle.ts](./ipcHandle.ts) instead of `ipcMain.handle`, and preload wires
 them with a typed `relay(channel)` checked against `AvbBridge`. New channels
@@ -50,7 +50,7 @@ should join the map rather than declare a payload bag in their handler.
 Events flow the other way unprompted (file watchers, dev server logs,
 terminal output): a module calls its `send(channel, payload)`, preload
 forwards it via `ipcRenderer.on`, and the renderer subscribes through the
-`avb.on*` callbacks preload exposes.
+`bridge.on*` callbacks preload exposes.
 
 ## Core project-model logic
 
