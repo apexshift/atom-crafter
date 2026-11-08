@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../style-panel/useStyleStore';
-import type { HostNode, HostState, SpacingHover, UndoCommand } from '../style-panel/lib/host.ts';
+import { useStyleStore, type HostData } from '../style-panel/useStyleStore';
+import type { HostNode, SpacingHover, UndoCommand } from '../style-panel/lib/host.ts';
 import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import '../style-panel/utilities.css';
@@ -23,7 +23,7 @@ import { useSelectionStore, selectSelectedClasses } from '../selection/useSelect
 // Choosing which of those to author into is the panel's own "Add custom styles
 // in:" control — the same one it has always had, now listing project sources.
 
-type StyleHostFile = HostState['files'][number];
+type StyleHostFile = HostData['files'][number];
 
 function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; size?: number }> | undefined): StyleHostFile[] {
   if (!files) return [];

@@ -220,7 +220,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
   });
 
   test('a committed write is not converted on its way out', () => {
-    const editor = fs.readFileSync(path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'), 'utf8');
+    const editor = fs.readFileSync(path.join(__dirname, '..', 'src', 'style-panel', 'useStyleWrites.ts'), 'utf8');
     const setPropAt = editor.indexOf('const setProp = (prop: string');
     expect(!/hslaToRgba/.test(editor.slice(setPropAt, setPropAt + 700)), ['a committed write is not converted on its way out', 'setProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const liveAt = editor.indexOf('const liveSetProp = (prop: string');

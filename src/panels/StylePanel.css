@@ -19,7 +19,6 @@ body > .embed-editor_bg-modal-backdrop {
   height: var(--style-panel-height, 100vh);
   justify-content: center;
 }
-body > .embed-editor_bg-modal-backdrop > .embed-editor_clip-modal,
 body > .embed-editor_bg-modal-backdrop > .embed-editor_bg-modal {
   width: calc(100% / 0.75);
   max-width: calc(100% / 0.75);
@@ -34,8 +33,11 @@ body > .embed-editor_bg-modal-backdrop > .embed-editor_grid-modal {
    panel's coordinates: its box is in window ones, and measured against a
    backdrop pinned to the panel it landed off the right of the screen, taking
    the app's layout with it. Framed popups get the whole window to sit in, and
-   place themselves inside it. */
-body > .embed-editor_bg-modal-backdrop.is-framed {
+   place themselves inside it.
+   `is-windowed` is the same box for a sheet too big for the panel column (the
+   clip-path editor, sized in embed-editor.css): it centres in the window. */
+body > .embed-editor_bg-modal-backdrop.is-framed,
+body > .embed-editor_bg-modal-backdrop.is-windowed {
   left: 0;
   top: 0;
   right: 0;

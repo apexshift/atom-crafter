@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, vi } from 'vitest';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { setHost } from '../src/style-panel/lib/host.ts';
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('section-dot — orange vs blue, right edge, closed only', () => {
@@ -35,7 +35,8 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     const root = createRoot(panel);
 
     const select = async (id: string) => {
-      setHost({ projectPath: '/p', nodes: NODES, selectedId: id, files: [SHEET], astroFiles: [], renderedClasses: [], pathOf: () => '0.1' });
+      useStyleStore.getState().setHostData({ projectPath: '/p', nodes: NODES, selectedId: id, files: [SHEET], astroFiles: [], renderedClasses: [] });
+      useStyleStore.getState().setHostCallbacks({ pathOf: () => '0.1' });
       await act(async () => {
         root.render(React.createElement(EmbedEditor));
         await wait(400);

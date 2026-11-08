@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { vi } from 'vitest'
 import PreviewPane from '../src/panels/PreviewPane.jsx'
-import { setHost } from '../src/style-panel/lib/host.ts'
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
@@ -94,13 +94,13 @@ describe('preview toolbar — inline edit-mode banner', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     vi.stubGlobal('bridge', makeAvbProxy())
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   afterEach(() => {
     root.unmount()
     host.remove()
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   test('names the node being edited, as its canvas label does', async () => {

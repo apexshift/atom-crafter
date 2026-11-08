@@ -2,7 +2,8 @@
  * Tool block: clip-path_
  * All classes in this file MUST start with `clip-path_` so they never collide
  * with another tool. Pull values from var(--*) tokens — never hardcode.
- * Single-column layout sized for the narrow extension panel.
+ * Single column by default; side by side when the host is wide (see the
+ * clip-path-host container query below).
  */
 
 .clip-path_component {
@@ -171,12 +172,6 @@
   -webkit-box-decoration-break: clone;
 }
 
-.clip-path_classes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .clip-path_class-tag {
   min-width: 0;
   padding: var(--space-3) var(--space-5);
@@ -245,8 +240,7 @@
   color: var(--color-text-tertiary);
 }
 
-.clip-path_control-label.is-current,
-.clip-path_control-label.is-inherited {
+.clip-path_control-label.is-current {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -285,12 +279,6 @@
 
 .clip-path_control-label-button.is-current:hover {
   background: color-mix(in srgb, var(--color-info) 20%, transparent);
-}
-
-.clip-path_control-label.is-inherited {
-  color: #ffb454;
-  background: color-mix(in srgb, #ffb454 24%, transparent);
-  cursor: default;
 }
 
 .clip-path_label-menu {
@@ -348,58 +336,6 @@
 .clip-path_label-menu-shortcut {
   justify-self: end;
   color: var(--color-text-secondary);
-}
-
-.clip-path_source-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.clip-path_source-title {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.clip-path_source-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.clip-path_source-breakpoint {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-tertiary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-
-.clip-path_source-icon {
-  flex: 0 0 auto;
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
-}
-
-.clip-path_source-icon path {
-  fill: currentColor;
-}
-
-.clip-path_source-class {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-class-tag-bg);
-  color: var(--color-accent);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-tight);
-  overflow-wrap: anywhere;
 }
 
 .clip-path_control-field {
@@ -849,4 +785,35 @@
   flex-grow: 1;
   display: flex;
   flex-direction: column;
+}
+
+/* Wide host (the clip-path modal names its body `clip-path-host`): the drawing
+   area sits in the left region, as large as the host's height allows, and the
+   controls run down a fixed-width column on the right however many there are
+   (shape() mode adds rows). The drawing area is positioned rather than floated
+   because the preset row comes before it in the markup; the component keeps its
+   height. Controls space themselves with margins (no flex gap here). */
+@container clip-path-host (min-width: 760px) {
+  .clip-path_component {
+    --clip-path_controls-w: 360px;
+    --clip-path_canvas-region-w: calc(100cqw - var(--clip-path_controls-w) - var(--space-5));
+    --clip-path_canvas-w: min(100cqh, var(--clip-path_canvas-region-w));
+    display: block;
+    position: relative;
+    min-height: var(--clip-path_canvas-w);
+  }
+  .clip-path_component > .clip-path_canvas-wrap {
+    position: absolute;
+    top: 0;
+    left: calc((var(--clip-path_canvas-region-w) - var(--clip-path_canvas-w)) / 2);
+    width: var(--clip-path_canvas-w);
+  }
+  .clip-path_component > :not(.clip-path_canvas-wrap) {
+    width: var(--clip-path_controls-w);
+    max-width: var(--clip-path_controls-w);
+    margin-left: auto;
+  }
+  .clip-path_component > :not(.clip-path_canvas-wrap) ~ :not(.clip-path_canvas-wrap) {
+    margin-top: var(--space-4);
+  }
 }

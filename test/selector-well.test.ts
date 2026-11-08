@@ -8,8 +8,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import EmbedEditor, { SelectorPicker } from '../src/style-panel/EmbedEditor.tsx';
-import { setHost, type HostNode } from '../src/style-panel/lib/host.ts';
+import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
+import { SelectorPicker } from '../src/style-panel/SelectorPicker.tsx';
+import type { HostNode } from '../src/style-panel/lib/host.ts';
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
 import { setCanvasFrame } from '../src/canvas/canvasQuery.js';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
@@ -79,15 +81,15 @@ describe('selector-well — spinner while the scan is running', () => {
       { id: 'n1', kind: 'element', name: 'section', props: {} },
       { id: 'n2', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } },
     ];
-    setHost({
+    useStyleStore.getState().setHostData({
       projectPath: '/p',
       nodes: NODES,
       selectedId: 'n1',
       files: [],
       astroFiles: [],
       renderedClasses: [],
-      pathOf: () => '0.1',
     });
+    useStyleStore.getState().setHostCallbacks({ pathOf: () => '0.1' });
 
     const panel = document.createElement('div');
     document.body.appendChild(panel);
@@ -103,7 +105,7 @@ describe('selector-well — spinner while the scan is running', () => {
     expect(panelChips().length === 0, ['a project with no stylesheets to read settles empty', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(panelSpinner() == null, 'and does not pretend to be waiting').toBe(true);
 
-    setHost({ files: [SHEET] });
+    useStyleStore.getState().setHostData({ files: [SHEET] });
     await wait(60);
     expect(panelSpinner() != null, 'the well waits on stylesheets it has just been offered').toBe(true);
     expect(panelChips().length === 0, ['with nothing in it yet', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -115,7 +117,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     const fakeFrame: Pick<Window, 'postMessage'> = { postMessage() {} };
     setCanvasFrame(fakeFrame);
-    setHost({ selectedId: 'n2' });
+    useStyleStore.getState().setHostData({ selectedId: 'n2' });
     await wait(120);
     expect(panelChips().length === 0, ['picking another element empties the well', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(panelSpinner() != null, 'and it spins while the canvas is asked').toBe(true);
@@ -134,7 +136,7 @@ describe('selector-well — spinner while the scan is running', () => {
       const loading = css.slice(css.indexOf('.embed-editor_selector-loading {'));
       expect(/min-height:\s*var\(\s*--embed-editor_chip-h\s*\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const src = fs.readFileSync(
-        path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'),
+        path.join(__dirname, '..', 'src', 'style-panel', 'SelectorPicker.tsx'),
         'utf8'
       );
       const check_ = src.slice(src.indexOf('embed-editor_globals-check'));

@@ -6,17 +6,79 @@ grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
 variants. This is the "Embed Editor" — the name is inherited from the
 project's Webflow-Designer-plugin origin, where every page-global CSS source
 was a Webflow HtmlEmbed's `<style>` block. That vocabulary (`embed`,
-`EmbedDoc`, `webflow.ts`) survives even though this app has no Webflow
+`EmbedDoc`, `webflowApi`) survives even though this app has no Webflow
 integration; see the "Naming" section below before it trips you up.
 
 ## Entry point
 
 [`index.tsx`](./index.tsx) just re-exports [`EmbedEditor.tsx`](./EmbedEditor.tsx),
-the panel's root component (very large — it owns scan state, selector
-picking, breakpoint/state/context switching, and renders every section
-below). It takes no props: it reads ambient app state pushed in through
-[`lib/host.ts`](./lib/host.ts) (current project, page model, selection) —
-a holdover from when it read a Webflow Designer global directly.
+the panel's root component. It is a host: it composes one hook per concern
+and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls them:
+
+- [`useSaveState.ts`](./useSaveState.ts) — busy flag, save error, fallback notice,
+  and page-embed edits held while a component is open.
+- [`useEditTarget.ts`](./useEditTarget.ts) — what is being edited: picked selector,
+  query context, interaction state.
+- [`useNativeModel.ts`](./useNativeModel.ts) — the element's native class styles,
+  their reads, and the serialized native write primitives.
+- [`useClassSync.ts`](./useClassSync.ts) — hides just-removed classes, re-resolves
+  when classes change, puts a typed lone class on the element.
+- [`useEmbedScan.ts`](./useEmbedScan.ts) — resolves the selection against the
+  embeds and keeps that view fresh; [`useEmbedContent.ts`](./useEmbedContent.ts)
+  reads the embeds themselves.
+- [`useStyleContexts.ts`](./useStyleContexts.ts) — the contexts an element can be
+  edited in, and following the canvas breakpoint.
+- [`useRuleEdits.ts`](./useRuleEdits.ts) — writes to an existing embed rule.
+- [`useSelectorChoice.ts`](./useSelectorChoice.ts) and
+  [`useSelectorChips.ts`](./useSelectorChips.ts) — choosing the active selector,
+  the chip list, and the styled default for a new element.
+- [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker.
+- [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
+  and which layer an edit lands in.
+- [`useBreakpointDots.ts`](./useBreakpointDots.ts) — writes the breakpoints that
+  differ to the style store for the canvas's magenta dots.
+- [`useStyleWrites.ts`](./useStyleWrites.ts) — where `setProp` / `clearProp` /
+  `liveSetProp` send an edit.
+- [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
+
+StyleCard lays out the panel and renders every section below, using:
+
+- [`SelectorPicker.tsx`](./SelectorPicker.tsx) — the selector chip well and input.
+- [`QueryForms.tsx`](./QueryForms.tsx) — the add-query and rename-query forms, and
+  the query suggestions they offer.
+- [`DeclarationRows.tsx`](./DeclarationRows.tsx) — the value field, property
+  autocomplete, add-property row and resolved property row.
+- [`ProvenancePopover.tsx`](./ProvenancePopover.tsx) — which selectors set a property.
+
+EmbedEditor takes no props. What it needs from the app arrives through the
+three layers below.
+
+## Host state: store, context, reader
+
+The panel has one notification system for app state, the style store. There
+is no module singleton to read or subscribe to.
+
+- **Style store** ([`useStyleStore.ts`](./useStyleStore.ts), ADR-0010) — host
+  data `StylePanel` writes in (project, page model, selection, canvas device,
+  stylesheets, history tick, classes) and the one field the panel writes back,
+  `differingBreakpoints`. `StylePanel` also stores the host callbacks here
+  (`writeStyleNode`, `addClass`, `recordUndo`, …) through `setHostCallbacks`,
+  which never notifies: a new function identity is not a data change.
+- **Host reader** ([`lib/host-reader.ts`](./lib/host-reader.ts)) —
+  `{ getState, subscribe }`, the seam lib code and panel hooks read host data
+  and callbacks through. Plain lib functions take it as an argument; hooks get
+  it from `useHostReader()`. [`styleStoreReader.ts`](./styleStoreReader.ts) is
+  the production adapter and the only module binding the seam to the store;
+  its `subscribe` notifies on a microtask because `StylePanel` writes during
+  render. Tests pass a fake (`test/helpers/fakeHostReader.ts`).
+- **StylePanelContext** ([`StylePanelContext.tsx`](./StylePanelContext.tsx),
+  ADR-0011) — the panel's own in-flight state and write operations (`read`,
+  `setProp`, `clearProp`, `liveSetProp`, the active selector…), provided by
+  `StyleCard` to every section.
+
+Shift/Option held while the canvas has focus reach the panel through
+[`lib/modifiers.ts`](./lib/modifiers.ts): `PreviewPane` forwards them from the
+canvas frame, and `SpacingBox` reads them.
 
 ## The compiled style model (read this first)
 
@@ -51,9 +113,10 @@ disagree about a winner.
 
 ## Naming: "webflow", "native", "moden"
 
-- [`lib/webflow.ts`](./lib/webflow.ts) is **not** a Webflow integration. Its
-  header comment spells out the mapping: it's the "project-backed replacement
-  for the Webflow Designer integration" — it answers the same questions
+- [`lib/embed-sources.ts`](./lib/embed-sources.ts) (once `webflow.ts`) is
+  **not** a Webflow integration. Its header comment spells out the mapping:
+  it's the "project-backed replacement for the Webflow Designer integration" —
+  it answers the same questions
   (embeds, element identity, element tree) but against the Astro project
   instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
   unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
@@ -63,8 +126,8 @@ disagree about a winner.
   (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
   vocabulary is also a holdover; check whether native styling is actually
   reachable (`nativeStylingAvailable`) before assuming it's live in this app.
-- Comments referencing "moden" (e.g. in `lib/host.ts`, `lib/panel-box.ts`,
-  `lib/webflow.ts`) mean the predecessor tool this panel was ported from.
+- Comments referencing "moden" (e.g. in `lib/panel-box.ts`, `lib/embed-sources.ts`)
+  mean the predecessor tool this panel was ported from.
 
 ## Breakpoints and the responsive indicator
 
@@ -92,7 +155,7 @@ model for its own slice of CSS properties. Non-trivial ones:
 - [`LayoutSection.tsx`](./LayoutSection.tsx), [`GridControls.tsx`](./GridControls.tsx), [`GridSettings.tsx`](./GridSettings.tsx), [`GapControl.tsx`](./GapControl.tsx), [`FlexChildSection.tsx`](./FlexChildSection.tsx), [`DisplayControl.tsx`](./DisplayControl.tsx), [`DirectionControl.tsx`](./DirectionControl.tsx), [`AlignControl.tsx`](./AlignControl.tsx) — display/flex/grid controls. `lib/grid-template.ts` models `grid-template-columns/rows` as an ordered per-track list (expanding `repeat()`, dropping line names on read; writing back an explicit list since the native API drops some CSS functions on write).
 - [`TypographySection.tsx`](./TypographySection.tsx) — also exports shared primitives (`SegBar`, `StackedField`, `LiveInput`, `PropLabel`, `GroupLabel`, `displayOf`) that `FlexChildSection.tsx` and `GapControl.tsx` reuse; not a clean layering, worth knowing when tracing imports.
 - [`BordersSection.tsx`](./BordersSection.tsx), [`BackgroundSection.tsx`](./BackgroundSection.tsx) (with [`GradientEditor.tsx`](./GradientEditor.tsx) and `lib/background.ts`, `lib/gradient.ts`) — background is a multi-layer model (`background-image` layers + parallel `-size`/`-position`/`-repeat`/`-attachment`), parsed/serialized by splitting only on *top-level* commas so gradients/`rgba()` survive.
-- [`PositionSection.tsx`](./PositionSection.tsx) — position/inset/float/clear, plus [`clip-path/ClipPath.tsx`](./clip-path/ClipPath.tsx) (large: a full visual clip-path editor — polygon/circle/ellipse/inset/shape() — with its own coordinate model).
+- [`PositionSection.tsx`](./PositionSection.tsx) — position/inset/float/clear, plus [`clip-path/ClipPath.tsx`](./clip-path/ClipPath.tsx) (large: a full visual clip-path editor — polygon/circle/ellipse/inset/shape() — with its own coordinate model; CSS parse/format and SVG import live in the pure [`clip-path/css/`](./clip-path/css/index.ts) package; handle/drag geometry and snapping in the pure [`clip-path/pointer/`](./clip-path/pointer/index.ts) package; the throttled apply/clear write sink in [`clip-path/write/`](./clip-path/write/index.ts). The editor opens on the `value` the Effects section resolves and writes only through its `onApply`/`onClear` — the panel owns the target selector, breakpoint and undo).
 - [`EffectsSection.tsx`](./EffectsSection.tsx) — shadows ([`ShadowFields.tsx`](./ShadowFields.tsx)), filters ([`FilterFields.tsx`](./FilterFields.tsx), `lib/filter.ts`), transforms ([`TransformSettings.tsx`](./TransformSettings.tsx), `lib/transform.ts`, `lib/transform-settings.ts` — note the two distinct "perspective" concepts documented at the top of that file), transitions (`lib/transition.ts`) and easing ([`EasingEditor.tsx`](./EasingEditor.tsx)). `box-shadow.ts`/`text-shadow.ts`/`transform.ts`/`transition.ts`/`filter.ts` all share one pattern: parse a comma- or space-separated CSS list into an ordered layer array (index 0 = first/top), split only on top-level separators, serialize back. `lib/hideable.ts` lets a layer be disabled without deleting it (comments it out in place) so "is this blur doing anything?" is reversible.
 - [`ProvenanceList.tsx`](./ProvenanceList.tsx) — the popover listing every selector contributing to a property (the orange-label click target); provides an `EmbedNav` context so any nested list can jump the canvas to a contributor's source embed without prop-drilling.
 - [`VariableConnect.tsx`](./VariableConnect.tsx) — wraps a value field to add a variable-picker affordance (project CSS custom properties), inserting into an expression (e.g. inside `calc()`) rather than clobbering it (`lib/insert-binding.ts`).
@@ -108,8 +171,10 @@ model for its own slice of CSS properties. Non-trivial ones:
 
 ## `lib/` — non-UI logic
 
-Besides the model/cascade/resolved/native-styles/webflow files above:
+Besides the model/cascade/resolved/native-styles/embed-sources files above:
 
+- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`, `UndoCommand`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
+- [`host-reader.ts`](./lib/host-reader.ts), [`modifiers.ts`](./lib/modifiers.ts) — see "Host state" above.
 - [`css.ts`](./lib/css.ts) — the postcss read/write layer for embed `<style>` regions: mutates the live AST in place and re-stringifies only the touched region, so postcss's `raws` preserve untouched formatting.
 - [`selectors.ts`](./lib/selectors.ts) — selector parsing/specificity/matching against the element tree (there's no real DOM to call `.matches()` on, so this reimplements matching, tree-aware, over a `TreeView`).
 - [`types.ts`](./lib/types.ts) — shared data model (`ElementSnapshot`, `NativeModel`, `ParsedRule`/`ParsedDeclaration`, `BreakpointId`, etc).

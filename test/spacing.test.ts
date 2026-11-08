@@ -13,7 +13,10 @@ import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
 import { sectionOf } from '../src/style-panel/lib/sections.ts';
 import { spacingBands } from '../src/canvas/spacingBands.ts';
 import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/canvas/spacingBands.ts';
-import { setHost, setModifiers, type SpacingHover } from '../src/style-panel/lib/host.ts';
+import type { SpacingHover } from '../src/style-panel/lib/host.ts';
+import { setModifiers } from '../src/style-panel/lib/modifiers.ts';
+import { HostReaderContext } from '../src/style-panel/styleStoreReader';
+import { fakeHostReader } from './helpers/fakeHostReader';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -28,6 +31,7 @@ describe('spacing — dragging a side of the spacing box', () => {
   let committed: [string, string | null][] = [];
   let liveWrites: [string, string | null][] = [];
   const hovers: (SpacingHover | null)[] = [];
+  const reader = fakeHostReader({ onSpacingHover: (hover: SpacingHover | null) => hovers.push(hover) });
 
   const read = (prop: string) => ({
     source: 'selected',
@@ -48,7 +52,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     };
     await act(async () => {
       reactRoot.render(
-        React.createElement(
+        React.createElement(HostReaderContext.Provider, { value: reader }, React.createElement(
           'div',
           null,
           React.createElement(asLoose(SpacingFill), {
@@ -79,7 +83,7 @@ describe('spacing — dragging a side of the spacing box', () => {
               onLiveEnd: () => {},
             })
           )
-        )
+        ))
       );
       await settle(10);
     });
@@ -110,7 +114,6 @@ describe('spacing — dragging a side of the spacing box', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     reactRoot = createRoot(container);
-    setHost({ onSpacingHover: (hover: SpacingHover | null) => hovers.push(hover) });
   });
 
   afterAll(async () => {

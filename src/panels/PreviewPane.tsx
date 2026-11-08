@@ -8,7 +8,8 @@ import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
 import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
-import { getHost, onHostChange, setModifiers } from '../style-panel/lib/host.ts';
+import { setModifiers } from '../style-panel/lib/modifiers.ts';
+import { useStyleStore } from '../style-panel/useStyleStore';
 import { ipc } from '../ipc/ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
@@ -322,15 +323,9 @@ export default function PreviewPane({
   // kick the user out of a view (which would reload every preview iframe).
   const setDevice = onDevice;
   const DEVICES = React.useMemo(() => devicesFor(breakpoints), [breakpoints]);
-  const [differingBreakpoints, setDifferingBreakpoints] = React.useState(
-    () => getHost().differingBreakpoints,
-  );
-  React.useEffect(() => onHostChange(() => {
-    const next = getHost().differingBreakpoints;
-    setDifferingBreakpoints((prev) => (
-      prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
-    ));
-  }), []);
+  // Written by EmbedEditor, which skips the write when the ids are unchanged,
+  // so the array identity is stable and this only re-renders on a real change.
+  const differingBreakpoints = useStyleStore((s) => s.differingBreakpoints);
   const [customW, setCustomW] = React.useState<number | null>(null); // drag/typed override
   const [customH, setCustomH] = React.useState<number | null>(null); // null = fill height
   const [resizing, setResizing] = React.useState(false);

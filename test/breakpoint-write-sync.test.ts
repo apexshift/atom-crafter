@@ -8,7 +8,7 @@ import { act } from 'react'
 import { afterEach, describe, expect, test } from 'vitest'
 import postcss from 'postcss'
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx'
-import { setHost } from '../src/style-panel/lib/host.ts'
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { setBreakpoints, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { writeModelValue, readModelFromRoot, getModelValue } from '../src/style-panel/lib/style-model'
@@ -52,7 +52,7 @@ describe('canvas device → panel edit context', () => {
       readStyleFile: async () => ({ css: CSS }),
       writeStyleFile: async () => ({ ok: true }),
     })
-    setHost({
+    useStyleStore.getState().setHostData({
       projectPath: '/p',
       nodes: [{ id: 'n-bpsync', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } }],
       selectedId: 'n-bpsync',
@@ -60,8 +60,8 @@ describe('canvas device → panel edit context', () => {
       files: [FILE],
       astroFiles: [],
       renderedClasses: ['card'],
-      pathOf: () => '0.1',
     })
+    useStyleStore.getState().setHostCallbacks({ pathOf: () => '0.1' })
 
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -75,7 +75,7 @@ describe('canvas device → panel edit context', () => {
     expect(contextTrigger()?.textContent, 'panel starts on Base').toMatch(/Base/i)
 
     await act(async () => {
-      setHost({ device: 'tablet' })
+      useStyleStore.getState().setHostData({ device: 'tablet' })
       await wait(200)
     })
 

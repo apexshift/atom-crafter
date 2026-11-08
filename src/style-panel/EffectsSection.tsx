@@ -967,8 +967,8 @@ function BoxShadowsRow({ props }: { props: Props }) {
 // ─────────────────────────── Clip path ───────────────────────────
 
 // The full clip-path editor is large (~340 KB); lazy-load it so it only enters the
-// bundle when the popup opens. It's fully self-contained (reads the selected element
-// and writes `clip-path` to its native class style itself — no props).
+// bundle when the popup opens. It opens on the value the panel resolves for the selector
+// and writes `clip-path` through the onApply/onClear the modal hands it.
 const ClipPathEditor = lazy(() => import('./clip-path/ClipPath'))
 
 const CLIP_GLYPHS: Record<string, (props: { className?: string }) => JSX.Element> = {
@@ -996,11 +996,11 @@ function clipPathType(value: string): string {
   return 'Custom'
 }
 
-// The editor in a full-panel modal, portaled to <body> and rendered at the panel's
+// The editor in a window-sized modal, portaled to <body> and rendered at the panel's
 // own scale (it used to re-apply moden's compact zoom — see embed-editor.css). The
 // editor's clip-path writes are routed to the panel's selected selector via
-// setProp/clearProp (so its own class picker is hidden).
-function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }) {
+// setProp/clearProp, and it opens on the value the panel reads for that selector.
+function ClipPathModal({ props, value, onClose }: { props: Props; value: string; onClose: () => void }) {
   const { setProp, liveSetProp, clearProp } = props
   const pending = useRef<string | null>(null)
   const timer = useRef<number | null>(null)
@@ -1024,8 +1024,18 @@ function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }
     pending.current = null
     clearProp('clip-path')
   }
+  // Escape closes the sheet, unless something inside it (the preset list) already
+  // took that Escape to close itself. With the shortcut help open, one Escape
+  // closes both; pending edits are still flushed on unmount.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose() }
+    window.addEventListener('keydown', onKey) // widget-local: Escape closes the clip-path editor.
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  // `is-windowed`: the editor needs room, so this sheet sits centred in the whole
+  // window rather than pinned to the style panel's column like the other popups.
   return createPortal(
-    <div className="embed-editor_bg-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="embed-editor_bg-modal-backdrop is-windowed" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="embed-editor_clip-modal u-surface-page" role="dialog" aria-modal="true" aria-label="Clip path">
         <div className="embed-editor_clip-modal-head">
           <span className="embed-editor_clip-modal-title">Clip path</span>
@@ -1038,7 +1048,7 @@ function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }
         </div>
         <div className="embed-editor_clip-modal-body">
           <Suspense fallback={<div className="embed-editor_clip-loading">Loading editor…</div>}>
-            <ClipPathEditor onApply={onApply} onClear={onClear} hideClassPicker />
+            <ClipPathEditor value={value} onApply={onApply} onClear={onClear} />
           </Suspense>
         </div>
       </div>
@@ -1066,7 +1076,7 @@ function ClipPathRow({ props }: { props: Props }) {
         </span>
         <PencilIcon />
       </button>
-      {open ? <ClipPathModal props={props} onClose={() => setOpen(false)} /> : null}
+      {open ? <ClipPathModal props={props} value={raw} onClose={() => setOpen(false)} /> : null}
     </div>
   )
 }

@@ -62,3 +62,27 @@ The wrappers preserve the exact async notification contract that `lib/` callers 
 **Constraints:**
 - `StylePanel` still calls `setHostData` during its render (synchronous write, same as before), required so EmbedEditor sees the host data before its children's effects run
 - `onHostChange` wrapper fires async (microtask) to prevent subscriber callbacks from running while a parent component is rendering — this must be preserved until EmbedEditor migrates to direct store subscriptions
+
+---
+
+## Addendum (#709, Phase C) — host reader seam
+
+Lib code no longer calls the wrappers. It is handed a **host reader**,
+`{ getState, subscribe }` (`lib/host-reader.ts`):
+
+- Plain lib functions (`embed-sources.ts`) take the reader as their first argument.
+- Lib React hooks (`computed-style.ts`, `computed-color.ts`, `gap-hover.ts`) and
+  panel components read it from `HostReaderContext` via `useHostReader()`.
+- `styleStoreReader` (`src/style-panel/styleStoreReader.ts`) is the production
+  adapter and the only module binding the seam to `useStyleStore`. Its `subscribe`
+  keeps the microtask-coalesced contract above, since `StylePanel` still writes during
+  render.
+- Tests pass a fake reader (`test/helpers/fakeHostReader.ts`) as an argument or
+  through `HostReaderContext.Provider`.
+
+**Why the context defaults to the store rather than throwing** (unlike ADR-0011's
+`useStylePanelContext` guard): colour swatches render outside the style panel
+(Variables, framework colours) with no provider above them, and must still resolve
+against the live selection. A throwing guard would need a provider at every such
+mount for no behavioural gain; the default is the same reader the panel would
+provide.

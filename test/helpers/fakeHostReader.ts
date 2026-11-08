@@ -1,0 +1,44 @@
+// A host reader for tests: the same { getState, subscribe } shape the style
+// store adapter gives production, holding plain state the test controls.
+import type { HostReader, HostSnapshot } from '../../src/style-panel/lib/host-reader'
+
+const EMPTY: HostSnapshot = {
+  projectPath: null,
+  nodes: [],
+  selectedId: null,
+  device: 'desktop',
+  files: [],
+  astroFiles: [],
+  openFilePath: null,
+  historyTick: 0,
+  renderedClasses: [],
+  projectClasses: [],
+  differingBreakpoints: [],
+  writeStyleNode: null,
+  selectNode: null,
+  addClass: null,
+  onSpacingHover: null,
+  pathOf: null,
+  recordUndo: null,
+}
+
+export type FakeHostReader = HostReader & {
+  /** Merge into the state and notify subscribers, as a host write would. */
+  set: (patch: Partial<HostSnapshot>) => void
+}
+
+export function fakeHostReader(initial: Partial<HostSnapshot> = {}): FakeHostReader {
+  let state: HostSnapshot = { ...EMPTY, ...initial }
+  const listeners = new Set<() => void>()
+  return {
+    getState: () => state,
+    subscribe: (fn) => {
+      listeners.add(fn)
+      return () => { listeners.delete(fn) }
+    },
+    set: (patch) => {
+      state = { ...state, ...patch }
+      for (const fn of listeners) fn()
+    },
+  }
+}

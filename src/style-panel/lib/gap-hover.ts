@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { getHost } from './host'
+import { useHostReader } from '../styleStoreReader'
 
 // Lighting up the gaps a field controls, while you point at it.
 //
@@ -19,6 +19,7 @@ import { getHost } from './host'
 export type GapAxis = 'row' | 'column'
 
 export function useGapHover(axes: GapAxis[], value: string) {
+  const reader = useHostReader()
   const hovering = useRef(false)
   const holding = useRef(false)
   // Read at the moment of reporting rather than captured, so a value typed
@@ -29,7 +30,7 @@ export function useGapHover(axes: GapAxis[], value: string) {
 
   const show = (text?: string) => {
     const shown = (text ?? latest.current).trim() || '0'
-    getHost().onSpacingHover?.({
+    reader.getState().onSpacingHover?.({
       kind: 'gap',
       sides: axes,
       labels: Object.fromEntries(axes.map((a) => [a, shown])),
@@ -38,7 +39,7 @@ export function useGapHover(axes: GapAxis[], value: string) {
 
   const hide = () => {
     if (hovering.current || holding.current) return
-    getHost().onSpacingHover?.(null)
+    reader.getState().onSpacingHover?.(null)
   }
 
   // A field that unmounts while lit — the panel changing selection, the link
@@ -46,7 +47,7 @@ export function useGapHover(axes: GapAxis[], value: string) {
   // canvas with nothing left to take them down.
   useEffect(
     () => () => {
-      getHost().onSpacingHover?.(null)
+      reader.getState().onSpacingHover?.(null)
     },
     []
   )

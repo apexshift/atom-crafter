@@ -8,6 +8,8 @@ import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
 import { insertBinding } from './lib/insert-binding'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
 import './embed-editor.css'
+import { useHostReader } from './styleStoreReader'
+import type { HostReader } from './lib/host-reader'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
@@ -122,11 +124,11 @@ let sharedVars: ProjectVariable[] = []
 let sharedDone = false
 let sharedLoading = false
 const sharedListeners = new Set<() => void>()
-function ensureSharedVars() {
+function ensureSharedVars(reader: HostReader) {
   if (sharedDone || sharedLoading) return
   sharedLoading = true
   const seen = new Set<string>()
-  void streamProjectVariables((v) => {
+  void streamProjectVariables(reader, (v) => {
     if (seen.has(v.binding)) return
     seen.add(v.binding)
     sharedVars = [...sharedVars, v]
@@ -135,9 +137,10 @@ function ensureSharedVars() {
 }
 export function useSharedVars(active: boolean): { vars: ProjectVariable[]; loading: boolean } {
   const [, force] = useState(0)
+  const reader = useHostReader()
   useEffect(() => {
     if (!active) return
-    ensureSharedVars()
+    ensureSharedVars(reader)
     const fn = () => force((n) => n + 1)
     sharedListeners.add(fn)
     return () => { sharedListeners.delete(fn) }

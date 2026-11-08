@@ -26,10 +26,12 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import EffectsSection from '../src/style-panel/EffectsSection.tsx';
 import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
-import { setHost } from '../src/style-panel/lib/host.ts';
+import { HostReaderContext } from '../src/style-panel/styleStoreReader.ts';
+import { fakeHostReader } from './helpers/fakeHostReader';
 import { forgetComputedStyles } from '../src/style-panel/lib/computed-style.ts';
 import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
+  const reader = fakeHostReader({ selectedId: 'n1', pathOf: () => 'page:1', nodes: [{ id: 'n1', kind: 'element', name: 'div' }] });
   const origError = console.error;
 
   beforeAll(() => {
@@ -37,7 +39,6 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
       if (typeof args[0] === 'string' && args[0].includes('not wrapped in act')) return;
       origError(...args);
     };
-    setHost({ selectedId: 'n1', pathOf: () => 'page:1', nodes: [{ id: 'n1', kind: 'element', name: 'div' }] });
   });
 
   afterAll(() => {
@@ -55,8 +56,9 @@ describe('computed-hold — holds while asking, falls back with nothing to ask',
       const ctx = makeTestCtx({ read });
       await act(async () => {
         rootEl.render(
-          React.createElement(StylePanelContext.Provider, { value: ctx },
-            React.createElement(EffectsSection))
+          React.createElement(HostReaderContext.Provider, { value: reader },
+            React.createElement(StylePanelContext.Provider, { value: ctx },
+              React.createElement(EffectsSection)))
         );
       });
     };

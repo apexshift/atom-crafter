@@ -21,7 +21,8 @@
 
 import { collectRules, renderEmbed, splitEmbed } from './css'
 import postcss from 'postcss'
-import { findNode, getHost, onHostChange, propText, walkNodes, type HostNode } from './host'
+import { findNode, propText, walkNodes, type HostNode } from './host'
+import type { HostReader, HostSnapshot } from './host-reader'
 import type { StateKey } from './resolved'
 import type {
   BreakpointId,
@@ -70,35 +71,38 @@ export function webflowClassToCss(name: string): string {
 // present (native styling still reports unavailable further down).
 type Unsub = () => void
 
-export function webflowApi() {
+export function webflowApi(reader: HostReader) {
   return {
-    getSelectedElement: async (): Promise<AnyEl | null> => nodeById(getHost().selectedId),
+    getSelectedElement: async (): Promise<AnyEl | null> => nodeById(reader, reader.getState().selectedId),
     subscribe: (event: string, cb: (value: unknown) => void): Unsub => {
       if (event === 'selectedelement') {
-        let last = getHost().selectedId
-        return onHostChange(() => {
-          const now = getHost().selectedId
-          if (now === last) return
-          last = now
-          cb(nodeById(now))
-        })
+        return onFieldChange(reader, (s) => s.selectedId, (id) => cb(nodeById(reader, id)))
       }
       if (event === 'mediaquery') {
-        let last = getHost().device
-        return onHostChange(() => {
-          const now = getHost().device
-          if (now === last) return
-          last = now
-          void getCurrentBreakpoint().then(cb)
-        })
+        return onFieldChange(reader, (s) => s.device, () => void getCurrentBreakpoint(reader).then(cb))
       }
       return () => {}
     },
   }
 }
 
-const nodeById = (id: string | null): HostNode | null =>
-  id ? findNode(getHost().nodes, id) : null
+// Calls `onChange` when one host field moves, and not for changes elsewhere.
+function onFieldChange<T>(
+  reader: HostReader,
+  pick: (state: HostSnapshot) => T,
+  onChange: (value: T) => void,
+): Unsub {
+  let last = pick(reader.getState())
+  return reader.subscribe(() => {
+    const now = pick(reader.getState())
+    if (now === last) return
+    last = now
+    onChange(now)
+  })
+}
+
+const nodeById = (reader: HostReader, id: string | null): HostNode | null =>
+  id ? findNode(reader.getState().nodes, id) : null
 
 // A node's classes. `class="a b"` is readable straight from the source, but
 // `class:list={[…]}` / `class={expr}` are expressions with no class text at
@@ -124,7 +128,7 @@ const literalClasses = (node: HostNode | null, name: string): string[] => {
   return out
 }
 
-const classTokens = (node: HostNode | null): string[] => {
+const classTokens = (reader: HostReader, node: HostNode | null): string[] => {
   // A class can be named in more than one place (`class` plus `class:list`, or
   // twice within one list) — the element still carries it once.
   const authored = [
@@ -135,7 +139,7 @@ const classTokens = (node: HostNode | null): string[] => {
       ...literalClasses(node, 'class'),
     ]),
   ]
-  const host = getHost()
+  const host = reader.getState()
   // Rendered classes describe the selected element only — attributing them to
   // any other node (an ancestor being matched, say) would be wrong.
   if (!node || node.id !== host.selectedId) return authored
@@ -146,10 +150,10 @@ const classTokens = (node: HostNode | null): string[] => {
   return out
 }
 
-export async function buildSnapshot(el: AnyEl): Promise<ElementSnapshot> {
+export async function buildSnapshot(reader: HostReader, el: AnyEl): Promise<ElementSnapshot> {
   // eslint-disable-next-line local/no-unvalidated-assertion
-  const node = typeof el === 'string' ? nodeById(el) : (el as HostNode)
-  const classes = classTokens(node)
+  const node = typeof el === 'string' ? nodeById(reader, el) : (el as HostNode)
+  const classes = classTokens(reader, node)
   const attributes: Record<string, string> = {}
   for (const [k, v] of Object.entries(node?.props || {})) {
     if (v && v.type === 'string') attributes[k] = String(v.value ?? '')
@@ -235,8 +239,8 @@ export function embedSourceClassSuffix(_source?: unknown): string {
 // Every source of CSS that reaches this page, in cascade order: stylesheets
 // first (they're linked in <head>), then the page's own <style> blocks, which
 // come later in the document and so win ties.
-function styleSources(): EmbedSource[] {
-  const host = getHost()
+function styleSources(reader: HostReader): EmbedSource[] {
+  const host = reader.getState()
   const out: EmbedSource[] = []
   let order = 0
 
@@ -294,22 +298,23 @@ function styleSources(): EmbedSource[] {
 // Both scans return the same thing: this app has no page/component boundary
 // to cross — opening a component swaps the model, and the sources are read
 // from whatever is open.
-export async function scanPage(): Promise<PageScan> {
-  const { parentByKey, childrenByKey, elementByKey } = buildTreeMaps()
+export async function scanPage(reader: HostReader): Promise<PageScan> {
+  const { parentByKey, childrenByKey, elementByKey } = buildTreeMaps(reader)
   return {
     parentByKey,
     childrenByKey,
     elementByKey,
-    pageEmbeds: styleSources(),
+    pageEmbeds: styleSources(reader),
     instances: [],
     inComponentContext: false,
   }
 }
 
 export async function scanAllComponents(
+  reader: HostReader,
   onEmbeds?: (embeds: EmbedSource[]) => void | Promise<void>,
 ): Promise<EmbedSource[]> {
-  const embeds = styleSources()
+  const embeds = styleSources(reader)
   if (onEmbeds) await onEmbeds(embeds)
   return embeds
 }
@@ -324,11 +329,11 @@ export function scanHasElement(scan: EmbedScan, selected: AnyEl): boolean {
 const ELEMENT_KINDS = new Set(['element', 'component', 'raw'])
 const OPAQUE_COUNT_KINDS = new Set(['map', 'expr', 'chunk-group', 'cond', 'branch'])
 
-function buildTreeMaps() {
+function buildTreeMaps(reader: HostReader) {
   const parentByKey = new Map<string, string>()
   const childrenByKey = new Map<string, string[]>()
   const elementByKey = new Map<string, AnyEl>()
-  walkNodes(getHost().nodes, (n, parent) => {
+  walkNodes(reader.getState().nodes, (n, parent) => {
     elementByKey.set(n.id, n)
     if (parent) {
       parentByKey.set(n.id, parent.id)
@@ -382,13 +387,13 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
   return { source, code, segments: ['', ''], regions: [region] }
 }
 
-async function readSource(source: EmbedSource): Promise<string> {
+async function readSource(reader: HostReader, source: EmbedSource): Promise<string> {
   if (source.origin.kind === 'file' || source.origin.kind === 'astro') {
     const res = await styleRepo.readFile(source.origin.path)
     if (!res.ok) return ''
     return res.value?.css ?? ''
   }
-  const node = nodeById(source.origin.nodeId)
+  const node = nodeById(reader, source.origin.nodeId)
   return String(node?.inner ?? '')
 }
 
@@ -409,13 +414,14 @@ function serializeDoc(doc: EmbedDoc): string {
  * which is cascade order.
  */
 export async function loadEmbedDocs(
+  reader: HostReader,
   sources: EmbedSource[],
   onDoc?: (doc: EmbedDoc) => void,
 ): Promise<{ docs: EmbedDoc[]; errors: Array<{ label: string; message: string }> }> {
   const loaded = await Promise.all(
     sources.map(async (source) => {
       try {
-        const doc = docForSource(source, await readSource(source))
+        const doc = docForSource(source, await readSource(reader, source))
         onDoc?.(doc)
         return { doc, error: null }
       } catch (err) {
@@ -434,6 +440,7 @@ export async function loadEmbedDocs(
 }
 
 export async function writeEmbedDoc(
+  reader: HostReader,
   doc: EmbedDoc,
   /** A live (scrubbing / mid-typing) write — for a <style> node it coalesces with the
    *  ones around it instead of saving the page per tick. A committed edit saves at once,
@@ -454,7 +461,7 @@ export async function writeEmbedDoc(
       // A <style> node's write goes through the page model, which the app
       // already snapshots — only stylesheets need their own history entry.
       if (before !== code) {
-        getHost().recordUndo?.({
+        reader.getState().recordUndo?.({
           label: `styles in ${doc.source.label}`,
           // One step per file per burst: a slider drag writes on every tick.
           coalesceKey: `css:${path}`,
@@ -463,7 +470,7 @@ export async function writeEmbedDoc(
         })
       }
     } else {
-      const write = getHost().writeStyleNode
+      const write = reader.getState().writeStyleNode
       if (!write) return { ok: false, error: 'No page open to write into.' }
       // A <style> block belonging to the page, while a component is open: there
       // is no such node in the model being edited. The write used to find
@@ -535,6 +542,7 @@ export function rebuildRules(docs: EmbedDoc[]): ParsedRule[] {
 // Selecting the <style> node a rule lives in; a stylesheet isn't in the tree,
 // so there is nothing to navigate to.
 export async function navigateToEmbed(
+  reader: HostReader,
   source: EmbedSource,
   _instances?: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -544,7 +552,7 @@ export async function navigateToEmbed(
   if (source.origin.kind !== 'node') {
     return { ok: false, error: `${source.label} is a stylesheet — open it from the Assets panel.` }
   }
-  const select = getHost().selectNode
+  const select = reader.getState().selectNode
   if (!select) return { ok: false, error: 'Nothing to select.' }
   select(source.origin.nodeId)
   return { ok: true }
@@ -613,8 +621,8 @@ export type CanvasAsk = {
  * Returns null when there's nothing to ask (no path for the node, or no
  * canvas), which callers pass straight through so they don't ask again.
  */
-export async function askCanvasAbout(rootKey: string, rules: ParsedRule[]): Promise<CanvasAsk | null> {
-  const path = getHost().pathOf?.(rootKey)
+export async function askCanvasAbout(reader: HostReader, rootKey: string, rules: ParsedRule[]): Promise<CanvasAsk | null> {
+  const path = reader.getState().pathOf?.(rootKey)
   if (!path || !hasCanvas()) return null
   const askedFor = askableSelectors(rules)
   const answer = await queryCanvas(path, [...askedFor.keys()])
@@ -634,11 +642,12 @@ export async function askCanvasAbout(rootKey: string, rules: ParsedRule[]): Prom
  * this asks on its own.
  */
 export async function primeDomMatches(
+  reader: HostReader,
   target: MatchTarget,
   rules: ParsedRule[],
   asked?: CanvasAsk | null,
 ): Promise<void> {
-  const ask = asked !== undefined ? asked : await askCanvasAbout(target.rootKey, rules)
+  const ask = asked !== undefined ? asked : await askCanvasAbout(reader, target.rootKey, rules)
   if (!ask?.answer) return
   const matched = new Map<string, boolean>()
   for (const [text, hit] of matchedTexts(ask)) matched.set(text, hit)
@@ -659,6 +668,7 @@ function* matchedTexts(ask: CanvasAsk): Generator<[string, boolean]> {
 
 
 export async function resolveTarget(
+  reader: HostReader,
   selected: AnyEl,
   scan: EmbedScan,
   /** An answer already in hand (see askCanvasAbout) — including null, which
@@ -690,13 +700,13 @@ export async function resolveTarget(
     snapshot: async (key) => {
       if (snapshots.has(key)) return snapshots.get(key) ?? null
       const el = scan.elementByKey.get(key)
-      const snap = el ? await buildSnapshot(el) : null
+      const snap = el ? await buildSnapshot(reader, el) : null
       snapshots.set(key, snap)
       return snap
     },
   }
   const target: MatchTarget = { rootKey, view }
-  let rootSnapshot = await buildSnapshot(selected)
+  let rootSnapshot = await buildSnapshot(reader, selected)
   // What the selected node actually renders as. A component instance has no
   // tag or classes of its own — `<Section>` says nothing about the
   // `<section class="section">` it produces — so the header, the chips, and
@@ -704,7 +714,7 @@ export async function resolveTarget(
   // than the element on the page. The canvas knows the difference.
   let identity: CanvasIdentity | null | undefined = asked?.answer?.identity
   if (asked === undefined) {
-    const path = getHost().pathOf?.(rootKey)
+    const path = reader.getState().pathOf?.(rootKey)
     if (path && hasCanvas()) identity = (await queryCanvas(path, []))?.identity
   }
   if (identity) {
@@ -737,8 +747,8 @@ export async function resolveTarget(
 // (#210), so a canvas breakpoint id IS the panel's breakpoint id — no lookup
 // table to keep in sync. "canvas" (the All view) and "custom" (a drag-resize)
 // are canvas-only view modes, not breakpoints, so they fall back to base.
-export async function getCurrentBreakpoint(): Promise<BreakpointId> {
-  const device = getHost().device
+export async function getCurrentBreakpoint(reader: HostReader): Promise<BreakpointId> {
+  const device = reader.getState().device
   if (device === 'canvas' || device === 'custom') return baseBreakpoint().id
   return device
 }
@@ -863,8 +873,8 @@ function resolveAlias(value: string, values: Map<string, string>, depth = 0): st
 
 // Custom properties declared anywhere in the project's CSS. The rule they sit
 // in is the closest thing to Webflow's collection, so it groups them.
-async function readAllProjectCss(): Promise<Array<{ label: string; css: string }>> {
-  const host = getHost()
+async function readAllProjectCss(reader: HostReader): Promise<Array<{ label: string; css: string }>> {
+  const host = reader.getState()
   const out: Array<{ label: string; css: string }> = []
   // Ask for the stylesheet list rather than trusting host.files: the variable
   // scan is kicked off once and its result is cached for the session, so if it
@@ -934,16 +944,16 @@ async function readAllProjectCss(): Promise<Array<{ label: string; css: string }
 // The panel kicks the variable scan off once and caches the result for the
 // session, so an early call that found nothing would leave the picker empty
 // for good. Wait for the host to actually have a project before scanning.
-function whenProjectReady(timeoutMs = 4000): Promise<void> {
-  if (getHost().projectPath) return Promise.resolve()
+function whenProjectReady(reader: HostReader, timeoutMs = 4000): Promise<void> {
+  if (reader.getState().projectPath) return Promise.resolve()
   return new Promise((resolve) => {
     const done = () => {
       off()
       clearTimeout(timer)
       resolve()
     }
-    const off = onHostChange(() => {
-      if (getHost().projectPath) done()
+    const off = reader.subscribe(() => {
+      if (reader.getState().projectPath) done()
     })
     const timer = setTimeout(done, timeoutMs)
   })
@@ -951,10 +961,11 @@ function whenProjectReady(timeoutMs = 4000): Promise<void> {
 
 
 export async function streamProjectVariables(
+  reader: HostReader,
   onAdd: (v: ProjectVariable) => void,
   isCancelled: () => boolean = () => false,
 ): Promise<ProjectVariable[]> {
-  await whenProjectReady()
+  await whenProjectReady(reader)
   const all: ProjectVariable[] = []
   const seen = new Set<string>()
   // Parse everything up front and index every custom property by name: a variable's type
@@ -963,7 +974,7 @@ export async function streamProjectVariables(
   // before the first type is inferred.
   const parsed: Array<{ label: string; root: ReturnType<typeof postcss.parse> }> = []
   const values = new Map<string, string>()
-  for (const { label, css } of await readAllProjectCss()) {
+  for (const { label, css } of await readAllProjectCss(reader)) {
     if (isCancelled()) break
     let root
     try {
@@ -1000,10 +1011,10 @@ export async function streamProjectVariables(
   return all
 }
 
-export async function getProjectFontFamilies(): Promise<string[]> {
-  await whenProjectReady()
+export async function getProjectFontFamilies(reader: HostReader): Promise<string[]> {
+  await whenProjectReady(reader)
   const families = new Set<string>()
-  for (const { css } of await readAllProjectCss()) {
+  for (const { css } of await readAllProjectCss(reader)) {
     let root
     try {
       root = postcss.parse(css)
@@ -1028,8 +1039,8 @@ export async function getProjectFontFamilies(): Promise<string[]> {
 
 export type ImageAsset = { id: string; name: string; url: string }
 
-export async function getImageAssets(): Promise<ImageAsset[]> {
-  const host = getHost()
+export async function getImageAssets(reader: HostReader): Promise<ImageAsset[]> {
+  const host = reader.getState()
   if (!host.projectPath) return []
   try {
     const listResult = await assetRepo.list(host.projectPath)
