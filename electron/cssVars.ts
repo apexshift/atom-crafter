@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import type { ChildNode, Declaration, Root, Rule } from 'postcss';
+import type {
+  CssMutationResult as MutationResult,
+  CssSetVariableEdit as SetVariableEdit,
+  CssSectionTitleEdit as SectionTitleEdit,
+  CssRemoveSectionEdit as RemoveSectionEdit,
+  CssMoveHeadingEdit as MoveHeadingEdit,
+  CssAddSectionEdit as AddSectionEdit,
+  CssMoveVariableEdit as MoveVariableEdit,
+  CssMoveSectionEdit as MoveSectionEdit,
+  CssAddVariableEdit as AddVariableEdit,
+  CssRenameVariablesPair,
+} from '../shared/ipcContracts.ts';
 
 type VarKind = 'color' | 'number' | 'size' | 'font';
 
@@ -99,100 +111,9 @@ interface FileModel {
   count?: number;
 }
 
-interface MutationOk {
-  ok: true;
-  stale?: boolean;
-  changed?: boolean;
-  name?: string;
-  title?: string;
-  files?: number;
-  occurrences?: number;
-  error?: undefined;
-}
-
-interface MutationFail {
-  ok: false;
-  stale?: boolean;
-  error: string;
-  changed?: undefined;
-  name?: undefined;
-  title?: undefined;
-  files?: undefined;
-  occurrences?: undefined;
-}
-
-type MutationResult = MutationOk | MutationFail;
-
-interface SetVariableEdit {
-  file: string;
-  valueStart: number;
-  valueEnd: number;
-  expect?: string;
-  value: string;
-}
-
-interface SectionTitleEdit {
-  file: string;
-  start: number;
-  end: number;
-  expect?: string;
-  title?: string;
-}
-
-interface RemoveSectionEdit {
-  file: string;
-  start: number;
-  end: number;
-  expect?: string;
-}
-
-interface MoveHeadingEdit {
-  file: string;
-  selector: string;
-  start: number;
-  end: number;
-  expect?: string;
-  before?: string | null;
-}
-
-interface AddSectionEdit {
-  file: string;
-  selector: string;
-  title?: string;
-  before?: string;
-  at?: number;
-}
-
-interface MoveVariableEdit {
-  file: string;
-  selector: string;
-  name: string;
-  target?: string | null;
-  at?: number;
-}
-
-interface MoveSectionEdit {
-  file: string;
-  selector: string;
-  names: string[];
-  target?: string | null;
-}
-
-interface AddVariableEdit {
-  file: string;
-  selector: string;
-  name: string;
-  value?: string;
-  after?: string;
-}
-
-interface RenamePair {
-  from: string;
-  to: string;
-}
-
+// Main-only: the handler adds markWrite; the wire carries just `renames`.
 interface RenameVariablesEdit {
-  renames?: RenamePair[] | null;
+  renames?: CssRenameVariablesPair[] | null;
   markWrite?: (abs: string) => void;
 }
 
@@ -1322,7 +1243,7 @@ const EDGE = '[-\\w\\u00a0-\\uffff]';
  * all, takes the whole batch down rather than leaving a group half renamed.
  */
 function renameVariables(projectPath: string, { renames, markWrite }: RenameVariablesEdit): MutationResult {
-  const list = (renames || []).filter((r): r is RenamePair => !!r && r.from !== r.to);
+  const list = (renames || []).filter((r): r is CssRenameVariablesPair => !!r && r.from !== r.to);
   if (!list.length) return { ok: true, files: 0, occurrences: 0 };
 
   const froms = new Set<string>();

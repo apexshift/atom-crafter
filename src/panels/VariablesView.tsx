@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc/ipc';
 import { styleRepo } from '../repos/styleRepo';
-import type { CssSetVariableEdit, CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssSectionTitleEdit, CssRemoveSectionEdit, CssMoveHeadingEdit, CssAddSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
+import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
+import type { IpcError, Result } from '../ipc/ipc';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';
@@ -35,6 +36,7 @@ export type VarCell = {
   selector: string;
   value?: string;
   valueStart?: number;
+  valueEnd?: number;
   column?: string | number;
   [key: string]: unknown;
 };
@@ -60,19 +62,12 @@ export type DropSlot =
   | { kind: 'row'; block: VarBlock; row: VarRow; bi?: number }
   | { kind: 'end'; block: VarBlock; bi?: number; row?: undefined };
 
-export type VarMove = {
-  file: string;
-  selector: string;
-  name?: string;
-  names?: string[];
-  target?: string | null;
-  at?: number;
-  [key: string]: unknown;
-};
+/** A row (one name) or a group (several names) moving inside its rule — the css:moveVariables wire shape. */
+export type VarMove = CssMoveVariableEdit | CssMoveSectionEdit;
 
 export type DropPlan =
   | { kind: 'heading'; block: VarBlock; before: string | null }
-  | { kind: 'rows'; moves: VarMove[] };
+  | { kind: 'rows'; moves: CssMoveVariableEdit[] };
 
 type StyleFile = {
   rel: string;
@@ -139,81 +134,36 @@ export function friendlyError(err: unknown): string {
   return /No handler registered/i.test(text) ? RESTART : text;
 }
 
-type BridgeName =
-  | 'readStyleFile'
-  | 'writeStyleFile'
-  | 'setCssVariable'
-  | 'moveCssVariables'
-  | 'moveCssHeading'
-  | 'addCssVariables'
-  | 'renameCssVariables'
-  | 'setCssSectionTitle'
-  | 'addCssSection'
-  | 'removeCssSection';
+/** What the panel reads back from a file read or write: success with whatever main said, or one message. */
+type PanelWrite = { ok: true; css?: string; [key: string]: unknown } | { ok: false; error: string };
 
-type BridgeResult = { ok: true; css?: string; [key: string]: unknown } | { ok: false; error: string };
-
-function asProjectMoves(payload: unknown): {
-  projectPath: string;
-  moves?: unknown[];
-  adds?: unknown[];
-  renames?: unknown[];
-} | null {
-  if (payload == null) return null;
-  if (typeof payload !== 'object') return null;
-  if (!('projectPath' in payload) || typeof payload.projectPath !== 'string') return null;
-  const out: { projectPath: string; moves?: unknown[]; adds?: unknown[]; renames?: unknown[] } = {
-    projectPath: payload.projectPath,
-  };
-  if ('moves' in payload && Array.isArray(payload.moves)) out.moves = payload.moves;
-  if ('adds' in payload && Array.isArray(payload.adds)) out.adds = payload.adds;
-  if ('renames' in payload && Array.isArray(payload.renames)) out.renames = payload.renames;
-  return out;
-}
-
-async function bridge(name: BridgeName, payload: unknown): Promise<BridgeResult> {
-  let result: { ok: boolean; value?: unknown; error?: { message: string } };
-  if (name === 'readStyleFile') {
-    if (typeof payload !== 'string') return { ok: false, error: RESTART };
-    result = await styleRepo.readFile(payload);
-  } else if (name === 'writeStyleFile') {
-    if (!payload || typeof payload !== 'object' || !('filePath' in payload) || !('css' in payload)) {
-      return { ok: false, error: RESTART };
-    }
-    if (typeof payload.filePath !== 'string' || typeof payload.css !== 'string') {
-      return { ok: false, error: RESTART };
-    }
-    result = await styleRepo.writeFile({ filePath: payload.filePath, css: payload.css });
-  } else if (name === 'setCssVariable') {
-    if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
-    result = await ipc.css.setVariable(payload as CssSetVariableEdit);
-  } else if (name === 'moveCssVariables') {
-    const body = asProjectMoves(payload);
-    if (!body || !('moves' in body) || !Array.isArray(body.moves)) return { ok: false, error: RESTART };
-    result = await ipc.css.moveVariables({ projectPath: body.projectPath, moves: body.moves as Array<CssMoveVariableEdit | CssMoveSectionEdit> });
-  } else if (name === 'addCssVariables') {
-    const body = asProjectMoves(payload);
-    if (!body || !('adds' in body) || !Array.isArray(body.adds)) return { ok: false, error: RESTART };
-    result = await ipc.css.addVariables({ projectPath: body.projectPath, adds: body.adds as CssAddVariableEdit[] });
-  } else if (name === 'renameCssVariables') {
-    const body = asProjectMoves(payload);
-    if (!body || !('renames' in body) || !Array.isArray(body.renames)) return { ok: false, error: RESTART };
-    result = await ipc.css.renameVariables({ projectPath: body.projectPath, renames: body.renames as CssRenameVariablesPair[] });
-  } else if (name === 'moveCssHeading' || name === 'setCssSectionTitle' || name === 'addCssSection' || name === 'removeCssSection') {
-    if (!payload || typeof payload !== 'object') return { ok: false, error: RESTART };
-    if (name === 'moveCssHeading') result = await ipc.css.moveHeading(payload as CssMoveHeadingEdit);
-    else if (name === 'setCssSectionTitle') result = await ipc.css.setSectionTitle(payload as CssSectionTitleEdit);
-    else if (name === 'addCssSection') result = await ipc.css.addSection(payload as CssAddSectionEdit);
-    else result = await ipc.css.removeSection(payload as CssRemoveSectionEdit);
-  } else {
-    return { ok: false, error: RESTART };
-  }
+// Every edit goes straight to its typed ipc call; this only flattens the
+// Result into what the panel reads. A transport failure becomes a friendly
+// message, and so does a domain refusal (`{ ok: false, error }` from main).
+async function settle(call: Promise<Result<unknown, IpcError>>): Promise<PanelWrite> {
+  const result = await call;
   if (!result.ok) {
     return { ok: false, error: friendlyError(new Error(result.error?.message || 'unknown')) };
   }
-  const value = result.value;
-  if (value && typeof value === 'object') return { ok: true, ...value };
-  return { ok: true };
+  const value: unknown = result.value;
+  if (!value || typeof value !== 'object') return { ok: true };
+  if ('ok' in value && value.ok === false) {
+    const error = 'error' in value && typeof value.error === 'string' ? value.error : '';
+    return { ok: false, error };
+  }
+  return { ...value, ok: true };
+}
+
+// Where a comment heading sits in its file: what the section edits address.
+// Null when the panel's model has no offsets for it — a heading that is a name
+// prefix rather than a comment, or a model older than the file.
+function headingSpan(
+  rel: string | undefined,
+  block: VarBlock,
+): { file: string; start: number; end: number; expect?: string } | null {
+  const { titleStart: start, titleEnd: end } = block;
+  if (!rel || typeof start !== 'number' || typeof end !== 'number') return null;
+  return { file: rel, start, end, ...(block.title != null && { expect: block.title }) };
 }
 
 
@@ -573,7 +523,7 @@ export default function VariablesView({
   // second implementation of the edit to run backwards.
   const fileText = useCallback(
     async (rel: string) => {
-      const result = await bridge('readStyleFile', `${project.path}/${rel}`);
+      const result = await settle(styleRepo.readFile(`${project.path}/${rel}`));
       return result.ok && typeof result.css === 'string' ? result.css : null;
     },
     [project.path]
@@ -582,7 +532,7 @@ export default function VariablesView({
     async (texts: Record<string, string | null | undefined>) => {
       for (const [rel, css] of Object.entries(texts)) {
         if (css == null) continue;
-        await bridge('writeStyleFile', { filePath: `${project.path}/${rel}`, css });
+        await settle(styleRepo.writeFile({ filePath: `${project.path}/${rel}`, css }));
       }
       await refresh();
     },
@@ -630,20 +580,25 @@ export default function VariablesView({
 
   const save = useCallback(
     async (cell: VarCell, value: string) => {
+      const { valueStart, valueEnd } = cell;
+      if (typeof valueStart !== 'number' || typeof valueEnd !== 'number') {
+        showToast?.('Could not write that value.', 'error');
+        await refresh();
+        return;
+      }
       // One step per value, not per keystroke: the field writes as it is typed
       // and the burst collapses on the key.
       await writeWithUndo(
         cell.file,
         'the value',
         async () => {
-          const result = await bridge('setCssVariable', {
-            projectPath: project.path,
+          const result = await settle(ipc.css.setVariable({
             file: cell.file,
-            valueStart: cell.valueStart,
-            valueEnd: cell.valueEnd,
-            expect: cell.value,
+            valueStart,
+            valueEnd,
+            ...(cell.value != null && { expect: cell.value }),
             value,
-          });
+          }));
           if (!result.ok) {
             showToast?.(result.error || 'Could not write that value.', 'error');
             await refresh();
@@ -674,7 +629,7 @@ export default function VariablesView({
         // declared in two stylesheets, and putting back half of a move is
         // worse than not putting it back at all.
         await writeWithUndo(plan.moves.map((m) => m.file), 'the move', async () => {
-          const result = await bridge('moveCssVariables', { projectPath: project.path, moves: plan.moves });
+          const result = await settle(ipc.css.moveVariables({ projectPath: project.path, moves: plan.moves }));
           if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
           await refresh();
           return result.ok;
@@ -682,16 +637,15 @@ export default function VariablesView({
         return;
       }
       const anchor = plan.block.rows.map((row) => row.cells.find(Boolean)).find(Boolean);
-      await writeWithUndo(fileRef.current?.rel, 'the group', async () => {
-        const result = await bridge('moveCssHeading', {
-          projectPath: project.path,
-          file: fileRef.current?.rel,
-          selector: anchor?.selector || firstSelectorRef.current,
-          start: plan.block.titleStart,
-          end: plan.block.titleEnd,
-          expect: plan.block.title,
-          before: plan.before,
-        });
+      const span = headingSpan(fileRef.current?.rel, plan.block);
+      const selector = anchor?.selector || firstSelectorRef.current;
+      if (!span || !selector) {
+        showToast?.('Could not move that.', 'error');
+        await refresh();
+        return;
+      }
+      await writeWithUndo(span.file, 'the group', async () => {
+        const result = await settle(ipc.css.moveHeading({ ...span, selector, before: plan.before }));
         if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
         await refresh();
         return result.ok;
@@ -729,7 +683,7 @@ export default function VariablesView({
       // A group can be declared in more than one stylesheet, so the edit is
       // whatever files its moves name.
       await writeWithUndo(moves.map((m) => m.file), 'the group', async () => {
-        const result = await bridge('moveCssVariables', { projectPath: project.path, moves });
+        const result = await settle(ipc.css.moveVariables({ projectPath: project.path, moves }));
         if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
         await refresh();
         return result.ok;
@@ -748,7 +702,7 @@ export default function VariablesView({
       const typed = word.trim().replace(/^--/, '');
       if (!typed) return;
       const last = block.rows[block.rows.length - 1];
-      const adds: Array<Record<string, unknown>> = [];
+      const adds: CssAddVariableEdit[] = [];
       columns.forEach((column, index) => {
         const anchor =
           last?.cells[index] ||
@@ -762,10 +716,10 @@ export default function VariablesView({
       });
       if (!adds.length) return;
       await writeWithUndo(
-        adds.map((a) => String(a.file ?? '')).filter(Boolean),
+        adds.map((a) => a.file),
         'the variable',
         async () => {
-        const result = await bridge('addCssVariables', { projectPath: project.path, adds });
+        const result = await settle(ipc.css.addVariables({ projectPath: project.path, adds }));
         if (!result.ok) showToast?.(result.error || 'Could not add that.', 'error');
         await refresh();
         return result.ok;
@@ -779,9 +733,9 @@ export default function VariablesView({
   // declares and reads it, so this is one call that rewrites all of it; the
   // panel reloads from the files afterwards either way.
   const rename = useCallback(
-    async (renames: unknown[]) => {
+    async (renames: CssRenameVariablesPair[]) => {
       if (!renames?.length) return true;
-      const result = await bridge('renameCssVariables', { projectPath: project.path, renames });
+      const result = await settle(ipc.css.renameVariables({ projectPath: project.path, renames }));
       if (!result.ok) {
         showToast?.(result.error || 'Could not rename that.', 'error');
         await refresh();
@@ -789,13 +743,9 @@ export default function VariablesView({
       }
       // A rename reaches as many files as mention the name, so its inverse is
       // not a file to put back — it is the same rename read backwards.
-      const back = renames.map((row) => {
-        const from = row && typeof row === 'object' && 'from' in row ? row.from : undefined;
-        const to = row && typeof row === 'object' && 'to' in row ? row.to : undefined;
-        return { from: to, to: from };
-      });
-      const apply = async (list: unknown[]) => {
-        await bridge('renameCssVariables', { projectPath: project.path, renames: list });
+      const back = renames.map(({ from, to }) => ({ from: to, to: from }));
+      const apply = async (list: CssRenameVariablesPair[]) => {
+        await settle(ipc.css.renameVariables({ projectPath: project.path, renames: list }));
         await refresh();
       };
       onRecordUndo?.({
@@ -814,14 +764,10 @@ export default function VariablesView({
   // so unlike a variable's name this reaches exactly one place.
   const retitleOnce = useCallback(
     async (block: VarBlock, title: string) => {
-      const result = await bridge('setCssSectionTitle', {
-        projectPath: project.path,
-        file: file?.rel,
-        start: block.titleStart,
-        end: block.titleEnd,
-        expect: block.title,
-        title,
-      });
+      const span = headingSpan(file?.rel, block);
+      const result = span
+        ? await settle(ipc.css.setSectionTitle({ ...span, title }))
+        : { ok: false as const, error: '' };
       if (!result.ok) {
         showToast?.(result.error || 'Could not rename that.', 'error');
         await refresh();
@@ -851,14 +797,19 @@ export default function VariablesView({
   const duplicateSection = useCallback(
     async (block: VarBlock) => {
       const anchor = block.rows.map((row) => row.cells.find(Boolean)).find(Boolean);
-      await writeWithUndo(file?.rel, 'the group', async () => {
-        const result = await bridge('addCssSection', {
-          projectPath: project.path,
-          file: file?.rel,
-          selector: anchor?.selector,
+      const rel = file?.rel;
+      if (!rel || !anchor) {
+        showToast?.('Could not duplicate that.', 'error');
+        await refresh();
+        return;
+      }
+      await writeWithUndo(rel, 'the group', async () => {
+        const result = await settle(ipc.css.addSection({
+          file: rel,
+          selector: anchor.selector,
           title: `${block.title} copy`,
-          at: block.titleStart,
-        });
+          ...(block.titleStart != null && { at: block.titleStart }),
+        }));
         if (!result.ok) showToast?.(result.error || 'Could not duplicate that.', 'error');
         await refresh();
         return result.ok;
@@ -871,14 +822,14 @@ export default function VariablesView({
   // the group above, which is what removing a line between two runs does.
   const deleteSection = useCallback(
     async (block: VarBlock) => {
-      await writeWithUndo(file?.rel, 'deleting the group', async () => {
-        const result = await bridge('removeCssSection', {
-          projectPath: project.path,
-          file: file?.rel,
-          start: block.titleStart,
-          end: block.titleEnd,
-          expect: block.title,
-        });
+      const span = headingSpan(file?.rel, block);
+      if (!span) {
+        showToast?.('Could not delete that.', 'error');
+        await refresh();
+        return;
+      }
+      await writeWithUndo(span.file, 'deleting the group', async () => {
+        const result = await settle(ipc.css.removeSection(span));
         if (!result.ok) showToast?.(result.error || 'Could not delete that.', 'error');
         await refresh();
         return result.ok;
@@ -1109,7 +1060,7 @@ export function dropPlan(slots: DropSlot[] | null | undefined, from: number, to:
   return { kind: 'rows', moves: movesForDrop(slots, from, to) };
 }
 
-export function movesForDrop(slots: DropSlot[] | null | undefined, from: number, to: number): VarMove[] {
+export function movesForDrop(slots: DropSlot[] | null | undefined, from: number, to: number): CssMoveVariableEdit[] {
   const source = slots?.[from];
   if (!source || !slots || source.kind !== 'row') return [];
   // The next thing in the sheet that is a line in the file: a variable, or a
@@ -1125,7 +1076,7 @@ export function movesForDrop(slots: DropSlot[] | null | undefined, from: number,
   }
   if (landing?.kind === 'row' && landing.row === source.row) return [];
   return source.row.cells
-    .map((cell, index): VarMove | null => {
+    .map((cell, index): CssMoveVariableEdit | null => {
       if (!cell) return null;
       // A heading is a place in the text rather than a name to land in front of.
       // Only a heading the panel read out of a comment HAS such a place; the
@@ -1148,7 +1099,7 @@ export function movesForDrop(slots: DropSlot[] | null | undefined, from: number,
       // Landing in front of nothing is the end of the rule.
       return { file: cell.file, selector: cell.selector, name: cell.name, target: target ? target.name : null };
     })
-    .filter((m): m is VarMove => m != null);
+    .filter((m): m is CssMoveVariableEdit => m != null);
 }
 
 // A name you can rename by clicking it.
@@ -1244,7 +1195,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   onMove: (slots: DropSlot[], from: number, to: number) => void | Promise<void>;
   onMoveGroup: (list: VarBlock[], from: number, to: number) => void | Promise<void>;
   onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>;
-  onRename: (renames: unknown[]) => void | Promise<void | boolean>;
+  onRename: (renames: CssRenameVariablesPair[]) => void | Promise<void | boolean>;
   onRetitle: (block: VarBlock, title: string) => void | Promise<void | boolean>;
   onDuplicateSection: (block: VarBlock) => void | Promise<void>;
   onDeleteSection: (block: VarBlock) => void | Promise<void>;
@@ -1450,7 +1401,7 @@ function sectionPrefix(block: VarBlock): string | null {
 // Renaming one row: in a table of modes the row is one name declared in several
 // rules, so it is a single rename; in a matrix the row is one property of every
 // column (`--h1-size`, `--h2-size`), so it is one rename per column.
-function rowRenames(block: VarBlock, row: VarRow, typed: string): unknown[] {
+function rowRenames(block: VarBlock, row: VarRow, typed: string): CssRenameVariablesPair[] {
   const next = typed.trim().replace(/^--/, '');
   if (!next) return [];
   if (block.kind === 'matrix') {
@@ -1472,7 +1423,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
   group: StyleGroup;
   onSave: (cell: VarCell, next: string) => void | Promise<void>;
   onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>;
-  onRename: (renames: unknown[]) => void | Promise<void | boolean>;
+  onRename: (renames: CssRenameVariablesPair[]) => void | Promise<void | boolean>;
   onRetitle: (block: VarBlock, title: string) => void | Promise<void | boolean>;
   onDuplicateSection: (block: VarBlock) => void | Promise<void>;
   onDeleteSection: (block: VarBlock) => void | Promise<void>;

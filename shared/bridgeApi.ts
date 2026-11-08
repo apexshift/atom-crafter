@@ -41,18 +41,6 @@ import type {
   CmsCreateResult,
   CmsUsageResult,
   CmsMetaResult,
-  CssVariablesResult,
-  CssMutationResult,
-  CssProjectPath,
-  CssSetVariableEdit,
-  CssAddVariableEdit,
-  CssMoveVariableEdit,
-  CssMoveSectionEdit,
-  CssSectionTitleEdit,
-  CssRemoveSectionEdit,
-  CssMoveHeadingEdit,
-  CssAddSectionEdit,
-  CssRenameVariablesPair,
   ContentCollectionsResult,
   ContentNameRequest,
   ContentEntriesResult,
@@ -176,15 +164,15 @@ export interface AvbBridge {
   contentConfig: (payload?: unknown) => Promise<unknown>;
 
   // Variables (CSS custom properties)
-  cssVariables: (projectPath?: string) => Promise<CssVariablesResult>;
-  setCssVariable: (edit: CssSetVariableEdit) => Promise<CssMutationResult>;
-  moveCssVariables: (payload: CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> }) => Promise<CssMutationResult>;
-  addCssVariables: (payload: CssProjectPath & { adds: CssAddVariableEdit[] }) => Promise<CssMutationResult>;
-  renameCssVariables: (payload: CssProjectPath & { renames?: CssRenameVariablesPair[] | null }) => Promise<CssMutationResult>;
-  setCssSectionTitle: (edit: CssSectionTitleEdit) => Promise<CssMutationResult>;
-  removeCssSection: (edit: CssRemoveSectionEdit) => Promise<CssMutationResult>;
-  addCssSection: (edit: CssAddSectionEdit) => Promise<CssMutationResult>;
-  moveCssHeading: (edit: CssMoveHeadingEdit) => Promise<CssMutationResult>;
+  cssVariables: Invoke<'css:variables'>;
+  setCssVariable: Invoke<'css:setVariable'>;
+  moveCssVariables: Invoke<'css:moveVariables'>;
+  addCssVariables: Invoke<'css:addVariables'>;
+  renameCssVariables: Invoke<'css:renameVariables'>;
+  setCssSectionTitle: Invoke<'css:setSectionTitle'>;
+  removeCssSection: Invoke<'css:removeSection'>;
+  addCssSection: Invoke<'css:addSection'>;
+  moveCssHeading: Invoke<'css:moveHeading'>;
   onCssChanged: (cb: () => void) => () => void;
 
   contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;

@@ -10,17 +10,12 @@ import path from 'node:path';
 import { ipcMain } from 'electron';
 import { assertInProject } from './assertInProject.ts';
 import * as cssVars from './cssVars.ts';
+import { handle } from './ipcHandle.ts';
+import type { CssMutationResult } from '../shared/ipcContracts.ts';
 import { markSelfWrite } from './watch.ts';
 
-type CssWriteResult = ReturnType<typeof cssVars.addVariable>;
-type AddVariableEdit = Parameters<typeof cssVars.addVariable>[1];
-type MoveVariableEdit = Parameters<typeof cssVars.moveVariable>[1];
-type MoveSectionEdit = Parameters<typeof cssVars.moveSection>[1];
-type SectionTitleEdit = Parameters<typeof cssVars.setSectionTitle>[1];
-type RemoveSectionEdit = Parameters<typeof cssVars.removeSection>[1];
-type MoveHeadingEdit = Parameters<typeof cssVars.moveHeading>[1];
-type AddSectionEdit = Parameters<typeof cssVars.addSection>[1];
-type SetVariableEdit = Parameters<typeof cssVars.setVariable>[1];
+// Wire shapes live in shared IpcChannels; only the main-side rename edit
+// (which adds markWrite) is derived here.
 type RenameVariablesEdit = Parameters<typeof cssVars.renameVariables>[1];
 
 type Send = (channel: string, payload?: unknown) => void;
@@ -151,7 +146,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // Every CSS custom property in the project, grouped the way the stylesheets
   // themselves group them — see cssVars.ts for what "the way" means.
-  ipcMain.handle('css:variables', async () => {
+  handle('css:variables', async () => {
     const root = requireRoot();
     try {
       return cssVars.readVariables(root);
@@ -164,9 +159,9 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // A variable added at the bottom of a group. One call carries several: a row in
   // a table of modes is one name in every mode, and a row in a family is one
   // property of every member.
-  ipcMain.handle('css:addVariables', async (_e, { adds }: { adds?: AddVariableEdit[] }) => {
+  handle('css:addVariables', async ({ adds }) => {
     const root = requireRoot();
-    let last: CssWriteResult = { ok: true };
+    let last: CssMutationResult = { ok: true };
     for (const add of adds || []) {
       markSelfWrite(path.resolve(root, add.file));
       last = cssVars.addVariable(root, add);
@@ -178,11 +173,11 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // A row dragged to a new place: the declaration moves inside its rule, which is
   // where the order actually lives.
-  ipcMain.handle(
+  handle(
     'css:moveVariables',
-    async (_e, { moves }: { moves?: Array<MoveVariableEdit | MoveSectionEdit> }) => {
+    async ({ moves }) => {
       const root = requireRoot();
-      let last: CssWriteResult = { ok: true };
+      let last: CssMutationResult = { ok: true };
       for (const move of moves || []) {
         markSelfWrite(path.resolve(root, move.file));
         // A group carries its heading and every line under it; a row is one line.
@@ -196,7 +191,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // A heading that is a comment rather than a shared name: renaming it rewrites
   // the comment, in place, the same way a value is written.
-  ipcMain.handle('css:setSectionTitle', async (_e, edit: SectionTitleEdit) => {
+  handle('css:setSectionTitle', async (edit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.setSectionTitle(root, edit);
@@ -206,7 +201,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // A heading is a line between declarations: removing it joins the runs either
   // side, and adding one splits them.
-  ipcMain.handle('css:removeSection', async (_e, edit: RemoveSectionEdit) => {
+  handle('css:removeSection', async (edit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.removeSection(root, edit);
@@ -214,7 +209,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     return result;
   });
 
-  ipcMain.handle('css:moveHeading', async (_e, edit: MoveHeadingEdit) => {
+  handle('css:moveHeading', async (edit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.moveHeading(root, edit);
@@ -222,7 +217,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     return result;
   });
 
-  ipcMain.handle('css:addSection', async (_e, edit: AddSectionEdit) => {
+  handle('css:addSection', async (edit) => {
     const root = requireRoot();
     markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.addSection(root, edit);
@@ -233,9 +228,9 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // Renaming reaches every file that mentions the name, so it is one call rather
   // than one per file: the panel says which names become which, and either all of
   // them move or none does.
-  ipcMain.handle(
+  handle(
     'css:renameVariables',
-    async (_e, { renames }: { renames?: RenameVariablesEdit['renames'] }) => {
+    async ({ renames }) => {
       const root = requireRoot();
       const edit: RenameVariablesEdit = { markWrite: markSelfWrite };
       if (renames !== undefined) edit.renames = renames;
@@ -248,7 +243,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // One value, replaced where it sits. The old value is sent back with the new
   // one: if the file no longer says what the panel was showing, somebody else has
   // edited it and the offsets are meaningless.
-  ipcMain.handle('css:setVariable', async (_e, edit: SetVariableEdit) => {
+  handle('css:setVariable', async (edit) => {
     const root = requireRoot();
     const abs = path.resolve(root, edit.file);
     markSelfWrite(abs);

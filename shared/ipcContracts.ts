@@ -333,12 +333,31 @@ export type CssVariablesResult = {
   [key: string]: unknown;
 };
 
-/** Domain result from css:* mutation handlers (`{ ok: true }` / `{ ok: false, error }`). */
-export type CssMutationResult = {
-  ok: boolean;
-  error?: string;
-  [key: string]: unknown;
+/** Domain result from css:* mutation handlers — promoted from electron/cssVars.ts (#688 D6b). */
+export type CssMutationOk = {
+  ok: true;
+  /** The file no longer says what the panel was showing; offsets are void. */
+  stale?: boolean;
+  changed?: boolean;
+  name?: string;
+  title?: string;
+  files?: number;
+  occurrences?: number;
+  error?: undefined;
 };
+export type CssMutationFail = {
+  ok: false;
+  stale?: boolean;
+  error: string;
+  changed?: undefined;
+  name?: undefined;
+  title?: undefined;
+  files?: undefined;
+  occurrences?: undefined;
+};
+export type CssMutationResult = CssMutationOk | CssMutationFail;
+/** css:variables takes the project path for symmetry; the handler reads requireRoot(). */
+export type CssVariablesRequest = string | undefined;
 
 export type StyleFileInfo = {
   path: string;
@@ -458,6 +477,16 @@ export type IpcChannels = {
   'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
   'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
   'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
+
+  'css:variables':       { req: CssVariablesRequest;       res: CssVariablesResult };
+  'css:setVariable':     { req: CssSetVariableEdit;        res: CssMutationResult };
+  'css:moveVariables':   { req: CssMoveVariablesRequest;   res: CssMutationResult };
+  'css:addVariables':    { req: CssAddVariablesRequest;    res: CssMutationResult };
+  'css:renameVariables': { req: CssRenameVariablesRequest; res: CssMutationResult };
+  'css:setSectionTitle': { req: CssSectionTitleEdit;       res: CssMutationResult };
+  'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
+  'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
+  'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
 };
 
 export type IpcChannel = keyof IpcChannels;
@@ -485,7 +514,7 @@ export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsa
 export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
 export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };
 
-// CSS edit envelopes — promoted from electron/cssVars.ts local interfaces.
+// CSS edit envelopes — the only declaration; electron/cssVars.ts imports these (#688 D6b).
 // #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
 export type CssSetVariableEdit = {
   file: string;
@@ -543,6 +572,9 @@ export type CssAddSectionEdit = {
   at?: number;
 };
 export type CssRenameVariablesPair = { from: string; to: string };
+export type CssMoveVariablesRequest = CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> };
+export type CssAddVariablesRequest = CssProjectPath & { adds: CssAddVariableEdit[] };
+export type CssRenameVariablesRequest = CssProjectPath & { renames?: CssRenameVariablesPair[] | null };
 
 // WordPress connector
 export type WpContentTypeRef = { restBase: string; label: string };

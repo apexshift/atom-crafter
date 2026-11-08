@@ -49,6 +49,23 @@ if (process.isMainFrame) {
     | 'movePage' | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
   >;
 
+  const cssVariables = {
+    cssVariables: relay('css:variables'),
+    setCssVariable: relay('css:setVariable'),
+    moveCssVariables: relay('css:moveVariables'),
+    addCssVariables: relay('css:addVariables'),
+    renameCssVariables: relay('css:renameVariables'),
+    setCssSectionTitle: relay('css:setSectionTitle'),
+    removeCssSection: relay('css:removeSection'),
+    addCssSection: relay('css:addSection'),
+    moveCssHeading: relay('css:moveHeading'),
+  } satisfies Pick<
+    AvbBridge,
+    | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
+    | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
+    | 'addCssSection' | 'moveCssHeading'
+  >;
+
   contextBridge.exposeInMainWorld('bridge', {
     platform: process.platform,
 
@@ -123,15 +140,7 @@ if (process.isMainFrame) {
     cmsMeta: invoke('cms:meta'),
     contentConfig: invoke('content:config'),
     // Variables (CSS custom properties)
-    cssVariables: invoke('css:variables'),
-    setCssVariable: invoke('css:setVariable'),
-    moveCssVariables: invoke('css:moveVariables'),
-    addCssVariables: invoke('css:addVariables'),
-    renameCssVariables: invoke('css:renameVariables'),
-    setCssSectionTitle: invoke('css:setSectionTitle'),
-    removeCssSection: invoke('css:removeSection'),
-    addCssSection: invoke('css:addSection'),
-    moveCssHeading: invoke('css:moveHeading'),
+    ...cssVariables,
     onCssChanged: (cb: () => void) => {
       const listener = () => cb();
       ipcRenderer.on('css:changed', listener);
