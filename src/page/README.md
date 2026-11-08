@@ -29,11 +29,11 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
 - **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
   `pageState` (the current model or raw source + `editable`/`dirty` flags),
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
-  `pageModel.ts` mutation in `applyMutation`, which pushes a history snapshot,
-  applies the result, surfaces any toast, and schedules a save. Also exposes
-  `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
-  code-dock writes) via an explicit `{ undo, redo }` pair rather than a
-  snapshot.
+  `pageModel.ts` mutation in `applyMutation`, which pushes an `UndoCommand`
+  restoring the previous/next model, applies the result, surfaces any toast,
+  and schedules a save. Also exposes `pushCommand`/`undo`/`redo` for edits
+  made *outside* the model (e.g. code-dock writes). The stack holds only
+  `UndoCommand`s, so undo and redo follow one path.
 - **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
   (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
   `applyMutation`, page repository, etc.) as explicit call-time arguments — no
@@ -101,12 +101,12 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `resolveChunks`/`chunkFile` in `electron/pages.ts`); `removeNode` and
   `duplicateNode` both refuse them with an explicit toast pointing at the code
   editor instead.
-- **History snapshots are model references, not deep clones.** Because
+- **Page edits hold model references, not deep clones.** Because
   `PageModel` trees are already immutable (Mutative gives you a new root per
-  mutation), `usePageModel`'s undo stack just stacks previous roots by
-  reference — cheap even for large trees. Non-model edits (raw source, or
-  external actions like a rename) go through `pushCommand`'s explicit
-  `undo`/`redo` pair instead of a snapshot.
+  mutation), the command `applyMutation` / `setSource` pushes closes over the
+  before/after roots (or source strings) by reference — cheap even for large
+  trees. `dropPageHistory` removes these page commands on page switch; other
+  commands (style-file writes, renames) stay.
 - **Coalescing.** Rapid edits sharing a `coalesceKey` within 800ms collapse
   into a single undo step (typing in a text field, dragging a style-panel
   slider); anything without a key (structural edits — move, delete, change
