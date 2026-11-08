@@ -12,10 +12,36 @@ integration; see the "Naming" section below before it trips you up.
 ## Entry point
 
 [`index.tsx`](./index.tsx) just re-exports [`EmbedEditor.tsx`](./EmbedEditor.tsx),
-the panel's root component (large — it owns scan state, selector
-resolution, breakpoint/state/context switching, and the write paths). It
-renders [`StyleCard.tsx`](./StyleCard.tsx), which lays out the panel and
-renders every section below, using:
+the panel's root component. It is a host: it composes one hook per concern
+and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls them:
+
+- [`useSaveState.ts`](./useSaveState.ts) — busy flag, save error, fallback notice,
+  and page-embed edits held while a component is open.
+- [`useEditTarget.ts`](./useEditTarget.ts) — what is being edited: picked selector,
+  query context, interaction state.
+- [`useNativeModel.ts`](./useNativeModel.ts) — the element's native class styles,
+  their reads, and the serialized native write primitives.
+- [`useClassSync.ts`](./useClassSync.ts) — hides just-removed classes, re-resolves
+  when classes change, puts a typed lone class on the element.
+- [`useEmbedScan.ts`](./useEmbedScan.ts) — resolves the selection against the
+  embeds and keeps that view fresh; [`useEmbedContent.ts`](./useEmbedContent.ts)
+  reads the embeds themselves.
+- [`useStyleContexts.ts`](./useStyleContexts.ts) — the contexts an element can be
+  edited in, and following the canvas breakpoint.
+- [`useRuleEdits.ts`](./useRuleEdits.ts) — writes to an existing embed rule.
+- [`useSelectorChoice.ts`](./useSelectorChoice.ts) and
+  [`useSelectorChips.ts`](./useSelectorChips.ts) — choosing the active selector,
+  the chip list, and the styled default for a new element.
+- [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker.
+- [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
+  and which layer an edit lands in.
+- [`useBreakpointDots.ts`](./useBreakpointDots.ts) — writes the breakpoints that
+  differ to the style store for the canvas's magenta dots.
+- [`useStyleWrites.ts`](./useStyleWrites.ts) — where `setProp` / `clearProp` /
+  `liveSetProp` send an edit.
+- [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
+
+StyleCard lays out the panel and renders every section below, using:
 
 - [`SelectorPicker.tsx`](./SelectorPicker.tsx) — the selector chip well and input.
 - [`QueryForms.tsx`](./QueryForms.tsx) — the add-query and rename-query forms, and

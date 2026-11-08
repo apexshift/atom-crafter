@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { useRemovedClasses, withoutClasses } from '../src/style-panel/EmbedEditor.tsx';
+import { useRemovedClasses, withoutClasses } from '../src/style-panel/useClassSync.ts';
 import { setHost } from '../src/style-panel/lib/host.ts';
 import type { ElementSnapshot } from '../src/style-panel/lib/types.ts';
 function Probe() {

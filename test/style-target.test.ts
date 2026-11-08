@@ -99,8 +99,9 @@ describe('style-target — layout, component instance, no canvas', () => {
     const noTag = [cls('card_component'), cls('is-featured')];
     expect(target(noTag) === '.card_component', ['a tagless element still targets its first class', target(noTag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const editor = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'EmbedEditor.tsx'), 'utf8');
-    expect(/const next = defaultSelectorTokens\(tokens\)/.test(editor), 'the panel defaults through it').toBe(true);
-    expect(/const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(editor), 'and the upgrade still searches every class').toBe(true);
+    const choice = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'useSelectorChoice.ts'), 'utf8');
+    expect(/const next = defaultSelectorTokens\(tokens\)/.test(choice), 'the panel defaults through it').toBe(true);
+    const chips = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'useSelectorChips.ts'), 'utf8');
+    expect(/const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(chips), 'and the upgrade still searches every class').toBe(true);
   });
 });

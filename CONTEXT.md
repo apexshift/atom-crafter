@@ -366,7 +366,7 @@ _Avoid_: HostState (the old singleton name, now a deprecated alias)
 The Zustand store at `src/style-panel/useStyleStore.ts` that is the authoritative source
 of truth for style panel host state. `StylePanel` writes into it during its render (not
 in an effect) so `EmbedEditor` sees current host data before its own effects run.
-`EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`.
+`EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`, from `useBreakpointDots`.
 All other host fields are written only by the host (`StylePanel`, `VariablesView`).
 
 **Host reader**:
