@@ -10,3 +10,6 @@ export type UndoCommand = {
   undo: () => void | Promise<void>;
   redo: () => void | Promise<void>;
 };
+
+/** Wraps a page edit so its one history step covers more (convert's file, #724). */
+export type UndoExtender = (edit: UndoCommand) => UndoCommand;

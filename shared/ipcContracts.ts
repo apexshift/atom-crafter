@@ -508,7 +508,8 @@ export type ComponentCreateRequest = {
   props?: string[];
   blank?: boolean;
 };
-export type ComponentCreateResult = { path: string; rel: string; name: string };
+/** `text` is exactly what was written — convert's undo compares against it (#724). */
+export type ComponentCreateResult = { path: string; rel: string; name: string; text: string };
 export type ComponentUsageKind = 'page' | 'layout' | 'component' | 'file';
 export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsageKind; count: number };
 export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };

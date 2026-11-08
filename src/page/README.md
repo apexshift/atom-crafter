@@ -46,6 +46,11 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   - `structureEdits.ts` — node-level mutations (add class, set asset prop,
     insert/copy/paste component, change kind, change layout)
   - `convertToComponent.ts` — convert a selection to a new component file
+  - `componentFileUndo.ts` — convert's one undo step: restore the markup,
+    then delete the created file only if it still holds the bytes we wrote
+    and nothing else imports it (else keep + toast); redo recreates it only
+    when missing. `src/canvas/convertUndo.ts` binds it to the real repo as
+    `applyMutation`'s `extendUndo`
   - `unlinkComponent.ts` — inline a component instance
   - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
   - `applyDockSource.ts` — code-dock Apply: on an editable page, write raw,

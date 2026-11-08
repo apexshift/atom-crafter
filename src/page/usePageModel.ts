@@ -28,7 +28,7 @@ import {
   type LayoutChoice,
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
-import type { UndoCommand } from './history.ts';
+import type { UndoCommand, UndoExtender } from './history.ts';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
 export type PersistSource = (path: string, source: string) => Promise<void>;
@@ -288,13 +288,21 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   // A page edit (tree or source) as a command: undo restores what was there
   // before, redo what the edit produced. Same coalescing as any command.
+  // `extend` wraps the edit so one step can cover more than the page (convert
+  // also undoes the file it created, #724); the result is still a page edit.
   const pushPageEdit = useCallback(
-    (before: PageSnapshot, after: PageSnapshot, coalesceKey: string | null) => {
-      const entry = recordCommand({
+    (
+      before: PageSnapshot,
+      after: PageSnapshot,
+      coalesceKey: string | null,
+      extend?: UndoExtender
+    ) => {
+      const edit: UndoCommand = {
         coalesceKey,
         undo: () => applySnapshot(before),
         redo: () => applySnapshot(after),
-      }, true);
+      };
+      const entry = recordCommand(extend ? extend(edit) : edit, true);
       pageCommandsRef.current.add(entry);
     },
     [recordCommand, applySnapshot]
@@ -303,7 +311,12 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const applyMutation = useCallback(
     (
       run: (model: PageModel) => MutationResult,
-      opts: { immediate?: boolean | 'live'; coalesceKey?: string | null; nodeId?: string } = {}
+      opts: {
+        immediate?: boolean | 'live';
+        coalesceKey?: string | null;
+        nodeId?: string;
+        extendUndo?: UndoExtender;
+      } = {}
     ) => {
       const state = pageStateRef.current;
       if (!state?.editable || !state.model) return;
@@ -313,7 +326,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         return;
       }
       const next = { ...state, model: result.model, dirty: true };
-      pushPageEdit(snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null);
+      pushPageEdit(snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
       pageStateRef.current = next;
       setPageState(next);
       if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
