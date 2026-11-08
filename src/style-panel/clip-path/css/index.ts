@@ -9,7 +9,7 @@
 //   svg           pasted SVG markup → shape() or polygon
 //
 // Only what the view needs is exported here; the rest stays internal to the package.
-// Pointer math and writes stay in the view.
+// Pointer math lives in ../pointer; writes stay in the view.
 export {
   type ClipShape,
   type CornerName,

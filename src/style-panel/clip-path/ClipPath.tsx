@@ -22,7 +22,6 @@ import {
   DEFAULT_SHAPE_SCALE_OPTIONS,
   DEFAULT_SHAPE_SCALE_VARIABLE_NAME,
   DEFAULT_SHAPE_VALUE,
-  distanceSquared,
   formatClipPath,
   formatCodeValue,
   formatCssCoordinateValue,
@@ -70,33 +69,58 @@ import {
   splitTopLevelWhitespace,
   SVG_POINT_EPSILON,
 } from './css'
+import {
+  boundsClose,
+  type CanvasHandleBounds,
+  type DragShapeOptions,
+  type DragTarget,
+  emptySnapGuides,
+  handleFromDragTarget,
+  handleKey,
+  handleListIncludes,
+  handlesMatch,
+  type HandleTarget,
+  insetBox,
+  type InsetModifierMode,
+  insetModifierModeFromKeys,
+  type InsetRadiusMode,
+  type InsetSide,
+  insetSideForHandle,
+  type InsetSideMode,
+  isInsetHandle,
+  isInsetHandleAffected,
+  isPolygonPointHandle,
+  type KeyboardModifiers,
+  mergeSnapGuides,
+  moveContainModel,
+  normalizeSnapGuides,
+  offsetDuplicatePoint,
+  oppositeCorner,
+  oppositeInsetSide,
+  pointAlignmentGuides,
+  pointInRect,
+  pointsNearlyEqual,
+  type PolygonDisplayProjection,
+  polygonHandleDisplayPoint,
+  previousSurvivingPolygonIndex,
+  rectFromPoints,
+  remapPolygonIndexAfterDelete,
+  resizeContainModel,
+  type SelectionRect,
+  SHAPE_OFFSET_TRAVEL_EPSILON,
+  type ShapeContainModel,
+  shapeResizeAnchorScale,
+  type ShapeResizeCorner,
+  shapeResizeCornerPoint,
+  shapeSnapGuidesForBounds,
+  snapDragPointForTarget,
+  type SnapGuides,
+  snappedShapeMoveDelta,
+  uniqueHandles,
+  updatePercentShapeForDrag,
+} from './pointer'
 type CssUnitPoint = { x: CssUnitValue; y: CssUnitValue }
-type InsetSide = 'top' | 'right' | 'bottom' | 'left'
-type InsetSideMode = 'single' | 'opposite' | 'all'
-type InsetRadiusMode = 'single' | 'all' | 'opposite'
-type InsetModifierMode = 'single' | 'opposite' | 'all'
-type KeyboardModifiers = { altKey: boolean; shiftKey: boolean; radiusUnlocked?: boolean }
 type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
-
-type HandleTarget =
-  | { kind: 'polygon-point'; index: number }
-  | { kind: 'circle-center' }
-  | { kind: 'circle-radius' }
-  | { kind: 'ellipse-center' }
-  | { kind: 'ellipse-rx' }
-  | { kind: 'ellipse-ry' }
-  | { kind: 'inset-top' }
-  | { kind: 'inset-right' }
-  | { kind: 'inset-bottom' }
-  | { kind: 'inset-left' }
-  | { kind: 'inset-radius'; corner: CornerName }
-
-type DragTarget = HandleTarget & {
-  before: ClipShape
-  polygonPointIndexes?: number[]
-  optionDuplicated?: boolean
-  dragOrigin?: { pointer: Point; handle: Point }
-}
 
 type StyleHandle = {
   readonly id?: string
@@ -148,15 +172,6 @@ type StyleLookupDiagnostic = {
   id?: string | null
 }
 type CanvasSize = { width: number; height: number }
-type CanvasHandleBounds = { minX: number; maxX: number; minY: number; maxY: number }
-type BoundsSide = 'left' | 'right' | 'top' | 'bottom'
-type PolygonDisplayEdge = 'prev' | 'next'
-type PolygonDisplayProjection = { side: BoundsSide; edge: PolygonDisplayEdge }
-type SelectionRect = { left: number; top: number; width: number; height: number }
-type SnapGuides = { x: number[]; y: number[] }
-type SnapAxisResult = { value: number; guide: number | null }
-type SnapPointResult = { point: Point; guides: SnapGuides }
-type ShapeResizeCorner = CornerName
 type PolygonSelectionDrag = {
   pointerId: number
   start: Point
@@ -184,17 +199,6 @@ type ShapeOffsetCoordinate = {
   span: number
   sizeVar: string
   offsetVar: string
-}
-type ShapeContainModel = {
-  points: Array<{ ux: number; uy: number }>
-  wu: number
-  hu: number
-  size: number
-  ol: number
-  ot: number
-  sizeVar: string
-  offsetLeftVar: string
-  offsetTopVar: string
 }
 type ClipPathStyleOrigin = 'none' | 'current' | 'inherited'
 type SelectionReadOptions = {
@@ -229,17 +233,13 @@ const SHAPE_CONTAIN_PROPERTY = '--moden-clip-path-shape-contain'
 const SHAPE_SCALE_VARIABLE_PLACEHOLDER = '--size'
 const SHAPE_OFFSET_LEFT_VARIABLE_PLACEHOLDER = '--offset-left'
 const SHAPE_OFFSET_TOP_VARIABLE_PLACEHOLDER = '--offset-top'
-const SHAPE_OFFSET_TRAVEL_EPSILON = 0.0001
 const HISTORY_LIMIT = 100
 const HANDLE_SIZE_PX = 12
 const KEYBOARD_STEP = 1
 const KEYBOARD_FAST_STEP = 10
 const KEYBOARD_REPEAT_DELAY_MS = 300
 const KEYBOARD_REPEAT_MS = 60
-const EDGE_SNAP_DISTANCE = 2.5
-const SNAP_GUIDE_ALIGNMENT_EPSILON = 0.1
 const SELECTION_DRAG_THRESHOLD_PX = 4
-const DUPLICATE_POINT_OFFSET = 4
 const ARROW_KEYS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 const CLIP_PATH_DEBUG = false
 
@@ -272,442 +272,11 @@ function formatShapeVariableName(value: string) {
   return body ? `--${body}` : ''
 }
 
-function emptySnapGuides(): SnapGuides {
-  return { x: [], y: [] }
-}
-
-function addSnapGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number) {
-  if (guides[axis].some((guide) => Math.abs(guide - value) < 0.01)) return
-  guides[axis].push(value)
-}
-
-function snapAxisToAnchors(value: number, anchors: number[], _startValue?: number): SnapAxisResult {
-  let closest = value
-  let guide: number | null = null
-  let closestDistance = EDGE_SNAP_DISTANCE
-
-  anchors.forEach((anchor) => {
-    const distance = Math.abs(value - anchor)
-    if (distance <= closestDistance) {
-      closest = anchor
-      guide = anchor
-      closestDistance = distance
-    }
-  })
-
-  return { value: closest, guide }
-}
-
-function snapPointToAnchors(
-  x: number,
-  y: number,
-  xAnchors: number[],
-  yAnchors: number[],
-  start?: Point,
-): SnapPointResult {
-  const snappedX = snapAxisToAnchors(x, xAnchors, start?.x)
-  const snappedY = snapAxisToAnchors(y, yAnchors, start?.y)
-  const guides = emptySnapGuides()
-
-  if (snappedX.guide !== null) addSnapGuide(guides, 'x', snappedX.guide)
-  if (snappedY.guide !== null) addSnapGuide(guides, 'y', snappedY.guide)
-
-  return {
-    point: { x: snappedX.value, y: snappedY.value },
-    guides,
-  }
-}
-
-function pointAlignmentGuides(point: Point, xAnchors: number[], yAnchors: number[]) {
-  const guides = emptySnapGuides()
-
-  xAnchors.forEach((anchor) => {
-    if (Math.abs(point.x - anchor) <= SNAP_GUIDE_ALIGNMENT_EPSILON) {
-      addSnapGuide(guides, 'x', anchor)
-    }
-  })
-  yAnchors.forEach((anchor) => {
-    if (Math.abs(point.y - anchor) <= SNAP_GUIDE_ALIGNMENT_EPSILON) {
-      addSnapGuide(guides, 'y', anchor)
-    }
-  })
-
-  return guides
-}
-
-function mergeSnapGuides(...items: SnapGuides[]) {
-  const merged = emptySnapGuides()
-
-  items.forEach((guides) => {
-    guides.x.forEach((value) => addSnapGuide(merged, 'x', value))
-    guides.y.forEach((value) => addSnapGuide(merged, 'y', value))
-  })
-
-  return merged
-}
-
-function normalizeSnapGuides(guides: SnapGuides): SnapGuides | null {
-  const x = guides.x.filter((value, index, values) => values.findIndex((item) => Math.abs(item - value) < 0.01) === index)
-  const y = guides.y.filter((value, index, values) => values.findIndex((item) => Math.abs(item - value) < 0.01) === index)
-  return x.length || y.length ? { x, y } : null
-}
-
-function rectFromPoints(a: Point, b: Point): SelectionRect {
-  const left = Math.min(a.x, b.x)
-  const top = Math.min(a.y, b.y)
-  return {
-    left,
-    top,
-    width: Math.max(a.x, b.x) - left,
-    height: Math.max(a.y, b.y) - top,
-  }
-}
-
-function pointInRect(point: Point, rect: SelectionRect) {
-  return point.x >= rect.left &&
-    point.x <= rect.left + rect.width &&
-    point.y >= rect.top &&
-    point.y <= rect.top + rect.height
-}
-
-function addShapeSnapCandidate(
-  candidates: Array<{ delta: number; distance: number; guide: number }>,
-  current: number,
-  next: number,
-  target: number,
-  delta: number,
-  sticky: boolean,
-) {
-  const distance = Math.abs(next - target)
-  if (distance <= EDGE_SNAP_DISTANCE && (sticky || Math.abs(current - target) > SNAP_GUIDE_ALIGNMENT_EPSILON)) {
-    candidates.push({ delta, distance, guide: target })
-  }
-}
-
-function addAlignedShapeGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number, targets: number[]) {
-  targets.forEach((target) => {
-    if (Math.abs(value - target) <= SNAP_GUIDE_ALIGNMENT_EPSILON) {
-      addSnapGuide(guides, axis, target)
-    }
-  })
-}
-
-function shapeSnapGuidesForBounds(bounds: SelectionRect) {
-  const guides = emptySnapGuides()
-  const right = bounds.left + bounds.width
-  const bottom = bounds.top + bounds.height
-  const centerX = bounds.left + bounds.width / 2
-  const centerY = bounds.top + bounds.height / 2
-
-  addAlignedShapeGuide(guides, 'x', bounds.left, [0])
-  addAlignedShapeGuide(guides, 'x', right, [100])
-  addAlignedShapeGuide(guides, 'x', centerX, [0, 50, 100])
-  addAlignedShapeGuide(guides, 'y', bounds.top, [0])
-  addAlignedShapeGuide(guides, 'y', bottom, [100])
-  addAlignedShapeGuide(guides, 'y', centerY, [0, 50, 100])
-
-  return guides
-}
-
-function snappedShapeMoveDelta(bounds: SelectionRect, dx: number, dy: number, options: { sticky?: boolean } = {}) {
-  const sticky = options.sticky ?? false
-  const centerX = bounds.left + bounds.width / 2
-  const centerY = bounds.top + bounds.height / 2
-  const right = bounds.left + bounds.width
-  const bottom = bounds.top + bounds.height
-  const xCandidates: Array<{ delta: number; distance: number; guide: number }> = []
-  const yCandidates: Array<{ delta: number; distance: number; guide: number }> = []
-
-  addShapeSnapCandidate(xCandidates, bounds.left, bounds.left + dx, 0, -bounds.left, sticky)
-  addShapeSnapCandidate(xCandidates, right, right + dx, 100, 100 - right, sticky)
-  ;[0, 50, 100].forEach((target) => {
-    addShapeSnapCandidate(xCandidates, centerX, centerX + dx, target, target - centerX, sticky)
-  })
-
-  addShapeSnapCandidate(yCandidates, bounds.top, bounds.top + dy, 0, -bounds.top, sticky)
-  addShapeSnapCandidate(yCandidates, bottom, bottom + dy, 100, 100 - bottom, sticky)
-  ;[0, 50, 100].forEach((target) => {
-    addShapeSnapCandidate(yCandidates, centerY, centerY + dy, target, target - centerY, sticky)
-  })
-
-  const closest = (candidates: Array<{ delta: number; distance: number; guide: number }>, fallback: number) => (
-    candidates.sort((a, b) => a.distance - b.distance)[0] || { delta: fallback, distance: Infinity, guide: NaN }
-  )
-  const xSnap = closest(xCandidates, dx)
-  const ySnap = closest(yCandidates, dy)
-  const snappedBounds = {
-    ...bounds,
-    left: bounds.left + xSnap.delta,
-    top: bounds.top + ySnap.delta,
-  }
-  const guides = shapeSnapGuidesForBounds(snappedBounds)
-
-  return {
-    dx: xSnap.delta,
-    dy: ySnap.delta,
-    guides,
-  }
-}
-
-function boundsClose(a: CanvasHandleBounds | null, b: CanvasHandleBounds) {
-  return Boolean(a &&
-    Math.abs(a.minX - b.minX) < 0.1 &&
-    Math.abs(a.maxX - b.maxX) < 0.1 &&
-    Math.abs(a.minY - b.minY) < 0.1 &&
-    Math.abs(a.maxY - b.maxY) < 0.1)
-}
-
-function pointInBounds(point: Point, bounds: CanvasHandleBounds) {
-  return point.x >= bounds.minX &&
-    point.x <= bounds.maxX &&
-    point.y >= bounds.minY &&
-    point.y <= bounds.maxY
-}
-
-function pointsNearlyEqual(a: Point, b: Point) {
-  return Math.abs(a.x - b.x) < 0.1 && Math.abs(a.y - b.y) < 0.1
-}
-
-function outsideBoundsSides(point: Point, bounds: CanvasHandleBounds) {
-  const sides: BoundsSide[] = []
-  if (point.y < bounds.minY) sides.push('top')
-  if (point.y > bounds.maxY) sides.push('bottom')
-  if (point.x < bounds.minX) sides.push('left')
-  if (point.x > bounds.maxX) sides.push('right')
-  return sides
-}
-
-function addUniqueIntersection(
-  intersections: Array<{ point: Point; side: BoundsSide }>,
-  intersection: { point: Point; side: BoundsSide },
-) {
-  if (intersections.some((item) => (
-    item.side === intersection.side &&
-    Math.abs(item.point.x - intersection.point.x) < 0.01 &&
-    Math.abs(item.point.y - intersection.point.y) < 0.01
-  ))) return
-  intersections.push(intersection)
-}
-
-function segmentBoundsIntersections(a: Point, b: Point, bounds: CanvasHandleBounds) {
-  const intersections: Array<{ point: Point; side: BoundsSide }> = []
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const addAtT = (t: number, side: BoundsSide) => {
-    if (t < 0 || t > 1) return
-    const point = { x: a.x + dx * t, y: a.y + dy * t }
-    if (pointInBounds(point, bounds)) addUniqueIntersection(intersections, { point, side })
-  }
-
-  if (Math.abs(dx) > 0.0001) {
-    addAtT((bounds.minX - a.x) / dx, 'left')
-    addAtT((bounds.maxX - a.x) / dx, 'right')
-  }
-  if (Math.abs(dy) > 0.0001) {
-    addAtT((bounds.minY - a.y) / dy, 'top')
-    addAtT((bounds.maxY - a.y) / dy, 'bottom')
-  }
-
-  return intersections
-}
-
-function closestPolygonProjection(
-  candidates: Array<{ point: Point; edge: PolygonDisplayEdge; side: BoundsSide }>,
-  target: Point,
-) {
-  return candidates.reduce((closest, candidate) => (
-    distanceSquared(candidate.point, target) < distanceSquared(closest.point, target) ? candidate : closest
-  ))
-}
-
-function polygonHandleDisplayPoint(
-  points: Point[],
-  index: number,
-  bounds: CanvasHandleBounds | null,
-  preferred?: PolygonDisplayProjection,
-): { point: Point; projection: PolygonDisplayProjection | null } {
-  const point = points[index]
-  if (!point) return { point: { x: 0, y: 0 }, projection: null }
-  if (!bounds || pointInBounds(point, bounds)) return { point, projection: null }
-
-  const prev = points[(index - 1 + points.length) % points.length]
-  const next = points[(index + 1) % points.length]
-  const sides = outsideBoundsSides(point, bounds)
-  const incomingIntersections = segmentBoundsIntersections(prev, point, bounds)
-  const outgoingIntersections = segmentBoundsIntersections(point, next, bounds)
-  const candidatesForSide = (side: BoundsSide) => [
-    ...incomingIntersections
-      .filter((intersection) => intersection.side === side)
-      .map((intersection) => ({ point: intersection.point, side, edge: 'prev' as const })),
-    ...outgoingIntersections
-      .filter((intersection) => intersection.side === side)
-      .map((intersection) => ({ point: intersection.point, side, edge: 'next' as const })),
-  ]
-
-  if (preferred && sides.includes(preferred.side)) {
-    const preferredCandidate = candidatesForSide(preferred.side).find((candidate) => candidate.edge === preferred.edge)
-    if (preferredCandidate) {
-      return { point: preferredCandidate.point, projection: preferred }
-    }
-  }
-
-  for (const side of sides) {
-    const candidates = candidatesForSide(side)
-    if (candidates.length) {
-      const closest = closestPolygonProjection(candidates, point)
-      return { point: closest.point, projection: { side, edge: closest.edge } }
-    }
-  }
-
-  const allCandidates = [
-    ...incomingIntersections.map((intersection) => ({ point: intersection.point, side: intersection.side, edge: 'prev' as const })),
-    ...outgoingIntersections.map((intersection) => ({ point: intersection.point, side: intersection.side, edge: 'next' as const })),
-  ]
-  if (allCandidates.length) {
-    const closest = closestPolygonProjection(allCandidates, point)
-    return { point: closest.point, projection: { side: closest.side, edge: closest.edge } }
-  }
-
-  return {
-    point: {
-      x: clampValue(point.x, bounds.minX, bounds.maxX),
-      y: clampValue(point.y, bounds.minY, bounds.maxY),
-    },
-    projection: null,
-  }
-}
-
-function snapDragPointForTarget(shape: ClipShape, target: DragTarget, x: number, y: number): SnapPointResult {
-  const start = target.dragOrigin?.handle
-  if (
-    (target.kind === 'circle-center' && (shape.kind === 'circle' || (shape.kind === 'raw' && shape.editable?.kind === 'circle'))) ||
-    (target.kind === 'ellipse-center' && (shape.kind === 'ellipse' || (shape.kind === 'raw' && shape.editable?.kind === 'ellipse')))
-  ) {
-    return snapPointToAnchors(x, y, [0, 50, 100], [0, 50, 100])
-  }
-
-  if (shape.kind === 'inset' && target.kind === 'inset-radius') {
-    const { x0, y0, x1, y1, width, height } = insetBox(shape)
-    return snapPointToAnchors(
-      x,
-      y,
-      [0, x0, x0 + width / 2, 50, x1, 100],
-      [0, y0, y0 + height / 2, 50, y1, 100],
-      start,
-    )
-  }
-
-  return snapPointToAnchors(x, y, [0, 50, 100], [0, 50, 100], start)
-}
-
-function offsetDuplicatePoint(point: Point) {
-  const dx = point.x + DUPLICATE_POINT_OFFSET <= 100 ? DUPLICATE_POINT_OFFSET : -DUPLICATE_POINT_OFFSET
-  const dy = point.y + DUPLICATE_POINT_OFFSET <= 100 ? DUPLICATE_POINT_OFFSET : -DUPLICATE_POINT_OFFSET
-  return {
-    x: clampValue(point.x + dx, 0, 100),
-    y: clampValue(point.y + dy, 0, 100),
-  }
-}
-
-function oppositeCorner(corner: CornerName): CornerName {
-  if (corner === 'topLeft') return 'bottomRight'
-  if (corner === 'topRight') return 'bottomLeft'
-  if (corner === 'bottomRight') return 'topLeft'
-  return 'topRight'
-}
-
-function oppositeInsetSide(side: InsetSide): InsetSide {
-  if (side === 'top') return 'bottom'
-  if (side === 'right') return 'left'
-  if (side === 'bottom') return 'top'
-  return 'right'
-}
-
-function insetSideForHandle(handle: HandleTarget): InsetSide | null {
-  if (handle.kind === 'inset-top') return 'top'
-  if (handle.kind === 'inset-right') return 'right'
-  if (handle.kind === 'inset-bottom') return 'bottom'
-  if (handle.kind === 'inset-left') return 'left'
-  return null
-}
-
-function insetModifierModeFromKeys(modifiers: KeyboardModifiers): InsetModifierMode {
-  return modifiers.shiftKey ? 'all' : modifiers.altKey ? 'opposite' : 'single'
-}
-
-function isInsetHandle(handle: HandleTarget | null) {
-  return Boolean(handle && (handle.kind === 'inset-radius' || insetSideForHandle(handle)))
-}
-
-function isInsetHandleAffected(activeHandle: HandleTarget | null, candidate: HandleTarget, mode: InsetModifierMode) {
-  if (mode === 'single' || !activeHandle || handlesMatch(activeHandle, candidate)) return false
-
-  if (activeHandle.kind === 'inset-radius' && candidate.kind === 'inset-radius') {
-    return mode === 'all' || candidate.corner === oppositeCorner(activeHandle.corner)
-  }
-
-  const activeSide = insetSideForHandle(activeHandle)
-  const candidateSide = insetSideForHandle(candidate)
-  if (!activeSide || !candidateSide) return false
-
-  return mode === 'all' || candidateSide === oppositeInsetSide(activeSide)
-}
-
 function cornerLabel(corner: CornerName) {
   if (corner === 'topLeft') return 'top left'
   if (corner === 'topRight') return 'top right'
   if (corner === 'bottomRight') return 'bottom right'
   return 'bottom left'
-}
-
-function handlesMatch(a: HandleTarget | null, b: HandleTarget) {
-  if (!a || a.kind !== b.kind) return false
-  if (a.kind === 'polygon-point' && b.kind === 'polygon-point') return a.index === b.index
-  if (a.kind === 'inset-radius' && b.kind === 'inset-radius') return a.corner === b.corner
-  return a.kind !== 'polygon-point' && a.kind !== 'inset-radius'
-}
-
-function isPolygonPointHandle(handle: HandleTarget | null | undefined): handle is Extract<HandleTarget, { kind: 'polygon-point' }> {
-  return handle?.kind === 'polygon-point'
-}
-
-function handleListIncludes(handles: HandleTarget[], handle: HandleTarget) {
-  return handles.some((item) => handlesMatch(item, handle))
-}
-
-function uniqueHandles(handles: HandleTarget[]) {
-  return handles.reduce<HandleTarget[]>((unique, handle) => {
-    if (!handleListIncludes(unique, handle)) unique.push(handle)
-    return unique
-  }, [])
-}
-
-function previousSurvivingPolygonIndex(pointCount: number, deletedIndexes: Set<number>, referenceIndex: number) {
-  for (let offset = 1; offset <= pointCount; offset += 1) {
-    const index = (referenceIndex - offset + pointCount) % pointCount
-    if (!deletedIndexes.has(index)) return index
-  }
-  return null
-}
-
-function remapPolygonIndexAfterDelete(index: number, deletedIndexes: Set<number>) {
-  let deletedBefore = 0
-  deletedIndexes.forEach((deletedIndex) => {
-    if (deletedIndex < index) deletedBefore += 1
-  })
-  return index - deletedBefore
-}
-
-function handleKey(handle: HandleTarget) {
-  if (handle.kind === 'polygon-point') return `${handle.kind}:${handle.index}`
-  if (handle.kind === 'inset-radius') return `${handle.kind}:${handle.corner}`
-  return handle.kind
-}
-
-function handleFromDragTarget(target: DragTarget): HandleTarget {
-  if (target.kind === 'polygon-point') return { kind: target.kind, index: target.index }
-  if (target.kind === 'inset-radius') return { kind: target.kind, corner: target.corner }
-  return { kind: target.kind }
 }
 
 const HANDLE_COLOR_CLASSES = [
@@ -1666,41 +1235,6 @@ function shapeFromContainModel(shape: ShapeFunctionShape, model: ShapeContainMod
   return { ...shape, value: formatShapeValueFromCssSubpaths(remapped) }
 }
 
-// Translate a contain shape by a canvas-space delta by folding it into OL/OT (the geometry is fixed).
-// Offsets are left unclamped so the shape can be moved partially off the container, as before.
-function moveContainModel(model: ShapeContainModel, dx: number, dy: number): ShapeContainModel {
-  const travelX = 100 - model.wu * model.size
-  const travelY = 100 - model.hu * model.size
-  return {
-    ...model,
-    // |travel| ~ 0 means the shape fills the axis and can't be repositioned along it.
-    ol: Math.abs(travelX) > SHAPE_OFFSET_TRAVEL_EPSILON ? model.ol + dx / travelX : model.ol,
-    ot: Math.abs(travelY) > SHAPE_OFFSET_TRAVEL_EPSILON ? model.ot + dy / travelY : model.ot,
-  }
-}
-
-// Uniformly scale a contain shape by writing --size, recomputing OL/OT so the anchor canvas point
-// (opposite corner, or shape center on alt) stays fixed. The shape may grow larger than the
-// container (travel goes negative — the offset then controls which side overflows).
-function resizeContainModel(model: ShapeContainModel, anchor: Point, scale: number): ShapeContainModel {
-  const size = Math.max(0, model.size * scale)
-
-  const bboxWidth = model.wu * model.size
-  const bboxHeight = model.hu * model.size
-  // Anchor's fractional position within the bbox (0 = near edge, 0.5 = center, 1 = far edge).
-  const fx = bboxWidth > SHAPE_OFFSET_TRAVEL_EPSILON ? (anchor.x - model.ol * (100 - bboxWidth)) / bboxWidth : DEFAULT_SHAPE_OFFSET_VALUE
-  const fy = bboxHeight > SHAPE_OFFSET_TRAVEL_EPSILON ? (anchor.y - model.ot * (100 - bboxHeight)) / bboxHeight : DEFAULT_SHAPE_OFFSET_VALUE
-
-  const newTravelX = 100 - model.wu * size
-  const newTravelY = 100 - model.hu * size
-  return {
-    ...model,
-    size,
-    ol: Math.abs(newTravelX) > SHAPE_OFFSET_TRAVEL_EPSILON ? (anchor.x - fx * model.wu * size) / newTravelX : model.ol,
-    ot: Math.abs(newTravelY) > SHAPE_OFFSET_TRAVEL_EPSILON ? (anchor.y - fy * model.hu * size) / newTravelY : model.ot,
-  }
-}
-
 function convertShapeFitMode(
   shape: ShapeFunctionShape,
   fitMode: ShapeFitMode,
@@ -1836,17 +1370,6 @@ function transformShapeCanvasPoints(
     ...shape,
     value: formatShapeValueFromCssSubpaths(transformed),
   }
-}
-
-function shapeResizeCornerPoint(bounds: SelectionRect, corner: ShapeResizeCorner): Point {
-  if (corner === 'topLeft') return { x: bounds.left, y: bounds.top }
-  if (corner === 'topRight') return { x: bounds.left + bounds.width, y: bounds.top }
-  if (corner === 'bottomRight') return { x: bounds.left + bounds.width, y: bounds.top + bounds.height }
-  return { x: bounds.left, y: bounds.top + bounds.height }
-}
-
-function oppositeShapeResizeCorner(corner: ShapeResizeCorner): ShapeResizeCorner {
-  return oppositeCorner(corner)
 }
 
 function shapeFromPastedSvgCache(cache: PastedShapeSvgCache, fitMode: ShapeFitMode) {
@@ -1994,21 +1517,6 @@ function cssUnitValueToken(value: CssUnitValue) {
 
 function cssUnitCalcToken(a: CssUnitValue, operator: '+' | '-', b: CssUnitValue) {
   return `calc(${cssUnitValueToken(a)} ${operator} ${cssUnitValueToken(b)})`
-}
-
-function insetBox(shape: InsetShape) {
-  const x0 = shape.left
-  const y0 = shape.top
-  const x1 = 100 - shape.right
-  const y1 = 100 - shape.bottom
-  return {
-    x0,
-    y0,
-    x1,
-    y1,
-    width: Math.max(0, x1 - x0),
-    height: Math.max(0, y1 - y0),
-  }
 }
 
 function insetRadiusToCanvas(shape: InsetShape, radius: CornerRadius): CornerRadius {
@@ -2260,7 +1768,7 @@ function updateShapeForDrag(
   target: DragTarget,
   x: number,
   y: number,
-  options: { insetSideMode?: InsetSideMode; insetRadiusMode?: InsetRadiusMode; insetRadiusUnlocked?: boolean; ellipseScaleProportional?: boolean; canvas?: HTMLElement | null } = {},
+  options: DragShapeOptions & { canvas?: HTMLElement | null } = {},
 ): ClipShape {
   if (shape.kind === 'none') return shape
 
@@ -2454,135 +1962,7 @@ function updateShapeForDrag(
     }
   }
 
-  if (target.kind === 'polygon-point' && shape.kind === 'polygon') {
-    if (target.before.kind === 'polygon' && target.polygonPointIndexes?.length) {
-      const beforePoint = target.before.points[target.index]
-      if (!beforePoint) return shape
-
-      const selectedIndexes = new Set(target.polygonPointIndexes)
-      const dx = x - beforePoint.x
-      const dy = y - beforePoint.y
-
-      return {
-        kind: 'polygon',
-        points: shape.points.map((point, index) => {
-          const beforeSelectedPoint = target.before.kind === 'polygon' ? target.before.points[index] : null
-          return selectedIndexes.has(index) && beforeSelectedPoint
-            ? { x: beforeSelectedPoint.x + dx, y: beforeSelectedPoint.y + dy }
-            : point
-        }),
-      }
-    }
-
-    return {
-      kind: 'polygon',
-      points: shape.points.map((point, index) => (index === target.index ? { x, y } : point)),
-    }
-  }
-
-  if (target.kind === 'circle-center' && shape.kind === 'circle') {
-    return { ...shape, cx: x, cy: y }
-  }
-
-  if (target.kind === 'circle-radius' && shape.kind === 'circle') {
-    const radius = Math.sqrt((x - shape.cx) ** 2 + (y - shape.cy) ** 2)
-    return { ...shape, radius: Math.max(0, radius) }
-  }
-
-  if (target.kind === 'ellipse-center' && shape.kind === 'ellipse') {
-    return { ...shape, cx: x, cy: y }
-  }
-
-  if (target.kind === 'ellipse-rx' && shape.kind === 'ellipse') {
-    const nextRx = Math.max(0, Math.abs(x - shape.cx))
-    if (options.ellipseScaleProportional && shape.rx > 0) {
-      const scale = nextRx / shape.rx
-      return { ...shape, rx: nextRx, ry: Math.max(0, shape.ry * scale) }
-    }
-    return { ...shape, rx: nextRx }
-  }
-
-  if (target.kind === 'ellipse-ry' && shape.kind === 'ellipse') {
-    const nextRy = Math.max(0, Math.abs(y - shape.cy))
-    if (options.ellipseScaleProportional && shape.ry > 0) {
-      const scale = nextRy / shape.ry
-      return { ...shape, ry: nextRy, rx: Math.max(0, shape.rx * scale) }
-    }
-    return { ...shape, ry: nextRy }
-  }
-
-  if (shape.kind === 'inset') {
-    const insetSideByTarget: Partial<Record<DragTarget['kind'], InsetSide>> = {
-      'inset-top': 'top',
-      'inset-right': 'right',
-      'inset-bottom': 'bottom',
-      'inset-left': 'left',
-    }
-    const side = insetSideByTarget[target.kind]
-
-    if (side) {
-      const value =
-        side === 'top' ? y :
-          side === 'right' ? 100 - x :
-            side === 'bottom' ? 100 - y :
-              x
-      const oppositeSide = oppositeInsetSide(side)
-      const mode = options.insetSideMode || 'single'
-      const next: InsetShape = { ...shape }
-
-      if (mode === 'all') {
-        next.top = value
-        next.right = value
-        next.bottom = value
-        next.left = value
-      } else if (mode === 'opposite') {
-        next[side] = value
-        next[oppositeSide] = value
-      } else {
-        next[side] = value
-      }
-
-      return next
-    }
-  }
-
-  if (target.kind === 'inset-radius' && shape.kind === 'inset') {
-    const { width, height, x1: rightEdge, y1: bottomEdge } = insetBox(shape)
-    const localX = target.corner === 'topRight' || target.corner === 'bottomRight'
-      ? Math.max(0, rightEdge - x)
-      : Math.max(0, x - shape.left)
-    const localY = target.corner === 'bottomRight' || target.corner === 'bottomLeft'
-      ? Math.max(0, bottomEdge - y)
-      : Math.max(0, y - shape.top)
-    const radiusX = width > 0 ? (localX / width) * 100 : 0
-    const radiusY = height > 0 ? (localY / height) * 100 : 0
-    const radiusValue = Math.max(0, (radiusX + radiusY) / 2)
-    const radius = options.insetRadiusUnlocked
-      ? { x: radiusX, y: radiusY }
-      : { x: radiusValue, y: radiusValue }
-    const nextRadii = { ...shape.radii }
-    const setRadius = (corner: CornerName) => {
-      nextRadii[corner] = { ...radius }
-    }
-
-    const insetRadiusMode = options.insetRadiusMode || 'single'
-
-    if (insetRadiusMode === 'all') {
-      CORNERS.forEach(setRadius)
-    } else if (insetRadiusMode === 'opposite') {
-      setRadius(target.corner)
-      setRadius(oppositeCorner(target.corner))
-    } else {
-      setRadius(target.corner)
-    }
-
-    return {
-      ...shape,
-      radii: nextRadii,
-    }
-  }
-
-  return shape
+  return updatePercentShapeForDrag(shape, target, x, y, options)
 }
 
 function isSpaceKey(key: string, code?: string) {
@@ -3927,22 +3307,9 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     }
 
     if (!drag.corner) return null
-    // Resize toward the opposite corner by default (it stays pinned). Hold Option/Alt to resize
-    // from the shape's center instead.
-    const anchor = modifiers.altKey
-      ? {
-          x: drag.bounds.left + drag.bounds.width / 2,
-          y: drag.bounds.top + drag.bounds.height / 2,
-        }
-      : shapeResizeCornerPoint(drag.bounds, oppositeShapeResizeCorner(drag.corner))
-    const startHandle = shapeResizeCornerPoint(drag.bounds, drag.corner)
-    const startVector = { x: startHandle.x - anchor.x, y: startHandle.y - anchor.y }
-    const nextVector = { x: point.x - anchor.x, y: point.y - anchor.y }
-    const startLengthSquared = startVector.x ** 2 + startVector.y ** 2
-    if (startLengthSquared <= SVG_POINT_EPSILON) return null
-
-    const rawScale = ((nextVector.x * startVector.x) + (nextVector.y * startVector.y)) / startLengthSquared
-    const scale = Math.max(0, rawScale)
+    const resize = shapeResizeAnchorScale(drag.bounds, drag.corner, point, modifiers.altKey)
+    if (!resize) return null
+    const { anchor, scale } = resize
     clearSnapGuides()
     if (containModel) {
       return shapeFromContainModel(drag.before, resizeContainModel(containModel, anchor, scale))
