@@ -12,9 +12,19 @@ integration; see the "Naming" section below before it trips you up.
 ## Entry point
 
 [`index.tsx`](./index.tsx) just re-exports [`EmbedEditor.tsx`](./EmbedEditor.tsx),
-the panel's root component (very large — it owns scan state, selector
-picking, breakpoint/state/context switching, and renders every section
-below). It takes no props: it reads ambient app state pushed in through
+the panel's root component (large — it owns scan state, selector
+resolution, breakpoint/state/context switching, and the write paths). It
+renders [`StyleCard.tsx`](./StyleCard.tsx), which lays out the panel and
+renders every section below, using:
+
+- [`SelectorPicker.tsx`](./SelectorPicker.tsx) — the selector chip well and input.
+- [`QueryForms.tsx`](./QueryForms.tsx) — the add-query and rename-query forms, and
+  the query suggestions they offer.
+- [`DeclarationRows.tsx`](./DeclarationRows.tsx) — the value field, property
+  autocomplete, add-property row and resolved property row.
+- [`ProvenancePopover.tsx`](./ProvenancePopover.tsx) — which selectors set a property.
+
+EmbedEditor takes no props: it reads ambient app state pushed in through
 [`lib/host.ts`](./lib/host.ts) (current project, page model, selection) —
 a holdover from when it read a Webflow Designer global directly.
 

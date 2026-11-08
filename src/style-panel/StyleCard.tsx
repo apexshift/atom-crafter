@@ -1,0 +1,383 @@
+// consumer: style-panel style card — the selector picker, source and context
+// dropdowns, registered style sections and declaration rows for one element.
+// Provides StylePanelContext to the sections (ADR-0011).
+import { useCallback, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import CodeEditor from '../ui/CodeEditor'
+import Select from '../ui/Select'
+import ElementTokenPicker from './ElementTokenPicker'
+import './loadStyleSections'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
+import SectionBlock from '../ui/SectionBlock'
+import { groupProps } from './lib/sections'
+import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey, StyleContext } from './lib/resolved'
+import { BREAKPOINTS } from './lib/native-styles'
+import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
+import { queryKey } from './lib/css'
+import type { EmbedDoc } from './lib/embed-sources'
+import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
+import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
+import { StylePanelContext } from './StylePanelContext'
+import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
+import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
+import { AddPropertyRow, ResolvedRow } from './DeclarationRows'
+import { ProvenancePopover } from './ProvenancePopover'
+
+// Reads the project's own breakpoint list (#210), not a fixed default-id
+// switch, so a breakpoint added through the manager popover (#211) shows
+// its own icon here too — the same catalog id the canvas button resolves.
+function breakpointIcon(id: BreakpointId | null): ReactNode {
+  if (id == null) return undefined
+  const bp = BREAKPOINTS.find((b) => b.id === id)
+  if (!bp) return undefined
+  const Icon = breakpointIconComponentFor(bp)
+  return <Icon />
+}
+
+// One entry in the source dropdown: the Webflow class layer, or a specific embed.
+// `value` is 'native' or the embed's key; `marked` dots embeds that already carry
+// a rule for this element; `fromComponent` flags a component-shared embed.
+export type SourceOption = {
+  value: string
+  label: string
+  marked?: boolean
+  fromComponent?: boolean
+  /** A non-selectable component subheader grouping the embeds beneath it. */
+  heading?: boolean
+  /** Nested under a component subheader (indented in the list). */
+  indent?: boolean
+  /** Full name shown on the closed trigger (e.g. "Global Styles #1"), while the
+   *  list row stays the group-scoped "Embed #1". */
+  triggerLabel?: string
+}
+
+export function StyleCard({
+  snapshot,
+  selectedNames,
+  selectedSelector,
+  activePicked,
+  onSelectNames,
+  resolved,
+  contexts,
+  contextInfos,
+  context,
+  onContext,
+  onAddQuery,
+  onRenameQuery,
+  queryUses,
+  sourceLabel,
+  querySuggestions,
+  selectors,
+  suggestions,
+  activeSelector,
+  onSelectActive,
+  onDeselect,
+  onAddSelector,
+  sourceValue,
+  sourceOptions,
+  onSourceChange,
+  sourceNote,
+  nativeStyleName,
+  loading,
+  resolving,
+  busy,
+  pending,
+  setProp,
+  clearProp,
+  liveSetProp,
+  onSelectSelector,
+  onAdd,
+  rawOpen,
+  onToggleRaw,
+  onSaveRaw,
+  onRemoveRule,
+  sourceSel,
+  currentBreakpoint,
+  effectiveSource,
+  embedList,
+}: {
+  snapshot: ElementSnapshot | undefined
+  selectedNames: string[]
+  selectedSelector: string
+  activePicked: boolean
+  onSelectNames: (names: string[]) => void
+  resolved: ResolvedStyle
+  contexts: StyleContext[]
+  contextInfos: ContextInfo[]
+  context: ContextKey
+  onContext: (context: ContextKey) => void
+  onAddQuery: (query: string, mode: 'wrap' | 'nest') => void
+  onRenameQuery: (from: string, to: string) => void
+  /** How many blocks in the source stylesheet each query is written in — the
+   *  queries it's possible to rename from here, and how much a rename touches. */
+  queryUses: Map<string, number>
+  sourceLabel: string
+  querySuggestions: QuerySuggestion[]
+  selectors: MatchedSelector[]
+  suggestions: SelectorSuggestion[]
+  activeSelector: string
+  onSelectActive: (selector: string) => void
+  onDeselect: () => void
+  onAddSelector: (selector: string) => void
+  sourceValue: string
+  sourceOptions: SourceOption[]
+  onSourceChange: (value: string) => void
+  sourceNote: string | null
+  nativeStyleName: string | null
+  /** Still fetching embeds — show a spinner in place of the source picker. */
+  loading: boolean
+  /** Still working out which selectors style this element — the well says so
+   *  rather than reading as "none". */
+  resolving: boolean
+  busy: boolean
+  pending: boolean
+  setProp: (prop: string, value: string, important: boolean) => void
+  clearProp: (prop: string | string[]) => void
+  liveSetProp: (prop: string, value: string | null, important: boolean) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+  onAdd: (prop: string, value: string, important: boolean) => void
+  rawOpen: boolean
+  onToggleRaw: () => void
+  onSaveRaw: (rule: ParsedRule, css: string) => void
+  onRemoveRule: (rule: ParsedRule) => void
+  sourceSel: string | null
+  currentBreakpoint: BreakpointId
+  effectiveSource: SourceKey
+  embedList: EmbedDoc[]
+}) {
+  const selectedRule = resolved.selectedRule
+  // Whether the "Add query" form is open (below the context dropdown).
+  const [addingQuery, setAddingQuery] = useState(false)
+  // The query being renamed, if any — same slot as the add form, one at a time.
+  const [editingQuery, setEditingQuery] = useState<string | null>(null)
+  // The open provenance popover: which prop + the clicked label's rect (so the
+  // popover anchors to the bottom of that label, not a fixed corner of the card).
+  const [provenance, setProvenance] = useState<{ prop: string; rect: DOMRect } | null>(null)
+  // When the popover is closed by pressing its own trigger label again, that
+  // label's click must not re-open it — this holds that prop so openProvenance
+  // skips the reopen once (toggle).
+  const suppressProvenance = useRef<string | null>(null)
+  const openProvenance = useCallback((prop: string, rect: DOMRect) => {
+    if (suppressProvenance.current === prop) { suppressProvenance.current = null; return }
+    suppressProvenance.current = null
+    setProvenance({ prop, rect })
+  }, [])
+  const closeProvenance = useCallback(() => setProvenance(null), [])
+  const suppressProvenanceReopen = useCallback((prop: string) => { suppressProvenance.current = prop }, [])
+  const [rawDraft, setRawDraft] = useState('')
+
+  const beginRaw = () => {
+    if (!selectedRule) return
+    setRawDraft(selectedRule.node.toString())
+    onToggleRaw()
+  }
+
+  const read = (prop: string) => resolved.props.get(prop)
+
+  const panelCtxValue = useMemo(() => ({
+    read, busy, setProp, clearProp, liveSetProp,
+    onProvenance: openProvenance, onSelectSelector,
+    activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList,
+  }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList])
+
+  // Registry order + visibility drive the section list; groupProps only buckets props.
+  const registrySections = StyleSectionRegistry.getSections(panelCtxValue)
+  const groups = groupProps(
+    [...resolved.props.keys()],
+    [...registrySections.map(e => e.id), 'other'],
+  )
+  const groupById = new Map(groups.map(g => [g.def.id, g]))
+
+  return (
+    <StylePanelContext.Provider value={panelCtxValue}>
+    <div className="embed-editor_rule u-surface-surface">
+      {/* The query/context selector leads the panel (and sticks to the top on
+          scroll); its "Add query" option opens the form right below it. */}
+      <div className="embed-editor_head">
+      <div className="embed-editor_switchers">
+        {/* Always shown (even with only "Base") for a stable panel layout. The last
+            option opens a form to add a custom query to the current selector. */}
+        {contexts.length > 0 ? (
+          <Select
+            className="embed-editor_context-select"
+            value={context}
+            options={[
+              ...contexts.map((ctx) => {
+                // Editable when this stylesheet is where the query is written. A
+                // row can be here for a query held in some other file (or for a
+                // native breakpoint, which is no at-rule at all) — nothing to
+                // rename there, so no pencil. A nested chain's own query is its
+                // last link; the ones before it are rows of their own.
+                const query = (ctx.embedAtContext || '').split(' › ').pop() || ''
+                const uses = queryUses.get(queryKey(query)) ?? 0
+                return {
+                  value: ctx.key,
+                  label: ctx.label,
+                  icon: breakpointIcon(ctx.breakpoint),
+                  marked: contextInfos.find((info) => info.key === ctx.key)?.hasStyles ?? false,
+                  action: uses > 0
+                    ? { icon: <PencilIcon />, label: `Edit ${query}`, onSelect: () => { setAddingQuery(false); setEditingQuery(query) } }
+                    : undefined,
+                }
+              }),
+              { value: ADD_QUERY, label: 'Add query', icon: <PlusIcon /> },
+            ]}
+            onChange={(next) => { if (next === ADD_QUERY) { setEditingQuery(null); setAddingQuery(true) } else onContext(next) }}
+            ariaLabel="Style context"
+          />
+        ) : null}
+      </div>
+      {addingQuery ? (
+        <AddQueryForm
+          canNest={activeSelector.length > 0}
+          suggestions={querySuggestions}
+          onCancel={() => setAddingQuery(false)}
+          onAdd={(query, mode) => { setAddingQuery(false); onAddQuery(query, mode) }}
+        />
+      ) : null}
+      {editingQuery ? (
+        <EditQueryForm
+          query={editingQuery}
+          uses={queryUses.get(queryKey(editingQuery)) ?? 0}
+          sourceLabel={sourceLabel}
+          suggestions={querySuggestions}
+          onCancel={() => setEditingQuery(null)}
+          onRename={(from, to) => { setEditingQuery(null); onRenameQuery(from, to) }}
+        />
+      ) : null}
+      <div className="embed-editor_selector">
+        <div className="embed-editor_selector-box">
+          {snapshot ? (
+            <ElementTokenPicker snapshot={snapshot} selected={selectedNames} onChange={(names) => onSelectNames(names)} />
+          ) : (
+            <div className="embed-editor_element-id is-empty">No element selected</div>
+          )}
+          {/* Right-aligned slot the save indicator portals into — sits on the
+              `div.test` row (see SaveIndicator). */}
+          <span id="embed-editor_save-slot" className="embed-editor_selector-save" />
+        </div>
+      </div>
+
+      {/* Every selector that styles this element — click to edit it (like a combo
+          class); the input adds a new one (native for a class[:state], embed for a
+          complex selector). Replaces the old None/Hover/Focus/Active switch. */}
+      <SelectorPicker
+        selectors={selectors}
+        suggestions={suggestions}
+        activeSelector={activeSelector}
+        activePicked={activePicked}
+        busy={busy}
+        loading={resolving}
+        onSelect={onSelectActive}
+        onDeselect={onDeselect}
+        onAdd={onAddSelector}
+      />
+      {/* Where edits go, as a compact text link: the Webflow class style or a
+          specific embed (page embeds listed in cascade order). Sits under the
+          selector input, mirroring the reference layout. */}
+      <div className="embed-editor_selector-head">
+        <div className="embed-editor_source-picker">
+          <span className="embed-editor_source-prefix">Add custom styles in:</span>
+          {/* Always rendered so it's openable while embeds are still fetching — it
+              lists whatever's loaded so far (Webflow + page embeds); component
+              embeds fill in as they arrive, flagged by the spinner beside it. */}
+          <Select
+            variant="link"
+            searchable
+            searchPlaceholder="Search embeds…"
+            className="embed-editor_source-link"
+            value={sourceValue}
+            options={sourceOptions.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+              marked: opt.heading ? false : (opt.marked ?? false),
+              heading: opt.heading,
+              indent: opt.indent,
+              triggerLabel: opt.triggerLabel,
+              icon: opt.heading ? <ComponentIcon /> : <EmbedCodeIcon />,
+              // Trigger tag: component embeds show the component icon in green,
+              // page-level embeds the embed icon in blue.
+              triggerIcon: opt.fromComponent ? <ComponentIcon /> : <EmbedCodeIcon />,
+              tone: opt.fromComponent ? 'component' : 'embed',
+            }))}
+            onChange={(next) => onSourceChange(next)}
+            ariaLabel="Style source — the Webflow class or embed edits go to"
+          />
+          {loading ? (
+            <span className="embed-editor_source-loading" title="Fetching embeds…" aria-live="polite">
+              <CssSpinnerIcon className="embed-editor_source-spinner" />
+            </span>
+          ) : null}
+        </div>
+        {pending ? (
+          <span className="embed-editor_unsaved" title="Not yet saved — applies when you exit the component">Unsaved</span>
+        ) : null}
+      </div>
+      </div>
+      {sourceNote ? <p className="embed-editor_source-note">{sourceNote}</p> : null}
+
+      {rawOpen && selectedRule ? (
+        <div className="embed-editor_rule-edit">
+          <CodeEditor
+            value={rawDraft}
+            language="css"
+            ariaLabel={`CSS for ${selectedRule.selectorText}`}
+            onChange={setRawDraft}
+            className="embed-editor_rule-code"
+          />
+          <div className="embed-editor_rule-actions">
+            <button className="u-button is-ghost is-small" type="button" onClick={onToggleRaw} disabled={busy}>Cancel</button>
+            <button className="u-button is-primary is-small" type="button" onClick={() => onSaveRaw(selectedRule, rawDraft)} disabled={busy}>Save rule</button>
+          </div>
+        </div>
+      ) : (
+        <div className="embed-editor_decls">
+          {registrySections.map((entry) => {
+            const group = groupById.get(entry.id)
+            if (!group) return null
+            const mark = group.props.some((prop) => read(prop)?.source === 'selected')
+              ? 'own'
+              : (group.props.length ? 'other' : null)
+            const { component: Comp, headerAction, keyBySelector, controlledProps } = entry
+            const compKey = keyBySelector ? `${entry.id}-${activeSelector}` : entry.id
+            const fallthrough = controlledProps
+              ? group.props.filter((prop) => !controlledProps.has(prop))
+              : []
+
+            return (
+              <SectionBlock key={entry.id} label={group.def.label} mark={mark} headerAction={headerAction?.()}>
+                <Comp key={compKey} />
+                {fallthrough.map((prop) => (
+                  <ResolvedRow key={prop} prop={prop} resolved={resolved.props.get(prop)!} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                ))}
+              </SectionBlock>
+            )
+          })}
+          {(() => {
+            // 'other' / custom properties — not in the registry; always last.
+            const group = groupById.get('other')
+            if (!group) return null
+            const mark = group.props.some((prop) => read(prop)?.source === 'selected')
+              ? 'own'
+              : (group.props.length ? 'other' : null)
+            return (
+              <SectionBlock key="other" label={group.def.label} mark={mark}>
+                {!group.props.length ? (
+                  <p className="embed-editor_decls-empty">No custom properties — add one below.</p>
+                ) : group.props.map((prop) => (
+                  <ResolvedRow key={prop} prop={prop} resolved={resolved.props.get(prop)!} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} onProvenance={openProvenance} onSelectSelector={onSelectSelector} />
+                ))}
+                <AddPropertyRow busy={busy} onAdd={onAdd} />
+              </SectionBlock>
+            )
+          })()}
+        </div>
+      )}
+
+      {provenance && resolved.props.get(provenance.prop) ? (
+        <ProvenancePopover prop={provenance.prop} anchor={provenance.rect} resolved={resolved.props.get(provenance.prop)!} onClose={closeProvenance} onAnchorReclick={suppressProvenanceReopen} onSelectSelector={onSelectSelector} />
+      ) : null}
+    </div>
+    </StylePanelContext.Provider>
+  )
+}

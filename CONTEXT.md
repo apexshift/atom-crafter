@@ -395,7 +395,7 @@ _Avoid_: `HostState` (deprecated alias kept in `host.ts` until lib/ callers migr
 **`StylePanelContext`**:
 The React context at `src/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
 ephemeral UI-local state so sections can read it directly instead of receiving it as
-drilled props. Provided by `StyleCard` (inside EmbedEditor); consumed by sections via
+drilled props. Provided by `StyleCard` (`StyleCard.tsx`, rendered by EmbedEditor); consumed by sections via
 `useStylePanelContext()`. Scope: state that does not survive across mounts and is not
 read outside the style panel. Distinct from `useStyleStore`, which owns host-data that
 survives remounts and is written from outside.

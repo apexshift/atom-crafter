@@ -8,7 +8,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import EmbedEditor, { SelectorPicker } from '../src/style-panel/EmbedEditor.tsx';
+import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
+import { SelectorPicker } from '../src/style-panel/SelectorPicker.tsx';
 import { setHost, type HostNode } from '../src/style-panel/lib/host.ts';
 import { setCanvasFrame } from '../src/canvas/canvasQuery.js';
 
@@ -134,7 +135,7 @@ describe('selector-well — spinner while the scan is running', () => {
       const loading = css.slice(css.indexOf('.embed-editor_selector-loading {'));
       expect(/min-height:\s*var\(\s*--embed-editor_chip-h\s*\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const src = fs.readFileSync(
-        path.join(__dirname, '..', 'src', 'style-panel', 'EmbedEditor.tsx'),
+        path.join(__dirname, '..', 'src', 'style-panel', 'SelectorPicker.tsx'),
         'utf8'
       );
       const check_ = src.slice(src.indexOf('embed-editor_globals-check'));
