@@ -7,7 +7,7 @@
 //   drag     percent-shape handle drags; shape() contain move/resize and resize anchor/scale
 //
 // Only what the view needs is exported here; the rest stays internal to the package.
-// The view calls these during drags; it still owns the canvas (DOM unit conversion) and writes.
+// The view calls these during drags; it still owns the canvas (DOM unit conversion). Writes live in ../write.
 export {
   type CanvasHandleBounds,
   type DragTarget,

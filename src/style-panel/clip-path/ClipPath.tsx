@@ -2,10 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CodeEditor, { type CodeEditorTokenHighlight } from '../../ui/CodeEditor'
 import SegmentedControl from '../components/SegmentedControl'
-import ClassPicker from '../components/ClassPicker'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
-import { TabletIcon, MobileLandscapeIcon, PhoneIcon, DesktopIcon, RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
+import { RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
 import {
   clampValue,
   type ClipShape,
@@ -117,58 +116,10 @@ import {
   uniqueHandles,
   updatePercentShapeForDrag,
 } from './pointer'
+import { type ClipPathWriter, createClipPathWriter } from './write'
 type CssUnitPoint = { x: CssUnitValue; y: CssUnitValue }
 type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
 
-type StyleHandle = {
-  readonly id?: string
-  getName?: () => Promise<string>
-  setProperty?: (k: string, v: string, options?: StyleTargetOptions) => Promise<null | void>
-  getProperty?: (k: string, options?: StyleTargetOptions) => Promise<string | null | undefined>
-  getProperties?: (options?: StyleTargetOptions) => Promise<Record<string, unknown> | null | undefined>
-  removeProperty?: (k: string, options?: StyleTargetOptions) => Promise<null | void>
-  getParent?: () => Promise<StyleHandle | null>
-}
-type ElementAttributeHandle = { name?: unknown; value?: unknown }
-type ElementStyleSource = {
-  readonly id?: unknown
-  getStyles?: () => Promise<Array<StyleHandle | null> | null>
-  getStyle?: () => Promise<StyleHandle | null>
-  getAttributeValue?: (name: string) => Promise<unknown>
-  getResolvedAttributeValue?: (name: string) => Promise<unknown>
-  getAttributes?: () => Promise<Array<ElementAttributeHandle> | null>
-  getResolvedAttributes?: () => Promise<Array<ElementAttributeHandle> | null>
-  getCustomAttribute?: (name: string) => Promise<unknown>
-  getAllCustomAttributes?: () => Promise<Array<ElementAttributeHandle> | null>
-}
-type WebflowStyleLookup = {
-  getStyleByName?: (nameOrPath: string | string[]) => Promise<StyleHandle | null>
-  getAllStyles?: () => Promise<StyleHandle[]>
-}
-type WebflowStyleEditor = WebflowStyleLookup & {
-  createStyle?: (name: string, options?: { parent?: StyleHandle }) => Promise<StyleHandle>
-}
-type WebflowSelectionApi = WebflowStyleLookup & {
-  getSelectedElement?: () => Promise<unknown | null>
-}
-type BreakpointId = 'xxl' | 'xl' | 'large' | 'main' | 'medium' | 'small' | 'tiny'
-type StyleTargetOptions = { breakpoint?: BreakpointId }
-type WebflowBreakpointApi = {
-  getMediaQuery?: () => Promise<BreakpointId>
-  subscribe?: {
-    (event: 'selectedelement', callback: (element: unknown | null) => void): (() => void) | undefined
-    (event: 'mediaquery', callback: (breakpoint: BreakpointId) => void): (() => void) | undefined
-  }
-}
-type StylePropertyRead = { value: string; breakpoint: BreakpointId }
-type StyleLookupDiagnostic = {
-  candidate: string | string[]
-  source: 'getStyleByName' | 'getAllStyles'
-  timedOut?: boolean
-  found: boolean
-  path?: string[]
-  id?: string | null
-}
 type CanvasSize = { width: number; height: number }
 type PolygonSelectionDrag = {
   pointerId: number
@@ -198,11 +149,7 @@ type ShapeOffsetCoordinate = {
   sizeVar: string
   offsetVar: string
 }
-type ClipPathStyleOrigin = 'none' | 'current' | 'inherited'
-type SelectionReadOptions = {
-  force?: boolean
-  resetStyle?: boolean
-}
+type ClipPathStyleOrigin = 'none' | 'current'
 type PastedShapeSvgCache = {
   source: string
   stretch: ShapeFunctionShape
@@ -211,23 +158,6 @@ type PastedShapeSvgCache = {
 type ShortcutHelpItem = { keys: string; description: string }
 type ShortcutHelpGroup = { title: string; items: ShortcutHelpItem[] }
 
-const BREAKPOINT_LABELS: Record<BreakpointId, string> = {
-  xxl: '1920px and up',
-  xl: '1440px and up',
-  large: '1280px and up',
-  main: 'Desktop',
-  medium: 'Tablet',
-  small: 'Mobile landscape',
-  tiny: 'Mobile portrait',
-}
-
-const WRITE_THROTTLE_MS = 60
-const STYLE_REFRESH_MS = 500
-const STYLE_LOOKUP_TIMEOUT_MS = 250
-const STYLE_PATH_LOOKUP_TIMEOUT_MS = 300
-const STYLE_PROPERTY_LOOKUP_TIMEOUT_MS = 750
-const SHAPE_STRETCH_PROPERTY = '--moden-clip-path-shape-stretch'
-const SHAPE_CONTAIN_PROPERTY = '--moden-clip-path-shape-contain'
 const SHAPE_SCALE_VARIABLE_PLACEHOLDER = '--size'
 const SHAPE_OFFSET_LEFT_VARIABLE_PLACEHOLDER = '--offset-left'
 const SHAPE_OFFSET_TOP_VARIABLE_PLACEHOLDER = '--offset-top'
@@ -239,7 +169,6 @@ const KEYBOARD_REPEAT_DELAY_MS = 300
 const KEYBOARD_REPEAT_MS = 60
 const SELECTION_DRAG_THRESHOLD_PX = 4
 const ARROW_KEYS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
-const CLIP_PATH_DEBUG = false
 
 function formatCssCoordinateValueForPreview(value: CssCoordinateValue, axis?: 'x' | 'y', size?: CanvasSize) {
   const formatted = formatCssCoordinateValue(value)
@@ -1717,13 +1646,6 @@ function rawEditableHandleCssPoint(editable: RawEditableClipPath, handle: Handle
   return null
 }
 
-function BreakpointIcon({ breakpoint }: { breakpoint: BreakpointId }) {
-  if (breakpoint === 'medium') return <TabletIcon className="clip-path_source-icon" />
-  if (breakpoint === 'small') return <MobileLandscapeIcon className="clip-path_source-icon" />
-  if (breakpoint === 'tiny') return <PhoneIcon className="clip-path_source-icon" />
-  return <DesktopIcon className="clip-path_source-icon" />
-}
-
 function PresetIcon({ shape }: { shape: ClipShape }) {
   if (shape.kind === 'none') {
     return (
@@ -2160,612 +2082,19 @@ function updateShapeForKeyboard(
   return { shape }
 }
 
-async function writePastedShapeMetadata(style: StyleHandle, cache: PastedShapeSvgCache | null, options?: StyleTargetOptions) {
-  const writeProperty = async (property: string, nextValue: string) => {
-    try {
-      await style.setProperty?.(property, nextValue, options)
-    } catch {
-      // Some Webflow style handles may reject custom properties.
-    }
-  }
-
-  const removeProperty = async (property: string) => {
-    try {
-      await style.removeProperty?.(property, options)
-    } catch {
-      // Metadata is only an enhancement for restoring the fit toggle.
-    }
-  }
-
-  if (!cache) {
-    await Promise.all([
-      removeProperty(SHAPE_STRETCH_PROPERTY),
-      removeProperty(SHAPE_CONTAIN_PROPERTY),
-    ])
-    return
-  }
-
-  await Promise.all([
-    writeProperty(SHAPE_STRETCH_PROPERTY, formatClipPath(cache.stretch)),
-    writeProperty(SHAPE_CONTAIN_PROPERTY, formatClipPath(cache.contain)),
-  ])
-}
-
-async function writeClipPathToStyle(style: StyleHandle, value: string, options: { shapeSvgCache?: PastedShapeSvgCache | null; styleOptions?: StyleTargetOptions } = {}) {
-  const styleOptions = options.styleOptions
-  if (isNoneClipPathValue(value)) {
-    if (styleOptions) {
-      await style.setProperty?.('clip-path', 'none', styleOptions)
-    } else if (style.removeProperty) {
-      await style.removeProperty('clip-path', styleOptions)
-    } else {
-      await style.setProperty?.('clip-path', 'none', styleOptions)
-    }
-
-    await writePastedShapeMetadata(style, null, styleOptions)
-    return
-  }
-
-  await style.setProperty?.('clip-path', value, styleOptions)
-  await writePastedShapeMetadata(style, options.shapeSvgCache || null, styleOptions)
-}
-
-function isStyleHandle(style: StyleHandle | null | undefined): style is StyleHandle {
-  return Boolean(style?.getProperty || style?.getProperties || style?.setProperty || style?.removeProperty)
-}
-
-function debugClipPath(label: string, details?: unknown) {
-  if (!CLIP_PATH_DEBUG) return
-  try {
-    console.log(`[Moden ClipPath debug] ${label}\n${JSON.stringify(details, null, 2)}`)
-  } catch {
-    console.log(`[Moden ClipPath debug] ${label}`, details)
-  }
-}
-
-function canWriteClipPathValue(style: StyleHandle | null | undefined, value: string) {
-  if (!style) return false
-  return isNoneClipPathValue(value)
-    ? Boolean(style.setProperty || style.removeProperty)
-    : Boolean(style.setProperty)
-}
-
-function getStyleHandles(styles: Array<StyleHandle | null> | null | undefined) {
-  return Array.isArray(styles)
-    ? styles.filter(isStyleHandle)
-    : []
-}
-
-function addUniqueStyleHandle(
-  styles: StyleHandle[],
-  style: StyleHandle,
-  seenRefs: Set<StyleHandle>,
-  seenIds: Set<string>,
-) {
-  if (style.id) {
-    if (seenIds.has(style.id)) return
-    seenIds.add(style.id)
-  } else if (seenRefs.has(style)) {
-    return
-  }
-
-  seenRefs.add(style)
-  styles.push(style)
-}
-
-async function readOptional<T>(reader: (() => Promise<T> | undefined) | undefined) {
-  if (!reader) return undefined
-
-  try {
-    return await reader()
-  } catch {
-    return undefined
-  }
-}
-
-async function readOptionalWithTimeout<T>(reader: (() => Promise<T> | undefined) | undefined, timeoutMs: number) {
-  if (!reader) return undefined
-
-  let timeoutId: number | null = null
-  try {
-    return await Promise.race([
-      reader(),
-      new Promise<undefined>((resolve) => {
-        timeoutId = window.setTimeout(() => resolve(undefined), timeoutMs)
-      }),
-    ])
-  } catch {
-    return undefined
-  } finally {
-    if (timeoutId !== null) {
-      window.clearTimeout(timeoutId)
-    }
-  }
-}
-
-function selectedElementKey(element: unknown) {
-  if (!element || typeof element !== 'object') return null
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const id = (element as ElementStyleSource).id
-  if (!id) return null
-  if (typeof id === 'string') return id
-
-  try {
-    return JSON.stringify(id)
-  } catch {
-    return String(id)
-  }
-}
-
-function addStyleHandles(
-  styles: StyleHandle[],
-  nextStyles: Array<StyleHandle | null> | null | undefined,
-  seenRefs: Set<StyleHandle>,
-  seenIds: Set<string>,
-) {
-  getStyleHandles(nextStyles).forEach((style) => {
-    addUniqueStyleHandle(styles, style, seenRefs, seenIds)
-  })
-}
-
-async function getElementPrimaryStyleHandles(element: unknown) {
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const source = element as ElementStyleSource
-  const styles: StyleHandle[] = []
-  const seenRefs = new Set<StyleHandle>()
-  const seenIds = new Set<string>()
-
-  addStyleHandles(styles, await readOptional(() => source.getStyles?.()), seenRefs, seenIds)
-
-  const selectedStyle = await readOptional(() => source.getStyle?.())
-  if (isStyleHandle(selectedStyle)) {
-    addUniqueStyleHandle(styles, selectedStyle, seenRefs, seenIds)
-  }
-
-  return styles
-}
-
-function addClassNamesFromValue(classNames: Set<string>, value: unknown) {
-  if (typeof value !== 'string') return
-
-  value
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .forEach((className) => classNames.add(className))
-}
-
-function addClassNamesFromAttributes(classNames: Set<string>, attributes: Array<ElementAttributeHandle> | null | undefined) {
-  if (!Array.isArray(attributes)) return
-
-  attributes.forEach((attribute) => {
-    if (typeof attribute?.name === 'string' && attribute.name.toLowerCase() === 'class') {
-      addClassNamesFromValue(classNames, attribute.value)
-    }
-  })
-}
-
-async function addClassNamesFromStyleHandles(classNames: Set<string>, styles: Array<StyleHandle | null> | null | undefined) {
-  const styleNames = await Promise.all(getStyleHandles(styles).map((style) => (
-    readOptionalWithTimeout(() => style.getName?.(), STYLE_LOOKUP_TIMEOUT_MS)
-  )))
-
-  styleNames
-    .filter((name): name is string => typeof name === 'string' && Boolean(name.trim()))
-    .forEach((name) => classNames.add(name.trim()))
-}
-
-async function getElementClassNames(element: unknown, styles?: Array<StyleHandle | null> | null) {
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const source = element as ElementStyleSource
-  const classNames = new Set<string>()
-  await addClassNamesFromStyleHandles(classNames, styles)
-  if (classNames.size) return [...classNames]
-
-  const [
-    attributeClass,
-    resolvedAttributeClass,
-    customAttributeClass,
-    attributes,
-    resolvedAttributes,
-    customAttributes,
-  ] = await Promise.all([
-    readOptionalWithTimeout(() => source.getAttributeValue?.('class'), STYLE_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => source.getResolvedAttributeValue?.('class'), STYLE_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => source.getCustomAttribute?.('class'), STYLE_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => source.getAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => source.getResolvedAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => source.getAllCustomAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
-  ])
-
-  addClassNamesFromValue(classNames, attributeClass)
-  addClassNamesFromValue(classNames, resolvedAttributeClass)
-  addClassNamesFromValue(classNames, customAttributeClass)
-  addClassNamesFromAttributes(classNames, attributes)
-  addClassNamesFromAttributes(classNames, resolvedAttributes)
-  addClassNamesFromAttributes(classNames, customAttributes)
-
-  return [...classNames]
-}
-
-function getStyleLookupCandidates(classNames: string[]) {
-  const candidates: Array<string | string[]> = []
-  const seen = new Set<string>()
-
-  const addCandidate = (candidate: string | string[]) => {
-    const key = Array.isArray(candidate) ? candidate.join('\u0000') : candidate
-    if (seen.has(key)) return
-
-    seen.add(key)
-    candidates.push(candidate)
-  }
-
-  classNames.forEach((className) => {
-    addCandidate(className)
-  })
-  for (let endIndex = 1; endIndex < classNames.length; endIndex += 1) {
-    addCandidate(classNames.slice(0, endIndex + 1))
-  }
-
-  return candidates
-}
-
-function getStandaloneStyleLookupCandidates(classNames: string[]) {
-  return [...new Set(classNames)]
-}
-
-async function getStyleNamePath(style: StyleHandle, depth = 0): Promise<string[]> {
-  if (depth > 20) return []
-
-  const parent = await readOptionalWithTimeout(() => style.getParent?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS)
-  const parentPath = isStyleHandle(parent)
-    ? await getStyleNamePath(parent, depth + 1)
-    : []
-  const name = await readOptionalWithTimeout(() => style.getName?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS)
-
-  return typeof name === 'string' && name.trim()
-    ? [...parentPath, name]
-    : parentPath
-}
-
-async function lookupStyleByNameCandidate(webflowApi: WebflowStyleLookup, candidate: string | string[]) {
-  const timeout = Symbol('timeout')
-  let timeoutId: number | null = null
-
-  try {
-    const result = await Promise.race([
-      webflowApi.getStyleByName?.(candidate),
-      new Promise<typeof timeout>((resolve) => {
-        timeoutId = window.setTimeout(() => resolve(timeout), STYLE_LOOKUP_TIMEOUT_MS)
-      }),
-    ])
-
-    if (result === timeout) {
-      return { candidate, source: 'getStyleByName' as const, timedOut: true, found: false }
-    }
-
-    if (!isStyleHandle(result)) {
-      return { candidate, source: 'getStyleByName' as const, found: false }
-    }
-
-    return {
-      candidate,
-      source: 'getStyleByName' as const,
-      found: true,
-      style: result,
-      id: result.id || null,
-    }
-  } catch {
-    return { candidate, source: 'getStyleByName' as const, found: false }
-  } finally {
-    if (timeoutId !== null) {
-      window.clearTimeout(timeoutId)
-    }
-  }
-}
-
-async function getClassStyleHandlesWithDiagnostics(classNames: string[], webflowApi: WebflowStyleLookup) {
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  if (!classNames.length) return { styles: [], diagnostics: [] as StyleLookupDiagnostic[] }
-
-  const styles: StyleHandle[] = []
-  const seenRefs = new Set<StyleHandle>()
-  const seenIds = new Set<string>()
-  const candidates = getStandaloneStyleLookupCandidates(classNames)
-  const diagnostics: StyleLookupDiagnostic[] = []
-
-  if (webflowApi.getStyleByName) {
-    const lookupResults = await Promise.all(candidates.map((candidate) => lookupStyleByNameCandidate(webflowApi, candidate)))
-    lookupResults.forEach((result) => {
-      diagnostics.push({
-        candidate: result.candidate,
-        source: result.source,
-        timedOut: result.timedOut,
-        found: result.found,
-        id: result.id,
-      })
-      if ('style' in result && isStyleHandle(result.style)) {
-        addUniqueStyleHandle(styles, result.style, seenRefs, seenIds)
-      }
-    })
-  }
-
-  return { styles, diagnostics }
-}
-
-async function getElementClassStyleHandles(element: unknown, webflowApi: WebflowStyleLookup, elementStyles?: Array<StyleHandle | null> | null) {
-  const { styles } = await getClassStyleHandlesWithDiagnostics(await getElementClassNames(element, elementStyles), webflowApi)
-  return styles
-}
-
-function normalizeStylePropertyValue(value: unknown) {
-  return typeof value === 'string' ? value : null
-}
-
-function hasClipPathDeclaration(value: string | null | undefined) {
-  return Boolean(value && value.trim())
-}
-
-function hasClipPathShapeDeclaration(value: string | null | undefined) {
-  return hasClipPathDeclaration(value) && !isNoneClipPathValue(value)
-}
-
-function styleOptionsForBreakpoint(breakpoint: BreakpointId | null | undefined): StyleTargetOptions | undefined {
-  return breakpoint && breakpoint !== 'main' ? { breakpoint } : undefined
-}
-
-function inheritedBreakpointChain(breakpoint: BreakpointId | null | undefined) {
-  if (breakpoint === 'xxl') return ['xxl', 'xl', 'large', 'main'] as const
-  if (breakpoint === 'xl') return ['xl', 'large', 'main'] as const
-  if (breakpoint === 'large') return ['large', 'main'] as const
-  if (breakpoint === 'medium') return ['medium', 'main'] as const
-  if (breakpoint === 'small') return ['small', 'medium', 'main'] as const
-  if (breakpoint === 'tiny') return ['tiny', 'small', 'medium', 'main'] as const
-  return ['main'] as const
-}
-
-function clipPathStyleOriginFromSource(sourceBreakpoint: BreakpointId | null | undefined, activeBreakpoint: BreakpointId): ClipPathStyleOrigin {
-  if (!sourceBreakpoint) return 'none'
-  return sourceBreakpoint === activeBreakpoint ? 'current' : 'inherited'
-}
-
-async function readStylePropertyDeclarationAt(style: StyleHandle, property: string, options?: StyleTargetOptions) {
-  let propertiesWereRead = false
-
-  try {
-    const properties = await readOptionalWithTimeout(() => style.getProperties?.(options), STYLE_PROPERTY_LOOKUP_TIMEOUT_MS)
-    propertiesWereRead = true
-    const raw = normalizeStylePropertyValue(properties?.[property])
-    if (hasClipPathDeclaration(raw)) return raw
-  } catch {
-    // Fall back to direct property lookup when the property map is unavailable.
-  }
-
-  try {
-    const raw = normalizeStylePropertyValue(await readOptionalWithTimeout(() => style.getProperty?.(property, options), STYLE_PROPERTY_LOOKUP_TIMEOUT_MS))
-    if (!hasClipPathDeclaration(raw)) return null
-    if (property === 'clip-path' && propertiesWereRead && isNoneClipPathValue(raw)) return null
-    return raw
-  } catch {
-    return null
-  }
-}
-
-async function readStylePropertyDeclarationWithSource(style: StyleHandle, property: string, options?: StyleTargetOptions): Promise<StylePropertyRead | null> {
-  for (const breakpoint of inheritedBreakpointChain(options?.breakpoint || 'main')) {
-    const value = await readStylePropertyDeclarationAt(style, property, styleOptionsForBreakpoint(breakpoint))
-    if (value && hasClipPathDeclaration(value)) return { value, breakpoint }
-  }
-  return null
-}
-
-async function readStylePropertyDeclaration(style: StyleHandle, property: string, options?: StyleTargetOptions) {
-  return (await readStylePropertyDeclarationWithSource(style, property, options))?.value || null
-}
-
-async function readClipPathDeclarationWithSource(style: StyleHandle, options?: StyleTargetOptions) {
-  return readStylePropertyDeclarationWithSource(style, 'clip-path', options)
-}
-
-async function readClipPathDeclaration(style: StyleHandle, options?: StyleTargetOptions) {
-  return readStylePropertyDeclaration(style, 'clip-path', options)
-}
-
-function parseStoredShapeVariant(value: string | null | undefined) {
-  const parsed = parseClipPathInput(value || '')
-  return parsed?.kind === 'shape' ? parsed : null
-}
-
-async function readPastedShapeMetadata(style: StyleHandle, options?: StyleTargetOptions) {
-  const [stretchValue, containValue] = await Promise.all([
-    readStylePropertyDeclaration(style, SHAPE_STRETCH_PROPERTY, options),
-    readStylePropertyDeclaration(style, SHAPE_CONTAIN_PROPERTY, options),
-  ])
-  const stretch = parseStoredShapeVariant(stretchValue)
-  const contain = parseStoredShapeVariant(containValue)
-
-  return stretch && contain
-    ? { source: 'style', stretch, contain }
-    : null
-}
-
-async function findClipPathStyle(styles: Array<StyleHandle | null> | null | undefined, options?: StyleTargetOptions) {
-  const styleHandles = getStyleHandles(styles)
-  if (!styleHandles.length) return null
-
-  const reads = await Promise.all(styleHandles.map(async (style) => {
-    try {
-      const declaration = await readClipPathDeclarationWithSource(style, options)
-      return { style, raw: declaration?.value || null, breakpoint: declaration?.breakpoint || null }
-    } catch {
-      return { style, raw: null, breakpoint: null }
-    }
-  }))
-
-  const declaredClipPath = [...reads].reverse().find(({ raw }) => hasClipPathDeclaration(raw))
-  return declaredClipPath || reads[0]
-}
-
-async function debugStyleSummary(style: StyleHandle, options?: StyleTargetOptions) {
-  const [path, properties, directClipPath, inheritedClipPath] = await Promise.all([
-    getStyleNamePath(style),
-    readOptionalWithTimeout(() => style.getProperties?.(options), STYLE_PROPERTY_LOOKUP_TIMEOUT_MS),
-    readOptionalWithTimeout(() => style.getProperty?.('clip-path', options), STYLE_PROPERTY_LOOKUP_TIMEOUT_MS),
-    readClipPathDeclarationWithSource(style, options),
-  ])
-  return {
-    id: style.id || null,
-    path,
-    name: path[path.length - 1] || null,
-    canSet: Boolean(style.setProperty),
-    canRemove: Boolean(style.removeProperty),
-    propertiesClipPath: normalizeStylePropertyValue(properties?.['clip-path']),
-    directClipPath: normalizeStylePropertyValue(directClipPath),
-    inheritedClipPath,
-  }
-}
-
-async function debugStyleSummaries(styles: Array<StyleHandle | null> | null | undefined, options?: StyleTargetOptions) {
-  return Promise.all(getStyleHandles(styles).map((style) => debugStyleSummary(style, options)))
-}
-
-async function resolveWritableClipPathStyleForElement(
-  element: unknown | null,
-  webflowApi: WebflowStyleLookup,
-  value: string,
-  options?: StyleTargetOptions,
-) {
-  if (!element) return null
-
-  const primaryStyles = await getElementPrimaryStyleHandles(element)
-  const primaryMatch = await findClipPathStyle(primaryStyles, options)
-  const classStyles = await getElementClassStyleHandles(element, webflowApi, primaryStyles)
-  const classMatch = classStyles.length
-    ? await findClipPathStyle([...classStyles, ...primaryStyles], options)
-    : null
-  const candidates: StyleHandle[] = []
-  const seenRefs = new Set<StyleHandle>()
-  const seenIds = new Set<string>()
-
-  const addCandidate = (style: StyleHandle | null | undefined) => {
-    if (isStyleHandle(style)) {
-      addUniqueStyleHandle(candidates, style, seenRefs, seenIds)
-    }
-  }
-
-  if (classMatch && (hasClipPathDeclaration(classMatch.raw) || !primaryMatch)) {
-    addCandidate(classMatch.style)
-  }
-  addCandidate(primaryMatch?.style)
-  addCandidate(classMatch?.style)
-  addStyleHandles(candidates, primaryStyles, seenRefs, seenIds)
-  addStyleHandles(candidates, classStyles, seenRefs, seenIds)
-
-  return candidates.find((style) => canWriteClipPathValue(style, value)) || null
-}
-
-// Resolve the style for an exact class path — `['clip-path']` → standalone
-// `.clip-path`, `['hero','clip-path']` → combo `.hero.clip-path` — creating it
-// (and any missing parent in the combo chain) when it doesn't exist yet. Used
-// when the user has picked specific class tags, so edits land on those exact
-// selectors rather than the element's most-specific combo.
-// Find the style whose full name-path is EXACTLY `names` (e.g. `['clip-path']`
-// → standalone `.clip-path`, not the combo `.hero.clip-path` that also ends in
-// `clip-path`). getStyleByName can hand back a combo whose leaf matches, so we
-// verify the resolved path before trusting it. Read-only (never creates).
-async function findStyleForClassPath(names: string[], api: WebflowStyleLookup): Promise<StyleHandle | null> {
-  if (!names.length) return null
-  const existing = await readOptionalWithTimeout(() => api.getStyleByName?.(names.length === 1 ? names[0] : names), STYLE_LOOKUP_TIMEOUT_MS)
-  if (!isStyleHandle(existing)) return null
-  const path = await getStyleNamePath(existing)
-  return path.length === names.length && path.every((name, index) => name === names[index]) ? existing : null
-}
-
-// Like findStyleForClassPath, but creates the exact standalone/combo (and any
-// missing parent in the chain) when it doesn't exist yet.
-async function resolveOrCreateStyleForClassPath(names: string[], api: WebflowStyleEditor): Promise<StyleHandle | null> {
-  if (!names.length) return null
-
-  const existing = await findStyleForClassPath(names, api)
-  if (existing) return existing
-  if (!api.createStyle) return null
-
-  if (names.length === 1) {
-    const created = await readOptional(() => api.createStyle?.(names[0]))
-    return isStyleHandle(created) ? created : null
-  }
-
-  const parent = await resolveOrCreateStyleForClassPath(names.slice(0, -1), api)
-  if (!isStyleHandle(parent)) return null
-  const created = await readOptional(() => api.createStyle?.(names[names.length - 1], { parent }))
-  return isStyleHandle(created) ? created : null
-}
-
-// Resolve which selector's clip-path actually wins the CSS cascade for this
-// element: highest specificity first (combo `.a.b` beats standalone `.b`), then
-// — for equal specificity — the one defined LATEST in the stylesheet (created
-// last in Webflow). Stylesheet order, NOT the element's class-application order,
-// is the tiebreaker, mirroring how the browser resolves it. Candidates are the
-// element's own combo chain plus each class's standalone style.
-async function resolveCascadeWinnerClipPathStyle(
-  classNames: string[],
-  primaryStyles: StyleHandle[],
-  options: StyleTargetOptions | undefined,
-  api: WebflowStyleLookup,
-): Promise<{ style: StyleHandle; raw: string; breakpoint: BreakpointId; namePath: string[] } | null> {
-  // Gather candidates (element combo chain + each class's standalone) and read
-  // each one's clip-path + name-path IN PARALLEL — this runs on the polling path,
-  // so sequential round-trips to the Designer would block the read loop.
-  const standalones = await Promise.all(classNames.map((name) => findStyleForClassPath([name], api)))
-  const candidates: StyleHandle[] = []
-  const seenRefs = new Set<StyleHandle>()
-  const seenIds = new Set<string>()
-  addStyleHandles(candidates, primaryStyles, seenRefs, seenIds)
-  for (const standalone of standalones) {
-    if (standalone) addUniqueStyleHandle(candidates, standalone, seenRefs, seenIds)
-  }
-
-  const declaring = (await Promise.all(candidates.map(async (style) => {
-    const declaration = await readClipPathDeclarationWithSource(style, options)
-    if (!hasClipPathDeclaration(declaration?.value)) return null
-    const namePath = await getStyleNamePath(style)
-    return { style, raw: declaration!.value, breakpoint: declaration!.breakpoint, namePath, specificity: namePath.length }
-  }))).filter((entry): entry is { style: StyleHandle; raw: string; breakpoint: BreakpointId; namePath: string[]; specificity: number } => entry !== null)
-  if (!declaring.length) return null
-
-  const maxSpecificity = Math.max(...declaring.map((entry) => entry.specificity))
-  const topTier = declaring.filter((entry) => entry.specificity === maxSpecificity)
-
-  let winner = topTier[0]
-  if (topTier.length > 1) {
-    // Equal specificity → the one defined latest in the stylesheet wins. Only
-    // fetch the (potentially large) full style list when there's a real tie.
-    const allStyles = (await readOptionalWithTimeout(() => api.getAllStyles?.(), STYLE_LOOKUP_TIMEOUT_MS)) || []
-    const orderById = new Map<string, number>()
-    allStyles.forEach((style, index) => {
-      if (style?.id) orderById.set(style.id, index)
-    })
-    const orderOf = (entry: typeof winner) => (entry.style.id ? (orderById.get(entry.style.id) ?? -1) : -1)
-    for (const entry of topTier.slice(1)) {
-      if (orderOf(entry) > orderOf(winner)) winner = entry
-    }
-  }
-
-  return { style: winner.style, raw: winner.raw, breakpoint: winner.breakpoint, namePath: winner.namePath }
-}
-
-export default function ClipPath({ onApply, onClear, hideClassPicker }: {
-  /** When provided (embedded in the Style panel's Effects popup), clip-path is
-      persisted through these — the panel's own writers, which target the user's
-      selected selector — instead of the tool resolving its own class style, and the
-      class-picker tags are hidden. onApply gets a ready-to-use `clip-path` value. */
-  onApply?: (value: string) => void
-  onClear?: () => void
-  hideClassPicker?: boolean
-} = {}) {
-  const [shape, setShape] = useState<ClipShape>(NONE_SHAPE)
-  const [codeValue, setCodeValue] = useState(formatCodeValue(NONE_SHAPE))
-  const [activePreset, setActivePreset] = useState<string>(NONE_PRESET)
+export default function ClipPath({ value, onApply, onClear }: {
+  /** The clip-path currently on the target (as the style panel reads it for the
+      active selector + breakpoint); the editor opens on it. */
+  value?: string | null
+  /** The style panel's writers for the selected selector + breakpoint; they own
+      the target and undo. onApply gets a ready-to-use `clip-path` value. */
+  onApply: (value: string) => void
+  onClear: () => void
+}) {
+  const [initialShape] = useState<ClipShape>(() => (value ? normalizeClipPathValue(value).shape : NONE_SHAPE))
+  const [shape, setShape] = useState<ClipShape>(initialShape)
+  const [codeValue, setCodeValue] = useState(() => formatCodeValue(initialShape))
+  const [activePreset, setActivePreset] = useState<string>(() => matchPreset(initialShape) || NONE_PRESET)
   const [isPresetOpen, setIsPresetOpen] = useState(false)
   const [isCodeTransitioning, setIsCodeTransitioning] = useState(false)
   const [circleRadiusAngle, setCircleRadiusAngle] = useState(0)
@@ -2773,7 +2102,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const [selectedCodeHandles, setSelectedCodeHandles] = useState<HandleTarget[]>([])
   const [isShapeTransformSelected, setIsShapeTransformSelected] = useState(false)
   const [activeInsetModifierMode, setActiveInsetModifierMode] = useState<InsetModifierMode>('single')
-  const [activePresetIndex, setActivePresetIndex] = useState(PRESET_NAMES.indexOf(NONE_PRESET))
+  const [activePresetIndex, setActivePresetIndex] = useState(() => PRESET_NAMES.indexOf(matchPreset(initialShape) || NONE_PRESET))
   const [handleBounds, setHandleBounds] = useState<CanvasHandleBounds | null>(null)
   const [canvasSize, setCanvasSize] = useState<CanvasSize | null>(null)
   const [polygonPointColors, setPolygonPointColors] = useState<string[]>([])
@@ -2785,21 +2114,10 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null)
   const [snapGuides, setSnapGuides] = useState<SnapGuides | null>(null)
   const [clipPathStyleOrigin, setClipPathStyleOrigin] = useState<ClipPathStyleOrigin>('none')
-  const [elementClassNames, setElementClassNames] = useState<string[]>([])
-  const [appliedClassName, setAppliedClassName] = useState<string | null>(null)
-  const [selectedClassNames, setSelectedClassNames] = useState<string[]>([])
-  // Where the rendered clip-path actually comes from (for the orange "inherited"
-  // label's "Value comes from:" popover) — its selector classes and breakpoint.
-  const [clipPathSourceSelector, setClipPathSourceSelector] = useState<string[]>([])
-  const [clipPathSourceBreakpoint, setClipPathSourceBreakpoint] = useState<BreakpointId | null>(null)
   const [isClipPathLabelMenuOpen, setIsClipPathLabelMenuOpen] = useState(false)
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false)
   const [shortcutHelpPortalTarget, setShortcutHelpPortalTarget] = useState<HTMLElement | null>(null)
 
-  // Memoized cascade-winner per (classNames + cheap effective value) so a refining
-  // re-read can reuse the existing shape-cache-aware load path instead of blocking
-  // the first paint. Keyed so it auto-invalidates when the situation changes.
-  const cascadeWinnerCacheRef = useRef<{ key: string; winner: Awaited<ReturnType<typeof resolveCascadeWinnerClipPathStyle>> } | null>(null)
   const canvasWrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLDivElement | null>(null)
   const clipPathLabelRef = useRef<HTMLDivElement | null>(null)
@@ -2815,11 +2133,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const activePointerIdRef = useRef<number | null>(null)
   const activePointerCaptureRef = useRef<HTMLElement | null>(null)
 
-  const styleRef = useRef<StyleHandle | null>(null)
-  const latestCssRef = useRef<string>('')
-  const lastWrittenRef = useRef<string | null>(null)
-  const writeTimerRef = useRef<number | null>(null)
-  const localWritePendingRef = useRef(false)
   const selectedHandleRef = useRef<HandleTarget | null>(null)
   const selectedHandlesRef = useRef<HandleTarget[]>([])
   const isShapeTransformSelectedRef = useRef(false)
@@ -2837,31 +2150,30 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const circleRadiusAngleRef = useRef(0)
   const codeChangedShapeRef = useRef(false)
   const codeTransitionTimerRef = useRef<number | null>(null)
-  const selectionReadSeqRef = useRef(0)
-  const selectionReadInProgressRef = useRef(false)
-  const selectionReadTimerRef = useRef<number | null>(null)
-  const selectedElementKeyRef = useRef<string | null>(null)
-  const selectedClassNamesRef = useRef<string[]>([])
-  // True while the selection is the auto-derived cascade winner (not a manual
-  // click) — lets it keep following the winner as styles/classes change.
-  const selectionIsDefaultRef = useRef(true)
-  const refreshSelectedElementRef = useRef<((options?: SelectionReadOptions) => void) | null>(null)
-  const shapeRef = useRef<ClipShape>(NONE_SHAPE)
+  const shapeRef = useRef<ClipShape>(initialShape)
   const shapeFitModeRef = useRef<ShapeFitMode>('contain')
   const shapeScaleUseVariableRef = useRef(false)
   const shapeScaleVariableNameRef = useRef(DEFAULT_SHAPE_SCALE_VARIABLE_NAME)
   const shapeOffsetLeftVariableNameRef = useRef(DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME)
   const shapeOffsetTopVariableNameRef = useRef(DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME)
   const pastedShapeSvgCacheRef = useRef<PastedShapeSvgCache | null>(null)
-  const activeBreakpointRef = useRef<BreakpointId>('main')
-  // Mirror the embed callbacks into refs so the write effect (keyed on [css]) always
-  // sees the latest without re-subscribing.
+  // The write sink: throttles shape edits into the panel's apply/clear. Seeded
+  // with the opening value so merely opening the editor writes nothing.
   const onApplyRef = useRef(onApply)
   const onClearRef = useRef(onClear)
   onApplyRef.current = onApply
   onClearRef.current = onClear
+  const writerRef = useRef<ClipPathWriter | null>(null)
+  if (!writerRef.current) {
+    writerRef.current = createClipPathWriter({
+      apply: (next) => onApplyRef.current(next),
+      clear: () => onClearRef.current(),
+      onWritten: (written) => setClipPathStyleOrigin(isNoneClipPathValue(written) ? 'none' : 'current'),
+      initial: formatClipPath(initialShape),
+    })
+  }
 
-  const historyRef = useRef<ClipShape[]>([NONE_SHAPE])
+  const historyRef = useRef<ClipShape[]>([initialShape])
   const historyIndexRef = useRef<number>(0)
 
   const css = useMemo(() => formatClipPath(shape), [shape])
@@ -2921,7 +2233,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     return [...selectionHighlights, ...codeTokenHighlights]
   }, [codeTokenHighlights, codeValue, selectedCodeHandles, selectedHandle])
   const shortcutHelpGroups = useMemo(() => clipPathShortcutGroups(shape, shapeFitMode), [shape, shapeFitMode])
-  latestCssRef.current = css
   shapeRef.current = shape
   shapeFitModeRef.current = shapeFitMode
   shapeScaleUseVariableRef.current = shapeScaleUseVariable
@@ -2938,26 +2249,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const nextPreset = matchedPreset || NONE_PRESET
     setActivePreset(nextPreset)
     setActivePresetIndex(PRESET_NAMES.indexOf(nextPreset))
-  }
-
-  const clearPendingWrite = () => {
-    if (writeTimerRef.current !== null) {
-      window.clearTimeout(writeTimerRef.current)
-      writeTimerRef.current = null
-    }
-  }
-
-  const cancelPendingSelectionRead = () => {
-    selectionReadSeqRef.current += 1
-    if (selectionReadTimerRef.current !== null) {
-      window.clearTimeout(selectionReadTimerRef.current)
-      selectionReadTimerRef.current = null
-    }
-  }
-
-  const markLocalShapeChange = () => {
-    localWritePendingRef.current = true
-    cancelPendingSelectionRead()
   }
 
   const syncPolygonPointColors = (colors: string[]) => {
@@ -3309,32 +2600,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     releaseActivePointerCapture()
   }
 
-  const loadShapeFromSelection = (next: ClipShape, lastWritten = formatClipPath(next)) => {
-    clearPendingWrite()
-    localWritePendingRef.current = false
-    if (!shapeMatchesPastedSvgCache(next)) clearPastedShapeSvgCache()
-    dragTargetRef.current = null
-    polygonSelectionDragRef.current = null
-    shapeTransformDragRef.current = null
-    setSelectionRect(null)
-    clearSnapGuides()
-    releaseActivePointerCapture()
-    selectHandle(null)
-    codeChangedShapeRef.current = false
-    closePresetDropdown()
-    stopCodeTransition()
-    if (!shapesClose(shapeRef.current, next)) {
-      setShape(next)
-    }
-    syncPolygonPointColorsForShape(next, [])
-    syncPresetForShape(next)
-    syncShapeFitModeForLoadedShape(next)
-    setCodeValue(formatCodeValue(next))
-    lastWrittenRef.current = lastWritten
-    historyRef.current = [next]
-    historyIndexRef.current = 0
-  }
-
   const commit = (next: ClipShape) => {
     const current = historyRef.current[historyIndexRef.current]
     if (current && shapesClose(current, next)) return
@@ -3347,7 +2612,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
   const undo = () => {
     if (historyIndexRef.current <= 0) return
-    markLocalShapeChange()
     clearPastedShapeSvgCache()
     historyIndexRef.current -= 1
     const previous = historyRef.current[historyIndexRef.current]
@@ -3358,7 +2622,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
   const redo = () => {
     if (historyIndexRef.current >= historyRef.current.length - 1) return
-    markLocalShapeChange()
     clearPastedShapeSvgCache()
     historyIndexRef.current += 1
     const next = historyRef.current[historyIndexRef.current]
@@ -3397,7 +2660,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const nextColors = normalizePolygonPointColors(current.points.length, polygonPointColorsRef.current)
       .filter((_, index) => !indexesToDelete.has(index))
 
-    markLocalShapeChange()
     setHandleSelection(nextSelectedHandle)
     shapeRef.current = next
     syncPolygonPointColors(nextColors)
@@ -3426,7 +2688,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     }
     const duplicateHandle: HandleTarget = { kind: 'polygon-point', index: duplicateIndex }
 
-    markLocalShapeChange()
     insertPolygonPointColor(duplicateIndex, current.points.length)
     shapeRef.current = next
     setShape(next)
@@ -3461,7 +2722,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const choosePreset = (name: string) => {
     const preset = PRESETS[name]
     let nextPreset = preset
-    markLocalShapeChange()
     clearPastedShapeSvgCache()
     selectHandle(null)
     clearSnapGuides()
@@ -3493,55 +2753,18 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     window.requestAnimationFrame(() => presetButtonRef.current?.focus())
   }
 
-  const resetCurrentBreakpointClipPath = async () => {
-    // Embedded mode: the parent owns the write target, so clear through it.
-    if (onClearRef.current) {
-      setIsClipPathLabelMenuOpen(false)
-      clearPendingWrite()
-      localWritePendingRef.current = false
-      onClearRef.current()
-      lastWrittenRef.current = null
-      setClipPathStyleOrigin('none')
-      return
-    }
-    const style = styleRef.current
-    if (!style) return
-
+  const resetCurrentBreakpointClipPath = () => {
     setIsClipPathLabelMenuOpen(false)
-    clearPendingWrite()
-    localWritePendingRef.current = false
-    cancelPendingSelectionRead()
-
-    const styleOptions = styleOptionsForBreakpoint(activeBreakpointRef.current)
-    try {
-      await style.removeProperty?.('clip-path', styleOptions)
-      await writePastedShapeMetadata(style, null, styleOptions)
-      lastWrittenRef.current = null
-      setClipPathStyleOrigin('none')
-      refreshSelectedElementRef.current?.({ force: true, resetStyle: true })
-    } catch {
-      refreshSelectedElementRef.current?.({ force: true, resetStyle: true })
-    }
-  }
-
-  // Toggle/order logic now lives in the shared ClassPicker; this just applies the
-  // resulting selection and re-reads the style for the new selector.
-  const handleClassSelectionChange = (next: string[]) => {
-    selectedClassNamesRef.current = next
-    selectionIsDefaultRef.current = false
-    setSelectedClassNames(next)
-    setIsClipPathLabelMenuOpen(false)
-    closePresetDropdown()
-    refreshSelectedElementRef.current?.({ force: true, resetStyle: true })
+    writerRef.current?.clearNow()
+    setClipPathStyleOrigin('none')
   }
 
   const onClipPathLabelClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // Current → reset menu (Option-click resets immediately). Inherited → a
-    // read-only "Value comes from:" popover. None → nothing.
+    // Current → reset menu (Option-click resets immediately). None → nothing.
     if (clipPathStyleOrigin === 'none') return
 
-    if (clipPathStyleOrigin === 'current' && e.altKey) {
-      void resetCurrentBreakpointClipPath()
+    if (e.altKey) {
+      resetCurrentBreakpointClipPath()
       return
     }
 
@@ -3572,7 +2795,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!nextValue.trim()) {
       if (shape.kind === 'none') return
 
-      markLocalShapeChange()
       clearPastedShapeSvgCache()
       selectHandle(null)
       codeChangedShapeRef.current = true
@@ -3588,7 +2810,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!parsed) return
 
     if (shapesClose(shape, parsed)) return
-    markLocalShapeChange()
     clearPastedShapeSvgCache()
     selectHandle(null)
     codeChangedShapeRef.current = true
@@ -3633,7 +2854,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const current = shapeRef.current
     if (shapesClose(current, next)) return
 
-    markLocalShapeChange()
     selectHandle(null)
     codeChangedShapeRef.current = false
     startCodeTransition()
@@ -3922,7 +3142,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!isArrowKey(key)) return false
 
     const currentShape = shapeRef.current
-    const currentCss = latestCssRef.current
     const insetModifierMode = syncInsetModifierMode(modifiers)
     const insetRadiusMode = insetModifierMode
     const insetSideMode = insetModifierMode
@@ -3944,11 +3163,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     if (!shapeChanged && !angleChanged) return false
 
-    if (formatClipPath(result.shape) !== currentCss) {
-      markLocalShapeChange()
-    } else {
-      cancelPendingSelectionRead()
-    }
     if (typeof result.circleRadiusAngle === 'number') {
       circleRadiusAngleRef.current = result.circleRadiusAngle
       setCircleRadiusAngle(result.circleRadiusAngle)
@@ -3993,7 +3207,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     const nextBounds = shapeCssBounds(next)
     showSnapGuides(nextBounds ? shapeSnapGuidesForBounds(nextBounds) : emptySnapGuides())
-    markLocalShapeChange()
     clearPastedShapeSvgCache()
     shapeRef.current = next
     setShape(next)
@@ -4088,7 +3301,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       const next = shapeFromTransformDrag(drag, point, keyboardModifiersRef.current)
       if (!next || shapesEqual(shapeRef.current, next)) return true
 
-      markLocalShapeChange()
       shapeRef.current = next
       setShape(next)
       setActivePreset('Shape')
@@ -4203,7 +3415,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         const point = activeSnapResult.point
         const next = updateShapeForDrag(dragShape, target, point.x, point.y, { canvas: canvasRef.current, insetRadiusMode, insetRadiusUnlocked, insetSideMode, ellipseScaleProportional: e.shiftKey })
         if (!shapesClose(dragShape, next)) {
-          markLocalShapeChange()
           setActivePreset(matchPreset(next) || NONE_PRESET)
         }
         shapeRef.current = next
@@ -4547,544 +3758,19 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     }
   }, [])
 
+  // A shape opened from the panel needs its point colours and shape() fit mode.
   useEffect(() => {
-    if (typeof webflow === 'undefined') {
-      return
-    }
-    let cancelled = false
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const webflowApi = webflow as unknown as WebflowBreakpointApi
-
-    const loadNoneIfChanged = (force: boolean) => {
-      styleRef.current = null
-      setClipPathStyleOrigin('none')
-      setAppliedClassName(null)
-      setClipPathSourceSelector([])
-      setClipPathSourceBreakpoint(null)
-      setIsClipPathLabelMenuOpen(false)
-      if (force || lastWrittenRef.current !== 'none' || !shapesClose(shapeRef.current, NONE_SHAPE)) {
-        loadShapeFromSelection(NONE_SHAPE, 'none')
-      }
-    }
-
-    const shouldReloadNone = (force: boolean) => (
-      force ||
-      lastWrittenRef.current !== 'none' ||
-      !shapesClose(shapeRef.current, NONE_SHAPE)
-    )
-
-    const loadNoneForWritableStyle = (style: StyleHandle | null | undefined, force: boolean) => {
-      styleRef.current = style || null
-      setClipPathStyleOrigin('none')
-      setAppliedClassName(null)
-      setClipPathSourceSelector([])
-      setClipPathSourceBreakpoint(null)
-      setIsClipPathLabelMenuOpen(false)
-      if (shouldReloadNone(force)) {
-        loadShapeFromSelection(NONE_SHAPE, 'none')
-      }
-    }
-
-    const readSelectedElement = async (element: unknown | null, options: SelectionReadOptions = {}) => {
-      const force = options.force ?? false
-      if (selectionReadInProgressRef.current && !force && !options.resetStyle) return
-      selectionReadInProgressRef.current = true
-      const readSeq = ++selectionReadSeqRef.current
-      const nextElementKey = selectedElementKey(element)
-      const selectionChanged = nextElementKey !== selectedElementKeyRef.current
-      const debugRead = CLIP_PATH_DEBUG && (force || options.resetStyle || selectionChanged)
-
-      if (debugRead) {
-        debugClipPath('readSelectedElement:start', {
-          activeBreakpoint: activeBreakpointRef.current,
-          elementKey: nextElementKey,
-          force,
-          resetStyle: Boolean(options.resetStyle),
-          selectionChanged,
-        })
-      }
-
-      if (selectionChanged) {
-        selectedElementKeyRef.current = nextElementKey
-        selectedClassNamesRef.current = []
-        selectionIsDefaultRef.current = true
-        cascadeWinnerCacheRef.current = null
-        setSelectedClassNames([])
-        clearPendingWrite()
-        localWritePendingRef.current = false
-        loadNoneIfChanged(true)
-      }
-
-      if (options.resetStyle) {
-        clearPendingWrite()
-        localWritePendingRef.current = false
-        styleRef.current = null
-      } else if (!selectionChanged && (localWritePendingRef.current || writeTimerRef.current !== null || dragTargetRef.current)) {
-        selectionReadInProgressRef.current = false
-        return
-      }
-
-      if (!element) {
-        if (debugRead) debugClipPath('readSelectedElement:no-element')
-        if (!cancelled && readSeq === selectionReadSeqRef.current) {
-          setElementClassNames([])
-          selectedClassNamesRef.current = []
-          selectionIsDefaultRef.current = true
-          setSelectedClassNames([])
-          loadNoneIfChanged(force)
-        }
-        if (readSeq === selectionReadSeqRef.current) {
-          selectionReadInProgressRef.current = false
-        }
-        return
-      }
-
-      try {
-        const styleOptions = styleOptionsForBreakpoint(activeBreakpointRef.current)
-        const styles = await getElementPrimaryStyleHandles(element)
-        if (cancelled) return
-        if (readSeq !== selectionReadSeqRef.current) return
-
-        let selectedStyle = await findClipPathStyle(styles, styleOptions)
-        const classNames = await getElementClassNames(element, styles)
-        if (!cancelled && readSeq === selectionReadSeqRef.current) {
-          setElementClassNames(classNames)
-        }
-        // Drop any manually selected classes that are no longer on the element
-        // (e.g. removed in the Designer) so we don't keep resolving their style
-        // globally and showing a stale preview.
-        if (selectedClassNamesRef.current.some((name) => !classNames.includes(name))) {
-          const stillPresent = selectedClassNamesRef.current.filter((name) => classNames.includes(name))
-          selectedClassNamesRef.current = stillPresent
-          if (!cancelled && readSeq === selectionReadSeqRef.current) {
-            setSelectedClassNames(stillPresent)
-          }
-        }
-        if (debugRead) {
-          debugClipPath('readSelectedElement:primary-styles', {
-            classNames,
-            lookupCandidates: getStyleLookupCandidates(classNames),
-            styles: await debugStyleSummaries(styles, styleOptions),
-            selectedStyle: selectedStyle ? await debugStyleSummary(selectedStyle.style, styleOptions) : null,
-            selectedRaw: selectedStyle?.raw || null,
-            selectedBreakpoint: selectedStyle?.breakpoint || null,
-          })
-        }
-        if (!hasClipPathDeclaration(selectedStyle?.raw)) {
-          if (debugRead) {
-            debugClipPath('readSelectedElement:class-lookup-start', {
-              classNames,
-              lookupCandidates: getStyleLookupCandidates(classNames),
-            })
-          }
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          const classLookup = await getClassStyleHandlesWithDiagnostics(classNames, webflow as unknown as WebflowStyleLookup)
-          const classStyles = classLookup.styles
-          if (cancelled) return
-          if (readSeq !== selectionReadSeqRef.current) return
-
-          let classSelectedStyle: Awaited<ReturnType<typeof findClipPathStyle>> | null = null
-          if (classStyles.length) {
-            classSelectedStyle = await findClipPathStyle([...classStyles, ...styles], styleOptions)
-            if (hasClipPathDeclaration(classSelectedStyle?.raw) || !selectedStyle) {
-              selectedStyle = classSelectedStyle
-            }
-          }
-          if (debugRead) {
-            debugClipPath('readSelectedElement:class-styles', {
-              lookupResults: classLookup.diagnostics,
-              classStyles: await debugStyleSummaries(classStyles, styleOptions),
-              classSelectedStyle: classSelectedStyle ? await debugStyleSummary(classSelectedStyle.style, styleOptions) : null,
-              classSelectedRaw: classSelectedStyle?.raw || null,
-              classSelectedBreakpoint: classSelectedStyle?.breakpoint || null,
-              finalSelectedRaw: selectedStyle?.raw || null,
-              finalSelectedBreakpoint: selectedStyle?.breakpoint || null,
-            })
-          }
-        }
-        if (cancelled) return
-        if (readSeq !== selectionReadSeqRef.current) return
-
-        let writeStyleHandle: StyleHandle | null = null
-        let originOverride: ClipPathStyleOrigin | null = null
-        let appliedNameOverride: { name: string | null } | null = null
-        // Set when an inherited class showed its cheap effective value and still
-        // needs the exact cascade winner resolved (in the background) afterward.
-        let inheritedWinnerRefineKey: string | null = null
-
-        // The clip-path that actually renders is the CSS cascade winner (highest
-        // specificity, then latest stylesheet position). Resolve it lazily — only
-        // when we need the effective value (auto-default, or to show an inherited
-        // value for a class that has none of its own) — memoized per read so the
-        // common case (the selected class has its own clip-path) stays cheap.
-        let winnerResolved = false
-        let cascadeWinner: Awaited<ReturnType<typeof resolveCascadeWinnerClipPathStyle>> = null
-        const getCascadeWinner = async () => {
-          if (!winnerResolved) {
-            winnerResolved = true
-            cascadeWinner = hasClipPathDeclaration(selectedStyle?.raw)
-              // eslint-disable-next-line local/no-unvalidated-assertion
-              ? await resolveCascadeWinnerClipPathStyle(classNames, styles, styleOptions, webflow as unknown as WebflowStyleLookup)
-              : null
-          }
-          return cascadeWinner
-        }
-
-        // While the selection is still the auto-default (user hasn't manually
-        // picked a class), keep it locked to the current cascade winner so it
-        // follows style resets and class add/remove on the same element — not
-        // just on element change.
-        if (selectionIsDefaultRef.current) {
-          const winner = await getCascadeWinner()
-          if (cancelled) return
-          if (readSeq !== selectionReadSeqRef.current) return
-          const defaultSelection = winner ? winner.namePath.filter((name) => classNames.includes(name)) : []
-          if (winner) {
-            selectedStyle = { style: winner.style, raw: winner.raw, breakpoint: winner.breakpoint }
-          }
-          const current = selectedClassNamesRef.current
-          const changed = defaultSelection.length !== current.length
-            || defaultSelection.some((name, index) => name !== current[index])
-          if (changed) {
-            selectedClassNamesRef.current = defaultSelection
-            setSelectedClassNames(defaultSelection)
-          }
-        }
-
-        // When a class is selected, target it for reading/writing. If it has no
-        // clip-path of its own, show the effective (cascade-winner) value and mark
-        // it inherited — like a larger-breakpoint inheritance.
-        const selNames = selectedClassNamesRef.current
-        if (selNames.length) {
-          // Resolve the exact standalone class (`.clip-path`) for a single
-          // selection, or the exact combo (`.hero.clip-path`) for several —
-          // path-verified so we never grab a combo whose leaf name merely
-          // matches, and never the element's own most-specific combo handle.
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          const targetStyle = await findStyleForClassPath(selNames, webflow as unknown as WebflowStyleLookup)
-          if (cancelled) return
-          if (readSeq !== selectionReadSeqRef.current) return
-
-          const targetDecl = targetStyle ? await readClipPathDeclarationWithSource(targetStyle, styleOptions) : null
-          if (cancelled) return
-          if (readSeq !== selectionReadSeqRef.current) return
-
-          if (targetStyle && hasClipPathDeclaration(targetDecl?.value)) {
-            writeStyleHandle = targetStyle
-            selectedStyle = { style: targetStyle, raw: targetDecl!.value, breakpoint: targetDecl!.breakpoint }
-            appliedNameOverride = { name: selNames[selNames.length - 1] }
-          } else if (hasClipPathDeclaration(selectedStyle?.raw)) {
-            // Selected class has no clip-path of its own, but the element shows an
-            // effective one → inherited. Paint the orange label + the cheap
-            // effective value INSTANTLY; resolve the exact cascade winner (slower)
-            // afterward and only re-read if it actually differs.
-            if (targetStyle) writeStyleHandle = targetStyle
-            originOverride = 'inherited'
-            if (!cancelled && readSeq === selectionReadSeqRef.current) {
-              setClipPathStyleOrigin('inherited')
-            }
-            const winnerKey = `${classNames.join('\u0000')}|${selectedStyle?.style?.id ?? ''}|${selectedStyle?.raw ?? ''}`
-            const cached = cascadeWinnerCacheRef.current
-            if (cached && cached.key === winnerKey) {
-              // Exact winner already known — use it directly (no flash).
-              if (cached.winner) {
-                selectedStyle = { style: cached.winner.style, raw: cached.winner.raw, breakpoint: cached.winner.breakpoint }
-              }
-            } else {
-              // Show the cheap effective value now; refine after this read.
-              inheritedWinnerRefineKey = winnerKey
-            }
-          } else {
-            // Nothing renders → none on the (writable) selected class.
-            if (targetStyle) writeStyleHandle = targetStyle
-            loadNoneForWritableStyle(targetStyle, force)
-            return
-          }
-        }
-
-        if (!selectedStyle) {
-          if (debugRead) debugClipPath('readSelectedElement:result-none-no-style')
-          loadNoneIfChanged(force)
-          return
-        }
-
-        if (!hasClipPathDeclaration(selectedStyle.raw)) {
-          if (debugRead) {
-            debugClipPath('readSelectedElement:result-none-writable-style', {
-              style: await debugStyleSummary(selectedStyle.style, styleOptions),
-            })
-          }
-          loadNoneForWritableStyle(selectedStyle.style, force)
-          return
-        }
-
-        // In class-selection mode never fall back to the element's combo handle;
-        // a null target here means "create the selected class/combo on write".
-        styleRef.current = selNames.length ? writeStyleHandle : (writeStyleHandle || selectedStyle.style)
-        setClipPathStyleOrigin(originOverride || clipPathStyleOriginFromSource(selectedStyle.breakpoint, activeBreakpointRef.current))
-        // The selector + breakpoint the rendered value actually comes from, for
-        // the "Value comes from:" popover on the inherited (orange) label.
-        const sourceNamePath = await getStyleNamePath(selectedStyle.style)
-        if (!cancelled && readSeq === selectionReadSeqRef.current) {
-          const sourceClasses = sourceNamePath.filter((name) => classNames.includes(name))
-          setClipPathSourceSelector(sourceClasses.length ? sourceClasses : sourceNamePath)
-          setClipPathSourceBreakpoint(selectedStyle.breakpoint)
-          setAppliedClassName(appliedNameOverride ? appliedNameOverride.name : (sourceNamePath[sourceNamePath.length - 1] || null))
-        }
-        const normalized = normalizeClipPathValue(selectedStyle.raw)
-        if (debugRead) {
-          debugClipPath('readSelectedElement:result-detected', {
-            raw: selectedStyle.raw,
-            normalizedCss: normalized.css,
-            preset: matchPreset(normalized.shape),
-            sourceBreakpoint: selectedStyle.breakpoint,
-            style: await debugStyleSummary(selectedStyle.style, styleOptions),
-          })
-        }
-        const loadedScaleVariableName = normalized.shape.kind === 'shape'
-          ? shapeScaleVariableNameFromValue(normalized.shape.value)
-          : null
-        const loadedOffsetNames = normalized.shape.kind === 'shape'
-          ? shapeOffsetVariableNamesFromValue(normalized.shape.value)
-          : null
-        const loadedShapeScaleOptions = loadedScaleVariableName
-          ? {
-              useVariable: true,
-              variableName: loadedScaleVariableName,
-              offsetLeftVariableName: loadedOffsetNames?.offsetLeftVar || DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME,
-              offsetTopVariableName: loadedOffsetNames?.offsetTopVar || DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME,
-            }
-          : currentShapeScaleOptions({ useVariable: false })
-        let rawShapeSvgCache: PastedShapeSvgCache | null = null
-        if (normalized.shape.kind === 'shape') {
-          rawShapeSvgCache = matchingPastedSvgCacheForShape(normalized.shape, loadedShapeScaleOptions)
-            || await readPastedShapeMetadata(selectedStyle.style, styleOptions)
-            || cacheFromShapeFitVariants(normalized.shape, loadedShapeScaleOptions)
-        }
-        const shapeSvgCache = normalizeShapeFitCache(rawShapeSvgCache, loadedShapeScaleOptions)
-        const loadedShape = normalized.shape.kind === 'shape' &&
-          rawShapeSvgCache &&
-          shapeSvgCache &&
-          shapesClose(normalized.shape, rawShapeSvgCache.contain)
-          ? shapeSvgCache.contain
-          : normalized.shape
-        if (cancelled) return
-        if (readSeq !== selectionReadSeqRef.current) return
-
-        // An inherited class just painted its cheap effective value. Resolve the
-        // exact cascade winner in the background; cache it and, if it actually
-        // differs from what we showed, re-read (which now hits the cache and loads
-        // the winner through the normal shape-aware path).
-        if (inheritedWinnerRefineKey) {
-          const refineKey = inheritedWinnerRefineKey
-          void (async () => {
-            // eslint-disable-next-line local/no-unvalidated-assertion
-            const winner = await resolveCascadeWinnerClipPathStyle(classNames, styles, styleOptions, webflow as unknown as WebflowStyleLookup)
-            if (cancelled || readSeq !== selectionReadSeqRef.current) return
-            cascadeWinnerCacheRef.current = { key: refineKey, winner }
-            const winnerCss = winner ? normalizeClipPathValue(winner.raw).css : null
-            if (winnerCss && winnerCss !== lastWrittenRef.current) {
-              refreshSelectedElementRef.current?.({ force: true })
-            }
-          })()
-        }
-
-        // Skip the reload when the value is unchanged from what we already have —
-        // even on a forced re-read. `loadShapeFromSelection` wipes the undo stack,
-        // and a forced re-read can fire right after applying to a NEW class (the
-        // createStyle triggers a selection event), which would otherwise destroy
-        // the just-created undo step. styleRef/origin/source are already set above,
-        // so this only avoids the needless reload.
-        if (
-          lastWrittenRef.current === normalized.css &&
-          shapesClose(shapeRef.current, loadedShape)
-        ) {
-          if (shapeSvgCache && shapeMatchesPastedSvgCache(loadedShape, shapeSvgCache)) {
-            pastedShapeSvgCacheRef.current = shapeSvgCache
-          }
-          return
-        }
-
-        loadShapeFromSelection(loadedShape, normalized.css)
-        if (shapeSvgCache && shapeMatchesPastedSvgCache(loadedShape, shapeSvgCache)) {
-          pastedShapeSvgCacheRef.current = shapeSvgCache
-        }
-      } catch (error) {
-        if (debugRead) debugClipPath('readSelectedElement:error', error)
-        if (!cancelled && readSeq === selectionReadSeqRef.current) {
-          if (force) loadNoneIfChanged(force)
-        }
-      } finally {
-        if (readSeq === selectionReadSeqRef.current) {
-          selectionReadInProgressRef.current = false
-        }
-      }
-    }
-
-    const readCurrentSelectedElement = async (options: SelectionReadOptions = {}) => {
-      try {
-        await readSelectedElement(await webflow.getSelectedElement(), options)
-      } catch {
-        if (!cancelled && options.force) loadNoneIfChanged(options.force)
-      }
-    }
-
-    refreshSelectedElementRef.current = (options: SelectionReadOptions = {}) => {
-      void readCurrentSelectedElement(options)
-    }
-
-    const scheduleCurrentSelectedElementRead = () => {
-      if (selectionReadTimerRef.current !== null) {
-        window.clearTimeout(selectionReadTimerRef.current)
-      }
-
-      selectionReadTimerRef.current = window.setTimeout(() => {
-        selectionReadTimerRef.current = null
-        void readCurrentSelectedElement({ force: true, resetStyle: true })
-      }, 120)
-    }
-
-    const syncCurrentBreakpoint = async () => {
-      try {
-        activeBreakpointRef.current = await webflowApi.getMediaQuery?.() || 'main'
-      } catch {
-        activeBreakpointRef.current = 'main'
-      }
-    }
-
-    const unsubscribeSelectedElement = webflowApi.subscribe?.('selectedelement', scheduleCurrentSelectedElementRead)
-    const unsubscribeMediaQuery = webflowApi.subscribe?.('mediaquery', (breakpoint) => {
-      activeBreakpointRef.current = breakpoint || 'main'
-      setIsClipPathLabelMenuOpen(false)
-      scheduleCurrentSelectedElementRead()
-    })
-
-    const styleRefreshTimer = window.setInterval(() => {
-      if (selectionReadInProgressRef.current) return
-      void readCurrentSelectedElement()
-    }, STYLE_REFRESH_MS)
-
-    void syncCurrentBreakpoint().then(() => readCurrentSelectedElement({ force: true, resetStyle: true }))
-
-    return () => {
-      cancelled = true
-      selectionReadSeqRef.current += 1
-      selectionReadInProgressRef.current = false
-      window.clearInterval(styleRefreshTimer)
-      if (selectionReadTimerRef.current !== null) {
-        window.clearTimeout(selectionReadTimerRef.current)
-        selectionReadTimerRef.current = null
-      }
-      unsubscribeSelectedElement?.()
-      unsubscribeMediaQuery?.()
-      refreshSelectedElementRef.current = null
-    }
+    syncPolygonPointColorsForShape(initialShape, [])
+    syncShapeFitModeForLoadedShape(initialShape)
   }, [])
 
   useEffect(() => {
-    const style = styleRef.current
-    const canResolveSelectedStyle = typeof webflow !== 'undefined'
-    // Embedded mode (onApply): the parent panel owns the write target, so the tool's own
-    // ability to reach a Webflow style handle says nothing about whether the value can be
-    // written. Without this the gate below returned early every time outside the
-    // Designer — the flush that calls onApply was never reached, so editing a shape did
-    // nothing at all.
-    if (!onApplyRef.current && !canWriteClipPathValue(style, css) && !canResolveSelectedStyle) {
-      localWritePendingRef.current = false
-      return
-    }
-    if (lastWrittenRef.current === css) {
-      localWritePendingRef.current = false
-      return
-    }
-    if (writeTimerRef.current !== null) return
-
-    const flush = async () => {
-      const valueToWrite = latestCssRef.current
-      writeTimerRef.current = null
-      if (lastWrittenRef.current === valueToWrite) return
-
-      // Embedded mode: the parent style panel owns the write target (the user's
-      // selected selector + breakpoint), so hand it the raw value and skip all of the
-      // tool's own class/style resolution.
-      if (onApplyRef.current) {
-        try {
-          if (isNoneClipPathValue(valueToWrite)) onClearRef.current?.()
-          else onApplyRef.current(valueToWrite)
-        } catch { /* parent write failed — next change retries */ }
-        lastWrittenRef.current = valueToWrite
-        setClipPathStyleOrigin(isNoneClipPathValue(valueToWrite) ? 'none' : 'current')
-        setAppliedClassName(null)
-        localWritePendingRef.current = latestCssRef.current !== valueToWrite
-        if (latestCssRef.current !== lastWrittenRef.current && writeTimerRef.current === null) {
-          writeTimerRef.current = window.setTimeout(flush, WRITE_THROTTLE_MS)
-        }
-        return
-      }
-
-      try {
-        let targetStyle = styleRef.current
-        const selNames = selectedClassNamesRef.current
-        if (selNames.length && typeof webflow !== 'undefined' && !canWriteClipPathValue(targetStyle, valueToWrite)) {
-          // Class-selection mode: write to the exact selected class/combo,
-          // creating it if it doesn't exist — never the element's own combo.
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          targetStyle = await resolveOrCreateStyleForClassPath(selNames, webflow as unknown as WebflowStyleEditor)
-          if (targetStyle) styleRef.current = targetStyle
-        } else if (!selNames.length && !canWriteClipPathValue(targetStyle, valueToWrite) && typeof webflow !== 'undefined') {
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          const webflowApi = webflow as unknown as WebflowSelectionApi
-          targetStyle = await resolveWritableClipPathStyleForElement(
-            await webflowApi.getSelectedElement?.() || null,
-            webflowApi,
-            valueToWrite,
-            styleOptionsForBreakpoint(activeBreakpointRef.current),
-          )
-          if (targetStyle) styleRef.current = targetStyle
-        }
-
-        if (!canWriteClipPathValue(targetStyle, valueToWrite)) {
-          localWritePendingRef.current = false
-          return
-        }
-
-        if (targetStyle) {
-          const shapeSvgCache = matchingPastedSvgCacheForShape(shapeRef.current)
-          if (shapeSvgCache) pastedShapeSvgCacheRef.current = shapeSvgCache
-          await writeClipPathToStyle(targetStyle, valueToWrite, {
-            shapeSvgCache,
-            styleOptions: styleOptionsForBreakpoint(activeBreakpointRef.current),
-          })
-        }
-        lastWrittenRef.current = valueToWrite
-        const nextOrigin = isNoneClipPathValue(valueToWrite) && !styleOptionsForBreakpoint(activeBreakpointRef.current) ? 'none' : 'current'
-        setClipPathStyleOrigin(nextOrigin)
-        if (nextOrigin === 'current' && targetStyle) {
-          const writtenStyleNamePath = await getStyleNamePath(targetStyle)
-          setAppliedClassName(writtenStyleNamePath[writtenStyleNamePath.length - 1] || null)
-        } else {
-          setAppliedClassName(null)
-        }
-        localWritePendingRef.current = latestCssRef.current !== valueToWrite
-      } catch {
-        localWritePendingRef.current = false
-        /* swallow — next change will retry */
-      }
-
-      if (latestCssRef.current !== lastWrittenRef.current && writeTimerRef.current === null) {
-        writeTimerRef.current = window.setTimeout(flush, WRITE_THROTTLE_MS)
-      }
-    }
-
-    writeTimerRef.current = window.setTimeout(flush, WRITE_THROTTLE_MS)
+    writerRef.current?.request(css)
   }, [css])
 
   useEffect(() => {
     return () => {
-      if (writeTimerRef.current !== null) {
-        window.clearTimeout(writeTimerRef.current)
-        writeTimerRef.current = null
-      }
+      writerRef.current?.dispose()
       if (presetTypeaheadTimerRef.current !== null) {
         window.clearTimeout(presetTypeaheadTimerRef.current)
         presetTypeaheadTimerRef.current = null
@@ -5123,7 +3809,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
   const onAddPoint = (e: React.MouseEvent) => {
     if (!canvasRef.current || shape.kind !== 'polygon') return
-    markLocalShapeChange()
     const rect = canvasRef.current.getBoundingClientRect()
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
@@ -5155,7 +3840,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const nextColors = normalizePolygonPointColors(shape.points.length, polygonPointColorsRef.current)
       .filter((_, i) => i !== index)
 
-    markLocalShapeChange()
     setHandleSelection(nextSelectedHandle)
     syncPolygonPointColors(nextColors)
     shapeRef.current = next
@@ -5174,7 +3858,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const start = canvasPointFromClient(e.clientX, e.clientY)
     if (!start) return
 
-    cancelPendingSelectionRead()
     closePresetDropdown()
     stopCodeTransition()
     stopKeyboardMoveLoop()
@@ -5220,7 +3903,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
     e.preventDefault()
     e.stopPropagation()
-    cancelPendingSelectionRead()
     closePresetDropdown()
     clearPastedShapeSvgCache()
     selectHandle(null)
@@ -5258,7 +3940,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     if (!pointerStart) return
 
     e.preventDefault()
-    cancelPendingSelectionRead()
     e.currentTarget.focus({ preventScroll: true })
     let handle = handleFromDragTarget(target)
     let dragStartTarget = target
@@ -5386,26 +4067,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   const clipPathLabelClassName = [
     'clip-path_control-label',
     clipPathStyleOrigin === 'current' ? 'is-current' : '',
-    clipPathStyleOrigin === 'inherited' ? 'is-inherited' : '',
   ].filter(Boolean).join(' ')
-  const activeClassNames = selectedClassNames.length
-    ? selectedClassNames
-    : (appliedClassName ? [appliedClassName] : [])
-  const activeClassNameSet = new Set(activeClassNames)
-  const selectedSelector = selectedClassNames.length
-    ? selectedClassNames.map((name) => `.${name}`).join('')
-    : null
-  const classTagsControl = elementClassNames.length ? (
-    <ClassPicker
-      className="clip-path_classes"
-      tokens={elementClassNames.map((name) => ({ name, kind: 'class' }))}
-      selected={selectedClassNames}
-      onChange={handleClassSelectionChange}
-      tagTitle={(token, isActive) => (selectedSelector && isActive
-        ? `Editing clip path on ${selectedSelector}`
-        : `Edit clip path on .${token.name} — Shift/Option-click to combine`)}
-    />
-  ) : null
   const presetControl = (
     <div
       className={[
@@ -5421,7 +4083,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
             id="clip-path_preset-label"
             type="button"
             className={`${clipPathLabelClassName} clip-path_control-label-button`}
-            aria-haspopup={clipPathStyleOrigin === 'current' ? 'menu' : 'dialog'}
+            aria-haspopup="menu"
             aria-expanded={isClipPathLabelMenuOpen}
             onClick={onClipPathLabelClick}
           >
@@ -5436,28 +4098,12 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
               type="button"
               className="clip-path_label-menu-item"
               role="menuitem"
-              onClick={() => void resetCurrentBreakpointClipPath()}
+              onClick={() => resetCurrentBreakpointClipPath()}
             >
               <RefreshIcon className="clip-path_label-menu-icon" />
               <span>Reset</span>
               <span className="clip-path_label-menu-shortcut">Option + click</span>
             </button>
-          </div>
-        ) : null}
-        {isClipPathLabelMenuOpen && clipPathStyleOrigin === 'inherited' ? (
-          <div className="clip-path_label-menu clip-path_source-menu" role="dialog" aria-label="Clip path value source">
-            <span className="clip-path_source-title">Value comes from:</span>
-            <div className="clip-path_source-row">
-              {clipPathSourceBreakpoint ? (
-                <span className="clip-path_source-breakpoint" title={BREAKPOINT_LABELS[clipPathSourceBreakpoint]}>
-                  <BreakpointIcon breakpoint={clipPathSourceBreakpoint} />
-                  {BREAKPOINT_LABELS[clipPathSourceBreakpoint]}
-                </span>
-              ) : null}
-              {(clipPathSourceSelector.length ? clipPathSourceSelector : appliedClassName ? [appliedClassName] : []).map((name) => (
-                <span className="clip-path_source-class" key={name}>{name}</span>
-              ))}
-            </div>
           </div>
         ) : null}
       </div>
@@ -5692,7 +4338,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
   return (
     <div className="clip-path_component">
       {shortcutHelpPortalTarget ? createPortal(shortcutHelpControl, shortcutHelpPortalTarget) : null}
-      {hideClassPicker ? null : classTagsControl}
       {presetControl}
 
       <div

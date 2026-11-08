@@ -172,12 +172,6 @@
   -webkit-box-decoration-break: clone;
 }
 
-.clip-path_classes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .clip-path_class-tag {
   min-width: 0;
   padding: var(--space-3) var(--space-5);
@@ -246,8 +240,7 @@
   color: var(--color-text-tertiary);
 }
 
-.clip-path_control-label.is-current,
-.clip-path_control-label.is-inherited {
+.clip-path_control-label.is-current {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -286,12 +279,6 @@
 
 .clip-path_control-label-button.is-current:hover {
   background: color-mix(in srgb, var(--color-info) 20%, transparent);
-}
-
-.clip-path_control-label.is-inherited {
-  color: #ffb454;
-  background: color-mix(in srgb, #ffb454 24%, transparent);
-  cursor: default;
 }
 
 .clip-path_label-menu {
@@ -349,58 +336,6 @@
 .clip-path_label-menu-shortcut {
   justify-self: end;
   color: var(--color-text-secondary);
-}
-
-.clip-path_source-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.clip-path_source-title {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.clip-path_source-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.clip-path_source-breakpoint {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-tertiary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-
-.clip-path_source-icon {
-  flex: 0 0 auto;
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
-}
-
-.clip-path_source-icon path {
-  fill: currentColor;
-}
-
-.clip-path_source-class {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-class-tag-bg);
-  color: var(--color-accent);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-tight);
-  overflow-wrap: anywhere;
 }
 
 .clip-path_control-field {

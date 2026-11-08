@@ -967,8 +967,8 @@ function BoxShadowsRow({ props }: { props: Props }) {
 // ─────────────────────────── Clip path ───────────────────────────
 
 // The full clip-path editor is large (~340 KB); lazy-load it so it only enters the
-// bundle when the popup opens. It's fully self-contained (reads the selected element
-// and writes `clip-path` to its native class style itself — no props).
+// bundle when the popup opens. It opens on the value the panel resolves for the selector
+// and writes `clip-path` through the onApply/onClear the modal hands it.
 const ClipPathEditor = lazy(() => import('./clip-path/ClipPath'))
 
 const CLIP_GLYPHS: Record<string, (props: { className?: string }) => JSX.Element> = {
@@ -999,8 +999,8 @@ function clipPathType(value: string): string {
 // The editor in a window-sized modal, portaled to <body> and rendered at the panel's
 // own scale (it used to re-apply moden's compact zoom — see embed-editor.css). The
 // editor's clip-path writes are routed to the panel's selected selector via
-// setProp/clearProp (so its own class picker is hidden).
-function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }) {
+// setProp/clearProp, and it opens on the value the panel reads for that selector.
+function ClipPathModal({ props, value, onClose }: { props: Props; value: string; onClose: () => void }) {
   const { setProp, liveSetProp, clearProp } = props
   const pending = useRef<string | null>(null)
   const timer = useRef<number | null>(null)
@@ -1048,7 +1048,7 @@ function ClipPathModal({ props, onClose }: { props: Props; onClose: () => void }
         </div>
         <div className="embed-editor_clip-modal-body">
           <Suspense fallback={<div className="embed-editor_clip-loading">Loading editor…</div>}>
-            <ClipPathEditor onApply={onApply} onClear={onClear} hideClassPicker />
+            <ClipPathEditor value={value} onApply={onApply} onClear={onClear} />
           </Suspense>
         </div>
       </div>
@@ -1076,7 +1076,7 @@ function ClipPathRow({ props }: { props: Props }) {
         </span>
         <PencilIcon />
       </button>
-      {open ? <ClipPathModal props={props} onClose={() => setOpen(false)} /> : null}
+      {open ? <ClipPathModal props={props} value={raw} onClose={() => setOpen(false)} /> : null}
     </div>
   )
 }
