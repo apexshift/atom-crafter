@@ -415,10 +415,12 @@ export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: st
 export type PageOkResult = { ok: true };
 export type PageWriteRequest = { pagePath: string; model: unknown };
 export type PageWriteRawRequest = { pagePath: string; source: string };
+export type PageDeleteRequest = string;
 export type PageCreateRequest = {
   projectPath?: string;
   name: string;
-  layout?: { name: string; path?: string } | null;
+  /** Absolute path of the layout file; the handler imports it relative to the new page. */
+  layout?: { name: string; path: string } | null;
 };
 export type PageCreateResult = { pagePath: string };
 export type PageMoveRequest = { projectPath?: string; from: string; to: string };
@@ -437,6 +439,32 @@ export type PageImportPathForRequest = { projectPath?: string | undefined; pageP
 export type PageImportPathForResult = { relative: string; srcRelative: string | null };
 export type PageRebaseImportRequest = { fromPagePath: string; toPagePath: string; spec?: string | undefined };
 export type PageRebaseImportResult = { path: string };
+
+/**
+ * Channel name → wire shapes for invoke channels that are typed end to end
+ * (#688 D6a). Main's handler (`electron/ipcHandle.ts`), preload's relay and
+ * the `AvbBridge` method all key off this map, so a handler cannot accept a
+ * looser bag than the bridge sends, and preload cannot wire a method to the
+ * wrong channel. Channels join it a group at a time; the rest still go
+ * through the untyped relay.
+ */
+export type IpcChannels = {
+  'page:read':         { req: PageReadRequest;         res: PageReadResult };
+  'page:write':        { req: PageWriteRequest;        res: PageOkResult };
+  'page:writeRaw':     { req: PageWriteRawRequest;     res: PageOkResult };
+  'page:create':       { req: PageCreateRequest;       res: PageCreateResult };
+  'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
+  'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
+  'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
+  'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
+  'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
+};
+
+export type IpcChannel = keyof IpcChannels;
+export type IpcRequest<C extends IpcChannel> = IpcChannels[C]['req'];
+export type IpcResponse<C extends IpcChannel> = IpcChannels[C]['res'];
+/** The bridge method shape for a typed channel: one payload in, the result out. */
+export type Invoke<C extends IpcChannel> = (payload: IpcRequest<C>) => Promise<IpcResponse<C>>;
 
 /** Push event from the watcher: `{ external }` for out-of-app edits, `{ styles, path }` for style reloads. */
 export type PageMaybeChangedData = { external?: boolean; styles?: boolean; path?: string };

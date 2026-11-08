@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { start } from './canvas/canvasDomEngine.js';
+import type { AvbBridge } from '../shared/bridgeApi.js';
+import type { Invoke, IpcChannel, IpcResponse } from '../shared/ipcContracts.js';
 
 // Preview iframes (nodeIntegrationInSubFrames runs this preload in them too):
 // don't expose the app API to the previewed site — just report the page's
@@ -23,6 +25,29 @@ if (process.isMainFrame) {
     (channel: string) =>
     (payload?: unknown): Promise<unknown> =>
       ipcRenderer.invoke(channel, payload);
+  // Channels in IpcChannels get a relay typed by channel name; `satisfies`
+  // below checks each bridge method is wired to the channel whose shapes it
+  // promises (#688 D6a).
+  const relay =
+    <C extends IpcChannel>(channel: C): Invoke<C> =>
+    (payload) =>
+      ipcRenderer.invoke(channel, payload) as Promise<IpcResponse<C>>;
+
+  const pages = {
+    readPage: relay('page:read'),
+    writePage: relay('page:write'),
+    writePageRaw: relay('page:writeRaw'),
+    createPage: relay('page:create'),
+    deletePage: relay('page:delete'),
+    movePage: relay('page:move'),
+    createPageFolder: relay('pagefolder:create'),
+    renamePageFolder: relay('pagefolder:rename'),
+    deletePageFolder: relay('pagefolder:delete'),
+  } satisfies Pick<
+    AvbBridge,
+    | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
+    | 'movePage' | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
+  >;
 
   contextBridge.exposeInMainWorld('bridge', {
     platform: process.platform,
@@ -183,15 +208,7 @@ if (process.isMainFrame) {
     },
 
     // Pages
-    readPage: invoke('page:read'),
-    writePage: invoke('page:write'),
-    writePageRaw: invoke('page:writeRaw'),
-    createPage: invoke('page:create'),
-    deletePage: invoke('page:delete'),
-    movePage: invoke('page:move'),
-    createPageFolder: invoke('pagefolder:create'),
-    renamePageFolder: invoke('pagefolder:rename'),
-    deletePageFolder: invoke('pagefolder:delete'),
+    ...pages,
     importPathFor: invoke('page:importPathFor'),
     rebaseImport: invoke('page:rebaseImport'),
     createComponent: invoke('component:create'),

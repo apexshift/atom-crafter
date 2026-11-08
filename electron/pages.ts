@@ -20,6 +20,7 @@ import {
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from './watch.ts';
 import { assertInProject } from './assertInProject.ts';
+import { handle } from './ipcHandle.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;
@@ -225,7 +226,9 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     }
   });
 
-  ipcMain.handle('page:read', async (_e, pagePath: unknown) => {
+  // Payloads are typed by IpcChannels, but the renderer is still the other side
+  // of a trust boundary: the String(x ?? '') coercions below are deliberate.
+  handle('page:read', async (pagePath) => {
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     const source = fs.readFileSync(abs, 'utf8');
     // Markdown builds the same tree from a different syntax, so everything
@@ -239,9 +242,11 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ...parsed, source };
   });
 
-  ipcMain.handle('page:write', async (_e, payload: { pagePath?: unknown; model?: PageModel }) => {
+  handle('page:write', async (payload) => {
     const pagePath = payload.pagePath;
-    const model = payload.model;
+    // The wire model is `unknown` until Phase E shares one node union; the
+    // parser's PageModel is what the renderer serialises, so trust it here.
+    const model = payload.model as PageModel | undefined;
     if (!model) throw new Error('Missing model.');
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     if (isMarkdownPage(abs)) {
@@ -253,13 +258,13 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ok: true };
   });
 
-  ipcMain.handle('page:writeRaw', async (_e, payload: { pagePath?: unknown; source?: unknown }) => {
+  handle('page:writeRaw', async (payload) => {
     const abs = assertInProject(String(payload.pagePath ?? ''), requireRoot());
     writePageText(abs, String(payload.source ?? ''));
     return { ok: true };
   });
 
-  ipcMain.handle('page:create', async (_e, payload: { name?: unknown; layout?: { name: string; path: string } | null }) => {
+  handle('page:create', async (payload) => {
     const name = payload.name;
     const layout = payload.layout;
     const root = requireRoot();
@@ -282,7 +287,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { pagePath };
   });
 
-  ipcMain.handle('page:delete', async (_e, pagePath: unknown) => {
+  handle('page:delete', async (pagePath) => {
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     markSelfWrite(abs);
     fs.rmSync(abs);
@@ -292,7 +297,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   // Moves/renames a page within src/pages. `to` is the new path relative to
   // the pages dir (with extension). When the folder changes, relative
   // imports in the file's frontmatter are rewritten so they keep resolving.
-  ipcMain.handle('page:move', async (_e, payload: { from?: unknown; to?: unknown }) => {
+  handle('page:move', async (payload) => {
     const from = payload.from;
     const to = payload.to;
     const root = requireRoot();
@@ -325,12 +330,12 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { newPath: dest };
   });
 
-  ipcMain.handle('pagefolder:create', async (_e, payload: { dir?: unknown }) => {
+  handle('pagefolder:create', async (payload) => {
     fs.mkdirSync(resolvePagesDir(requireRoot(), String(payload.dir ?? '')), { recursive: true });
     return { ok: true };
   });
 
-  ipcMain.handle('pagefolder:rename', async (_e, payload: { from?: unknown; to?: unknown }) => {
+  handle('pagefolder:rename', async (payload) => {
     const root = requireRoot();
     const a = resolvePagesDir(root, String(payload.from ?? ''));
     const b = resolvePagesDir(root, String(payload.to ?? ''));
@@ -339,7 +344,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ok: true };
   });
 
-  ipcMain.handle('pagefolder:delete', async (_e, payload: { dir?: unknown }) => {
+  handle('pagefolder:delete', async (payload) => {
     const root = requireRoot();
     const full = resolvePagesDir(root, String(payload.dir ?? ''));
     const pagesDir = path.join(root, 'src', 'pages');

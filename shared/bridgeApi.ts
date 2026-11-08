@@ -8,6 +8,7 @@
 // nothing at runtime — or in the type graph — depends on src/.
 
 import type {
+  Invoke,
   ProjectDialogResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
@@ -69,16 +70,6 @@ import type {
   StyleFilesResult,
   StyleReadResult,
   StyleWriteRequest,
-  PageReadResult,
-  PageOkResult,
-  PageWriteRequest,
-  PageWriteRawRequest,
-  PageCreateRequest,
-  PageCreateResult,
-  PageMoveRequest,
-  PageMoveResult,
-  PageFolderDirRequest,
-  PageFolderRenameRequest,
   PageDynamicPathsRequest,
   PageDynamicPathsResult,
   PageImportPathForRequest,
@@ -220,15 +211,15 @@ export interface AvbBridge {
   parseTemplate: (source: string) => { nodes: unknown[]; clean: boolean; trailingBlank?: number };
 
   // Pages
-  readPage: (payload: string) => Promise<PageReadResult>;
-  writePage: (payload: PageWriteRequest) => Promise<PageOkResult>;
-  writePageRaw: (payload: PageWriteRawRequest) => Promise<PageOkResult>;
-  createPage: (payload: PageCreateRequest) => Promise<PageCreateResult>;
-  deletePage: (pagePath: string) => Promise<PageOkResult>;
-  movePage: (payload: PageMoveRequest) => Promise<PageMoveResult>;
-  createPageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
-  renamePageFolder: (payload: PageFolderRenameRequest) => Promise<PageOkResult>;
-  deletePageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
+  readPage: Invoke<'page:read'>;
+  writePage: Invoke<'page:write'>;
+  writePageRaw: Invoke<'page:writeRaw'>;
+  createPage: Invoke<'page:create'>;
+  deletePage: Invoke<'page:delete'>;
+  movePage: Invoke<'page:move'>;
+  createPageFolder: Invoke<'pagefolder:create'>;
+  renamePageFolder: Invoke<'pagefolder:rename'>;
+  deletePageFolder: Invoke<'pagefolder:delete'>;
   importPathFor: (payload: PageImportPathForRequest) => Promise<PageImportPathForResult>;
   rebaseImport: (payload: PageRebaseImportRequest) => Promise<PageRebaseImportResult>;
   createComponent: (payload: ComponentCreateRequest) => Promise<ComponentCreateResult>;

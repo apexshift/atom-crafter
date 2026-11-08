@@ -37,6 +37,8 @@ const exposed = new Set<string>();
 const bridgeStart = preload.indexOf('contextBridge.exposeInMainWorld');
 const bridgeText = preload.slice(bridgeStart);
 for (const m of bridgeText.matchAll(/^\s{4}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.add(m[1]);
+// Typed channels are wired through `relay(...)` in a const spread into the bridge.
+for (const m of preload.matchAll(/^\s+([A-Za-z_$][\w$]*)\s*:\s*relay\(/gm)) exposed.add(m[1]);
 
 const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc', 'ipc.ts'), 'utf8');
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
@@ -87,11 +89,12 @@ for (const m of main.matchAll(/\bfrom\s+'\.\/([\w./-]+)'/g)) {
   }
 }
 for (const text of mainSide) {
-  for (const m of text.matchAll(/ipcMain\.handle\(\s*['"]([^'"]+)['"]/g)) handled.add(m[1]);
+  // `ipcMain.handle(...)` or the channel-typed `handle(...)` from electron/ipcHandle.ts.
+  for (const m of text.matchAll(/(?:ipcMain\.handle|(?<![.\w])handle)\(\s*['"]([^'"]+)['"]/g)) handled.add(m[1]);
 }
 
 const channels = new Map<string, string>();
-for (const m of bridgeText.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:\s*invoke\(\s*['"]([^'"]+)['"]/gm)) {
+for (const m of preload.matchAll(/^\s+([A-Za-z_$][\w$]*)\s*:\s*(?:invoke|relay)\(\s*['"]([^'"]+)['"]/gm)) {
   channels.set(m[1], m[2]);
 }
 
@@ -155,6 +158,7 @@ describe('bridge — everything the app asks for, against everything that answer
       expect(seamKeys.has(method), [`ipc.${method} exists on the seam`, `called from ${files.join(', ')} — add it to src/ipc.ts`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
+    expect(channels.size > 20, ['the preload wires channels the handler check can see', `${channels.size}`].join('\n    ')).toBe(true);
     for (const [method, channel] of [...channels].sort()) {
       expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.ts invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
