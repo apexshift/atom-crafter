@@ -6,28 +6,71 @@ import ClassPicker from '../components/ClassPicker'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
 import { TabletIcon, MobileLandscapeIcon, PhoneIcon, DesktopIcon, RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
-
-type Point = { x: number; y: number }
-type CornerName = 'topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft'
-type CornerRadius = { x: number; y: number }
-type CornerRadii = Record<CornerName, CornerRadius>
-type PolygonShape = { kind: 'polygon'; points: Point[] }
-type CircleShape = { kind: 'circle'; radius: number; cx: number; cy: number }
-type EllipseShape = { kind: 'ellipse'; rx: number; ry: number; cx: number; cy: number }
-type InsetShape = { kind: 'inset'; top: number; right: number; bottom: number; left: number; radii: CornerRadii }
-type ShapeFunctionShape = { kind: 'shape'; value: string; fillRule?: 'evenodd' | 'nonzero'; pathData?: string }
-type CssUnitValue = { value: number; unit: string }
-type CssCoordinateValue = CssUnitValue | { expression: string }
+import {
+  clampValue,
+  type ClipShape,
+  type CornerName,
+  type CornerRadius,
+  CORNERS,
+  type CssCoordinatePoint,
+  type CssCoordinateValue,
+  type CssUnitValue,
+  DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME,
+  DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME,
+  DEFAULT_SHAPE_OFFSET_VALUE,
+  DEFAULT_SHAPE_PATH_DATA,
+  DEFAULT_SHAPE_SCALE_OPTIONS,
+  DEFAULT_SHAPE_SCALE_VARIABLE_NAME,
+  DEFAULT_SHAPE_VALUE,
+  distanceSquared,
+  formatClipPath,
+  formatCodeValue,
+  formatCssCoordinateValue,
+  formatCssNumber,
+  formatCssScaleNumber,
+  formatCssUnitValue,
+  formatPercent,
+  formatRawEditableClipPath,
+  formatShapeOffsetCoordinate,
+  formatShapeOffsetPoint,
+  formatShapeValueFromCssSubpaths,
+  hasRoundedCorners,
+  type InsetShape,
+  isCssUnitValue,
+  isNoneClipPathValue,
+  makeInsetRadii,
+  matchPreset,
+  NONE_PRESET,
+  NONE_SHAPE,
+  normalizeClipPathValue,
+  parseClipPathInput,
+  parsePercent,
+  parseSvgClipPathPolygon,
+  parseSvgClipPathShape,
+  type Point,
+  type PolygonShape,
+  PRESET_NAMES,
+  PRESETS,
+  type RawEditableClipPath,
+  resolveShapeScaleVarNames,
+  sanitizeShapeScaleVariableName,
+  type ShapeCssPoint,
+  type ShapeCssSubpath,
+  type ShapeFitMode,
+  shapeFromPolygonPoints,
+  type ShapeFunctionShape,
+  type ShapeOffsetBounds,
+  type ShapeScaleOptions,
+  shapesClose,
+  shapesEqual,
+  simplifySvgContour,
+  splitShapeCommandList,
+  splitTopLevelChar,
+  splitTopLevelKeyword,
+  splitTopLevelWhitespace,
+  SVG_POINT_EPSILON,
+} from './css'
 type CssUnitPoint = { x: CssUnitValue; y: CssUnitValue }
-type CssCoordinatePoint = { x: CssCoordinateValue; y: CssCoordinateValue }
-type RawEditableClipPath =
-  | { kind: 'polygon'; points: CssCoordinatePoint[]; fillRule?: 'evenodd' | 'nonzero' }
-  | { kind: 'circle'; radius: CssUnitValue; cx: CssUnitValue; cy: CssUnitValue }
-  | { kind: 'ellipse'; rx: CssUnitValue; ry: CssUnitValue; cx: CssUnitValue; cy: CssUnitValue }
-  | { kind: 'inset'; top: CssUnitValue; right: CssUnitValue; bottom: CssUnitValue; left: CssUnitValue; radii?: { horizontal: CssUnitValue[]; vertical?: CssUnitValue[] } }
-type RawClipPathShape = { kind: 'raw'; value: string; preset?: string; editable?: RawEditableClipPath }
-type NoneShape = { kind: 'none' }
-type ClipShape = NoneShape | PolygonShape | CircleShape | EllipseShape | InsetShape | ShapeFunctionShape | RawClipPathShape
 type InsetSide = 'top' | 'right' | 'bottom' | 'left'
 type InsetSideMode = 'single' | 'opposite' | 'all'
 type InsetRadiusMode = 'single' | 'all' | 'opposite'
@@ -133,23 +176,6 @@ type ShapeTransformDrag = {
   fitMode: ShapeFitMode
   scaleOptions: ShapeScaleOptions
 }
-type SvgViewBox = { x: number; y: number; width: number; height: number }
-type SvgBoundaryEdge = { from: string; to: string; fromPoint: Point; toPoint: Point }
-type SvgLoopPair = { sourceIndex: number; targetLoopIndex: number; targetIndex: number; distance: number }
-type SvgLoopPoint = { targetLoopIndex: number; targetIndex: number; distance: number }
-type SvgClipPathOutline = { points: Point[]; loops: Point[][] }
-type SvgShapeCommand =
-  | { kind: 'line'; to: Point }
-  | { kind: 'curve'; to: Point; control1: Point; control2?: Point }
-  | { kind: 'close' }
-type SvgShapeSubpath = { start: Point; commands: SvgShapeCommand[] }
-type ShapeFitMode = 'stretch' | 'contain'
-type ShapeScaleOptions = {
-  useVariable: boolean
-  variableName: string
-  offsetLeftVariableName?: string
-  offsetTopVariableName?: string
-}
 type ShapeOffsetCoordinate = {
   axis: 'x' | 'y'
   u: number
@@ -170,24 +196,10 @@ type ShapeContainModel = {
   offsetLeftVar: string
   offsetTopVar: string
 }
-type ShapeCssPoint = { x: string; y: string }
-type ShapeCssCommand =
-  | { kind: 'line'; to: ShapeCssPoint }
-  | { kind: 'curve'; to: ShapeCssPoint; control1: ShapeCssPoint; control2?: ShapeCssPoint }
-  | { kind: 'close' }
-type ShapeCssSubpath = { start: ShapeCssPoint; commands: ShapeCssCommand[] }
 type ClipPathStyleOrigin = 'none' | 'current' | 'inherited'
 type SelectionReadOptions = {
   force?: boolean
   resetStyle?: boolean
-}
-type SvgShapeBounds = {
-  minX: number
-  maxX: number
-  minY: number
-  maxY: number
-  width: number
-  height: number
 }
 type PastedShapeSvgCache = {
   source: string
@@ -214,22 +226,10 @@ const STYLE_PATH_LOOKUP_TIMEOUT_MS = 300
 const STYLE_PROPERTY_LOOKUP_TIMEOUT_MS = 750
 const SHAPE_STRETCH_PROPERTY = '--moden-clip-path-shape-stretch'
 const SHAPE_CONTAIN_PROPERTY = '--moden-clip-path-shape-contain'
-// All variable names default to empty: an empty name emits the raw value (e.g. 100cqw or 0.5)
-// instead of var(--size, 100cqw) / var(--offset-left, 0.5). The placeholders below are only UI hints.
-const DEFAULT_SHAPE_SCALE_VARIABLE_NAME = ''
-const DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME = ''
-const DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME = ''
 const SHAPE_SCALE_VARIABLE_PLACEHOLDER = '--size'
 const SHAPE_OFFSET_LEFT_VARIABLE_PLACEHOLDER = '--offset-left'
 const SHAPE_OFFSET_TOP_VARIABLE_PLACEHOLDER = '--offset-top'
-const DEFAULT_SHAPE_OFFSET_VALUE = 0.5
 const SHAPE_OFFSET_TRAVEL_EPSILON = 0.0001
-const DEFAULT_SHAPE_SCALE_OPTIONS: ShapeScaleOptions = {
-  useVariable: false,
-  variableName: DEFAULT_SHAPE_SCALE_VARIABLE_NAME,
-  offsetLeftVariableName: DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME,
-  offsetTopVariableName: DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME,
-}
 const HISTORY_LIMIT = 100
 const HANDLE_SIZE_PX = 12
 const KEYBOARD_STEP = 1
@@ -240,64 +240,8 @@ const EDGE_SNAP_DISTANCE = 2.5
 const SNAP_GUIDE_ALIGNMENT_EPSILON = 0.1
 const SELECTION_DRAG_THRESHOLD_PX = 4
 const DUPLICATE_POINT_OFFSET = 4
-const SVG_PARSE_CELL_LIMIT = 10000
-const SVG_POINT_EPSILON = 0.0001
-const SVG_ARC_KAPPA = 0.5522847498307936
 const ARROW_KEYS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
-const CORNERS: CornerName[] = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft']
 const CLIP_PATH_DEBUG = false
-const NONE_PRESET = 'None'
-const CUSTOM_PRESET = 'Custom'
-const NONE_SHAPE: NoneShape = { kind: 'none' }
-const CUSTOM_SHAPE: RawClipPathShape = { kind: 'raw', value: 'inherit', preset: CUSTOM_PRESET }
-const CSS_GLOBAL_CLIP_PATH_VALUES = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer'])
-const CSS_GEOMETRY_BOX_CLIP_PATH_VALUES = new Set([
-  'border-box',
-  'content-box',
-  'fill-box',
-  'half-border-box',
-  'margin-box',
-  'padding-box',
-  'stroke-box',
-  'view-box',
-])
-const DEFAULT_SHAPE_PATH_DATA = 'M56.8 43.2H100V56.8C76.2 56.8 56.8 76.2 56.8 100H43.2V56.8H0V43.2C23.8 43.2 43.2 23.8 43.2 0H56.8V43.2Z'
-const DEFAULT_SHAPE_VALUE = [
-  'from 56.8% 43.2%',
-  'line to 100% 43.2%',
-  'line to 100% 56.8%',
-  'curve to 56.8% 100% with 76.2% 56.8% / 56.8% 76.2%',
-  'line to 43.2% 100%',
-  'line to 43.2% 56.8%',
-  'line to 0% 56.8%',
-  'line to 0% 43.2%',
-  'curve to 43.2% 0% with 23.8% 43.2% / 43.2% 23.8%',
-  'line to 56.8% 0%',
-  'line to 56.8% 43.2%',
-  'close',
-].join(', ')
-
-function formatPercent(value: number) {
-  const rounded = Math.round(value * 10) / 10
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`
-}
-
-function formatCssNumber(value: number) {
-  const rounded = Math.round(value * 10) / 10
-  return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1)
-}
-
-function formatCssUnitValue(value: CssUnitValue) {
-  return `${formatCssNumber(value.value)}${value.unit}`
-}
-
-function isCssUnitValue(value: CssCoordinateValue): value is CssUnitValue {
-  return 'value' in value
-}
-
-function formatCssCoordinateValue(value: CssCoordinateValue) {
-  return isCssUnitValue(value) ? formatCssUnitValue(value) : value.expression
-}
 
 function formatCssCoordinateValueForPreview(value: CssCoordinateValue, axis?: 'x' | 'y', size?: CanvasSize) {
   const formatted = formatCssCoordinateValue(value)
@@ -308,22 +252,8 @@ function formatCssUnitPoint(point: CssUnitPoint) {
   return `${formatCssUnitValue(point.x)} ${formatCssUnitValue(point.y)}`
 }
 
-function formatCssCoordinatePoint(point: CssCoordinatePoint) {
-  return `${formatCssCoordinateValue(point.x)} ${formatCssCoordinateValue(point.y)}`
-}
-
-function formatCssScaleNumber(value: number) {
-  const rounded = Math.round(value * 10000) / 10000
-  return Number.isInteger(rounded) ? `${rounded}` : `${rounded}`.replace(/0+$/, '').replace(/\.$/, '')
-}
-
 function formatCqw(value: number) {
   return `${formatCssNumber(value)}cqw`
-}
-
-function sanitizeShapeScaleVariableName(value: string) {
-  const trimmed = value.trim()
-  return trimmed.replace(/[^a-zA-Z0-9_-]/g, '')
 }
 
 // Coerce free-text into a valid CSS custom-property name (e.g. "Element Size" -> "--element-size").
@@ -420,10 +350,6 @@ function normalizeSnapGuides(guides: SnapGuides): SnapGuides | null {
   const x = guides.x.filter((value, index, values) => values.findIndex((item) => Math.abs(item - value) < 0.01) === index)
   const y = guides.y.filter((value, index, values) => values.findIndex((item) => Math.abs(item - value) < 0.01) === index)
   return x.length || y.length ? { x, y } : null
-}
-
-function clampValue(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
 }
 
 function rectFromPoints(a: Point, b: Point): SelectionRect {
@@ -536,10 +462,6 @@ function pointInBounds(point: Point, bounds: CanvasHandleBounds) {
     point.x <= bounds.maxX &&
     point.y >= bounds.minY &&
     point.y <= bounds.maxY
-}
-
-function distanceSquared(a: Point, b: Point) {
-  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 }
 
 function pointsNearlyEqual(a: Point, b: Point) {
@@ -687,81 +609,6 @@ function offsetDuplicatePoint(point: Point) {
   }
 }
 
-function makeInsetRadii(radius: number): CornerRadii {
-  return {
-    topLeft: { x: radius, y: radius },
-    topRight: { x: radius, y: radius },
-    bottomRight: { x: radius, y: radius },
-    bottomLeft: { x: radius, y: radius },
-  }
-}
-
-function radiusValuesClose(a: number, b: number) {
-  return Math.abs(a - b) < 1
-}
-
-function radiiClose(a: CornerRadii, b: CornerRadii) {
-  return CORNERS.every((corner) => (
-    radiusValuesClose(a[corner].x, b[corner].x) &&
-    radiusValuesClose(a[corner].y, b[corner].y)
-  ))
-}
-
-function hasRoundedCorners(radii: CornerRadii) {
-  return CORNERS.some((corner) => radii[corner].x > 0 || radii[corner].y > 0)
-}
-
-function formatRadiusList(values: number[]) {
-  const formatted = values.map(formatPercent)
-  if (formatted[0] === formatted[1] && formatted[0] === formatted[2] && formatted[0] === formatted[3]) {
-    return formatted[0]
-  }
-  if (formatted[0] === formatted[2] && formatted[1] === formatted[3]) {
-    return `${formatted[0]} ${formatted[1]}`
-  }
-  if (formatted[1] === formatted[3]) {
-    return `${formatted[0]} ${formatted[1]} ${formatted[2]}`
-  }
-  return formatted.join(' ')
-}
-
-function formatRadii(radii: CornerRadii) {
-  const horizontal = CORNERS.map((corner) => radii[corner].x)
-  const vertical = CORNERS.map((corner) => radii[corner].y)
-  const horizontalPart = formatRadiusList(horizontal)
-  const verticalPart = formatRadiusList(vertical)
-  return horizontalPart === verticalPart ? horizontalPart : `${horizontalPart} / ${verticalPart}`
-}
-
-function formatInsetSides(shape: InsetShape) {
-  return formatRadiusList([shape.top, shape.right, shape.bottom, shape.left])
-}
-
-function formatCssUnitList(values: CssUnitValue[]) {
-  return values.map(formatCssUnitValue).join(' ')
-}
-
-function formatRawEditableClipPath(editable: RawEditableClipPath) {
-  if (editable.kind === 'polygon') {
-    const prefix = editable.fillRule ? `${editable.fillRule}, ` : ''
-    return `polygon(${prefix}${editable.points.map(formatCssCoordinatePoint).join(', ')})`
-  }
-
-  if (editable.kind === 'circle') {
-    return `circle(${formatCssUnitValue(editable.radius)} at ${formatCssUnitValue(editable.cx)} ${formatCssUnitValue(editable.cy)})`
-  }
-
-  if (editable.kind === 'ellipse') {
-    return `ellipse(${formatCssUnitValue(editable.rx)} ${formatCssUnitValue(editable.ry)} at ${formatCssUnitValue(editable.cx)} ${formatCssUnitValue(editable.cy)})`
-  }
-
-  const sides = formatCssUnitList([editable.top, editable.right, editable.bottom, editable.left])
-  if (!editable.radii) return `inset(${sides})`
-  const horizontal = formatCssUnitList(editable.radii.horizontal)
-  const vertical = editable.radii.vertical ? ` / ${formatCssUnitList(editable.radii.vertical)}` : ''
-  return `inset(${sides} round ${horizontal}${vertical})`
-}
-
 function oppositeCorner(corner: CornerName): CornerName {
   if (corner === 'topLeft') return 'bottomRight'
   if (corner === 'topRight') return 'bottomLeft'
@@ -811,65 +658,6 @@ function cornerLabel(corner: CornerName) {
   if (corner === 'topRight') return 'top right'
   if (corner === 'bottomRight') return 'bottom right'
   return 'bottom left'
-}
-
-function pointsClose(a: Point[], b: Point[]) {
-  if (a.length !== b.length) return false
-  return a.every((pt, i) => Math.abs(pt.x - b[i].x) < 1 && Math.abs(pt.y - b[i].y) < 1)
-}
-
-function shapesClose(a: ClipShape, b: ClipShape) {
-  if (a.kind !== b.kind) return false
-  if (a.kind === 'none' && b.kind === 'none') return true
-  if (a.kind === 'raw' && b.kind === 'raw') return a.value === b.value
-  if (a.kind === 'polygon' && b.kind === 'polygon') return pointsClose(a.points, b.points)
-  if (a.kind === 'circle' && b.kind === 'circle') {
-    return Math.abs(a.radius - b.radius) < 1 && Math.abs(a.cx - b.cx) < 1 && Math.abs(a.cy - b.cy) < 1
-  }
-  if (a.kind === 'ellipse' && b.kind === 'ellipse') {
-    return Math.abs(a.rx - b.rx) < 1 &&
-      Math.abs(a.ry - b.ry) < 1 &&
-      Math.abs(a.cx - b.cx) < 1 &&
-      Math.abs(a.cy - b.cy) < 1
-  }
-  if (a.kind === 'inset' && b.kind === 'inset') {
-    return Math.abs(a.top - b.top) < 1 &&
-      Math.abs(a.right - b.right) < 1 &&
-      Math.abs(a.bottom - b.bottom) < 1 &&
-      Math.abs(a.left - b.left) < 1 &&
-      radiiClose(a.radii, b.radii)
-  }
-  if (a.kind === 'shape' && b.kind === 'shape') {
-    return a.value === b.value && (a.fillRule || 'nonzero') === (b.fillRule || 'nonzero')
-  }
-  return false
-}
-
-function pointsEqual(a: Point[], b: Point[]) {
-  if (a.length !== b.length) return false
-  return a.every((pt, index) => pt.x === b[index].x && pt.y === b[index].y)
-}
-
-function radiiEqual(a: CornerRadii, b: CornerRadii) {
-  return CORNERS.every((corner) => a[corner].x === b[corner].x && a[corner].y === b[corner].y)
-}
-
-function shapesEqual(a: ClipShape, b: ClipShape) {
-  if (a.kind !== b.kind) return false
-  if (a.kind === 'none' && b.kind === 'none') return true
-  if (a.kind === 'raw' && b.kind === 'raw') return a.value === b.value
-  if (a.kind === 'polygon' && b.kind === 'polygon') return pointsEqual(a.points, b.points)
-  if (a.kind === 'circle' && b.kind === 'circle') return a.radius === b.radius && a.cx === b.cx && a.cy === b.cy
-  if (a.kind === 'ellipse' && b.kind === 'ellipse') return a.rx === b.rx && a.ry === b.ry && a.cx === b.cx && a.cy === b.cy
-  if (a.kind === 'inset' && b.kind === 'inset') {
-    return a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left && radiiEqual(a.radii, b.radii)
-  }
-  if (a.kind === 'shape' && b.kind === 'shape') {
-    return a.value === b.value &&
-      (a.fillRule || 'nonzero') === (b.fillRule || 'nonzero') &&
-      (a.pathData || '') === (b.pathData || '')
-  }
-  return false
 }
 
 function handlesMatch(a: HandleTarget | null, b: HandleTarget) {
@@ -967,35 +755,6 @@ function shorthandGroups<T>(items: T[], count = items.length) {
   return [[items[0]], [items[1]], [items[2]], [items[3]]]
 }
 
-const PRESETS: Record<string, ClipShape> = {
-  [NONE_PRESET]: NONE_SHAPE,
-  Polygon: { kind: 'polygon', points: [
-    { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 },
-  ] },
-  Inset: { kind: 'inset', top: 12, right: 12, bottom: 12, left: 12, radii: makeInsetRadii(24) },
-  Circle: { kind: 'circle', radius: 42, cx: 50, cy: 50 },
-  Ellipse: { kind: 'ellipse', rx: 44, ry: 30, cx: 50, cy: 50 },
-  Shape: { kind: 'shape', value: DEFAULT_SHAPE_VALUE, pathData: DEFAULT_SHAPE_PATH_DATA },
-  [CUSTOM_PRESET]: CUSTOM_SHAPE,
-}
-const PRESET_NAMES = Object.keys(PRESETS)
-
-function formatPolygon(points: Point[]) {
-  const coords = points.map((p) => `${formatPercent(p.x)} ${formatPercent(p.y)}`).join(', ')
-  return `polygon(${coords})`
-}
-
-function formatShapeValueFromPoints(points: Point[]) {
-  const [firstPoint, ...restPoints] = points
-  if (!firstPoint) return DEFAULT_SHAPE_VALUE
-
-  return [
-    `from ${formatPercent(firstPoint.x)} ${formatPercent(firstPoint.y)}`,
-    ...restPoints.map((point) => `line to ${formatPercent(point.x)} ${formatPercent(point.y)}`),
-    'close',
-  ].join(', ')
-}
-
 function formatShapeValueFromLoops(loops: Point[][]) {
   const [firstLoop, ...restLoops] = loops
   if (!firstLoop?.length) return DEFAULT_SHAPE_VALUE
@@ -1017,74 +776,6 @@ function formatShapeValueFromLoops(loops: Point[][]) {
   ].join(', ')
 }
 
-function formatShapeCssPoint(point: ShapeCssPoint) {
-  return `${point.x} ${point.y}`
-}
-
-function mapShapeSubpathsToCss(subpaths: SvgShapeSubpath[], mapPoint: (point: Point) => ShapeCssPoint): ShapeCssSubpath[] {
-  return subpaths.map((subpath) => ({
-    start: mapPoint(subpath.start),
-    commands: subpath.commands.map((command) => {
-      if (command.kind === 'line') return { kind: 'line' as const, to: mapPoint(command.to) }
-      if (command.kind === 'curve') {
-        return {
-          kind: 'curve' as const,
-          to: mapPoint(command.to),
-          control1: mapPoint(command.control1),
-          control2: command.control2 ? mapPoint(command.control2) : undefined,
-        }
-      }
-      return command
-    }),
-  }))
-}
-
-function formatShapeValueFromCssSubpaths(subpaths: ShapeCssSubpath[]) {
-  const [firstSubpath, ...restSubpaths] = subpaths
-  if (!firstSubpath) return DEFAULT_SHAPE_VALUE
-
-  const commandToShapeValue = (command: ShapeCssCommand) => {
-    if (command.kind === 'line') return `line to ${formatShapeCssPoint(command.to)}`
-    if (command.kind === 'curve') {
-      const control2 = command.control2
-        ? ` / ${formatShapeCssPoint(command.control2)}`
-        : ''
-      return [
-        `curve to ${formatShapeCssPoint(command.to)}`,
-        `with ${formatShapeCssPoint(command.control1)}${control2}`,
-      ].join(' ')
-    }
-    return 'close'
-  }
-  const subpathCommands = (subpath: ShapeCssSubpath, isFirstSubpath: boolean) => [
-    `${isFirstSubpath ? 'from' : 'move to'} ${formatShapeCssPoint(subpath.start)}`,
-    ...subpath.commands.map(commandToShapeValue),
-  ]
-
-  return [
-    ...subpathCommands(firstSubpath, true),
-    ...restSubpaths.flatMap((subpath) => subpathCommands(subpath, false)),
-  ].join(', ')
-}
-
-function formatShapeValueFromSubpaths(subpaths: SvgShapeSubpath[]) {
-  return formatShapeValueFromCssSubpaths(mapShapeSubpathsToCss(subpaths, (point) => ({
-    x: formatPercent(point.x),
-    y: formatPercent(point.y),
-  })))
-}
-
-function formatPathDataFromPoints(points: Point[]) {
-  const [firstPoint, ...restPoints] = points
-  if (!firstPoint) return DEFAULT_SHAPE_PATH_DATA
-
-  return [
-    `M${firstPoint.x} ${firstPoint.y}`,
-    ...restPoints.map((point) => `L${point.x} ${point.y}`),
-    'Z',
-  ].join('')
-}
-
 function formatPathDataFromLoops(loops: Point[][]) {
   const commands = loops.flatMap((points) => {
     const [firstPoint, ...restPoints] = points
@@ -1100,31 +791,6 @@ function formatPathDataFromLoops(loops: Point[][]) {
   return commands.length ? commands.join('') : DEFAULT_SHAPE_PATH_DATA
 }
 
-function formatPathDataFromSubpaths(subpaths: SvgShapeSubpath[]) {
-  const pathData = subpaths.flatMap((subpath) => [
-    `M${subpath.start.x} ${subpath.start.y}`,
-    ...subpath.commands.map((command) => {
-      if (command.kind === 'line') return `L${command.to.x} ${command.to.y}`
-      if (command.kind === 'curve') {
-        return command.control2
-          ? `C${command.control1.x} ${command.control1.y} ${command.control2.x} ${command.control2.y} ${command.to.x} ${command.to.y}`
-          : `Q${command.control1.x} ${command.control1.y} ${command.to.x} ${command.to.y}`
-      }
-      return 'Z'
-    }),
-  ])
-
-  return pathData.length ? pathData.join('') : DEFAULT_SHAPE_PATH_DATA
-}
-
-function shapeFromPolygonPoints(points: Point[]): ShapeFunctionShape {
-  return {
-    kind: 'shape',
-    value: formatShapeValueFromPoints(points),
-    pathData: formatPathDataFromPoints(points),
-  }
-}
-
 function shapeFromPointLoops(loops: Point[][]): ShapeFunctionShape {
   const normalizedLoops = loops.map(simplifySvgContour).filter((loop) => loop.length >= 3)
   if (!normalizedLoops.length) return shapeFromPolygonPoints([])
@@ -1134,17 +800,6 @@ function shapeFromPointLoops(loops: Point[][]): ShapeFunctionShape {
     value: formatShapeValueFromLoops(normalizedLoops),
     fillRule: normalizedLoops.length > 1 ? 'evenodd' : undefined,
     pathData: formatPathDataFromLoops(normalizedLoops),
-  }
-}
-
-function shapeFromSvgSubpaths(subpaths: SvgShapeSubpath[], fillRule?: ShapeFunctionShape['fillRule']): ShapeFunctionShape {
-  if (!subpaths.length) return shapeFromPolygonPoints([])
-
-  return {
-    kind: 'shape',
-    value: formatShapeValueFromSubpaths(subpaths),
-    fillRule,
-    pathData: formatPathDataFromSubpaths(subpaths),
   }
 }
 
@@ -1183,76 +838,6 @@ function fitPointLoopsToPercentBox(loops: Point[][]) {
   })))
 }
 
-
-
-function svgShapeCommandPoints(command: SvgShapeCommand) {
-  if (command.kind === 'close') return []
-  return command.kind === 'curve'
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    ? [command.to, command.control1, command.control2].filter(Boolean) as Point[]
-    : [command.to]
-}
-
-function svgShapeSubpathPoints(subpaths: SvgShapeSubpath[]) {
-  return subpaths.flatMap((subpath) => [
-    subpath.start,
-    ...subpath.commands.flatMap(svgShapeCommandPoints),
-  ])
-}
-
-function svgShapeSubpathBounds(subpaths: SvgShapeSubpath[]): SvgShapeBounds | null {
-  const points = svgShapeSubpathPoints(subpaths)
-  if (!points.length) return null
-
-  const minX = Math.min(...points.map((point) => point.x))
-  const maxX = Math.max(...points.map((point) => point.x))
-  const minY = Math.min(...points.map((point) => point.y))
-  const maxY = Math.max(...points.map((point) => point.y))
-  const width = maxX - minX
-  const height = maxY - minY
-  if (width <= SVG_POINT_EPSILON || height <= SVG_POINT_EPSILON) return null
-
-  return { minX, maxX, minY, maxY, width, height }
-}
-
-function svgShapeBoundsFromViewBox(viewBox: SvgViewBox): SvgShapeBounds | null {
-  if (viewBox.width <= SVG_POINT_EPSILON || viewBox.height <= SVG_POINT_EPSILON) return null
-  return {
-    minX: viewBox.x,
-    maxX: viewBox.x + viewBox.width,
-    minY: viewBox.y,
-    maxY: viewBox.y + viewBox.height,
-    width: viewBox.width,
-    height: viewBox.height,
-  }
-}
-
-function mapSvgShapeCommandPoints(command: SvgShapeCommand, mapper: (point: Point) => Point): SvgShapeCommand {
-  if (command.kind === 'close') return command
-  if (command.kind === 'line') return { ...command, to: mapper(command.to) }
-  return {
-    ...command,
-    to: mapper(command.to),
-    control1: mapper(command.control1),
-    control2: command.control2 ? mapper(command.control2) : undefined,
-  }
-}
-
-function fitShapeSubpathsToPercentBox(subpaths: SvgShapeSubpath[], preferredBounds?: SvgShapeBounds | null) {
-  const bounds = preferredBounds || svgShapeSubpathBounds(subpaths)
-  if (!bounds) return null
-
-  const fitPoint = (point: Point) => ({
-    x: ((point.x - bounds.minX) / bounds.width) * 100,
-    y: ((point.y - bounds.minY) / bounds.height) * 100,
-  })
-
-  return subpaths.map((subpath) => ({
-    start: fitPoint(subpath.start),
-    commands: subpath.commands.map((command) => mapSvgShapeCommandPoints(command, fitPoint)),
-  }))
-}
-
 function formatShapeContainCoordinate(offset: number, options: ShapeScaleOptions = DEFAULT_SHAPE_SCALE_OPTIONS) {
   const sign = offset < 0 ? '-' : '+'
   const amount = Math.abs(offset)
@@ -1264,38 +849,6 @@ function formatShapeContainCoordinate(offset: number, options: ShapeScaleOptions
   }
   return `calc(50% ${sign} ${formatCqw(amount)})`
 }
-
-function resolveShapeScaleVarNames(options: ShapeScaleOptions = DEFAULT_SHAPE_SCALE_OPTIONS) {
-  // Any empty name stays empty -> the coordinate emits the raw value instead of a var() wrapper.
-  return {
-    sizeVar: sanitizeShapeScaleVariableName(options.variableName || ''),
-    offsetLeftVar: sanitizeShapeScaleVariableName(options.offsetLeftVariableName || ''),
-    offsetTopVar: sanitizeShapeScaleVariableName(options.offsetTopVariableName || ''),
-  }
-}
-
-// span = WU (x) or HU (y); size = S (cqw); offset = OL/OT. See SHAPE_OFFSET_COORDINATE_PATTERN.
-function formatShapeOffsetCoordinate(
-  u: number,
-  span: number,
-  size: number,
-  offset: number,
-  sizeVar: string,
-  offsetVar: string,
-  axis: 'x' | 'y',
-) {
-  const travelUnit = axis === 'x' ? 'cqw' : 'cqh'
-  // No variable -> emit the raw value (100cqw / 0.5) instead of a var(name, value) wrapper.
-  const sizeToken = sizeVar
-    ? `var(${sizeVar}, ${formatCssNumber(size)}cqw)`
-    : `${formatCssNumber(size)}cqw`
-  const offsetToken = offsetVar
-    ? `var(${offsetVar}, ${formatCssScaleNumber(offset)})`
-    : formatCssScaleNumber(offset)
-  return `calc(${formatCssScaleNumber(u)} * ${sizeToken} + ${offsetToken} * (100${travelUnit} - ${formatCssScaleNumber(span)} * ${sizeToken}))`
-}
-
-type ShapeOffsetBounds = { minAx: number; minAy: number; wu: number; hu: number; size: number; ol: number; ot: number }
 
 // Decompose a set of canvas points (0..100, 50 = center) into the offset model: size stays 100
 // (the shape's width lives in WU), with OL/OT derived from the shape's near-edge position so the
@@ -1315,69 +868,6 @@ function shapeOffsetBoundsFromCanvasPoints(points: Point[]): ShapeOffsetBounds |
   const ol = Math.abs(travelX) > SHAPE_OFFSET_TRAVEL_EPSILON ? (50 + minAx * 100) / travelX : DEFAULT_SHAPE_OFFSET_VALUE
   const ot = Math.abs(travelY) > SHAPE_OFFSET_TRAVEL_EPSILON ? (50 + minAy * 100) / travelY : DEFAULT_SHAPE_OFFSET_VALUE
   return { minAx, minAy, wu, hu, size, ol, ot }
-}
-
-function formatShapeOffsetPoint(
-  point: Point,
-  bounds: ShapeOffsetBounds,
-  names: { sizeVar: string; offsetLeftVar: string; offsetTopVar: string },
-): ShapeCssPoint {
-  return {
-    x: formatShapeOffsetCoordinate((point.x - 50) / 100 - bounds.minAx, bounds.wu, bounds.size, bounds.ol, names.sizeVar, names.offsetLeftVar, 'x'),
-    y: formatShapeOffsetCoordinate((point.y - 50) / 100 - bounds.minAy, bounds.hu, bounds.size, bounds.ot, names.sizeVar, names.offsetTopVar, 'y'),
-  }
-}
-
-function containShapeSubpathsToCss(
-  subpaths: SvgShapeSubpath[],
-  preferredBounds?: SvgShapeBounds | null,
-  options: ShapeScaleOptions = DEFAULT_SHAPE_SCALE_OPTIONS,
-) {
-  const bounds = preferredBounds || svgShapeSubpathBounds(subpaths)
-  if (!bounds) return null
-
-  const names = resolveShapeScaleVarNames(options)
-  const centerX = bounds.minX + bounds.width / 2
-  const centerY = bounds.minY + bounds.height / 2
-  // A freshly fitted SVG is normalized to its own bounds: x spans ±0.5 (WU = 1), y spans the aspect
-  // ratio, centered (OL = OT = 0.5).
-  const offsetBounds: ShapeOffsetBounds = {
-    minAx: -0.5,
-    minAy: -bounds.height / (2 * bounds.width),
-    wu: 1,
-    hu: bounds.height / bounds.width,
-    size: 100,
-    ol: DEFAULT_SHAPE_OFFSET_VALUE,
-    ot: DEFAULT_SHAPE_OFFSET_VALUE,
-  }
-
-  return mapShapeSubpathsToCss(subpaths, (point) => formatShapeOffsetPoint(
-    { x: 50 + ((point.x - centerX) / bounds.width) * 100, y: 50 + ((point.y - centerY) / bounds.width) * 100 },
-    offsetBounds,
-    names,
-  ))
-}
-
-function formatClipPath(shape: ClipShape) {
-  if (shape.kind === 'none') return 'none'
-  if (shape.kind === 'raw') return shape.editable ? formatRawEditableClipPath(shape.editable) : shape.value
-  if (shape.kind === 'polygon') return formatPolygon(shape.points)
-  if (shape.kind === 'shape') {
-    const prefix = shape.fillRule && shape.fillRule !== 'nonzero' ? `${shape.fillRule} ` : ''
-    return `shape(${prefix}${shape.value})`
-  }
-  if (shape.kind === 'circle') {
-    return `circle(${formatPercent(shape.radius)} at ${formatPercent(shape.cx)} ${formatPercent(shape.cy)})`
-  }
-  if (shape.kind === 'ellipse') {
-    return `ellipse(${formatPercent(shape.rx)} ${formatPercent(shape.ry)} at ${formatPercent(shape.cx)} ${formatPercent(shape.cy)})`
-  }
-  const sides = formatInsetSides(shape)
-  return hasRoundedCorners(shape.radii) ? `inset(${sides} round ${formatRadii(shape.radii)})` : `inset(${sides})`
-}
-
-function formatCodeValue(shape: ClipShape) {
-  return shape.kind === 'none' ? '' : formatClipPath(shape)
 }
 
 function addPreviewVariableFallbacks(value: string) {
@@ -1816,413 +1306,6 @@ function buildClipPathCodeHighlights(shape: ClipShape, value: string, polygonPoi
   return highlights
 }
 
-function parsePercent(value: string): number | null {
-  if (value.trim() === '0') return 0
-  const m = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*%$/)
-  return m ? parseFloat(m[1]) : null
-}
-
-function splitTopLevelWhitespace(value: string) {
-  const tokens: string[] = []
-  let depth = 0
-  let start: number | null = null
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]
-    if (char === '(') depth += 1
-    if (char === ')') depth = Math.max(0, depth - 1)
-
-    if (/\s/.test(char) && depth === 0) {
-      if (start !== null) {
-        tokens.push(value.slice(start, index))
-        start = null
-      }
-    } else if (start === null) {
-      start = index
-    }
-  }
-
-  if (start !== null) tokens.push(value.slice(start))
-  return tokens.map((token) => token.trim()).filter(Boolean)
-}
-
-function splitTopLevelChar(value: string, separator: string) {
-  const parts: string[] = []
-  let depth = 0
-  let start = 0
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]
-    if (char === '(') depth += 1
-    if (char === ')') depth = Math.max(0, depth - 1)
-    if (char === separator && depth === 0) {
-      parts.push(value.slice(start, index).trim())
-      start = index + 1
-    }
-  }
-
-  parts.push(value.slice(start).trim())
-  return parts.filter(Boolean)
-}
-
-function splitTopLevelKeyword(value: string, keyword: string) {
-  let depth = 0
-  const lowerValue = value.toLowerCase()
-  const lowerKeyword = keyword.toLowerCase()
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]
-    if (char === '(') depth += 1
-    if (char === ')') depth = Math.max(0, depth - 1)
-    if (depth !== 0 || lowerValue.slice(index, index + lowerKeyword.length) !== lowerKeyword) continue
-
-    const before = value[index - 1]
-    const after = value[index + lowerKeyword.length]
-    if ((before && !/\s/.test(before)) || (after && !/\s/.test(after))) continue
-
-    return [
-      value.slice(0, index).trim(),
-      value.slice(index + lowerKeyword.length).trim(),
-    ] as const
-  }
-
-  return [value.trim(), undefined] as const
-}
-
-function hasBalancedParens(value: string) {
-  let depth = 0
-  for (const char of value) {
-    if (char === '(') depth += 1
-    if (char === ')') {
-      depth -= 1
-      if (depth < 0) return false
-    }
-  }
-  return depth === 0
-}
-
-function isCssLengthPercentageToken(value: string) {
-  const token = value.trim()
-  if (!token) return false
-  if (/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(token)) return Number(token) === 0
-  if (/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:%|[a-z][a-z0-9]*)$/i.test(token)) return true
-  if (/^[a-z_][a-z0-9_-]*\(.*\)$/i.test(token)) return hasBalancedParens(token)
-  return false
-}
-
-function parseCssUnitValue(value: string): CssUnitValue | null {
-  const token = value.trim()
-  const match = token.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(%|[a-z][a-z0-9]*)?$/i)
-  if (!match) return null
-  const parsed = Number(match[1])
-  if (!Number.isFinite(parsed)) return null
-  const unit = match[2] || (parsed === 0 ? '%' : '')
-  return unit ? { value: parsed, unit } : null
-}
-
-
-
-function parseCssCoordinateValue(value: string): CssCoordinateValue | null {
-  const unitValue = parseCssUnitValue(value)
-  if (unitValue) return unitValue
-  return isCssLengthPercentageToken(value) ? { expression: value.trim() } : null
-}
-
-function parseCssUnitList(value: string, min: number, max: number) {
-  const tokens = splitTopLevelWhitespace(value)
-  if (tokens.length < min || tokens.length > max) return null
-  const values = tokens.map(parseCssUnitValue)
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  return values.every(Boolean) ? values as CssUnitValue[] : null
-}
-
-function validLengthPercentageList(value: string, min: number, max: number) {
-  const tokens = splitTopLevelWhitespace(value)
-  return tokens.length >= min && tokens.length <= max && tokens.every(isCssLengthPercentageToken)
-}
-
-function validRawCenter(value: string | undefined) {
-  return !value || validLengthPercentageList(value, 2, 2)
-}
-
-function parsePolygon(value: string): Point[] | null {
-  if (!value) return null
-  const m = value.match(/polygon\s*\(([^)]+)\)/i)
-  if (!m) return null
-  const parts = m[1].split(',')
-  const points: Point[] = []
-  for (const part of parts) {
-    const tokens = part.trim().split(/\s+/)
-    if (tokens.length !== 2) return null
-    const x = parsePercent(tokens[0])
-    const y = parsePercent(tokens[1])
-    if (x === null || y === null) return null
-    points.push({ x, y })
-  }
-  return points.length >= 3 ? points : null
-}
-
-function parseCenter(value: string): Point | null {
-  const tokens = value.trim().split(/\s+/)
-  if (tokens.length !== 2) return null
-  const x = parsePercent(tokens[0])
-  const y = parsePercent(tokens[1])
-  return x === null || y === null ? null : { x, y }
-}
-
-function parseCircle(value: string): CircleShape | null {
-  const m = value.match(/^circle\s*\((.*)\)$/i)
-  if (!m) return null
-  const [radiusPart, centerPart] = m[1].split(/\s+at\s+/i).map((part) => part.trim())
-  const radius = parsePercent(radiusPart)
-  if (radius === null) return null
-  const center = centerPart ? parseCenter(centerPart) : { x: 50, y: 50 }
-  return center ? { kind: 'circle', radius, cx: center.x, cy: center.y } : null
-}
-
-
-
-function parseEllipse(value: string): EllipseShape | null {
-  const m = value.match(/^ellipse\s*\((.*)\)$/i)
-  if (!m) return null
-  const [radiiPart, centerPart] = m[1].split(/\s+at\s+/i).map((part) => part.trim())
-  const radii = radiiPart.split(/\s+/)
-  if (radii.length !== 2) return null
-  const rx = parsePercent(radii[0])
-  const ry = parsePercent(radii[1])
-  if (rx === null || ry === null) return null
-  const center = centerPart ? parseCenter(centerPart) : { x: 50, y: 50 }
-  return center ? { kind: 'ellipse', rx, ry, cx: center.x, cy: center.y } : null
-}
-
-function expandRadiusValues(values: number[]): [number, number, number, number] | null {
-  if (values.length < 1 || values.length > 4) return null
-  const topLeft = values[0]
-  const topRight = values[1] ?? values[0]
-  const bottomRight = values[2] ?? values[0]
-  const bottomLeft = values[3] ?? values[1] ?? values[0]
-  return [topLeft, topRight, bottomRight, bottomLeft]
-}
-
-function parseRadiusList(value: string): [number, number, number, number] | null {
-  const values = value.trim().split(/\s+/).filter(Boolean).map(parsePercent)
-  if (values.length < 1 || values.length > 4 || values.some((item) => item === null)) return null
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  return expandRadiusValues(values as number[])
-}
-
-function parseInsetRadii(value: string | undefined): CornerRadii | null {
-  if (!value) return makeInsetRadii(0)
-  const parts = value.split(/\s*\/\s*/)
-  if (parts.length > 2) return null
-  const horizontal = parseRadiusList(parts[0])
-  if (!horizontal) return null
-  const vertical = parts[1] ? parseRadiusList(parts[1]) : horizontal
-  if (!vertical) return null
-
-
-  return {
-    topLeft: { x: horizontal[0], y: vertical[0] },
-    topRight: { x: horizontal[1], y: vertical[1] },
-    bottomRight: { x: horizontal[2], y: vertical[2] },
-    bottomLeft: { x: horizontal[3], y: vertical[3] },
-  }
-}
-
-function parseInset(value: string): InsetShape | null {
-  const m = value.match(/^inset\s*\((.*)\)$/i)
-  if (!m) return null
-  const [insetPart, roundPart] = m[1].split(/\s+round\s+/i)
-  const values = insetPart.trim().split(/\s+/).map(parsePercent)
-  if (values.length < 1 || values.length > 4 || values.some((item) => item === null)) return null
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const nums = values as number[]
-  const top = nums[0]
-  const right = nums[1] ?? nums[0]
-  const bottom = nums[2] ?? nums[0]
-  const left = nums[3] ?? nums[1] ?? nums[0]
-  const radii = parseInsetRadii(roundPart)
-  return radii ? { kind: 'inset', top, right, bottom, left, radii } : null
-}
-
-function isCssRadiusToken(value: string) {
-  return isCssLengthPercentageToken(value) || /^(closest-side|farthest-side)$/i.test(value.trim())
-}
-
-function validRawRadiusList(value: string, min: number, max: number) {
-  const tokens = splitTopLevelWhitespace(value)
-  return tokens.length >= min && tokens.length <= max && tokens.every(isCssRadiusToken)
-}
-
-function validRawInsetRadii(value: string | undefined) {
-  if (!value) return true
-  const parts = splitTopLevelChar(value, '/')
-  return parts.length >= 1 &&
-    parts.length <= 2 &&
-    validLengthPercentageList(parts[0], 1, 4) &&
-    (!parts[1] || validLengthPercentageList(parts[1], 1, 4))
-}
-
-function parseRawPolygon(value: string): RawClipPathShape | null {
-  const m = value.match(/^polygon\s*\((.*)\)$/is)
-  if (!m) return null
-
-  const parts = splitShapeCommandList(m[1])
-  const fillRule = /^(evenodd|nonzero)$/i.test(parts[0] || '')
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    ? parts[0].toLowerCase() as 'evenodd' | 'nonzero'
-    : undefined
-  const pointParts = fillRule ? parts.slice(1) : parts
-  if (pointParts.length < 3) return null
-
-  const parsedPoints: CssCoordinatePoint[] = []
-  const valid = pointParts.every((part) => {
-    const tokens = splitTopLevelWhitespace(part)
-    const x = parseCssCoordinateValue(tokens[0] || '')
-    const y = parseCssCoordinateValue(tokens[1] || '')
-    if (tokens.length === 2 && x && y) {
-      parsedPoints.push({ x, y })
-      return true
-    }
-    return tokens.length === 2 && tokens.every(isCssLengthPercentageToken)
-  })
-
-  return valid
-    ? {
-      kind: 'raw',
-      value: value.trim(),
-      preset: 'Polygon',
-      editable: parsedPoints.length === pointParts.length ? { kind: 'polygon', points: parsedPoints, fillRule } : undefined,
-    }
-    : null
-}
-
-function parseRawCircle(value: string): RawClipPathShape | null {
-  const m = value.match(/^circle\s*\((.*)\)$/is)
-  if (!m) return null
-
-  const [radiusPart, centerPart] = splitTopLevelKeyword(m[1], 'at')
-  const radiusTokens = splitTopLevelWhitespace(radiusPart)
-  const validRadius = radiusTokens.length === 1 && isCssRadiusToken(radiusTokens[0])
-  if (!validRadius || !validRawCenter(centerPart)) return null
-
-  const centerTokens = centerPart ? splitTopLevelWhitespace(centerPart) : []
-  const radius = parseCssUnitValue(radiusTokens[0])
-  const cx = centerPart ? parseCssUnitValue(centerTokens[0] || '') : { value: 50, unit: '%' }
-  const cy = centerPart ? parseCssUnitValue(centerTokens[1] || '') : { value: 50, unit: '%' }
-  return {
-    kind: 'raw',
-    value: value.trim(),
-    preset: 'Circle',
-    editable: radius && cx && cy ? { kind: 'circle', radius, cx, cy } : undefined,
-  }
-}
-
-
-function parseRawEllipse(value: string): RawClipPathShape | null {
-  const m = value.match(/^ellipse\s*\((.*)\)$/is)
-  if (!m) return null
-
-  const [radiiPart, centerPart] = splitTopLevelKeyword(m[1], 'at')
-  if (!validRawRadiusList(radiiPart, 2, 2) || !validRawCenter(centerPart)) return null
-
-  const radii = splitTopLevelWhitespace(radiiPart)
-  const center = centerPart ? splitTopLevelWhitespace(centerPart) : []
-  const rx = parseCssUnitValue(radii[0] || '')
-  const ry = parseCssUnitValue(radii[1] || '')
-  const cx = centerPart ? parseCssUnitValue(center[0] || '') : { value: 50, unit: '%' }
-  const cy = centerPart ? parseCssUnitValue(center[1] || '') : { value: 50, unit: '%' }
-  return {
-    kind: 'raw',
-    value: value.trim(),
-    preset: 'Ellipse',
-    editable: rx && ry && cx && cy ? { kind: 'ellipse', rx, ry, cx, cy } : undefined,
-  }
-}
-
-
-function parseRawInset(value: string): RawClipPathShape | null {
-  const m = value.match(/^inset\s*\((.*)\)$/is)
-  if (!m) return null
-
-  const [insetPart, roundPart] = splitTopLevelKeyword(m[1], 'round')
-  if (!validLengthPercentageList(insetPart, 1, 4) || !validRawInsetRadii(roundPart)) return null
-
-  const sideValues = parseCssUnitList(insetPart, 1, 4)
-  const top = sideValues?.[0]
-  const right = sideValues?.[1] ?? sideValues?.[0]
-  const bottom = sideValues?.[2] ?? sideValues?.[0]
-  const left = sideValues?.[3] ?? sideValues?.[1] ?? sideValues?.[0]
-  const radiusParts = roundPart ? splitTopLevelChar(roundPart, '/') : []
-  const horizontal = radiusParts[0] ? parseCssUnitList(radiusParts[0], 1, 4) : null
-  const vertical = radiusParts[1] ? parseCssUnitList(radiusParts[1], 1, 4) : null
-  const editable = top && right && bottom && left && (!roundPart || horizontal)
-    ? {
-      kind: 'inset' as const,
-      top,
-      right,
-      bottom,
-      left,
-      radii: horizontal ? { horizontal, vertical: vertical || undefined } : undefined,
-    }
-    : undefined
-
-  return { kind: 'raw', value: value.trim(), preset: 'Inset', editable }
-}
-
-function parseRawBasicClipPath(value: string): RawClipPathShape | null {
-  return parseRawPolygon(value) || parseRawCircle(value) || parseRawEllipse(value) || parseRawInset(value)
-}
-
-function parseCustomClipPath(value: string): RawClipPathShape | null {
-  const trimmed = value.trim().replace(/;$/, '')
-  const lowerValue = trimmed.toLowerCase()
-  if (!trimmed || lowerValue === 'none') return null
-  if (CSS_GLOBAL_CLIP_PATH_VALUES.has(lowerValue)) return { kind: 'raw', value: trimmed, preset: CUSTOM_PRESET }
-  if (CSS_GEOMETRY_BOX_CLIP_PATH_VALUES.has(lowerValue)) return { kind: 'raw', value: trimmed, preset: CUSTOM_PRESET }
-  if (/^[a-z][a-z0-9-]*\s*\(/is.test(trimmed) && hasBalancedParens(trimmed)) {
-    return { kind: 'raw', value: trimmed, preset: CUSTOM_PRESET }
-  }
-  return null
-}
-
-function parseShape(value: string): ShapeFunctionShape | null {
-  const m = value.match(/^shape\s*\((.*)\)$/is)
-  if (!m) return null
-
-  let content = m[1].trim()
-  let fillRule: ShapeFunctionShape['fillRule']
-  const fillRuleMatch = content.match(/^(evenodd|nonzero)\s+(from\b.*)$/is)
-  if (fillRuleMatch) {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    fillRule = fillRuleMatch[1].toLowerCase() as ShapeFunctionShape['fillRule']
-    content = fillRuleMatch[2].trim()
-  }
-
-  return /^from\b/i.test(content) ? { kind: 'shape', value: content, fillRule } : null
-}
-
-function splitShapeCommandList(value: string) {
-  const parts: string[] = []
-  let depth = 0
-  let start = 0
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]
-    if (char === '(') {
-      depth += 1
-    } else if (char === ')') {
-      depth = Math.max(0, depth - 1)
-    } else if (char === ',' && depth === 0) {
-      parts.push(value.slice(start, index))
-      start = index + 1
-    }
-  }
-
-  parts.push(value.slice(start))
-  return parts.map((part) => part.trim()).filter(Boolean)
-}
-
 const SHAPE_ABSOLUTE_NUMBER = '(?:\\d+\\.?\\d*|\\.\\d+)'
 const SHAPE_SIGNED_NUMBER = `[-+]?${SHAPE_ABSOLUTE_NUMBER}`
 const SHAPE_CQW_COORDINATE_PATTERN = [
@@ -2416,7 +1499,6 @@ function shapeCssBounds(shape: ShapeFunctionShape): SelectionRect | null {
   const subpaths = parseShapeCssSubpaths(shape.value)
   if (!subpaths) return null
 
-
   const points = collectShapeCssPoints(subpaths)
     .map(shapeCssPointToCanvasPoint)
     .filter((point): point is Point => Boolean(point))
@@ -2490,7 +1572,6 @@ function parseShapeCssSubpaths(value: string): ShapeCssSubpath[] | null {
 
   return subpaths.length ? subpaths : null
 }
-
 
 function collectShapeCssPoints(subpaths: ShapeCssSubpath[]) {
   return subpaths.flatMap((subpath) => [
@@ -2772,1140 +1853,6 @@ function shapeFromPastedSvgCache(cache: PastedShapeSvgCache, fitMode: ShapeFitMo
   return fitMode === 'contain' ? cache.contain : cache.stretch
 }
 
-function parseClipPath(value: string): ClipShape | null {
-  if (value.trim().toLowerCase() === 'none') return NONE_SHAPE
-  const shape = parseShape(value)
-  if (shape) return shape
-  const polygon = parsePolygon(value)
-  if (polygon) return { kind: 'polygon', points: polygon }
-  return parseCircle(value) || parseEllipse(value) || parseInset(value) || parseRawBasicClipPath(value) || parseCustomClipPath(value)
-}
-
-function parseClipPathInput(value: string): ClipShape | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-
-  const declarationMatch = trimmed.match(/(?:^|[;{\s])(?:-webkit-)?clip-path\s*:\s*([^;}]+)/i)
-  const clipPathValue = declarationMatch ? declarationMatch[1] : trimmed
-  return parseClipPath(clipPathValue.trim().replace(/;$/, ''))
-}
-
-function parseSvgNumber(value: string | null | undefined) {
-  if (!value) return null
-  const match = value.trim().match(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/i)
-  if (!match) return null
-  const parsed = Number(match[0])
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-function parseSvgNumberList(value: string | null | undefined) {
-  if (!value) return []
-  return Array.from(value.matchAll(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi), (match) => Number(match[0]))
-    .filter(Number.isFinite)
-}
-
-function extractSvgMarkup(value: string) {
-  return value.match(/<svg\b[\s\S]*<\/svg>/i)?.[0] || null
-}
-
-function svgTagName(element: Element) {
-  return element.tagName.toLowerCase()
-}
-
-function svgStyleValue(element: Element, property: string) {
-  const style = element.getAttribute('style')
-  if (!style) return null
-
-  const match = style.match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'i'))
-  return match?.[1].trim() || null
-}
-
-function inheritedSvgAttribute(element: Element, attribute: string) {
-  let current: Element | null = element
-  while (current) {
-    const styleValue = svgStyleValue(current, attribute)
-    if (styleValue) return styleValue
-
-    const value = current.getAttribute(attribute)
-    if (value !== null) return value
-
-    current = current.parentElement
-  }
-
-  return null
-}
-
-function isRenderableSvgElement(element: Element) {
-  const display = inheritedSvgAttribute(element, 'display')?.trim().toLowerCase()
-  const visibility = inheritedSvgAttribute(element, 'visibility')?.trim().toLowerCase()
-  const fill = inheritedSvgAttribute(element, 'fill')?.trim().toLowerCase()
-  const opacity = inheritedSvgAttribute(element, 'opacity')?.trim()
-  const fillOpacity = inheritedSvgAttribute(element, 'fill-opacity')?.trim()
-
-  return display !== 'none' &&
-    visibility !== 'hidden' &&
-    visibility !== 'collapse' &&
-    fill !== 'none' &&
-    opacity !== '0' &&
-    fillOpacity !== '0'
-}
-
-function isInsideSkippedSvgElement(element: Element) {
-  let current = element.parentElement
-  while (current) {
-    const tagName = svgTagName(current)
-    if (tagName === 'defs' || tagName === 'clippath' || tagName === 'mask' || tagName === 'pattern' || tagName === 'symbol') {
-      return true
-    }
-    current = current.parentElement
-  }
-
-  return false
-}
-
-function hasSvgTransform(element: Element) {
-  let current: Element | null = element
-  while (current && svgTagName(current) !== 'svg') {
-    const transform = current.getAttribute('transform')
-    if (transform && transform.trim()) return true
-    current = current.parentElement
-  }
-
-  return false
-}
-
-function parseSvgViewBox(svg: Element, contours: Point[][]): SvgViewBox | null {
-  const viewBoxValues = parseSvgNumberList(svg.getAttribute('viewBox'))
-  if (viewBoxValues.length === 4 && viewBoxValues[2] > 0 && viewBoxValues[3] > 0) {
-    return { x: viewBoxValues[0], y: viewBoxValues[1], width: viewBoxValues[2], height: viewBoxValues[3] }
-  }
-
-  const width = parseSvgNumber(svg.getAttribute('width'))
-  const height = parseSvgNumber(svg.getAttribute('height'))
-  if (width !== null && height !== null && width > 0 && height > 0) {
-    return { x: 0, y: 0, width, height }
-  }
-
-  const points = contours.flat()
-  if (!points.length) return null
-
-  const minX = Math.min(...points.map((point) => point.x))
-  const maxX = Math.max(...points.map((point) => point.x))
-  const minY = Math.min(...points.map((point) => point.y))
-  const maxY = Math.max(...points.map((point) => point.y))
-  if (maxX <= minX || maxY <= minY) return null
-
-  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
-}
-
-function svgPointsAlmostEqual(a: Point, b: Point) {
-  return Math.abs(a.x - b.x) < SVG_POINT_EPSILON && Math.abs(a.y - b.y) < SVG_POINT_EPSILON
-}
-
-function isSvgPointCollinear(a: Point, b: Point, c: Point) {
-  const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-  return Math.abs(area) < SVG_POINT_EPSILON
-}
-
-function simplifySvgContour(points: Point[]) {
-  const withoutDuplicates = points.reduce<Point[]>((unique, point) => {
-    const previous = unique[unique.length - 1]
-    if (!previous || !svgPointsAlmostEqual(previous, point)) unique.push(point)
-    return unique
-  }, [])
-
-  if (withoutDuplicates.length > 1 && svgPointsAlmostEqual(withoutDuplicates[0], withoutDuplicates[withoutDuplicates.length - 1])) {
-    withoutDuplicates.pop()
-  }
-
-  let simplified = withoutDuplicates
-  let changed = true
-  while (changed && simplified.length >= 3) {
-    changed = false
-    simplified = simplified.filter((point, index, list) => {
-      const previous = list[(index - 1 + list.length) % list.length]
-      const next = list[(index + 1) % list.length]
-      const keep = !isSvgPointCollinear(previous, point, next)
-      if (!keep) changed = true
-      return keep
-    })
-  }
-
-  return simplified.length >= 3 ? simplified : []
-}
-
-function parseSvgPoints(value: string | null | undefined) {
-  const values = parseSvgNumberList(value)
-  if (values.length < 6 || values.length % 2 !== 0) return null
-
-  const points: Point[] = []
-  for (let index = 0; index < values.length; index += 2) {
-    points.push({ x: values[index], y: values[index + 1] })
-  }
-
-  return simplifySvgContour(points)
-}
-
-function parseClosedSvgPolyline(value: string | null | undefined) {
-  const values = parseSvgNumberList(value)
-  if (values.length < 8 || values.length % 2 !== 0) return null
-
-  const points: Point[] = []
-  for (let index = 0; index < values.length; index += 2) {
-    points.push({ x: values[index], y: values[index + 1] })
-  }
-  if (!svgPointsAlmostEqual(points[0], points[points.length - 1])) return null
-
-  return simplifySvgContour(points)
-}
-
-function parseSvgRect(element: Element) {
-  const rx = parseSvgNumber(element.getAttribute('rx')) || 0
-  const ry = parseSvgNumber(element.getAttribute('ry')) || 0
-  if (rx > 0 || ry > 0) return null
-
-  const x = parseSvgNumber(element.getAttribute('x')) || 0
-  const y = parseSvgNumber(element.getAttribute('y')) || 0
-  const width = parseSvgNumber(element.getAttribute('width'))
-  const height = parseSvgNumber(element.getAttribute('height'))
-  if (width === null || height === null || width <= 0 || height <= 0) return []
-
-  return [
-    { x, y },
-    { x: x + width, y },
-    { x: x + width, y: y + height },
-    { x, y: y + height },
-  ]
-}
-
-function svgSubpathHasArea(subpath: SvgShapeSubpath) {
-  const points = [
-    subpath.start,
-    ...subpath.commands.flatMap(svgShapeCommandPoints),
-  ]
-  if (points.length < 3) return false
-
-  const minX = Math.min(...points.map((point) => point.x))
-  const maxX = Math.max(...points.map((point) => point.x))
-  const minY = Math.min(...points.map((point) => point.y))
-  const maxY = Math.max(...points.map((point) => point.y))
-  return maxX - minX > SVG_POINT_EPSILON && maxY - minY > SVG_POINT_EPSILON
-}
-
-function closeSvgSubpath(subpath: SvgShapeSubpath) {
-  const lastCommand = subpath.commands[subpath.commands.length - 1]
-  return lastCommand?.kind === 'close'
-    ? subpath
-    : { ...subpath, commands: [...subpath.commands, { kind: 'close' as const }] }
-}
-
-function parseSvgRectShape(element: Element) {
-  const x = parseSvgNumber(element.getAttribute('x')) || 0
-  const y = parseSvgNumber(element.getAttribute('y')) || 0
-  const width = parseSvgNumber(element.getAttribute('width'))
-  const height = parseSvgNumber(element.getAttribute('height'))
-  if (width === null || height === null || width <= 0 || height <= 0) return []
-
-  const rawRx = parseSvgNumber(element.getAttribute('rx'))
-  const rawRy = parseSvgNumber(element.getAttribute('ry'))
-  const rx = Math.min(width / 2, Math.max(0, rawRx ?? rawRy ?? 0))
-  const ry = Math.min(height / 2, Math.max(0, rawRy ?? rawRx ?? 0))
-  const right = x + width
-  const bottom = y + height
-
-  if (rx <= SVG_POINT_EPSILON || ry <= SVG_POINT_EPSILON) {
-    return [{
-      start: { x, y },
-      commands: [
-        { kind: 'line' as const, to: { x: right, y } },
-        { kind: 'line' as const, to: { x: right, y: bottom } },
-        { kind: 'line' as const, to: { x, y: bottom } },
-        { kind: 'close' as const },
-      ],
-    }]
-  }
-
-  const kx = rx * SVG_ARC_KAPPA
-  const ky = ry * SVG_ARC_KAPPA
-  return [{
-    start: { x: x + rx, y },
-    commands: [
-      { kind: 'line' as const, to: { x: right - rx, y } },
-      {
-        kind: 'curve' as const,
-        to: { x: right, y: y + ry },
-        control1: { x: right - rx + kx, y },
-        control2: { x: right, y: y + ry - ky },
-      },
-      { kind: 'line' as const, to: { x: right, y: bottom - ry } },
-      {
-        kind: 'curve' as const,
-        to: { x: right - rx, y: bottom },
-        control1: { x: right, y: bottom - ry + ky },
-        control2: { x: right - rx + kx, y: bottom },
-      },
-      { kind: 'line' as const, to: { x: x + rx, y: bottom } },
-      {
-        kind: 'curve' as const,
-        to: { x, y: bottom - ry },
-        control1: { x: x + rx - kx, y: bottom },
-        control2: { x, y: bottom - ry + ky },
-      },
-      { kind: 'line' as const, to: { x, y: y + ry } },
-      {
-        kind: 'curve' as const,
-        to: { x: x + rx, y },
-        control1: { x, y: y + ry - ky },
-        control2: { x: x + rx - kx, y },
-      },
-      { kind: 'close' as const },
-    ],
-  }]
-}
-
-function parseSvgEllipseShape(cx: number, cy: number, rx: number, ry: number) {
-  if (rx <= 0 || ry <= 0) return []
-
-  const kx = rx * SVG_ARC_KAPPA
-  const ky = ry * SVG_ARC_KAPPA
-  return [{
-    start: { x: cx + rx, y: cy },
-    commands: [
-      {
-        kind: 'curve' as const,
-        to: { x: cx, y: cy + ry },
-        control1: { x: cx + rx, y: cy + ky },
-        control2: { x: cx + kx, y: cy + ry },
-      },
-      {
-        kind: 'curve' as const,
-        to: { x: cx - rx, y: cy },
-        control1: { x: cx - kx, y: cy + ry },
-        control2: { x: cx - rx, y: cy + ky },
-      },
-      {
-        kind: 'curve' as const,
-        to: { x: cx, y: cy - ry },
-        control1: { x: cx - rx, y: cy - ky },
-        control2: { x: cx - kx, y: cy - ry },
-      },
-      {
-        kind: 'curve' as const,
-        to: { x: cx + rx, y: cy },
-        control1: { x: cx + kx, y: cy - ry },
-        control2: { x: cx + rx, y: cy - ky },
-      },
-      { kind: 'close' as const },
-    ],
-  }]
-}
-
-function parseSvgCircleShape(element: Element) {
-  const cx = parseSvgNumber(element.getAttribute('cx')) || 0
-  const cy = parseSvgNumber(element.getAttribute('cy')) || 0
-  const r = parseSvgNumber(element.getAttribute('r')) || 0
-  return parseSvgEllipseShape(cx, cy, r, r)
-}
-
-function parseSvgEllipseElementShape(element: Element) {
-  const cx = parseSvgNumber(element.getAttribute('cx')) || 0
-  const cy = parseSvgNumber(element.getAttribute('cy')) || 0
-  const rx = parseSvgNumber(element.getAttribute('rx')) || 0
-  const ry = parseSvgNumber(element.getAttribute('ry')) || 0
-  return parseSvgEllipseShape(cx, cy, rx, ry)
-}
-
-function parseSvgPolygonShape(element: Element, requireClosed = true) {
-  const values = parseSvgNumberList(element.getAttribute('points'))
-  if (values.length < 6 || values.length % 2 !== 0) return null
-
-  const points: Point[] = []
-  for (let index = 0; index < values.length; index += 2) {
-    points.push({ x: values[index], y: values[index + 1] })
-  }
-  if (requireClosed && points.length >= 2 && !svgPointsAlmostEqual(points[0], points[points.length - 1])) return null
-
-  const simplified = simplifySvgContour(points)
-  const [start, ...rest] = simplified
-  if (!start || rest.length < 2) return []
-
-  return [{
-    start,
-    commands: [
-      ...rest.map((point) => ({ kind: 'line' as const, to: point })),
-      { kind: 'close' as const },
-    ],
-  }]
-}
-
-function isSvgPathCommand(token: string) {
-  return /^[a-z]$/i.test(token)
-}
-
-function parseSimpleSvgPath(element: Element) {
-  const d = element.getAttribute('d')
-  const tokens = d?.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g)
-  if (!tokens?.length) return null
-
-  let index = 0
-  let command = ''
-  let current: Point = { x: 0, y: 0 }
-  let start: Point | null = null
-  let closed = false
-  const points: Point[] = []
-
-  const hasNumber = () => index < tokens.length && !isSvgPathCommand(tokens[index])
-  const readNumber = () => {
-    if (!hasNumber()) return null
-    const value = Number(tokens[index])
-    index += 1
-    return Number.isFinite(value) ? value : null
-  }
-  const lineTo = (point: Point) => {
-    current = point
-    points.push(point)
-  }
-
-  while (index < tokens.length) {
-    if (isSvgPathCommand(tokens[index])) {
-      command = tokens[index]
-      index += 1
-    }
-    if (!command) return null
-
-    const relative = command === command.toLowerCase()
-    switch (command.toUpperCase()) {
-      case 'M': {
-        if (points.length) return null
-        const x = readNumber()
-        const y = readNumber()
-        if (x === null || y === null) return null
-        current = relative ? { x: current.x + x, y: current.y + y } : { x, y }
-        start = current
-        points.push(current)
-        command = relative ? 'l' : 'L'
-        closed = false
-        break
-      }
-      case 'L': {
-        while (hasNumber()) {
-          const x = readNumber()
-          const y = readNumber()
-          if (x === null || y === null) return null
-          lineTo(relative ? { x: current.x + x, y: current.y + y } : { x, y })
-        }
-        break
-      }
-      case 'H': {
-        while (hasNumber()) {
-          const x = readNumber()
-          if (x === null) return null
-          lineTo({ x: relative ? current.x + x : x, y: current.y })
-        }
-        break
-      }
-      case 'V': {
-        while (hasNumber()) {
-          const y = readNumber()
-          if (y === null) return null
-          lineTo({ x: current.x, y: relative ? current.y + y : y })
-        }
-        break
-      }
-      case 'Z': {
-        if (!start) return null
-        current = start
-        closed = true
-        command = ''
-        break
-      }
-      default:
-        return null
-    }
-  }
-
-  if (!closed && points.length > 1 && !svgPointsAlmostEqual(points[0], points[points.length - 1])) {
-    return null
-  }
-
-  return simplifySvgContour(points)
-}
-
-function transformSvgArcPoint(point: Point, cosPhi: number, sinPhi: number, center: Point) {
-  return {
-    x: cosPhi * point.x - sinPhi * point.y + center.x,
-    y: sinPhi * point.x + cosPhi * point.y + center.y,
-  }
-}
-
-function svgVectorAngle(ux: number, uy: number, vx: number, vy: number) {
-  const dot = ux * vx + uy * vy
-  const length = Math.sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy))
-  const sign = ux * vy - uy * vx < 0 ? -1 : 1
-  return sign * Math.acos(clampValue(dot / length, -1, 1))
-}
-
-function svgArcToCubicCurves(from: Point, rawRx: number, rawRy: number, rotation: number, largeArc: boolean, sweep: boolean, to: Point) {
-  if (svgPointsAlmostEqual(from, to)) return []
-
-  let rx = Math.abs(rawRx)
-  let ry = Math.abs(rawRy)
-  if (rx <= SVG_POINT_EPSILON || ry <= SVG_POINT_EPSILON) {
-    return [{ kind: 'line' as const, to }]
-  }
-
-  const phi = (rotation * Math.PI) / 180
-  const cosPhi = Math.cos(phi)
-  const sinPhi = Math.sin(phi)
-  const dx = (from.x - to.x) / 2
-  const dy = (from.y - to.y) / 2
-  const x1p = cosPhi * dx + sinPhi * dy
-  const y1p = -sinPhi * dx + cosPhi * dy
-
-  const radiusScale = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
-  if (radiusScale > 1) {
-    const scale = Math.sqrt(radiusScale)
-    rx *= scale
-    ry *= scale
-  }
-
-  const rx2 = rx * rx
-  const ry2 = ry * ry
-  const x1p2 = x1p * x1p
-  const y1p2 = y1p * y1p
-  const denominator = rx2 * y1p2 + ry2 * x1p2
-  if (denominator === 0) return [{ kind: 'line' as const, to }]
-
-  const sign = largeArc === sweep ? -1 : 1
-  const coefficient = sign * Math.sqrt(Math.max(0, (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2) / denominator))
-  const cxp = coefficient * (rx * y1p) / ry
-  const cyp = coefficient * (-ry * x1p) / rx
-  const center = {
-    x: cosPhi * cxp - sinPhi * cyp + (from.x + to.x) / 2,
-    y: sinPhi * cxp + cosPhi * cyp + (from.y + to.y) / 2,
-  }
-  const startVector = { x: (x1p - cxp) / rx, y: (y1p - cyp) / ry }
-  const endVector = { x: (-x1p - cxp) / rx, y: (-y1p - cyp) / ry }
-  let startAngle = svgVectorAngle(1, 0, startVector.x, startVector.y)
-  let deltaAngle = svgVectorAngle(startVector.x, startVector.y, endVector.x, endVector.y)
-
-  if (!sweep && deltaAngle > 0) deltaAngle -= Math.PI * 2
-  if (sweep && deltaAngle < 0) deltaAngle += Math.PI * 2
-
-  const segments = Math.ceil(Math.abs(deltaAngle) / (Math.PI / 2))
-  const segmentAngle = deltaAngle / segments
-  const curves: SvgShapeCommand[] = []
-
-  for (let segment = 0; segment < segments; segment += 1) {
-    const nextAngle = startAngle + segmentAngle
-    const alpha = (4 / 3) * Math.tan((nextAngle - startAngle) / 4)
-    const p1 = { x: rx * Math.cos(startAngle), y: ry * Math.sin(startAngle) }
-    const p2 = { x: rx * Math.cos(nextAngle), y: ry * Math.sin(nextAngle) }
-    const c1 = {
-      x: rx * (Math.cos(startAngle) - alpha * Math.sin(startAngle)),
-      y: ry * (Math.sin(startAngle) + alpha * Math.cos(startAngle)),
-    }
-    const c2 = {
-      x: rx * (Math.cos(nextAngle) + alpha * Math.sin(nextAngle)),
-      y: ry * (Math.sin(nextAngle) - alpha * Math.cos(nextAngle)),
-    }
-
-    curves.push({
-      kind: 'curve',
-      to: transformSvgArcPoint(p2, cosPhi, sinPhi, center),
-      control1: transformSvgArcPoint(c1, cosPhi, sinPhi, center),
-      control2: transformSvgArcPoint(c2, cosPhi, sinPhi, center),
-    })
-    startAngle = nextAngle
-  }
-
-  const lastCurve = curves[curves.length - 1]
-  if (lastCurve?.kind === 'curve') lastCurve.to = to
-  return curves
-}
-
-function parseSvgPathShape(element: Element) {
-  const d = element.getAttribute('d')
-  const tokens = d?.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g)
-  if (!tokens?.length) return null
-
-  let index = 0
-  let command = ''
-  let current: Point = { x: 0, y: 0 }
-  let activeSubpath: SvgShapeSubpath | null = null
-  let previousCubicControl: Point | null = null
-  let previousQuadraticControl: Point | null = null
-  let previousCommand = ''
-  const subpaths: SvgShapeSubpath[] = []
-
-  const hasNumber = () => index < tokens.length && !isSvgPathCommand(tokens[index])
-  const readNumber = () => {
-    if (!hasNumber()) return null
-    const value = Number(tokens[index])
-    index += 1
-    return Number.isFinite(value) ? value : null
-  }
-  const toPoint = (x: number, y: number, relative: boolean) => (
-    relative ? { x: current.x + x, y: current.y + y } : { x, y }
-  )
-  const ensureSubpath = () => {
-    if (!activeSubpath) activeSubpath = { start: current, commands: [] }
-    return activeSubpath
-  }
-  const finishSubpath = () => {
-    if (!activeSubpath) return
-    const closed = closeSvgSubpath(activeSubpath)
-    if (svgSubpathHasArea(closed)) subpaths.push(closed)
-    activeSubpath = null
-  }
-  const addCommand = (nextCommand: SvgShapeCommand) => {
-    ensureSubpath().commands.push(nextCommand)
-    if (nextCommand.kind !== 'close') current = nextCommand.to
-  }
-  const resetControlPoints = () => {
-    previousCubicControl = null
-    previousQuadraticControl = null
-  }
-
-  while (index < tokens.length) {
-    if (isSvgPathCommand(tokens[index])) {
-      command = tokens[index]
-      index += 1
-    }
-    if (!command) return null
-
-    const relative = command === command.toLowerCase()
-    switch (command.toUpperCase()) {
-      case 'M': {
-        const x = readNumber()
-        const y = readNumber()
-        if (x === null || y === null) return null
-        finishSubpath()
-        current = toPoint(x, y, relative)
-        activeSubpath = { start: current, commands: [] }
-        resetControlPoints()
-        previousCommand = 'M'
-        command = relative ? 'l' : 'L'
-        break
-      }
-      case 'L': {
-        while (hasNumber()) {
-          const x = readNumber()
-          const y = readNumber()
-          if (x === null || y === null) return null
-          addCommand({ kind: 'line', to: toPoint(x, y, relative) })
-        }
-        resetControlPoints()
-        previousCommand = 'L'
-        break
-      }
-      case 'H': {
-        while (hasNumber()) {
-          const x = readNumber()
-          if (x === null) return null
-          addCommand({ kind: 'line', to: { x: relative ? current.x + x : x, y: current.y } })
-        }
-        resetControlPoints()
-        previousCommand = 'H'
-        break
-      }
-      case 'V': {
-        while (hasNumber()) {
-          const y = readNumber()
-          if (y === null) return null
-          addCommand({ kind: 'line', to: { x: current.x, y: relative ? current.y + y : y } })
-        }
-        resetControlPoints()
-        previousCommand = 'V'
-        break
-      }
-      case 'C': {
-        while (hasNumber()) {
-          const x1 = readNumber()
-          const y1 = readNumber()
-          const x2 = readNumber()
-          const y2 = readNumber()
-          const x = readNumber()
-          const y = readNumber()
-          if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) return null
-          const control1 = toPoint(x1, y1, relative)
-          const control2 = toPoint(x2, y2, relative)
-          const to = toPoint(x, y, relative)
-          addCommand({ kind: 'curve', to, control1, control2 })
-          previousCubicControl = control2
-          previousQuadraticControl = null
-        }
-        previousCommand = 'C'
-        break
-      }
-      case 'S': {
-        while (hasNumber()) {
-          const x2 = readNumber()
-          const y2 = readNumber()
-          const x = readNumber()
-          const y = readNumber()
-          if (x2 === null || y2 === null || x === null || y === null) return null
-          const control1: Point = previousCubicControl && ['C', 'S'].includes(previousCommand)
-            ? { x: current.x * 2 - previousCubicControl.x, y: current.y * 2 - previousCubicControl.y }
-            : current
-          const control2 = toPoint(x2, y2, relative)
-          const to = toPoint(x, y, relative)
-          addCommand({ kind: 'curve', to, control1, control2 })
-          previousCubicControl = control2
-          previousQuadraticControl = null
-        }
-        previousCommand = 'S'
-        break
-      }
-      case 'Q': {
-        while (hasNumber()) {
-          const x1 = readNumber()
-          const y1 = readNumber()
-          const x = readNumber()
-          const y = readNumber()
-          if (x1 === null || y1 === null || x === null || y === null) return null
-          const control1 = toPoint(x1, y1, relative)
-          const to = toPoint(x, y, relative)
-          addCommand({ kind: 'curve', to, control1 })
-          previousQuadraticControl = control1
-          previousCubicControl = null
-        }
-        previousCommand = 'Q'
-        break
-      }
-      case 'T': {
-        while (hasNumber()) {
-          const x = readNumber()
-          const y = readNumber()
-          if (x === null || y === null) return null
-          const control1: Point = previousQuadraticControl && ['Q', 'T'].includes(previousCommand)
-            ? { x: current.x * 2 - previousQuadraticControl.x, y: current.y * 2 - previousQuadraticControl.y }
-            : current
-          const to = toPoint(x, y, relative)
-          addCommand({ kind: 'curve', to, control1 })
-          previousQuadraticControl = control1
-          previousCubicControl = null
-        }
-        previousCommand = 'T'
-        break
-      }
-      case 'A': {
-        while (hasNumber()) {
-          const rx = readNumber()
-          const ry = readNumber()
-          const rotation = readNumber()
-          const largeArc = readNumber()
-          const sweep = readNumber()
-          const x = readNumber()
-          const y = readNumber()
-          if (
-            rx === null || ry === null || rotation === null ||
-            largeArc === null || sweep === null || x === null || y === null
-          ) return null
-          const to = toPoint(x, y, relative)
-          const arcCommands = svgArcToCubicCurves(current, rx, ry, rotation, largeArc !== 0, sweep !== 0, to)
-          arcCommands.forEach(addCommand)
-          resetControlPoints()
-        }
-        previousCommand = 'A'
-        break
-      }
-      case 'Z': {
-        if (!activeSubpath) return null
-        activeSubpath.commands.push({ kind: 'close' })
-        current = activeSubpath.start
-        finishSubpath()
-        resetControlPoints()
-        previousCommand = 'Z'
-        command = ''
-        break
-      }
-      default:
-        return null
-    }
-  }
-
-  finishSubpath()
-  return subpaths
-}
-
-function isAxisAlignedSvgContour(points: Point[]) {
-  return points.every((point, index) => {
-    const next = points[(index + 1) % points.length]
-    return Math.abs(point.x - next.x) < SVG_POINT_EPSILON || Math.abs(point.y - next.y) < SVG_POINT_EPSILON
-  })
-}
-
-
-function polygonArea(points: Point[]) {
-  return points.reduce((area, point, index) => {
-    const next = points[(index + 1) % points.length]
-    return area + point.x * next.y - next.x * point.y
-  }, 0) / 2
-}
-
-function pointInsidePolygon(point: Point, polygon: Point[]) {
-  let inside = false
-  for (let index = 0, previousIndex = polygon.length - 1; index < polygon.length; previousIndex = index, index += 1) {
-    const current = polygon[index]
-    const previous = polygon[previousIndex]
-    const crossesY = current.y > point.y !== previous.y > point.y
-    if (!crossesY) continue
-
-    const x = ((previous.x - current.x) * (point.y - current.y)) / (previous.y - current.y) + current.x
-    if (point.x < x) inside = !inside
-  }
-
-  return inside
-}
-
-function sortedUniqueSvgValues(values: number[]) {
-  return [...new Set(values.map((value) => Math.round(value * 100000) / 100000))]
-    .sort((a, b) => a - b)
-}
-
-function svgGridPointKey(point: Point) {
-  return `${point.x},${point.y}`
-}
-
-function traceSvgBoundary(edges: SvgBoundaryEdge[]) {
-  const outgoing = new Map<string, SvgBoundaryEdge[]>()
-  edges.forEach((edge) => {
-    outgoing.set(edge.from, [...(outgoing.get(edge.from) || []), edge])
-  })
-
-  const unused = new Set(edges)
-  const loops: Point[][] = []
-
-  while (unused.size) {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    let edge = unused.values().next().value as SvgBoundaryEdge | undefined
-    if (!edge) break
-
-    const startKey = edge.from
-    const loop: Point[] = [edge.fromPoint]
-
-    while (edge) {
-      unused.delete(edge)
-      loop.push(edge.toPoint)
-      if (edge.to === startKey) break
-
-      edge = (outgoing.get(edge.to) || []).find((candidate) => unused.has(candidate))
-      if (!edge) return null
-    }
-
-    const simplified = simplifySvgContour(loop)
-    if (simplified.length >= 3 && Math.abs(polygonArea(simplified)) > SVG_POINT_EPSILON) {
-      loops.push(simplified)
-    }
-  }
-
-  return loops
-}
-
-function svgContourBounds(points: Point[]) {
-  return {
-    minX: Math.min(...points.map((point) => point.x)),
-    minY: Math.min(...points.map((point) => point.y)),
-  }
-}
-
-function rotateClosedSvgContour(points: Point[], startIndex: number) {
-  const rotated = [
-    ...points.slice(startIndex),
-    ...points.slice(0, startIndex),
-  ]
-  return [...rotated, rotated[0]]
-}
-
-function closestSvgLoopPair(source: Point[], targets: Point[][]): SvgLoopPair | null {
-  let best: SvgLoopPair | null = null
-
-  for (let sourceIndex = 0; sourceIndex < source.length; sourceIndex += 1) {
-    const sourcePoint = source[sourceIndex]
-    for (let targetLoopIndex = 0; targetLoopIndex < targets.length; targetLoopIndex += 1) {
-      const target = targets[targetLoopIndex]
-      for (let targetIndex = 0; targetIndex < target.length; targetIndex += 1) {
-        const targetPoint = target[targetIndex]
-        const distance = distanceSquared(sourcePoint, targetPoint)
-        if (!best || distance < best.distance) {
-          best = { sourceIndex, targetLoopIndex, targetIndex, distance }
-        }
-      }
-    }
-  }
-
-  return best
-}
-
-function closestSvgPointToLoop(point: Point, targets: Point[][]): SvgLoopPoint | null {
-  let best: SvgLoopPoint | null = null
-
-  for (let targetLoopIndex = 0; targetLoopIndex < targets.length; targetLoopIndex += 1) {
-    const target = targets[targetLoopIndex]
-    for (let targetIndex = 0; targetIndex < target.length; targetIndex += 1) {
-      const targetPoint = target[targetIndex]
-      const distance = distanceSquared(point, targetPoint)
-      if (!best || distance < best.distance) {
-        best = { targetLoopIndex, targetIndex, distance }
-      }
-    }
-  }
-
-  return best
-}
-
-function connectSvgBoundaryLoops(loops: Point[][]) {
-  if (!loops.length) return null
-  if (loops.length === 1) return loops[0]
-
-  const sortedLoops = [...loops].sort((a, b) => {
-    const boundsA = svgContourBounds(a)
-    const boundsB = svgContourBounds(b)
-    return boundsA.minY - boundsB.minY || boundsA.minX - boundsB.minX
-  })
-  const [firstLoop, ...restLoops] = sortedLoops
-  const firstBridge = closestSvgLoopPair(firstLoop, restLoops)
-  if (!firstBridge) return null
-
-  const connected = rotateClosedSvgContour(firstLoop, firstBridge.sourceIndex)
-  let currentLoop = restLoops[firstBridge.targetLoopIndex]
-  let currentIndex = firstBridge.targetIndex
-  restLoops.splice(firstBridge.targetLoopIndex, 1)
-
-  while (currentLoop) {
-    connected.push(...rotateClosedSvgContour(currentLoop, currentIndex))
-    if (!restLoops.length) break
-
-    const currentPoint = currentLoop[currentIndex]
-    const nextBridge = closestSvgPointToLoop(currentPoint, restLoops)
-    if (!nextBridge) return null
-
-    currentLoop = restLoops[nextBridge.targetLoopIndex]
-    currentIndex = nextBridge.targetIndex
-    restLoops.splice(nextBridge.targetLoopIndex, 1)
-  }
-
-  return connected
-}
-
-function unionAxisAlignedSvgContours(contours: Point[][]): SvgClipPathOutline | null {
-  const xs = sortedUniqueSvgValues(contours.flatMap((contour) => contour.map((point) => point.x)))
-  const ys = sortedUniqueSvgValues(contours.flatMap((contour) => contour.map((point) => point.y)))
-  if (xs.length < 2 || ys.length < 2) return null
-  if ((xs.length - 1) * (ys.length - 1) > SVG_PARSE_CELL_LIMIT) return null
-
-  const filled = new Set<string>()
-  const cellKey = (xIndex: number, yIndex: number) => `${xIndex}:${yIndex}`
-  const isFilled = (xIndex: number, yIndex: number) => filled.has(cellKey(xIndex, yIndex))
-
-  for (let xIndex = 0; xIndex < xs.length - 1; xIndex += 1) {
-    for (let yIndex = 0; yIndex < ys.length - 1; yIndex += 1) {
-      const center = {
-        x: (xs[xIndex] + xs[xIndex + 1]) / 2,
-        y: (ys[yIndex] + ys[yIndex + 1]) / 2,
-      }
-      if (contours.some((contour) => pointInsidePolygon(center, contour))) {
-        filled.add(cellKey(xIndex, yIndex))
-      }
-    }
-  }
-
-  if (!filled.size) return null
-
-  const edges: SvgBoundaryEdge[] = []
-  const addEdge = (fromPoint: Point, toPoint: Point) => {
-    edges.push({
-      from: svgGridPointKey(fromPoint),
-      to: svgGridPointKey(toPoint),
-      fromPoint,
-      toPoint,
-    })
-  }
-
-  for (let xIndex = 0; xIndex < xs.length - 1; xIndex += 1) {
-    for (let yIndex = 0; yIndex < ys.length - 1; yIndex += 1) {
-      if (!isFilled(xIndex, yIndex)) continue
-
-      const topLeft = { x: xs[xIndex], y: ys[yIndex] }
-      const topRight = { x: xs[xIndex + 1], y: ys[yIndex] }
-      const bottomRight = { x: xs[xIndex + 1], y: ys[yIndex + 1] }
-      const bottomLeft = { x: xs[xIndex], y: ys[yIndex + 1] }
-
-      if (!isFilled(xIndex, yIndex - 1)) addEdge(topLeft, topRight)
-      if (!isFilled(xIndex + 1, yIndex)) addEdge(topRight, bottomRight)
-      if (!isFilled(xIndex, yIndex + 1)) addEdge(bottomRight, bottomLeft)
-      if (!isFilled(xIndex - 1, yIndex)) addEdge(bottomLeft, topLeft)
-    }
-  }
-
-  const loops = traceSvgBoundary(edges)
-  if (!loops) return null
-
-  const connectedPoints = connectSvgBoundaryLoops(loops)
-  return connectedPoints ? { points: connectedPoints, loops } : null
-}
-
-function parseSvgElementContour(element: Element) {
-  const tagName = svgTagName(element)
-  if (tagName === 'rect') return parseSvgRect(element)
-  if (tagName === 'polygon') return parseSvgPoints(element.getAttribute('points'))
-  if (tagName === 'polyline') return parseClosedSvgPolyline(element.getAttribute('points'))
-  if (tagName === 'path') return parseSimpleSvgPath(element)
-  return null
-}
-
-function parseSvgElementShape(element: Element) {
-  const tagName = svgTagName(element)
-  if (tagName === 'rect') return parseSvgRectShape(element)
-  if (tagName === 'circle') return parseSvgCircleShape(element)
-  if (tagName === 'ellipse') return parseSvgEllipseElementShape(element)
-  if (tagName === 'polygon') return parseSvgPolygonShape(element, false)
-  if (tagName === 'polyline') return parseSvgPolygonShape(element, true)
-  if (tagName === 'path') return parseSvgPathShape(element)
-  return null
-}
-
-function svgShapeFillRule(svg: Element, elements: Element[]): ShapeFunctionShape['fillRule'] | undefined {
-  const values = [svg, ...elements].map((element) => (
-    inheritedSvgAttribute(element, 'fill-rule') || inheritedSvgAttribute(element, 'clip-rule')
-  ))
-  return values.some((value) => value?.trim().toLowerCase() === 'evenodd') ? 'evenodd' : undefined
-}
-
-function normalizeSvgContourToPercent(points: Point[], viewBox: SvgViewBox) {
-  const normalized = points.map((point) => ({
-    x: ((point.x - viewBox.x) / viewBox.width) * 100,
-    y: ((point.y - viewBox.y) / viewBox.height) * 100,
-  }))
-
-  return normalized.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)) && normalized.length >= 3
-    ? normalized
-    : null
-}
-
-function parseSvgDocument(value: string) {
-  const markup = extractSvgMarkup(value)
-  if (!markup || typeof DOMParser === 'undefined') return null
-
-  const document = new DOMParser().parseFromString(markup, 'image/svg+xml')
-  if (document.querySelector('parsererror')) return null
-
-  const svg = svgTagName(document.documentElement) === 'svg'
-    ? document.documentElement
-    : document.querySelector('svg')
-  return svg ? { document, svg } : null
-}
-
-function parseSvgClipPathOutline(value: string): SvgClipPathOutline | null {
-  const parsedDocument = parseSvgDocument(value)
-  if (!parsedDocument) return null
-  const { svg } = parsedDocument
-
-  const supportedElements = Array.from(svg.querySelectorAll('rect, polygon, polyline, path'))
-  const unsupportedElements = Array.from(svg.querySelectorAll('circle, ellipse, line'))
-    .filter((element) => !isInsideSkippedSvgElement(element) && isRenderableSvgElement(element))
-  if (unsupportedElements.length) return null
-
-  const contours: Point[][] = []
-  for (const element of supportedElements) {
-    if (isInsideSkippedSvgElement(element) || !isRenderableSvgElement(element)) continue
-    if (hasSvgTransform(element)) return null
-
-    const contour = parseSvgElementContour(element)
-    if (contour === null) return null
-    if (contour.length >= 3) contours.push(simplifySvgContour(contour))
-  }
-
-  if (!contours.length) return null
-
-  const outline = contours.length === 1
-    ? { points: contours[0], loops: [contours[0]] }
-    : contours.every(isAxisAlignedSvgContour)
-      ? unionAxisAlignedSvgContours(contours)
-      : null
-  if (!outline?.points.length) return null
-
-  const viewBox = parseSvgViewBox(svg, contours)
-  if (!viewBox) return null
-
-  const points = normalizeSvgContourToPercent(outline.points, viewBox)
-  const loops = outline.loops
-    .map((loop) => normalizeSvgContourToPercent(loop, viewBox))
-    .filter((loop): loop is Point[] => Boolean(loop?.length))
-  return points && loops.length ? { points, loops } : null
-}
-
-function parseSvgClipPathShape(
-  value: string,
-  fitMode: ShapeFitMode = 'stretch',
-  options: ShapeScaleOptions = DEFAULT_SHAPE_SCALE_OPTIONS,
-): ShapeFunctionShape | null {
-  const parsedDocument = parseSvgDocument(value)
-  if (!parsedDocument) return null
-  const { svg } = parsedDocument
-
-  const supportedElements = Array.from(svg.querySelectorAll('rect, circle, ellipse, polygon, polyline, path'))
-  const unsupportedElements = Array.from(svg.querySelectorAll('image, text, use, line'))
-    .filter((element) => !isInsideSkippedSvgElement(element) && isRenderableSvgElement(element))
-  if (unsupportedElements.length) return null
-
-  const renderedElements: Element[] = []
-  const subpaths: SvgShapeSubpath[] = []
-  for (const element of supportedElements) {
-    if (isInsideSkippedSvgElement(element) || !isRenderableSvgElement(element)) continue
-    if (hasSvgTransform(element)) return null
-
-    const elementSubpaths = parseSvgElementShape(element)
-    if (elementSubpaths === null) return null
-    if (elementSubpaths.length) {
-      renderedElements.push(element)
-      subpaths.push(...elementSubpaths)
-    }
-  }
-
-  const viewBox = parseSvgViewBox(svg, [svgShapeSubpathPoints(subpaths)])
-  const viewBoxBounds = viewBox ? svgShapeBoundsFromViewBox(viewBox) : null
-  const fitted = fitShapeSubpathsToPercentBox(subpaths, viewBoxBounds)
-  if (!fitted) return null
-
-  const fillRule = svgShapeFillRule(svg, renderedElements)
-  if (fitMode === 'contain') {
-    const contained = containShapeSubpathsToCss(subpaths, viewBoxBounds, options)
-    return contained
-      ? {
-          kind: 'shape',
-          value: formatShapeValueFromCssSubpaths(contained),
-          fillRule,
-          pathData: formatPathDataFromSubpaths(fitted),
-        }
-      : null
-  }
-
-  return shapeFromSvgSubpaths(fitted, fillRule)
-}
-
-function parseSvgClipPathPolygon(value: string): PolygonShape | null {
-  const outline = parseSvgClipPathOutline(value)
-  return outline ? { kind: 'polygon', points: outline.points } : null
-}
-
-function isNoneClipPathValue(value: string | null | undefined) {
-  return !value || value.trim().toLowerCase() === 'none'
-}
-
-function normalizeClipPathValue(value: string | null | undefined) {
-  if (isNoneClipPathValue(value)) {
-    return { shape: NONE_SHAPE, css: 'none' }
-  }
-
-  const parsed = parseClipPathInput(value || '')
-  return {
-    shape: parsed || NONE_SHAPE,
-    css: parsed ? formatClipPath(parsed) : 'none',
-  }
-}
-
 function shortcutShapeKind(shape: ClipShape) {
   if (shape.kind !== 'raw') return shape.kind
   return shape.editable?.kind || 'raw'
@@ -4015,20 +1962,6 @@ function clipPathShortcutGroups(shape: ClipShape, shapeFitMode: ShapeFitMode): S
   groups.push(general)
 
   return groups
-}
-
-function matchPreset(shape: ClipShape): string | null {
-  if (shape.kind === 'polygon') return 'Polygon'
-  if (shape.kind === 'circle') return 'Circle'
-  if (shape.kind === 'ellipse') return 'Ellipse'
-  if (shape.kind === 'inset') return 'Inset'
-  if (shape.kind === 'shape') return 'Shape'
-  if (shape.kind === 'raw') return shape.preset || null
-
-  for (const [name, preset] of Object.entries(PRESETS)) {
-    if (shapesClose(preset, shape)) return name
-  }
-  return null
 }
 
 function presetOptionId(name: string) {
@@ -4893,7 +2826,6 @@ async function writePastedShapeMetadata(style: StyleHandle, cache: PastedShapeSv
     }
   }
 
-
   if (!cache) {
     await Promise.all([
       removeProperty(SHAPE_STRETCH_PROPERTY),
@@ -4940,7 +2872,6 @@ function debugClipPath(label: string, details?: unknown) {
   }
 }
 
-
 function canWriteClipPathValue(style: StyleHandle | null | undefined, value: string) {
   if (!style) return false
   return isNoneClipPathValue(value)
@@ -4953,7 +2884,6 @@ function getStyleHandles(styles: Array<StyleHandle | null> | null | undefined) {
     ? styles.filter(isStyleHandle)
     : []
 }
-
 
 function addUniqueStyleHandle(
   styles: StyleHandle[],
@@ -4968,16 +2898,12 @@ function addUniqueStyleHandle(
     return
   }
 
-
-
   seenRefs.add(style)
   styles.push(style)
 }
 
-
 async function readOptional<T>(reader: (() => Promise<T> | undefined) | undefined) {
   if (!reader) return undefined
-
 
   try {
     return await reader()
@@ -5101,7 +3027,6 @@ async function getElementClassNames(element: unknown, styles?: Array<StyleHandle
     readOptionalWithTimeout(() => source.getAllCustomAttributes?.(), STYLE_LOOKUP_TIMEOUT_MS),
   ])
 
-
   addClassNamesFromValue(classNames, attributeClass)
   addClassNamesFromValue(classNames, resolvedAttributeClass)
   addClassNamesFromValue(classNames, customAttributeClass)
@@ -5140,7 +3065,6 @@ function getStandaloneStyleLookupCandidates(classNames: string[]) {
 
 async function getStyleNamePath(style: StyleHandle, depth = 0): Promise<string[]> {
   if (depth > 20) return []
-
 
   const parent = await readOptionalWithTimeout(() => style.getParent?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS)
   const parentPath = isStyleHandle(parent)
@@ -6854,7 +4778,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         applyPolygonSelectionRect(selection)
       }
 
-
       return true
     }
 
@@ -7079,7 +5002,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       const wrap = canvasWrapRef.current
       if (!canvas || !wrap) return
 
-
       const canvasRect = canvas.getBoundingClientRect()
       if (canvasRect.width <= 0 || canvasRect.height <= 0) return
       const nextSize = { width: canvasRect.width, height: canvasRect.height }
@@ -7210,7 +5132,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       const shouldIgnore = isInTextField(target) && !dragTargetRef.current
       const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
 
-
       if (isRadiusUnlockKey(e.key, e.code)) {
         if (!shouldIgnore) {
           radiusUnlockKeyPressedRef.current = true
@@ -7230,7 +5151,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         spaceKeyPressedRef.current = true
         return
       }
-
 
       if (!isArrowKey(e.key)) return
 
@@ -7511,7 +5431,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           if (cancelled) return
           if (readSeq !== selectionReadSeqRef.current) return
 
-
           if (targetStyle && hasClipPathDeclaration(targetDecl?.value)) {
             writeStyleHandle = targetStyle
             selectedStyle = { style: targetStyle, raw: targetDecl!.value, breakpoint: targetDecl!.breakpoint }
@@ -7560,7 +5479,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           loadNoneForWritableStyle(selectedStyle.style, force)
           return
         }
-
 
         // In class-selection mode never fall back to the element's combo handle;
         // a null target here means "create the selected class/combo on write".
@@ -7614,7 +5532,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
           : normalized.shape
         if (cancelled) return
         if (readSeq !== selectionReadSeqRef.current) return
-
 
         // An inherited class just painted its cheap effective value. Resolve the
         // exact cascade winner in the background; cache it and, if it actually
@@ -7689,7 +5606,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
       }, 120)
     }
 
-
     const syncCurrentBreakpoint = async () => {
       try {
         activeBreakpointRef.current = await webflowApi.getMediaQuery?.() || 'main'
@@ -7711,7 +5627,6 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     }, STYLE_REFRESH_MS)
 
     void syncCurrentBreakpoint().then(() => readCurrentSelectedElement({ force: true, resetStyle: true }))
-
 
     return () => {
       cancelled = true
