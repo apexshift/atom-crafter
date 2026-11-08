@@ -99,3 +99,23 @@ made safe by the context contract established in this ADR.
 - Sections must be rendered inside `StylePanelContext.Provider` (enforced by the hook guard)
 - Context re-provides on every `StyleCard` render because `read` is a new closure each render;
   this is intentional — `resolved` changes cause a re-render regardless
+
+---
+
+## Addendum (#710, Phase C) — host callbacks travel with the host reader
+
+The Phase C spec (#687) said host callbacks (`addClass`, `writeStyleNode`,
+`recordUndo`, `selectNode`, `pathOf`, `onSpacingHover`) would live in this context.
+They don't. They come through the host reader (ADR-0010 addendum, #709), beside host
+data: `reader.getState().addClass`.
+
+**Why:** the context is provided by `StyleCard`, inside `EmbedEditor`, so `EmbedEditor`
+can't read it, and `EmbedEditor` is what calls `addClass`. The lib modules that call the
+other callbacks (`embed-sources`, `gap-hover`, `computed-style`) already take a reader.
+Copying the callbacks into this context too would give them two routes in. The store
+keeps callbacks apart from data: `setHostCallbacks` writes without notifying
+subscribers, so a new function identity never reads as a data change.
+
+**So this context stays as decided above:** the panel's own in-flight UI state and
+write operations. Host data and host callbacks come from the store, read through the
+host reader.
