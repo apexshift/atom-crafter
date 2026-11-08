@@ -127,7 +127,11 @@ function typeHasIndexSignature(source, exportName) {
     new RegExp(`export (?:type|interface) ${exportName}\\b`),
   );
   if (start < 0) return null;
-  const slice = source.slice(start, start + 800);
+  // Stop at the next top-level export, so a closed type is not marked a bag
+  // by the open one declared after it.
+  const rest = source.slice(start + 1);
+  const next = rest.search(/\nexport /);
+  const slice = source.slice(start, next < 0 ? undefined : start + 1 + next);
   return /\[key:\s*string\]:\s*unknown/.test(slice);
 }
 
