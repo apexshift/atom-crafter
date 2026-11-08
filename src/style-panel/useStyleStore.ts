@@ -3,8 +3,8 @@
 // into the style panel, plus the one field the panel writes back
 // (differingBreakpoints).
 //
-// Callers that previously used setHost/getHost/onHostChange from lib/host.ts
-// continue to work: those functions now delegate to this store.
+// Panel code reads it through the host reader (styleStoreReader.ts); lib code
+// takes that reader as an argument.
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
@@ -87,7 +87,7 @@ export type StyleStoreState = HostData & HostCallbacks & {
   /**
    * Merge a partial update into the store. Only notifies subscribers when at
    * least one field reference actually changes — preserves the no-op coalescing
-   * the old setHost() had so StylePanel can call this every render cheaply.
+   * the store has always had so StylePanel can call this every render cheaply.
    */
   setHostData: (patch: Partial<HostData>) => void
   /**
@@ -138,7 +138,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
       if (next === undefined) continue
       if (state[key] !== next) {
         // Mutate in place: returning a new snapshot from set() would notify
-        // as if host data changed (onHostChange / magenta-dot readers).
+        // as if host data changed (host-reader subscribers / magenta-dot readers).
         ;(state[key] as HostCallbacks[typeof key]) = next
       }
     }

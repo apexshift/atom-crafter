@@ -66,7 +66,8 @@ import {
   writeModelValue,
 } from './lib/style-model'
 import { canonicalCompound, compareSpecificity, formatSpecificity, parseSelectorList, type MatchTarget } from './lib/selectors'
-import { findNode, getHost, onHostChange, propText, setHost } from './lib/host'
+import { findNode, propText } from './lib/host'
+import type { HostSnapshot } from './lib/host-reader'
 import {
   applyNativePropertyAt,
   applyNativeToNewBaseClass,
@@ -103,6 +104,7 @@ import './embed-editor.css'
 import { PencilIcon, TrashIcon, EmbedCodeIcon, ComponentIcon, SpinnerIcon, CheckIcon, UnsavedIcon, ChevronRightIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 import { StylePanelContext, useStylePanelContext } from './StylePanelContext'
 import { useHostReader } from './styleStoreReader'
+import { useStyleStore } from './useStyleStore'
 
 type ScanState = {
   rootSnapshot: ElementSnapshot | undefined
@@ -808,15 +810,16 @@ type SelectorSuggestion = { selector: string; kind: 'tag' | 'class' | 'attribute
 // Every class in the project, kept in step with the app (the same list the Settings
 // panel's class field autocompletes from).
 function useProjectClasses(): string[] {
-  const [list, setList] = useState<string[]>(() => getHost().projectClasses ?? [])
+  const reader = useHostReader()
+  const [list, setList] = useState<string[]>(() => reader.getState().projectClasses ?? [])
   useEffect(() => {
     const sync = () => setList((prev) => {
-      const next = getHost().projectClasses ?? []
+      const next = reader.getState().projectClasses ?? []
       return next.length === prev.length && next.every((c, i) => c === prev[i]) ? prev : next
     })
     sync()
-    return onHostChange(sync)
-  }, [])
+    return reader.subscribe(sync)
+  }, [reader])
   return list
 }
 // How many project-wide classes the suggestion list will show for one query — enough
@@ -1683,8 +1686,7 @@ type Content = {
 const BG_REFRESH_THROTTLE_MS = 4000
 
 /** Which stylesheets the host is offering, as a comparable string. */
-function sheetSignature(): string {
-  const host = getHost()
+function sheetSignature(host: HostSnapshot): string {
   return [...host.files, ...host.astroFiles].map((f) => f.path).join('|')
 }
 // How often to poll the Designer for out-of-app edits (classes / attributes /
@@ -1819,15 +1821,13 @@ let persistedView: {
   quick: ElementSnapshot | null
 } | null = null
 
-const viewKeyMatches = (view: typeof persistedView) => {
-  const host = getHost()
+const viewKeyMatches = (view: typeof persistedView, host: HostSnapshot) => {
   return !!view && !!host.selectedId && view.hostId === host.selectedId && view.filePath === host.openFilePath
 }
 
 // The selected node's authored classes, straight from the page model. A `class` set by
 // an expression has no literal text to read, and reports none.
-function authoredClasses(): string[] {
-  const host = getHost()
+function authoredClasses(host: HostSnapshot): string[] {
   const node = host.selectedId ? findNode(host.nodes, host.selectedId) : null
   return propText(node, 'class').trim().split(/\s+/).filter(Boolean)
 }
@@ -1844,13 +1844,14 @@ function authoredClasses(): string[] {
  * preview stops reporting it too.
  */
 export function useRemovedClasses(): ReadonlySet<string> {
+  const reader = useHostReader()
   const [removed, setRemoved] = useState<ReadonlySet<string>>(EMPTY_CLASSES)
-  const prevRef = useRef<string[]>(authoredClasses())
-  const nodeRef = useRef<string | null>(getHost().selectedId)
+  const prevRef = useRef<string[]>(authoredClasses(reader.getState()))
+  const nodeRef = useRef<string | null>(reader.getState().selectedId)
   useEffect(() => {
     const sync = () => {
-      const host = getHost()
-      const now = authoredClasses()
+      const host = reader.getState()
+      const now = authoredClasses(host)
       const prev = prevRef.current
       prevRef.current = now
       // A different element: nothing carries over.
@@ -1871,8 +1872,8 @@ export function useRemovedClasses(): ReadonlySet<string> {
       })
     }
     sync()
-    return onHostChange(sync)
-  }, [])
+    return reader.subscribe(sync)
+  }, [reader])
   return removed
 }
 
@@ -1906,7 +1907,7 @@ export default function EmbedEditor() {
   const selectedRef = useRef<unknown>(null)
   // The view this panel had when it was last unmounted, if the same element is still
   // selected — the chips render from it on the first paint instead of an empty well.
-  const restoredRef = useRef(viewKeyMatches(persistedView) ? persistedView : null)
+  const restoredRef = useRef(viewKeyMatches(persistedView, reader.getState()) ? persistedView : null)
   // Identity of the last element we reset the selection for — so a NEW element clears
   // the previous one's picked selector (the token signature isn't reliable: distinct
   // elements can share it, especially when classes aren't readable in a component).
@@ -2517,16 +2518,16 @@ export default function EmbedEditor() {
   // next background refresh came round — throttled to 4s, which is exactly how
   // long the well sat empty on a layout. Rescan as soon as the list changes
   // instead.
-  const sheetSigRef = useRef(sheetSignature())
+  const sheetSigRef = useRef(sheetSignature(reader.getState()))
   useEffect(
     () =>
-      onHostChange(() => {
-        const sig = sheetSignature()
+      reader.subscribe(() => {
+        const sig = sheetSignature(reader.getState())
         if (sig === sheetSigRef.current) return
         sheetSigRef.current = sig
         void refresh(selectedRef.current, { force: true })
       }),
-    [refresh]
+    [reader, refresh]
   )
 
   useEffect(() => {
@@ -2561,16 +2562,16 @@ export default function EmbedEditor() {
   // Undo and redo rewrite the stylesheets and the page model directly, so the
   // panel's cached docs are stale the moment they run. The app bumps a counter;
   // re-read as soon as it moves rather than on the next poll.
-  const historyRef = useRef(getHost().historyTick)
+  const historyRef = useRef(reader.getState().historyTick)
   useEffect(
     () =>
-      onHostChange(() => {
-        const tick = getHost().historyTick
+      reader.subscribe(() => {
+        const tick = reader.getState().historyTick
         if (tick === historyRef.current) return
         historyRef.current = tick
         void backgroundRefresh({ now: true })
       }),
-    [backgroundRefresh]
+    [reader, backgroundRefresh]
   )
 
   // A class added to (or taken off) the selected element changes which selectors
@@ -2582,16 +2583,16 @@ export default function EmbedEditor() {
   const classSigRef = useRef('')
   useEffect(() => {
     const onClasses = () => {
-      const host = getHost()
-      const sig = `${authoredClasses().join(' ')}|${(host.renderedClasses || []).join(' ')}`
+      const host = reader.getState()
+      const sig = `${authoredClasses(host).join(' ')}|${(host.renderedClasses || []).join(' ')}`
       if (sig === classSigRef.current) return
       const first = classSigRef.current === ''
       classSigRef.current = sig
       if (!first) void syncFromDesigner()
     }
     onClasses()
-    return onHostChange(onClasses)
-  }, [syncFromDesigner])
+    return reader.subscribe(onClasses)
+  }, [reader, syncFromDesigner])
 
   // While an element is shown, poll for out-of-app edits and keep the panel in sync.
   useEffect(() => {
@@ -2925,7 +2926,7 @@ export default function EmbedEditor() {
   // persistedView). Written as it changes rather than on unmount, which React skips
   // when the whole tree goes.
   useEffect(() => {
-    const host = getHost()
+    const host = reader.getState()
     if (!host.selectedId || !scan) return
     persistedView = {
       hostId: host.selectedId,
@@ -2934,7 +2935,7 @@ export default function EmbedEditor() {
       scan,
       quick: quickSnapshot,
     }
-  }, [scan, quickSnapshot])
+  }, [reader, scan, quickSnapshot])
 
   // Prefer the scan's full rootSnapshot; fall back to the fast quick snapshot so
   // the chips show while the scan is still running. Either can still carry a class
@@ -3157,13 +3158,13 @@ export default function EmbedEditor() {
       canon.tokens.length === 1 &&
       canon.tokens[0].startsWith('class:')
     ) {
-      getHost().addClass?.(canon.tokens[0].slice('class:'.length))
+      reader.getState().addClass?.(canon.tokens[0].slice('class:'.length))
       // The element itself changed, so the matches the canvas gave us for these
       // same selectors no longer hold — ask again on the next refresh.
       primedRef.current = null
     }
     selectActiveSelector(trimmed)
-  }, [selectActiveSelector])
+  }, [reader, selectActiveSelector])
   // Add a custom query (@media/@container/@supports) to the current selector from the
   // query dropdown's "Add query" form. `wrap` registers the query as a context and
   // switches to it — the first edit creates a new `@query { selector { … } }` block;
@@ -3496,7 +3497,7 @@ export default function EmbedEditor() {
 
   // Canvas breakpoint buttons (#213): which other project breakpoints would
   // render this element differently than the active canvas breakpoint.
-  const canvasDevice = getHost().device
+  const canvasDevice = reader.getState().device
   const breakpointResolved = useMemo(() => (
     BREAKPOINTS.map((bp) => {
       const ctx = styleContextForBreakpoint(bp, allContextKeys)
@@ -3521,9 +3522,8 @@ export default function EmbedEditor() {
   useEffect(() => {
     const viewedId = BREAKPOINTS.some((bp) => bp.id === canvasDevice) ? canvasDevice : baseBreakpoint().id
     const ids = differingBreakpointIds(viewedId, breakpointResolved)
-    const prev = getHost().differingBreakpoints
-    if (prev.length === ids.length && prev.every((id, i) => id === ids[i])) return
-    setHost({ differingBreakpoints: ids })
+    // The store ignores a write that names the same set.
+    useStyleStore.getState().setDifferingBreakpoints(ids)
   }, [breakpointResolved, canvasDevice])
 
 
