@@ -6,7 +6,7 @@ grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
 variants. This is the "Embed Editor" — the name is inherited from the
 project's Webflow-Designer-plugin origin, where every page-global CSS source
 was a Webflow HtmlEmbed's `<style>` block. That vocabulary (`embed`,
-`EmbedDoc`, `webflow.ts`) survives even though this app has no Webflow
+`EmbedDoc`, `webflowApi`) survives even though this app has no Webflow
 integration; see the "Naming" section below before it trips you up.
 
 ## Entry point
@@ -50,9 +50,35 @@ StyleCard lays out the panel and renders every section below, using:
   autocomplete, add-property row and resolved property row.
 - [`ProvenancePopover.tsx`](./ProvenancePopover.tsx) — which selectors set a property.
 
-EmbedEditor takes no props: it reads ambient app state pushed in through
-[`lib/host.ts`](./lib/host.ts) (current project, page model, selection) —
-a holdover from when it read a Webflow Designer global directly.
+EmbedEditor takes no props. What it needs from the app arrives through the
+three layers below.
+
+## Host state: store, context, reader
+
+The panel has one notification system for app state, the style store. There
+is no module singleton to read or subscribe to.
+
+- **Style store** ([`useStyleStore.ts`](./useStyleStore.ts), ADR-0010) — host
+  data `StylePanel` writes in (project, page model, selection, canvas device,
+  stylesheets, history tick, classes) and the one field the panel writes back,
+  `differingBreakpoints`. `StylePanel` also stores the host callbacks here
+  (`writeStyleNode`, `addClass`, `recordUndo`, …) through `setHostCallbacks`,
+  which never notifies: a new function identity is not a data change.
+- **Host reader** ([`lib/host-reader.ts`](./lib/host-reader.ts)) —
+  `{ getState, subscribe }`, the seam lib code and panel hooks read host data
+  and callbacks through. Plain lib functions take it as an argument; hooks get
+  it from `useHostReader()`. [`styleStoreReader.ts`](./styleStoreReader.ts) is
+  the production adapter and the only module binding the seam to the store;
+  its `subscribe` notifies on a microtask because `StylePanel` writes during
+  render. Tests pass a fake (`test/helpers/fakeHostReader.ts`).
+- **StylePanelContext** ([`StylePanelContext.tsx`](./StylePanelContext.tsx),
+  ADR-0011) — the panel's own in-flight state and write operations (`read`,
+  `setProp`, `clearProp`, `liveSetProp`, the active selector…), provided by
+  `StyleCard` to every section.
+
+Shift/Option held while the canvas has focus reach the panel through
+[`lib/modifiers.ts`](./lib/modifiers.ts): `PreviewPane` forwards them from the
+canvas frame, and `SpacingBox` reads them.
 
 ## The compiled style model (read this first)
 
@@ -87,9 +113,10 @@ disagree about a winner.
 
 ## Naming: "webflow", "native", "moden"
 
-- [`lib/webflow.ts`](./lib/webflow.ts) is **not** a Webflow integration. Its
-  header comment spells out the mapping: it's the "project-backed replacement
-  for the Webflow Designer integration" — it answers the same questions
+- [`lib/embed-sources.ts`](./lib/embed-sources.ts) (once `webflow.ts`) is
+  **not** a Webflow integration. Its header comment spells out the mapping:
+  it's the "project-backed replacement for the Webflow Designer integration" —
+  it answers the same questions
   (embeds, element identity, element tree) but against the Astro project
   instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
   unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
@@ -99,8 +126,8 @@ disagree about a winner.
   (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
   vocabulary is also a holdover; check whether native styling is actually
   reachable (`nativeStylingAvailable`) before assuming it's live in this app.
-- Comments referencing "moden" (e.g. in `lib/host.ts`, `lib/panel-box.ts`,
-  `lib/webflow.ts`) mean the predecessor tool this panel was ported from.
+- Comments referencing "moden" (e.g. in `lib/panel-box.ts`, `lib/embed-sources.ts`)
+  mean the predecessor tool this panel was ported from.
 
 ## Breakpoints and the responsive indicator
 
@@ -144,8 +171,10 @@ model for its own slice of CSS properties. Non-trivial ones:
 
 ## `lib/` — non-UI logic
 
-Besides the model/cascade/resolved/native-styles/webflow files above:
+Besides the model/cascade/resolved/native-styles/embed-sources files above:
 
+- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`, `UndoCommand`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
+- [`host-reader.ts`](./lib/host-reader.ts), [`modifiers.ts`](./lib/modifiers.ts) — see "Host state" above.
 - [`css.ts`](./lib/css.ts) — the postcss read/write layer for embed `<style>` regions: mutates the live AST in place and re-stringifies only the touched region, so postcss's `raws` preserve untouched formatting.
 - [`selectors.ts`](./lib/selectors.ts) — selector parsing/specificity/matching against the element tree (there's no real DOM to call `.matches()` on, so this reimplements matching, tree-aware, over a `TreeView`).
 - [`types.ts`](./lib/types.ts) — shared data model (`ElementSnapshot`, `NativeModel`, `ParsedRule`/`ParsedDeclaration`, `BreakpointId`, etc).

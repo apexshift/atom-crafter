@@ -1,7 +1,7 @@
 // The production host reader: the style store, notifying the way the panel
 // needs — never mid-render, once per burst, and only on a real change.
-// Moved from style-target's "the panel hears about undo" when the getHost /
-// onHostChange wrappers stopped being the way lib code listens (#709).
+// Moved from style-target's "the panel hears about undo" when lib code started
+// listening through the host reader instead of a module singleton (#709).
 
 import { styleStoreReader } from '../src/style-panel/styleStoreReader'
 import { useStyleStore } from '../src/style-panel/useStyleStore'

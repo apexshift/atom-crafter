@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { vi } from 'vitest'
 import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
-import { setHost } from '../src/style-panel/lib/host.ts'
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
@@ -93,13 +93,13 @@ describe('preview toolbar — W/H numeric fields', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     vi.stubGlobal('bridge', makeAvbProxy())
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   afterEach(() => {
     root.unmount()
     host.remove()
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   test('W and H fields render in the PreviewPane toolbar, blank by default', async () => {
@@ -271,7 +271,7 @@ describe('preview toolbar — width lock (#218)', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     vi.stubGlobal('bridge', makeAvbProxy())
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
   afterEach(() => {
     root.unmount()
@@ -386,7 +386,7 @@ describe('preview toolbar — "-" hard reset', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     vi.stubGlobal('bridge', makeAvbProxy())
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
   afterEach(() => {
     root.unmount()

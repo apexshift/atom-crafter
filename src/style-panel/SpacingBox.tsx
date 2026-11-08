@@ -10,7 +10,7 @@ import ProvenanceList from './ProvenanceList'
 import VariableConnect, { useSharedVars } from './VariableConnect'
 import type { ProjectVariable } from './lib/embed-sources'
 import { selectorsMatch, type ResolvedProp } from './lib/resolved'
-import { getModifiers, onModifiers, setModifiers } from './lib/host'
+import { getModifiers, onModifiers, setModifiers } from './lib/modifiers'
 import { useHostReader } from './styleStoreReader'
 
 // Shared "spacing box" primitives: Webflow's masked-SVG frame with draggable side

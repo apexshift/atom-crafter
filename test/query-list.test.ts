@@ -9,7 +9,8 @@ import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '..
 import type { StyleRegion } from '../src/style-panel/lib/types.ts';
 import { buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { setHost } from '../src/style-panel/lib/host.ts';const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
+const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 
 const SHEET = `.card {
   color: red;
@@ -94,15 +95,15 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
       writeStyleFile: async ({ css }: { css: string }) => { writes.push(css); onDisk = css; return { ok: true }; },
     });
 
-    setHost({
+    useStyleStore.getState().setHostData({
       projectPath: '/p',
       nodes: [{ id: 'n1', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'plain' } } }],
       selectedId: 'n1',
       files: [FILE, OTHER],
       astroFiles: [],
       renderedClasses: ['plain'],
-      pathOf: () => '0.1',
     });
+    useStyleStore.getState().setHostCallbacks({ pathOf: () => '0.1' });
 
     const host = document.createElement('div');
     document.body.appendChild(host);

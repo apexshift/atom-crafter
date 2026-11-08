@@ -8,7 +8,7 @@ import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
 import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
-import { setModifiers } from '../style-panel/lib/host.ts';
+import { setModifiers } from '../style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../style-panel/useStyleStore';
 import { ipc } from '../ipc/ipc';
 import { matchEvent } from '../shortcuts/matcher';

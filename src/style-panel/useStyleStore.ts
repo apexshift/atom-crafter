@@ -1,7 +1,6 @@
-// consumer: style-panel Zustand store — replaces the module-level HostState
-// singleton in lib/host.ts. Holds all state the host (App/StylePanel) pushes
-// into the style panel, plus the one field the panel writes back
-// (differingBreakpoints).
+// consumer: style-panel Zustand store — the one home of style-panel host state.
+// Holds all state the host (App/StylePanel) pushes into the style panel, plus
+// the one field the panel writes back (differingBreakpoints).
 //
 // Panel code reads it through the host reader (styleStoreReader.ts); lib code
 // takes that reader as an argument.
@@ -78,10 +77,6 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
 }
 
 export const HOST_CALLBACK_KEYS = Object.keys(NULL_HOST_CALLBACKS) as Array<keyof HostCallbacks>
-
-export function isHostCallbackKey(k: string): k is keyof HostCallbacks {
-  return Object.prototype.hasOwnProperty.call(NULL_HOST_CALLBACKS, k)
-}
 
 export type StyleStoreState = HostData & HostCallbacks & {
   /**

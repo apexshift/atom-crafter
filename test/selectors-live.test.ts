@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { useRemovedClasses, withoutClasses } from '../src/style-panel/useClassSync.ts';
-import { setHost } from '../src/style-panel/lib/host.ts';
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
 import type { ElementSnapshot } from '../src/style-panel/lib/types.ts';
 function Probe() {
   const removed = useRemovedClasses();
@@ -30,7 +30,7 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
     expect(withoutClasses(undefined, new Set(['x'])) === undefined, 'no snapshot stays no snapshot').toBe(true);
 
     const node = { id: 'n1', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card is-active' } } };
-    setHost({ selectedId: 'n1', nodes: [node], renderedClasses: ['card', 'is-active'] });
+    useStyleStore.getState().setHostData({ selectedId: 'n1', nodes: [node], renderedClasses: ['card', 'is-active'] });
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -43,24 +43,24 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
     expect(hidden() === '', ['nothing is hidden to begin with', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card';
-    setHost({ nodes: [{ ...node }] });
+    useStyleStore.getState().setHostData({ nodes: [{ ...node }] });
     await settle();
     expect(hidden() === 'is-active', ['a removed class is hidden at once', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    setHost({ renderedClasses: ['card'] });
+    useStyleStore.getState().setHostData({ renderedClasses: ['card'] });
     await settle();
     expect(hidden() === '', ['and forgotten once the preview agrees', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card is-active';
-    setHost({ nodes: [{ ...node }], renderedClasses: ['card', 'is-active'] });
+    useStyleStore.getState().setHostData({ nodes: [{ ...node }], renderedClasses: ['card', 'is-active'] });
     await settle();
     expect(hidden() === '', ['adding it back un-hides it', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     node.props.class.value = 'card';
-    setHost({ nodes: [{ ...node }] });
+    useStyleStore.getState().setHostData({ nodes: [{ ...node }] });
     await settle();
     expect(hidden() === 'is-active', ['still hidden on the element it was removed from', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    setHost({ selectedId: 'n2', nodes: [{ ...node }, { id: 'n2', kind: 'element', name: 'p', props: {} }] });
+    useStyleStore.getState().setHostData({ selectedId: 'n2', nodes: [{ ...node }, { id: 'n2', kind: 'element', name: 'p', props: {} }] });
     await settle();
     expect(hidden() === '', ['selecting another element carries nothing over', hidden()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

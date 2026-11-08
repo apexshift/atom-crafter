@@ -13,7 +13,8 @@ import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
 import { sectionOf } from '../src/style-panel/lib/sections.ts';
 import { spacingBands } from '../src/canvas/spacingBands.ts';
 import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/canvas/spacingBands.ts';
-import { setModifiers, type SpacingHover } from '../src/style-panel/lib/host.ts';
+import type { SpacingHover } from '../src/style-panel/lib/host.ts';
+import { setModifiers } from '../src/style-panel/lib/modifiers.ts';
 import { HostReaderContext } from '../src/style-panel/styleStoreReader';
 import { fakeHostReader } from './helpers/fakeHostReader';
 

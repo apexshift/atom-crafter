@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, vi } from 'vitest'
 import PreviewPane from '../src/panels/PreviewPane.jsx'
-import { setHost } from '../src/style-panel/lib/host.ts'
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
@@ -29,18 +29,18 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
         return async () => null
       },
     }))
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   afterEach(() => {
     root.unmount()
     host.remove()
     vi.unstubAllGlobals()
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
 
   test('a magenta overlay appears on a breakpoint button when that id differs', async () => {
-    setHost({ differingBreakpoints: ['tablet'] })
+    useStyleStore.getState().setDifferingBreakpoints(['tablet'])
     await act(async () => {
       root.render(
         <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false }}>

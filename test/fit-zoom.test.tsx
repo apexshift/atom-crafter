@@ -3,7 +3,7 @@ import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
-import { setHost } from '../src/style-panel/lib/host.ts'
+import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 
@@ -37,7 +37,7 @@ describe('preview frame auto-fit', () => {
     vi.stubGlobal('bridge', new Proxy(avbBase, {
       get: (t, p) => (typeof p === 'symbol' ? undefined : p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
     }))
-    setHost({ differingBreakpoints: [] })
+    useStyleStore.getState().setDifferingBreakpoints([])
   })
   afterEach(() => {
     root.unmount()

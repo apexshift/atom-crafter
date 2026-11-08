@@ -358,9 +358,9 @@ are out of v1 scope)
 **Style panel host**:
 The data and callbacks `StylePanel` pushes into `EmbedEditor` so it can style the
 selected element — the selected node, active breakpoint, open file, stylesheet list, and
-write-back callbacks. Previously a module-level singleton (`HostState` in
-`src/style-panel/lib/host.ts`); replaced by `useStyleStore` in #498.
-_Avoid_: HostState (the old singleton name, now a deprecated alias)
+write-back callbacks. It lives in `useStyleStore`; the module-level singleton that
+held it (`HostState` with `setHost` / `getHost` / `onHostChange`) is gone (#713).
+_Avoid_: HostState (the deleted singleton's name)
 
 **`useStyleStore`**:
 The Zustand store at `src/style-panel/useStyleStore.ts` that is the authoritative source
@@ -388,9 +388,9 @@ whose resolved values differ from the active breakpoint. Set-semantic equality: 
 the incoming array does not matter.
 
 **`HostData`**:
-The exported type from `useStyleStore.ts` that names all host-data fields plus the
-callback fields. Canonical type for the style panel host contract.
-_Avoid_: `HostState` (deprecated alias kept in `host.ts` until lib/ callers migrate in #499)
+The exported type from `useStyleStore.ts` that names all host-data fields; `HostCallbacks`
+names the callbacks stored beside them. Together they are the style panel host contract.
+_Avoid_: `HostState` (deleted in #713)
 
 **`StylePanelContext`**:
 The React context at `src/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
