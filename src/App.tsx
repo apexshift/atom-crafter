@@ -37,6 +37,8 @@ import {
   loadProject as loadProjectUseCase,
   leaveProject as leaveProjectUseCase,
 } from './page/use-cases/projectLifecycle.ts';
+import { applyDockSource } from './page/use-cases/applyDockSource.ts';
+import { pageRepo } from './repos/pageRepo';
 import { ipc } from "./ipc/ipc";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
 import { EditorLayout } from "./shell/EditorLayout.tsx";
@@ -152,6 +154,7 @@ export default function App() {
     bumpHistoryTick,
     pushCommand,
     flushSave,
+    cancelPendingSave,
     dropPageHistory,
     applyMutation,
     setSource: setRawSource,
@@ -173,6 +176,24 @@ export default function App() {
     setAssetFileText,
     commitCodeWin,
   } = useCodeWindow({ showToast, pushCommand, bumpHistoryTick });
+
+  // Code-dock Apply: write raw + re-read on editable pages (#723).
+  const applyDockSourceDeps = {
+    getPageState: () => pageStateRef.current.pageState,
+    setPageState,
+    pageRepo,
+    setSource: setRawSource,
+    cancelPendingSave,
+    pushCommand,
+    bumpHistoryTick,
+    nudgeCanvas: () => useCanvasStore.getState().setRefreshKey((k) => k + 1),
+    showToast,
+  };
+  const applyDockSourceDepsRef = useRef(applyDockSourceDeps);
+  applyDockSourceDepsRef.current = applyDockSourceDeps;
+  const onApplyDockSource = useCallback((src: string) => {
+    void applyDockSource(applyDockSourceDepsRef.current, src);
+  }, []);
 
   // Open-file deps ref — always current, used at call time by lifecycle use-cases.
   const openFileDeps: OpenFileDeps = {
@@ -402,7 +423,7 @@ export default function App() {
       exitCommitPreview={exitCommitPreview}
       selectPage={selectPage}
       pushCommand={pushCommand}
-      setRawSource={setRawSource}
+      applyDockSource={onApplyDockSource}
       setNodeInline={setNodeInline}
       openImportFile={openImportFile}
       setAssetFileText={setAssetFileText}

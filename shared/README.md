@@ -24,6 +24,8 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   this rather than one declaring the shapes and the other reaching into it.
   Error-code unions and the `Result`/`IpcError` wrapper are *not* here — they
   describe how the renderer wraps a call, and live in `src/ipc.ts`.
+  `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
+  preload's `relay` and `AvbBridge`'s `Invoke<C>` methods all key off it.
 - [avbBridge.ts](./avbBridge.ts) — the `window.avb` contract the preload
   script implements (`electron/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a

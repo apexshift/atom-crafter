@@ -40,6 +40,13 @@ below. Payload/result types for every channel live in one inventory,
 [../shared/ipcContracts.ts](../shared/ipcContracts.ts), so main, preload and
 renderer all type against the same wire shapes.
 
+Channels listed in `IpcChannels` (in that file; page, page-folder and
+CSS-variable operations so far) are typed by channel name on both sides of the door:
+main registers them with `handle(channel, fn)` from
+[ipcHandle.ts](./ipcHandle.ts) instead of `ipcMain.handle`, and preload wires
+them with a typed `relay(channel)` checked against `AvbBridge`. New channels
+should join the map rather than declare a payload bag in their handler.
+
 Events flow the other way unprompted (file watchers, dev server logs,
 terminal output): a module calls its `send(channel, payload)`, preload
 forwards it via `ipcRenderer.on`, and the renderer subscribes through the

@@ -19,7 +19,7 @@ import {
   runSetBase,
 } from '../breakpoints/runBreakpointAction.ts';
 import { installIframeDismissBridge } from '../ui/iframeDismissBridge.js';
-import type { UndoCommand } from '../page/usePageModel.ts';
+import type { UndoCommand } from '../page/history.ts';
 
 // ---------------------------------------------------------------------------
 // Types

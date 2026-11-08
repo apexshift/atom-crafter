@@ -173,7 +173,7 @@ model for its own slice of CSS properties. Non-trivial ones:
 
 Besides the model/cascade/resolved/native-styles/embed-sources files above:
 
-- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`, `UndoCommand`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
+- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`; re-exports `UndoCommand` from `src/page/history.ts`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
 - [`host-reader.ts`](./lib/host-reader.ts), [`modifiers.ts`](./lib/modifiers.ts) — see "Host state" above.
 - [`css.ts`](./lib/css.ts) — the postcss read/write layer for embed `<style>` regions: mutates the live AST in place and re-stringifies only the touched region, so postcss's `raws` preserve untouched formatting.
 - [`selectors.ts`](./lib/selectors.ts) — selector parsing/specificity/matching against the element tree (there's no real DOM to call `.matches()` on, so this reimplements matching, tree-aware, over a `TreeView`).

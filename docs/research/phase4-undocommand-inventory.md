@@ -1,5 +1,7 @@
 # Phase 4: UndoCommand mutation inventory
 
+> **Superseded by [#688](https://github.com/apexshift/atom-crafter/issues/688)** — the history stack now stores only `UndoCommand`s (model/source snapshot entries removed).
+
 Research for [#507](https://github.com/apexshift/atom-crafter/issues/507), part of map [#504](https://github.com/apexshift/atom-crafter/issues/504). Findings only; no decisions. Repo claims cite files at commit `7409752`.
 
 ## Glossary (do not conflate)

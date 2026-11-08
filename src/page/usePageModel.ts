@@ -1,4 +1,4 @@
-// React seam over pageModel: owns page state, snapshot undo/redo, and save
+// React seam over pageModel: owns page state, command undo/redo, and save
 // scheduling. persistPage is injected so tests and production share the hook.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,6 +28,7 @@ import {
   type LayoutChoice,
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
+import type { UndoCommand, UndoExtender } from './history.ts';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
 export type PersistSource = (path: string, source: string) => Promise<void>;
@@ -50,13 +51,6 @@ export type UsePageModelArgs = {
   setSelectedId?: (id: string | null | ((prev: string | null) => string | null)) => void;
 };
 
-export type UndoCommand = {
-  label?: string;
-  coalesceKey?: string | null;
-  undo: () => void | Promise<void>;
-  redo: () => void | Promise<void>;
-};
-
 // Discrete edits save immediately; typing batches 300 ms so the preview
 // doesn't rebuild per character. 'live' is a style-panel scrub, already
 // debounced at the field — it still coalesces, just over the gap between
@@ -65,10 +59,9 @@ const SAVE_DELAY = { true: 0, live: 120, false: 300 } as const;
 const HISTORY_CAP = 100;
 const COALESCE_MS = 800;
 
-type ModelSnapshot = { kind: 'model'; model: PageModel };
-type SourceSnapshot = { kind: 'source'; source: string };
-type CommandEntry = { kind: 'cmd' } & UndoCommand;
-type HistoryEntry = ModelSnapshot | SourceSnapshot | CommandEntry;
+// What a page edit's command restores: the tree when editable, else the raw
+// source. A closure value only — the stack itself holds UndoCommands.
+type PageSnapshot = { model: PageModel } | { source: string };
 
 export type MutationResult = {
   model: PageModel;
@@ -76,12 +69,12 @@ export type MutationResult = {
   suggestedNextId?: string;
 };
 
-function snapshotOf(state: NonNullable<EditorPageState>): HistoryEntry {
+function snapshotOf(state: NonNullable<EditorPageState>): PageSnapshot {
   if (state.editable && state.model) {
-    // Immutable model roots — stack by reference; no deep clone on history.
-    return { kind: 'model', model: state.model };
+    // Immutable model roots — held by reference; no deep clone on history.
+    return { model: state.model };
   }
-  return { kind: 'source', source: state.source ?? '' };
+  return { source: state.source ?? '' };
 }
 
 function findNode(nodes: Node[] | undefined, id: string): Node | null {
@@ -132,14 +125,17 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   insertablesRef.current = insertables;
 
   const historyRef = useRef<{
-    past: HistoryEntry[];
-    future: HistoryEntry[];
+    past: UndoCommand[];
+    future: UndoCommand[];
     lastPush: number;
     lastKey: string | null;
   }>({ past: [], future: [], lastPush: 0, lastKey: null });
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textSlotRef = useRef<Record<string, number>>({});
+  // Commands recorded by applyMutation / setSource. dropPageHistory removes
+  // these on page switch; style-file and other external commands survive.
+  const pageCommandsRef = useRef(new WeakSet<UndoCommand>());
 
   useEffect(
     () => () => {
@@ -162,6 +158,13 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     }
   }, [setPageState]);
 
+  // Drops a scheduled save without running it. Code-dock Apply calls this
+  // before its raw write so a debounced tree save can't land on top (#723).
+  const cancelPendingSave = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+  }, []);
+
   const scheduleSave = useCallback(
     (immediate: boolean | 'live' = false) => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -176,44 +179,25 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [flushSave]
   );
 
-  // Records the state *before* a mutation. Consecutive edits with the same
-  // coalesceKey within 800 ms collapse into one undo step (typing bursts,
-  // dropdown hover-scrubs); structural edits (no key) always get their own.
-  const pushHistory = useCallback((coalesceKey: string | null = null) => {
-    const state = pageStateRef.current;
-    if (!state) return;
-    const h = historyRef.current;
-    const now = Date.now();
-    const coalesce =
-      coalesceKey !== null && coalesceKey === h.lastKey && now - h.lastPush < COALESCE_MS && h.past.length > 0;
-    if (!coalesce) {
-      h.past.push(snapshotOf(state));
-      if (h.past.length > HISTORY_CAP) h.past.shift();
-    }
-    h.future = [];
-    h.lastKey = coalesceKey;
-    h.lastPush = now;
-  }, []);
-
   const applySnapshot = useCallback(
-    (entry: Exclude<HistoryEntry, CommandEntry>) => {
+    (snap: PageSnapshot) => {
       const state = pageStateRef.current;
       if (!state) return;
       const next: NonNullable<EditorPageState> =
-        entry.kind === 'model'
-          ? { ...state, editable: true, model: entry.model, dirty: true }
-          : { ...state, source: entry.source, dirty: true };
+        'model' in snap
+          ? { ...state, editable: true, model: snap.model, dirty: true }
+          : { ...state, source: snap.source, dirty: true };
       pageStateRef.current = next;
       setPageState(next);
-      if (entry.kind === 'model') {
-        const nodes = entry.model.nodes || [];
+      if ('model' in snap) {
+        const nodes = snap.model.nodes || [];
         setSelectedId((id: string | null) =>
           id && id !== 'layout' && !findNode(nodes, id) ? null : id
         );
       }
       scheduleSave(true);
     },
-    [scheduleSave]
+    [scheduleSave, setPageState]
   );
 
   // Force the styles panel to re-read its PostCSS cache. Undo/redo always bump
@@ -233,23 +217,16 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.lastKey = null;
     h.lastPush = 0;
     const entry = h.past.pop()!;
-    if (entry.kind === 'cmd') {
-      h.future.push(entry);
-      try {
-        await entry.undo();
-      } catch (err: unknown) {
-        showToastRef.current(
-          `Couldn’t undo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
-          'error'
-        );
-      }
-      return;
+    h.future.push(entry);
+    try {
+      await entry.undo();
+    } catch (err: unknown) {
+      showToastRef.current(
+        `Couldn’t undo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
+        'error'
+      );
     }
-    const state = pageStateRef.current;
-    if (!state) return;
-    h.future.push(snapshotOf(state));
-    applySnapshot(entry);
-  }, [applySnapshot, bumpHistoryTick]);
+  }, [bumpHistoryTick]);
 
   const redo = useCallback(async () => {
     bumpHistoryTick();
@@ -258,30 +235,25 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.lastKey = null;
     h.lastPush = 0;
     const entry = h.future.pop()!;
-    if (entry.kind === 'cmd') {
-      h.past.push(entry);
-      try {
-        await entry.redo();
-      } catch (err: unknown) {
-        showToastRef.current(
-          `Couldn’t redo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
-          'error'
-        );
-      }
-      return;
+    h.past.push(entry);
+    try {
+      await entry.redo();
+    } catch (err: unknown) {
+      showToastRef.current(
+        `Couldn’t redo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
+        'error'
+      );
     }
-    const state = pageStateRef.current;
-    if (!state) return;
-    h.past.push(snapshotOf(state));
-    applySnapshot(entry);
-  }, [applySnapshot, bumpHistoryTick]);
+  }, [bumpHistoryTick]);
 
   // Records an already-performed change from outside the page model. `undo`
   // and `redo` are async and do the work themselves (rewrite the file, restore
   // the entry, rename back). Consecutive commands sharing a coalesceKey inside
   // the same burst collapse into one step — the first one's `undo` (the oldest
   // state) is kept and the newest `redo` replaces the previous.
-  const pushCommand = useCallback((cmd: UndoCommand) => {
+  // `page` marks an applyMutation / setSource edit; page edits only ever
+  // coalesce with page edits so a shared key can't mix the two scopes.
+  const recordCommand = useCallback((cmd: UndoCommand, page = false): UndoCommand => {
     const h = historyRef.current;
     const now = Date.now();
     const prev = h.past[h.past.length - 1];
@@ -289,24 +261,62 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       cmd.coalesceKey != null &&
       cmd.coalesceKey === h.lastKey &&
       now - h.lastPush < COALESCE_MS &&
-      prev?.kind === 'cmd' &&
-      prev.coalesceKey === cmd.coalesceKey;
-    if (coalesce && prev?.kind === 'cmd') {
+      prev !== undefined &&
+      prev.coalesceKey === cmd.coalesceKey &&
+      pageCommandsRef.current.has(prev) === page;
+    if (coalesce) {
       prev.redo = cmd.redo;
       prev.label = cmd.label ?? prev.label;
     } else {
-      h.past.push({ kind: 'cmd', ...cmd });
+      h.past.push({ ...cmd });
       if (h.past.length > HISTORY_CAP) h.past.shift();
     }
     h.future = [];
     h.lastKey = cmd.coalesceKey ?? null;
     h.lastPush = now;
+    // The stored entry (a copy, or `prev` when coalesced) — not `cmd`.
+    // dropPageHistory identifies page edits by this object's identity.
+    return h.past[h.past.length - 1];
   }, []);
+
+  const pushCommand = useCallback(
+    (cmd: UndoCommand) => {
+      recordCommand(cmd);
+    },
+    [recordCommand]
+  );
+
+  // A page edit (tree or source) as a command: undo restores what was there
+  // before, redo what the edit produced. Same coalescing as any command.
+  // `extend` wraps the edit so one step can cover more than the page (convert
+  // also undoes the file it created, #724); the result is still a page edit.
+  const pushPageEdit = useCallback(
+    (
+      before: PageSnapshot,
+      after: PageSnapshot,
+      coalesceKey: string | null,
+      extend?: UndoExtender
+    ) => {
+      const edit: UndoCommand = {
+        coalesceKey,
+        undo: () => applySnapshot(before),
+        redo: () => applySnapshot(after),
+      };
+      const entry = recordCommand(extend ? extend(edit) : edit, true);
+      pageCommandsRef.current.add(entry);
+    },
+    [recordCommand, applySnapshot]
+  );
 
   const applyMutation = useCallback(
     (
       run: (model: PageModel) => MutationResult,
-      opts: { immediate?: boolean | 'live'; coalesceKey?: string | null; nodeId?: string } = {}
+      opts: {
+        immediate?: boolean | 'live';
+        coalesceKey?: string | null;
+        nodeId?: string;
+        extendUndo?: UndoExtender;
+      } = {}
     ) => {
       const state = pageStateRef.current;
       if (!state?.editable || !state.model) return;
@@ -315,8 +325,8 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
-      pushHistory(opts.coalesceKey ?? null);
       const next = { ...state, model: result.model, dirty: true };
+      pushPageEdit(snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
       pageStateRef.current = next;
       setPageState(next);
       if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
@@ -331,13 +341,14 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       }
       scheduleSave(opts.immediate ?? false);
     },
-    [pushHistory, scheduleSave, setPageState]
+    [pushPageEdit, scheduleSave, setPageState]
   );
 
   const dropPageHistory = useCallback(() => {
     const h = historyRef.current;
-    h.past = h.past.filter((e) => e.kind === 'cmd');
-    h.future = h.future.filter((e) => e.kind === 'cmd');
+    const page = pageCommandsRef.current;
+    h.past = h.past.filter((e) => !page.has(e));
+    h.future = h.future.filter((e) => !page.has(e));
     h.lastKey = null;
     h.lastPush = 0;
   }, []);
@@ -349,13 +360,13 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     (source: string) => {
       const state = pageStateRef.current;
       if (!state) return;
-      pushHistory('raw-source');
       const next = { ...state, source, dirty: true };
+      pushPageEdit(snapshotOf(state), snapshotOf(next), 'raw-source');
       pageStateRef.current = next;
       setPageState(next);
       scheduleSave();
     },
-    [pushHistory, scheduleSave, setPageState]
+    [pushPageEdit, scheduleSave, setPageState]
   );
 
   const setProp = useCallback(
@@ -540,6 +551,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     bumpHistoryTick,
     pushCommand,
     flushSave,
+    cancelPendingSave,
     dropPageHistory,
     applyMutation,
     canUndo,

@@ -1260,7 +1260,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     fs.mkdirSync(path.dirname(target), { recursive: true });
     markSelfWrite(target);
     fs.writeFileSync(target, text, 'utf8');
-    return { path: target, rel, name: createOpts.name };
+    return { path: target, rel, name: createOpts.name, text };
   });
 
   // Which files hold instances of a component — the list behind the palette's

@@ -8,6 +8,7 @@
 // nothing at runtime — or in the type graph — depends on src/.
 
 import type {
+  Invoke,
   ProjectDialogResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
@@ -40,18 +41,6 @@ import type {
   CmsCreateResult,
   CmsUsageResult,
   CmsMetaResult,
-  CssVariablesResult,
-  CssMutationResult,
-  CssProjectPath,
-  CssSetVariableEdit,
-  CssAddVariableEdit,
-  CssMoveVariableEdit,
-  CssMoveSectionEdit,
-  CssSectionTitleEdit,
-  CssRemoveSectionEdit,
-  CssMoveHeadingEdit,
-  CssAddSectionEdit,
-  CssRenameVariablesPair,
   ContentCollectionsResult,
   ContentNameRequest,
   ContentEntriesResult,
@@ -69,16 +58,6 @@ import type {
   StyleFilesResult,
   StyleReadResult,
   StyleWriteRequest,
-  PageReadResult,
-  PageOkResult,
-  PageWriteRequest,
-  PageWriteRawRequest,
-  PageCreateRequest,
-  PageCreateResult,
-  PageMoveRequest,
-  PageMoveResult,
-  PageFolderDirRequest,
-  PageFolderRenameRequest,
   PageDynamicPathsRequest,
   PageDynamicPathsResult,
   PageImportPathForRequest,
@@ -185,15 +164,15 @@ export interface AvbBridge {
   contentConfig: (payload?: unknown) => Promise<unknown>;
 
   // Variables (CSS custom properties)
-  cssVariables: (projectPath?: string) => Promise<CssVariablesResult>;
-  setCssVariable: (edit: CssSetVariableEdit) => Promise<CssMutationResult>;
-  moveCssVariables: (payload: CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> }) => Promise<CssMutationResult>;
-  addCssVariables: (payload: CssProjectPath & { adds: CssAddVariableEdit[] }) => Promise<CssMutationResult>;
-  renameCssVariables: (payload: CssProjectPath & { renames?: CssRenameVariablesPair[] | null }) => Promise<CssMutationResult>;
-  setCssSectionTitle: (edit: CssSectionTitleEdit) => Promise<CssMutationResult>;
-  removeCssSection: (edit: CssRemoveSectionEdit) => Promise<CssMutationResult>;
-  addCssSection: (edit: CssAddSectionEdit) => Promise<CssMutationResult>;
-  moveCssHeading: (edit: CssMoveHeadingEdit) => Promise<CssMutationResult>;
+  cssVariables: Invoke<'css:variables'>;
+  setCssVariable: Invoke<'css:setVariable'>;
+  moveCssVariables: Invoke<'css:moveVariables'>;
+  addCssVariables: Invoke<'css:addVariables'>;
+  renameCssVariables: Invoke<'css:renameVariables'>;
+  setCssSectionTitle: Invoke<'css:setSectionTitle'>;
+  removeCssSection: Invoke<'css:removeSection'>;
+  addCssSection: Invoke<'css:addSection'>;
+  moveCssHeading: Invoke<'css:moveHeading'>;
   onCssChanged: (cb: () => void) => () => void;
 
   contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;
@@ -220,15 +199,15 @@ export interface AvbBridge {
   parseTemplate: (source: string) => { nodes: unknown[]; clean: boolean; trailingBlank?: number };
 
   // Pages
-  readPage: (payload: string) => Promise<PageReadResult>;
-  writePage: (payload: PageWriteRequest) => Promise<PageOkResult>;
-  writePageRaw: (payload: PageWriteRawRequest) => Promise<PageOkResult>;
-  createPage: (payload: PageCreateRequest) => Promise<PageCreateResult>;
-  deletePage: (pagePath: string) => Promise<PageOkResult>;
-  movePage: (payload: PageMoveRequest) => Promise<PageMoveResult>;
-  createPageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
-  renamePageFolder: (payload: PageFolderRenameRequest) => Promise<PageOkResult>;
-  deletePageFolder: (payload: PageFolderDirRequest) => Promise<PageOkResult>;
+  readPage: Invoke<'page:read'>;
+  writePage: Invoke<'page:write'>;
+  writePageRaw: Invoke<'page:writeRaw'>;
+  createPage: Invoke<'page:create'>;
+  deletePage: Invoke<'page:delete'>;
+  movePage: Invoke<'page:move'>;
+  createPageFolder: Invoke<'pagefolder:create'>;
+  renamePageFolder: Invoke<'pagefolder:rename'>;
+  deletePageFolder: Invoke<'pagefolder:delete'>;
   importPathFor: (payload: PageImportPathForRequest) => Promise<PageImportPathForResult>;
   rebaseImport: (payload: PageRebaseImportRequest) => Promise<PageRebaseImportResult>;
   createComponent: (payload: ComponentCreateRequest) => Promise<ComponentCreateResult>;

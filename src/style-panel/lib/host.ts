@@ -22,13 +22,8 @@ export type SpacingHover = {
   labels: Record<string, string>
 }
 
-export type UndoCommand = {
-  label?: string
-  /** Edits sharing a key inside one burst collapse into a single step. */
-  coalesceKey?: string | null
-  undo: () => void | Promise<void>
-  redo: () => void | Promise<void>
-}
+// The one history type lives with the page-model stack (#688 D1).
+export type { UndoCommand } from '../../page/history.ts'
 
 // Depth-first walk of the page model.
 export function walkNodes(

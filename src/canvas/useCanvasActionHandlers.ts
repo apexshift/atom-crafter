@@ -30,6 +30,7 @@ import type { EditStackEntry } from '../page/usePageStore';
 import { usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
+import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers
@@ -119,6 +120,7 @@ type MutationOpts = {
   immediate?: boolean | 'live';
   coalesceKey?: string | null;
   nodeId?: string;
+  extendUndo?: UndoExtender | undefined;
 };
 
 export type CanvasActionHandlersDeps = {
@@ -492,7 +494,10 @@ export function useCanvasActionHandlers({
           newNodeId = result.newNodeId ?? null;
           return result;
         },
-        { immediate: true },
+        {
+          immediate: true,
+          extendUndo: convertUndoFor(created, { name, hostPath: currentPage.path, projectPath: project?.path, showToast }),
+        },
       );
       if (newNodeId) useSelectionStore.getState().setSelectedId(newNodeId);
       if (project) await usePageStore.getState().rescan(project.path);

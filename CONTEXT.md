@@ -227,13 +227,11 @@ labels and keys that `SHORTCUTS` already owns. `register(id, handler)` adds a ha
 (`registerWaveOneHandlers` in `waveOneHandlers.ts`); Waves 2–3 will add dock/preview
 and editing commands as their state is lifted out of `App.tsx`.
 
-Not to be confused with the **UndoCommand** pattern (`src/page/useUndoShortcuts.ts`),
-which is the `{ execute, undo }` Command pattern for reversible canvas edits. The
-two share command *ids* as a common vocabulary but are otherwise unrelated: an
-UndoCommand is a reversible edit that can be stacked and walked back; a
+Not to be confused with an **UndoCommand** (see *History*), the reversible edit
+the undo stack holds. An UndoCommand can be stacked and walked back; a
 CommandRegistry handler is a one-shot invoke with no undo mechanism of its own.
-_Avoid_: UndoCommand registry, action registry (UndoCommand is the Command pattern;
-this is just a lookup map)
+_Avoid_: UndoCommand registry, action registry (this is just a lookup map; it holds
+no undo)
 
 **Shortcuts panel**:
 The in-app dialog listing every registry command, grouped by category and
@@ -298,6 +296,17 @@ store state rather than taking it as props.
 Target size is a few hundred lines of wiring (~400); the compositor fails its own contract
 if it grows past ~800 lines because that means it has absorbed host responsibilities.
 _Avoid_: App, root component, main component (each obscures the boundary it enforces)
+
+### History
+
+**UndoCommand**:
+One reversible edit on the editor's single undo stack: an `undo` and a `redo`, with an
+optional `label` and `coalesceKey` (edits sharing a key within one burst collapse into one
+step). Style-file writes, breakpoint changes and code-window saves record UndoCommands on
+the page model's stack beside tree edits, so undo order matches what the user did. There
+is exactly one declaration, in `src/page/history.ts`. The style panel's host re-exports
+it, and Electron never sees it.
+_Avoid_: Command (that is a shortcut-registry entry, see *Keyboard shortcuts*)
 
 ### Editor modes
 

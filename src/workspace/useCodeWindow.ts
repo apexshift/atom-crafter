@@ -7,7 +7,7 @@ import { assetRepo } from '../repos/assetRepo.ts';
 import { styleRepo } from '../repos/styleRepo.ts';
 import { pageRepo } from '../repos/pageRepo.ts';
 import { findImportOf } from '../page/dataSuggest.js';
-import type { UndoCommand } from '../page/usePageModel.ts';
+import type { UndoCommand } from '../page/history.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';

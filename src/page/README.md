@@ -24,14 +24,16 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `produce` wrapper all mutations use. Auto-freeze + strict mode in dev (so an
   accidental in-place write throws instead of silently corrupting state);
   both off in production to skip the Proxy/freeze cost on large trees.
+- **[history.ts](./history.ts)** — the one `UndoCommand` type every undo
+  stack caller records (`{ undo, redo }` + optional label / coalesce key).
 - **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
   `pageState` (the current model or raw source + `editable`/`dirty` flags),
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
-  `pageModel.ts` mutation in `applyMutation`, which pushes a history snapshot,
-  applies the result, surfaces any toast, and schedules a save. Also exposes
-  `pushCommand`/`undo`/`redo` for edits made *outside* the model (e.g.
-  code-dock writes) via an explicit `{ undo, redo }` pair rather than a
-  snapshot.
+  `pageModel.ts` mutation in `applyMutation`, which pushes an `UndoCommand`
+  restoring the previous/next model, applies the result, surfaces any toast,
+  and schedules a save. Also exposes `pushCommand`/`undo`/`redo` for edits
+  made *outside* the model (e.g. code-dock writes). The stack holds only
+  `UndoCommand`s, so undo and redo follow one path.
 - **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
   (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
   `applyMutation`, page repository, etc.) as explicit call-time arguments — no
@@ -44,8 +46,16 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   - `structureEdits.ts` — node-level mutations (add class, set asset prop,
     insert/copy/paste component, change kind, change layout)
   - `convertToComponent.ts` — convert a selection to a new component file
+  - `componentFileUndo.ts` — convert's one undo step: restore the markup,
+    then delete the created file only if it still holds the bytes we wrote
+    and nothing else imports it (else keep + toast); redo recreates it only
+    when missing. `src/canvas/convertUndo.ts` binds it to the real repo as
+    `applyMutation`'s `extendUndo`
   - `unlinkComponent.ts` — inline a component instance
   - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
+  - `applyDockSource.ts` — code-dock Apply: on an editable page, write raw,
+    re-read the model and record an undo command (never flush-saves the
+    pre-Apply tree); other pages fall back to `setSource`
 - **React bindings for the use-cases** — hooks the editor session composes;
   each reads the open page through refs at call time and passes the use-case
   its collaborators:
@@ -99,12 +109,12 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `resolveChunks`/`chunkFile` in `electron/pages.ts`); `removeNode` and
   `duplicateNode` both refuse them with an explicit toast pointing at the code
   editor instead.
-- **History snapshots are model references, not deep clones.** Because
+- **Page edits hold model references, not deep clones.** Because
   `PageModel` trees are already immutable (Mutative gives you a new root per
-  mutation), `usePageModel`'s undo stack just stacks previous roots by
-  reference — cheap even for large trees. Non-model edits (raw source, or
-  external actions like a rename) go through `pushCommand`'s explicit
-  `undo`/`redo` pair instead of a snapshot.
+  mutation), the command `applyMutation` / `setSource` pushes closes over the
+  before/after roots (or source strings) by reference — cheap even for large
+  trees. `dropPageHistory` removes these page commands on page switch; other
+  commands (style-file writes, renames) stay.
 - **Coalescing.** Rapid edits sharing a `coalesceKey` within 800ms collapse
   into a single undo step (typing in a text field, dragging a style-panel
   slider); anything without a key (structural edits — move, delete, change

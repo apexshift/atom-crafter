@@ -1,7 +1,8 @@
 // consumer: compositor-local session + actions for Manager/inspector bodies (#700)
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ComponentProps } from 'react';
-import type { EditorPageState, UndoCommand } from '../page/usePageModel.ts';
+import type { EditorPageState } from '../page/usePageModel.ts';
+import type { UndoCommand } from '../page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../page/pageModel.ts';
 import type { CreateFromSelection } from './PalettePanel.tsx';
 import type { ScanPage, InjectedRoute } from './PagesPanel.tsx';

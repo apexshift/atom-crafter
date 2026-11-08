@@ -55,6 +55,7 @@ import {
   type CmsPath,
   type CmsValue,
 } from '../schema/cmsSchema.js';
+import type { UndoCommand } from '../page/history.ts';
 
 const SAVE_DELAY = 400;
 
@@ -76,13 +77,6 @@ function asDeclaredTypes(value: unknown): DeclaredTypes {
   }
   return out;
 }
-
-type UndoCommand = {
-  label?: string;
-  coalesceKey?: string | null;
-  undo: () => void | Promise<void>;
-  redo: () => void | Promise<void>;
-};
 
 interface CmsViewProps {
   project: { path: string; [key: string]: unknown };

@@ -333,12 +333,31 @@ export type CssVariablesResult = {
   [key: string]: unknown;
 };
 
-/** Domain result from css:* mutation handlers (`{ ok: true }` / `{ ok: false, error }`). */
-export type CssMutationResult = {
-  ok: boolean;
-  error?: string;
-  [key: string]: unknown;
+/** Domain result from css:* mutation handlers — promoted from electron/cssVars.ts (#688 D6b). */
+export type CssMutationOk = {
+  ok: true;
+  /** The file no longer says what the panel was showing; offsets are void. */
+  stale?: boolean;
+  changed?: boolean;
+  name?: string;
+  title?: string;
+  files?: number;
+  occurrences?: number;
+  error?: undefined;
 };
+export type CssMutationFail = {
+  ok: false;
+  stale?: boolean;
+  error: string;
+  changed?: undefined;
+  name?: undefined;
+  title?: undefined;
+  files?: undefined;
+  occurrences?: undefined;
+};
+export type CssMutationResult = CssMutationOk | CssMutationFail;
+/** css:variables takes the project path for symmetry; the handler reads requireRoot(). */
+export type CssVariablesRequest = string | undefined;
 
 export type StyleFileInfo = {
   path: string;
@@ -415,10 +434,12 @@ export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: st
 export type PageOkResult = { ok: true };
 export type PageWriteRequest = { pagePath: string; model: unknown };
 export type PageWriteRawRequest = { pagePath: string; source: string };
+export type PageDeleteRequest = string;
 export type PageCreateRequest = {
   projectPath?: string;
   name: string;
-  layout?: { name: string; path?: string } | null;
+  /** Absolute path of the layout file; the handler imports it relative to the new page. */
+  layout?: { name: string; path: string } | null;
 };
 export type PageCreateResult = { pagePath: string };
 export type PageMoveRequest = { projectPath?: string; from: string; to: string };
@@ -438,6 +459,42 @@ export type PageImportPathForResult = { relative: string; srcRelative: string | 
 export type PageRebaseImportRequest = { fromPagePath: string; toPagePath: string; spec?: string | undefined };
 export type PageRebaseImportResult = { path: string };
 
+/**
+ * Channel name → wire shapes for invoke channels that are typed end to end
+ * (#688 D6a). Main's handler (`electron/ipcHandle.ts`), preload's relay and
+ * the `AvbBridge` method all key off this map, so a handler cannot accept a
+ * looser bag than the bridge sends, and preload cannot wire a method to the
+ * wrong channel. Channels join it a group at a time; the rest still go
+ * through the untyped relay.
+ */
+export type IpcChannels = {
+  'page:read':         { req: PageReadRequest;         res: PageReadResult };
+  'page:write':        { req: PageWriteRequest;        res: PageOkResult };
+  'page:writeRaw':     { req: PageWriteRawRequest;     res: PageOkResult };
+  'page:create':       { req: PageCreateRequest;       res: PageCreateResult };
+  'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
+  'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
+  'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
+  'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
+  'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
+
+  'css:variables':       { req: CssVariablesRequest;       res: CssVariablesResult };
+  'css:setVariable':     { req: CssSetVariableEdit;        res: CssMutationResult };
+  'css:moveVariables':   { req: CssMoveVariablesRequest;   res: CssMutationResult };
+  'css:addVariables':    { req: CssAddVariablesRequest;    res: CssMutationResult };
+  'css:renameVariables': { req: CssRenameVariablesRequest; res: CssMutationResult };
+  'css:setSectionTitle': { req: CssSectionTitleEdit;       res: CssMutationResult };
+  'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
+  'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
+  'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
+};
+
+export type IpcChannel = keyof IpcChannels;
+export type IpcRequest<C extends IpcChannel> = IpcChannels[C]['req'];
+export type IpcResponse<C extends IpcChannel> = IpcChannels[C]['res'];
+/** The bridge method shape for a typed channel: one payload in, the result out. */
+export type Invoke<C extends IpcChannel> = (payload: IpcRequest<C>) => Promise<IpcResponse<C>>;
+
 /** Push event from the watcher: `{ external }` for out-of-app edits, `{ styles, path }` for style reloads. */
 export type PageMaybeChangedData = { external?: boolean; styles?: boolean; path?: string };
 
@@ -451,13 +508,14 @@ export type ComponentCreateRequest = {
   props?: string[];
   blank?: boolean;
 };
-export type ComponentCreateResult = { path: string; rel: string; name: string };
+/** `text` is exactly what was written — convert's undo compares against it (#724). */
+export type ComponentCreateResult = { path: string; rel: string; name: string; text: string };
 export type ComponentUsageKind = 'page' | 'layout' | 'component' | 'file';
 export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsageKind; count: number };
 export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
 export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };
 
-// CSS edit envelopes — promoted from electron/cssVars.ts local interfaces.
+// CSS edit envelopes — the only declaration; electron/cssVars.ts imports these (#688 D6b).
 // #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
 export type CssSetVariableEdit = {
   file: string;
@@ -515,6 +573,9 @@ export type CssAddSectionEdit = {
   at?: number;
 };
 export type CssRenameVariablesPair = { from: string; to: string };
+export type CssMoveVariablesRequest = CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> };
+export type CssAddVariablesRequest = CssProjectPath & { adds: CssAddVariableEdit[] };
+export type CssRenameVariablesRequest = CssProjectPath & { renames?: CssRenameVariablesPair[] | null };
 
 // WordPress connector
 export type WpContentTypeRef = { restBase: string; label: string };

@@ -28,6 +28,7 @@ import {
   type JsonSchemaNode,
 } from '../schema/contentSchema.js';
 import type { ContentRenamePlanResult } from '../../shared/ipcContracts.js';
+import type { UndoCommand } from '../page/history.ts';
 
 // The editor for an Astro content collection.
 //
@@ -146,13 +147,6 @@ function asRenamePlan(value: ContentRenamePlanResult | null | undefined): Rename
     imageEdits: Array.isArray(value.imageEdits) ? value.imageEdits : [],
   };
 }
-
-type UndoCommand = {
-  label?: string;
-  coalesceKey?: string | null;
-  undo: () => void | Promise<void>;
-  redo: () => void | Promise<void>;
-};
 
 interface ContentViewProps {
   project: { path: string; [key: string]: unknown };

@@ -542,6 +542,59 @@ describe('usePageModel — applyMutation', () => {
     expect(result.current.pageState?.dirty).toBe(true);
     unmount();
   });
+
+  test('extendUndo wraps the page edit into one undo step that still restores the model', async () => {
+    const { result, unmount } = mount();
+    const calls: string[] = [];
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.applyMutation(
+        (model: PageModel) => ({ model: { ...model, nodes: [element('c', 'Card')] } }),
+        {
+          immediate: true,
+          extendUndo: (edit) => ({
+            ...edit,
+            undo: async () => {
+              await edit.undo();
+              calls.push('file-undo');
+            },
+            redo: async () => {
+              calls.push('file-redo');
+              await edit.redo();
+            },
+          }),
+        }
+      );
+    });
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['h']);
+    expect(result.current.canUndo()).toBe(false);
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['c']);
+    expect(calls).toEqual(['file-undo', 'file-redo']);
+    unmount();
+  });
+
+  test('an extended page edit is still dropped with the page history', () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.applyMutation((model: PageModel) => ({ model }), { extendUndo: (edit) => edit });
+    });
+    act(() => {
+      result.current.dropPageHistory();
+    });
+    expect(result.current.canUndo()).toBe(false);
+    unmount();
+  });
 });
 
 describe('usePageModel — canUndo / canRedo', () => {
