@@ -11,11 +11,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const liveDirs = ['src', 'electron', 'shared', 'test', 'scripts', 'eslint-rules'];
+// History and build output: not live docs.
+const skipDirs = new Set(['node_modules', 'docs', 'dist', 'resources']);
 
 const readmes = (dir: string, out: string[] = []): string[] => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (entry.name.startsWith('.') || skipDirs.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) readmes(full, out);
     else if (entry.name === 'README.md') out.push(full);
@@ -23,17 +24,14 @@ const readmes = (dir: string, out: string[] = []): string[] => {
   return out;
 };
 
-const files = [
-  path.join(root, 'README.md'),
-  ...liveDirs.flatMap((d) => readmes(path.join(root, d))),
-];
+const files = readmes(root);
 
-const retired = [/\bwindow\.avb\b/, /\bavbBridge(\.ts)?\b/];
+const retired = [/\bwindow\.avb\b/, /\bavbBridge(\.ts)?\b/, /\bavb\.on/];
 
 describe('live READMEs name the live bridge', () => {
   it('finds the READMEs it guards', () => {
     expect(files.map((f) => path.relative(root, f))).toEqual(
-      expect.arrayContaining(['electron/README.md', 'shared/README.md', 'src/README.md', 'src/panels/README.md']),
+      expect.arrayContaining(['README.md', 'electron/README.md', 'shared/README.md', 'src/README.md', 'src/panels/README.md']),
     );
   });
 
