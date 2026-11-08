@@ -28,6 +28,7 @@ import {
   type LayoutChoice,
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
+import type { UndoCommand } from './history.ts';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
 export type PersistSource = (path: string, source: string) => Promise<void>;
@@ -48,13 +49,6 @@ export type UsePageModelArgs = {
   persistPage: PersistPage;
   persistSource?: PersistSource;
   setSelectedId?: (id: string | null | ((prev: string | null) => string | null)) => void;
-};
-
-export type UndoCommand = {
-  label?: string;
-  coalesceKey?: string | null;
-  undo: () => void | Promise<void>;
-  redo: () => void | Promise<void>;
 };
 
 // Discrete edits save immediately; typing batches 300 ms so the preview

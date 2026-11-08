@@ -24,6 +24,8 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `produce` wrapper all mutations use. Auto-freeze + strict mode in dev (so an
   accidental in-place write throws instead of silently corrupting state);
   both off in production to skip the Proxy/freeze cost on large trees.
+- **[history.ts](./history.ts)** — the one `UndoCommand` type every undo
+  stack caller records (`{ undo, redo }` + optional label / coalesce key).
 - **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
   `pageState` (the current model or raw source + `editable`/`dirty` flags),
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each

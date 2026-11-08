@@ -20,7 +20,7 @@ import {
 } from './breakpointActions';
 import { setBreakpoints } from '../style-panel/lib/native-styles';
 import type { StyleModel } from '../style-panel/lib/style-model';
-import type { UndoCommand } from '../page/usePageModel';
+import type { UndoCommand } from '../page/history.ts';
 
 export type BreakpointActionResult = {
   breakpoints: Breakpoint[];

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../shared/breakpoints.ts';
 import { addBreakpoint, updateBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
-import type { UndoCommand } from '../src/page/usePageModel.ts';
+import type { UndoCommand } from '../src/page/history.ts';
 
 const writes: Breakpoint[][] = [];
 

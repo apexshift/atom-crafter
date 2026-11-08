@@ -23,7 +23,8 @@ import { EditorOverlays } from "./EditorOverlays.tsx";
 import { GitModalsHost } from "./GitModalsHost.tsx";
 import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../ide/ideModeController.ts";
-import type { EditorPageState, UndoCommand } from "../page/usePageModel";
+import type { EditorPageState } from "../page/usePageModel";
+import type { UndoCommand } from "../page/history";
 import type { ProjectRef, PageStore } from "../page/usePageStore";
 import type { Insertable, Node } from "../page/pageModel";
 

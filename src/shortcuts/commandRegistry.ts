@@ -1,7 +1,7 @@
 // consumer: CommandRegistry — keyboard shortcut dispatch table for the app's command palette
 // CommandRegistry (#518) — thin id → handler map over SHORTCUTS.
-// Not to be confused with UndoCommand (src/page/useUndoShortcuts.ts): that is
-// the Command pattern for reversible edits; this is the palette's invoke surface.
+// Not to be confused with UndoCommand (src/page/history.ts): that is a reversible
+// edit on the undo stack; this is the palette's invoke surface.
 
 import { BY_ID, SHORTCUTS, type Shortcut } from '../../shared/shortcuts/registry.ts';
 

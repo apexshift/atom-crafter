@@ -1,0 +1,12 @@
+// consumer: page-model undo/redo stack and every caller that records a reversible edit
+// (style panel, content/variables/CMS panels, breakpoints, code window, canvas).
+// The one UndoCommand type (#688 D1). Renderer-only — Electron never sees it.
+
+/** A reversible edit on the shared undo stack. Not a shortcut-registry Command. */
+export type UndoCommand = {
+  label?: string;
+  /** Edits sharing a key inside one burst collapse into a single step. */
+  coalesceKey?: string | null;
+  undo: () => void | Promise<void>;
+  redo: () => void | Promise<void>;
+};

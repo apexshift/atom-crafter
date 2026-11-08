@@ -17,6 +17,7 @@ import { useStyleStore } from '../style-panel/useStyleStore';
 import { popupBox, POPUP_GAP } from '../ui/Select.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../ui/CustomValueEditor.jsx';
 import '../style-panel/utilities.css';
+import type { UndoCommand } from '../page/history.ts';
 
 function asFluidBadge(value: unknown): Pick<FluidCheck, 'status' | 'link'> | null {
   if (value == null) return null;
@@ -72,13 +73,6 @@ export type VarMove = {
 export type DropPlan =
   | { kind: 'heading'; block: VarBlock; before: string | null }
   | { kind: 'rows'; moves: VarMove[] };
-
-type UndoCommand = {
-  label?: string;
-  coalesceKey?: string | null;
-  undo: () => void | Promise<void>;
-  redo: () => void | Promise<void>;
-};
 
 type StyleFile = {
   rel: string;
