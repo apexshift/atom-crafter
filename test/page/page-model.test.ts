@@ -101,20 +101,20 @@ describe('pageModel — setProps', () => {
     const model = page([element('img', 'img')]);
     const { model: next } = setProps(model, 'img', {
       src: str('/hero.png'),
-      width: { type: 'number', value: 800 },
+      width: { type: 'expr', value: '800' },
       alt: str('Hero'),
     });
     expect(next.nodes[0].props).toEqual({
       src: str('/hero.png'),
-      width: { type: 'number', value: 800 },
+      width: { type: 'expr', value: '800' },
       alt: str('Hero'),
     });
   });
 
   test('deletes props whose patch value is undefined', () => {
     const model = page([element('img', 'img', { src: str('/a.png'), alt: str('A') })]);
-    const { model: next } = setProps(model, 'img', { alt: undefined, width: { type: 'number', value: 1 } });
-    expect(next.nodes[0].props).toEqual({ src: str('/a.png'), width: { type: 'number', value: 1 } });
+    const { model: next } = setProps(model, 'img', { alt: undefined, width: { type: 'expr', value: '1' } });
+    expect(next.nodes[0].props).toEqual({ src: str('/a.png'), width: { type: 'expr', value: '1' } });
   });
 });
 

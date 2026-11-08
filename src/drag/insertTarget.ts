@@ -43,7 +43,7 @@ export function tagOfComponent(
   if (!rt) return null;
   if (rt.prop && node) {
     const set = node.props?.[rt.prop];
-    const v = set && set.type !== 'expr' ? String(set.value || '') : '';
+    const v = set && set.type === 'string' ? set.value : '';
     if (v) return v.toLowerCase();
   }
   return rt.tag || null;

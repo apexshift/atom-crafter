@@ -221,16 +221,12 @@ function propSource(p: PropValue | undefined): string | undefined {
   if (!p) return undefined;
   switch (p.type) {
     case 'string':
-      return JSON.stringify(String(p.value ?? ''));
+      return JSON.stringify(p.value);
     case 'expr':
-    case 'code':
-      return String(p.value ?? '').trim();
+      return p.value.trim();
     case 'bare':
-    case 'boolean':
-      return p.value === false ? 'false' : 'true';
-    case 'number':
-      return String(p.value);
-    default:
+      return 'true';
+    case 'spread':
       return undefined;
   }
 }
@@ -294,14 +290,14 @@ function rewriteProps(node: Node, ctx: Ctx): Record<string, PropValue | undefine
       Object.assign(out, structuredClone(ctx.restProps));
       continue;
     }
-    if (val.type === 'expr' || val.type === 'code' || val.type === 'spread') {
-      const src = String(val.value ?? '').trim();
+    if (val.type === 'expr' || val.type === 'spread') {
+      const src = val.value.trim();
       const whole = ctx.map.get(src);
       if (val.type === 'expr' && whole !== undefined) {
         out[key] = propFromSource(whole);
         continue;
       }
-      out[key] = { ...val, value: substitute(String(val.value ?? ''), ctx.map) };
+      out[key] = { ...val, value: substitute(val.value, ctx.map) };
       continue;
     }
     out[key] = val;

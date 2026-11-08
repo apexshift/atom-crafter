@@ -25,11 +25,15 @@ import { producePageModel } from './pageModelProduce';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
 
-export type PropValue = {
-  type: string;
-  value?: unknown;
-  [key: string]: unknown;
-};
+// Mirrors electron/astroParser.ts's PropValue: the parser stores exactly these
+// four shapes and nothing else on a prop, so the renderer's copy is the same
+// union. (The bindings panel's narrower `string | expr` view lives in
+// src/panels/propBindings.tsx and is deliberately not this type.)
+export type PropValue =
+  | { type: 'string'; value: string }
+  | { type: 'expr'; value: string }
+  | { type: 'bare' }
+  | { type: 'spread'; value: string };
 
 export type Node = {
   id: string;

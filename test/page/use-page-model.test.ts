@@ -268,7 +268,7 @@ describe('usePageModel — historyTick', () => {
 describe('usePageModel — toast', () => {
   test('surfaces a moveNode toast through showToast', () => {
     const { result, showToast, unmount } = mount();
-    const item = {
+    const item: Node = {
       id: 'item',
       kind: 'element',
       name: 'li',
