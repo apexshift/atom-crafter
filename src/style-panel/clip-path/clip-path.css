@@ -2,7 +2,8 @@
  * Tool block: clip-path_
  * All classes in this file MUST start with `clip-path_` so they never collide
  * with another tool. Pull values from var(--*) tokens — never hardcode.
- * Single-column layout sized for the narrow extension panel.
+ * Single column by default; side by side when the host is wide (see the
+ * clip-path-host container query below).
  */
 
 .clip-path_component {
@@ -849,4 +850,35 @@
   flex-grow: 1;
   display: flex;
   flex-direction: column;
+}
+
+/* Wide host (the clip-path modal names its body `clip-path-host`): the drawing
+   area sits in the left region, as large as the host's height allows, and the
+   controls run down a fixed-width column on the right however many there are
+   (shape() mode adds rows). The drawing area is positioned rather than floated
+   because the preset row comes before it in the markup; the component keeps its
+   height. Controls space themselves with margins (no flex gap here). */
+@container clip-path-host (min-width: 760px) {
+  .clip-path_component {
+    --clip-path_controls-w: 360px;
+    --clip-path_canvas-region-w: calc(100cqw - var(--clip-path_controls-w) - var(--space-5));
+    --clip-path_canvas-w: min(100cqh, var(--clip-path_canvas-region-w));
+    display: block;
+    position: relative;
+    min-height: var(--clip-path_canvas-w);
+  }
+  .clip-path_component > .clip-path_canvas-wrap {
+    position: absolute;
+    top: 0;
+    left: calc((var(--clip-path_canvas-region-w) - var(--clip-path_canvas-w)) / 2);
+    width: var(--clip-path_canvas-w);
+  }
+  .clip-path_component > :not(.clip-path_canvas-wrap) {
+    width: var(--clip-path_controls-w);
+    max-width: var(--clip-path_controls-w);
+    margin-left: auto;
+  }
+  .clip-path_component > :not(.clip-path_canvas-wrap) ~ :not(.clip-path_canvas-wrap) {
+    margin-top: var(--space-4);
+  }
 }
