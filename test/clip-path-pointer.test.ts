@@ -6,6 +6,8 @@
 import type { ClipShape, InsetShape } from '../src/style-panel/clip-path/css'
 import {
   type DragTarget,
+  insetCornersForMode,
+  insetSidesForMode,
   isInsetHandleAffected,
   polygonHandleDisplayPoint,
   shapeResizeAnchorScale,
@@ -78,6 +80,15 @@ describe('clip-path pointer — inset modifier modes', () => {
     expect(isInsetHandleAffected(active, { kind: 'inset-left' }, 'opposite')).toBe(false)
     expect(isInsetHandleAffected(active, { kind: 'inset-left' }, 'all')).toBe(true)
     expect(isInsetHandleAffected(active, { kind: 'inset-bottom' }, 'single')).toBe(false)
+  })
+
+  it('picks the sides and corners each mode writes', () => {
+    expect(insetSidesForMode('left', 'single')).toEqual(['left'])
+    expect(insetSidesForMode('left', 'opposite')).toEqual(['left', 'right'])
+    expect(insetSidesForMode('left', 'all')).toEqual(['top', 'right', 'bottom', 'left'])
+    expect(insetCornersForMode('topRight', 'single')).toEqual(['topRight'])
+    expect(insetCornersForMode('topRight', 'opposite')).toEqual(['topRight', 'bottomLeft'])
+    expect(insetCornersForMode('topRight', 'all')).toEqual(['topLeft', 'topRight', 'bottomRight', 'bottomLeft'])
   })
 })
 

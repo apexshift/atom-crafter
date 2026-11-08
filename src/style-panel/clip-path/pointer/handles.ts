@@ -1,8 +1,8 @@
 // consumer: ClipPath view — handle identity, inset/radius modifier modes and polygon index bookkeeping.
-import { clampValue, type CornerName, type Point } from '../css'
-import type { DragTarget, HandleTarget, InsetModifierMode, InsetSide, KeyboardModifiers } from './types'
+import { clampValue, type CornerName, CORNERS, type Point } from '../css'
+import type { DragTarget, HandleTarget, InsetModifierMode, KeyboardModifiers, Side } from './types'
 
-export const DUPLICATE_POINT_OFFSET = 4
+const DUPLICATE_POINT_OFFSET = 4
 
 export function offsetDuplicatePoint(point: Point) {
   const dx = point.x + DUPLICATE_POINT_OFFSET <= 100 ? DUPLICATE_POINT_OFFSET : -DUPLICATE_POINT_OFFSET
@@ -20,14 +20,14 @@ export function oppositeCorner(corner: CornerName): CornerName {
   return 'topRight'
 }
 
-export function oppositeInsetSide(side: InsetSide): InsetSide {
+export function oppositeInsetSide(side: Side): Side {
   if (side === 'top') return 'bottom'
   if (side === 'right') return 'left'
   if (side === 'bottom') return 'top'
   return 'right'
 }
 
-export function insetSideForHandle(handle: HandleTarget): InsetSide | null {
+export function insetSideForHandle(handle: HandleTarget): Side | null {
   if (handle.kind === 'inset-top') return 'top'
   if (handle.kind === 'inset-right') return 'right'
   if (handle.kind === 'inset-bottom') return 'bottom'
@@ -37,6 +37,20 @@ export function insetSideForHandle(handle: HandleTarget): InsetSide | null {
 
 export function insetModifierModeFromKeys(modifiers: KeyboardModifiers): InsetModifierMode {
   return modifiers.shiftKey ? 'all' : modifiers.altKey ? 'opposite' : 'single'
+}
+
+// The inset sides a drag on `side` writes, for the active modifier mode.
+export function insetSidesForMode(side: Side, mode: InsetModifierMode): Side[] {
+  if (mode === 'all') return ['top', 'right', 'bottom', 'left']
+  if (mode === 'opposite') return [side, oppositeInsetSide(side)]
+  return [side]
+}
+
+// The inset corners a radius drag or nudge on `corner` writes, for the active modifier mode.
+export function insetCornersForMode(corner: CornerName, mode: InsetModifierMode): CornerName[] {
+  if (mode === 'all') return [...CORNERS]
+  if (mode === 'opposite') return [corner, oppositeCorner(corner)]
+  return [corner]
 }
 
 export function isInsetHandle(handle: HandleTarget | null) {

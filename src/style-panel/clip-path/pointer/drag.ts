@@ -2,22 +2,19 @@
 import {
   type ClipShape,
   type CornerName,
-  CORNERS,
   DEFAULT_SHAPE_OFFSET_VALUE,
   type InsetShape,
   type Point,
   SVG_POINT_EPSILON,
 } from '../css'
 import { insetBox } from './bounds'
-import { oppositeCorner, oppositeInsetSide } from './handles'
+import { insetCornersForMode, insetSidesForMode, oppositeCorner } from './handles'
 import type {
   DragTarget,
-  InsetRadiusMode,
-  InsetSide,
-  InsetSideMode,
+  InsetModifierMode,
   SelectionRect,
   ShapeContainModel,
-  ShapeResizeCorner,
+  Side,
 } from './types'
 
 export const SHAPE_OFFSET_TRAVEL_EPSILON = 0.0001
@@ -57,22 +54,18 @@ export function resizeContainModel(model: ShapeContainModel, anchor: Point, scal
   }
 }
 
-export function shapeResizeCornerPoint(bounds: SelectionRect, corner: ShapeResizeCorner): Point {
+export function shapeResizeCornerPoint(bounds: SelectionRect, corner: CornerName): Point {
   if (corner === 'topLeft') return { x: bounds.left, y: bounds.top }
   if (corner === 'topRight') return { x: bounds.left + bounds.width, y: bounds.top }
   if (corner === 'bottomRight') return { x: bounds.left + bounds.width, y: bounds.top + bounds.height }
   return { x: bounds.left, y: bounds.top + bounds.height }
 }
 
-export function oppositeShapeResizeCorner(corner: ShapeResizeCorner): ShapeResizeCorner {
-  return oppositeCorner(corner)
-}
-
 // Resize toward the opposite corner by default (it stays pinned). Hold Option/Alt to resize
 // from the shape's center instead. Returns null when the dragged corner sits on the anchor.
 export function shapeResizeAnchorScale(
   bounds: SelectionRect,
-  corner: ShapeResizeCorner,
+  corner: CornerName,
   point: Point,
   fromCenter: boolean,
 ): { anchor: Point; scale: number } | null {
@@ -81,7 +74,7 @@ export function shapeResizeAnchorScale(
         x: bounds.left + bounds.width / 2,
         y: bounds.top + bounds.height / 2,
       }
-    : shapeResizeCornerPoint(bounds, oppositeShapeResizeCorner(corner))
+    : shapeResizeCornerPoint(bounds, oppositeCorner(corner))
   const startHandle = shapeResizeCornerPoint(bounds, corner)
   const startVector = { x: startHandle.x - anchor.x, y: startHandle.y - anchor.y }
   const nextVector = { x: point.x - anchor.x, y: point.y - anchor.y }
@@ -93,8 +86,8 @@ export function shapeResizeAnchorScale(
 }
 
 export type DragShapeOptions = {
-  insetSideMode?: InsetSideMode
-  insetRadiusMode?: InsetRadiusMode
+  insetSideMode?: InsetModifierMode
+  insetRadiusMode?: InsetModifierMode
   insetRadiusUnlocked?: boolean
   ellipseScaleProportional?: boolean
 }
@@ -166,7 +159,7 @@ export function updatePercentShapeForDrag(
   }
 
   if (shape.kind === 'inset') {
-    const insetSideByTarget: Partial<Record<DragTarget['kind'], InsetSide>> = {
+    const insetSideByTarget: Partial<Record<DragTarget['kind'], Side>> = {
       'inset-top': 'top',
       'inset-right': 'right',
       'inset-bottom': 'bottom',
@@ -180,22 +173,10 @@ export function updatePercentShapeForDrag(
           side === 'right' ? 100 - x :
             side === 'bottom' ? 100 - y :
               x
-      const oppositeSide = oppositeInsetSide(side)
-      const mode = options.insetSideMode || 'single'
       const next: InsetShape = { ...shape }
-
-      if (mode === 'all') {
-        next.top = value
-        next.right = value
-        next.bottom = value
-        next.left = value
-      } else if (mode === 'opposite') {
-        next[side] = value
-        next[oppositeSide] = value
-      } else {
-        next[side] = value
-      }
-
+      insetSidesForMode(side, options.insetSideMode || 'single').forEach((nextSide) => {
+        next[nextSide] = value
+      })
       return next
     }
   }
@@ -215,20 +196,9 @@ export function updatePercentShapeForDrag(
       ? { x: radiusX, y: radiusY }
       : { x: radiusValue, y: radiusValue }
     const nextRadii = { ...shape.radii }
-    const setRadius = (corner: CornerName) => {
+    insetCornersForMode(target.corner, options.insetRadiusMode || 'single').forEach((corner) => {
       nextRadii[corner] = { ...radius }
-    }
-
-    const insetRadiusMode = options.insetRadiusMode || 'single'
-
-    if (insetRadiusMode === 'all') {
-      CORNERS.forEach(setRadius)
-    } else if (insetRadiusMode === 'opposite') {
-      setRadius(target.corner)
-      setRadius(oppositeCorner(target.corner))
-    } else {
-      setRadius(target.corner)
-    }
+    })
 
     return {
       ...shape,

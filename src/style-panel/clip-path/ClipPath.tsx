@@ -81,12 +81,11 @@ import {
   handlesMatch,
   type HandleTarget,
   insetBox,
+  insetCornersForMode,
   type InsetModifierMode,
   insetModifierModeFromKeys,
-  type InsetRadiusMode,
-  type InsetSide,
   insetSideForHandle,
-  type InsetSideMode,
+  insetSidesForMode,
   isInsetHandle,
   isInsetHandleAffected,
   isPolygonPointHandle,
@@ -95,7 +94,6 @@ import {
   moveContainModel,
   normalizeSnapGuides,
   offsetDuplicatePoint,
-  oppositeCorner,
   oppositeInsetSide,
   pointAlignmentGuides,
   pointInRect,
@@ -110,9 +108,9 @@ import {
   SHAPE_OFFSET_TRAVEL_EPSILON,
   type ShapeContainModel,
   shapeResizeAnchorScale,
-  type ShapeResizeCorner,
   shapeResizeCornerPoint,
   shapeSnapGuidesForBounds,
+  type Side,
   snapDragPointForTarget,
   type SnapGuides,
   snappedShapeMoveDelta,
@@ -184,7 +182,7 @@ type PolygonSelectionDrag = {
 type ShapeTransformDrag = {
   pointerId: number
   mode: 'move' | 'resize'
-  corner?: ShapeResizeCorner
+  corner?: CornerName
   start: Point
   before: ShapeFunctionShape
   bounds: SelectionRect
@@ -1889,7 +1887,7 @@ function updateShapeForDrag(
       const side = insetSideForHandle(target)
       if (side) {
         const nextEditable: Extract<RawEditableClipPath, { kind: 'inset' }> = { ...editable }
-        const setSide = (nextSide: InsetSide, value: CssUnitValue) => {
+        const setSide = (nextSide: Side, value: CssUnitValue) => {
           nextEditable[nextSide] = value
         }
         const sideValue = side === 'top'
@@ -1899,21 +1897,10 @@ function updateShapeForDrag(
             : side === 'bottom'
               ? canvasPercentToCssUnitValue(100 - y, 'y', editable.bottom.unit, canvas)
               : canvasPercentToCssUnitValue(x, 'x', editable.left.unit, canvas)
-        const mode = options.insetSideMode || 'single'
-
-        if (mode === 'all') {
-          setSide('top', { ...sideValue, unit: editable.top.unit })
-          setSide('right', { ...sideValue, unit: editable.right.unit })
-          setSide('bottom', { ...sideValue, unit: editable.bottom.unit })
-          setSide('left', { ...sideValue, unit: editable.left.unit })
-        } else if (mode === 'opposite') {
-          setSide(side, sideValue)
-          const opposite = oppositeInsetSide(side)
-          const oppositeUnit = editable[opposite].unit
-          setSide(opposite, { ...sideValue, unit: oppositeUnit })
-        } else {
-          setSide(side, sideValue)
-        }
+        // Mirrored sides take the dragged value but keep their own unit.
+        insetSidesForMode(side, options.insetSideMode || 'single').forEach((nextSide) => {
+          setSide(nextSide, nextSide === side ? sideValue : { ...sideValue, unit: editable[nextSide].unit })
+        })
         return { ...shape, editable: nextEditable, value: formatRawEditableClipPath(nextEditable) }
       }
 
@@ -1944,15 +1931,7 @@ function updateShapeForDrag(
           nextHorizontal[index] = index === cornerIndex ? radius.x : { value: radius.x.value, unit: nextHorizontal[index].unit }
           nextVertical[index] = index === cornerIndex ? radius.y : { value: radius.y.value, unit: nextVertical[index].unit }
         }
-        const mode = options.insetRadiusMode || 'single'
-        if (mode === 'all') {
-          CORNERS.forEach(setRadius)
-        } else if (mode === 'opposite') {
-          setRadius(target.corner)
-          setRadius(oppositeCorner(target.corner))
-        } else {
-          setRadius(target.corner)
-        }
+        insetCornersForMode(target.corner, options.insetRadiusMode || 'single').forEach(setRadius)
         const nextEditable: RawEditableClipPath = {
           ...editable,
           radii: { horizontal: nextHorizontal, vertical: nextVertical },
@@ -2002,7 +1981,7 @@ function ellipseRadiusValueDelta(handle: Extract<HandleTarget, { kind: 'ellipse-
   return 0
 }
 
-function insetValueDelta(side: InsetSide, key: string, step = KEYBOARD_STEP) {
+function insetValueDelta(side: Side, key: string, step = KEYBOARD_STEP) {
   if (side === 'top') {
     if (key === 'ArrowDown' || key === 'ArrowRight') return step
     if (key === 'ArrowUp' || key === 'ArrowLeft') return -step
@@ -2040,7 +2019,7 @@ function updateShapeForKeyboard(
   shape: ClipShape,
   handle: HandleTarget,
   key: string,
-  options: { canvas?: HTMLElement | null; insetSideMode?: InsetSideMode; insetRadiusMode?: InsetRadiusMode; insetRadiusUnlocked?: boolean; ellipseScaleProportional?: boolean; circleRadiusAngle?: number; polygonPointIndexes?: number[]; step?: number } = {},
+  options: { canvas?: HTMLElement | null; insetSideMode?: InsetModifierMode; insetRadiusMode?: InsetModifierMode; insetRadiusUnlocked?: boolean; ellipseScaleProportional?: boolean; circleRadiusAngle?: number; polygonPointIndexes?: number[]; step?: number } = {},
 ) {
   const step = options.step || KEYBOARD_STEP
   const delta = arrowDelta(key, step)
@@ -2172,15 +2151,7 @@ function updateShapeForKeyboard(
         nextRadii[corner] = { ...nextRadius }
       }
 
-      if (mode === 'all') {
-        CORNERS.forEach(setRadius)
-      } else if (mode === 'opposite') {
-        setRadius(handle.corner)
-        const opposite = oppositeCorner(handle.corner)
-        setRadius(opposite)
-      } else {
-        setRadius(handle.corner)
-      }
+      insetCornersForMode(handle.corner, mode).forEach(setRadius)
 
       return { shape: { ...shape, radii: nextRadii } }
     }
@@ -3953,8 +3924,8 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
     const currentShape = shapeRef.current
     const currentCss = latestCssRef.current
     const insetModifierMode = syncInsetModifierMode(modifiers)
-    const insetRadiusMode: InsetRadiusMode = insetModifierMode
-    const insetSideMode: InsetSideMode = insetModifierMode
+    const insetRadiusMode = insetModifierMode
+    const insetSideMode = insetModifierMode
     const insetRadiusUnlocked = modifiers.radiusUnlocked ?? radiusUnlockKeyPressedRef.current
     const polygonPointIndexes = getPolygonSelectionIndexes(handle)
     const result = updateShapeForKeyboard(currentShape, handle, key, {
@@ -4214,8 +4185,8 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
         }
       }
       const insetModifierMode = syncInsetModifierMode(e)
-      const insetRadiusMode: InsetRadiusMode = insetModifierMode
-      const insetSideMode: InsetSideMode = insetModifierMode
+      const insetRadiusMode = insetModifierMode
+      const insetSideMode = insetModifierMode
       const insetRadiusUnlocked = radiusUnlockKeyPressedRef.current
       setShape((current) => {
         const dragShape = target.kind === 'polygon-point' &&
@@ -5234,7 +5205,7 @@ export default function ClipPath({ onApply, onClear, hideClassPicker }: {
 
   const beginShapeTransformDrag = (
     mode: ShapeTransformDrag['mode'],
-    corner?: ShapeResizeCorner,
+    corner?: CornerName,
   ) => (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (dragTargetRef.current || polygonSelectionDragRef.current || shapeTransformDragRef.current) return

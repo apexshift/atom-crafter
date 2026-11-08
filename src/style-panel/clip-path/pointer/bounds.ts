@@ -1,6 +1,6 @@
 // consumer: ClipPath view — rect/bounds tests, polygon handle projection onto the canvas bounds, inset box.
 import { clampValue, distanceSquared, type InsetShape, type Point } from '../css'
-import type { BoundsSide, CanvasHandleBounds, PolygonDisplayEdge, PolygonDisplayProjection, SelectionRect } from './types'
+import type { CanvasHandleBounds, PolygonDisplayEdge, PolygonDisplayProjection, SelectionRect, Side } from './types'
 
 export function rectFromPoints(a: Point, b: Point): SelectionRect {
   const left = Math.min(a.x, b.x)
@@ -28,7 +28,7 @@ export function boundsClose(a: CanvasHandleBounds | null, b: CanvasHandleBounds)
     Math.abs(a.maxY - b.maxY) < 0.1)
 }
 
-export function pointInBounds(point: Point, bounds: CanvasHandleBounds) {
+function pointInBounds(point: Point, bounds: CanvasHandleBounds) {
   return point.x >= bounds.minX &&
     point.x <= bounds.maxX &&
     point.y >= bounds.minY &&
@@ -39,8 +39,8 @@ export function pointsNearlyEqual(a: Point, b: Point) {
   return Math.abs(a.x - b.x) < 0.1 && Math.abs(a.y - b.y) < 0.1
 }
 
-export function outsideBoundsSides(point: Point, bounds: CanvasHandleBounds) {
-  const sides: BoundsSide[] = []
+function outsideBoundsSides(point: Point, bounds: CanvasHandleBounds) {
+  const sides: Side[] = []
   if (point.y < bounds.minY) sides.push('top')
   if (point.y > bounds.maxY) sides.push('bottom')
   if (point.x < bounds.minX) sides.push('left')
@@ -48,9 +48,9 @@ export function outsideBoundsSides(point: Point, bounds: CanvasHandleBounds) {
   return sides
 }
 
-export function addUniqueIntersection(
-  intersections: Array<{ point: Point; side: BoundsSide }>,
-  intersection: { point: Point; side: BoundsSide },
+function addUniqueIntersection(
+  intersections: Array<{ point: Point; side: Side }>,
+  intersection: { point: Point; side: Side },
 ) {
   if (intersections.some((item) => (
     item.side === intersection.side &&
@@ -60,11 +60,11 @@ export function addUniqueIntersection(
   intersections.push(intersection)
 }
 
-export function segmentBoundsIntersections(a: Point, b: Point, bounds: CanvasHandleBounds) {
-  const intersections: Array<{ point: Point; side: BoundsSide }> = []
+function segmentBoundsIntersections(a: Point, b: Point, bounds: CanvasHandleBounds) {
+  const intersections: Array<{ point: Point; side: Side }> = []
   const dx = b.x - a.x
   const dy = b.y - a.y
-  const addAtT = (t: number, side: BoundsSide) => {
+  const addAtT = (t: number, side: Side) => {
     if (t < 0 || t > 1) return
     const point = { x: a.x + dx * t, y: a.y + dy * t }
     if (pointInBounds(point, bounds)) addUniqueIntersection(intersections, { point, side })
@@ -82,8 +82,8 @@ export function segmentBoundsIntersections(a: Point, b: Point, bounds: CanvasHan
   return intersections
 }
 
-export function closestPolygonProjection(
-  candidates: Array<{ point: Point; edge: PolygonDisplayEdge; side: BoundsSide }>,
+function closestPolygonProjection(
+  candidates: Array<{ point: Point; edge: PolygonDisplayEdge; side: Side }>,
   target: Point,
 ) {
   return candidates.reduce((closest, candidate) => (
@@ -106,7 +106,7 @@ export function polygonHandleDisplayPoint(
   const sides = outsideBoundsSides(point, bounds)
   const incomingIntersections = segmentBoundsIntersections(prev, point, bounds)
   const outgoingIntersections = segmentBoundsIntersections(point, next, bounds)
-  const candidatesForSide = (side: BoundsSide) => [
+  const candidatesForSide = (side: Side) => [
     ...incomingIntersections
       .filter((intersection) => intersection.side === side)
       .map((intersection) => ({ point: intersection.point, side, edge: 'prev' as const })),

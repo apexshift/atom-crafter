@@ -3,19 +3,19 @@ import type { ClipShape, Point } from '../css'
 import { insetBox } from './bounds'
 import type { DragTarget, SelectionRect, SnapAxisResult, SnapGuides, SnapPointResult } from './types'
 
-export const EDGE_SNAP_DISTANCE = 2.5
-export const SNAP_GUIDE_ALIGNMENT_EPSILON = 0.1
+const EDGE_SNAP_DISTANCE = 2.5
+const SNAP_GUIDE_ALIGNMENT_EPSILON = 0.1
 
 export function emptySnapGuides(): SnapGuides {
   return { x: [], y: [] }
 }
 
-export function addSnapGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number) {
+function addSnapGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number) {
   if (guides[axis].some((guide) => Math.abs(guide - value) < 0.01)) return
   guides[axis].push(value)
 }
 
-export function snapAxisToAnchors(value: number, anchors: number[], _startValue?: number): SnapAxisResult {
+function snapAxisToAnchors(value: number, anchors: number[], _startValue?: number): SnapAxisResult {
   let closest = value
   let guide: number | null = null
   let closestDistance = EDGE_SNAP_DISTANCE
@@ -32,7 +32,7 @@ export function snapAxisToAnchors(value: number, anchors: number[], _startValue?
   return { value: closest, guide }
 }
 
-export function snapPointToAnchors(
+function snapPointToAnchors(
   x: number,
   y: number,
   xAnchors: number[],
@@ -86,7 +86,7 @@ export function normalizeSnapGuides(guides: SnapGuides): SnapGuides | null {
   return x.length || y.length ? { x, y } : null
 }
 
-export function addShapeSnapCandidate(
+function addShapeSnapCandidate(
   candidates: Array<{ delta: number; distance: number; guide: number }>,
   current: number,
   next: number,
@@ -100,7 +100,7 @@ export function addShapeSnapCandidate(
   }
 }
 
-export function addAlignedShapeGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number, targets: number[]) {
+function addAlignedShapeGuide(guides: SnapGuides, axis: keyof SnapGuides, value: number, targets: number[]) {
   targets.forEach((target) => {
     if (Math.abs(value - target) <= SNAP_GUIDE_ALIGNMENT_EPSILON) {
       addSnapGuide(guides, axis, target)
