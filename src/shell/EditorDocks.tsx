@@ -17,7 +17,7 @@ export type EditorDocksProps = {
   /** Docks unmount entirely in IDE mode (#590); the file window does not. */
   ideMode: boolean;
   pageState: EditorPageState;
-  setRawSource: (src: string) => void;
+  applyDockSource: (src: string) => void;
   openImportFile: (name: string) => void;
   setAssetFileText: (text: string) => void;
   commitCodeWin: () => void;
@@ -33,7 +33,7 @@ export function EditorDocks({
   projectPath,
   ideMode,
   pageState,
-  setRawSource,
+  applyDockSource,
   openImportFile,
   setAssetFileText,
   commitCodeWin,
@@ -73,7 +73,7 @@ export function EditorDocks({
             source={pageState?.source}
             format={pageState?.model?.format}
             canvasSeq={canvasSeq}
-            onApplySource={(src) => setRawSource(src)}
+            onApplySource={applyDockSource}
             editTarget={editTargetChrome({
               kind: currentPage?.kind || "",
               name: currentPage?.name || "",

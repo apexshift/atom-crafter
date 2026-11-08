@@ -79,8 +79,12 @@ export function useSessionView({
 
   const model = pageState?.editable ? pageState.model : null;
 
+  // Only canvas edits (dirty models) count as "canvas changed since the dock
+  // loaded". Clean swaps — page open, disk reload, code-dock Apply (#723) —
+  // must not trip the dock's overwrite warning.
+  const modelDirty = !!pageState?.dirty;
   useEffect(() => {
-    if (useWorkspaceStore.getState().codeOpen) useCanvasStore.getState().bumpCanvasSeq();
+    if (modelDirty && useWorkspaceStore.getState().codeOpen) useCanvasStore.getState().bumpCanvasSeq();
   }, [model]);
 
   useEffect(() => {

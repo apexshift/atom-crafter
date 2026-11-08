@@ -48,7 +48,8 @@ export type EditorLayoutProps = {
   // Page
   selectPage: (page: Parameters<PageStore["selectPage"]>[0]) => Promise<void>;
   pushCommand: (cmd: UndoCommand) => void;
-  setRawSource: (src: string) => void;
+  /** Code-dock Apply (#723). */
+  applyDockSource: (src: string) => void;
   setNodeInline: (nodeId: string, nodes: Node[]) => void;
   // Code window
   openImportFile: (name: string) => void;
@@ -153,7 +154,7 @@ export function EditorLayout(props: EditorLayoutProps) {
           projectPath={project.path}
           ideMode={ideMode}
           pageState={pageState}
-          setRawSource={props.setRawSource}
+          applyDockSource={props.applyDockSource}
           openImportFile={props.openImportFile}
           setAssetFileText={props.setAssetFileText}
           commitCodeWin={props.commitCodeWin}

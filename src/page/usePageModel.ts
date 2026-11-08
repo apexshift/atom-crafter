@@ -158,6 +158,13 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     }
   }, [setPageState]);
 
+  // Drops a scheduled save without running it. Code-dock Apply calls this
+  // before its raw write so a debounced tree save can't land on top (#723).
+  const cancelPendingSave = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+  }, []);
+
   const scheduleSave = useCallback(
     (immediate: boolean | 'live' = false) => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -531,6 +538,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     bumpHistoryTick,
     pushCommand,
     flushSave,
+    cancelPendingSave,
     dropPageHistory,
     applyMutation,
     canUndo,
