@@ -10,6 +10,8 @@ import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../src
 import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+import { bp } from './helpers/breakpoints'
+import type { ActiveBreakpoint } from '../src/canvas/activeBreakpoint.ts'
 
 function makeAvbProxy() {
   const base: Record<string, unknown> = { platform: 'darwin' };
@@ -57,7 +59,7 @@ function mount(host: HTMLDivElement, root: Root, props: Partial<React.ComponentP
           focusPath={null}
           focusOcc={null}
           focusWhole={false}
-          activeBreakpoint={props.activeBreakpoint ?? 'desktop'}
+          activeBreakpoint={props.activeBreakpoint ?? bp('desktop')}
           onActiveBreakpointChange={props.onActiveBreakpointChange ?? (() => {})}
           breakpoints={DEFAULT_BREAKPOINTS}
           onBreakpointsChange={() => {}}
@@ -233,8 +235,8 @@ describe('preview toolbar — W/H numeric fields', () => {
   })
 
   test('clicking a breakpoint button overrides a custom-typed width', async () => {
-    let activeBreakpoint = 'desktop'
-    const onActiveBreakpointChange = (d: string) => { activeBreakpoint = d }
+    let activeBreakpoint: ActiveBreakpoint = bp('desktop')
+    const onActiveBreakpointChange = (d: ActiveBreakpoint) => { activeBreakpoint = d }
     await mount(host, root, { activeBreakpoint, onActiveBreakpointChange })
     const w = fieldInput(host, 'Width')
     await act(async () => {
@@ -245,7 +247,7 @@ describe('preview toolbar — W/H numeric fields', () => {
 
     // Re-mount with the active breakpoint now 'tablet', as App would after onActiveBreakpointChange fires
     // for a button click — the effect that clears customW keys off `activeBreakpoint`.
-    await mount(host, root, { activeBreakpoint: 'tablet', onActiveBreakpointChange })
+    await mount(host, root, { activeBreakpoint: bp('tablet'), onActiveBreakpointChange })
     const frame = host.querySelector<HTMLElement>('.frame-sized')!
     const tabletWidth = DEFAULT_BREAKPOINTS.find((bp) => bp.id === 'tablet')!.maxWidth
     expect(frame.style.width).toBe(`${tabletWidth}px`)
@@ -316,54 +318,54 @@ describe('preview toolbar — width lock (#218)', () => {
   })
 
   test('a breakpoint-button click still overrides the width while locked', async () => {
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     await click(lockBtn())
-    await mount(host, root, { activeBreakpoint: 'tablet' })
+    await mount(host, root, { activeBreakpoint: bp('tablet') })
     expect(frameW()).toBe('991px') // tablet's breakpoint width, not the locked 1000
   })
 
   test('the lock persists across breakpoint clicks and only freezes the fill (largest) breakpoint', async () => {
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     await click(lockBtn())
-    await mount(host, root, { activeBreakpoint: 'tablet' })
+    await mount(host, root, { activeBreakpoint: bp('tablet') })
     expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
     await resize(600)
     expect(frameW()).toBe('991px')
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     expect(lockBtn().getAttribute('aria-pressed')).toBe('true')
     expect(frameW()).toBe('1000px')
   })
 
   test('a typed 1920 lock survives a breakpoint round-trip, zoom included', async () => {
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     const w = fieldInput(host, 'Width')
     await act(async () => { setValue(w, '1920'); await settle(WIDTH_WAIT) })
     const zoom = () => (host.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!).value
     expect(zoom()).toBe(String(Math.round(((1000) / 1920) * 100)))
     await click(lockBtn())
-    await mount(host, root, { activeBreakpoint: 'tablet' })
+    await mount(host, root, { activeBreakpoint: bp('tablet') })
     expect(frameW()).toBe('991px')
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     expect(frameW()).toBe('1920px')
     expect(fieldInput(host, 'Width').value).toBe('1920')
     expect(zoom()).toBe(String(Math.round(((1000) / 1920) * 100)))
   })
 
   test('the W field always shows the active preview width', async () => {
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     expect(fieldInput(host, 'Width').value).toBe('1000')
     await resize(800)
     expect(fieldInput(host, 'Width').value).toBe('800')
-    await mount(host, root, { activeBreakpoint: 'tablet' })
+    await mount(host, root, { activeBreakpoint: bp('tablet') })
     expect(fieldInput(host, 'Width').value).toBe('991')
   })
 
   test('retyping the width while locked moves the lock to the new value', async () => {
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     await click(lockBtn())
     await act(async () => { setValue(fieldInput(host, 'Width'), '1440'); await settle(WIDTH_WAIT) })
-    await mount(host, root, { activeBreakpoint: 'tablet' })
-    await mount(host, root, { activeBreakpoint: 'desktop' })
+    await mount(host, root, { activeBreakpoint: bp('tablet') })
+    await mount(host, root, { activeBreakpoint: bp('desktop') })
     expect(frameW()).toBe('1440px')
   })
 

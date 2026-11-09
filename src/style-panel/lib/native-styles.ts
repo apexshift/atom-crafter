@@ -6,7 +6,7 @@
 
 import { STATES, type NativeContribution, type StateKey, type StyleContext } from './resolved'
 import type { BreakpointId, NativeModel } from './types'
-import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.ts'
+import { DEFAULT_BREAKPOINTS, findBreakpointId, type Breakpoint } from '../../../shared/breakpoints.ts'
 
 // ─────────────────────────── Breakpoints + states ───────────────────────────
 
@@ -27,14 +27,7 @@ export type BreakpointDef = {
   paused?: boolean
 }
 
-type BreakpointInput = {
-  id: string
-  label: string
-  maxWidth: number | null
-  base?: boolean
-  icon?: string
-  paused?: boolean
-}
+type BreakpointInput = Breakpoint
 
 /**
  * Media query for one entry given the full ordered list (widest → narrowest).
@@ -205,8 +198,8 @@ export function nativeBreakpointsWithValues(model: NativeModel | null): Set<Brea
   if (!model) return out
   for (const style of model.styles) {
     for (const [key, props] of style.propsByContext) {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (props.size) out.add(key.split('|')[0] as BreakpointId)
+      const id = props.size ? findBreakpointId(BREAKPOINTS, key.split('|')[0]) : null
+      if (id) out.add(id)
     }
   }
   return out

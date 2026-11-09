@@ -33,10 +33,11 @@ vi.mock('../src/ui/ConfirmDialog.tsx', () => ({
 // ---------------------------------------------------------------------------
 
 import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
+import { bp } from './helpers/breakpoints'
 
 function freshStore() {
   useCanvasStore.setState({
-    activeBreakpoint: 'desktop',
+    activeBreakpoint: bp('desktop'),
     breakpoints: DEFAULT_BREAKPOINTS,
     renderedPaths: null,
     nodeStates: null,
@@ -60,29 +61,29 @@ afterEach(() => {
 
 describe('active breakpoint / breakpoints', () => {
   test('setActiveBreakpoint updates activeBreakpoint', () => {
-    useCanvasStore.getState().setActiveBreakpoint('tablet');
+    useCanvasStore.getState().setActiveBreakpoint(bp('tablet'));
     expect(useCanvasStore.getState().activeBreakpoint).toBe('tablet');
   });
 
   test('showBaseBreakpoint shows the project base, whatever it is named', () => {
     const wideBase: Breakpoint[] = [
-      { id: 'narrow', label: 'Narrow', maxWidth: 600 },
-      { id: 'wide', label: 'Wide', base: true, maxWidth: null },
+      { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
+      { id: bp('wide'), label: 'Wide', base: true, maxWidth: null },
     ];
-    useCanvasStore.setState({ breakpoints: wideBase, activeBreakpoint: 'narrow' });
+    useCanvasStore.setState({ breakpoints: wideBase, activeBreakpoint: bp('narrow') });
     useCanvasStore.getState().showBaseBreakpoint();
     expect(useCanvasStore.getState().activeBreakpoint).toBe('wide');
   });
 
   test('setBreakpoints replaces list', () => {
-    const custom: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    const custom: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().setBreakpoints(custom);
     expect(useCanvasStore.getState().breakpoints).toBe(custom);
   });
 
   test('updateBreakpoints sets list and calls ipc.breakpoints.write', async () => {
     const { ipc } = await import('../src/ipc/ipc');
-    const next: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    const next: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().updateBreakpoints(next);
     expect(useCanvasStore.getState().breakpoints).toBe(next);
     expect(ipc.breakpoints.write).toHaveBeenCalledWith({ breakpoints: next });

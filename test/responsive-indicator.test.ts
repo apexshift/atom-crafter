@@ -10,6 +10,7 @@ import type { Contributor, ResolvedProp, ResolvedStyle } from '../src/style-pane
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { bp } from './helpers/breakpoints'
 
 afterEach(() => {
   setBreakpoints(DEFAULT_BREAKPOINTS)
@@ -64,52 +65,52 @@ function inheritedStyle(props: Record<string, string>): ResolvedStyle {
 
 describe('differingBreakpointIds — own authored values only, not cascade inheritance', () => {
   test('a breakpoint whose own values match the viewed one is not listed', () => {
-    expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: ownStyle({ width: '400px' }) },
-      { id: 'tablet', style: ownStyle({ width: '400px' }) },
+    expect(differingBreakpointIds(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '400px' }) },
     ])).toEqual([])
   })
 
   test('a breakpoint with its own differing value is listed', () => {
-    expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: ownStyle({ width: '400px' }) },
-      { id: 'tablet', style: ownStyle({ width: '200px' }) },
+    expect(differingBreakpointIds(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
     ])).toEqual(['tablet'])
   })
 
   test('narrower breakpoints that only inherit a tablet override are not listed', () => {
     // Desktop + Tablet authored; mobile-landscape / phone only inherit tablet's 200px.
     // Viewing desktop: only tablet gets a dot. Viewing tablet: only desktop.
-    expect(differingBreakpointIds('desktop', [
-      { id: 'desktop', style: ownStyle({ width: '400px' }) },
-      { id: 'tablet', style: ownStyle({ width: '200px' }) },
-      { id: 'mobile-landscape', style: inheritedStyle({ width: '200px' }) },
-      { id: 'mobile-portrait', style: inheritedStyle({ width: '200px' }) },
+    expect(differingBreakpointIds(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+      { id: bp('mobile-landscape'), style: inheritedStyle({ width: '200px' }) },
+      { id: bp('mobile-portrait'), style: inheritedStyle({ width: '200px' }) },
     ])).toEqual(['tablet'])
 
-    expect(differingBreakpointIds('tablet', [
-      { id: 'desktop', style: ownStyle({ width: '400px' }) },
-      { id: 'tablet', style: ownStyle({ width: '200px' }) },
-      { id: 'mobile-landscape', style: inheritedStyle({ width: '200px' }) },
-      { id: 'mobile-portrait', style: inheritedStyle({ width: '200px' }) },
+    expect(differingBreakpointIds(bp('tablet'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+      { id: bp('mobile-landscape'), style: inheritedStyle({ width: '200px' }) },
+      { id: bp('mobile-portrait'), style: inheritedStyle({ width: '200px' }) },
     ])).toEqual(['desktop'])
   })
 
   test('the viewed breakpoint itself is never listed', () => {
-    expect(differingBreakpointIds('tablet', [
-      { id: 'desktop', style: ownStyle({ width: '400px' }) },
-      { id: 'tablet', style: ownStyle({ width: '200px' }) },
+    expect(differingBreakpointIds(bp('tablet'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
     ])).toEqual(['desktop'])
   })
 
   test('an arbitrary project-owned list is compared the same way as the defaults', () => {
     setBreakpoints([
-      { id: 'wide', label: 'Wide', maxWidth: null, base: true },
-      { id: 'narrow', label: 'Narrow', maxWidth: 600 },
+      { id: bp('wide'), label: 'Wide', maxWidth: null, base: true },
+      { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
     ])
-    expect(differingBreakpointIds('wide', [
-      { id: 'wide', style: ownStyle({ width: '400px' }) },
-      { id: 'narrow', style: ownStyle({ width: '120px' }) },
+    expect(differingBreakpointIds(bp('wide'), [
+      { id: bp('wide'), style: ownStyle({ width: '400px' }) },
+      { id: bp('narrow'), style: ownStyle({ width: '120px' }) },
     ])).toEqual(['narrow'])
   })
 })

@@ -5,6 +5,7 @@
 
 import { styleStoreReader } from '../src/style-panel/styleStoreReader'
 import { useStyleStore } from '../src/style-panel/useStyleStore'
+import { bp } from './helpers/breakpoints'
 
 const settle = () => Promise.resolve().then(() => {})
 const write = (patch: Parameters<ReturnType<typeof useStyleStore.getState>['setHostData']>[0]) =>
@@ -36,7 +37,7 @@ describe('styleStoreReader', () => {
     let notified = 0
     const off = styleStoreReader.subscribe(() => { notified += 1 })
     write({ selectedId: 'a' })
-    write({ activeBreakpoint: 'tablet' })
+    write({ activeBreakpoint: bp('tablet') })
     write({ projectPath: '/p' })
     await settle()
     expect(notified).toBe(1)

@@ -1,12 +1,13 @@
 // A host reader for tests: the same { getState, subscribe } shape the style
 // store adapter gives production, holding plain state the test controls.
 import type { HostReader, HostSnapshot } from '../../src/style-panel/lib/host-reader'
+import { bp } from './breakpoints'
 
 const EMPTY: HostSnapshot = {
   projectPath: null,
   nodes: [],
   selectedId: null,
-  activeBreakpoint: 'desktop',
+  activeBreakpoint: bp('desktop'),
   files: [],
   astroFiles: [],
   openFilePath: null,

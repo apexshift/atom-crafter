@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../shared/breakpoints.ts';
 import { addBreakpoint, updateBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
 import type { UndoCommand } from '../src/page/history.ts';
+import { bp } from './helpers/breakpoints'
 
 const writes: Breakpoint[][] = [];
 
@@ -72,8 +73,8 @@ describe('updateBreakpoints — UndoCommand (#517 B3)', () => {
 
   test('consecutive changes share coalesceKey so bursts collapse', () => {
     const commands = wireStore();
-    const first = updateBreakpoint(DEFAULT_BREAKPOINTS, 'desktop', { label: 'Big desktop' });
-    const second = updateBreakpoint(first, 'desktop', { label: 'Huge desktop' });
+    const first = updateBreakpoint(DEFAULT_BREAKPOINTS, bp('desktop'), { label: 'Big desktop' });
+    const second = updateBreakpoint(first, bp('desktop'), { label: 'Huge desktop' });
     useCanvasStore.getState().updateBreakpoints(first);
     useCanvasStore.getState().updateBreakpoints(second);
     // Both have the same coalesceKey — the pushCommand coalesce logic in

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
-import type { ActiveBreakpoint } from './activeBreakpoint.ts';
+import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
@@ -81,14 +81,14 @@ export interface CanvasStore {
   setRefreshKey: (fn: (k: number) => number) => void;
   bumpCanvasSeq: () => void;
 
-  setBaseBreakpointAction: (id: string) => Promise<void>;
-  pauseBreakpointAction: (id: string, paused: boolean) => Promise<void>;
-  deleteBreakpointAction: (id: string) => Promise<void>;
+  setBaseBreakpointAction: (id: ProjectBreakpointId) => Promise<void>;
+  pauseBreakpointAction: (id: ProjectBreakpointId, paused: boolean) => Promise<void>;
+  deleteBreakpointAction: (id: ProjectBreakpointId) => Promise<void>;
 }
 
 /** The base breakpoint's id, or the first entry's for a list with none flagged
  *  (the store never throws over a hand-edited breakpoints file). */
-function baseIdOf(list: Breakpoint[]): string | undefined {
+function baseIdOf(list: Breakpoint[]): ProjectBreakpointId | undefined {
   return (list.find((bp) => bp.base) ?? list[0])?.id;
 }
 
@@ -225,7 +225,7 @@ export function useCanvasStoreEffects({ projectPath }: { projectPath: string | u
     let live = true;
     ipc.breakpoints.read().then((r) => {
       if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
-      const bps = r.value as Breakpoint[];
+      const bps = r.value;
       useCanvasStore.setState({ breakpoints: bps, activeBreakpoint: baseIdOf(bps) ?? bps[0].id });
     });
     return () => { live = false; };

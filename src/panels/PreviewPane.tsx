@@ -47,7 +47,7 @@ import {
   LockedIcon,
   elementIcon,
 } from '../icons/index.ts';
-import type { Breakpoint } from '../../shared/breakpoints.js';
+import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
 
 type OverlayInfo = {
   label?: string;
@@ -140,9 +140,9 @@ interface PreviewPaneProps {
   onActiveBreakpointChange: (id: ActiveBreakpoint) => void;
   breakpoints: Breakpoint[];
   onBreakpointsChange?: (next: Breakpoint[]) => void;
-  onBreakpointSetBase?: (id: string) => void;
-  onBreakpointPause?: (id: string, paused: boolean) => void;
-  onBreakpointDelete?: (id: string) => void;
+  onBreakpointSetBase?: (id: ProjectBreakpointId) => void;
+  onBreakpointPause?: (id: ProjectBreakpointId, paused: boolean) => void;
+  onBreakpointDelete?: (id: ProjectBreakpointId) => void;
 }
 
 // The overlay label wears the same icon the Navigator row does, so a node

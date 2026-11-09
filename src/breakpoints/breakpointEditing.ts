@@ -2,16 +2,13 @@
 // The popover component wires these to state + ipc.breakpoints.write; kept
 // separate so add/rename/reorder can be tested without mounting React.
 
-export type Breakpoint = {
-  id: string;
-  label: string;
-  maxWidth: number | null;
-  base?: boolean;
-  icon?: string;
-  /** Compile-time toggle (#214): skip this tier's `@media` on regenerate;
-   *  values stay in the model so unpausing restores them exactly. */
-  paused?: boolean;
-};
+import {
+  isReservedBreakpointId,
+  type Breakpoint,
+  type ProjectBreakpointId,
+} from '../../shared/breakpoints.ts';
+
+export type { Breakpoint };
 
 /** Kebab-case id from a label, e.g. "Small Desktop" → "small-desktop". Falls
  *  back to "breakpoint" so an all-punctuation label still yields a usable id. */
@@ -26,14 +23,16 @@ function slugify(label: string): string {
 
 /** `slugify(label)`, deduped against `existingIds` with a numeric suffix
  *  (`tablet`, `tablet-2`, `tablet-3`, …) so a new or renamed entry never
- *  collides with a sibling. */
-export function uniqueBreakpointId(label: string, existingIds: readonly string[]): string {
+ *  collides with a sibling. A reserved view-mode spelling (`canvas`,
+ *  `custom`) counts as taken, so "Canvas" mints `canvas-2`. One of the
+ *  `ProjectBreakpointId` constructor sites. */
+export function uniqueBreakpointId(label: string, existingIds: readonly string[]): ProjectBreakpointId {
   const base = slugify(label);
-  const taken = new Set(existingIds);
-  if (!taken.has(base)) return base;
-  let n = 2;
-  while (taken.has(`${base}-${n}`)) n += 1;
-  return `${base}-${n}`;
+  const taken = (id: string): boolean => existingIds.includes(id) || isReservedBreakpointId(id);
+  let id = base;
+  for (let n = 2; taken(id); n += 1) id = `${base}-${n}`;
+  // eslint-disable-next-line local/no-unvalidated-assertion -- minted unique and unreserved above
+  return id as ProjectBreakpointId;
 }
 
 /** Appends a new breakpoint (narrowest tier, so it never silently moves an
@@ -52,7 +51,7 @@ export function addBreakpoint(
  *  `base` and `id` are untouched — this ticket doesn't reassign either. */
 export function updateBreakpoint(
   list: readonly Breakpoint[],
-  id: string,
+  id: ProjectBreakpointId,
   patch: Partial<Pick<Breakpoint, 'label' | 'maxWidth' | 'icon'>>,
 ): Breakpoint[] {
   return list.map((bp) => (bp.id === id ? { ...bp, ...patch } : bp));
@@ -74,7 +73,7 @@ export function reorderBreakpoints(list: readonly Breakpoint[], from: number, to
 /** Flags `id` as the sole base entry. Cascade direction for engine-owned
  *  declarations recompiles from the new root; hand-authored CSS is untouched.
  *  Clearing `paused` on the new base — pause only applies to `@media` tiers. */
-export function setBaseBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
+export function setBaseBreakpoint(list: readonly Breakpoint[], id: ProjectBreakpointId): Breakpoint[] {
   const target = list.find((bp) => bp.id === id);
   // eslint-disable-next-line local/no-unvalidated-assertion
   if (!target) return list as Breakpoint[];
@@ -96,7 +95,7 @@ export function setBaseBreakpoint(list: readonly Breakpoint[], id: string): Brea
 /** Removes one entry by id. Refuses the current base (set another first) and
  *  the last remaining entry — the list must always have exactly one base.
  *  Plain destructive delete: no drop/merge/reassign of that tier's values. */
-export function deleteBreakpoint(list: readonly Breakpoint[], id: string): Breakpoint[] {
+export function deleteBreakpoint(list: readonly Breakpoint[], id: ProjectBreakpointId): Breakpoint[] {
   // eslint-disable-next-line local/no-unvalidated-assertion
   if (list.length <= 1) return list as Breakpoint[];
   const target = list.find((bp) => bp.id === id);
@@ -111,7 +110,7 @@ export function deleteBreakpoint(list: readonly Breakpoint[], id: string): Break
  *  skip). `paused: false` clears the flag rather than storing `false`. */
 export function pauseBreakpoint(
   list: readonly Breakpoint[],
-  id: string,
+  id: ProjectBreakpointId,
   paused: boolean,
 ): Breakpoint[] {
   const target = list.find((bp) => bp.id === id);

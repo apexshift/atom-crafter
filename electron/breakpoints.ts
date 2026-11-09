@@ -11,6 +11,7 @@ import { ipcMain } from 'electron';
 import {
   DEFAULT_BREAKPOINTS,
   isValidBreakpointList,
+  RESERVED_BREAKPOINT_IDS,
   type Breakpoint,
 } from '../shared/breakpoints.ts';
 import type { BreakpointModelFile, BreakpointsWriteRequest } from '../shared/ipcContracts.ts';
@@ -138,7 +139,8 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
       if (!isValidBreakpointList(parsed)) {
         return {
           error:
-            'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base',
+            'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base' +
+            ` and no id spelled ${RESERVED_BREAKPOINT_IDS.map((id) => `"${id}"`).join(' or ')} (reserved for canvas view-modes)`,
         };
       }
       return parsed;

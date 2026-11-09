@@ -162,6 +162,16 @@ describe('breakpoints:read', () => {
     expect(result).toHaveProperty('error');
   });
 
+  test.each(['canvas', 'custom'])('returns an error object when an id is the reserved view-mode spelling %s', async (id) => {
+    const reserved = [
+      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+      { id, label: 'Clash', maxWidth: 500 },
+    ];
+    fs.writeFileSync(jsonPath(), JSON.stringify(reserved), 'utf8');
+    const result = await callHandle('breakpoints:read');
+    expect(result).toMatchObject({ error: expect.stringContaining(id) });
+  });
+
   test('returns an error object when more than one entry is flagged base', async () => {
     const twoBase = [
       { id: 'a', label: 'A', maxWidth: null, base: true },

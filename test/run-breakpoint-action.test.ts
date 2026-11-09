@@ -15,9 +15,10 @@ import {
 import { setBreakpoints } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 import { deleteBreakpoint, setBaseBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
+import { bp } from './helpers/breakpoints'
 
-const BASE = 'desktop';
-const TABLET = 'tablet';
+const BASE = bp('desktop');
+const TABLET = bp('tablet');
 
 const files = new Map<string, string>();
 const writes: Array<{ path: string; css: string }> = [];
@@ -95,7 +96,7 @@ describe('runSetBase — toast + recompile', () => {
     const path = '/proj/src/a.css';
     files.set(path, seedCss());
     const current = DEFAULT_BREAKPOINTS;
-    const next = setBaseBreakpoint(current, 'mobile-portrait');
+    const next = setBaseBreakpoint(current, bp('mobile-portrait'));
     const result = await runSetBase(current, next, 'Mobile portrait', { styleRepo: fakeStyleRepo });
     expect(result.toast?.msg).toMatch(/Base changed to Mobile portrait/);
     expect(files.get(path)!).toContain('(min-width: 768px)');

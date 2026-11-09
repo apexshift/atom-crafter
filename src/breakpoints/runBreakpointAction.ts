@@ -8,6 +8,7 @@
 import { ipc } from '../ipc/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';
 import type { Breakpoint } from './breakpointEditing';
+import type { ProjectBreakpointId } from '../../shared/breakpoints';
 import {
   countRulesInFile,
   readAstroModels,
@@ -66,7 +67,7 @@ function platformUndoHint(): string {
 }
 
 /** Scope the delete confirmation quotes ("affects N rules across M files"). */
-export async function measureDeleteImpact(breakpointId: string): Promise<{ rules: number; files: number }> {
+export async function measureDeleteImpact(breakpointId: ProjectBreakpointId): Promise<{ rules: number; files: number }> {
   const files = await loadModelFiles(realDeps);
   const impacts: FileImpact[] = files.map((f) => ({
     path: f.path,
@@ -180,7 +181,7 @@ export async function runPauseToggle(
 export async function runDeleteBreakpoint(
   current: Breakpoint[],
   next: Breakpoint[],
-  breakpointId: string,
+  breakpointId: ProjectBreakpointId,
   deps: Deps = realDeps,
 ): Promise<BreakpointActionResult> {
   const files = await loadModelFiles(deps);

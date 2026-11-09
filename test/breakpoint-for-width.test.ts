@@ -8,6 +8,7 @@
 import { describe, expect, test } from 'vitest';
 import { breakpointForWidth } from '../src/panels/PreviewPane.jsx';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { bp } from './helpers/breakpoints';
 
 describe('breakpointForWidth — Bricks-matched defaults', () => {
   test('a width above every pinned breakpoint is desktop (fills)', () => {
@@ -38,8 +39,8 @@ describe('breakpointForWidth — Bricks-matched defaults', () => {
 
   test('works for a reordered or custom breakpoint list, not just the defaults', () => {
     const custom = [
-      { id: 'huge', label: 'Huge', maxWidth: null, base: true },
-      { id: 'small', label: 'Small', maxWidth: 500 },
+      { id: bp('huge'), label: 'Huge', maxWidth: null, base: true },
+      { id: bp('small'), label: 'Small', maxWidth: 500 },
     ];
     expect(breakpointForWidth(600, custom)).toBe('huge');
     expect(breakpointForWidth(400, custom)).toBe('small');

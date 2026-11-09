@@ -6,6 +6,7 @@
 // Error-code unions and the `Result`/`IpcError` wrapper stay in src/ipc.ts:
 // they describe how the renderer wraps a call, not what a channel sends.
 
+import type { Breakpoint } from './breakpoints.ts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type { CmsFieldType } from '../src/schema/cmsSchema.ts';
 
@@ -400,17 +401,7 @@ export type FrameworkWriteResult = {
   needsManualImport?: boolean;
 };
 
-/** Mirrors the `Breakpoint` interface in shared/breakpoints.ts. */
-export type Breakpoint = {
-  id: string;
-  label: string;
-  maxWidth: number | null;
-  base?: boolean;
-  /** Id into the icon catalog (#186) — see src/icons/breakpointIconCatalog.ts. */
-  icon?: string;
-  /** Compile-time toggle (#214): skip this tier's `@media` on regenerate. */
-  paused?: boolean;
-};
+export type { Breakpoint };
 
 export type BreakpointModelFile = {
   rel: string;

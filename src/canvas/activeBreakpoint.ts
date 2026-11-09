@@ -1,24 +1,23 @@
 // consumer: the canvas's active breakpoint — a project breakpoint id or a breakpoint
 // view-mode — and the one rule mapping it to the breakpoint editing writes to.
-// The only module that knows the view-modes' spellings; everything else goes
-// through the constants and helpers here. See CONTEXT.md's **Active breakpoint**.
+// The view-modes' spellings live beside the breakpoint list in
+// shared/breakpoints.ts (they are reserved there, so no project breakpoint id
+// can collide); the renderer goes through the constants and helpers here.
+// See CONTEXT.md's **Active breakpoint**.
 
-import type { Breakpoint } from '../../shared/breakpoints.ts';
+import {
+  ALL_VIEW_MODE,
+  CUSTOM_VIEW_MODE,
+  type ProjectBreakpointId,
+} from '../../shared/breakpoints.ts';
 
-/** The "All" view: every project breakpoint at once. */
-export const ALL_VIEW_MODE = 'canvas' as const;
-/** A dragged or typed width that matches no breakpoint button. */
-export const CUSTOM_VIEW_MODE = 'custom' as const;
+export { ALL_VIEW_MODE, CUSTOM_VIEW_MODE, type ProjectBreakpointId };
 
 /** A canvas-only view that is never a project breakpoint and never written to disk. */
 export type BreakpointViewMode = typeof ALL_VIEW_MODE | typeof CUSTOM_VIEW_MODE;
 
-/** A project breakpoint's id (`Breakpoint.id`). */
-export type ProjectBreakpointId = Breakpoint['id'];
-
 /** Which breakpoint the canvas shows: a project breakpoint, or a view-mode.
- *  Project ids are plain strings, so read it through `isViewMode` rather than
- *  comparing against the view-modes' spellings. */
+ *  Project ids are branded, so an arbitrary string is neither. */
 export type ActiveBreakpoint = ProjectBreakpointId | BreakpointViewMode;
 
 export function isViewMode(active: ActiveBreakpoint): active is BreakpointViewMode {

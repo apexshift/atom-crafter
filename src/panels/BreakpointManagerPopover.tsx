@@ -11,6 +11,7 @@ import {
   updateBreakpoint,
   type Breakpoint,
 } from '../breakpoints/breakpointEditing.ts';
+import type { ProjectBreakpointId } from '../../shared/breakpoints.ts';
 import { inOwnedPopup } from '../style-panel/lib/popup-layer.ts';
 
 const WIDTH = 320;
@@ -34,11 +35,11 @@ export default function BreakpointManagerPopover({
   breakpoints: Breakpoint[];
   onChange?: (next: Breakpoint[]) => void;
   /** Engine-backed (#214): flag as base — caller handles recompile + toast + undo. */
-  onSetBase?: (id: string) => void;
+  onSetBase?: (id: ProjectBreakpointId) => void;
   /** Engine-backed (#214): pause/unpause — caller handles recompile + undo. */
-  onPause?: (id: string, paused: boolean) => void;
+  onPause?: (id: ProjectBreakpointId, paused: boolean) => void;
   /** Engine-backed (#214): delete — caller confirms scope, strips model values, undoes. */
-  onDelete?: (id: string) => void;
+  onDelete?: (id: ProjectBreakpointId) => void;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);

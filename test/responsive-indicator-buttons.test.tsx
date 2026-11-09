@@ -9,6 +9,7 @@ import PreviewPane from '../src/panels/PreviewPane.jsx'
 import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+import { bp } from './helpers/breakpoints'
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -69,7 +70,7 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
             focusPath={null}
             focusOcc={null}
             focusWhole={false}
-            activeBreakpoint="desktop"
+            activeBreakpoint={bp("desktop")}
             onActiveBreakpointChange={() => {}}
             breakpoints={DEFAULT_BREAKPOINTS}
             onBreakpointsChange={() => {}}

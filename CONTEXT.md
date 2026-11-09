@@ -189,6 +189,16 @@ cascades from it; any breakpoint can be base, not only the widest. A non-base
 breakpoint may be **paused**: its authored values stay in the compiled style model,
 but its `@media` block is skipped on regenerate until it is unpaused.
 
+A breakpoint's id is a branded `ProjectBreakpointId` (`shared/breakpoints.ts`): it is
+minted only by the list decoder (`isValidBreakpointList`), the seeded defaults, and
+`uniqueBreakpointId`; any other string is resolved against the list
+(`findBreakpointId`). The **breakpoint view-mode** spellings `canvas` and `custom` are
+**reserved** and can never be a breakpoint id: a new breakpoint labelled "Canvas" is
+suffixed like any other clash (`canvas-2`), and a breakpoints file on disk using one is
+**rejected** as invalid — read returns an error and the project falls back to the
+defaults, the same as for a list with no base. (Rejected rather than renamed: renaming
+would silently orphan the styles compiled under the old id.)
+
 The code says *breakpoint* too (`activeBreakpoint`, `setActiveBreakpoint`,
 `selectActiveBreakpoint`); only the legacy CSS class `.device-btns` still says *device*,
 and that word is **not** the one to use. Showing every width at once is not a device, so
@@ -207,10 +217,12 @@ shows, never what is written to disk. Distinct from **breakpoint**, the project-
 definition it's displaying one of. In code (`activeBreakpoint`) it holds a project
 breakpoint id or one of two **breakpoint view-modes**: `canvas` (All) and `custom` (a
 dragged or typed width that matches no button). It is typed `ActiveBreakpoint`
-(`src/canvas/activeBreakpoint.ts`), the one module that knows the view-modes'
-spellings — everything else reads them through `isViewMode` / `isAllView` /
+(`src/canvas/activeBreakpoint.ts`), a closed union of the branded `ProjectBreakpointId`
+and the two view-modes — an arbitrary string is neither. The view-modes' spellings are
+defined beside the breakpoint list (`shared/breakpoints.ts`, where they are **reserved
+ids**); everything else reads them through `isViewMode` / `isAllView` /
 `isCustomView` and the `ALL_VIEW_MODE` / `CUSTOM_VIEW_MODE` constants. View-modes are
-never project breakpoints. On project open the canvas shows the project's base
+never project breakpoints, and no project breakpoint id is ever spelled like one. On project open the canvas shows the project's base
 breakpoint, whatever it is named.
 _Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
 

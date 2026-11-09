@@ -1,5 +1,6 @@
 import type { StylePanelContextValue } from '../../src/style-panel/StylePanelContext'
 import type { ResolvedProp } from '../../src/style-panel/lib/resolved'
+import { bp } from './breakpoints'
 
 export function makeTestCtx(overrides?: Partial<StylePanelContextValue>): StylePanelContextValue {
   return {
@@ -12,7 +13,7 @@ export function makeTestCtx(overrides?: Partial<StylePanelContextValue>): StyleP
     onSelectSelector: () => {},
     activeSelector: '',
     sourceSel: null,
-    editingBreakpoint: 'xxl',
+    editingBreakpoint: bp('xxl'),
     effectiveSource: 'embed',
     embedList: [],
     ...overrides,

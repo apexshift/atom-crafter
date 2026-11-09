@@ -7,6 +7,7 @@ import { BREAKPOINTS, baseBreakpoint, buildStyleContexts, nativeHasValues, panel
 import { listAtRuleBlocks } from './lib/css'
 import { getEditingBreakpoint, webflowApi, type EmbedDoc } from './lib/embed-sources'
 import type { BreakpointId } from './lib/types'
+import { findBreakpointId } from '../../shared/breakpoints'
 import { isGlobalSelector } from './SelectorPicker'
 import type { HostReader } from './lib/host-reader'
 import type { EditTarget } from './useEditTarget'
@@ -27,8 +28,7 @@ export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<Se
     if (!api?.getSelectedElement) return
     void getEditingBreakpoint(reader).then(setEditingBreakpoint)
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) =>
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      setEditingBreakpoint((typeof bp === 'string' ? bp : baseBreakpoint().id) as BreakpointId),
+      setEditingBreakpoint(findBreakpointId(BREAKPOINTS, bp) ?? baseBreakpoint().id),
     )
     return () => { unsubBreakpoint?.() }
   }, [reader])

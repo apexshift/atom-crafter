@@ -4,12 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStyleStore } from '../src/style-panel/useStyleStore'
 import type { HostCallbacks, HostData } from '../src/style-panel/useStyleStore'
+import { bp } from './helpers/breakpoints'
 
 const INITIAL_DATA: HostData = {
   projectPath: null,
   nodes: [],
   selectedId: null,
-  activeBreakpoint: 'desktop',
+  activeBreakpoint: bp('desktop'),
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -51,7 +52,7 @@ describe('setHostData — data fields', () => {
   })
 
   it('patches activeBreakpoint', () => {
-    useStyleStore.getState().setHostData({ activeBreakpoint: 'tablet' })
+    useStyleStore.getState().setHostData({ activeBreakpoint: bp('tablet') })
     expect(useStyleStore.getState().activeBreakpoint).toBe('tablet')
   })
 
@@ -67,7 +68,7 @@ describe('setHostData — data fields', () => {
   })
 
   it('patches multiple fields in one call', () => {
-    useStyleStore.getState().setHostData({ projectPath: '/foo', activeBreakpoint: 'mobile', historyTick: 3 })
+    useStyleStore.getState().setHostData({ projectPath: '/foo', activeBreakpoint: bp('mobile'), historyTick: 3 })
     const s = useStyleStore.getState()
     expect(s.projectPath).toBe('/foo')
     expect(s.activeBreakpoint).toBe('mobile')
@@ -76,7 +77,7 @@ describe('setHostData — data fields', () => {
 
   it('does not clobber untouched fields', () => {
     useStyleStore.getState().setHostData({ projectPath: '/foo' })
-    useStyleStore.getState().setHostData({ activeBreakpoint: 'tablet' })
+    useStyleStore.getState().setHostData({ activeBreakpoint: bp('tablet') })
     expect(useStyleStore.getState().projectPath).toBe('/foo')
   })
 })
@@ -180,7 +181,7 @@ describe('setHostData — no-op coalescing', () => {
     const unsub = useStyleStore.subscribe(listener)
     listener.mockClear()
 
-    useStyleStore.getState().setHostData({ projectPath: '/new', activeBreakpoint: 'mobile' })
+    useStyleStore.getState().setHostData({ projectPath: '/new', activeBreakpoint: bp('mobile') })
     expect(listener).toHaveBeenCalledTimes(1)
 
     unsub()

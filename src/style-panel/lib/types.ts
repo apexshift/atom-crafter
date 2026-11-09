@@ -6,6 +6,7 @@
 // the applied declarations like a style panel — annotated with the embed they
 // come from.
 
+import type { ProjectBreakpointId } from '../../../shared/breakpoints'
 import type { Root, Rule, Declaration as PostcssDeclaration } from 'postcss'
 
 /** A `<style>...</style>` region located inside an embed's code string. */
@@ -74,10 +75,10 @@ export type ParsedDeclaration = {
 
 // ─────────────────────────── Native Webflow styles ───────────────────────────
 
-/** A breakpoint's own id (mirrors the Designer's BreakpointId). Cascade position
- *  is not encoded in the type — it's derived from where the id sits in an
- *  ordered breakpoint list (see BREAKPOINTS in native-styles.ts). */
-export type BreakpointId = string
+/** A breakpoint's own id — the project's branded `ProjectBreakpointId`. Cascade
+ *  position is not encoded in the type — it's derived from where the id sits in
+ *  an ordered breakpoint list (see BREAKPOINTS in native-styles.ts). */
+export type BreakpointId = ProjectBreakpointId
 
 /** One property value read off a native Webflow class style. */
 export type NativeProp = {
