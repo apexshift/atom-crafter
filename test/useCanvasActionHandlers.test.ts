@@ -93,6 +93,7 @@ describe('useCanvasActionHandlers — insertItem element', () => {
     act(() => {
       result.current.insertItem({
         type: 'element',
+        icon: null,
         tag: 'section',
         label: 'Section',
         cat: 'element',
@@ -127,6 +128,7 @@ describe('useCanvasActionHandlers — insertItem map', () => {
     act(() => {
       result.current.insertItem({
         type: 'map',
+        icon: null,
         label: 'List',
         cat: 'control',
       });
@@ -157,6 +159,7 @@ describe('useCanvasActionHandlers — insertItem component', () => {
     act(() => {
       result.current.insertItem({
         type: 'component',
+        icon: null,
         name: 'Card',
         label: 'Card',
         cat: 'component',
@@ -192,6 +195,7 @@ describe('useCanvasActionHandlers — insertItem guard', () => {
     act(() => {
       result.current.insertItem({
         type: 'element',
+        icon: null,
         tag: 'div',
         label: 'Div',
         cat: 'element',
@@ -252,6 +256,7 @@ describe('useCanvasActionHandlers — insertItem closes insert palette', () => {
     act(() => {
       result.current.insertItem({
         type: 'text',
+        icon: null,
         label: 'Text',
         cat: 'element',
       });

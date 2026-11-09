@@ -12,6 +12,13 @@ const FRONTMATTER_LINE_OFFSET = 1;
 
 const ASTRO_SHIM_URI = 'file:///astro-shims.d.ts';
 
+// Monaco's .d.ts enums stop at ScriptTarget.ES2020 and ModuleResolutionKind.NodeJs,
+// but its worker runs TypeScript 5.9, which reads these values as ES2022 and
+// Bundler. Typed `number` (not a literal) so they assign to the stale enums
+// without a cast.
+const TS_SCRIPT_TARGET_ES2022: number = 9;
+const TS_MODULE_RESOLUTION_BUNDLER: number = 100;
+
 // Track which Monaco instances have already had shims installed.
 const shimmedInstances = new WeakSet<object>();
 
@@ -24,7 +31,7 @@ export function configureAstroTypeScript(
   monaco: typeof Monaco,
   importAliases: ImportAliases | null,
 ): void {
-  const tsDefaults = monaco.languages.typescript.typescriptDefaults;
+  const tsDefaults = monaco.typescript.typescriptDefaults;
 
   // Compiler options appropriate for Astro frontmatter:
   //   - ESNext module + ES2022 target: enables top-level await in frontmatter
@@ -32,9 +39,9 @@ export function configureAstroTypeScript(
   const existing = tsDefaults.getCompilerOptions();
   tsDefaults.setCompilerOptions({
     ...existing,
-    module: 99,            // ModuleKind.ESNext
-    target: 9,             // ScriptTarget.ES2022
-    moduleResolution: 100, // ModuleResolutionKind.Bundler
+    module: monaco.typescript.ModuleKind.ESNext,
+    target: TS_SCRIPT_TARGET_ES2022,
+    moduleResolution: TS_MODULE_RESOLUTION_BUNDLER,
     ...(importAliases ? { baseUrl: '.', paths: importAliases.paths } : {}),
   });
 
