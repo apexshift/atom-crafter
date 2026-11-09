@@ -16,6 +16,9 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `src/`: `src/` is not in electron-builder's `build.files`, so a shared data
   file living there would resolve fine in dev and throw on launch in a
   packaged build.
+- **Hybrid**: `nodeKinds.ts` — runtime data on the renderer side (the
+  decoder checks against `NODE_KINDS`), type-only on the main side (the
+  import is erased, so it needs no `asarUnpack` entry).
 
 ## Files
 
@@ -40,6 +43,11 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   and the style panel (native styles at that width). See CONTEXT.md's
   **Breakpoint** entry for the vocabulary (it is not called a "device" in
   this codebase, deliberately).
+- [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
+  node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
+  the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
+  decoder checks against the runtime list. Only the kind strings are shared —
+  the two node types stay separate on purpose.
 - [componentProperties.ts](./componentProperties.ts) — shared types/limits
   for the Component Properties panel (`ComponentProperty`, `PropertyEditing`,
   max name/type/description lengths), used by both the renderer panel and

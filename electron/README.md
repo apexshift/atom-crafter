@@ -61,10 +61,12 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   writing and moving pages, backed by the parser/serializer in astroParser.ts
   (or markdownParser.ts for `.md`/`.mdx`).
 - [astroParser.ts](./astroParser.ts) — parses `.astro` templates into an
-  editable `AstroNode` tree (component/element/text/comment/raw) and
+  editable `AstroNode` tree and
   serializes it back to clean source. Pages it can't represent (stray `<`,
   unclosed tags, fragments) come back "not editable" so the UI falls back to
-  the code editor — nothing is ever rewritten destructively.
+  the code editor — nothing is ever rewritten destructively. `AstroNode.kind`
+  is `NodeKind` from `shared/nodeKinds.ts`, the same list the renderer's
+  `Node` union (`src/page/node.ts`) is tagged by.
 - [markdownParser.ts](./markdownParser.ts) — parses `.md`/`.mdx` pages into
   the *same* tree model astroParser.ts produces, so the rest of the app
   (navigator, props panel, undo, insert palette) doesn't need to know

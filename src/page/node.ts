@@ -18,22 +18,9 @@
 // propsOf / nameOf below rather than a field every node pretends to have.
 
 import type { PageImport, PropValue } from './pageModel';
+import { NODE_KINDS, type NodeKind } from '../../shared/nodeKinds.ts';
 
-export const NODE_KINDS = [
-  'element',
-  'component',
-  'text',
-  'comment',
-  'raw',
-  'map',
-  'cond',
-  'branch',
-  'chunk-group',
-  'expr',
-  'raw-line',
-] as const;
-
-export type NodeKind = (typeof NODE_KINDS)[number];
+export { NODE_KINDS, type NodeKind };
 
 export type Props = Record<string, PropValue | undefined>;
 
@@ -145,6 +132,12 @@ export type Node =
   | ChunkGroupNode
   | ExprNode
   | RawLineNode;
+
+// The union and the shared kind list name the same kinds, both ways: a kind in
+// NODE_KINDS with no variant here (or a variant whose kind isn't listed) fails
+// to compile.
+type SameKinds = [NodeKind] extends [Node['kind']] ? ([Node['kind']] extends [NodeKind] ? true : false) : false;
+true satisfies SameKinds;
 
 // ---------------------------------------------------------------------------
 // Reading across kinds

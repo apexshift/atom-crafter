@@ -28,7 +28,11 @@ function resolveLocal(fromRel: string, spec: string): string | null {
 function closureOf(rel: string, seen = new Set<string>()) {
   if (seen.has(rel)) return seen;
   seen.add(rel);
-  const source = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  // Type-only imports/exports are erased at emit, so plain Node never loads
+  // them — drop them before following specifiers (#732: shared/nodeKinds.ts).
+  const source = fs
+    .readFileSync(path.join(ROOT, rel), 'utf8')
+    .replace(/^\s*(?:import|export)\s+type\s[^;]*;/gm, '');
   // Follow both CJS requires and ESM relative imports (converted modules use
   // `import … from './htmlText.ts'`).
   const specs = [
