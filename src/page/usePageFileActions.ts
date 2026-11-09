@@ -6,7 +6,7 @@
 import { useCallback, type RefObject } from "react";
 import { pageRepo } from "../repos/pageRepo";
 import { confirmDialog } from "../ui/ConfirmDialog.jsx";
-import { usePageStore, type CurrentPage } from "./usePageStore";
+import { usePageStore, filePathOf, type CurrentPage } from "./usePageStore";
 import {
   createPage as createPageUseCase,
   deletePage as deletePageUseCase,
@@ -55,7 +55,7 @@ export function usePageFileActions({ showToast, selectPage, setPageState, pageSt
       if (!project) return;
       await deletePageUseCase(
         { pageRepo, showToast, confirm: confirmDialog, rescan, selectPage, setNoPage },
-        { projectPath: project.path, page, currentPagePath: currentPage?.path ?? null },
+        { projectPath: project.path, page, currentPagePath: filePathOf(currentPage) },
       );
     },
     [project, currentPage, selectPage, setNoPage, showToast],
@@ -66,7 +66,7 @@ export function usePageFileActions({ showToast, selectPage, setPageState, pageSt
       if (!project) return;
       await movePageUseCase(
         { pageRepo, showToast, rescan, selectPage },
-        { projectPath: project.path, page, to, currentPagePath: pageStateRef.current?.currentPage?.path ?? null },
+        { projectPath: project.path, page, to, currentPagePath: filePathOf(pageStateRef.current?.currentPage) },
       );
     },
     [project, selectPage, showToast, pageStateRef],

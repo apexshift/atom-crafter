@@ -1,7 +1,7 @@
 // consumer: compositor hook — code window open, edit, and commit (#705)
 import { useCallback, useRef } from 'react';
 import { ipc } from '../ipc/ipc.ts';
-import { usePageStore } from '../page/usePageStore.ts';
+import { usePageStore, filePathOf } from '../page/usePageStore.ts';
 import { useWorkspaceStore } from './useWorkspaceStore.ts';
 import { assetRepo } from '../repos/assetRepo.ts';
 import { styleRepo } from '../repos/styleRepo.ts';
@@ -62,7 +62,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
     const imp = findImportOf(frontmatterCode, name);
     if (!imp) return false;
     const { editStack: stack } = usePageStore.getState();
-    const fromFile = stack[stack.length - 1]?.path || currentPage?.path;
+    const fromFile = stack[stack.length - 1]?.path || filePathOf(currentPage);
     if (!fromFile) return false;
     const { showToast } = depsRef.current;
     const rr = await ipc.src.readSymbolSource({
@@ -99,11 +99,12 @@ export function useCodeWindow(deps: CodeWindowDeps): {
 
   const openImportFile = useCallback(async (spec: string) => {
     const { project, currentPage } = usePageStore.getState();
-    if (!project || !currentPage || !currentPage.path) return;
+    const fromFile = filePathOf(currentPage);
+    if (!project || !fromFile) return;
     const { showToast } = depsRef.current;
     const rp = await ipc.src.resolvePath({
       projectPath: project.path,
-      fromFile: currentPage.path,
+      fromFile,
       spec,
     });
     if (!rp.ok || !rp.value?.ok) {
@@ -178,8 +179,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
     const project = usePageStore.getState().project;
     if (!codeWin || !codeWinBuffer || !project) return;
     const { showToast, pushCommand, bumpHistoryTick } = depsRef.current;
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const { writeMode, rel, absPath } = codeWin as typeof codeWin & { writeMode?: string; absPath?: string };
+    const { writeMode, rel, absPath } = codeWin;
     const text = codeWinBuffer;
     if (writeMode === 'style' && absPath) {
       const r = await styleRepo.writeFile({ filePath: absPath, css: text });

@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { usePageStore, type CurrentPage } from "../page/usePageStore";
+import { usePageStore, filePathOf, routeOf, type CurrentPage } from "../page/usePageStore";
 
 type ScanPage = { path: string; name: string; route: string };
 
@@ -39,7 +39,7 @@ export function usePreviewMode({ livePathRef, pageStateRef, selectPage }: Previe
     if (!devUrl) return;
     const path =
       livePathRef.current ||
-      routeToPath(pageStateRef.current?.currentPage?.route || "/", trailingSlash);
+      routeToPath(routeOf(pageStateRef.current?.currentPage) || "/", trailingSlash);
     previewPathRef.current = path;
     useWorkspaceStore.getState().setPreviewSrc(devUrl + path);
     useWorkspaceStore.getState().setInPreview(true);
@@ -52,7 +52,7 @@ export function usePreviewMode({ livePathRef, pageStateRef, selectPage }: Previe
     let p: string = (raw.split("?")[0] ?? "").split("#")[0] ?? "";
     if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
     const page = pages.find((pg) => pg.route === (p || "/"));
-    if (page && page.path !== pageStateRef.current?.currentPage?.path) {
+    if (page && page.path !== filePathOf(pageStateRef.current?.currentPage)) {
       selectPage(page);
     }
   }, [pages, selectPage, pageStateRef]);

@@ -7,7 +7,7 @@
 
 import { useMemo, useRef, type RefObject } from "react";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { usePageStore, type OpenFileDeps, type CurrentPage } from "../page/usePageStore";
+import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from "../page/usePageStore";
 import { useGitStore } from "../git/useGitStore.ts";
 import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
 import { useInstanceProps } from "../selection/useInstanceProps.js";
@@ -170,7 +170,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     applyMutation,
     loopContext: view.loopContext,
     instanceProps,
-    propsSchema: schemaFor(insertables.find((c) => c.path === currentPage?.path) || null),
+    propsSchema: schemaFor(insertables.find((c) => c.path === filePathOf(currentPage)) || null),
   });
 
   const openCodeDock = () => {

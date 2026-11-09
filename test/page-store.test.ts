@@ -349,12 +349,13 @@ describe('usePageStore — openFile', () => {
     const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro' }, deps);
+    await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro', route: '/' }, deps);
 
     expect(usePageStore.getState().currentPage).toEqual({
       kind: 'page',
       name: 'index',
       path: '/p/index.astro',
+      route: '/',
     });
   });
 
@@ -362,7 +363,7 @@ describe('usePageStore — openFile', () => {
     const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
     expect(deps.flushSave).toHaveBeenCalled();
   });
@@ -374,7 +375,7 @@ describe('usePageStore — openFile', () => {
       value: { editable: true, model: { nodes: [], imports: [], frontmatter: '' } },
     });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(
       expect.objectContaining({ editable: true, dirty: false, path: '/p/index.astro' }),
@@ -385,7 +386,7 @@ describe('usePageStore — openFile', () => {
     const deps = makeOpenFileDeps();
     mockPageRead.mockResolvedValue({ ok: false, error: { message: 'not found' } });
 
-    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro' }, deps);
+    await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
     expect(deps.setPageState).toHaveBeenCalledWith(null);
   });
@@ -451,7 +452,7 @@ describe('usePageStore — selectRoute', () => {
 
   test('clears edit stack in store', async () => {
     const deps = makeOpenFileDeps();
-    usePageStore.setState({ editStack: [{ kind: 'page', name: 'index.astro' }] });
+    usePageStore.setState({ editStack: [{ kind: 'page', name: 'index.astro', path: '/p/index.astro', route: '/' }] });
 
     await usePageStore.getState().selectRoute({ route: '/blog' }, deps);
 
@@ -485,7 +486,7 @@ describe('usePageStore — reloadFromDisk', () => {
     const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
-      currentPage: { kind: 'page', name: 'idx', path: '/p/index.astro' },
+      currentPage: { kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' },
     });
 
     const scanResult = {
@@ -513,7 +514,7 @@ describe('usePageStore — reloadFromDisk', () => {
     const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
-      currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro' },
+      currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro', route: '/deleted' },
     });
 
     const scanResult = {
@@ -535,7 +536,7 @@ describe('usePageStore — reloadFromDisk', () => {
     const deps = makeOpenFileDeps();
     usePageStore.setState({
       project: { path: '/my/project', name: 'project' },
-      currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro' },
+      currentPage: { kind: 'page', name: 'deleted.astro', path: '/p/deleted.astro', route: '/deleted' },
     });
 
     const scanResult = { pages: [], layouts: [], components: [] };

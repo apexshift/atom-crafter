@@ -3,7 +3,7 @@ import StylePanel from '../StylePanel.tsx';
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { asHostModel } from '../panelAdapters.ts';
-import { usePageStore, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectDevice, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
 import { useSelectionStore, selectSelectedId } from '../../selection/useSelectionStore.ts';
 
@@ -44,7 +44,7 @@ function StyleBody() {
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}
       historyTick={historyTick}
-      openFilePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
+      openFilePath={editStack[editStack.length - 1]?.path || filePathOf(currentPage)}
     />
   );
 }

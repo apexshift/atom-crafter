@@ -6,7 +6,7 @@
 // the inspector to Props for a component, and resetting canvas reports.
 
 import { useEffect, useMemo, useRef } from "react";
-import { usePageStore } from "../page/usePageStore";
+import { usePageStore, filePathOf, routeOf } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
@@ -123,7 +123,7 @@ export function useSessionView({
     () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : "") : null),
     [nodeClasses, model, editedRel],
   );
-  const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || currentPage?.path, project?.path);
+  const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || filePathOf(currentPage), project?.path);
 
   const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);
   const crumbs = crumbsOf(currentPage ? currentPage.name : null, model, selectedId, crumbLabel);
@@ -136,7 +136,7 @@ export function useSessionView({
   const overlayInfo = (p: string) => overlayInfoOf(model, p, currentLayoutName, crumbLabel);
 
   const selectionKeysRef = useRef<string[]>([]);
-  selectionKeysRef.current = selectionKeysOf(editStack, currentPage?.path, project?.path, model, selectedId);
+  selectionKeysRef.current = selectionKeysOf(editStack, filePathOf(currentPage), project?.path, model, selectedId);
 
   // Nested trail: an instance selected inside an open definition can be opened in turn.
   const propSchemaFileLabel = definitionPath ? (String(definitionPath).split("/").pop() ?? "") : "";
@@ -196,7 +196,7 @@ export function useSessionView({
     nestedTrail,
     openNestedSchema,
     pageEntry,
-    patternRoute: pageEntry?.route,
+    patternRoute: routeOf(pageEntry) ?? undefined,
     focusPath: isComponent ? currentPage.focusPath : null,
     focusOcc: isComponent ? (currentPage.focusOcc ?? 0) : 0,
     focusWhole: isComponent && !!currentPage.focusWhole,

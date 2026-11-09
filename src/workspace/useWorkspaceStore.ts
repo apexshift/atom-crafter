@@ -55,7 +55,11 @@ export type CodeWin = {
   language: string;
   area?: string;
   revealLine?: number;
-  [key: string]: unknown;
+  /** Edits buffer until committed instead of streaming to disk. */
+  staged?: boolean;
+  /** How a staged buffer commits: a stylesheet, an .astro page, or a src file. */
+  writeMode?: 'style' | 'page' | 'src';
+  absPath?: string;
 };
 
 export type WpCollectionMeta = {

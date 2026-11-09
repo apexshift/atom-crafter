@@ -11,7 +11,6 @@ import type { EditorPageState } from './usePageModel';
 import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
 import type { PageModel, Node, Insertable } from './pageModel';
 import type { PaletteComponent } from '../panels/PalettePanel.tsx';
-import type { ScanLayout } from '../panels/PagesPanel.tsx';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -19,39 +18,107 @@ import type { ScanLayout } from '../panels/PagesPanel.tsx';
 
 export type ProjectRef = { path: string; name: string };
 
-export type EditStackEntry = {
-  kind: string;
+/** A page file opened from the pages list — always the root of the edit stack. */
+export type PageEntry = {
+  kind: 'page';
   name: string;
-  path?: string;
-  route?: string;
-  from?: string;
+  path: string;
+  route: string;
+};
+
+/**
+ * A component (or layout — layouts drill in as components) opened from an
+ * instance on the canvas. The focus fields say which instance in the host file
+ * the drill-in came from, so the canvas can keep it framed.
+ */
+export type ComponentEntry = {
+  kind: 'component';
+  name: string;
+  path: string;
   focusPath?: string | null;
   focusOcc?: number;
   focusWhole?: boolean;
   hostKey?: string | null;
-  [key: string]: unknown;
 };
 
-export type CurrentPage = EditStackEntry;
+/** A dev-server route that is not a file in this project. Never on the stack. */
+export type RouteEntry = {
+  kind: 'route';
+  name: string;
+  route: string;
+  from?: string;
+};
 
-type ScanComponent = PaletteComponent &
-  Insertable & {
-    props?: unknown;
-    rest?: boolean;
-    htmlBase?: string;
-    [key: string]: unknown;
-  };
+/** What the drill-in stack actually pushes: a page root, then components. */
+export type EditStackEntry = PageEntry | ComponentEntry;
 
-type ScanLayoutEntry = ScanLayout &
-  Insertable & {
-    slots?: string[];
-    slotText?: boolean;
-    hasRest?: boolean;
-    props?: unknown;
-    htmlBase?: string;
-    rest?: boolean;
-    [key: string]: unknown;
+/** What the editor has open: a stack entry, or a file-less injected route. */
+export type CurrentPage = EditStackEntry | RouteEntry;
+
+/** The file the open entry edits, or null for a route (it has none). */
+export function filePathOf(page: CurrentPage | null | undefined): string | null {
+  if (!page) return null;
+  switch (page.kind) {
+    case 'page':
+    case 'component':
+      return page.path;
+    case 'route':
+      return null;
+  }
+}
+
+/**
+ * The entry pushed when drilling into `target` from an instance at `hostPath`.
+ * Drilling from inside a component keeps the outermost instance framed: the
+ * focus fields carry over from the component on top of the stack.
+ */
+export function drillInEntry(
+  stack: readonly EditStackEntry[],
+  target: { name: string; path: string },
+  host: { hostPath: string | null | undefined; hostOcc: number; hostIsLayout: boolean },
+): ComponentEntry {
+  const top = stack[stack.length - 1];
+  const parent = top?.kind === 'component' && top.focusPath != null ? top : null;
+  return {
+    kind: 'component',
+    name: target.name,
+    path: target.path,
+    focusPath: parent ? parent.focusPath : (host.hostPath ?? null),
+    focusOcc: parent ? (parent.focusOcc ?? 0) : host.hostOcc,
+    focusWhole: parent ? !!parent.focusWhole : host.hostIsLayout,
+    hostKey: host.hostPath ?? null,
   };
+}
+
+/** The URL route the open entry serves, or null for a component (it has none). */
+export function routeOf(page: CurrentPage | null | undefined): string | null {
+  if (!page) return null;
+  switch (page.kind) {
+    case 'page':
+    case 'route':
+      return page.route;
+    case 'component':
+      return null;
+  }
+}
+
+/** A component or layout off `project:scan` (see electron/project.ts ScannedComponent). */
+export type ScanComponent = PaletteComponent & {
+  slots?: string[];
+  slotText?: boolean;
+  hasRest?: boolean;
+  extendsTag?: string | null;
+  renderTag?: { tag?: string; prop?: string; options?: string[] } | null;
+  schema?: unknown[];
+  isLayout?: boolean;
+};
+
+/**
+ * A layout off `project:scan` — the same record as a component, flagged
+ * `isLayout`. A type alias over ScanComponent (not `& ScanLayout`, an
+ * interface) so it still fits consumers that take an open record.
+ */
+export type ScanLayoutEntry = ScanComponent;
 
 export type ProjectScan = {
   pages: ScanPage[];
@@ -59,7 +126,6 @@ export type ProjectScan = {
   components: ScanComponent[];
   pageFolders?: string[];
   trailingSlash?: string;
-  [key: string]: unknown;
 };
 
 export type DynamicEntry = {
@@ -184,7 +250,7 @@ export interface PageStore {
   persistSource: (pagePath: string, source: string) => Promise<void>;
 
   // Derived (kept as a getter / action for memoised consumers)
-  getInsertables: () => Insertable[];
+  getInsertables: () => ScanComponent[];
 }
 
 const EMPTY_SCAN: ProjectScan = { pages: [], layouts: [], components: [] };
@@ -272,7 +338,8 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     await deps.flushSave();
     set({ currentPage: entry });
     deps.setSelectedId(null);
-    if (!entry.path) return;
+    // A route is served by the dev server, not a file — nothing to read.
+    if (entry.kind === 'route') return;
     const rp = await pageRepo.read(entry.path);
     const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
     if (!result) {
@@ -311,19 +378,19 @@ export const usePageStore = create<PageStore>()((set, get) => ({
 
   async reloadFromDisk(deps) {
     const proj = get().project;
-    const open = get().currentPage;
+    const openPath = filePathOf(get().currentPage);
     if (!proj) return;
     const result = await get().rescan(proj.path);
-    if (!open || !open.path || !result) return;
+    if (!openPath || !result) return;
     const stillThere =
-      result.pages.some((p) => p.path === open.path) ||
-      result.components.some((c) => c.path === open.path) ||
-      result.layouts.some((l) => l.path === open.path);
+      result.pages.some((p) => p.path === openPath) ||
+      result.components.some((c) => c.path === openPath) ||
+      result.layouts.some((l) => l.path === openPath);
     if (stillThere) {
-      const rf = await pageRepo.read(open.path);
+      const rf = await pageRepo.read(openPath);
       const fresh = rf.ok && isPageReadResult(rf.value) ? rf.value : null;
       if (!fresh) return;
-      deps.setPageState({ ...fresh, dirty: false, path: open.path });
+      deps.setPageState({ ...fresh, dirty: false, path: openPath });
       deps.setSelectedId(null);
       deps.dropPageHistory();
     } else {
@@ -394,13 +461,14 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
 
       const { currentPage: page, pageState: state } = pageStateRef.current;
       if (!page) return;
+      const pagePath = filePathOf(page);
       const affectsPage =
-        files.includes(page.path || '') ||
+        files.includes(pagePath || '') ||
         files.some((f: string) => f.toLowerCase().endsWith('.html'));
       if (!affectsPage) return;
 
       // Current page deleted externally.
-      if (!scanResult.pages.some((p) => p.path === page.path)) {
+      if (!scanResult.pages.some((p) => p.path === pagePath)) {
         usePageStore.setState({ currentPage: null });
         setPageState(null);
         setSelectedId(null);
@@ -409,20 +477,20 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
 
       // Hot-reload the current page's model unless the user has unsaved edits.
       if (state?.dirty) return;
-      if (!page.path) return;
+      if (!pagePath) return;
 
-      const rr = await pageRepo.read(page.path);
+      const rr = await pageRepo.read(pagePath);
       if (!rr.ok || !isPageReadResult(rr.value)) return;
       const result = rr.value;
       if (!result.editable || !result.model || !state?.model) {
-        setPageState({ ...result, dirty: false, path: page.path });
+        setPageState({ ...result, dirty: false, path: pagePath });
         setSelectedId(null);
         return;
       }
 
       // Re-select the node at the same tree position (ids regenerate).
       // Compositor writes reloadSelectedId into the selection store (ADR-0009).
-      setPageState({ ...result, dirty: false, path: page.path });
+      setPageState({ ...result, dirty: false, path: pagePath });
       usePageStore.getState().publishReloadSelection(
         state.model.nodes,
         result.model.nodes,
