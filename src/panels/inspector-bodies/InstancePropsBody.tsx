@@ -1,7 +1,7 @@
 // consumer: shared instance-props body used by inspector settings and props tabs
 import PropsPanel from '../PropsPanel.tsx';
 import { useEditorPanel } from '../editorPanelContext.tsx';
-import { asPropsNode, asBindCtx } from '../panelAdapters.ts';
+import { asBindCtx } from '../panelAdapters.ts';
 import {
   usePageStore,
   filePathOf,
@@ -61,7 +61,7 @@ export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props'
   const filePath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
   return (
     <PropsPanel
-      node={asPropsNode(selectedNode)}
+      node={selectedNode}
       focusClass={classFocus}
       focusContent={contentFocus}
       mode={mode}

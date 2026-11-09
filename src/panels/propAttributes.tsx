@@ -13,12 +13,27 @@ import {
   type PropValue,
 } from './propBindings.tsx';
 import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../icons/index.ts';
+import type { Props } from '../page/node.ts';
 
 // HTML attribute editing: the free-form Attributes section (elements and
 // ...rest components), the floating name/value editor it opens, and the
 // object-shaped row editor a `Record<string, …>`-typed prop reuses.
 
 export type AttrValue = { type: 'bare' } | { type: 'expr'; value: string } | { type: 'string'; value: string };
+
+/**
+ * A node's props as the attribute editors see them. A `{...rest}` spread is a
+ * prop on the page (keyed by its own text) but not a name/value pair, so no
+ * row or field here can edit it — it is left out, and stays in the file
+ * untouched because every write is a patch of named props.
+ */
+export function editableAttrs(props: Props | undefined): Record<string, AttrValue | undefined> {
+  const out: Record<string, AttrValue | undefined> = {};
+  for (const [name, value] of Object.entries(props ?? {})) {
+    if (value && value.type !== 'spread') out[name] = value;
+  }
+  return out;
+}
 
 interface AttrNode {
   id: string;
