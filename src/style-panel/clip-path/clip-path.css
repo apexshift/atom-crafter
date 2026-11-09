@@ -215,7 +215,6 @@
 .clip-path_control-row--with-help {
   row-gap: var(--space-2);
 }
-.clip-path_control-row.is-dropdown-open,
 .clip-path_control-row.is-label-menu-open,
 .clip-path_control-row.is-shortcuts-open {
   z-index: var(--z-modal);
@@ -390,47 +389,6 @@
   font-size: var(--font-size-sm);
 }
 
-.clip-path_preset {
-  position: relative;
-  z-index: var(--z-modal);
-  width: 100%;
-}
-
-.clip-path_preset-button {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--space-4);
-  width: 100%;
-  height: var(--size-control-lg);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-md);
-  cursor: pointer;
-  transition: background var(--transition-fast), box-shadow var(--transition-fast);
-}
-.clip-path_preset-button:hover {
-  background: var(--color-bg-surface-raised);
-}
-.clip-path_preset-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
-}
-
-.clip-path_preset-value {
-  display: flex; align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.clip-path_preset-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .clip-path_preset-icon {
   flex: 0 0 auto;
   width: 26px;
@@ -450,67 +408,7 @@
   stroke-width: 10;
   stroke-linecap: round;
 }
-
-.clip-path_preset-chevron {
-  flex: 0 0 auto;
-  width: var(--size-icon-sm);
-  height: var(--size-icon-sm);
-  color: var(--color-text-tertiary);
-}
-.clip-path_preset-chevron path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.clip-path_preset-list {
-  position: absolute;
-  z-index: var(--z-modal);
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  display: flex; flex-direction: column;
-  gap: var(--space-1);
-  max-height: 268px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-3);
-  border-radius: var(--radius-xl);
-  background: var(--color-bg-surface-raised);
-  box-shadow: var(--shadow-lg);
-}
-.clip-path_preset-list:focus {
-  outline: none;
-}
-
-.clip-path_preset-option {
-  display: flex; align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-control-md);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-primary);
-  cursor: pointer;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-md);
-}
-.clip-path_preset-option.is-active {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-.clip-path_preset-option.is-selected {
-  background: var(--color-selection-bg);
-  color: var(--color-text-primary);
-}
-.clip-path_preset-option.is-active.is-selected {
-  background: var(--color-selection-bg);
-  color: var(--color-text-primary);
-}
-
-.clip-path_preset-option .clip-path_preset-icon {
+.clip-path_preset-select .clip-path_preset-icon {
   width: var(--size-icon-lg);
   height: var(--size-icon-md);
 }
