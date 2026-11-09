@@ -43,9 +43,12 @@ function zodExprFor(type: Exclude<CmsFieldType, 'code'>): string {
   }
 }
 
-/** Returns the included, non-code mappings that should appear in the Zod schema. */
+/**
+ * Returns the included mappings that should appear in the Zod schema. A
+ * retired 'code' mapping never gets this far: decodeSourceEntry drops it.
+ */
 function schemaFields(mappings: WpFieldMapping[]): WpFieldMapping[] {
-  return mappings.filter((m) => m.included && (m.type as string) !== 'code');
+  return mappings.filter((m) => m.included);
 }
 
 function loaderBlock(url: string, restBase: string, fields?: WpFieldMapping[]): string {

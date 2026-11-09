@@ -11,15 +11,12 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `componentProperties.ts`, `cmsFieldType.ts`, `result.ts`) — imported for their
   types on both sides; nothing at runtime depends on them crossing the process
   boundary.
-- **Data-only** modules (`breakpoints.ts`, `shortcuts/registry.ts`) — actually
+- **Data-only** modules (`breakpoints.ts`, `nodeKinds.ts`, `shortcuts/registry.ts`) — actually
   `require()`d (main, CommonJS) and `import`ed (renderer, Vite) as the *same
   file*, deliberately placed in a top-level `shared/` rather than under
   `src/`: `src/` is not in electron-builder's `build.files`, so a shared data
   file living there would resolve fine in dev and throw on launch in a
   packaged build.
-- **Hybrid**: `nodeKinds.ts` — runtime data on the renderer side (the
-  decoder checks against `NODE_KINDS`), type-only on the main side (the
-  import is erased, so it needs no `asarUnpack` entry).
 
 ## Files
 
@@ -53,7 +50,8 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 - [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
   node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
   the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
-  decoder checks against the runtime list. Only the kind strings are shared —
+  decoder checks against the runtime list, as does main's `page:write`
+  check (`electron/pageModelWire.ts`). Only the kind strings are shared —
   the two node types stay separate on purpose.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name

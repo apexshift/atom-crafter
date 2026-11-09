@@ -57,20 +57,123 @@ function emptyFile(): SourcesFile {
   return { version: 1, sources: [] };
 }
 
-function isSourcesFile(value: unknown): value is SourcesFile {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as Record<string, unknown>)['version'] === 1 &&
-    Array.isArray((value as Record<string, unknown>)['sources'])
-  );
+// ── Decoding ──────────────────────────────────────────────────────────────────
+// sources.json is user-editable and every write is read-modify-write, so the
+// decoders are lenient: a bad item inside a list is dropped, an optional field
+// of the wrong type is treated as absent, and only an entry that can't be
+// addressed at all (no id / url, not a WordPress source) is dropped whole.
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Every type a field mapping may carry: all of CmsFieldType except 'code'. */
+const MAPPABLE_TYPES = [
+  'objects', 'object', 'list', 'boolean', 'number', 'color', 'email',
+  'phone', 'link', 'image', 'date', 'longtext', 'text', 'empty',
+] as const satisfies readonly Exclude<CmsFieldType, 'code'>[];
+// Fails to compile if CmsFieldType grows a member this list doesn't name.
+const allMappableTypesListed: Exclude<CmsFieldType, 'code'> extends (typeof MAPPABLE_TYPES)[number]
+  ? true
+  : never = true;
+void allMappableTypesListed;
+
+function isMappableType(value: unknown): value is WpFieldMapping['type'] {
+  return MAPPABLE_TYPES.some((t) => t === value);
+}
+
+/** Drops the items `decode` rejects; a non-array decodes to []. */
+function decodeList<T>(value: unknown, decode: (item: unknown) => T | null): T[] {
+  if (!Array.isArray(value)) return [];
+  const out: T[] = [];
+  for (const item of value) {
+    const decoded = decode(item);
+    if (decoded !== null) out.push(decoded);
+  }
+  return out;
+}
+
+function decodeContentTypeRef(value: unknown): WpContentTypeRef | null {
+  if (!isRecord(value)) return null;
+  const { restBase, label } = value;
+  if (typeof restBase !== 'string' || typeof label !== 'string') return null;
+  return { restBase, label };
+}
+
+/** A list of `{ restBase, label }` refs; malformed items dropped, non-array → []. */
+export function decodeContentTypes(value: unknown): WpContentTypeRef[] {
+  return decodeList(value, decodeContentTypeRef);
+}
+
+function decodePageNode(value: unknown): PageNode | null {
+  if (!isRecord(value)) return null;
+  const { id, slug, title, link, parent, children } = value;
+  if (typeof id !== 'number' || typeof slug !== 'string') return null;
+  return {
+    id,
+    slug,
+    title: typeof title === 'string' ? title : String(id),
+    link: typeof link === 'string' ? link : '',
+    parent: typeof parent === 'number' ? parent : 0,
+    children: decodeList(children, decodePageNode),
+  };
+}
+
+function decodeFieldMapping(value: unknown): WpFieldMapping | null {
+  if (!isRecord(value)) return null;
+  const { key, namespace, type, label, included } = value;
+  if (typeof key !== 'string' || typeof label !== 'string') return null;
+  if (namespace !== 'core' && namespace !== 'acf') return null;
+  if (!isMappableType(type)) return null; // includes the retired 'code' type
+  return { key, namespace, type, label, included: included === true };
+}
+
+export function decodeCollectionSchema(value: unknown): WpCollectionSchema | null {
+  if (!isRecord(value)) return null;
+  const { mappings, inferredAt } = value;
+  if (typeof inferredAt !== 'string') return null;
+  return { mappings: decodeList(mappings, decodeFieldMapping), inferredAt };
+}
+
+/**
+ * Decodes one stored (or IPC-supplied) WordPress source. Returns null when
+ * the entry can't be addressed: no string id or url, or not a WordPress source.
+ */
+export function decodeSourceEntry(value: unknown): SourceEntry | null {
+  if (!isRecord(value)) return null;
+  const { id, type, url, label, enabled, contentTypes, pages, schemas } = value;
+  if (typeof id !== 'string' || typeof url !== 'string' || type !== 'wordpress') return null;
+  const entry: SourceEntry = {
+    id,
+    type,
+    url,
+    contentTypes: decodeContentTypes(contentTypes),
+  };
+  if (typeof label === 'string') entry.label = label;
+  if (typeof enabled === 'boolean') entry.enabled = enabled;
+  if (pages !== undefined) entry.pages = decodeList(pages, decodePageNode);
+  if (isRecord(schemas)) {
+    const decoded: Record<string, WpCollectionSchema> = {};
+    for (const [restBase, schema] of Object.entries(schemas)) {
+      const d = decodeCollectionSchema(schema);
+      if (d) decoded[restBase] = d;
+    }
+    entry.schemas = decoded;
+  }
+  return entry;
+}
+
+function decodeSourcesFile(value: unknown): SourcesFile | null {
+  if (!isRecord(value) || value['version'] !== 1) return null;
+  if (!Array.isArray(value['sources'])) return null;
+  return { version: 1, sources: decodeList(value['sources'], decodeSourceEntry) };
 }
 
 export function readSources(projectPath: string): SourcesFile {
   try {
     const raw = fs.readFileSync(sourcesPath(projectPath), 'utf8');
     const parsed: unknown = JSON.parse(raw);
-    return isSourcesFile(parsed) ? parsed : emptyFile();
+    return decodeSourcesFile(parsed) ?? emptyFile();
   } catch {
     return emptyFile();
   }

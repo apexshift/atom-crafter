@@ -76,6 +76,64 @@ describe('readSources', () => {
     expect(readSources(dir)).toEqual({ version: 1, sources: [] });
   });
 
+  test('decodes entries: drops unaddressable ones and malformed parts, keeps the rest', () => {
+    const dir = makeTmp();
+    fs.mkdirSync(path.join(dir, '.atomcrafter'));
+    fs.writeFileSync(
+      path.join(dir, '.atomcrafter', 'sources.json'),
+      JSON.stringify({
+        version: 1,
+        sources: [
+          null,
+          { type: 'wordpress', url: 'https://no-id.example', contentTypes: [] },
+          { id: 'other', type: 'rss', url: 'https://x.example', contentTypes: [] },
+          {
+            id: 'site-1',
+            type: 'wordpress',
+            url: 'https://example.com',
+            label: 42,
+            enabled: 'yes',
+            contentTypes: [{ restBase: 'posts', label: 'Posts' }, { restBase: 7 }, null],
+            pages: [
+              { id: 1, slug: 'home', title: 'Home', link: '/', parent: 0, children: [{ id: 'x' }] },
+              { slug: 'no-id' },
+            ],
+            schemas: {
+              posts: {
+                inferredAt: '2026-01-01T00:00:00.000Z',
+                mappings: [
+                  { key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true },
+                  { key: 'body', namespace: 'core', type: 'code', label: 'Body', included: true },
+                  { key: 'x', namespace: 'other', type: 'text', label: 'X', included: true },
+                ],
+              },
+              broken: 'nope',
+            },
+          },
+        ],
+      }),
+      'utf8',
+    );
+    expect(readSources(dir)).toEqual({
+      version: 1,
+      sources: [
+        {
+          id: 'site-1',
+          type: 'wordpress',
+          url: 'https://example.com',
+          contentTypes: [{ restBase: 'posts', label: 'Posts' }],
+          pages: [{ id: 1, slug: 'home', title: 'Home', link: '/', parent: 0, children: [] }],
+          schemas: {
+            posts: {
+              inferredAt: '2026-01-01T00:00:00.000Z',
+              mappings: [{ key: 'title', namespace: 'core', type: 'text', label: 'Title', included: true }],
+            },
+          },
+        },
+      ],
+    });
+  });
+
   test('returns parsed file when sources.json is valid', () => {
     const dir = makeTmp();
     const file: SourcesFile = { version: 1, sources: [makeEntry()] };

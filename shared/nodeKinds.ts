@@ -8,8 +8,9 @@
 // renderer's `Node` is a discriminated union narrowed at page-read; the
 // per-kind fields are spelled out there (src/page/node.ts).
 //
-// No imports: this file is loaded by the main process (type-only) and the
-// renderer (the runtime list feeds the decoder).
+// No imports: both processes load the runtime list — the renderer's Node
+// decoder and main's page:write check (electron/pageModelWire.ts) test kinds
+// against it.
 
 export const NODE_KINDS = [
   'element',

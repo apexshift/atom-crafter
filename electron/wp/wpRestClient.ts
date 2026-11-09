@@ -94,6 +94,38 @@ function isValidUrl(url: string): boolean {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** One `/wp/v2/pages` item, decoded: only what the page tree uses. */
+interface RawPage {
+  id: number;
+  slug: string;
+  parent: number;
+  link: string;
+  title: string;
+}
+
+/**
+ * Decodes one item of a `/wp/v2/pages` response. An item without a numeric
+ * `id` or a string `slug` can't be placed in the tree and is dropped (null);
+ * optional fields of the wrong type fall back to their defaults.
+ */
+function decodeRawPage(item: unknown): RawPage | null {
+  if (!isRecord(item)) return null;
+  const { id, slug, parent, link, title } = item;
+  if (typeof id !== 'number' || typeof slug !== 'string') return null;
+  const rendered = isRecord(title) ? title['rendered'] : title;
+  return {
+    id,
+    slug,
+    parent: typeof parent === 'number' ? parent : 0,
+    link: typeof link === 'string' ? link : '',
+    title: typeof rendered === 'string' ? rendered : String(id),
+  };
+}
+
 /** Flatten nested WP field shapes (e.g. `title.rendered`) one level deep. */
 function flattenWpFields(raw: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -148,14 +180,9 @@ export async function testConnection(
     return { ok: false, kind: 'not-wordpress' };
   }
 
-  if (typeof body !== 'object' || body === null) {
-    return { ok: false, kind: 'not-wordpress' };
-  }
-
-  // A WP REST API root exposes a `namespace` or `namespaces` field.
-  // Absent both → not a WP REST endpoint.
-  const root = body as Record<string, unknown>;
-  if (!('namespace' in root) && !('namespaces' in root)) {
+  // A WP REST API root is an object exposing a `namespace` or `namespaces`
+  // field. Anything else → not a WP REST endpoint.
+  if (!isRecord(body) || (!('namespace' in body) && !('namespaces' in body))) {
     return { ok: false, kind: 'not-wordpress' };
   }
 
@@ -195,15 +222,12 @@ export async function discoverCpts(
     return { ok: false, kind: 'not-wordpress' };
   }
 
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    return { ok: false, kind: 'not-wordpress' };
-  }
+  if (!isRecord(body)) return { ok: false, kind: 'not-wordpress' };
 
   const types: WpContentType[] = [];
-  for (const [slug, raw] of Object.entries(body as Record<string, unknown>)) {
+  for (const [slug, entry] of Object.entries(body)) {
     if (INTERNAL_TYPE_DENYLIST.has(slug)) continue;
-    if (typeof raw !== 'object' || raw === null) continue;
-    const entry = raw as Record<string, unknown>;
+    if (!isRecord(entry)) continue;
     const restBase = typeof entry['rest_base'] === 'string' ? entry['rest_base'] : slug;
     const label = typeof entry['name'] === 'string' ? entry['name'] : slug;
     types.push({ restBase, label });
@@ -225,15 +249,6 @@ export async function fetchPublishedPages(
   if (!isValidUrl(siteUrl)) return { ok: false, kind: 'invalid-url' };
 
   const base = normaliseBase(siteUrl);
-
-  // ── Raw page shape from the WP REST API ────────────────────────────────────
-  interface RawPage {
-    id: number;
-    slug: string;
-    parent: number;
-    link: string;
-    title: { rendered: string } | string;
-  }
 
   const allRaw: RawPage[] = [];
   let page = 1;
@@ -268,8 +283,9 @@ export async function fetchPublishedPages(
 
     if (!Array.isArray(body)) return { ok: false, kind: 'not-wordpress' };
 
-    for (const p of body as RawPage[]) {
-      if (typeof p.id === 'number') allRaw.push(p);
+    for (const item of body) {
+      const raw = decodeRawPage(item);
+      if (raw) allRaw.push(raw);
     }
 
     page++;
@@ -277,20 +293,14 @@ export async function fetchPublishedPages(
 
   // ── Build nested tree ───────────────────────────────────────────────────────
 
-  function getTitle(raw: RawPage): string {
-    if (typeof raw.title === 'string') return raw.title;
-    if (typeof raw.title === 'object' && raw.title !== null) return raw.title.rendered;
-    return String(raw.id);
-  }
-
   const nodeMap = new Map<number, PageNode>();
   for (const raw of allRaw) {
     nodeMap.set(raw.id, {
       id: raw.id,
       slug: raw.slug,
-      title: getTitle(raw),
-      link: typeof raw.link === 'string' ? raw.link : '',
-      parent: typeof raw.parent === 'number' ? raw.parent : 0,
+      title: raw.title,
+      link: raw.link,
+      parent: raw.parent,
       children: [],
     });
   }

@@ -15,7 +15,11 @@ import {
   updateSource,
   setEnabled,
   deleteSource,
+  decodeCollectionSchema,
+  decodeContentTypes,
   type SourceEntry,
+  type WpCollectionSchema,
+  type WpContentTypeRef,
 } from './sourcesJson.ts';
 import { generateLoader } from './wpLoaderGenerator.ts';
 import {
@@ -29,16 +33,7 @@ import {
 } from './wpRestClient.ts';
 import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
 import { scaffoldProject } from '../scaffold.ts';
-import type {
-  WpTestRequest,
-  WpSaveRequest,
-  WpIdRequest,
-  WpCollectionGroup,
-  WpEntriesRequest,
-  WpScaffoldProjectRequest,
-  WpInferSchemaRequest,
-  WpSaveSchemaRequest,
-} from '../../shared/ipcContracts.ts';
+import type { WpCollectionGroup } from '../../shared/ipcContracts.ts';
 
 const requireFromHere = createRequire(__filename);
 
@@ -68,6 +63,66 @@ function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
+}
+
+// ── Payload decoding ─────────────────────────────────────────────────────────
+// What the renderer sends is decoded here, not asserted. A payload of the
+// wrong shape is a renderer bug, so it throws (the handler rejects) rather
+// than returning an expected-failure value.
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The payload's fields, or none when it isn't an object. */
+function fieldsOf(payload: unknown): Record<string, unknown> {
+  return isRecord(payload) ? payload : {};
+}
+
+function payloadString(payload: unknown, key: string): string {
+  const value = fieldsOf(payload)[key];
+  if (typeof value !== 'string') throw new Error(`${key} is required`);
+  return value;
+}
+
+/** `{ sourceId, restBase }`, both required non-empty strings. */
+function decodeSourceCollection(payload: unknown): { sourceId: string; restBase: string } {
+  const { sourceId, restBase } = fieldsOf(payload);
+  if (typeof sourceId !== 'string' || !sourceId || typeof restBase !== 'string' || !restBase) {
+    throw new Error('sourceId and restBase are required');
+  }
+  return { sourceId, restBase };
+}
+
+function decodeSaveRequest(payload: unknown): {
+  id: string | null;
+  url: string;
+  label: string | undefined;
+  contentTypes: WpContentTypeRef[];
+} {
+  const url = payloadString(payload, 'url');
+  const { id, label, contentTypes } = fieldsOf(payload);
+  return {
+    id: typeof id === 'string' && id ? id : null,
+    url,
+    label: typeof label === 'string' ? label : undefined,
+    contentTypes: decodeContentTypes(contentTypes),
+  };
+}
+
+function decodeSaveSchemaRequest(payload: unknown): {
+  sourceId: string;
+  restBase: string;
+  schema: WpCollectionSchema;
+} {
+  const required = 'sourceId, restBase, and schema are required';
+  const schema = decodeCollectionSchema(fieldsOf(payload)['schema']);
+  if (!schema) throw new Error(required);
+  try {
+    return { ...decodeSourceCollection(payload), schema };
+  } catch {
+    throw new Error(required);
+  }
 }
 
 const SOURCES_REL = path.join('.atomcrafter', 'sources.json');
@@ -193,42 +248,6 @@ export function registerWp({
     return readSources(root);
   });
 
-  ipcMain.handle('wp:addSource', (_e, entry: unknown) => {
-    const root = requireRoot();
-    stampSelfWrite(path.join(root, SOURCES_REL));
-    const result = addSource(root, entry as SourceEntry);
-    regenerateLoader(root);
-    send('wp:changed', {});
-    return result;
-  });
-
-  ipcMain.handle('wp:updateSource', (_e, id: unknown, patch: unknown) => {
-    const root = requireRoot();
-    stampSelfWrite(path.join(root, SOURCES_REL));
-    const result = updateSource(root, id as string, patch as Partial<Omit<SourceEntry, 'id'>>);
-    regenerateLoader(root);
-    send('wp:changed', {});
-    return result;
-  });
-
-  ipcMain.handle('wp:setEnabled', (_e, id: unknown, enabled: unknown) => {
-    const root = requireRoot();
-    stampSelfWrite(path.join(root, SOURCES_REL));
-    const result = setEnabled(root, id as string, enabled as boolean);
-    regenerateLoader(root);
-    send('wp:changed', {});
-    return result;
-  });
-
-  ipcMain.handle('wp:deleteSource', (_e, id: unknown) => {
-    const root = requireRoot();
-    stampSelfWrite(path.join(root, SOURCES_REL));
-    const result = deleteSource(root, id as string);
-    regenerateLoader(root);
-    send('wp:changed', {});
-    return result;
-  });
-
   // Called by the renderer on project open: ensures src/wordpress.ts and the
   // content.config.ts import block both exist when sources are configured.
   // Returns true when files were written so the caller can decide to re-fetch.
@@ -259,7 +278,7 @@ export function registerWp({
   };
 
   ipcMain.handle('wordpress:test', async (_e, payload: unknown) => {
-    const { url } = payload as WpTestRequest;
+    const url = payloadString(payload, 'url');
     const connResult = await testConnection(url, nodeFetch);
     if (!connResult.ok) return { ok: false, kind: connResult.kind };
     const cptResult = await discoverCpts(url, nodeFetch);
@@ -269,7 +288,7 @@ export function registerWp({
 
   ipcMain.handle('wordpress:save', async (_e, payload: unknown) => {
     const root = requireRoot();
-    const { id, url, label, contentTypes } = payload as WpSaveRequest;
+    const { id, url, label, contentTypes } = decodeSaveRequest(payload);
     // Best-effort: fetch page tree at connection time.
     let pages: PageNode[] = [];
     try {
@@ -294,7 +313,7 @@ export function registerWp({
 
   ipcMain.handle('wordpress:disable', (_e, payload: unknown) => {
     const root = requireRoot();
-    const { id } = payload as WpIdRequest;
+    const id = payloadString(payload, 'id');
     stampSelfWrite(path.join(root, SOURCES_REL));
     setEnabled(root, id, false);
     deleteLoader(root);
@@ -304,7 +323,7 @@ export function registerWp({
 
   ipcMain.handle('wordpress:enable', (_e, payload: unknown) => {
     const root = requireRoot();
-    const { id } = payload as WpIdRequest;
+    const id = payloadString(payload, 'id');
     stampSelfWrite(path.join(root, SOURCES_REL));
     setEnabled(root, id, true);
     regenerateLoader(root);
@@ -314,7 +333,7 @@ export function registerWp({
 
   ipcMain.handle('wordpress:remove', (_e, payload: unknown) => {
     const root = requireRoot();
-    const { id } = payload as WpIdRequest;
+    const id = payloadString(payload, 'id');
     stampSelfWrite(path.join(root, SOURCES_REL));
     deleteSource(root, id);
     deleteLoader(root);
@@ -324,7 +343,7 @@ export function registerWp({
 
   ipcMain.handle('wordpress:sync', async (_e, payload: unknown) => {
     const root = requireRoot();
-    const { id } = payload as WpIdRequest;
+    const id = payloadString(payload, 'id');
     const file = readSources(root);
     const entry = file.sources.find((s) => s.id === id);
     if (!entry) throw new Error(`No WP source with id "${id}"`);
@@ -346,8 +365,7 @@ export function registerWp({
   });
 
   ipcMain.handle('wordpress:collections', async (_e, payload: unknown) => {
-    const { sourceId, restBase } = (payload ?? {}) as Partial<WpEntriesRequest>;
-    if (!sourceId || !restBase) throw new Error('sourceId and restBase are required');
+    const { sourceId, restBase } = decodeSourceCollection(payload);
     const root = requireRoot();
     const file = readSources(root);
     const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
@@ -361,7 +379,7 @@ export function registerWp({
   const NAME_RE = /^[A-Za-z0-9._-]+$/;
 
   ipcMain.handle('wordpress:scaffoldProject', async (_e, payload: unknown) => {
-    const { name, parentPath, url, contentTypes } = (payload ?? {}) as WpScaffoldProjectRequest;
+    const { name, parentPath, url, contentTypes } = fieldsOf(payload);
 
     if (typeof name !== 'string' || !name.trim()) {
       throw new Error('Give the site a name.');
@@ -401,7 +419,7 @@ export function registerWp({
     const wpFiles = generateWpProjectFiles({
       name: folder,
       url,
-      contentTypes: Array.isArray(contentTypes) ? contentTypes : [],
+      contentTypes: decodeContentTypes(contentTypes),
       pages,
     });
 
@@ -438,8 +456,7 @@ export function registerWp({
   });
 
   ipcMain.handle('wordpress:inferSchema', async (_e, payload: unknown) => {
-    const { sourceId, restBase } = (payload ?? {}) as Partial<WpInferSchemaRequest>;
-    if (!sourceId || !restBase) throw new Error('sourceId and restBase are required');
+    const { sourceId, restBase } = decodeSourceCollection(payload);
     const root = requireRoot();
     const file = readSources(root);
     const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
@@ -448,8 +465,7 @@ export function registerWp({
   });
 
   ipcMain.handle('wordpress:saveSchema', (_e, payload: unknown) => {
-    const { sourceId, restBase, schema } = (payload ?? {}) as Partial<WpSaveSchemaRequest>;
-    if (!sourceId || !restBase || !schema) throw new Error('sourceId, restBase, and schema are required');
+    const { sourceId, restBase, schema } = decodeSaveSchemaRequest(payload);
     const root = requireRoot();
     const file = readSources(root);
     const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
