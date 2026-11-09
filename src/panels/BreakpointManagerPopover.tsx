@@ -16,7 +16,7 @@ import { inOwnedPopup } from '../style-panel/lib/popup-layer.ts';
 const WIDTH = 320;
 
 // The breakpoint manager popover (#211/#214) — reachable from the canvas
-// breakpoint buttons' own trigger (see PreviewPane's device-manage-btn), not
+// breakpoint buttons' own trigger (see PreviewPane's breakpoint-manager button), not
 // a Framework panel tab: breakpoints work whether or not Framework is on.
 // Add / rename / reorder / icon plus the engine-backed actions (set base,
 // pause, delete). Delete confirmation + toast + multi-file undo live in the

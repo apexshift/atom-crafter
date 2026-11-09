@@ -81,7 +81,7 @@ export function EditorCanvas({
   const devLog = useWorkspaceStore((s) => s.devLog);
   const devDiag = useWorkspaceStore((s) => s.devDiag);
   const refreshKey = useCanvasStore((s) => s.refreshKey);
-  const device = useCanvasStore((s) => s.device);
+  const activeBreakpoint = useCanvasStore((s) => s.activeBreakpoint);
   const breakpoints = useCanvasStore((s) => s.breakpoints);
   const spacingHover = useCanvasStore((s) => s.spacingHover);
   const selectedId = useSelectionStore((s) => s.selectedId);
@@ -108,8 +108,8 @@ export function EditorCanvas({
         focusPath={view.focusPath ?? null}
         focusOcc={view.focusOcc}
         focusWhole={view.focusWhole}
-        device={device}
-        onDevice={(d) => canvas().setDevice(d)}
+        activeBreakpoint={activeBreakpoint}
+        onActiveBreakpointChange={(id) => canvas().setActiveBreakpoint(id)}
         breakpoints={breakpoints}
         onBreakpointsChange={(next) => canvas().updateBreakpoints(next)}
         onBreakpointSetBase={(id) => canvas().setBaseBreakpointAction(id)}

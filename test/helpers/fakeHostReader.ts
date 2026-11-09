@@ -6,7 +6,7 @@ const EMPTY: HostSnapshot = {
   projectPath: null,
   nodes: [],
   selectedId: null,
-  device: 'desktop',
+  activeBreakpoint: 'desktop',
   files: [],
   astroFiles: [],
   openFilePath: null,

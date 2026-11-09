@@ -69,8 +69,8 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
             focusPath={null}
             focusOcc={null}
             focusWhole={false}
-            device="desktop"
-            onDevice={() => {}}
+            activeBreakpoint="desktop"
+            onActiveBreakpointChange={() => {}}
             breakpoints={DEFAULT_BREAKPOINTS}
             onBreakpointsChange={() => {}}
             onBreakpointSetBase={() => {}}

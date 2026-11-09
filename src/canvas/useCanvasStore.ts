@@ -1,4 +1,4 @@
-// consumer: canvas Zustand store — device/breakpoint state, canvas reports, and breakpoint engine actions.
+// consumer: canvas Zustand store — active breakpoint, project breakpoints, canvas reports, and breakpoint engine actions.
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
@@ -50,7 +50,11 @@ export type CanvasStoreDeps = {
 // ---------------------------------------------------------------------------
 
 export interface CanvasStore {
-  device: string;
+  /** Which breakpoint the canvas shows: a project breakpoint id, or one of the
+   *  breakpoint view-modes — "canvas" (All: every breakpoint at once) or
+   *  "custom" (a dragged/typed width). View-modes are canvas state only; they
+   *  are never project breakpoints and never written to disk. */
+  activeBreakpoint: string;
   breakpoints: Breakpoint[];
   renderedPaths: RenderedPathsSet;
   nodeStates: NodeStatesMap;
@@ -62,7 +66,7 @@ export interface CanvasStore {
   _deps: CanvasStoreDeps | null;
 
   wire: (deps: CanvasStoreDeps) => void;
-  setDevice: (d: string) => void;
+  setActiveBreakpoint: (id: string) => void;
   setBreakpoints: (bp: Breakpoint[]) => void;
   updateBreakpoints: (next: Breakpoint[]) => void;
   setRenderedPaths: (paths: RenderedPathsSet) => void;
@@ -79,7 +83,7 @@ export interface CanvasStore {
 }
 
 export const useCanvasStore = create<CanvasStore>()((set, get) => ({
-  device: 'desktop',
+  activeBreakpoint: 'desktop',
   breakpoints: DEFAULT_BREAKPOINTS,
   renderedPaths: null,
   nodeStates: null,
@@ -90,7 +94,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   _deps: null,
 
   wire(deps) { set({ _deps: deps }); },
-  setDevice(device) { set({ device }); },
+  setActiveBreakpoint(activeBreakpoint) { set({ activeBreakpoint }); },
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
     const { breakpoints: before, _deps } = get();
@@ -150,7 +154,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   },
 
   async deleteBreakpointAction(id) {
-    const { breakpoints, device, _deps } = get();
+    const { breakpoints, activeBreakpoint, _deps } = get();
     if (!_deps) return;
     const target = breakpoints.find((bp) => bp.id === id);
     if (!target || target.base) return;
@@ -175,10 +179,10 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       const result = await runDeleteBreakpoint(breakpoints, next, id);
       set({ breakpoints: result.breakpoints });
       if (result.command) _deps.pushCommand(result.command);
-      if (device === id) {
+      if (activeBreakpoint === id) {
         const base =
           result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
-        if (base) set({ device: base.id });
+        if (base) set({ activeBreakpoint: base.id });
       }
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
@@ -188,7 +192,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
 
 // Compositor render selectors (#692). Each returns a primitive or the store's
 // own reference so Zustand's default === does not false-fire.
-export const selectDevice = (s: CanvasStore) => s.device;
+export const selectActiveBreakpoint = (s: CanvasStore) => s.activeBreakpoint;
 export const selectBreakpoints = (s: CanvasStore) => s.breakpoints;
 export const selectRenderedPaths = (s: CanvasStore) => s.renderedPaths;
 export const selectNodeStates = (s: CanvasStore) => s.nodeStates;
@@ -202,7 +206,7 @@ export const selectCanvasSeq = (s: CanvasStore) => s.canvasSeq;
 // ---------------------------------------------------------------------------
 
 export function useCanvasStoreEffects({ projectPath }: { projectPath: string | undefined }) {
-  // Load breakpoints from disk on project open and correct device to the base.
+  // Load breakpoints from disk on project open and correct the active breakpoint to the base.
   useEffect(() => {
     if (!projectPath) return undefined;
     let live = true;
@@ -210,7 +214,7 @@ export function useCanvasStoreEffects({ projectPath }: { projectPath: string | u
       if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
       const bps = r.value as Breakpoint[];
       const base = bps.find((bp) => bp.base) ?? bps[0];
-      useCanvasStore.setState({ breakpoints: bps, device: base.id });
+      useCanvasStore.setState({ breakpoints: bps, activeBreakpoint: base.id });
     });
     return () => { live = false; };
   }, [projectPath]);

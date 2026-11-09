@@ -41,7 +41,7 @@ describe('writeModelValue at a non-base breakpoint', () => {
   })
 })
 
-describe('canvas device → panel edit context', () => {
+describe('canvas active breakpoint → panel edit context', () => {
   test('switching the canvas to tablet selects the tablet context in the panel', async () => {
     const CSS = `.card { width: 400px; }`
     const FILE = { rel: 'src/styles/main-bpsync.css', name: 'main-bpsync.css', path: '/p/src/styles/main-bpsync.css', size: 10 }
@@ -56,7 +56,7 @@ describe('canvas device → panel edit context', () => {
       projectPath: '/p',
       nodes: [{ id: 'n-bpsync', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } }],
       selectedId: 'n-bpsync',
-      device: 'desktop',
+      activeBreakpoint: 'desktop',
       files: [FILE],
       astroFiles: [],
       renderedClasses: ['card'],
@@ -75,7 +75,7 @@ describe('canvas device → panel edit context', () => {
     expect(contextTrigger()?.textContent, 'panel starts on Base').toMatch(/Base/i)
 
     await act(async () => {
-      useStyleStore.getState().setHostData({ device: 'tablet' })
+      useStyleStore.getState().setHostData({ activeBreakpoint: 'tablet' })
       await wait(200)
     })
 

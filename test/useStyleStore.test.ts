@@ -9,7 +9,7 @@ const INITIAL_DATA: HostData = {
   projectPath: null,
   nodes: [],
   selectedId: null,
-  device: 'desktop',
+  activeBreakpoint: 'desktop',
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -50,9 +50,9 @@ describe('setHostData — data fields', () => {
     expect(useStyleStore.getState().selectedId).toBe('node-123')
   })
 
-  it('patches device', () => {
-    useStyleStore.getState().setHostData({ device: 'tablet' })
-    expect(useStyleStore.getState().device).toBe('tablet')
+  it('patches activeBreakpoint', () => {
+    useStyleStore.getState().setHostData({ activeBreakpoint: 'tablet' })
+    expect(useStyleStore.getState().activeBreakpoint).toBe('tablet')
   })
 
   it('patches historyTick', () => {
@@ -67,16 +67,16 @@ describe('setHostData — data fields', () => {
   })
 
   it('patches multiple fields in one call', () => {
-    useStyleStore.getState().setHostData({ projectPath: '/foo', device: 'mobile', historyTick: 3 })
+    useStyleStore.getState().setHostData({ projectPath: '/foo', activeBreakpoint: 'mobile', historyTick: 3 })
     const s = useStyleStore.getState()
     expect(s.projectPath).toBe('/foo')
-    expect(s.device).toBe('mobile')
+    expect(s.activeBreakpoint).toBe('mobile')
     expect(s.historyTick).toBe(3)
   })
 
   it('does not clobber untouched fields', () => {
     useStyleStore.getState().setHostData({ projectPath: '/foo' })
-    useStyleStore.getState().setHostData({ device: 'tablet' })
+    useStyleStore.getState().setHostData({ activeBreakpoint: 'tablet' })
     expect(useStyleStore.getState().projectPath).toBe('/foo')
   })
 })
@@ -180,7 +180,7 @@ describe('setHostData — no-op coalescing', () => {
     const unsub = useStyleStore.subscribe(listener)
     listener.mockClear()
 
-    useStyleStore.getState().setHostData({ projectPath: '/new', device: 'mobile' })
+    useStyleStore.getState().setHostData({ projectPath: '/new', activeBreakpoint: 'mobile' })
     expect(listener).toHaveBeenCalledTimes(1)
 
     unsub()

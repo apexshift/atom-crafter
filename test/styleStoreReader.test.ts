@@ -36,7 +36,7 @@ describe('styleStoreReader', () => {
     let notified = 0
     const off = styleStoreReader.subscribe(() => { notified += 1 })
     write({ selectedId: 'a' })
-    write({ device: 'tablet' })
+    write({ activeBreakpoint: 'tablet' })
     write({ projectPath: '/p' })
     await settle()
     expect(notified).toBe(1)

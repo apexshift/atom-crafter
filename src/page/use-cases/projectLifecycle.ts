@@ -10,7 +10,7 @@ export type LoadProjectDeps = {
   showToast: (msg: string, kind?: string) => void;
   setBusy: (msg: string | null) => void;
   startPreview: (path: string) => Promise<void>;
-  setDevice: (d: string) => void;
+  setActiveBreakpoint: (id: string) => void;
   setManagerView: (panel: string, view: string) => void;
   onTrailingSlash: (s: string) => void;
 };
@@ -28,7 +28,7 @@ export async function loadProject(
     projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
   usePageStore.getState().setProject({ path: projectPath, name });
   deps.setManagerView('manager', 'navigator');
-  deps.setDevice('desktop');
+  deps.setActiveBreakpoint('desktop');
   ipc.recents.add(projectPath);
 
   const result = await usePageStore.getState().rescan(projectPath, deps.onTrailingSlash);

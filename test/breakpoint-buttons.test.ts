@@ -2,7 +2,7 @@
 //
 // Buttons are now generated from the project's own breakpoint list
 // (atomcrafter.breakpoints.json, read into the `breakpoints` prop) rather than a
-// hardcoded DEVICES array — devicesFor() maps each breakpoint id to a
+// hardcoded BREAKPOINT_BUTTONS array — breakpointButtonsFor() maps each breakpoint id to a
 // registry command id and icon, so a button and the style panel's
 // equivalently-named breakpoint always resolve to the same width. These
 // tests are intentionally static — they read the source rather than mounting
@@ -31,18 +31,18 @@ const BREAKPOINT_COMMAND_IDS = [
 ] as const;
 
 describe('breakpoint buttons — generated from the shared breakpoint list', () => {
-  test('there is no hardcoded DEVICES array of breakpoint widths', () => {
+  test('there is no hardcoded BREAKPOINT_BUTTONS array of breakpoint widths', () => {
     // The old format: a literal array of { key, commandId, Icon, width, from }
     // entries. Buttons now come from mapping over the `breakpoints` prop.
-    expect(PREVIEW_PANE).not.toMatch(/const DEVICES = \[/);
-    expect(PREVIEW_PANE).toMatch(/function devicesFor\(breakpoints(?::\s*Breakpoint\[\])?\)/);
-    expect(PREVIEW_PANE).toContain('const DEVICES = React.useMemo(() => devicesFor(breakpoints)');
+    expect(PREVIEW_PANE).not.toMatch(/const BREAKPOINT_BUTTONS = \[/);
+    expect(PREVIEW_PANE).toMatch(/function breakpointButtonsFor\(breakpoints(?::\s*Breakpoint\[\])?\)/);
+    expect(PREVIEW_PANE).toContain('const BREAKPOINT_BUTTONS = React.useMemo(() => breakpointButtonsFor(breakpoints)');
   });
 
-  test('every default breakpoint id maps to a command in devicesFor', () => {
+  test('every default breakpoint id maps to a command in breakpointButtonsFor', () => {
     const metaBlock = PREVIEW_PANE.slice(
       PREVIEW_PANE.indexOf('BREAKPOINT_META'),
-      PREVIEW_PANE.indexOf('CANVAS_DEVICE'),
+      PREVIEW_PANE.indexOf('ALL_BREAKPOINTS_BUTTON'),
     );
     for (const bp of DEFAULT_BREAKPOINTS) {
       expect(metaBlock).toContain(bp.id);
@@ -76,7 +76,7 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
   });
 
   test('a breakpoint button and the style panel resolve to the identical width', () => {
-    // devicesFor() pins a button's canvas width to the breakpoint's own
+    // breakpointButtonsFor() pins a button's canvas width to the breakpoint's own
     // maxWidth — the same number native-styles.ts turns into that
     // breakpoint's `(max-width: …)` media query. One field, not two.
     expect(PREVIEW_PANE).toMatch(/width:\s*bp\.maxWidth/);
@@ -86,23 +86,23 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
     expect(PREVIEW_PANE).toContain('ShortcutTooltip');
     expect(PREVIEW_PANE).toContain('FloatingDelayGroup');
     // Both must appear inside the device-btns render, not just as imports.
-    const deviceBtnsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
-    expect(deviceBtnsBlock).toContain('ShortcutTooltip');
-    expect(deviceBtnsBlock).toContain('FloatingDelayGroup');
+    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
+    expect(buttonsBlock).toContain('ShortcutTooltip');
+    expect(buttonsBlock).toContain('FloatingDelayGroup');
   });
 
   test('tooltips open below the buttons (horizontal toolbar layout)', () => {
     // The breakpoint buttons are a horizontal row — tooltips must not open to
     // the right (the left-rail default) but below, where there is space.
-    const deviceBtnsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
-    expect(deviceBtnsBlock).toContain('side="bottom"');
+    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
+    expect(buttonsBlock).toContain('side="bottom"');
   });
 
   test('the keydown matcher does not treat "no shortcut matched" as a hit', () => {
     // A project-defined breakpoint (#211) has commandId: null (no registry
     // command to reserve). matchEvent also returns null for the vast
     // majority of keydown events — anything that isn't a registered
-    // shortcut. Without an explicit early return, `DEVICES.find(d =>
+    // shortcut. Without an explicit early return, `BREAKPOINT_BUTTONS.find(d =>
     // d.commandId === cmd)` matches null against null and silently
     // switches the canvas to that breakpoint on almost every keypress.
     const onKeyStart = PREVIEW_PANE.search(/const onKey = \(e(?::\s*KeyboardEvent)?\)\s*=>\s*\{/);

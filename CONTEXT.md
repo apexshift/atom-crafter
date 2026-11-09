@@ -189,13 +189,13 @@ cascades from it; any breakpoint can be base, not only the widest. A non-base
 breakpoint may be **paused**: its authored values stay in the compiled style model,
 but its `@media` block is skipped on regenerate until it is unpaused.
 
-The codebase calls this a *device* (`DEVICES`, `selectDevice`, `.device-btns`), and that
-word is **not** the one to use, in deliberate exception to the rule that the app's own
-vocabulary wins. Showing every width at once is not a device, so the "all" choice has
-to be described as something other than what the others are; *breakpoint* covers all of
-them, and matches the CSS bands the choices actually are. Distinct from the **active
-breakpoint**, the canvas's own state, and from the **canvas**, the region of the UI,
-whatever breakpoint it's showing. See
+The code says *breakpoint* too (`activeBreakpoint`, `setActiveBreakpoint`,
+`selectActiveBreakpoint`); only the legacy CSS class `.device-btns` still says *device*,
+and that word is **not** the one to use. Showing every width at once is not a device, so
+the "all" choice has to be described as something other than what the others are;
+*breakpoint* covers all of them, and matches the CSS bands the choices actually are.
+Distinct from the **active breakpoint**, the canvas's own state, and from the
+**canvas**, the region of the UI, whatever breakpoint it's showing. See
 [Breakpoint versatility](https://github.com/apexshift/atom-crafter/issues/193).
 _Avoid_: device, viewport, screen size, canvas (the region, not the width)
 
@@ -204,7 +204,11 @@ Which of the project's breakpoints the editing canvas is currently rendering, or
 — a canvas view mode showing every breakpoint at once, not a breakpoint in its own
 right. The canvas's own state, not the project's: switching it changes what the editor
 shows, never what is written to disk. Distinct from **breakpoint**, the project-owned
-definition it's displaying one of.
+definition it's displaying one of. In code (`activeBreakpoint`) it holds a project
+breakpoint id or one of two **breakpoint view-modes**: `canvas` (All) and `custom` (a
+dragged or typed width that matches no button). View-modes are never project
+breakpoints; code reading the active breakpoint for editing falls back to the base
+breakpoint while one is showing.
 _Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
 
 **Responsive control indicator**:

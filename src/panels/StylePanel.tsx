@@ -40,7 +40,7 @@ export interface StylePanelProps {
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
-  device?: string;
+  activeBreakpoint?: string;
   breakpoints?: Breakpoint[] | null;
   pathOf?: ((nodeId: string) => string | null) | null;
   onWriteStyleNode?: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null;
@@ -59,7 +59,7 @@ export default function StylePanel({
   project,
   model,
   node,
-  device,
+  activeBreakpoint,
   breakpoints,
   pathOf,
   onWriteStyleNode,
@@ -112,7 +112,7 @@ export default function StylePanel({
     projectPath: project?.path || null,
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
-    device: device || 'desktop',
+    activeBreakpoint: activeBreakpoint || 'desktop',
     files,
     astroFiles,
     openFilePath: openFilePath || null,

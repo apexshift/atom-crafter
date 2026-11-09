@@ -22,7 +22,7 @@ export type HostData = {
   selectedId: string | null
   /** The canvas's active breakpoint: a project breakpoint id, or the
    *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
-  device: string
+  activeBreakpoint: string
   /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
   /** Component files holding a `<style is:global>` block, from
@@ -102,7 +102,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   projectPath: null,
   nodes: [],
   selectedId: null,
-  device: 'desktop',
+  activeBreakpoint: 'desktop',
   files: [],
   astroFiles: [],
   openFilePath: null,

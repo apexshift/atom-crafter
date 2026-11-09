@@ -61,8 +61,8 @@ function render(root: Root, props: Props = {}) {
           focusPath={null}
           focusOcc={null}
           focusWhole={false}
-          device="desktop"
-          onDevice={() => {}}
+          activeBreakpoint="desktop"
+          onActiveBreakpointChange={() => {}}
           breakpoints={DEFAULT_BREAKPOINTS}
           onBreakpointsChange={() => {}}
           onBreakpointSetBase={() => {}}

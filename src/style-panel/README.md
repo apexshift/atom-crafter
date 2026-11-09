@@ -59,7 +59,7 @@ The panel has one notification system for app state, the style store. There
 is no module singleton to read or subscribe to.
 
 - **Style store** ([`useStyleStore.ts`](./useStyleStore.ts), ADR-0010) — host
-  data `StylePanel` writes in (project, page model, selection, canvas device,
+  data `StylePanel` writes in (project, page model, selection, canvas active breakpoint,
   stylesheets, history tick, classes) and the one field the panel writes back,
   `differingBreakpoints`. `StylePanel` also stores the host callbacks here
   (`writeStyleNode`, `addClass`, `recordUndo`, …) through `setHostCallbacks`,

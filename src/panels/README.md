@@ -60,7 +60,7 @@ Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 
 - [PreviewPane.tsx](./PreviewPane.tsx) — hosts the live `astro dev` iframe(s), breakpoint switcher, spacing/hover overlays, zoom. Talks to the embedded preview via `canvasQuery.js` postMessage, not IPC. One of the two largest files.
 - [CanvasView.tsx](./CanvasView.tsx) — the "all breakpoints side by side" freeform pan/zoom mode; frames are view-only, sized from the project's own breakpoint list.
-- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's device button, independent of whether the Framework panel is in use.
+- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's breakpoint-manager button, independent of whether the Framework panel is in use.
 
 ## Instance props (Settings) vs. prop schema (left Prop Schema rail)
 

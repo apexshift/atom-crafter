@@ -36,7 +36,7 @@ import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
 
 function freshStore() {
   useCanvasStore.setState({
-    device: 'desktop',
+    activeBreakpoint: 'desktop',
     breakpoints: DEFAULT_BREAKPOINTS,
     renderedPaths: null,
     nodeStates: null,
@@ -58,10 +58,10 @@ afterEach(() => {
 // State mutation tests
 // ---------------------------------------------------------------------------
 
-describe('device / breakpoints', () => {
-  test('setDevice updates device', () => {
-    useCanvasStore.getState().setDevice('tablet');
-    expect(useCanvasStore.getState().device).toBe('tablet');
+describe('active breakpoint / breakpoints', () => {
+  test('setActiveBreakpoint updates activeBreakpoint', () => {
+    useCanvasStore.getState().setActiveBreakpoint('tablet');
+    expect(useCanvasStore.getState().activeBreakpoint).toBe('tablet');
   });
 
   test('setBreakpoints replaces list', () => {
