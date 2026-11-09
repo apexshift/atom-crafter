@@ -8,8 +8,9 @@ can drift.
 Two different sharing mechanisms live here, and which one a file uses matters:
 
 - **Type-only** modules (`ipcContracts.ts`, `bridgeApi.ts`, `frameworkSettings.ts`,
-  `componentProperties.ts`, `result.ts`) — imported for their types on both
-  sides; nothing at runtime depends on them crossing the process boundary.
+  `componentProperties.ts`, `cmsFieldType.ts`, `result.ts`) — imported for their
+  types on both sides; nothing at runtime depends on them crossing the process
+  boundary.
 - **Data-only** modules (`breakpoints.ts`, `shortcuts/registry.ts`) — actually
   `require()`d (main, CommonJS) and `import`ed (renderer, Vite) as the *same
   file*, deliberately placed in a top-level `shared/` rather than under
@@ -48,6 +49,10 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
   decoder checks against the runtime list. Only the kind strings are shared —
   the two node types stay separate on purpose.
+- [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
+  union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name
+  it; `src/schema/cmsSchema.ts` re-exports it alongside the inference that
+  produces it, which stays renderer-side.
 - [componentProperties.ts](./componentProperties.ts) — shared types/limits
   for the Component Properties panel (`ComponentProperty`, `PropertyEditing`,
   max name/type/description lengths), used by both the renderer panel and
@@ -71,4 +76,5 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 Don't import from `src/` into anything here — `bridgeApi.ts`'s header comment
 calls this out explicitly ("nothing at runtime — or in the type graph —
 depends on `src/`"), because `shared/` has to stay loadable from the main
-process, which never bundles the renderer.
+process, which never bundles the renderer. ESLint's `no-restricted-imports`
+enforces this for `shared/` and `electron/` (#737).

@@ -3,27 +3,14 @@
 // inferred from the data that's already in the file, so a designer can edit
 // content without knowing it's JSON.
 
+import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
+
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}|$)/;
 const COLOR_RE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type CmsFieldType =
-  | 'code'
-  | 'objects'
-  | 'object'
-  | 'list'
-  | 'boolean'
-  | 'number'
-  | 'color'
-  | 'email'
-  | 'phone'
-  | 'link'
-  | 'image'
-  | 'date'
-  | 'longtext'
-  | 'text'
-  | 'empty';
+export type { CmsFieldType };
 
 export type CmsExpr = { [EXPR_KEY]: string };
 

@@ -8,7 +8,7 @@
 
 import type { Breakpoint } from './breakpoints.ts';
 import type { FrameworkSettings } from './frameworkSettings';
-import type { CmsFieldType } from '../src/schema/cmsSchema.ts';
+import type { CmsFieldType } from './cmsFieldType.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;

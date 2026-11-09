@@ -7,7 +7,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import type { PageNode } from './wpRestClient.ts';
-import type { CmsFieldType } from '../../src/schema/cmsSchema.ts';
+import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
 
 export type { PageNode };
 

@@ -148,6 +148,26 @@ export default tseslint.config(
       ],
     },
   },
+  // ─── Layer boundary: main process and shared/ never import the renderer tree ──
+  // src/ is not in electron-builder's build.files, and shared/ must stay loadable
+  // from main (see shared/README.md). Types both sides need move to shared/ (#737).
+  {
+    files: ['electron/**/*.{ts,mjs}', 'shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Relative only, so a package subpath like `pkg/src/x` isn't caught.
+              group: ['../src/**', '../../src/**', '../../../src/**', '../../../../src/**'],
+              message: 'electron/ and shared/ must not import from src/ — move the shared type into shared/',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Legacy boundary exemptions in src/ui — explicit debt, remove as imports are refactored.
   {
     files: [
