@@ -32,7 +32,7 @@ type ParseBlocksOpts = { mdx?: boolean; imports?: PageImport[]; esm?: string[] }
 type AstroNodeInit = Omit<AstroNode, 'id'> & { id?: string };
 
 function lineAt(lines: string[], i: number): string {
-  return lineAt(lines, i) ?? '';
+  return lines[i] ?? '';
 }
 
 let nextId = 1;
