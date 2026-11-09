@@ -8,7 +8,24 @@
 
 import type { Breakpoint } from './breakpoints.ts';
 import type { FrameworkSettings } from './frameworkSettings';
-import type { CmsFieldType } from './cmsFieldType.ts';
+import type {
+  CssAddSectionEdit,
+  CssAddVariablesRequest,
+  CssMoveHeadingEdit,
+  CssMoveVariablesRequest,
+  CssMutationResult,
+  CssRemoveSectionEdit,
+  CssRenameVariablesRequest,
+  CssSectionTitleEdit,
+  CssSetVariableEdit,
+  CssVariablesRequest,
+  CssVariablesResult,
+} from './ipcContracts/css.ts';
+
+// Domain files, one per channel family that outgrew this file. Consumers
+// still import from here — this file is the inventory's single entry point.
+export type * from './ipcContracts/css.ts';
+export type * from './ipcContracts/wordpress.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -325,41 +342,6 @@ export type ContentRenamePlanResult = {
   [key: string]: unknown;
 };
 
-export type CssProjectPath = { projectPath: string };
-
-export type CssVariablesResult = {
-  files?: unknown[];
-  values?: Record<string, unknown>;
-  error?: string | null;
-  [key: string]: unknown;
-};
-
-/** Domain result from css:* mutation handlers — promoted from electron/cssVars.ts (#688 D6b). */
-export type CssMutationOk = {
-  ok: true;
-  /** The file no longer says what the panel was showing; offsets are void. */
-  stale?: boolean;
-  changed?: boolean;
-  name?: string;
-  title?: string;
-  files?: number;
-  occurrences?: number;
-  error?: undefined;
-};
-export type CssMutationFail = {
-  ok: false;
-  stale?: boolean;
-  error: string;
-  changed?: undefined;
-  name?: undefined;
-  title?: undefined;
-  files?: undefined;
-  occurrences?: undefined;
-};
-export type CssMutationResult = CssMutationOk | CssMutationFail;
-/** css:variables takes the project path for symmetry; the handler reads requireRoot(). */
-export type CssVariablesRequest = string | undefined;
-
 export type StyleFileInfo = {
   path: string;
   rel?: string;
@@ -505,158 +487,3 @@ export type ComponentUsageKind = 'page' | 'layout' | 'component' | 'file';
 export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsageKind; count: number };
 export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
 export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };
-
-// CSS edit envelopes — the only declaration; electron/cssVars.ts imports these (#688 D6b).
-// #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
-export type CssSetVariableEdit = {
-  file: string;
-  valueStart: number;
-  valueEnd: number;
-  expect?: string;
-  value: string;
-};
-export type CssAddVariableEdit = {
-  file: string;
-  selector: string;
-  name: string;
-  value?: string;
-  after?: string;
-};
-export type CssMoveVariableEdit = {
-  file: string;
-  selector: string;
-  name: string;
-  target?: string | null;
-  at?: number;
-};
-export type CssMoveSectionEdit = {
-  file: string;
-  selector: string;
-  names: string[];
-  target?: string | null;
-};
-export type CssSectionTitleEdit = {
-  file: string;
-  start: number;
-  end: number;
-  expect?: string;
-  title?: string;
-};
-export type CssRemoveSectionEdit = {
-  file: string;
-  start: number;
-  end: number;
-  expect?: string;
-};
-export type CssMoveHeadingEdit = {
-  file: string;
-  selector: string;
-  start: number;
-  end: number;
-  expect?: string;
-  before?: string | null;
-};
-export type CssAddSectionEdit = {
-  file: string;
-  selector: string;
-  title?: string;
-  before?: string;
-  at?: number;
-};
-export type CssRenameVariablesPair = { from: string; to: string };
-export type CssMoveVariablesRequest = CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> };
-export type CssAddVariablesRequest = CssProjectPath & { adds: CssAddVariableEdit[] };
-export type CssRenameVariablesRequest = CssProjectPath & { renames?: CssRenameVariablesPair[] | null };
-
-// WordPress connector
-export type WpContentTypeRef = { restBase: string; label: string };
-
-export type WpFieldNamespace = 'core' | 'acf';
-
-export type WpFieldMapping = {
-  key: string;
-  namespace: WpFieldNamespace;
-  type: Exclude<CmsFieldType, 'code'>;
-  label: string;
-  included: boolean;
-};
-
-export type WpCollectionSchema = {
-  mappings: WpFieldMapping[];
-  inferredAt: string; // ISO 8601 timestamp
-};
-
-export type PageNode = {
-  id: number;
-  slug: string;
-  title: string;
-  link: string;
-  parent: number;
-  children: PageNode[];
-};
-
-export type WpTestRequest = { url: string };
-export type WpTestResult =
-  | { ok: true; contentTypes: WpContentTypeRef[] }
-  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
-
-export type WpSaveRequest = {
-  id?: string | null;
-  url: string;
-  label?: string;
-  contentTypes: WpContentTypeRef[];
-};
-
-export type WpOkResult = { ok: true };
-
-export type WpIdRequest = { id: string };
-
-export type WpSyncResult =
-  | { ok: true; contentTypes: WpContentTypeRef[] }
-  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' };
-
-export type WpCollectionGroup = {
-  name: string;
-  restBase: string;
-  items: Record<string, unknown>[];
-};
-
-export type WpEntriesRequest = { sourceId: string; restBase: string };
-
-export type WpCollectionsResult = { entries: Record<string, unknown>[]; total: number };
-
-export type WpSourceEntry = {
-  id: string;
-  type: 'wordpress';
-  url: string;
-  label?: string;
-  enabled?: boolean;
-  contentTypes: WpContentTypeRef[];
-  pages?: PageNode[];
-  schemas?: Record<string, WpCollectionSchema>;
-};
-
-export type WpSourcesResult = {
-  version: 1;
-  sources: WpSourceEntry[];
-};
-
-export type WpScaffoldProjectRequest = {
-  name: string;
-  parentPath: string;
-  url: string;
-  contentTypes: WpContentTypeRef[];
-};
-
-export type WpScaffoldProjectResult = {
-  ok: true;
-  projectPath: string;
-};
-
-export type WpInferSchemaRequest = { sourceId: string; restBase: string };
-
-export type WpInferSchemaResult =
-  | { ok: true; schema: WpCollectionSchema }
-  | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' | 'no-entries' };
-
-export type WpSaveSchemaRequest = { sourceId: string; restBase: string; schema: WpCollectionSchema };

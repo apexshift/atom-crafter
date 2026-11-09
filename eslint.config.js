@@ -126,6 +126,7 @@ export default tseslint.config(
       'electron/morphClient.ts',
       'electron/terminal.ts',
       'electron/markdownParser.ts',
+      'electron/canvas/canvasDomEngine.ts', // ~2000 lines; decomposition: #746
       // test files over their respective limits
       'test/component-create.test.ts',
       'test/component-properties-panel.test.tsx',

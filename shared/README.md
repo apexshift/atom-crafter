@@ -30,6 +30,12 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   describe how the renderer wraps a call, and live in `src/ipc/ipc.ts`.
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `AvbBridge`'s `Invoke<C>` methods all key off it.
+  Channel families too big to sit inline live in
+  [ipcContracts/](./ipcContracts/) — [css.ts](./ipcContracts/css.ts)
+  (`css:*` variables and edit envelopes) and
+  [wordpress.ts](./ipcContracts/wordpress.ts) (`wp:*` connector) — and are
+  re-exported from `ipcContracts.ts`. Always import from `ipcContracts.ts`;
+  the domain files are where a type is *declared*, not where it's consumed.
 - [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`AvbBridge`) the preload
   script implements (`electron/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
