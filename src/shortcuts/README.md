@@ -92,6 +92,9 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
   by id in `BY_ID` and throws on an unknown id rather than rendering a blank
   tooltip. It is a consumer of the generic [`../ui/Tooltip.tsx`](../ui/Tooltip.tsx),
   the app's one tooltip, which knows nothing of the registry.
+  `tooltipTimings.ts` is the timing source for **every** tip in the app, not
+  just shortcut ones: Tooltip's own defaults, the "?" hint delay and the
+  instant status-tip delay live there. Don't pass a literal `delay` (F2 #751).
 
 ## Non-obvious conventions / gotchas
 

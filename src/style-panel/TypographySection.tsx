@@ -1,18 +1,17 @@
 import Button from '../ui/Button.tsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
-import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import useScrub from './components/useScrub'
 import { ShadowNum, ShadowColorRow } from './ShadowFields'
 import { handleArrowStep } from './lib/number-step'
-import { panelBounds } from './lib/panel-box'
 import { getProjectFontFamilies } from './lib/embed-sources'
 import { parseShadows, serializeShadows, blankShadow, shadowLabel, type Shadow } from './lib/text-shadow'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
@@ -26,7 +25,7 @@ import { useComputedChoice, useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
 import { useHostReader } from './styleStoreReader'
 import {
-  ChevronDownIcon, MoreIcon, CloseIcon, PlusIcon,
+  MoreIcon, CloseIcon, PlusIcon,
   TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, TextAlignJustifyIcon,
   DecorNoneIcon, DecorStrikethroughIcon, DecorUnderlineIcon, DecorOverlineIcon,
   FontStyleRegularIcon, FontStyleItalicIcon,
@@ -473,175 +472,6 @@ function WeightField({ read, busy, setProp, clearProp, liveSetProp, onProvenance
   )
 }
 
-// ─────────────────────────── Segmented bar (align / decor) ───────────────────────────
-
-export type Seg = { value: string; icon: ReactNode; label: string }
-
-function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`u-segmented-menu-item${selected ? ' is-selected' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
-
-// A segmented icon bar + a dropdown arrow whose menu offers Custom; a free value
-// (anything outside the segments) shows an editable field. Used for DecorRow
-// where the authored value is a shorthand facet, not the raw CSS value.
-export function SegBar({ segs, current, ariaLabel, prop, busy, onCommit, onLiveCommit, onClear }: {
-  segs: readonly Seg[]
-  /** The resolved value, already defaulted to a concrete segment when unset. */
-  current: string
-  ariaLabel: string
-  /** The CSS property being edited — filters the custom-value variable picker. */
-  prop: string
-  busy: boolean
-  onCommit: (value: string, important: boolean) => void
-  onLiveCommit: (value: string, important: boolean) => void
-  onClear: () => void
-}) {
-  const supported = new Set(segs.map((s) => s.value))
-  const [forceCustom, setForceCustom] = useState(false)
-  const [seed, setSeed] = useState<string | null>(null)
-  const customMode = forceCustom || !supported.has(current)
-  const [open, setOpen] = useState(false)
-  const [dropUp, setDropUp] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-  const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
-  const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
-  const [animated, setAnimated] = useState(false)
-
-  const selectedIndex = customMode ? -1 : segs.findIndex(s => s.value === current)
-
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
-    if (!root || !button) { setIndicator(null); return }
-    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [selectedIndex, segs.length])
-
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setAnimated(true))
-    return () => window.cancelAnimationFrame(id)
-  }, [])
-
-  useEffect(() => {
-    if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the segmented bar's Custom menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  // Keep the (right-anchored) dropdown inside the panel: shift it right when its left
-  // edge would run off (a narrow column), and flip it above when it would overflow the
-  // bottom. Mirrors FieldLabel's menu clamp.
-  useLayoutEffect(() => {
-    const el = menuRef.current
-    const root = rootRef.current
-    if (!open || !el || !root) return
-    const margin = 8
-    const bounds = panelBounds(root)
-    const rootRect = root.getBoundingClientRect()
-    const naturalLeft = rootRect.right - el.offsetWidth
-    const naturalRight = rootRect.right
-    const shift = naturalLeft < bounds.left + margin ? (bounds.left + margin) - naturalLeft
-      : naturalRight > bounds.right - margin ? (bounds.right - margin) - naturalRight
-        : 0
-    el.style.transform = shift ? `translateX(${shift}px)` : ''
-    const overflowsBelow = rootRect.bottom + el.offsetHeight + margin > bounds.bottom
-    setDropUp(overflowsBelow && rootRect.top - bounds.top > bounds.bottom - rootRect.bottom)
-  }, [open, customMode])
-
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) {
-      wantFocus.current = false
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [customMode, busy])
-
-  // Always commit — `current` may be inherited, so clicking the shown segment
-  // must still apply it to the picked selector (turning it blue).
-  const pick = (next: string) => { setForceCustom(false); setSeed(null); setOpen(false); onCommit(next, false) }
-  const enterCustom = () => { setOpen(false); wantFocus.current = true; setForceCustom(true); setSeed('unset'); onCommit('unset', false) }
-  const commitCustom = (value: string, important: boolean) => {
-    setSeed(null)
-    if (supported.has(value.trim().toLowerCase())) setForceCustom(false)
-    onCommit(value, important)
-  }
-  const clearCustom = () => { setForceCustom(false); setSeed(null); onClear() }
-
-  return (
-    <div ref={rootRef} className={`u-segmented${customMode ? ' is-custom' : ''}`} role="group" aria-label={ariaLabel}>
-      <span
-        className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
-        aria-hidden="true"
-        style={indicator ? { transform: `translateX(${indicator.x}px)`, width: `${indicator.width}px` } : { opacity: 0 }}
-      />
-      {customMode ? (
-        <LiveInput
-          value={seed ?? current}
-          busy={busy}
-          placeholder="custom value"
-          ariaLabel={ariaLabel}
-          className="u-segmented-input"
-          prop={prop}
-          inputRef={inputRef}
-          onCommit={commitCustom}
-          onLiveCommit={onLiveCommit}
-          onClear={clearCustom}
-        />
-      ) : (
-        segs.map((seg, index) => (
-          <button
-            key={seg.value}
-            ref={(el) => { buttonsRef.current[index] = el }}
-            type="button"
-            role="radio"
-            aria-checked={current === seg.value}
-            className={`u-segmented-button${current === seg.value ? ' is-selected' : ''}`}
-            disabled={busy}
-            aria-label={seg.label}
-            title={seg.label}
-            onClick={() => pick(seg.value)}
-          >
-            {seg.icon}
-          </button>
-        ))
-      )}
-      <button
-        type="button"
-        className="u-segmented-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`More ${ariaLabel} options`}
-        disabled={busy}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ChevronDownIcon />
-      </button>
-      {open ? (
-        <div ref={menuRef} className={`u-segmented-menu${dropUp ? ' is-up' : ''}`} role="menu">
-          {customMode
-            ? segs.map((seg) => <MenuItem key={seg.value} label={seg.label} selected={current === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
 const ALIGN_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
   { value: 'left',    label: <TextAlignLeftIcon />,    ariaLabel: 'Left',    menuLabel: 'Left'    },
   { value: 'center',  label: <TextAlignCenterIcon />,  ariaLabel: 'Center',  menuLabel: 'Center'  },
@@ -671,11 +501,11 @@ function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, o
   )
 }
 
-const DECOR_SEGS: readonly Seg[] = [
-  { value: 'none', icon: <DecorNoneIcon />, label: 'None' },
-  { value: 'line-through', icon: <DecorStrikethroughIcon />, label: 'Strikethrough' },
-  { value: 'underline', icon: <DecorUnderlineIcon />, label: 'Underline' },
-  { value: 'overline', icon: <DecorOverlineIcon />, label: 'Overline' },
+const DECOR_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',         label: <DecorNoneIcon />,          ariaLabel: 'None',          menuLabel: 'None'          },
+  { value: 'line-through', label: <DecorStrikethroughIcon />, ariaLabel: 'Strikethrough', menuLabel: 'Strikethrough' },
+  { value: 'underline',    label: <DecorUnderlineIcon />,     ariaLabel: 'Underline',     menuLabel: 'Underline'     },
+  { value: 'overline',     label: <DecorOverlineIcon />,      ariaLabel: 'Overline',      menuLabel: 'Overline'      },
 ]
 const DECOR_KEYWORDS = ['underline', 'overline', 'line-through', 'none']
 
@@ -692,6 +522,12 @@ function DecorRow(props: Props) {
   // the divider style/color live in the "…" popover, so picking a segment recomposes
   // the shorthand while preserving any style/color already set.
   const current = parts.lines.length ? (LINE_ORDER.find((l) => parts.lines.includes(l)) ?? 'none') : 'none'
+  // A value with no line, style or explicit `none` (unset, var(), …) is shown as
+  // itself in the custom field rather than as the None segment.
+  const custom = !!raw.trim() && !parts.lines.length && !parts.style && !/\bnone\b/i.test(raw)
+  // Set on another selector → show it but leave the value empty, so clicking the
+  // shown segment still writes it to the picked selector.
+  const setOnPicked = ['text-decoration', 'text-decoration-line'].some((p) => read(p)?.source === 'selected')
   const writeLine = (value: string, important: boolean, live: boolean) => {
     const put = live ? liveSetProp : setProp
     const low = value.trim().toLowerCase()
@@ -703,12 +539,17 @@ function DecorRow(props: Props) {
     <div className="embed-editor_size-row embed-editor_more-row">
       <PropLabel label="Decor" prop="text-decoration" d={d} contributors={read('text-decoration')?.contributors ?? []} busy={busy} onClear={() => clearProp(['text-decoration', 'text-decoration-line'])} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
       <div className="embed-editor_more-control">
-        <SegBar
-          segs={DECOR_SEGS}
-          current={current}
-          ariaLabel="Text decoration"
+        <SegmentedControl
+          variant="field"
+          options={DECOR_OPTIONS}
+          value={setOnPicked ? (custom ? raw : current) : ''}
+          // The bar shows the line facet only; !important is not part of it (as before).
+          important={false}
+          fallback={current}
           prop="text-decoration"
+          variablePicker
           busy={busy}
+          ariaLabel="Text decoration"
           onCommit={(value, important) => writeLine(value, important, false)}
           onLiveCommit={(value, important) => writeLine(value, important, true)}
           onClear={() => clearProp(['text-decoration', 'text-decoration-line'])}

@@ -11,7 +11,7 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import Select, { type SelectOption } from '../ui/Select'
 import DragSlider from './components/DragSlider'
 import LiveInput from './components/LiveInput'
-import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../ui/SegmentedControl'
 import useScrub from './components/useScrub'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'

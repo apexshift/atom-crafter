@@ -1,6 +1,7 @@
 import './FluidBadge.css';
 import React from 'react';
 import Tooltip from './Tooltip.tsx';
+import { TOOLTIP_INSTANT_DELAY } from '../shortcuts/tooltipTimings.ts';
 import { ErrorIcon, WarningIcon } from '../icons/index.ts';
 import type { FluidCheck } from '../tokens/fluid.ts';
 
@@ -59,7 +60,7 @@ export default function FluidBadge({ fluid }: FluidBadgeProps): React.JSX.Elemen
   );
 
   return (
-    <Tooltip content={tipContent} side="left" align="center" delay={0}>
+    <Tooltip content={tipContent} side="left" align="center" delay={TOOLTIP_INSTANT_DELAY}>
       {badge}
     </Tooltip>
   );

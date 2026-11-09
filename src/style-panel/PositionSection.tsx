@@ -13,7 +13,7 @@ import VariableConnect from './VariableConnect'
 import { SpacingFill, useSpacingBox } from './SpacingBox'
 import { handleArrowStep } from './lib/number-step'
 import type { ResolvedProp } from './lib/resolved'
-import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import { commitInPlace } from './lib/commit-in-place'
 
 // The Position section: a position-type dropdown (with a Custom escape hatch), an

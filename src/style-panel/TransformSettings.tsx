@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 import DragSlider from './components/DragSlider'
 import { PositionGrid, NumField } from './components/PositionGrid'
 import FieldLabel from './components/FieldLabel'

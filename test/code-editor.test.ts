@@ -12,7 +12,9 @@ import { describe, test, expect } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-const src = fs.readFileSync(path.join(ROOT, 'src/ui/CodeEditor.tsx'), 'utf8');
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const src = read('src/ui/CodeEditor.tsx');
+const themeSrc = read('src/ui/codeTheme.ts');
 
 describe('CodeEditor — props seam', () => {
   test('exports CodeEditorTokenHighlight type', () => {
@@ -42,15 +44,32 @@ describe('CodeEditor — props seam', () => {
 
   test('theme uses no raw colour literals', () => {
     // Extract the appTheme block — from its opening call to the closing dark: true mark
-    const themeStart = src.indexOf('export const appTheme = EditorView.theme(');
-    const themeEnd = src.indexOf('{ dark: true }', themeStart) + '{ dark: true }'.length;
-    const themeBlock = src.slice(themeStart, themeEnd);
+    const themeStart = themeSrc.indexOf('export const appTheme = EditorView.theme(');
+    const themeEnd = themeSrc.indexOf('{ dark: true }', themeStart) + '{ dark: true }'.length;
+    const themeBlock = themeSrc.slice(themeStart, themeEnd);
 
     const hexColors = [...themeBlock.matchAll(/'#[0-9a-fA-F]{3,8}'/g)].map((m) => m[0]);
     expect(hexColors, ['appTheme has no raw hex colours — all via tokens', hexColors.join(', ')].filter(Boolean).join('\n    ')).toEqual([]);
 
     const rgbaColors = [...themeBlock.matchAll(/rgba?\([^)]+\)/g)].map((m) => m[0]);
     expect(rgbaColors, ['appTheme has no raw rgba() colours — all via tokens', rgbaColors.join(', ')].filter(Boolean).join('\n    ')).toEqual([]);
+  });
+
+  test('the theme and highlight have one home every editor imports from (#752)', () => {
+    expect(/export const appTheme = EditorView\.theme\(/.test(themeSrc), 'codeTheme.ts defines appTheme').toBe(true);
+    expect(/export const appHighlight = syntaxHighlighting\(/.test(themeSrc), 'codeTheme.ts defines appHighlight').toBe(true);
+    for (const file of ['src/ui/CodeEditor.tsx', 'src/ui/Code.tsx', 'src/ui/ExprInput.tsx', 'src/ui/StyleEditor.tsx']) {
+      const s = read(file);
+      expect(/import \{[^}]*appTheme[^}]*appHighlight[^}]*\} from '\.\/codeTheme(\.ts|\.js)?'/.test(s), `${file} imports the theme from codeTheme`).toBe(true);
+      expect(/EditorView\.theme\(|HighlightStyle\.define\(/.test(s), `${file} defines no theme or highlight of its own`).toBe(false);
+      expect(/var\(--color-code-/.test(s), `${file} copies no token colours`).toBe(false);
+    }
+    for (const file of ['src/ui/Code.tsx', 'src/ui/ExprInput.tsx', 'src/ui/StyleEditor.tsx']) {
+      expect(/from '\.\/CodeEditor/.test(read(file)), `${file} does not reach into CodeEditor for chrome`).toBe(false);
+    }
+    const clip = read('src/style-panel/clip-path/ClipPath.tsx');
+    expect(/from '\.\.\/\.\.\/ui\/CodeEditor(\.tsx|\.jsx)?'/.test(clip), 'ClipPath uses the shared primitive').toBe(true);
+    expect(/EditorView\.theme\(|HighlightStyle\.define\(|new EditorView\(/.test(clip), 'ClipPath adds no bootstrap of its own').toBe(false);
   });
 
   test('Compartment from @codemirror/state can hold read-only facets', () => {

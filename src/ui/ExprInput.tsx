@@ -12,7 +12,7 @@ import { EditorState, StateEffect, StateField, type Extension } from '@codemirro
 import { javascript } from '@codemirror/lang-javascript';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
-import { appTheme, appHighlight } from './CodeEditor.jsx';
+import { appTheme, appHighlight } from './codeTheme.ts';
 
 export interface ExprChipRange {
   from: number;

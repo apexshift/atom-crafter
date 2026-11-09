@@ -2,7 +2,7 @@
 // Reuses the shared SegmentedControl chrome; placed immediately after the
 // site title.
 
-import SegmentedControl from "../style-panel/components/SegmentedControl.tsx";
+import SegmentedControl from "../ui/SegmentedControl.tsx";
 import type { EditorMode } from "./ideModeController.ts";
 
 const OPTIONS = [

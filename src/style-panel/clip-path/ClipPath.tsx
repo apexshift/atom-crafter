@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CodeEditor, { type CodeEditorTokenHighlight } from '../../ui/CodeEditor'
-import SegmentedControl from '../components/SegmentedControl'
+import SegmentedControl from '../../ui/SegmentedControl'
+import Select, { type SelectOption } from '../../ui/Select'
+import PropDocHint from '../../ui/PropDocHint'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
-import { RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
+import { RefreshIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
 import {
   clampValue,
   type ClipShape,
@@ -1414,8 +1416,16 @@ function clipPathShortcutGroups(shape: ClipShape, shapeFitMode: ShapeFitMode): S
   return groups
 }
 
-function presetOptionId(name: string) {
-  return `clip-path_preset-option-${name.toLowerCase().replace(/\s+/g, '-')}`
+const PRESET_OPTIONS: SelectOption<string>[] = PRESET_NAMES.map((name) => ({
+  value: name,
+  label: name,
+  icon: <PresetIcon shape={PRESETS[name]} />,
+}))
+
+/** True when keyboard focus sits in an open option list (the preset Select),
+    whose arrow keys must not also nudge the selected handle. */
+function isInListbox(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest('[role="listbox"]'))
 }
 
 function cssUnitPx(unit: string, axis: 'x' | 'y', canvas: HTMLElement) {
@@ -2095,14 +2105,12 @@ export default function ClipPath({ value, onApply, onClear }: {
   const [shape, setShape] = useState<ClipShape>(initialShape)
   const [codeValue, setCodeValue] = useState(() => formatCodeValue(initialShape))
   const [activePreset, setActivePreset] = useState<string>(() => matchPreset(initialShape) || NONE_PRESET)
-  const [isPresetOpen, setIsPresetOpen] = useState(false)
   const [isCodeTransitioning, setIsCodeTransitioning] = useState(false)
   const [circleRadiusAngle, setCircleRadiusAngle] = useState(0)
   const [selectedHandle, setSelectedHandle] = useState<HandleTarget | null>(null)
   const [selectedCodeHandles, setSelectedCodeHandles] = useState<HandleTarget[]>([])
   const [isShapeTransformSelected, setIsShapeTransformSelected] = useState(false)
   const [activeInsetModifierMode, setActiveInsetModifierMode] = useState<InsetModifierMode>('single')
-  const [activePresetIndex, setActivePresetIndex] = useState(() => PRESET_NAMES.indexOf(matchPreset(initialShape) || NONE_PRESET))
   const [handleBounds, setHandleBounds] = useState<CanvasHandleBounds | null>(null)
   const [canvasSize, setCanvasSize] = useState<CanvasSize | null>(null)
   const [polygonPointColors, setPolygonPointColors] = useState<string[]>([])
@@ -2122,11 +2130,6 @@ export default function ClipPath({ value, onApply, onClear }: {
   const canvasRef = useRef<HTMLDivElement | null>(null)
   const clipPathLabelRef = useRef<HTMLDivElement | null>(null)
   const shortcutHelpRef = useRef<HTMLDivElement | null>(null)
-  const presetDropdownRef = useRef<HTMLDivElement | null>(null)
-  const presetButtonRef = useRef<HTMLButtonElement | null>(null)
-  const presetListRef = useRef<HTMLDivElement | null>(null)
-  const presetTypeaheadRef = useRef('')
-  const presetTypeaheadTimerRef = useRef<number | null>(null)
   const dragTargetRef = useRef<DragTarget | null>(null)
   const polygonSelectionDragRef = useRef<PolygonSelectionDrag | null>(null)
   const shapeTransformDragRef = useRef<ShapeTransformDrag | null>(null)
@@ -2146,7 +2149,6 @@ export default function ClipPath({ value, onApply, onClear }: {
   const keyboardMoveDelayTimerRef = useRef<number | null>(null)
   const keyboardMoveTimerRef = useRef<number | null>(null)
   const polygonDisplayProjectionsRef = useRef<Map<number, PolygonDisplayProjection>>(new Map())
-  const isPresetOpenRef = useRef(false)
   const circleRadiusAngleRef = useRef(0)
   const codeChangedShapeRef = useRef(false)
   const codeTransitionTimerRef = useRef<number | null>(null)
@@ -2241,14 +2243,10 @@ export default function ClipPath({ value, onApply, onClear }: {
   shapeOffsetTopVariableNameRef.current = shapeOffsetTopVariableName
   isShapeTransformSelectedRef.current = isShapeTransformSelected
   handleBoundsRef.current = handleBounds
-  isPresetOpenRef.current = isPresetOpen
   circleRadiusAngleRef.current = circleRadiusAngle
 
   const syncPresetForShape = (next: ClipShape) => {
-    const matchedPreset = matchPreset(next)
-    const nextPreset = matchedPreset || NONE_PRESET
-    setActivePreset(nextPreset)
-    setActivePresetIndex(PRESET_NAMES.indexOf(nextPreset))
+    setActivePreset(matchPreset(next) || NONE_PRESET)
   }
 
   const syncPolygonPointColors = (colors: string[]) => {
@@ -2704,21 +2702,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     return Boolean(duplicatePolygonPoint(firstSelectedPoint.index))
   }
 
-  const closePresetDropdown = () => {
-    setIsPresetOpen(false)
-  }
-
-  const focusPresetList = () => {
-    window.requestAnimationFrame(() => presetListRef.current?.focus())
-  }
-
-  const openPresetDropdown = (index = PRESET_NAMES.indexOf(activePreset)) => {
-    const nextIndex = index >= 0 ? index : 0
-    setActivePresetIndex(nextIndex)
-    setIsPresetOpen(true)
-    focusPresetList()
-  }
-
   const choosePreset = (name: string) => {
     const preset = PRESETS[name]
     let nextPreset = preset
@@ -2749,8 +2732,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     setShape(nextPreset)
     syncPolygonPointColorsForShape(nextPreset, [])
     commit(nextPreset)
-    setIsPresetOpen(false)
-    window.requestAnimationFrame(() => presetButtonRef.current?.focus())
   }
 
   const resetEditingBreakpointClipPath = () => {
@@ -2929,11 +2910,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     applyPastedSvgClipPath(nextShape, { shapeSvgCache: nextCache, shapeFitMode: 'contain' })
   }
 
-  const moveActivePreset = (nextIndex: number) => {
-    const wrappedIndex = (nextIndex + PRESET_NAMES.length) % PRESET_NAMES.length
-    setActivePresetIndex(wrappedIndex)
-  }
-
   const guidePointForHandle = (targetShape: ClipShape, handle: HandleTarget, circleAngle = circleRadiusAngleRef.current): Point | null => {
     if (targetShape.kind === 'raw' && targetShape.editable && canvasRef.current) {
       return rawEditableHandlePoint(targetShape.editable, handle, canvasRef.current)
@@ -3027,117 +3003,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     return mergeSnapGuides(...guides)
   }
 
-  const handlePresetTypeahead = (key: string) => {
-    if (key.length !== 1) return false
-
-    if (presetTypeaheadTimerRef.current !== null) {
-      window.clearTimeout(presetTypeaheadTimerRef.current)
-    }
-
-    const query = `${presetTypeaheadRef.current}${key}`.toLowerCase()
-    presetTypeaheadRef.current = query
-    presetTypeaheadTimerRef.current = window.setTimeout(() => {
-      presetTypeaheadRef.current = ''
-      presetTypeaheadTimerRef.current = null
-    }, 700)
-
-    const startIndex = (activePresetIndex + 1) % PRESET_NAMES.length
-    const orderedNames = [...PRESET_NAMES.slice(startIndex), ...PRESET_NAMES.slice(0, startIndex)]
-    const match = orderedNames.find((name) => name.toLowerCase().startsWith(query))
-    if (!match) return true
-
-    setActivePresetIndex(PRESET_NAMES.indexOf(match))
-    return true
-  }
-
-  const onPresetButtonKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      openPresetDropdown()
-      return
-    }
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      openPresetDropdown(PRESET_NAMES.length - 1)
-      return
-    }
-
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      openPresetDropdown()
-      return
-    }
-
-    if (e.key === 'Home') {
-      e.preventDefault()
-      openPresetDropdown(0)
-      return
-    }
-
-    if (e.key === 'End') {
-      e.preventDefault()
-      openPresetDropdown(PRESET_NAMES.length - 1)
-      return
-    }
-
-    if (handlePresetTypeahead(e.key)) {
-      e.preventDefault()
-      setIsPresetOpen(true)
-      focusPresetList()
-    }
-  }
-
-  const onPresetListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      moveActivePreset(activePresetIndex + 1)
-      return
-    }
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      moveActivePreset(activePresetIndex - 1)
-      return
-    }
-
-    if (e.key === 'Home') {
-      e.preventDefault()
-      setActivePresetIndex(0)
-      return
-    }
-
-    if (e.key === 'End') {
-      e.preventDefault()
-      setActivePresetIndex(PRESET_NAMES.length - 1)
-      return
-    }
-
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      choosePreset(PRESET_NAMES[activePresetIndex])
-      return
-    }
-
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      closePresetDropdown()
-      presetButtonRef.current?.focus()
-      return
-    }
-
-    if (e.key === 'Tab') {
-      closePresetDropdown()
-      return
-    }
-
-    if (handlePresetTypeahead(e.key)) {
-      e.preventDefault()
-    }
-  }
-
   const moveHandleWithKeyboard = (handle: HandleTarget, key: string, modifiers: KeyboardModifiers) => {
     if (!isArrowKey(key)) return false
 
@@ -3218,7 +3083,7 @@ export default function ClipPath({ value, onApply, onClear }: {
   const runKeyboardMoveTick = () => {
     const handle = selectedHandleRef.current
     const shapeSelected = isShapeTransformSelectedRef.current
-    if ((!handle && !shapeSelected) || isPresetOpenRef.current) {
+    if ((!handle && !shapeSelected) || isInListbox(document.activeElement)) {
       stopKeyboardMoveLoop()
       return
     }
@@ -3484,19 +3349,6 @@ export default function ClipPath({ value, onApply, onClear }: {
   }, [])
 
   useEffect(() => {
-    if (!isPresetOpen) return
-
-    const onPointerDown = (event: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (presetDropdownRef.current?.contains(event.target as Node)) return
-      closePresetDropdown()
-    }
-
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [isPresetOpen])
-
-  useEffect(() => {
     if (!isClipPathLabelMenuOpen) return
 
     const onPointerDown = (event: MouseEvent) => {
@@ -3590,14 +3442,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     }
   }, [])
 
-  useLayoutEffect(() => {
-    if (!isPresetOpen) return
-
-    const list = presetListRef.current
-    const selectedOption = list?.querySelector<HTMLElement>('[aria-selected="true"]')
-    selectedOption?.scrollIntoView({ block: 'nearest' })
-  }, [activePreset, isPresetOpen])
-
   useEffect(() => {
     if (codeChangedShapeRef.current) {
       codeChangedShapeRef.current = false
@@ -3673,7 +3517,7 @@ export default function ClipPath({ value, onApply, onClear }: {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (handledKeyboardEventsRef.current.has(e)) return
-      if (e.metaKey || e.ctrlKey || isPresetOpenRef.current) return
+      if (e.metaKey || e.ctrlKey || isInListbox(e.target)) return
 
       const target = e.target
       const handle = selectedHandleRef.current
@@ -3771,10 +3615,6 @@ export default function ClipPath({ value, onApply, onClear }: {
   useEffect(() => {
     return () => {
       writerRef.current?.dispose()
-      if (presetTypeaheadTimerRef.current !== null) {
-        window.clearTimeout(presetTypeaheadTimerRef.current)
-        presetTypeaheadTimerRef.current = null
-      }
       if (codeTransitionTimerRef.current !== null) {
         window.clearTimeout(codeTransitionTimerRef.current)
         codeTransitionTimerRef.current = null
@@ -3784,8 +3624,6 @@ export default function ClipPath({ value, onApply, onClear }: {
   }, [])
 
   const selectedPresetShape = PRESETS[activePreset] || shape
-  const activePresetOptionName = PRESET_NAMES[activePresetIndex] || PRESET_NAMES[0]
-  const activePresetOptionId = presetOptionId(activePresetOptionName)
   const handleDisplayColorClass = (handle: HandleTarget) => {
     const codeColorClass = codeHandleColorClasses.get(handleKey(handle))
     if (codeColorClass) return codeColorClass
@@ -3858,7 +3696,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     const start = canvasPointFromClient(e.clientX, e.clientY)
     if (!start) return
 
-    closePresetDropdown()
     stopCodeTransition()
     stopKeyboardMoveLoop()
     const baseHandles = e.shiftKey
@@ -3903,7 +3740,6 @@ export default function ClipPath({ value, onApply, onClear }: {
 
     e.preventDefault()
     e.stopPropagation()
-    closePresetDropdown()
     clearPastedShapeSvgCache()
     selectHandle(null)
     stopCodeTransition()
@@ -4072,7 +3908,6 @@ export default function ClipPath({ value, onApply, onClear }: {
     <div
       className={[
         'clip-path_control-row',
-        isPresetOpen ? 'is-dropdown-open' : '',
         isClipPathLabelMenuOpen && clipPathStyleOrigin !== 'none' ? 'is-label-menu-open' : '',
         isShortcutHelpOpen ? 'is-shortcuts-open' : '',
       ].filter(Boolean).join(' ')}
@@ -4108,70 +3943,13 @@ export default function ClipPath({ value, onApply, onClear }: {
         ) : null}
       </div>
       <div className="clip-path_control-field">
-        <div className="clip-path_preset" ref={presetDropdownRef}>
-          <button
-            id="clip-path_preset-button"
-            ref={presetButtonRef}
-            type="button"
-            className="clip-path_preset-button"
-            aria-haspopup="listbox"
-            aria-expanded={isPresetOpen}
-            aria-controls="clip-path_preset-listbox"
-            aria-labelledby="clip-path_preset-label clip-path_preset-button"
-            onClick={() => {
-              if (isPresetOpen) {
-                closePresetDropdown()
-              } else {
-                setIsShortcutHelpOpen(false)
-                openPresetDropdown()
-              }
-            }}
-            onKeyDown={onPresetButtonKeyDown}
-          >
-            <span className="clip-path_preset-value">
-              <PresetIcon shape={selectedPresetShape} />
-              <span className="clip-path_preset-name">{activePreset}</span>
-            </span>
-            <ChevronDownIcon className="clip-path_preset-chevron" />
-          </button>
-
-          {isPresetOpen ? (
-            <div
-              id="clip-path_preset-listbox"
-              ref={presetListRef}
-              className="clip-path_preset-list"
-              role="listbox"
-              tabIndex={-1}
-              aria-labelledby="clip-path_preset-label"
-              aria-activedescendant={activePresetOptionId}
-              onKeyDown={onPresetListKeyDown}
-            >
-              {PRESET_NAMES.map((name, index) => {
-                const optionShape = PRESETS[name]
-                const isSelected = activePreset === name
-
-                return (
-                  <div
-                    key={name}
-                    id={presetOptionId(name)}
-                    className={[
-                      'clip-path_preset-option',
-                      index === activePresetIndex ? 'is-active' : '',
-                      isSelected ? 'is-selected' : '',
-                    ].filter(Boolean).join(' ')}
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActivePresetIndex(index)}
-                    onClick={() => choosePreset(name)}
-                  >
-                    <PresetIcon shape={optionShape} />
-                    <span className="clip-path_preset-name">{name}</span>
-                  </div>
-                )
-              })}
-            </div>
-          ) : null}
-        </div>
+        <Select
+          value={activePreset}
+          onChange={choosePreset}
+          options={PRESET_OPTIONS}
+          labelId="clip-path_preset-label"
+          className="clip-path_preset-select"
+        />
       </div>
     </div>
   )
@@ -4200,12 +3978,7 @@ export default function ClipPath({ value, onApply, onClear }: {
   const renderShapeVariableLabel = (id: string, text: string, tip: string) => (
     <div className="clip-path_label-with-help">
       <label className="clip-path_control-label" id={id}>{text}</label>
-      <span className="clip-path_label-help">
-        <button type="button" className="clip-path_label-help-button" aria-label={tip}>
-          <HelpCircleIcon className="clip-path_label-help-icon" />
-        </button>
-        <span className="clip-path_label-help-tip" aria-hidden="true">{tip}</span>
-      </span>
+      <PropDocHint text={tip} />
     </div>
   )
   const renderShapeVariableInput = (
@@ -4290,10 +4063,7 @@ export default function ClipPath({ value, onApply, onClear }: {
         aria-haspopup="dialog"
         aria-expanded={isShortcutHelpOpen}
         aria-controls="clip-path_shortcuts-popover"
-        onClick={() => {
-          closePresetDropdown()
-          setIsShortcutHelpOpen((isOpen) => !isOpen)
-        }}
+        onClick={() => setIsShortcutHelpOpen((isOpen) => !isOpen)}
       >
         <QuestionIcon className="clip-path_shortcuts-icon" />
       </button>

@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import '../../ui/SegmentedControl.css'
-import Tooltip from '../../ui/Tooltip'
-import { useHighlight } from '../lib/computed-style'
-import { ChevronDownIcon } from '../../icons/index.ts'
+import './SegmentedControl.css'
+import Tooltip from './Tooltip'
+import { useHighlight } from '../style-panel/lib/computed-style'
+import { ChevronDownIcon } from '../icons/index.ts'
+import VariableConnect from '../style-panel/VariableConnect'
+import { panelBounds } from '../style-panel/lib/panel-box'
+import { popupBox } from './Select'
 import type { ReactNode } from 'react'
 
 export type SegmentedOption<T extends string> = {
@@ -124,6 +127,9 @@ type FieldVariantProps = {
   onLiveCommit?: (value: string, important: boolean) => void
   /** Called when the user empties the custom field and blurs. */
   onClear?: () => void
+  /** Offer the project's variables on the custom field (filtered by `prop`); a
+   *  picked variable commits as the value. */
+  variablePicker?: boolean
   ariaLabel?: string
   className?: string
   widthMode?: 'fill' | 'hug'
@@ -140,7 +146,6 @@ type Props<T extends string> = BaseProps<T> | FieldVariantProps
  *
  * Pass `variant="field"` to enable the field variant: a trailing dropdown
  * gives a "Custom" escape hatch (and, while custom, a back-to-option menu).
- * Mirrors the behaviour of the standalone SegmentedField.
  */
 export default function SegmentedControl<T extends string>(props: Props<T>) {
   const isField = props.variant === 'field'
@@ -202,6 +207,8 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
 
   // ── Field-variant: dropdown + focus management ──
   const [open, setOpen] = useState(false)
+  const [dropUp, setDropUp] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const wantFocus = useRef(false)
   // eslint-disable-next-line local/no-unvalidated-assertion
@@ -220,6 +227,27 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
   }, [open])
 
 
+  // Keep the right-anchored menu (`right: 0` in SegmentedControl.css) inside the
+  // panel: shift it sideways when an edge would run off (a narrow column), and open
+  // it upwards when it would overflow the bottom and there is more room above.
+  useLayoutEffect(() => {
+    const el = menuRef.current
+    const root = rootRef.current
+    if (!open || !el || !root) return
+    const margin = 8
+    const bounds = panelBounds(root)
+    const rootRect = root.getBoundingClientRect()
+    const naturalLeft = rootRect.right - el.offsetWidth
+    const naturalRight = rootRect.right
+    const shift = naturalLeft < bounds.left + margin ? (bounds.left + margin) - naturalLeft
+      : naturalRight > bounds.right - margin ? (bounds.right - margin) - naturalRight
+        : 0
+    el.style.transform = shift ? `translateX(${shift}px)` : ''
+    // The shared above/below rule, measured against the panel rather than the window.
+    const box = popupBox({ top: rootRect.top - bounds.top, bottom: rootRect.bottom - bounds.top }, el.offsetHeight, bounds.height)
+    setDropUp(box.top === undefined)
+  }, [open, customMode])
+
   useEffect(() => {
     if (customMode && wantFocus.current && !fBusy) {
       wantFocus.current = false
@@ -233,7 +261,9 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
     // eslint-disable-next-line local/no-unvalidated-assertion
     const fp = props as FieldVariantProps
     setOpen(false)
-    if (next !== current || fp.important) fp.onCommit(next, false)
+    // Always commit: the shown value may be inherited from another selector, and
+    // clicking it should still write it to the picked one.
+    fp.onCommit(next, false)
   }
   const enterCustom = () => {
     // eslint-disable-next-line local/no-unvalidated-assertion
@@ -259,6 +289,36 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
     className,
   ].filter(Boolean).join(' ')
 
+  // Field variant, custom mode: a free-value input in place of the segments,
+  // optionally offering the project's variables.
+  let customField: ReactNode = null
+  if (isField && customMode) {
+    // eslint-disable-next-line local/no-unvalidated-assertion
+    const fp = props as FieldVariantProps
+    const input = (
+      <FieldInput
+        value={fValue}
+        important={fImportant}
+        busy={fBusy}
+        inputRef={inputRef}
+        {...(ariaLabel !== undefined ? { ariaLabel } : {})}
+        onCommit={fp.onCommit}
+        onLiveCommit={fp.onLiveCommit}
+        onClear={fp.onClear}
+      />
+    )
+    customField = fp.variablePicker ? (
+      <VariableConnect
+        ariaLabel={`Connect ${ariaLabel ?? 'value'} to a variable`}
+        disabled={fBusy}
+        prop={fp.prop}
+        onPick={(binding) => fp.onCommit(binding, false)}
+      >
+        {input}
+      </VariableConnect>
+    ) : input
+  }
+
   return (
     <div
       ref={rootRef}
@@ -277,21 +337,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
         }
       />
 
-      {isField && customMode ? (
-        <FieldInput
-          value={fValue}
-          important={fImportant}
-          busy={fBusy}
-          inputRef={inputRef}
-          {...(ariaLabel !== undefined ? { ariaLabel } : {})}
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          onCommit={(props as FieldVariantProps).onCommit}
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          onLiveCommit={(props as FieldVariantProps).onLiveCommit}
-          // eslint-disable-next-line local/no-unvalidated-assertion
-          onClear={(props as FieldVariantProps).onClear}
-        />
-      ) : (
+      {customField ?? (
         options.map((option, index) => (
           <Tooltip key={option.value} content={option.tooltip ?? null} side="top" align="center">
             <button
@@ -332,7 +378,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
           </button>
 
           {open && (
-            <div className="u-segmented-menu" role="menu">
+            <div ref={menuRef} className={`u-segmented-menu${dropUp ? ' is-up' : ''}`} role="menu">
               {customMode ? (
                 // eslint-disable-next-line local/no-unvalidated-assertion
                 (props as FieldVariantProps).options.map(o => (

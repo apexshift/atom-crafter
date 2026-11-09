@@ -1,4 +1,4 @@
-import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import { FlexRowIcon, FlexColumnIcon, FlexRowReverseIcon, FlexColumnReverseIcon } from '../icons/index.ts'
 
 // The value editor for `flex-direction`. Shows Row / Column / Row reverse / Column

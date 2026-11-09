@@ -2,7 +2,7 @@
 // queries from StyleCard's context dropdown, and the query suggestions they offer.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 
 // What somebody typed, as a query. A bare condition is the common shorthand and
 // means @media — `(width < 40em)` and `width < 40em` both do.

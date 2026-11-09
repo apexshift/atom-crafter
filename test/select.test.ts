@@ -106,6 +106,19 @@ describe('select — merged widget', () => {
     expect(trigger()?.textContent).toContain('Bravo');
   });
 
+  test('option icons show on every option and on the trigger for the selected one', async () => {
+    const iconOptions: SelectOption<string>[] = OPTIONS.map((o) => ({
+      ...o,
+      icon: React.createElement('svg', { 'data-icon': o.value }),
+    }));
+    await render(
+      React.createElement(Select, { value: 'b', options: iconOptions, onChange: () => {} }),
+    );
+    expect(trigger()?.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('b');
+    await open();
+    expect(options().map((o) => o.querySelector('[data-icon]')?.getAttribute('data-icon'))).toEqual(['a', 'b', 'c']);
+  });
+
   // ── keyboard ─────────────────────────────────────────────────────────────
 
   test('ArrowDown on the trigger opens the menu', async () => {

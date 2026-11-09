@@ -67,4 +67,37 @@ describe('TypographySection', () => {
     )
     expect(container.querySelector('[aria-label="Text align"]')).not.toBeNull()
   })
+
+  // #754: the Decor bar is the shared field-variant SegmentedControl.
+  describe('Decor bar', () => {
+    const decorBar = (container: HTMLElement) => container.querySelector<HTMLElement>('[aria-label="Text decoration"]')!
+
+    test('clicking the segment shown for a decoration set on another selector writes it to the picked one', async () => {
+      const setProp = vi.fn()
+      const inherited = { ...makeTestResolvedProp('text-decoration', 'underline'), source: 'other' as const }
+      const ctx = makeTestCtx({ setProp, read: (prop: string) => (prop === 'text-decoration' ? inherited : undefined) })
+      const { container } = render(
+        <StylePanelContext.Provider value={ctx}>
+          <TypographySection />
+        </StylePanelContext.Provider>,
+      )
+      const underline = decorBar(container).querySelector<HTMLButtonElement>('[aria-label="Underline"]')!
+      expect(underline.getAttribute('aria-checked')).toBe('true')
+      await act(async () => { underline.click() })
+      expect(setProp).toHaveBeenCalledWith('text-decoration', 'underline', false)
+    })
+
+    test('a value that is not a decoration (unset) shows in the custom field', () => {
+      const ctx = makeTestCtx({
+        read: (prop: string) => (prop === 'text-decoration' ? makeTestResolvedProp('text-decoration', 'unset') : undefined),
+      })
+      const { container } = render(
+        <StylePanelContext.Provider value={ctx}>
+          <TypographySection />
+        </StylePanelContext.Provider>,
+      )
+      const input = decorBar(container).querySelector<HTMLInputElement>('.u-segmented-input')
+      expect(input?.value).toBe('unset')
+    })
+  })
 })

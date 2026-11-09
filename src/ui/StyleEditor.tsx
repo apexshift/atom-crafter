@@ -10,7 +10,7 @@ import { EditorState } from '@codemirror/state';
 import { StreamLanguage } from '@codemirror/language';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
-import { appTheme, appHighlight } from './CodeEditor.jsx';
+import { appTheme, appHighlight } from './codeTheme.ts';
 
 type StyleModeState = { inValue: boolean; depth: number };
 

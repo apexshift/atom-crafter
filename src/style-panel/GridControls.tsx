@@ -15,7 +15,7 @@ import { GroupLabel } from './TypographySection'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
-import SegmentedControl, { type SegmentedOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../ui/SegmentedControl'
 import Tooltip from '../ui/Tooltip'
 import GridSettings from './GridSettings'
 import VariableConnect from './VariableConnect'
@@ -61,6 +61,12 @@ const GRID_SYNONYMS: Record<string, string> = {
   normal: 'stretch',
 }
 const gridKeyword = (value: string) => GRID_SYNONYMS[value] ?? value
+// A content value as the bar shows it: a preset (synonyms folded onto the grid
+// spelling) or, for anything else, the value as written.
+const contentValue = (value: string) => {
+  const keyword = gridKeyword(value.toLowerCase())
+  return GRID_CONTENT.includes(keyword) ? keyword : value
+}
 
 // Webflow's grid align glyphs keyed by grid keyword.
 const X_ALIGN_ICONS: Record<string, ReactNode> = {
@@ -103,7 +109,7 @@ const CONTENT_ROW_ICONS: Record<string, ReactNode> = {
   'space-between': <ContentSpaceBetweenRowIcon />,
   'space-around': <ContentSpaceAroundRowIcon />,
 }
-const contentOptions = (vertical: boolean): ReadonlyArray<SegmentedOption<string>> => {
+const contentOptions = (vertical: boolean): ReadonlyArray<SegmentedFieldOption> => {
   // vertical → align-content (Rows); otherwise justify-content (Columns). The tooltip
   // names the property, like Webflow ("Justify Content: Center").
   const propName = vertical ? 'Align Content' : 'Justify Content'
@@ -111,7 +117,7 @@ const contentOptions = (vertical: boolean): ReadonlyArray<SegmentedOption<string
   return GRID_CONTENT.map((v) => {
     const name = `${propName}: ${LABELS[v] ?? cap(v)}`
     const icon = icons[v] ?? (vertical ? CONTENT_ROW_ICONS['space-around'] : CONTENT_COL_ICONS['space-around'])
-    return { value: v, label: icon, ariaLabel: name, tooltip: name }
+    return { value: v, label: icon, ariaLabel: name, tooltip: name, menuLabel: LABELS[v] ?? cap(v) }
   })
 }
 
@@ -295,93 +301,6 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
       </div>
       {!customMode ? (
         <Button active={dense} disabled={busy} aria-pressed={dense} title="Dense — backfill earlier gaps in the grid" onClick={() => onSet(buildFlow(dir, !dense))} icon={<DenseIcon />} />
-      ) : null}
-    </div>
-  )
-}
-
-// The grid content control (justify-content / align-content): the preset icon
-// segments + a dropdown arrow whose menu swaps to a free-value field (a value outside
-// the presets — a CSS-wide keyword, var(), … — shows the field automatically).
-// Mirrors GridDirectionControl.
-function GridContentControl({ value, prop, vertical, ariaLabel, busy, onSet, onCommitCustom }: {
-  value: string
-  /** The property this bar edits — its computed value highlights an unset control. */
-  prop: string
-  vertical: boolean
-  ariaLabel: string
-  busy: boolean
-  onSet: (value: string) => void
-  onCommitCustom: (value: string, important: boolean) => void
-}) {
-  const cur = gridKeyword(value.trim().toLowerCase())
-  const shownContent = gridKeyword(useHighlight('', cur ? '' : prop, [...GRID_CONTENT, ...Object.keys(GRID_SYNONYMS)], 'stretch'))
-  const [forceCustom, setForceCustom] = useState(false)
-  const customMode = forceCustom || (!!cur && !GRID_CONTENT.includes(cur))
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-  const [draft, setDraft] = useState(value)
-  const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
-
-
-
-  useEffect(() => {
-    if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the grid-content menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) {
-      wantFocus.current = false
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [customMode, busy])
-
-  const enterCustom = () => { setOpen(false); setForceCustom(true); wantFocus.current = true }
-  const pickPreset = (v: string) => { setOpen(false); setForceCustom(false); onSet(v) }
-  const commitCustom = () => { const p = parseImportant(draft); if (p.value) onCommitCustom(p.value, p.important) }
-  // Unset → show stretch selected (grid's default); a known value shows itself.
-  const segValue = cur ? (GRID_CONTENT.includes(cur) ? cur : '') : shownContent
-
-  return (
-    <div ref={rootRef} className={`embed-editor_grid-dir-bar ${customMode ? 'is-custom' : ''}`}>
-      {customMode ? (
-        <input
-          ref={inputRef}
-          className="u-segmented-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onFocus={() => { focused.current = true }}
-          onBlur={() => { focused.current = false; commitCustom() }}
-          onKeyDown={(e) => { if (e.key === 'Enter') commitInPlace(e.currentTarget) }}
-          disabled={busy}
-          spellCheck={false}
-          placeholder="custom value"
-          aria-label={ariaLabel}
-        />
-      ) : (
-        <SegmentedControl value={segValue} options={contentOptions(vertical)} ariaLabel={ariaLabel} disabled={busy} onChange={onSet} />
-      )}
-      <button type="button" className="u-segmented-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`More ${ariaLabel} options`} disabled={busy} onClick={() => setOpen((v) => !v)}>
-        <ChevDown />
-      </button>
-      {open ? (
-        <div className="u-segmented-menu" role="menu">
-          {customMode
-            ? GRID_CONTENT.map((v) => (
-                <button key={v} type="button" role="menuitem" className="u-segmented-menu-item" onClick={() => pickPreset(v)}>{LABELS[v] ?? cap(v)}</button>
-              ))
-            : <button type="button" role="menuitem" className="u-segmented-menu-item" onClick={enterCustom}>Custom</button>}
-        </div>
       ) : null}
     </div>
   )
@@ -589,11 +508,14 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  const val = (prop: string) => {
+  // The declaration this row shows: the picked selector's own, else the winner's.
+  const shownDecl = (prop: string) => {
     const r = read(prop)
-    if (!r) return ''
-    return (r.source === 'selected' && r.selectedValue ? r.selectedValue.value : r.winner.value).trim()
+    if (!r) return undefined
+    return r.source === 'selected' && r.selectedValue ? r.selectedValue : r.winner
   }
+  const val = (prop: string) => shownDecl(prop)?.value.trim() ?? ''
+  const isImportant = (prop: string) => shownDecl(prop)?.important ?? false
 
   const colsRaw = val('grid-template-columns')
   const rowsRaw = val('grid-template-rows')
@@ -626,14 +548,17 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
   const contentRow = (label: string, prop: string, vertical: boolean) => (
     <div className="embed-editor_size-row">
       <GroupLabel label={label} props={[prop]} read={read} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
-      <GridContentControl
-        value={val(prop)}
+      <SegmentedControl
+        variant="field"
+        options={contentOptions(vertical)}
+        value={contentValue(val(prop))}
+        important={isImportant(prop)}
         prop={prop}
-        vertical={vertical}
-        ariaLabel={label}
+        fallback="stretch"
         busy={busy}
-        onSet={(v) => setProp(prop, v, false)}
-        onCommitCustom={(v, imp) => setProp(prop, v, imp)}
+        ariaLabel={label}
+        onCommit={(v, imp) => setProp(prop, v, imp)}
+        onClear={() => clearProp(prop)}
       />
     </div>
   )

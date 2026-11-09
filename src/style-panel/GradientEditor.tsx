@@ -48,7 +48,7 @@ function RadialSizeControl({ value, busy, onChange }: { value: string; busy: boo
       {RADIAL_SIZES.map((s) => {
         const active = value === s.value
         return (
-          <Tooltip key={s.value} content={s.tip} side="right" delay={500}>
+          <Tooltip key={s.value} content={s.tip} side="right">
             <button
               type="button"
               className={`embed-editor_grad-size ${active ? 'is-active' : ''}`}

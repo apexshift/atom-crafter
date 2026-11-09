@@ -1,5 +1,7 @@
 # Duplicate and overlapping UI widgets: are the differences load-bearing?
 
+> **Superseded (9 Nov 2026).** This note describes the tree at `bf977bc`. Most of its rows are now stale. The current map is [`phase-f-widget-inventory.md`](phase-f-widget-inventory.md) (#748). Keep this file for history only; do not plan work from it.
+
 Research for #325 (parent map #319). Extends `docs/research/ui-component-audit.md`. Findings only; no decisions or recommendations.
 
 Tree examined: commit `bf977bc`, 479 commits of history.

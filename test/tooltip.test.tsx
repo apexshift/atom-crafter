@@ -6,6 +6,12 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import Tooltip from '../src/ui/Tooltip.tsx';
+import PropDocHint from '../src/ui/PropDocHint.tsx';
+import {
+  TOOLTIP_CONTENT_DELAY,
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_HINT_DELAY,
+} from '../src/shortcuts/tooltipTimings.ts';
 
 const tip = () => document.querySelector('[role="tooltip"]');
 
@@ -31,10 +37,10 @@ describe('Tooltip', () => {
   const wait = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
   const btn = () => document.getElementById('btn')!;
 
-  test('shows its content in the one skin after the default delay, and not before', async () => {
+  test('shows its content in the one skin after the shared default delay, and not before', async () => {
     await render(<Tooltip content="Hello"><button id="btn">x</button></Tooltip>);
     await fire(btn(), 'pointerenter');
-    await wait(499);
+    await wait(TOOLTIP_CONTENT_DELAY - 1);
     expect(tip()).toBeNull();
     await wait(1);
     expect(tip()?.textContent).toBe('Hello');
@@ -62,6 +68,28 @@ describe('Tooltip', () => {
     await fire(btn(), 'pointerleave');
     await wait(100);
     expect(tip()).toBeNull();
+  });
+
+  test('with no delay given, leaving closes it after the shared close delay', async () => {
+    await render(<Tooltip content="Hi"><button id="btn">x</button></Tooltip>);
+    await fire(btn(), 'pointerenter');
+    await wait(TOOLTIP_CONTENT_DELAY);
+    await fire(btn(), 'pointerleave');
+    await wait(TOOLTIP_CLOSE_DELAY - 1);
+    expect(tip()).not.toBeNull();
+    await wait(1);
+    expect(tip()).toBeNull();
+  });
+
+  // A migrated tip (F2 #751): PropDocHint's "?" opens on the shared hint delay.
+  test('PropDocHint opens on the shared hint delay, and not before', async () => {
+    await render(<PropDocHint text="What this prop does" />);
+    const icon = document.querySelector('.prop-tip-icon')!;
+    await fire(icon, 'pointerenter');
+    await wait(TOOLTIP_HINT_DELAY - 1);
+    expect(tip()).toBeNull();
+    await wait(1);
+    expect(tip()?.textContent).toBe('What this prop does');
   });
 
   test('a press before the delay ends means no tooltip', async () => {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Tooltip from '../ui/Tooltip'
+import { TOOLTIP_INSTANT_DELAY } from '../shortcuts/tooltipTimings'
 import { SpinnerIcon, CheckIcon, UnsavedIcon } from '../icons/index.ts'
 
 // Header save state: spinner while writing, check when everything is saved, an
@@ -29,7 +30,7 @@ export function SaveIndicator({ busy, error, pending }: { busy: boolean; error: 
         ? { cls: 'is-unsaved', tip: pending, icon: <UnsavedIcon /> }
         : { cls: 'is-saved', tip: 'All changes saved', icon: <CheckIcon /> }
   const node = (
-    <Tooltip content={state.tip} side="bottom" delay={0}>
+    <Tooltip content={state.tip} side="bottom" delay={TOOLTIP_INSTANT_DELAY}>
       <span className={`embed-editor_save ${state.cls}`} tabIndex={0} aria-label={state.tip}>
         {state.icon}
       </span>
