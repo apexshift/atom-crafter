@@ -24,6 +24,13 @@ import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
 import {
+  ALL_VIEW_MODE,
+  CUSTOM_VIEW_MODE,
+  isAllView,
+  isCustomView,
+  type ActiveBreakpoint,
+} from '../canvas/activeBreakpoint.ts';
+import {
   CanvasIcon,
   GearIcon,
   ChevronRightIcon,
@@ -71,7 +78,7 @@ type CrumbEllipsis = {
 type ShownCrumb = Crumb | CrumbEllipsis;
 
 type BreakpointButton = {
-  key: string;
+  key: ActiveBreakpoint;
   commandId: string | null;
   Icon: React.ComponentType<{ size?: number }>;
   width: number | null;
@@ -129,8 +136,8 @@ interface PreviewPaneProps {
   focusPath?: string | null;
   focusOcc?: number | null;
   focusWhole?: boolean;
-  activeBreakpoint: string;
-  onActiveBreakpointChange: (id: string) => void;
+  activeBreakpoint: ActiveBreakpoint;
+  onActiveBreakpointChange: (id: ActiveBreakpoint) => void;
   breakpoints: Breakpoint[];
   onBreakpointsChange?: (next: Breakpoint[]) => void;
   onBreakpointSetBase?: (id: string) => void;
@@ -185,7 +192,7 @@ const BREAKPOINT_META: Record<string, { commandId: string }> = {
 };
 
 const ALL_BREAKPOINTS_BUTTON: BreakpointButton = {
-  key: 'canvas',
+  key: ALL_VIEW_MODE,
   commandId: 'showAllBreakpoints',
   Icon: CanvasIcon,
   width: null,
@@ -363,7 +370,7 @@ export default function PreviewPane({
     setWText(String(n)); // show the clamped value even when the width didn't change
     setCustomW(n);
     if (widthLocked) setLockedFillWidth(n); // retyping while locked moves the lock
-    onActiveBreakpointChange('custom'); // matches the e/w drag handles, which also claim 'custom'
+    onActiveBreakpointChange(CUSTOM_VIEW_MODE); // matches the e/w drag handles, which also claim the custom view
   };
   const commitCustomW = (raw: string) => {
     setWText(raw);
@@ -396,7 +403,7 @@ export default function PreviewPane({
     setCustomW(null);
     setWidthLocked(false);
     setLockedFillWidth(null);
-    if (activeBreakpoint === 'custom' && fillId) onActiveBreakpointChange(fillId);
+    if (isCustomView(activeBreakpoint) && fillId) onActiveBreakpointChange(fillId);
   };
   const resetH = () => setCustomH(null);
   const resetOnMinus = (reset: () => void) => (e: React.KeyboardEvent) => {
@@ -724,7 +731,7 @@ export default function PreviewPane({
   // The W field (and its unlock control) is hidden in canvas view, so the lock
   // must not outlive it there.
   React.useEffect(() => {
-    if (activeBreakpoint === 'canvas') setWidthLocked(false);
+    if (isAllView(activeBreakpoint)) setWidthLocked(false);
   }, [activeBreakpoint]);
   const layoutWrapWidth = wrapWidth;
   React.useLayoutEffect(() => {
@@ -763,22 +770,22 @@ export default function PreviewPane({
   // frame is narrower than 768, so the page is laying out as a phone.
   const shownWidth = Math.min(width ?? Infinity, layoutWrapWidth ?? Infinity);
   const highlightedBreakpoint = React.useMemo(() => {
-    if (activeBreakpoint === 'canvas') return 'canvas';
+    if (isAllView(activeBreakpoint)) return activeBreakpoint;
     return breakpointForWidth(shownWidth, breakpoints) || activeBreakpoint;
   }, [activeBreakpoint, shownWidth, breakpoints]);
 
   // The breakpoint with no max-width — the one that fills the canvas, same as
-  // "canvas" (the All view) fills it. Whichever breakpoint is base by default,
+  // the All view fills it. Whichever breakpoint is base by default,
   // but not assumed to be named 'desktop': any breakpoint can be base.
   const fillsBreakpointId = React.useMemo(() => breakpoints.find((bp) => bp.maxWidth == null)?.id, [breakpoints]);
 
   // Any breakpoint change drops the drag-resize override — a click, a 1–5
-  // keypress, or App resetting the pane to desktop when a project opens.
-  // 'custom' is the drag itself, so it must not clear what the drag just set.
+  // keypress, or App resetting the pane to the base breakpoint when a project opens.
+  // The custom view is the drag itself, so it must not clear what the drag just set.
   React.useEffect(() => {
-    if (activeBreakpoint === 'custom') return;
+    if (isCustomView(activeBreakpoint)) return;
     setCustomW(null);
-    if (activeBreakpoint === fillsBreakpointId || activeBreakpoint === 'canvas') setCustomH(null); // fills, so reset the height too
+    if (activeBreakpoint === fillsBreakpointId || isAllView(activeBreakpoint)) setCustomH(null); // fills, so reset the height too
   }, [activeBreakpoint, fillsBreakpointId]);
 
   // The breakpoint manager popover (#211) — opened from its own trigger
@@ -840,7 +847,7 @@ export default function PreviewPane({
         const dx = (ev.clientX - startX) / fitScale;
         const w = Math.round(startW + (edge === 'e' ? 2 : -2) * dx);
         setCustomW(clamp(w, MIN_PREVIEW_WIDTH, Math.max(MIN_PREVIEW_WIDTH, wrap.clientWidth - 24)));
-        onActiveBreakpointChange('custom');
+        onActiveBreakpointChange(CUSTOM_VIEW_MODE);
       }
     };
     const onUp = () => {
@@ -990,7 +997,7 @@ export default function PreviewPane({
             />
           )}
         </div>
-        {activeBreakpoint !== 'canvas' && (
+        {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">
               <button
@@ -1046,7 +1053,7 @@ export default function PreviewPane({
       </div>
 
       <div className="preview-frame-wrap" ref={wrapRef}>
-        {url && activeBreakpoint === 'canvas' ? (
+        {url && isAllView(activeBreakpoint) ? (
           <CanvasView url={url} refreshKey={refreshKey ?? 0} breakpoints={breakpoints} />
         ) : url ? (
           <div

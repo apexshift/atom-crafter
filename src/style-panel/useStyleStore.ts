@@ -7,6 +7,8 @@
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
+import type { ActiveBreakpoint } from '../canvas/activeBreakpoint'
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -20,9 +22,9 @@ export type HostData = {
   /** The page (or open component) being edited. */
   nodes: HostNode[]
   selectedId: string | null
-  /** The canvas's active breakpoint: a project breakpoint id, or the
-   *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
-  activeBreakpoint: string
+  /** The canvas's active breakpoint: a project breakpoint id, or a
+   *  canvas-only breakpoint view-mode (see canvas/activeBreakpoint.ts). */
+  activeBreakpoint: ActiveBreakpoint
   /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
   /** Component files holding a `<style is:global>` block, from
@@ -102,7 +104,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   projectPath: null,
   nodes: [],
   selectedId: null,
-  activeBreakpoint: 'desktop',
+  activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   files: [],
   astroFiles: [],
   openFilePath: null,

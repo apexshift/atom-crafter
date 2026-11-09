@@ -92,7 +92,7 @@ export function StyleCard({
   onSaveRaw,
   onRemoveRule,
   sourceSel,
-  currentBreakpoint,
+  editingBreakpoint,
   effectiveSource,
   embedList,
 }: {
@@ -141,7 +141,7 @@ export function StyleCard({
   onSaveRaw: (rule: ParsedRule, css: string) => void
   onRemoveRule: (rule: ParsedRule) => void
   sourceSel: string | null
-  currentBreakpoint: BreakpointId
+  editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
   embedList: EmbedDoc[]
 }) {
@@ -177,8 +177,8 @@ export function StyleCard({
   const panelCtxValue = useMemo(() => ({
     read, busy, setProp, clearProp, liveSetProp,
     onProvenance: openProvenance, onSelectSelector,
-    activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList,
-  }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, currentBreakpoint, effectiveSource, embedList])
+    activeSelector, sourceSel, editingBreakpoint, effectiveSource, embedList,
+  }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, editingBreakpoint, effectiveSource, embedList])
 
   // Registry order + visibility drive the section list; groupProps only buckets props.
   const registrySections = StyleSectionRegistry.getSections(panelCtxValue)

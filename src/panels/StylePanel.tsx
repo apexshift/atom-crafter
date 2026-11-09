@@ -12,6 +12,7 @@ import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
 import { styleRepo } from '../repos/styleRepo';
 import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
+import type { ActiveBreakpoint } from '../canvas/activeBreakpoint';
 
 // Host for the style panel.
 //
@@ -40,7 +41,7 @@ export interface StylePanelProps {
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
-  activeBreakpoint?: string;
+  activeBreakpoint: ActiveBreakpoint;
   breakpoints?: Breakpoint[] | null;
   pathOf?: ((nodeId: string) => string | null) | null;
   onWriteStyleNode?: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null;
@@ -112,7 +113,7 @@ export default function StylePanel({
     projectPath: project?.path || null,
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
-    activeBreakpoint: activeBreakpoint || 'desktop',
+    activeBreakpoint,
     files,
     astroFiles,
     openFilePath: openFilePath || null,

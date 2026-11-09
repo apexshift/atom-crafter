@@ -10,7 +10,9 @@ export type LoadProjectDeps = {
   showToast: (msg: string, kind?: string) => void;
   setBusy: (msg: string | null) => void;
   startPreview: (path: string) => Promise<void>;
-  setActiveBreakpoint: (id: string) => void;
+  /** Show the base breakpoint; the canvas store corrects it again once the
+   *  project's own breakpoints load from disk. */
+  showBaseBreakpoint: () => void;
   setManagerView: (panel: string, view: string) => void;
   onTrailingSlash: (s: string) => void;
 };
@@ -28,7 +30,7 @@ export async function loadProject(
     projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
   usePageStore.getState().setProject({ path: projectPath, name });
   deps.setManagerView('manager', 'navigator');
-  deps.setActiveBreakpoint('desktop');
+  deps.showBaseBreakpoint();
   ipc.recents.add(projectPath);
 
   const result = await usePageStore.getState().rescan(projectPath, deps.onTrailingSlash);

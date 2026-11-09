@@ -64,6 +64,16 @@ describe('active breakpoint / breakpoints', () => {
     expect(useCanvasStore.getState().activeBreakpoint).toBe('tablet');
   });
 
+  test('showBaseBreakpoint shows the project base, whatever it is named', () => {
+    const wideBase: Breakpoint[] = [
+      { id: 'narrow', label: 'Narrow', maxWidth: 600 },
+      { id: 'wide', label: 'Wide', base: true, maxWidth: null },
+    ];
+    useCanvasStore.setState({ breakpoints: wideBase, activeBreakpoint: 'narrow' });
+    useCanvasStore.getState().showBaseBreakpoint();
+    expect(useCanvasStore.getState().activeBreakpoint).toBe('wide');
+  });
+
   test('setBreakpoints replaces list', () => {
     const custom: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().setBreakpoints(custom);

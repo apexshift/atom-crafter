@@ -18,7 +18,7 @@ const STYLE_CTX: StylePanelContextValue = {
   onSelectSelector: () => {},
   activeSelector: ':root',
   sourceSel: null,
-  currentBreakpoint: 'base',
+  editingBreakpoint: 'base',
   effectiveSource: 'embed',
   embedList: [],
 };

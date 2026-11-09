@@ -72,7 +72,7 @@ const makeLoadDeps = (overrides: Partial<Record<string, unknown>> = {}) => ({
   showToast: vi.fn(),
   setBusy: vi.fn(),
   startPreview: vi.fn().mockResolvedValue(undefined),
-  setActiveBreakpoint: vi.fn(),
+  showBaseBreakpoint: vi.fn(),
   setManagerView: vi.fn(),
   onTrailingSlash: vi.fn(),
   ...overrides,
@@ -227,13 +227,13 @@ describe('usePageStore — loadProject', () => {
     });
   });
 
-  test('calls setActiveBreakpoint with desktop', async () => {
+  test('shows the base breakpoint on open', async () => {
     const deps = makeLoadDeps();
     mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
 
     await loadProject('/my/project', deps);
 
-    expect(deps.setActiveBreakpoint).toHaveBeenCalledWith('desktop');
+    expect(deps.showBaseBreakpoint).toHaveBeenCalledTimes(1);
   });
 
   test('calls setManagerView to navigator', async () => {

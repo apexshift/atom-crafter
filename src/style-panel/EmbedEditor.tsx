@@ -12,7 +12,7 @@ import { useEmbedScan } from './useEmbedScan'
 import { useRuleEdits } from './useRuleEdits'
 import { useSelectorChoice } from './useSelectorChoice'
 import { useSelectorChips, useStyledDefaultSelector } from './useSelectorChips'
-import { useStyleContexts, useCanvasBreakpoint } from './useStyleContexts'
+import { useStyleContexts, useEditingBreakpoint } from './useStyleContexts'
 import { useResolvedStyle } from './useResolvedStyle'
 import { useBreakpointDots } from './useBreakpointDots'
 import { useEmbedSource, useFollowHomeEmbed, useSourceOptions } from './useEmbedSource'
@@ -36,13 +36,13 @@ export default function EmbedEditor() {
   // Classes removed since the panel last resolved — hidden from the chips at once.
   const removedClasses = useRemovedClasses()
   const scan = useEmbedScan({ reader, save, target, native })
-  const currentBreakpoint = useCanvasBreakpoint(reader, target.setContext)
+  const editingBreakpoint = useEditingBreakpoint(reader, target.setContext)
   useClassChangeNudge(reader, scan.syncFromDesigner)
   const edits = useRuleEdits({ reader, save, scan, target })
   const choice = useSelectorChoice({ reader, rootRef, save, scan, target, removedClasses })
   const nativeStyles = useNativeStyles({ reader, save, scan, target, native, choice })
   const source = useEmbedSource({ scan })
-  const contexts = useStyleContexts({ scan, target, choice, native, source, currentBreakpoint })
+  const contexts = useStyleContexts({ scan, target, choice, native, source, editingBreakpoint })
   const style = useResolvedStyle({ choice, target, native, contexts, source })
   useBreakpointDots({ reader, choice, target, native, contexts, style, source })
   useFollowHomeEmbed({ source, choice, style })
@@ -152,7 +152,7 @@ export default function EmbedEditor() {
               onSaveRaw={onSaveRaw}
               onRemoveRule={onRemoveRule}
               sourceSel={sourceSel}
-              currentBreakpoint={currentBreakpoint}
+              editingBreakpoint={editingBreakpoint}
               effectiveSource={effectiveSource}
               embedList={embedList}
             />

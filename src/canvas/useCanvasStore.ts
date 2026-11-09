@@ -3,7 +3,8 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
-import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
+import type { ActiveBreakpoint } from './activeBreakpoint.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
@@ -51,10 +52,9 @@ export type CanvasStoreDeps = {
 
 export interface CanvasStore {
   /** Which breakpoint the canvas shows: a project breakpoint id, or one of the
-   *  breakpoint view-modes — "canvas" (All: every breakpoint at once) or
-   *  "custom" (a dragged/typed width). View-modes are canvas state only; they
-   *  are never project breakpoints and never written to disk. */
-  activeBreakpoint: string;
+   *  breakpoint view-modes (see activeBreakpoint.ts). View-modes are canvas
+   *  state only; they are never project breakpoints and never written to disk. */
+  activeBreakpoint: ActiveBreakpoint;
   breakpoints: Breakpoint[];
   renderedPaths: RenderedPathsSet;
   nodeStates: NodeStatesMap;
@@ -66,7 +66,11 @@ export interface CanvasStore {
   _deps: CanvasStoreDeps | null;
 
   wire: (deps: CanvasStoreDeps) => void;
-  setActiveBreakpoint: (id: string) => void;
+  setActiveBreakpoint: (id: ActiveBreakpoint) => void;
+  /** Show the base breakpoint of the breakpoints the store holds. On project
+   *  open that is still the previous list until the project's own loads from
+   *  disk, which corrects it again (useCanvasStoreEffects). */
+  showBaseBreakpoint: () => void;
   setBreakpoints: (bp: Breakpoint[]) => void;
   updateBreakpoints: (next: Breakpoint[]) => void;
   setRenderedPaths: (paths: RenderedPathsSet) => void;
@@ -82,8 +86,14 @@ export interface CanvasStore {
   deleteBreakpointAction: (id: string) => Promise<void>;
 }
 
+/** The base breakpoint's id, or the first entry's for a list with none flagged
+ *  (the store never throws over a hand-edited breakpoints file). */
+function baseIdOf(list: Breakpoint[]): string | undefined {
+  return (list.find((bp) => bp.base) ?? list[0])?.id;
+}
+
 export const useCanvasStore = create<CanvasStore>()((set, get) => ({
-  activeBreakpoint: 'desktop',
+  activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   breakpoints: DEFAULT_BREAKPOINTS,
   renderedPaths: null,
   nodeStates: null,
@@ -95,6 +105,10 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
 
   wire(deps) { set({ _deps: deps }); },
   setActiveBreakpoint(activeBreakpoint) { set({ activeBreakpoint }); },
+  showBaseBreakpoint() {
+    const baseId = baseIdOf(get().breakpoints);
+    if (baseId) set({ activeBreakpoint: baseId });
+  },
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
     const { breakpoints: before, _deps } = get();
@@ -180,9 +194,8 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       set({ breakpoints: result.breakpoints });
       if (result.command) _deps.pushCommand(result.command);
       if (activeBreakpoint === id) {
-        const base =
-          result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
-        if (base) set({ activeBreakpoint: base.id });
+        const baseId = baseIdOf(result.breakpoints);
+        if (baseId) set({ activeBreakpoint: baseId });
       }
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
@@ -213,8 +226,7 @@ export function useCanvasStoreEffects({ projectPath }: { projectPath: string | u
     ipc.breakpoints.read().then((r) => {
       if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
       const bps = r.value as Breakpoint[];
-      const base = bps.find((bp) => bp.base) ?? bps[0];
-      useCanvasStore.setState({ breakpoints: bps, activeBreakpoint: base.id });
+      useCanvasStore.setState({ breakpoints: bps, activeBreakpoint: baseIdOf(bps) ?? bps[0].id });
     });
     return () => { live = false; };
   }, [projectPath]);

@@ -187,7 +187,7 @@ export function readOptionsFor(breakpoint: BreakpointId, state: StateKey): Nativ
  * Style options for a native write at the current panel context + state. Returns
  * `undefined` for base/main with no pseudo so the write targets base via the
  * no-argument form (see readOptionsFor — an empty `{}` can be treated as the
- * Designer's current breakpoint instead of base).
+ * editing breakpoint instead of base).
  */
 export function optionsFor(context: StyleContext, state: StateKey): NativeStyleOptions | undefined {
   const options: NativeStyleOptions = {}
@@ -220,14 +220,14 @@ export function nativeHasValues(model: NativeModel | null, breakpoint: Breakpoin
 /**
  * Build the panel's ordered context list: Base + embed `@media`/`@container`
  * contexts (tagging any that equal a Webflow breakpoint) + native-only Webflow
- * breakpoints that carry values (plus the Designer's current breakpoint so you
+ * breakpoints that carry values (plus the editing breakpoint so you
  * can always add there). Ordering: Base, then the Webflow scale, then other
  * embed queries.
  */
 export function buildStyleContexts(
   embedContextKeys: string[],
   model: NativeModel | null,
-  currentBreakpoint: BreakpointId | null,
+  editingBreakpoint: BreakpointId | null,
   /** Embed at-contexts where the selected element actually has styles. Custom
    *  queries and up-breakpoints only appear in the list when they're in here. */
   styledEmbedContexts: ReadonlySet<string> = new Set(),
@@ -241,7 +241,7 @@ export function buildStyleContexts(
   const base = baseBreakpoint()
 
   const nativeBps = nativeBreakpointsWithValues(model)
-  if (currentBreakpoint && currentBreakpoint !== base.id) nativeBps.add(currentBreakpoint)
+  if (editingBreakpoint && editingBreakpoint !== base.id) nativeBps.add(editingBreakpoint)
 
   embedContextKeys.forEach((key) => {
     if (key === '') {
@@ -319,7 +319,7 @@ export function breakpointTier(target: BreakpointId): number {
 
 /**
  * Native contributions for a context + state. Folds the whole breakpoint cascade
- * (base → the current breakpoint) so inherited base styles show alongside the
+ * (base → the editing breakpoint) so inherited base styles show alongside the
  * breakpoint's own overrides; `bpTier` marks each value's cascade position so a
  * narrower breakpoint wins a same-specificity tie. Empty for a non-breakpoint
  * context.

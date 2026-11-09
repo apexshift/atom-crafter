@@ -139,7 +139,7 @@ render differently from the currently-viewed one — that's the magenta
 "responsive control indicator" dot on the canvas breakpoint buttons (see
 CONTEXT.md). This is a different question from the blue/orange property-label
 coloring: the dot is about breakpoints disagreeing with each other, blue/orange
-is about which selector, at the current breakpoint, sets a property.
+is about which selector, at the editing breakpoint, sets a property.
 
 Pausing a breakpoint keeps its authored values in the compiled model but
 serializes them under a never-matching media query

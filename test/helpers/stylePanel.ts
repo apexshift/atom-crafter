@@ -12,7 +12,7 @@ export function makeTestCtx(overrides?: Partial<StylePanelContextValue>): StyleP
     onSelectSelector: () => {},
     activeSelector: '',
     sourceSel: null,
-    currentBreakpoint: 'xxl',
+    editingBreakpoint: 'xxl',
     effectiveSource: 'embed',
     embedList: [],
     ...overrides,

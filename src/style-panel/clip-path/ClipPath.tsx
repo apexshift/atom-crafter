@@ -2753,7 +2753,7 @@ export default function ClipPath({ value, onApply, onClear }: {
     window.requestAnimationFrame(() => presetButtonRef.current?.focus())
   }
 
-  const resetCurrentBreakpointClipPath = () => {
+  const resetEditingBreakpointClipPath = () => {
     setIsClipPathLabelMenuOpen(false)
     writerRef.current?.clearNow()
     setClipPathStyleOrigin('none')
@@ -2764,7 +2764,7 @@ export default function ClipPath({ value, onApply, onClear }: {
     if (clipPathStyleOrigin === 'none') return
 
     if (e.altKey) {
-      resetCurrentBreakpointClipPath()
+      resetEditingBreakpointClipPath()
       return
     }
 
@@ -4098,7 +4098,7 @@ export default function ClipPath({ value, onApply, onClear }: {
               type="button"
               className="clip-path_label-menu-item"
               role="menuitem"
-              onClick={() => resetCurrentBreakpointClipPath()}
+              onClick={() => resetEditingBreakpointClipPath()}
             >
               <RefreshIcon className="clip-path_label-menu-icon" />
               <span>Reset</span>

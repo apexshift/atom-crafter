@@ -34,6 +34,7 @@ import type {
 } from './types'
 import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
+import { editingBreakpointFor } from '../../canvas/activeBreakpoint'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { styleRepo } from '../../repos/styleRepo'
 import { assetRepo } from '../../repos/assetRepo'
@@ -79,7 +80,7 @@ export function webflowApi(reader: HostReader) {
         return onFieldChange(reader, (s) => s.selectedId, (id) => cb(nodeById(reader, id)))
       }
       if (event === 'mediaquery') {
-        return onFieldChange(reader, (s) => s.activeBreakpoint, () => void getCurrentBreakpoint(reader).then(cb))
+        return onFieldChange(reader, (s) => s.activeBreakpoint, () => void getEditingBreakpoint(reader).then(cb))
       }
       return () => {}
     },
@@ -745,12 +746,10 @@ export async function resolveTarget(
 
 // The canvas buttons and the panel's breakpoint list are the same list
 // (#210), so a canvas breakpoint id IS the panel's breakpoint id — no lookup
-// table to keep in sync. "canvas" (the All view) and "custom" (a drag-resize)
-// are canvas-only view modes, not breakpoints, so they fall back to base.
-export async function getCurrentBreakpoint(reader: HostReader): Promise<BreakpointId> {
-  const activeBreakpoint = reader.getState().activeBreakpoint
-  if (activeBreakpoint === 'canvas' || activeBreakpoint === 'custom') return baseBreakpoint().id
-  return activeBreakpoint
+// table to keep in sync. Breakpoint view-modes (All, a custom width) are not
+// breakpoints, so editing falls back to the base breakpoint while one shows.
+export async function getEditingBreakpoint(reader: HostReader): Promise<BreakpointId> {
+  return editingBreakpointFor(reader.getState().activeBreakpoint, baseBreakpoint().id)
 }
 
 // ───────────────────────── Native styles: not applicable ─────────────────────

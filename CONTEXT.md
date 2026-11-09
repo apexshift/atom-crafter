@@ -206,10 +206,19 @@ right. The canvas's own state, not the project's: switching it changes what the 
 shows, never what is written to disk. Distinct from **breakpoint**, the project-owned
 definition it's displaying one of. In code (`activeBreakpoint`) it holds a project
 breakpoint id or one of two **breakpoint view-modes**: `canvas` (All) and `custom` (a
-dragged or typed width that matches no button). View-modes are never project
-breakpoints; code reading the active breakpoint for editing falls back to the base
-breakpoint while one is showing.
+dragged or typed width that matches no button). It is typed `ActiveBreakpoint`
+(`src/canvas/activeBreakpoint.ts`), the one module that knows the view-modes'
+spellings — everything else reads them through `isViewMode` / `isAllView` /
+`isCustomView` and the `ALL_VIEW_MODE` / `CUSTOM_VIEW_MODE` constants. View-modes are
+never project breakpoints. On project open the canvas shows the project's base
+breakpoint, whatever it is named.
 _Avoid_: device, current breakpoint (ambiguous with which breakpoint is base)
+
+**Editing breakpoint**:
+The project breakpoint style edits write to: the **active breakpoint**, or the base
+breakpoint while a breakpoint view-mode is showing (`editingBreakpointFor`,
+`getEditingBreakpoint`). Always a project breakpoint, never a view-mode.
+_Avoid_: current breakpoint
 
 **Responsive control indicator**:
 The magenta overlay on a canvas **breakpoint** button — those buttons are icon-only, so
