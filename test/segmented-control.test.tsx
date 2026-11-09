@@ -186,6 +186,18 @@ describe('SegmentedControl — field variant', () => {
     expect(onCommit).toHaveBeenCalledWith('solid', false)
   })
 
+  // #754: the shown value may come from another selector, so clicking it must
+  // still write it to the picked one.
+  test('clicking the segment already shown still fires onCommit', async () => {
+    const { el, onCommit } = fieldControl({ value: 'solid' })
+    await render(el)
+    await act(async () => {
+      const btn = [...buttons()].find(b => b.textContent === 'Solid')
+      if (btn instanceof HTMLButtonElement) btn.click()
+    })
+    expect(onCommit).toHaveBeenCalledWith('solid', false)
+  })
+
   test('entering Custom fires onCommit("unset", false)', async () => {
     const { el, onCommit } = fieldControl()
     await render(el)
@@ -205,6 +217,48 @@ describe('SegmentedControl — field variant', () => {
     expect(input()).not.toBeNull()
     expect(buttons()).toHaveLength(0)
     expect(container().classList.contains('is-custom')).toBe(true)
+  })
+
+  test('custom mode: variablePicker puts a variable connect dot on the input', async () => {
+    const dot = () => host.querySelector('.embed-editor_varconnect-dot')
+    await render(fieldControl({ value: 'unset' }).el)
+    expect(dot()).toBeNull()
+    await render(
+      <SegmentedControl
+        variant="field" value="unset" important={false} options={FIELD_OPTS} fallback="none"
+        busy={false} ariaLabel="Outline style" prop="outline-style" variablePicker onCommit={vi.fn()}
+      />
+    )
+    expect(input()).not.toBeNull()
+    expect(dot()).not.toBeNull()
+  })
+
+  // #754: a control near the bottom of the panel opens its menu upwards, so the
+  // menu stays inside the panel.
+  test('the menu opens upwards when it would overflow the bottom of the panel', async () => {
+    const rect = (top: number, bottom: number) =>
+      new DOMRect(0, top, 300, bottom - top)
+    const panel = document.createElement('div')
+    panel.className = 'embed-editor_root'
+    panel.getBoundingClientRect = () => rect(0, 500)
+    document.body.appendChild(panel)
+    panel.appendChild(host)
+    const heightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
+    try {
+      await render(fieldControl().el)
+      container().getBoundingClientRect = () => rect(460, 484)
+      await act(async () => { arrow()!.click() })
+      expect(menu()!.classList.contains('is-up')).toBe(true)
+
+      await act(async () => { arrow()!.click() })
+      container().getBoundingClientRect = () => rect(20, 44)
+      await act(async () => { arrow()!.click() })
+      expect(menu()!.classList.contains('is-up')).toBe(false)
+    } finally {
+      heightSpy.mockRestore()
+      document.body.appendChild(host)
+      panel.remove()
+    }
   })
 
   test('custom mode: !important triggers custom mode', async () => {

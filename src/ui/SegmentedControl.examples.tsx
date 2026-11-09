@@ -41,12 +41,35 @@ function FieldDemo() {
   )
 }
 
+// Starts in custom mode; `variablePicker` adds the variable dot to the field.
+function VariableFieldDemo() {
+  const [value, setValue] = useState('var(--display)')
+  return (
+    <div style={{ width: 240 }}>
+      <SegmentedControl
+        variant="field"
+        value={value}
+        important={false}
+        options={DISPLAY_OPTS}
+        prop="display"
+        fallback="block"
+        variablePicker
+        busy={false}
+        ariaLabel="Display"
+        onCommit={(v) => setValue(v)}
+        onClear={() => setValue('')}
+      />
+    </div>
+  )
+}
+
 const entry: CatalogueEntry = {
   name: 'SegmentedControl',
   category: 'Controls',
   description:
     'Segmented tab control with a sliding indicator. Zoom-correct via offsetLeft/offsetWidth. ' +
-    'fill (default) or hug widthMode. variant="field" adds a dropdown for !important and custom values.',
+    'fill (default) or hug widthMode. variant="field" adds a dropdown for !important and custom values; ' +
+    'variablePicker offers project variables on the custom field. The menu opens upwards near the bottom of the panel.',
   examples: [
     {
       label: 'Fill (default)',
@@ -98,6 +121,11 @@ const entry: CatalogueEntry = {
           <FieldDemo />
         </div>
       ),
+      overlay: true,
+    },
+    {
+      label: 'Field variant, custom value with variables',
+      render: () => <VariableFieldDemo />,
       overlay: true,
     },
     {

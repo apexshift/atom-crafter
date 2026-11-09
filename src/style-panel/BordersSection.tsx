@@ -1,20 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import type { SegmentedOption } from '../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import ProvenanceList from './ProvenanceList'
-import VariableConnect from './VariableConnect'
 import type { ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
-import { useHighlight } from './lib/computed-style'
-import { commitInPlace } from './lib/commit-in-place'
 import SharedLiveInput from './components/LiveInput'
-import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon, ChevronDownIcon } from '../icons/index.ts'
+import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon } from '../icons/index.ts'
 
 // The Borders section: a corner-radius control (linked / per-corner) and a border
 // control scoped to a side (all / top / right / bottom / left) with style, width,
@@ -297,155 +294,16 @@ function SideSelector({ side, applied, onPick }: { side: Side; applied: Readonly
   )
 }
 
-const STYLE_OPTIONS: ReadonlyArray<SegmentedOption<string>> = [
-  { value: 'none', label: '✕', ariaLabel: 'None' },
-  { value: 'solid', label: <span className="embed-editor_border-style-line is-solid" />, ariaLabel: 'Solid' },
-  { value: 'dashed', label: <span className="embed-editor_border-style-line is-dashed" />, ariaLabel: 'Dashed' },
-  { value: 'dotted', label: <span className="embed-editor_border-style-line is-dotted" />, ariaLabel: 'Dotted' },
+// The border-style bar (None / Solid / Dashed / Dotted). Its Custom menu item takes
+// a free value (double / groove / var()…); writes go through the side-aware
+// `facetWrite`, which handles the `border-style` shorthand for "all" vs a per-side
+// longhand.
+const STYLE_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none', label: '✕', ariaLabel: 'None', menuLabel: 'None' },
+  { value: 'solid', label: <span className="embed-editor_border-style-line is-solid" />, ariaLabel: 'Solid', menuLabel: 'Solid' },
+  { value: 'dashed', label: <span className="embed-editor_border-style-line is-dashed" />, ariaLabel: 'Dashed', menuLabel: 'Dashed' },
+  { value: 'dotted', label: <span className="embed-editor_border-style-line is-dotted" />, ariaLabel: 'Dotted', menuLabel: 'Dotted' },
 ]
-const STYLE_VALUES = new Set(STYLE_OPTIONS.map((o) => o.value))
-
-function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="menuitemradio" aria-checked={selected} className={`u-segmented-menu-item${selected ? ' is-selected' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
-
-// The border-style segmented bar (None / Solid / Dashed / Dotted) + a chevron menu
-// whose Custom item enters a free-value mode (double / groove / var()…) and offers
-// the presets to switch back — mirroring the Display / Float / Clear controls. Writes
-// go through the side-aware `write` (which handles the `border-style` shorthand for
-// "all" vs a per-side longhand).
-function StyleControl({ value, prop, busy, write, clear }: {
-  value: string
-  /** The property this bar edits (side-aware) — its computed value highlights an
-   *  unset control, so an inherited or UA style shows instead of an empty bar. */
-  prop: string
-  busy: boolean
-  write: (value: string, live: boolean) => void
-  clear: () => void
-}) {
-  const lower = value.trim().toLowerCase()
-  // Unset → what the page draws: its computed border style, or `none` (the initial
-  // value) when there's no canvas to ask.
-  const shown = useHighlight(lower, prop, STYLE_OPTIONS.map((o) => o.value), 'none')
-  const customMode = !!lower && !STYLE_VALUES.has(lower)
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const wantFocus = useRef(false)
-  const [draft, setDraft] = useState('')
-  const focused = useRef(false)
-  const buttonsRef = useRef<Array<HTMLButtonElement | null>>([])
-  const [indicator, setIndicator] = useState<{ x: number; width: number } | null>(null)
-  const [animated, setAnimated] = useState(false)
-
-  const selectedIndex = customMode ? -1 : STYLE_OPTIONS.findIndex(o => o.value === shown)
-
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
-    if (!root || !button) { setIndicator(null); return }
-    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [selectedIndex])
-
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setAnimated(true))
-    return () => window.cancelAnimationFrame(id)
-  }, [])
-
-  useEffect(() => {
-    if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const onDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the border-style menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  useEffect(() => { if (customMode && !focused.current) setDraft(value) }, [customMode, value])
-  useEffect(() => {
-    if (customMode && wantFocus.current && !busy) { wantFocus.current = false; inputRef.current?.focus(); inputRef.current?.select() }
-  }, [customMode, busy])
-
-  const pick = (next: string) => { setOpen(false); if (next !== lower) write(next, false) }
-  const enterCustom = () => { setOpen(false); wantFocus.current = true; write('unset', false) }
-  const commitCustom = () => {
-    const trimmed = draft.trim()
-    if (!trimmed) { clear(); return }
-    const { value: v, important } = parseImportant(trimmed)
-    write(important ? `${v} !important` : v, false)
-  }
-
-  return (
-    <div ref={rootRef} className={`u-segmented embed-editor_border-style${customMode ? ' is-custom' : ''}`} role={customMode ? 'group' : 'radiogroup'} aria-label="Border style">
-      <span
-        className={`u-segmented-indicator${animated ? ' is-animated' : ''}`}
-        aria-hidden="true"
-        style={indicator ? { transform: `translateX(${indicator.x}px)`, width: `${indicator.width}px` } : { opacity: 0 }}
-      />
-      {customMode ? (
-        <VariableConnect ariaLabel="Connect border style to a variable" disabled={busy} prop="border-style" onPick={(binding) => write(binding, false)}>
-        <input
-          ref={inputRef}
-          className="u-segmented-input"
-          value={draft}
-          placeholder="custom value"
-          spellCheck={false}
-          disabled={busy}
-          onChange={(event) => { setDraft(event.target.value); const t = event.target.value.trim(); if (t) write(t, true) }}
-          onFocus={() => { focused.current = true }}
-          onBlur={() => { focused.current = false; commitCustom() }}
-          onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
-          aria-label="Border style value"
-        />
-        </VariableConnect>
-      ) : (
-        STYLE_OPTIONS.map((seg, index) => (
-          <button
-            key={seg.value}
-            ref={(el) => { buttonsRef.current[index] = el }}
-            type="button"
-            role="radio"
-            aria-checked={shown === seg.value}
-            className={`u-segmented-button${shown === seg.value ? ' is-selected' : ''}`}
-            disabled={busy}
-            title={seg.ariaLabel}
-            aria-label={seg.ariaLabel}
-            onClick={() => pick(seg.value)}
-          >
-            {seg.label}
-          </button>
-        ))
-      )}
-      <button
-        type="button"
-        className="u-segmented-arrow"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="More border style options"
-        disabled={busy}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <ChevronDownIcon />
-      </button>
-      {open ? (
-        <div className="u-segmented-menu" role="menu">
-          {customMode
-            ? STYLE_OPTIONS.map((seg) => <MenuItem key={seg.value} label={seg.ariaLabel ?? seg.value} selected={shown === seg.value} onClick={() => pick(seg.value)} />)
-            : <MenuItem label="Custom" selected={false} onClick={enterCustom} />}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 export function ColorVariableInput({
   value,
@@ -526,12 +384,20 @@ function BorderControl(props: Props) {
       <div className="embed-editor_border-fields">
         <div className="embed-editor_size-row">
           <PropLabel label="Style" prop={styleF.prop} clearProps={facetClear('style', side)} {...props} />
-          <StyleControl
+          <SegmentedControl
+            variant="field"
+            className="embed-editor_border-style"
+            options={STYLE_OPTIONS}
             value={styleF.d.present ? styleF.d.value.trim() : ''}
+            important={styleF.d.important}
             prop={styleF.prop}
+            fallback="none"
+            variablePicker
             busy={busy}
-            write={writeStyle}
-            clear={() => props.clearProp(facetClear('style', side))}
+            ariaLabel="Border style"
+            onCommit={(value, important) => writeStyle(important ? `${value} !important` : value, false)}
+            onLiveCommit={(value, important) => writeStyle(important ? `${value} !important` : value, true)}
+            onClear={() => props.clearProp(facetClear('style', side))}
           />
         </div>
         <div className="embed-editor_size-row">

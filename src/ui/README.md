@@ -169,8 +169,10 @@ at call sites to force a reset when switching what's being edited.
   segmented button bar, with a sliding indicator measured by `offsetLeft`/`offsetWidth` so it lands right
   under CSS zoom. `widthMode` is `fill` or `hug`; labels can be icons (`ariaLabel` per option). The style
   panel's `variant="field"` adds a chevron menu with a "Custom" free-value input, `!important` and
-  `onCommit`/`onLiveCommit`/`onClear`. Used by the style panel and the IDE Design/Code `ModeToggle`; style
-  extras are props, not a fork.
+  `onCommit`/`onLiveCommit`/`onClear`. A segment click always commits, so a value shown from another
+  selector can be applied to the picked one. `variablePicker` offers project variables on the custom field,
+  and the menu clamps to the panel and opens upwards near its bottom. Used by the style panel and the IDE
+  Design/Code `ModeToggle`; style extras are props, not a fork.
 - [PopupSurface.tsx](./PopupSurface.tsx) / [PopupSurface.css](./PopupSurface.css) — the shared popup skin
   (fixed, scrolling, bordered panel) from `--popup-*` tokens. `Select`, `ClassInput`, the bind menus and the
   class-suggest list all use it; a consumer class adds sizing or stacking, never skin.
