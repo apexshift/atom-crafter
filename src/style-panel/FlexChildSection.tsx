@@ -13,7 +13,7 @@ import { parseFlexShorthand } from "./lib/embed-sources";
 import { splitTopLevelSpaces } from "./lib/background";
 import SegmentedControl, {
   type SegmentedFieldOption,
-} from "./components/SegmentedControl";
+} from "../ui/SegmentedControl";
 import {
   FlexShrinkIcon,
   FlexGrowIcon,

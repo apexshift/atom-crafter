@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import '../../ui/SegmentedControl.css'
-import Tooltip from '../../ui/Tooltip'
-import { useHighlight } from '../lib/computed-style'
-import { ChevronDownIcon } from '../../icons/index.ts'
+import './SegmentedControl.css'
+import Tooltip from './Tooltip'
+import { useHighlight } from '../style-panel/lib/computed-style'
+import { ChevronDownIcon } from '../icons/index.ts'
 import type { ReactNode } from 'react'
 
 export type SegmentedOption<T extends string> = {
@@ -140,7 +140,6 @@ type Props<T extends string> = BaseProps<T> | FieldVariantProps
  *
  * Pass `variant="field"` to enable the field variant: a trailing dropdown
  * gives a "Custom" escape hatch (and, while custom, a back-to-option menu).
- * Mirrors the behaviour of the standalone SegmentedField.
  */
 export default function SegmentedControl<T extends string>(props: Props<T>) {
   const isField = props.variant === 'field'

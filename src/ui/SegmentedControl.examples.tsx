@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import SegmentedControl, { type SegmentedFieldOption } from './SegmentedControl.tsx'
-import type { CatalogueEntry } from '../../catalogue/types.ts'
+import type { CatalogueEntry } from '../catalogue/types.ts'
 
 // ── Static fill-mode example ──────────────────────────────────────────────────
 function Live({
@@ -43,7 +43,7 @@ function FieldDemo() {
 
 const entry: CatalogueEntry = {
   name: 'SegmentedControl',
-  category: 'components',
+  category: 'Controls',
   description:
     'Segmented tab control with a sliding indicator. Zoom-correct via offsetLeft/offsetWidth. ' +
     'fill (default) or hug widthMode. variant="field" adds a dropdown for !important and custom values.',

@@ -47,6 +47,18 @@ describe('segmented — display bar, sliding pill', () => {
       expect(arrowUsers, ['files still using embed-editor_display-arrow', arrowUsers.join(', ')].filter((x) => x !== '').join('\n    ')).toEqual([]);
     });
 
+    // #750: one SegmentedControl, in generic UI (style panel and IDE both use it).
+    test('SegmentedControl lives only in src/ui and nothing imports the old style-panel path', () => {
+      expect(fs.existsSync(path.join(ROOT, 'src', 'ui', 'SegmentedControl.tsx'))).toBe(true);
+      expect(fs.existsSync(path.join(ROOT, 'src', 'style-panel', 'components', 'SegmentedControl.tsx'))).toBe(false);
+      const walk = (dir: string): string[] =>
+        fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+          e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(ts|tsx|js|jsx)$/.test(e.name) ? [path.join(dir, e.name)] : []);
+      const stale = walk(path.join(ROOT, 'src')).filter((f) =>
+        /from\s+['"][^'"]*components\/SegmentedControl(\.[jt]sx?)?['"]/.test(fs.readFileSync(f, 'utf8')));
+      expect(stale.map((f) => path.relative(ROOT, f))).toEqual([]);
+    });
+
   });
 
   describe('CSS checks', () => {

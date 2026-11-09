@@ -165,6 +165,12 @@ at call sites to force a reset when switching what's being edited.
 - [Button.tsx](./Button.tsx) / [Button.css](./Button.css) — the one button: icon-only (`icon` + `aria-label`) or
   text (`children`, optionally with `icon`), with `active` and `danger` states, skinned from `--button-*`
   tokens. Use it rather than a new ad-hoc button class; a consumer class adds layout only.
+- [SegmentedControl.tsx](./SegmentedControl.tsx) / [SegmentedControl.css](./SegmentedControl.css) — the one
+  segmented button bar, with a sliding indicator measured by `offsetLeft`/`offsetWidth` so it lands right
+  under CSS zoom. `widthMode` is `fill` or `hug`; labels can be icons (`ariaLabel` per option). The style
+  panel's `variant="field"` adds a chevron menu with a "Custom" free-value input, `!important` and
+  `onCommit`/`onLiveCommit`/`onClear`. Used by the style panel and the IDE Design/Code `ModeToggle`; style
+  extras are props, not a fork.
 - [PopupSurface.tsx](./PopupSurface.tsx) / [PopupSurface.css](./PopupSurface.css) — the shared popup skin
   (fixed, scrolling, bordered panel) from `--popup-*` tokens. `Select`, `ClassInput`, the bind menus and the
   class-suggest list all use it; a consumer class adds sizing or stacking, never skin.

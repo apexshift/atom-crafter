@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import SegmentedControl, { type SegmentedFieldOption } from './components/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 
 // The value editor for `display`. Shows Block / Flex / Grid / Inline as segments;
 // anything else (var(--x), none, inline-flex, …) falls through to the text input.

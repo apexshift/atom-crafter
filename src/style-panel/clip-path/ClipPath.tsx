@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CodeEditor, { type CodeEditorTokenHighlight } from '../../ui/CodeEditor'
-import SegmentedControl from '../components/SegmentedControl'
+import SegmentedControl from '../../ui/SegmentedControl'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
 import { RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
