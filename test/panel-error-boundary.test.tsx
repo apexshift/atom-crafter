@@ -88,7 +88,8 @@ describe('PanelErrorBoundary (#516)', () => {
     expect(host.querySelector('.panel__view-error')).toBeTruthy();
 
     shouldThrow = false;
-    const retryBtn = host.querySelector('.panel__view-error button') as HTMLButtonElement;
+    const retryBtn = host.querySelector('.panel__view-error button');
+    if (!(retryBtn instanceof HTMLButtonElement)) throw new Error('expected a retry button');
     const consoleError2 = vi.spyOn(console, 'error').mockImplementation(() => {});
     await act(async () => {
       retryBtn.click();

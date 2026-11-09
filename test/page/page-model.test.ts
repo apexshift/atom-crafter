@@ -36,6 +36,8 @@ import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/asset/astroAss
 import { QUERY_MARK } from '../../src/page/dataSuggest.js';
 import { childrenOf, nameOf, propsOf, type Props } from '../../src/page/node';
 import { kindOf } from '../helpers/nodes';
+import { page } from '../helpers/pageModel.ts';
+import { asPageNode } from '../../src/panels/panelAdapters.ts';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -47,10 +49,6 @@ function element(
   children: Node[] | null = []
 ): Node {
   return { id, kind: 'element', name, props, children };
-}
-
-function page(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
-  return { nodes, imports: extra.imports ?? [], ...extra };
 }
 
 describe('pageModel — public seam', () => {
@@ -582,8 +580,13 @@ describe('pageModel — setNodeInline', () => {
   // ids anyway, so requiring a string id before the call is wrong. (#622)
   test('accepts id-less nodes as emitted by RichContent (#622)', () => {
     const model = page([element('a', 'a', { href: str('/page') }, [])]);
-    // Nodes have no `id` property — exactly what RichContent.onChange emits
-    const kids = [{ kind: 'text', value: 'Get Started' }] as Node[];
+    // Nodes have no `id` property — exactly what RichContent.onChange emits.
+    // Run them through the real adapter, the way the canvas commit does.
+    const kids = [{ kind: 'text', value: 'Get Started' }].flatMap((k) => {
+      const n = asPageNode(k);
+      return n ? [n] : [];
+    });
+    expect(kids).toHaveLength(1);
     const { model: next } = setNodeInline(model, 'a', kids);
     expect(childrenOf(next.nodes[0])).toHaveLength(1);
     expect(kindOf(childrenOf(next.nodes[0])![0], 'text').value).toBe('Get Started');

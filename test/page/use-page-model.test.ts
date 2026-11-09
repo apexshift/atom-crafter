@@ -8,6 +8,7 @@ import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
 import { useSelectionStore } from '../../src/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 import { propsOf, type Props } from '../../src/page/node';
+import { page } from '../helpers/pageModel.ts';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 
@@ -18,10 +19,6 @@ function element(
   children: Node[] | null = []
 ): Node {
   return { id, kind: 'element', name, props, children };
-}
-
-function page(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
-  return { nodes, imports: extra.imports ?? [], ...extra };
 }
 
 const PAGE_PATH = 'src/pages/index.astro';

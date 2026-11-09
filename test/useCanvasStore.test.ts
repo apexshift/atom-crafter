@@ -149,9 +149,9 @@ describe('spacingHover', () => {
 
 describe('postMessage protocol (canvasQuery.ts)', () => {
   test('tellCanvas sends type-tagged message to stub frame', () => {
-    const messages: Array<Record<string, unknown>> = [];
+    const messages: unknown[] = [];
     const stub: CanvasFrame = {
-      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+      postMessage: (msg) => messages.push(msg),
     };
     setCanvasFrame(stub);
     tellCanvas({ type: 'avb:patch-now', payload: 'x' });
@@ -160,16 +160,20 @@ describe('postMessage protocol (canvasQuery.ts)', () => {
   });
 
   test('queryCanvas sends avb:query with id and path, resolves null when no response', async () => {
-    const messages: Array<Record<string, unknown>> = [];
+    const messages: unknown[] = [];
     const stub: CanvasFrame = {
-      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+      postMessage: (msg) => messages.push(msg),
     };
     setCanvasFrame(stub);
     // Don't send a reply — the promise should resolve null on timeout (we just check the sent message).
     const promise = queryCanvas('0.1', ['div'], [], []);
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ type: 'avb:query', path: '0.1', selectors: ['div'] });
-    expect(typeof messages[0].id).toBe('number');
+    expect(messages[0]).toMatchObject({
+      type: 'avb:query',
+      path: '0.1',
+      selectors: ['div'],
+      id: expect.any(Number),
+    });
     // Clean up the pending query.
     setCanvasFrame(null);
     const result = await promise;

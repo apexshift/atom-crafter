@@ -6,14 +6,15 @@
 import { vi } from 'vitest';
 import { ipc } from '../../src/ipc/ipc';
 import { usePageStore } from '../../src/page/usePageStore';
+import { ipcOk } from './ipcResult.ts';
 
-export const mockScan = ipc.project.scan as ReturnType<typeof vi.fn>;
-export const mockListClasses = ipc.project.listClasses as ReturnType<typeof vi.fn>;
-export const mockPageRead = ipc.page.read as ReturnType<typeof vi.fn>;
-export const mockPageWrite = ipc.page.write as ReturnType<typeof vi.fn>;
-export const mockPageWriteRaw = ipc.page.writeRaw as ReturnType<typeof vi.fn>;
-export const mockProjectClose = ipc.project.close as ReturnType<typeof vi.fn>;
-export const mockHasNodeModules = ipc.project.hasNodeModules as ReturnType<typeof vi.fn>;
+export const mockScan = vi.mocked(ipc.project.scan);
+export const mockListClasses = vi.mocked(ipc.project.listClasses);
+export const mockPageRead = vi.mocked(ipc.page.read);
+export const mockPageWrite = vi.mocked(ipc.page.write);
+export const mockPageWriteRaw = vi.mocked(ipc.page.writeRaw);
+export const mockProjectClose = vi.mocked(ipc.project.close);
+export const mockHasNodeModules = vi.mocked(ipc.project.hasNodeModules);
 
 export const EMPTY_SCAN = { pages: [], layouts: [], components: [] };
 
@@ -55,7 +56,7 @@ export function resetPageStore() {
     reloadSelectedSeq: 0,
   });
   vi.clearAllMocks();
-  mockListClasses.mockResolvedValue({ ok: true, value: [] });
-  mockHasNodeModules.mockResolvedValue({ ok: true, value: true });
-  mockProjectClose.mockResolvedValue({ ok: true });
+  mockListClasses.mockResolvedValue(ipcOk([]));
+  mockHasNodeModules.mockResolvedValue(ipcOk(true));
+  mockProjectClose.mockResolvedValue(ipcOk(undefined));
 }

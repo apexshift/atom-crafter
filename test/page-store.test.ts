@@ -21,6 +21,8 @@ import {
   EMPTY_SCAN,
   resetPageStore,
 } from './helpers/pageStore.ts';
+import { ipcOk, ipcErr } from './helpers/ipcResult.ts';
+import { page } from './helpers/pageModel.ts';
 
 beforeEach(resetPageStore);
 
@@ -60,7 +62,7 @@ describe('usePageStore — rescan', () => {
       layouts: [],
       components: [],
     };
-    mockScan.mockResolvedValue({ ok: true, value: mockScanResult });
+    mockScan.mockResolvedValue(ipcOk(mockScanResult));
 
     await usePageStore.getState().rescan('/some/project');
 
@@ -69,7 +71,7 @@ describe('usePageStore — rescan', () => {
   });
 
   test('returns null when scan fails', async () => {
-    mockScan.mockResolvedValue({ ok: false, error: { message: 'Failed' } });
+    mockScan.mockResolvedValue(ipcErr('Failed'));
 
     const result = await usePageStore.getState().rescan('/bad/project');
 
@@ -87,10 +89,7 @@ describe('usePageStore — rescan', () => {
 
   test('calls onTrailingSlash when scan has trailingSlash', async () => {
     const onTrailingSlash = vi.fn();
-    mockScan.mockResolvedValue({
-      ok: true,
-      value: { pages: [], layouts: [], components: [], trailingSlash: 'always' },
-    });
+    mockScan.mockResolvedValue(ipcOk({ pages: [], layouts: [], components: [], trailingSlash: 'always' }));
 
     await usePageStore.getState().rescan('/some/project', onTrailingSlash);
 
@@ -98,8 +97,8 @@ describe('usePageStore — rescan', () => {
   });
 
   test('updates projectClasses from listClasses', async () => {
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
-    mockListClasses.mockResolvedValue({ ok: true, value: ['bg-red', 'text-sm'] });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
+    mockListClasses.mockResolvedValue(ipcOk(['bg-red', 'text-sm']));
 
     await usePageStore.getState().rescan('/some/project');
     // listClasses is async fire-and-forget; wait for microtasks
@@ -110,7 +109,7 @@ describe('usePageStore — rescan', () => {
   });
 
   test('ignores non-string class values from listClasses', async () => {
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
     mockListClasses.mockResolvedValue({ ok: true, value: ['bg-red', 42, null, 'text-sm'] });
 
     await usePageStore.getState().rescan('/some/project');
@@ -127,26 +126,27 @@ describe('usePageStore — rescan', () => {
 
 describe('usePageStore — persistPage / persistSource', () => {
   test('persistPage calls ipc.page.write', async () => {
-    mockPageWrite.mockResolvedValue({ ok: true });
-    await usePageStore.getState().persistPage('/p/index.astro', {} as never);
-    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model: {} });
+    mockPageWrite.mockResolvedValue(ipcOk({ ok: true }));
+    const model = page();
+    await usePageStore.getState().persistPage('/p/index.astro', model);
+    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model });
   });
 
   test('persistPage throws when write fails', async () => {
-    mockPageWrite.mockResolvedValue({ ok: false, error: { message: 'disk full' } });
+    mockPageWrite.mockResolvedValue(ipcErr('disk full'));
     await expect(
-      usePageStore.getState().persistPage('/p/index.astro', {} as never),
+      usePageStore.getState().persistPage('/p/index.astro', page()),
     ).rejects.toThrow('disk full');
   });
 
   test('persistSource calls ipc.page.writeRaw', async () => {
-    mockPageWriteRaw.mockResolvedValue({ ok: true });
+    mockPageWriteRaw.mockResolvedValue(ipcOk({ ok: true }));
     await usePageStore.getState().persistSource('/p/index.astro', 'hello');
     expect(mockPageWriteRaw).toHaveBeenCalledWith({ pagePath: '/p/index.astro', source: 'hello' });
   });
 
   test('persistSource throws when write fails', async () => {
-    mockPageWriteRaw.mockResolvedValue({ ok: false, error: { message: 'no space' } });
+    mockPageWriteRaw.mockResolvedValue(ipcErr('no space'));
     await expect(
       usePageStore.getState().persistSource('/p/index.astro', 'hello'),
     ).rejects.toThrow('no space');
@@ -166,8 +166,8 @@ describe('usePageStore — getInsertables', () => {
     usePageStore.setState({
       scan: {
         pages: [],
-        layouts: [{ name: 'BaseLayout', path: '/l/base.astro' } as never],
-        components: [{ name: 'Card', path: '/c/card.astro' } as never],
+        layouts: [{ name: 'BaseLayout', path: '/l/base.astro' }],
+        components: [{ name: 'Card', path: '/c/card.astro' }],
       },
     });
     const insertables = usePageStore.getState().getInsertables();

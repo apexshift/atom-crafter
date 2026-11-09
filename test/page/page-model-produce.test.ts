@@ -5,13 +5,10 @@ import { producePageModel } from '../../src/page/pageModelProduce';
 import type { PageModel, Node } from '../../src/page/pageModel';
 import { nameOf } from '../../src/page/node';
 import { kindOf } from '../helpers/nodes';
+import { page } from '../helpers/pageModel.ts';
 
 function element(id: string, name: string): Node {
   return { id, kind: 'element', name, props: {}, children: [] };
-}
-
-function page(nodes: Node[]): PageModel {
-  return { nodes, imports: [] };
 }
 
 describe('producePageModel', () => {

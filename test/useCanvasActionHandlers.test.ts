@@ -14,6 +14,8 @@ import { usePageStore } from '../src/page/usePageStore';
 import { useSelectionStore } from '../src/selection/useSelectionStore';
 import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore';
 import type { PageModel, Node } from '../src/page/pageModel';
+import { page } from './helpers/pageModel.ts';
+import { kindOf } from './helpers/nodes';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -21,10 +23,6 @@ import type { PageModel, Node } from '../src/page/pageModel';
 
 function element(id: string, name: string): Node {
   return { id, kind: 'element', name, props: {}, children: [] };
-}
-
-function page(nodes: Node[]): PageModel {
-  return { nodes, imports: [] };
 }
 
 function renderHook<T>(hook: () => T) {
@@ -103,11 +101,11 @@ describe('useCanvasActionHandlers — insertItem element', () => {
     expect(deps.applyMutation).toHaveBeenCalled();
 
     // The mutation function receives the model — capture what it was called with
-    const run = (deps.applyMutation as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const run = vi.mocked(deps.applyMutation).mock.calls[0]![0];
     const applied = run(model);
     expect(applied.model.nodes).toHaveLength(1);
     expect(applied.model.nodes[0].kind).toBe('element');
-    expect(applied.model.nodes[0].name).toBe('section');
+    expect(kindOf(applied.model.nodes[0], 'element').name).toBe('section');
 
     unmount();
   });
@@ -135,7 +133,7 @@ describe('useCanvasActionHandlers — insertItem map', () => {
     });
 
     expect(deps.applyMutation).toHaveBeenCalled();
-    const run = (deps.applyMutation as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const run = vi.mocked(deps.applyMutation).mock.calls[0]![0];
     const applied = run(model);
     expect(applied.model.nodes).toHaveLength(1);
     expect(applied.model.nodes[0].kind).toBe('map');

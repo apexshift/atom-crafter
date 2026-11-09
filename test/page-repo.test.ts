@@ -75,7 +75,7 @@ describe('makePageRepo', () => {
   test('write delegates to api.write', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload = { pagePath: '/p.astro', model: { nodes: [] } } as unknown as PageWriteRequest;
+    const payload: PageWriteRequest = { pagePath: '/p.astro', model: { nodes: [] } };
     await repo.write(payload);
     expect(api.write).toHaveBeenCalledWith(payload);
   });
@@ -83,7 +83,7 @@ describe('makePageRepo', () => {
   test('writeRaw delegates to api.writeRaw', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload = { pagePath: '/p.astro', source: '---\n---\n<div/>' } as PageWriteRawRequest;
+    const payload: PageWriteRawRequest = { pagePath: '/p.astro', source: '---\n---\n<div/>' };
     await repo.writeRaw(payload);
     expect(api.writeRaw).toHaveBeenCalledWith(payload);
   });

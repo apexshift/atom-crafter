@@ -22,6 +22,7 @@ import {
   makeOpenFileDeps,
   resetPageStore,
 } from './helpers/pageStore.ts';
+import { ipcOk, ipcErr } from './helpers/ipcResult.ts';
 
 beforeEach(resetPageStore);
 
@@ -32,7 +33,7 @@ beforeEach(resetPageStore);
 describe('usePageStore — loadProject', () => {
   test('sets project from path', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/my/project', deps);
 
@@ -44,7 +45,7 @@ describe('usePageStore — loadProject', () => {
 
   test('shows the base breakpoint on open', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/my/project', deps);
 
@@ -53,7 +54,7 @@ describe('usePageStore — loadProject', () => {
 
   test('calls setManagerView to navigator', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/my/project', deps);
 
@@ -62,7 +63,7 @@ describe('usePageStore — loadProject', () => {
 
   test('shows toast and aborts when scan fails', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: false, error: { message: 'nope' } });
+    mockScan.mockResolvedValue(ipcErr('nope'));
 
     await loadProject('/bad/project', deps);
 
@@ -72,7 +73,7 @@ describe('usePageStore — loadProject', () => {
 
   test('calls startPreview on success', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/my/project', deps);
 
@@ -81,7 +82,7 @@ describe('usePageStore — loadProject', () => {
 
   test('extracts project name from path', async () => {
     const deps = makeLoadDeps();
-    mockScan.mockResolvedValue({ ok: true, value: EMPTY_SCAN });
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/users/aaron/sites/my-site', deps);
 
@@ -90,7 +91,7 @@ describe('usePageStore — loadProject', () => {
 
   test('returns first page from scan (compositor then calls selectPage)', async () => {
     const deps = makeLoadDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     const scanResult = {
       pages: [
@@ -100,7 +101,7 @@ describe('usePageStore — loadProject', () => {
       layouts: [],
       components: [],
     };
-    mockScan.mockResolvedValue({ ok: true, value: scanResult });
+    mockScan.mockResolvedValue(ipcOk(scanResult));
 
     const firstPage = await loadProject('/my/project', deps);
 
@@ -111,7 +112,7 @@ describe('usePageStore — loadProject', () => {
   test('selectPage after loadProject sets editStack', async () => {
     const loadDeps = makeLoadDeps();
     const openDeps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     const scanResult = {
       pages: [
@@ -121,7 +122,7 @@ describe('usePageStore — loadProject', () => {
       layouts: [],
       components: [],
     };
-    mockScan.mockResolvedValue({ ok: true, value: scanResult });
+    mockScan.mockResolvedValue(ipcOk(scanResult));
 
     const firstPage = await loadProject('/my/project', loadDeps);
     if (firstPage) await usePageStore.getState().selectPage(firstPage, openDeps);
@@ -162,7 +163,7 @@ describe('usePageStore — leaveProject', () => {
 describe('usePageStore — openFile', () => {
   test('sets currentPage', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     await usePageStore.getState().openFile({ kind: 'page', name: 'index', path: '/p/index.astro', route: '/' }, deps);
 
@@ -176,7 +177,7 @@ describe('usePageStore — openFile', () => {
 
   test('calls flushSave before opening', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
@@ -185,10 +186,7 @@ describe('usePageStore — openFile', () => {
 
   test('sets page state on success', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({
-      ok: true,
-      value: { editable: true, model: { nodes: [], imports: [], frontmatter: '' } },
-    });
+    mockPageRead.mockResolvedValue(ipcOk({ editable: true, model: { nodes: [], imports: [], frontmatter: '' } }));
 
     await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
@@ -199,7 +197,7 @@ describe('usePageStore — openFile', () => {
 
   test('sets page state null when read fails', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false, error: { message: 'not found' } });
+    mockPageRead.mockResolvedValue(ipcErr('not found'));
 
     await usePageStore.getState().openFile({ kind: 'page', name: 'idx', path: '/p/index.astro', route: '/' }, deps);
 
@@ -223,7 +221,7 @@ describe('usePageStore — openFile', () => {
 describe('usePageStore — selectPage', () => {
   test('sets editStack in store with page entry', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     const page = { name: 'about.astro', path: '/p/about.astro', route: '/about' };
     await usePageStore.getState().selectPage(page, deps);
@@ -235,7 +233,7 @@ describe('usePageStore — selectPage', () => {
 
   test('sets currentPage via openFile', async () => {
     const deps = makeOpenFileDeps();
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockPageRead.mockResolvedValue(ipcErr());
 
     const page = { name: 'about.astro', path: '/p/about.astro', route: '/about' };
     await usePageStore.getState().selectPage(page, deps);
@@ -309,11 +307,8 @@ describe('usePageStore — reloadFromDisk', () => {
       layouts: [],
       components: [],
     };
-    mockScan.mockResolvedValue({ ok: true, value: scanResult });
-    mockPageRead.mockResolvedValue({
-      ok: true,
-      value: { editable: true, model: { nodes: [], imports: [], frontmatter: '' } },
-    });
+    mockScan.mockResolvedValue(ipcOk(scanResult));
+    mockPageRead.mockResolvedValue(ipcOk({ editable: true, model: { nodes: [], imports: [], frontmatter: '' } }));
 
     await usePageStore.getState().reloadFromDisk(deps);
 
@@ -337,8 +332,8 @@ describe('usePageStore — reloadFromDisk', () => {
       layouts: [],
       components: [],
     };
-    mockScan.mockResolvedValue({ ok: true, value: scanResult });
-    mockPageRead.mockResolvedValue({ ok: false });
+    mockScan.mockResolvedValue(ipcOk(scanResult));
+    mockPageRead.mockResolvedValue(ipcErr());
 
     await usePageStore.getState().reloadFromDisk(deps);
 
@@ -355,7 +350,7 @@ describe('usePageStore — reloadFromDisk', () => {
     });
 
     const scanResult = { pages: [], layouts: [], components: [] };
-    mockScan.mockResolvedValue({ ok: true, value: scanResult });
+    mockScan.mockResolvedValue(ipcOk(scanResult));
 
     await usePageStore.getState().reloadFromDisk(deps);
 
