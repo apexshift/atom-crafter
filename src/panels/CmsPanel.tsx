@@ -104,10 +104,8 @@ export default function CmsPanel({
         ? contentResult.value
         : { collections: [], covered: null },
     );
-    if (wpResult.ok && wpResult.value) {
-      const data = wpResult.value as { sources?: WpSourceEntry[] } | null;
-      setWpSources(data?.sources ?? []);
-    }
+    // Typed by the bridge contract; main decodes sources.json before sending it.
+    if (wpResult.ok) setWpSources(wpResult.value.sources);
   }, [project.path]);
 
   // refreshKey bumps when the editor saves — our own writes don't come back

@@ -78,7 +78,24 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   recordUndo: null,
 }
 
-export const HOST_CALLBACK_KEYS = Object.keys(NULL_HOST_CALLBACKS) as Array<keyof HostCallbacks>
+export const HOST_CALLBACK_KEYS = [
+  'writeStyleNode',
+  'selectNode',
+  'addClass',
+  'onSpacingHover',
+  'pathOf',
+  'recordUndo',
+] as const satisfies readonly (keyof HostCallbacks)[]
+// Fails to compile if HostCallbacks gains a key this list doesn't name.
+const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never
+  ? true
+  : never = true
+void allCallbackKeysListed
+
+/** Generic so `target[key] = value` type-checks for a union of keys. */
+function assignCallback<K extends keyof HostCallbacks>(target: HostCallbacks, key: K, value: HostCallbacks[K]): void {
+  target[key] = value
+}
 
 export type StyleStoreState = HostData & HostCallbacks & {
   /**
@@ -116,15 +133,8 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
 
   setHostData: (patch) =>
     set((prev) => {
-      const update: Partial<HostData> = {}
-      let changed = false
-      for (const [k, v] of Object.entries(patch) as [keyof HostData, unknown][]) {
-        if ((prev as Record<string, unknown>)[k] !== v) {
-          ;(update as Record<string, unknown>)[k] = v
-          changed = true
-        }
-      }
-      return changed ? { ...prev, ...update } : prev
+      const changed = Object.keys(patch).some((k) => Reflect.get(prev, k) !== Reflect.get(patch, k))
+      return changed ? { ...prev, ...patch } : prev
     }),
 
   setHostCallbacks: (patch) => {
@@ -136,7 +146,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
       if (state[key] !== next) {
         // Mutate in place: returning a new snapshot from set() would notify
         // as if host data changed (host-reader subscribers / magenta-dot readers).
-        ;(state[key] as HostCallbacks[typeof key]) = next
+        assignCallback(state, key, next)
       }
     }
   },

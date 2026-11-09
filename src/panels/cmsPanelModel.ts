@@ -20,9 +20,7 @@ export const WP_KEY = "\u0000wordpress";
 
 /** Mirrors the main-process helper: 'self-storage' → 'selfStorage'. */
 const restBaseToIdentifier = (restBase: string): string =>
-  restBase.replace(/-([a-z0-9])/g, (_, c: string) =>
-    (c as string).toUpperCase(),
-  );
+  restBase.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
 type CmsGroupKind = "file" | "folder";
 

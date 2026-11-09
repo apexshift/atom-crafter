@@ -551,9 +551,11 @@ function parseCollections(r: unknown): CollectionInfo[] {
     return [];
   const cols: CollectionInfo[] = [];
   for (const c of value['collections'] as unknown[]) {
-    if (!isRecord(c) || typeof c['name'] !== 'string') continue;
-    const entry: CollectionInfo = { name: c['name'] as string };
-    if (typeof c['count'] === 'number') entry.count = c['count'] as number;
+    if (!isRecord(c)) continue;
+    const { name, count } = c;
+    if (typeof name !== 'string') continue;
+    const entry: CollectionInfo = { name };
+    if (typeof count === 'number') entry.count = count;
     cols.push(entry);
   }
   return cols;

@@ -40,6 +40,11 @@ export const WP_FIELD_TYPES: Array<Exclude<CmsFieldType, 'code' | 'empty' | 'obj
   'text', 'longtext', 'number', 'boolean', 'date', 'image', 'link', 'email', 'phone', 'color', 'list', 'object',
 ];
 
+/** A `<select>` value back to the field type it names, if it names one. */
+export function wpFieldTypeOf(value: string): WpMappableType | undefined {
+  return WP_FIELD_TYPES.find((t) => t === value);
+}
+
 export function titleOf(entry: WpEntry, index: number): string {
   if (typeof entry['title'] === 'string' && entry['title']) return entry['title'];
   if (typeof entry['slug'] === 'string' && entry['slug']) return entry['slug'];

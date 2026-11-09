@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ipc } from '../ipc/ipc';
-import type { WpCollectionSchema, WpFieldMapping, WpSourcesResult } from '../ipc/ipc';
+import type { WpCollectionSchema, WpFieldMapping } from '../ipc/ipc';
 import { labelize } from '../schema/cmsSchema.js';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { unmappedFieldKeys, type WpEntry, type WpMappableType } from './wpEntryFields.ts';
@@ -26,9 +26,9 @@ export function useWpFieldMappings(sourceId: string, restBase: string, allEntrie
   useEffect(() => {
     const loadSchema = async () => {
       const result = await ipc.wordpress.readSources();
-      if (!result.ok || !result.value) return;
-      const data = result.value as WpSourcesResult;
-      const source = data.sources?.find((s) => s.id === sourceId);
+      if (!result.ok) return;
+      // Typed by the bridge contract; main decodes sources.json before sending it.
+      const source = result.value.sources.find((s) => s.id === sourceId);
       const schema: WpCollectionSchema | undefined = source?.schemas?.[restBase];
       setLocalMappings(schema?.mappings ?? null);
       setDirty(false);

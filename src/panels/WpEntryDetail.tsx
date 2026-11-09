@@ -35,8 +35,8 @@ function FieldRow({ label, value, htmlFields }: { label: string; value: unknown;
 
 /** Renders a flat plugin namespace (acf, yoast_head_json, etc.) as a labelled section. */
 function PluginSection({ label, data }: { label: string; data: unknown }) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-  const fields = Object.entries(data as Record<string, unknown>).filter(([, v]) =>
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+  const fields = Object.entries(data).filter(([, v]) =>
     v !== null && v !== undefined && v !== '' && typeof v !== 'object' && !Array.isArray(v)
   );
   if (!fields.length) return null;

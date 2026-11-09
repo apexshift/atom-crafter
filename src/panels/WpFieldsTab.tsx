@@ -4,7 +4,7 @@
 // State comes from useWpFieldMappings, owned by WpCollectionView.
 
 import type { WpFieldMapping } from '../ipc/ipc';
-import { WP_FIELD_TYPES, type WpMappableType } from './wpEntryFields.ts';
+import { WP_FIELD_TYPES, wpFieldTypeOf } from './wpEntryFields.ts';
 import type { WpFieldMappings } from './useWpFieldMappings.ts';
 
 function MappingToggleRow({ m, onToggle }: { m: WpFieldMapping; onToggle: (key: string) => void }) {
@@ -80,7 +80,10 @@ export function WpFieldsSidebar({ fields }: { fields: WpFieldMappings }) {
             )}
             <select
               value={addPickerType}
-              onChange={(e) => fields.setAddPickerType(e.target.value as WpMappableType)}
+              onChange={(e) => {
+                const type = wpFieldTypeOf(e.target.value);
+                if (type) fields.setAddPickerType(type);
+              }}
               aria-label="Field type"
             >
               {WP_FIELD_TYPES.map((t) => (
@@ -183,7 +186,10 @@ export function WpFieldsDetail({
                     className="wp-type-select"
                     value={m.type}
                     aria-label={`Type for ${m.label}`}
-                    onChange={(e) => fields.handleTypeChange(m.key, e.target.value as WpMappableType)}
+                    onChange={(e) => {
+                      const type = wpFieldTypeOf(e.target.value);
+                      if (type) fields.handleTypeChange(m.key, type);
+                    }}
                   >
                     {WP_FIELD_TYPES.map((t) => (
                       <option key={t} value={t}>{t}</option>

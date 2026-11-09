@@ -49,10 +49,8 @@ export default function DataSourcesPanel({ project, showToast, onOpenCms }: Data
     setLoading(true);
     const result = await ipc.wordpress.readSources();
     setLoading(false);
-    if (result.ok) {
-      const data = result.value as { sources?: WpSourceEntry[] } | null;
-      setSources(data?.sources ?? []);
-    }
+    // Typed by the bridge contract; main decodes sources.json before sending it.
+    if (result.ok) setSources(result.value.sources);
   }, []);
 
   useEffect(() => {

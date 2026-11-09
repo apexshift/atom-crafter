@@ -31,21 +31,12 @@ export function useIdeFileTreeActions(
     if (!r.ok) {
       throw new Error(r.error.message || "Couldn't list project files");
     }
-    const value = r.value;
-    const files = Array.isArray(value) ? value : [];
+    const files = Array.isArray(r.value) ? r.value : [];
     // Drop index-only deletions so the tree matches files on disk.
     const rels = files
-      .filter((f) => {
-        if (!f || typeof f !== 'object') return false;
-        const status = (f as { status?: unknown }).status;
-        return status !== 'D';
-      })
-      .map((f) =>
-        typeof (f as { path?: unknown }).path === 'string'
-          ? (f as { path: string }).path
-          : '',
-      )
-      .filter(Boolean);
+      .filter((f) => f.status !== 'D')
+      .map((f) => f.path)
+      .filter((p) => p !== '');
     return filterProjectRels(rels);
   }, []);
 
