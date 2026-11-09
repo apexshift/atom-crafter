@@ -7,7 +7,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { LanguageDescription } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
-import { appTheme, appHighlight } from './CodeEditor.jsx';
+import { appTheme, appHighlight } from './codeTheme.ts';
 
 // Code, shown rather than edited.
 //
@@ -18,9 +18,10 @@ import { appTheme, appHighlight } from './CodeEditor.jsx';
 // own panes it reads as a different program's output.
 //
 // The same theme and the same colours as the editor, deliberately: this is
-// CodeEditor with everything that makes it an editor taken away. Reusing its
-// `appTheme` and `appHighlight` is what keeps a string green in a diff and
-// green in the editor, without a second palette to keep in step.
+// the tiny read-only field, CodeEditor with everything that makes it an editor
+// taken away. Both add `appTheme` and `appHighlight` from `codeTheme.ts`, which
+// is what keeps a string green in a diff and green in the editor, without a
+// second palette to keep in step.
 
 export type CodeLanguage = 'css' | 'markdown' | 'html' | 'javascript';
 

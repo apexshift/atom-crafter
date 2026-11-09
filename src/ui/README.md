@@ -88,26 +88,46 @@ is only pushed into the editor when it differs from what the editor already
 has, so typing is never fought or interrupted. Key the component by node id
 at call sites to force a reset when switching what's being edited.
 
-- [CodeEditor.tsx](./CodeEditor.tsx) — full CodeMirror 6 wrapper (`appTheme`/`appHighlight`
-  are exported and reused by nearly every other editor in this directory, so
-  code always looks the same everywhere). Language picked from a `language`
-  prop.
-- [Code.tsx](./Code.tsx) — read-only, highlighted code block (diffs, old versions);
-  reuses `CodeEditor`'s theme so a snippet doesn't look like a "different
-  program's output". `languageFor(path)` maps extensions to a language.
+### One CodeMirror story
+
+There is one editing engine for code fields and one look for it:
+
+- [CodeEditor.tsx](./CodeEditor.tsx) is the **full editing surface** — basicSetup, search,
+  Tab-indents, language from a `language` prop. The code dock, CodeWindow, the
+  content view's markdown code view, the style card and ClipPath's code all use
+  it as-is (ClipPath passes `tokenHighlights`; it has no bootstrap of its own).
+- [Code.tsx](./Code.tsx) is the **tiny read-only field** — a highlighted snippet
+  (diffs, old versions), with everything that makes it an editor taken away.
+  `languageFor(path)` maps extensions to a language. Snippets stay snippet-sized.
+- [ExprInput.tsx](./ExprInput.tsx) and [StyleEditor.tsx](./StyleEditor.tsx) **compose
+  extensions** on a bare `EditorView` (completion, chips, a declaration
+  grammar) — they are fields with CodeMirror inside, not second editors. A new
+  code-ish field does the same: add its own extensions plus the shared theme,
+  never a copy of `CodeEditor`.
+  - `ExprInput` is a one-line-ish JS expression field: scoped autocompletion
+    (`completions` prop — only what's in scope, not JS globals) and **chips**,
+    ranges drawn as atomic pill widgets via a `chip` (single string) or
+    `chipsOf` (function of the whole text → ranges) prop. Clicking a chip fires
+    `onChipClick`.
+  - `StyleEditor` is a compact CSS-declaration-list editor (a `style="..."`
+    attribute is declarations, not a stylesheet — `@codemirror/lang-css` parses
+    that wrong, hence a small hand-rolled `StreamLanguage`). Exports
+    `splitDeclarations`/`expandDeclarations`/`collapseDeclarations` for
+    converting between the one-line attribute form and one-declaration-per-line
+    editing form.
+- [codeTheme.ts](./codeTheme.ts) is the **one home of the look**: `appTheme` (chrome,
+  selection, search, tooltips) and `appHighlight` (token colours, all from
+  `--color-code-*` tokens). Every surface above imports them from here; no editor
+  reaches into another editor's file for chrome, and no file carries its own
+  token colours.
+
+Kept on purpose: the IDE stays on Monaco, because its markers are the
+diagnostic source. There is no third engine.
+
+### The other text fields
+
 - [CodeWindow.tsx](./CodeWindow.tsx) — floating, draggable, resizable non-modal window
   wrapping `CodeEditor` (used for frontmatter/embeds).
-- [ExprInput.tsx](./ExprInput.tsx) — one-line-ish JS expression field with CodeMirror,
-  scoped autocompletion (`completions` prop — only what's in scope, not JS
-  globals), and **chips**: ranges of the text can be drawn as atomic pill
-  widgets via a `chip` (single string) or `chipsOf` (function of the whole
-  text → ranges) prop. Clicking a chip fires `onChipClick`.
-- [StyleEditor.tsx](./StyleEditor.tsx) — compact CSS-declaration-list editor (a `style="..."`
-  attribute is declarations, not a stylesheet — `@codemirror/lang-css` parses
-  that wrong, hence a small hand-rolled `StreamLanguage`). Exports
-  `splitDeclarations`/`expandDeclarations`/`collapseDeclarations` for
-  converting between the one-line attribute form and one-declaration-per-line
-  editing form.
 - [BindInput.tsx](./BindInput.tsx) — contentEditable field for a prop value that mixes plain
   text and data bindings, rendered as `<span class="expr-chip" data-expr=...>`.
   Chips are atomic (Backspace takes the whole chip, via [chipKeys.ts](./chipKeys.ts)'s

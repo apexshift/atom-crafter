@@ -9,104 +9,16 @@ import { css } from '@codemirror/lang-css';
 import { html, htmlLanguage } from '@codemirror/lang-html';
 import { javascript, javascriptLanguage } from '@codemirror/lang-javascript';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { syntaxHighlighting, HighlightStyle, LanguageDescription, LanguageSupport } from '@codemirror/language';
+import { LanguageDescription, LanguageSupport } from '@codemirror/language';
 import { parseMixed } from '@lezer/common';
 import { search } from '@codemirror/search';
-import { tags as t } from '@lezer/highlight';
+import { appTheme, appHighlight } from './codeTheme.ts';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
 // they differ from the editor's current text (so typing doesn't loop).
 // Key the component by node id at the call site so switching nodes resets
 // history and selection.
-
-export const appTheme = EditorView.theme(
-  {
-    '&': {
-      backgroundColor: 'transparent',
-      color: 'var(--color-text-primary)',
-      fontSize: '14px',
-      height: '100%',
-    },
-    '.cm-scroller': {
-      fontFamily: 'var(--font-family-mono)',
-      lineHeight: '1.55',
-    },
-    '.cm-content': { caretColor: 'var(--color-selection-bg)', padding: '8px 0' },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--color-selection-bg)' },
-    '&.cm-focused': { outline: 'none' },
-    // The same selection as the rest of the app. CodeMirror paints its own
-    // layer rather than using ::selection, so it has to be told separately or
-    // code is the one place a selection looks different.
-    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
-      { backgroundColor: 'var(--color-selection-bg)' },
-    '.cm-content ::selection': { backgroundColor: 'var(--color-selection-bg)', color: 'var(--code-selection-color)' },
-    '.cm-activeLine': { backgroundColor: 'var(--code-active-line-bg)' },
-    // Find results. Every hit gets a quiet blue wash; the one you're ON gets
-    // amber with an edge, so running through matches is a colour changing
-    // places rather than a list of identical highlights to count through.
-    // In the theme (not the app stylesheet) because CodeMirror's own default
-    // for these ships in a base theme, which only a theme reliably outranks.
-    '.cm-searchMatch': {
-      backgroundColor: 'var(--code-search-match-bg)',
-      borderRadius: '2px',
-    },
-    '.cm-searchMatch.cm-searchMatch-selected': {
-      backgroundColor: 'var(--color-warning-bg)',
-      // A ring rather than a heavier fill: CodeMirror also SELECTS the current
-      // match, and two washes over each other came out a muddy third colour.
-      outline: '1px solid var(--code-search-selected-outline)',
-      outlineOffset: '-1px',
-    },
-    '.cm-gutters': {
-      backgroundColor: 'transparent',
-      color: 'var(--color-text-tertiary)',
-      border: 'none',
-    },
-    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-text-secondary)' },
-    '.cm-matchingBracket': {
-      backgroundColor: 'var(--code-matching-bracket-bg)',
-      outline: 'none',
-    },
-    '.cm-tooltip': {
-      backgroundColor: 'var(--code-tooltip-bg)',
-      border: '1px solid var(--color-border-strong)',
-      borderRadius: '6px',
-    },
-    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--color-selection-bg)' },
-  },
-  { dark: true }
-);
-
-export const appHighlight = syntaxHighlighting(
-  HighlightStyle.define(
-    [
-      { tag: [t.keyword, t.modifier], color: 'var(--color-code-keyword)' },
-      { tag: [t.propertyName], color: 'var(--color-code-property)' },
-      { tag: [t.className, t.tagName], color: 'var(--color-code-tag)' },
-      { tag: [t.string, t.special(t.string)], color: 'var(--color-code-string)' },
-      { tag: [t.number, t.unit, t.bool, t.null, t.atom], color: 'var(--color-code-number)' },
-      { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-code-function)' },
-      { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--color-text-primary)' },
-      { tag: [t.comment, t.blockComment, t.lineComment], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
-      { tag: [t.operator, t.punctuation, t.separator], color: 'var(--color-code-punctuation)' },
-      { tag: [t.labelName, t.attributeName], color: 'var(--color-code-property)' },
-      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: 'var(--color-code-number)' },
-      // Markdown: the structure of a document rather than of code. Headings
-      // lead, code and links pick up the colours their kind already has
-      // elsewhere in this theme, and the marks (#, *, `) stay quiet.
-      { tag: [t.heading], color: 'var(--color-text-primary)', fontWeight: '600' },
-      { tag: [t.emphasis], fontStyle: 'italic' },
-      { tag: [t.strong], fontWeight: '600', color: 'var(--color-text-primary)' },
-      { tag: [t.link, t.url], color: 'var(--color-code-function)', textDecoration: 'underline' },
-      { tag: [t.monospace], color: 'var(--color-code-string)' },
-      { tag: [t.quote], color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
-      { tag: [t.list], color: 'var(--color-code-punctuation)' },
-      { tag: [t.processingInstruction], color: 'var(--color-text-tertiary)' },
-    ],
-    { themeType: 'dark' }
-  )
-);
 
 // Mixed-language Astro support: TypeScript inside ---...--- frontmatter fences,
 // HTML for the template section. Uses parseMixed to inject the JS parser for
