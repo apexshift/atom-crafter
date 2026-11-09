@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import { usePageStore } from "../page/usePageStore.js";
 import { pageRepo } from "../repos/pageRepo.js";
 import { resolveInstanceProps } from "../component-model/instanceProps.js";
-import type { PageReadResult } from "../ipc/ipc.js";
 import type { Node, PageModel } from "../page/pageModel.js";
 
 function ancestorChain(
@@ -36,13 +35,6 @@ function nodeAtPath(
     list = Array.isArray(node.children) ? node.children : [];
   }
   return node;
-}
-
-type TypedPageReadResult = PageReadResult & { model?: PageModel };
-
-function isPageReadResult(value: unknown): value is TypedPageReadResult {
-  if (!value || typeof value !== "object") return false;
-  return typeof Reflect.get(value, "editable") === "boolean";
 }
 
 /**
@@ -78,8 +70,7 @@ export function useInstanceProps(): Record<string, unknown> | null {
     void (async () => {
       try {
         const rh = await pageRepo.read(hostFilePath);
-        const hostModel =
-          rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
+        const hostModel = rh.ok && rh.value.editable ? rh.value.model : null;
         if (dropped || !hostModel) return;
         const trail = (String(focusOf).split("|").pop() || "0")
           .split(".")

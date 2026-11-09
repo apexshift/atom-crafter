@@ -10,7 +10,7 @@ Renderer code talks to the Electron main process through `src/ipc/ipc.ts`, which
 `window.bridge` calls in a typed `Result<T, IpcError>` shape. Callers should not import
 `ipc.*` directly for the three primary domains — instead use the repository modules:
 
-- `src/repos/pageRepo` — all page read/write operations (`ipc.page`)
+- `src/repos/pageRepo` — all page read/write operations (`ipc.page`). `read` is the one repo call that does more than delegate: it decodes the model into the `Node` union (`src/page/node.ts`), and a model the decoder rejects comes back not editable, as source only, with the decoder's reason
 - `src/repos/styleRepo` — stylesheet list/read/write (`ipc.style`)
 - `src/repos/assetRepo` — asset list/upload/move/delete (`ipc.assets`)
 

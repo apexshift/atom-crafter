@@ -8,6 +8,7 @@ import { convertToComponent } from '../../src/page/use-cases/convertToComponent.
 import { unlinkComponentInstance } from '../../src/page/use-cases/unlinkComponent.ts';
 import type { Node, PageModel } from '../../src/page/pageModel.ts';
 import type { ApplyMutation, UnlinkCollaborators, UnlinkContext } from '../../src/page/use-cases/unlinkComponent.ts';
+import { decodePageRead } from '../../src/repos/pageRepo.ts';
 
 type UnlinkHarness = {
   applyMutation: ReturnType<typeof vi.fn<(run: Parameters<ApplyMutation>[0], opts?: Parameters<ApplyMutation>[1]) => void>>;
@@ -25,7 +26,10 @@ function asCollaborators(d: UnlinkHarness): UnlinkCollaborators {
   return {
     applyMutation: (run, opts) => d.applyMutation(run, opts),
     pageRepo: {
-      read: (payload) => d.pageRepo.read(payload),
+      read: async (payload) => {
+        const r = await d.pageRepo.read(payload);
+        return { ok: true, value: decodePageRead(r.value) };
+      },
       rebaseImport: (payload) => d.pageRepo.rebaseImport(payload),
     },
     resolveImport: (req) => d.resolveImport(req),
