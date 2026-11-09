@@ -57,31 +57,32 @@ describe('checkEditable — allowlist gate', () => {
 
 // ── Seam 2: commit round-trip ────────────────────────────────────────────────
 
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-
 import { setNodeInline } from '../src/page/pageModel.js';
-import type { PageModel as AstroPageModel } from '../electron/astroParser.ts';
+import { decodePageModel } from '../src/page/node.ts';
+import { parsePage, serializePage } from '../electron/astroParser.ts';
+import { isPageModel } from '../electron/pageModelWire.ts';
 
-type AstroParserModule = {
-  parsePage: (src: string) => { model: AstroPageModel };
-  serializePage: (model: AstroPageModel) => string;
-};
-function requireAstroParser(): AstroParserModule {
-  const m = require('../electron/astroParser.ts');
-  if (typeof m !== 'object' || m === null) throw new Error('expected module object');
-  return m as AstroParserModule;
-}
-const { parsePage, serializePage } = requireAstroParser();
 const page = (body: string) => `---\n---\n${body}\n`;
 
+/** The parser's model for `src`; fails the test if it fell back to source only. */
+function parseEditable(src: string) {
+  const parsed = parsePage(src);
+  if (!parsed.editable) throw new Error('expected an editable page');
+  return parsed.model;
+}
+
 // Commit `inline` into the first top-level node of `body`; return the source.
+// The model crosses the process boundary the way the app's does: the renderer
+// decodes what the parser produced (page read), and main checks what comes
+// back before serialising it (page:write).
 function commitInline(body: string, inline: Node[]): string {
-  const { model: m } = parsePage(page(body));
-  const target = m.nodes[0];
+  const decoded = decodePageModel(parseEditable(page(body)));
+  if (!decoded.model) throw new Error(`parser output did not decode: ${decoded.reason}`);
+  const target = decoded.model.nodes[0];
   if (!target) throw new Error('expected a top-level node');
-  const { model: next } = setNodeInline(m as unknown as PageModel, target.id, inline);
-  return serializePage(next as unknown as AstroPageModel);
+  const { model: next } = setNodeInline(decoded.model, target.id, inline);
+  if (!isPageModel(next)) throw new Error('page:write would reject the committed model');
+  return serializePage(next);
 }
 
 describe('commit round-trip — setNodeInline serialises correctly', () => {
@@ -111,8 +112,7 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
 
   test('existing <br /> in source round-trips unchanged', () => {
     const src = page('<p>Line one<br />Line two</p>');
-    const { model: m } = parsePage(src);
-    expect(serializePage(m)).toContain('<p>Line one<br />Line two</p>');
+    expect(serializePage(parseEditable(src))).toContain('<p>Line one<br />Line two</p>');
   });
 });
 

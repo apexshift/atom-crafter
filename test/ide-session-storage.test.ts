@@ -1,7 +1,7 @@
 // @vitest-environment node
 // IDE session localStorage adapter (#592) — paths only, never dirty text.
 
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   localIdeSessionStore,
   sessionKeyForProject,
@@ -11,7 +11,7 @@ const memory = new Map<string, string>();
 
 beforeEach(() => {
   memory.clear();
-  (globalThis as { localStorage: Storage }).localStorage = {
+  const fake: Storage = {
     getItem: (k) => memory.get(k) ?? null,
     setItem: (k, v) => {
       memory.set(k, String(v));
@@ -23,6 +23,11 @@ beforeEach(() => {
     key: () => null,
     length: 0,
   };
+  vi.stubGlobal('localStorage', fake);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('localIdeSessionStore', () => {

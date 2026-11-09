@@ -311,7 +311,7 @@ describe('Zod schema generation', () => {
                 {
                   key: 'field',
                   namespace: 'core',
-                  type: fieldType as Exclude<import('../../shared/cmsFieldType.ts').CmsFieldType, 'code'>,
+                  type: fieldType,
                   label: 'Field',
                   included: true,
                 },

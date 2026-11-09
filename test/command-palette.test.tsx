@@ -7,6 +7,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import CommandPalette from '../src/shortcuts/CommandPalette.tsx';
 import * as registry from '../src/shortcuts/commandRegistry.ts';
 import type { Shortcut } from '../shared/shortcuts/registry.ts';
+import { queryAs } from './helpers/dom.ts';
 
 // Bridge stub — CommandPalette reads ipc.platform for accelerator display.
 const FAKE_BRIDGE = { platform: 'darwin' };
@@ -46,7 +47,7 @@ function items(host: HTMLElement) {
 }
 
 function input(host: HTMLElement) {
-  return host.querySelector('input') as HTMLInputElement;
+  return queryAs(host, 'input', HTMLInputElement);
 }
 
 function keydown(el: Element, key: string) {
@@ -158,11 +159,10 @@ describe('CommandPalette', () => {
   test('clicking the backdrop closes the palette', async () => {
     await render(<CommandPalette commands={CMDS} onClose={onClose} />);
 
-    const overlay = host.querySelector('.insert-overlay') as HTMLElement;
+    const overlay = queryAs(host, '.insert-overlay', HTMLElement);
     await act(async () => {
-      overlay.dispatchEvent(
-        new MouseEvent('mousedown', { bubbles: true, target: overlay } as MouseEventInit),
-      );
+      // dispatchEvent makes `overlay` the target; MouseEventInit has no `target`.
+      overlay.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -173,7 +173,7 @@ describe('CommandPalette', () => {
   test('clicking inside the dialog does not close the palette', async () => {
     await render(<CommandPalette commands={CMDS} onClose={onClose} />);
 
-    const dialog = host.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = queryAs(host, '[role="dialog"]', HTMLElement);
     await act(async () => {
       dialog.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });

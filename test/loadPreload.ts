@@ -102,6 +102,8 @@ export interface CanvasMessage {
   computedProps?: unknown;
   identity?: unknown;
   matched?: unknown;
+  /** avb:text-edit-commit: the edited element's markup. */
+  innerHTML?: string;
 }
 
 /** A message a test posts down into a loaded electron/preload.ts, mirroring its own `AvbInboundMessage`. */
@@ -114,6 +116,9 @@ export interface CanvasCommand {
   focus?: string;
   focusOcc?: number;
   occ?: number;
+  /** avb:check-editable-result: the app's answer, and why not when it's no. */
+  editable?: boolean;
+  reason?: string;
 }
 
 export function loadPreload(win: Window = window) {

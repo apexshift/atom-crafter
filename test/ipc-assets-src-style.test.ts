@@ -44,14 +44,14 @@ describe('ipc.assets — invoke normalisation', () => {
 
 describe('ipc.assets — sync wrapper', () => {
   test('getFilePath returns the path directly (no Result)', () => {
-    const mockFile = {} as unknown as File;
+    const mockFile = new File([], 'upload.png');
     avb().getFilePath = () => '/tmp/upload.png';
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBe('/tmp/upload.png');
   });
 
   test('getFilePath returns null when bridge returns null', () => {
-    const mockFile = {} as unknown as File;
+    const mockFile = new File([], 'upload.png');
     avb().getFilePath = () => null;
     const path = ipc.assets.getFilePath(mockFile);
     expect(path).toBeNull();

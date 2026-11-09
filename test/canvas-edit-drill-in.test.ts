@@ -18,7 +18,7 @@ describe('canvas — double-click on non-editable text drills in', () => {
   const answer = async (editable: boolean, reason?: string) => {
     const asked = sent.find((m) => m.type === 'avb:check-editable');
     if (!asked?.path) throw new Error('preload never asked whether the text is editable');
-    post({ type: 'avb:check-editable-result', path: asked.path, editable, reason } as CanvasCommand);
+    post({ type: 'avb:check-editable-result', path: asked.path, editable, reason });
     await settle();
     return asked.path;
   };
